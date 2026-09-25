@@ -119,7 +119,7 @@ export type GroupDraftSetter<T> = T | ((current: T) => T)
 export const groupChatMainTabs = new Map<string, () => void>()
 
 /** Reactive shadow of `groupChatMainTabs` membership. The Map itself can't
- *  notify React, and #89788's first fix read it non-reactively: a BotsPane
+ *  notify React, and 's first fix read it non-reactively: a BotsPane
  *  render that landed between selecting the group and recording its main
  *  tab kept the in-pane room on screen forever (the map write repaints
  *  nothing). Every map mutation goes through the two helpers below so the
@@ -140,7 +140,7 @@ export function dropGroupMainTab(group: string) {
 /** The in-panel room is the FALLBACK surface, not a second copy: it renders
  *  only while no main-window tab owns the group. On desktops with the door
  *  the room already lives in a main tab, and painting it here too produced
- *  two live panes with independent drafts driving one shared engine (#89788).
+ *  two live panes with independent drafts driving one shared engine.
  *  The selection atom stays set either way so the roster row still
  *  highlights. Callers must subscribe to `$groupMainTabsRev` (BotsPane does)
  *  so ownership changes re-run this gate. */

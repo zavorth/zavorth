@@ -4,7 +4,7 @@ import { StatusRow } from '@/components/chat/status-row'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
-import { $billingBlock, billingCtaLabel, clearBillingBlock, runBillingRecovery } from '@/store/billing-block'
+import { $billingBlock, billingCtaLabel, clearBillingBlock, isZavorthBilling, runBillingRecovery } from '@/store/billing-block'
 
 function firstLine(text: string): string {
   return (text || '').split('\n')[0]?.trim() ?? ''
@@ -15,7 +15,7 @@ function firstLine(text: string): string {
  * {@link StatusRow} — same chrome as its status-stack siblings, so it reads as
  * one piece with the composer card (no bordered alert-in-a-card). It never
  * disables the composer — slash commands (`/topup`, `/model`, `/login`) stay
- * usable — it only offers recovery: Nous opens Settings → Billing in-app, other
+ * usable — it only offers recovery: Zavorth opens Settings → Billing in-app, other
  * providers deep-link out. The sticky toast is the loud surface; this is the calm
  * reminder that outlives it.
  */
@@ -29,7 +29,7 @@ export function BillingBanner({ sessionId }: { sessionId: null | string }) {
 
   const { block } = active
   const copy = t.billingBlock
-  const title = block.is_nous ? copy.titleNous : copy.titleProvider(block.provider_label)
+  const title = isZavorthBilling(block) ? copy.titleZavorth : copy.titleProvider(block.provider_label)
   const message = firstLine(block.message) || copy.fallbackMessage
 
   return (

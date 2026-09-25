@@ -314,7 +314,7 @@ function domSections(open: Extract<OpenContextMenu, { kind: 'dom' }>, t: Transla
     // clipboard probe: its action is webContents.paste() in main — the
     // same path Ctrl+V takes — which resolves the system clipboard itself,
     // while the renderer-side readClipboard probe can report empty on
-    // Windows even when that path succeeds (#91553). Pasting with an
+    // Windows even when that path succeeds. Pasting with an
     // empty clipboard is a harmless no-op, so the item fails open.
     const formField =
       target.editable instanceof HTMLInputElement || target.editable instanceof HTMLTextAreaElement

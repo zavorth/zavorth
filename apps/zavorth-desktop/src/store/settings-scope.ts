@@ -20,7 +20,7 @@ export const $settingsScopeProfile = computed([$settingsScopeOverride, $activeGa
 // one. The scope follows the app's active profile when no override is set —
 // which, after opening any Bot Mode chat, is the BOT's profile — so an edit
 // can land in profiles/<bot>/config.yaml while the user believes they are
-// editing their main config (#89190/#89162 class). Surfaces render this
+// editing their main config (/ class). Surfaces render this
 // loudly. Until the roster has loaded (no is_default entry yet) the root
 // profile's canonical key is assumed, so an unknown default fails loud, not
 // quiet.
@@ -38,7 +38,7 @@ export const $settingsScopeEditsNonDefault = computed([$settingsScopeProfile, $p
 //     only `undefined` falls back to the active profile.
 // Passing the raw override into an API helper therefore silently retargets
 // every read/write to the primary profile whenever no override is set — the
-// "model change reverts when I re-enter the tab" class of bug (#90549: the
+// "model change reverts when I re-enter the tab" class of bug (the
 // page WROTE the right profile but READ primary back). Always send this
 // computed (or `override ?? undefined`) on requests; keep the raw override
 // only for UI concerns (selector highlight, cache keys, remount keys).

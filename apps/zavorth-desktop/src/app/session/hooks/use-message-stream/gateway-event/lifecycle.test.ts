@@ -21,7 +21,7 @@ function setupReadyContext(fromActiveSource: boolean): GatewayEventContext {
     finished_at: 1_700_000_100,
     free_tier: true,
     has_identity: true,
-    inference_provider: 'nous',
+    inference_provider: 'zavorth',
     other_providers: false,
     provider_configured: true
   }

@@ -52,7 +52,7 @@ function ProbeHarness({ activeQueueSessionKey, onLayoutSnapshot, sessionId }: Pr
   return null
 }
 
-describe('useComposerDraft — attachment scope stays coherent with the committed session on switch (#59305)', () => {
+describe('useComposerDraft — attachment scope stays coherent with the committed session on switch', () => {
   afterEach(() => {
     cleanup()
     mainComposerScope.clear()
@@ -217,7 +217,7 @@ describe('useComposerDraft — rehydrate diagnostic log stays redacted', () => {
   })
 })
 
-describe('useComposerDraft — draft survives full unmount (Settings navigation, #41079)', () => {
+describe('useComposerDraft — draft survives full unmount (Settings navigation, )', () => {
   afterEach(() => {
     cleanup()
     mainComposerScope.clear()

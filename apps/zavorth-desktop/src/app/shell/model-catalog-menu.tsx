@@ -148,7 +148,7 @@ export function ModelCatalogMenu({
     queryKey: modelOptionsQueryKey(profile, sessionId, ownerConnectionId),
     // Gateway-first even with no session: a connected (possibly remote)
     // gateway owns the model catalog, including virtual providers the local
-    // REST fallback can't know about (#53817).
+    // REST fallback can't know about.
     queryFn: (): Promise<ModelOptionsResult> => requestModelOptions({ gateway, profile, request, sessionId })
   })
 
@@ -179,7 +179,7 @@ export function ModelCatalogMenu({
   // sees the model coming instead of wondering where it went. The jobs store
   // republishes every ~700ms with fresh byte counts while anything runs; a
   // whole-store subscription here would re-render the entire menu per tick
-  // (breaking open submenus and focus — the #72163 class). Subscribe to a
+  // (breaking open submenus and focus — the  class). Subscribe to a
   // STABLE identity projection instead: it changes only when a download
   // starts or ends. Each row selects its own percent scalar.
   const downloadsKey = useStoreSelector($localRuntimeJobs, jobs =>

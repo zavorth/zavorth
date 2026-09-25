@@ -11,7 +11,7 @@ import { deferred } from '../test/deferred'
 //     $connection (via getConnectionFor) and move $activeGatewayProfile —
 //     previously only a freshly-dialed socket synced $connection (inside
 //     openSecondary), so re-activating an open agent left REST/fs/media and
-//     image-attach routing on the previous backend (same class as #46651).
+//     image-attach routing on the previous backend (same class as ).
 //  2. Agent activations share the gatewaySwitch mutex with profile switches —
 //     without it, two rapid activations could complete out of order and the
 //     EARLIER setActive() landed last.
@@ -332,7 +332,7 @@ describe('ensureGatewayAgent shares the gatewaySwitch mutex with profile switche
   })
 })
 
-describe('ensureGatewayAgent commit hook (beforeActivate) — the Sessions switcher door (#93937)', () => {
+describe('ensureGatewayAgent commit hook (beforeActivate) — the Sessions switcher door', () => {
   it('runs the hook inside the serialized section, right before the activation; a declined hook activates nothing', async () => {
     const profileGate = deferred()
     const order: string[] = []

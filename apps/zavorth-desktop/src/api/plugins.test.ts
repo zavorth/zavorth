@@ -5,9 +5,9 @@ import { setApiRequestConnection, setApiRequestProfile } from '@/zavorth'
 import { activeConnection } from './plugins'
 
 // desktop.getConnection/getConnectionFor are IPC round-trips into the main
-// process with no timeout of their own (#93454). A wedged main-process
+// process with no timeout of their own. A wedged main-process
 // round-trip must reject instead of hanging pluginSocket's connect() forever.
-describe('activeConnection connection timeout (#93454)', () => {
+describe('activeConnection connection timeout', () => {
   afterEach(() => {
     setApiRequestConnection(null)
     setApiRequestProfile(null)

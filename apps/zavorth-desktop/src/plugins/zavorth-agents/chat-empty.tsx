@@ -42,7 +42,7 @@ function botForStoredId(roster: readonly RosterRow[], storedId: string): null | 
 
 /** The stored id of the chat on screen. The transcript hands its slot the
  *  RUNTIME id, and a canonical Bot Chat is keyed by its stored one — the same
- *  two id spaces that misrouted Bot Mode's RPCs in #93080. The focus store is
+ *  two id spaces that misrouted Bot Mode's RPCs in . The focus store is
  *  the translation the rest of the plugin already trusts. */
 function focusedStoredId(): string {
   return String(host.state.focusedStoredSessionId?.get?.() ?? '')

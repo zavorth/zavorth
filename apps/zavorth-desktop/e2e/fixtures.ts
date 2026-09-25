@@ -170,7 +170,7 @@ export function writeMockProviderConfig(
     ? `\ndisplay:\n${extraDisplayConfig}\n`
     : ''
 
-  // Title generation rides the MAIN model since 87af576e60 (#83636), so every
+  // Title generation rides the MAIN model since 87af576e60, so every
   // completed turn fires an extra background /v1/chat/completions at the mock.
   // That request contains the whole conversation — trigger keywords included —
   // which advances the mock's scripted-turn indices and trips hold-for-prompt
@@ -237,7 +237,7 @@ function writeEmptyConfig(zavorthHome: string): void {
  * Key env vars:
  *  - ZAVORTH_HOME → sandbox zavorth-home (isolated config/sessions)
  *  - ZAVORTH_DESKTOP_USER_DATA_DIR → sandbox electron-user-data
- *  - ZAVORTH_DESKTOP_IGNORE_EXISTING=1 → don't pick up `hermes` from PATH
+ *  - ZAVORTH_DESKTOP_IGNORE_EXISTING=1 → don't pick up `zavorth` from PATH
  *    (we want the dev checkout at REPO_ROOT)
  *  - ZAVORTH_DESKTOP_ZAVORTH_ROOT → REPO_ROOT (dev checkout resolution)
  *  - ZAVORTH_DESKTOP_APP_NAME → unique-ish per test (avoids single-instance lock)
@@ -575,7 +575,7 @@ export async function setupPackagedApp(): Promise<PackagedAppFixture> {
   // Clear dev-server + zavorth-root overrides — the packaged binary
   // should use its own bundled renderer, not the dev checkout.
   delete (env as Record<string, string | undefined>).ZAVORTH_DESKTOP_DEV_SERVER
-  delete (env as Record<string, string | undefined>).ZAVORTH_DESKTOP_HERMES
+  delete (env as Record<string, string | undefined>).ZAVORTH_DESKTOP_ZAVORTH
   delete (env as Record<string, string | undefined>).ZAVORTH_DESKTOP_ZAVORTH_ROOT
 
   const app = await _electron.launch({
@@ -663,7 +663,7 @@ export async function waitForAppReady(fixture: MockBackendFixture | NoProviderFi
     { timeout: timeoutMs },
   )
 
-  // On Electron 40.x, ready-to-show may never fire (electron/electron#51972)
+  // On Electron 40.x, ready-to-show may never fire (electron/electron)
   // and the window stays hidden even though the DOM is rendered. The main
   // process reveals it anyway — immediately under TEST_WORKER_INDEX, and via
   // wireWindowReveal's post-load fallback in production — but the DOM can be

@@ -69,7 +69,7 @@ describe('cron helpers are profile-scoped', () => {
   // helper must tag the owning connection so the main process routes the REST
   // call to the same backend the job list (and its runs) actually live on.
   // Without it, run history read a local state.db with zero cron rows and
-  // every job showed "No runs yet" (#87882).
+  // every job showed "No runs yet".
   it('forwards the active registry connection to every cron helper', () => {
     setApiRequestProfile('research')
     setApiRequestConnection('gw-tailscale')

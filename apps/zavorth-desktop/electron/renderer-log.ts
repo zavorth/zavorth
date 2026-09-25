@@ -5,7 +5,7 @@
  * `console-message` hook, so a renderer crash in ANY other window — secondary
  * session windows, instance windows, the HUD, quick entry, the pet overlay —
  * evaporated with the window: nothing in desktop.log, nothing to attach to a
- * bug report (#79428 defect B). The React error boundary logs crashes via
+ * bug report ( defect B). The React error boundary logs crashes via
  * `console.error`, so windows without the hook also lost every boundary catch.
  *
  * `attachRendererConsoleCapture` is the one owner of that hook. Every window

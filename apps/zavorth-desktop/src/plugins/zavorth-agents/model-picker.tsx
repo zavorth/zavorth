@@ -26,7 +26,7 @@ import type { RosterRow } from './types'
 
 // ── model picker (provider/model dropdowns via model.options) ───────────────
 
-// #95279: the picker's catalog read rides the BOT's own socket — a lazily
+// the picker's catalog read rides the BOT's own socket — a lazily
 // dialed second backend that can wedge (cold pool spawn, dropped remote hop)
 // without the primary socket ever noticing. An unbounded RPC there left the
 // query pending forever and the picker spinning ("never settles"). Bound every
@@ -51,7 +51,7 @@ function boundedModelOptionsFetch<T>(fetch: Promise<T>, settleMs = MODEL_OPTIONS
 
   const deadline = new Promise<never>((_, reject) => {
     timerId = scope.setTimeout(() => {
-      reject(new Error(`model.options did not answer within ${Math.round(settleMs / 1000)}s (#95279 settle guard)`))
+      reject(new Error(`model.options did not answer within ${Math.round(settleMs / 1000)}s ( settle guard)`))
     }, settleMs)
   })
 
@@ -81,7 +81,7 @@ function useModelOptions(bot: null | RosterRow = null) {
     // No forced `refresh`: forcing a network read on EVERY mount bypassed the
     // staleTime cache, so each Bots view remount (tab re-front, dialog reopen,
     // pane visibility flip) knocked the picker back into its loading state and
-    // discarded the user's staged selection mid-edit (#95279). The cached read
+    // discarded the user's staged selection mid-edit. The cached read
     // still refreshes per staleTime like every other surface's catalog.
     queryFn: () =>
       boundedModelOptionsFetch(
@@ -147,7 +147,7 @@ export function ModelPicker({ bot = null, value, onChange, placeholderModel = 'g
                 provider: event.target.value
               })
             }
-            placeholder="omnirouter / 9router / nous …"
+            placeholder="omnirouter / 9router / zavorth …"
             value={value.provider}
           />
         )}

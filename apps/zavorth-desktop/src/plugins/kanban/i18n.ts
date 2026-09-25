@@ -1,6 +1,6 @@
 /**
  * Plugin-scoped i18n for kanban — bundles shipped under the plugin id via
- * ctx.i18n.register (#67303), never touching core en.ts. usePluginI18n('kanban')
+ * ctx.i18n.register, never touching core en.ts. usePluginI18n('kanban')
  * returns a stringly-typed t(key, …); `useKanban()` binds it to the message
  * SHAPE so components keep typed `k.newTask` / `k.moveTo(label)` access.
  */

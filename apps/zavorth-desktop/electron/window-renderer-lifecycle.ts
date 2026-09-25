@@ -1,4 +1,4 @@
-// Per-window renderer lifecycle diagnostics + crash recovery (#81290).
+// Per-window renderer lifecycle diagnostics + crash recovery.
 //
 // The desktop app renders one Chromium renderer per window (primary, secondary
 // session windows, full instance windows, and the small helper overlays), but
@@ -85,7 +85,7 @@ export interface WindowRendererLifecycleOptions {
     /** Omitted → log-only mode (helper windows never reload). */
     reload?: () => void
     /** Called when the shared crash-loop budget suppresses a reload — the
-     *  primary window uses it for the #38216 Windows sandbox relaunch check. */
+     *  primary window uses it for the  Windows sandbox relaunch check. */
     onCrashLoopSuppressed?: (details?: RendererLifecycleDetails) => void
     /** Called when a main-frame load failure has exhausted the reload budget
      *  (`reloadOnFailedLoad`): the window would otherwise stay blank, so the

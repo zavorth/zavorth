@@ -398,7 +398,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   const requestGateway = useCallback<AmbientGatewayRequest>(
     (method, params, timeoutMs, signal) => {
       // The new build belongs to the handoff target; the selected guide's
-      // owner ladder would send its create to the wrong socket (#89206).
+      // owner ladder would send its create to the wrong socket.
       const handoffProfile = handoffCreateProfileRef.current
 
       if (handoffProfile !== null && HANDOFF_CREATE_LEG_METHODS.has(method)) {
@@ -919,7 +919,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
             newSessionInProfile(targetProfile)
           } else {
             void ensureGatewayProfile(normalizeProfileKey(targetProfile)).catch((error: unknown) => {
-              // #81094: the voice-path switch must surface its failure too.
+              // the voice-path switch must surface its failure too.
               notifyError(error, `Failed to switch to profile "${normalizeProfileKey(targetProfile)}"`)
             })
           }
@@ -1164,7 +1164,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
     // Already on screen (open tile, or the main session)? Jump to its tab;
     // otherwise load it into main. Same door every other session link uses.
     // The clicked ROW is the identity, not its bare id: two profiles can hold
-    // twins with the same stored id (#92454), and an id-only resume resolves
+    // twins with the same stored id, and an id-only resume resolves
     // against whichever cached row is found first — the user clicks a row
     // previewing profile A and the resume dials profile B. Pin the row's own
     // (connection, profile) as the resume owner before navigating; untagged

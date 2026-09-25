@@ -267,7 +267,7 @@ function MarkdownLink({ children, className, href, ...props }: ComponentProps<'a
     // A delivered markdown document is renderable content, not an opaque
     // download: route it to the preview rail (which renders .md with a
     // rendered/source toggle) instead of the download-link fallback that
-    // `mediaKind() === 'file'` would produce. (#84951)
+    // `mediaKind() === 'file'` would produce.
     if (isMarkdownDocumentPath(mediaPath)) {
       return <PreviewAttachment source="tool-result" target={mediaPath} />
     }

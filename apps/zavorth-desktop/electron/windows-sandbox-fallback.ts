@@ -1,5 +1,5 @@
 /**
- * Windows Chromium/Electron sandbox recovery for #38216.
+ * Windows Chromium/Electron sandbox recovery for .
  *
  * On some Windows hosts the GPU/renderer sandboxes die with STATUS_BREAKPOINT
  * (`0x80000003` / exit `-2147483645`). Chromium then FATAL-exits
@@ -9,7 +9,7 @@
  *
  * 1. ACL repair (first line): grant `S-1-15-2-2` (ALL APPLICATION PACKAGES)
  *    RX on the install tree. A missing ACE plus orphan AppContainer SIDs is a
- *    known Chromium CHECK failure (electron/electron#51761). Runs at install
+ *    known Chromium CHECK failure (electron/electron). Runs at install
  *    time, and again at launch ONLY when the marker shows a prior aborted
  *    boot — never on healthy launches (icacls /T recursion is not free).
  * 2. `--no-sandbox` (second line): enabled only on strong evidence —
@@ -330,7 +330,7 @@ export function grantAllApplicationPackagesAcl(
 }
 
 /**
- * True when a GPU child died with the #38216 breakpoint signature and we
+ * True when a GPU child died with the  breakpoint signature and we
  * should one-shot relaunch with `--no-sandbox` before Chromium FATAL-exits.
  */
 export function shouldRelaunchForGpuSandboxCrash(options: {
@@ -359,7 +359,7 @@ export function shouldRelaunchForGpuSandboxCrash(options: {
 /**
  * True when a renderer crash loop carries the sandbox breakpoint signature
  * and a one-shot `--no-sandbox` relaunch should replace the dead window
- * (#38216 renderer flavor; same recovery as #56726). Gated on the breakpoint
+ * ( renderer flavor; same recovery as ). Gated on the breakpoint
  * exit code so unrelated renderer crash loops (bad extension, OOM churn)
  * don't silently drop the sandbox.
  */

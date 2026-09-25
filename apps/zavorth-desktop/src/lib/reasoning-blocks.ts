@@ -10,7 +10,7 @@
  * carries no such field, so concatenated deltas glue into
  * `...PRs****Inspecting...` — a `****` run markdown reads as neither a bold
  * close nor a bold open, leaving one unbroken, unspaced, half-bold paragraph.
- * The AI SDK hit the same bug (vercel/ai#6742).
+ * The AI SDK hit the same bug (vercel/ai).
  *
  * The backend now inserts the break as the deltas arrive. This repairs the text
  * we display: reasoning persisted before that fix, and any provider still

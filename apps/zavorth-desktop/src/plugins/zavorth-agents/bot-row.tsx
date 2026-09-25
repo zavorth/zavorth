@@ -116,7 +116,7 @@ export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandl
   // gateway socket's home — a focused tab doesn't swap the socket, and on the
   // old keying the wrong bot stayed highlighted while you read another's chat.
   // A selected group chat suppresses every bot-row highlight: the group row
-  // owns the selection then (#88979).
+  // owns the selection then.
   const activeConnectionId = String(host.state.connectionId?.get?.() || 'local').trim()
   // The highlight follows whoever owns the MAIN workspace. While a chat owns
   // it, that chat's profile wins (a stale roster click must not key the
@@ -129,7 +129,7 @@ export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandl
   // Keep user photos/pets. Drop the 160px SVG backfill so the math face can move.
   const photo = Boolean(image && !isBackfilledFacePng(image))
   const turnBusy = useTurnBusy()
-  // Preview identity must match click identity (#88200): when the backend
+  // Preview identity must match click identity: when the backend
   // resolved the pinned canonical chat, preview THAT session — not the
   // profile's most recent (but unrelated) activity. Activity signals
   // (age label, pulse dot) follow the same rule via botActivitySession:
@@ -137,7 +137,7 @@ export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandl
   // last_session alone shows "6d ago" on a bot you just messaged.
   const previewSession = bot.canonical_session || last
   const activitySession = botActivitySession(bot)
-  // A live kanban/tool worker counts as activity (#90268): fresh age while it
+  // A live kanban/tool worker counts as activity: fresh age while it
   // runs, falling back to chat activity when it ends.
   const workerActive = workerActiveAt(bot)
 
@@ -150,7 +150,7 @@ export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandl
   // Status keys off the canonical Bot Chat — the very session this row opens,
   // so the dot and the click can never describe different conversations.
   const canonicalSessionId = botCanonicalSessionId(bot)
-  // Needs-attention badge (#93091 item 3): background failures record under
+  // Needs-attention badge ( item 3): background failures record under
   // the selection key (group turns) or the route key (relay deliveries) —
   // check both. Local/unannotated rows carry no connectionId, so their relay
   // failures live under `<activeConnectionId>::<name>` — resolve that shape
@@ -166,7 +166,7 @@ export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandl
 
   // WHO sent the last message (bot-to-bot DM vs human) — the full stored
   // history lives in the canonical chat, not inline.
-  // Preview identity must match click identity (#88200): when the backend
+  // Preview identity must match click identity: when the backend
   // resolved the pinned canonical chat, preview THAT session — not the
   // profile's most recent (but unrelated) activity. Liveness checks above
   // keep last_session semantics: any recent activity means the bot is alive.

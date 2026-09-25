@@ -35,7 +35,7 @@ export function createEventDeduper(intervalMs = DEDUPE_INTERVAL_MS) {
 // message id, not an instant beep: the peer's claim can arrive well past the
 // 1 s window (the app window hidden under an open HUD is throttled by Chromium
 // and its transcript subscription fires late), and the reply was read twice
-// (#99717). One reply is one claim for as long as a reply can plausibly play.
+//. One reply is one claim for as long as a reply can plausibly play.
 export const SPEECH_CLAIM_TTL_MS = 10 * 60_000
 
 // Cross-window arbiter for every ambient cue: `speak:*` keys hold for the

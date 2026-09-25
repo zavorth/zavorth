@@ -39,7 +39,7 @@ test('linkTitleWindowOptions keeps the offscreen, hardened defaults', () => {
 })
 
 test('createLinkTitleWindow mutes audio so historical links never autoplay sound', () => {
-  // Regression for #49505: the hidden title-fetch window loaded YouTube/watch
+  // Regression for the hidden title-fetch window loaded YouTube/watch
   // URLs (to read their <title>) without muting, leaking ~2s of audio on every
   // history re-render.
   const { FakeBrowserWindow, calls } = makeFakeBrowserWindow()

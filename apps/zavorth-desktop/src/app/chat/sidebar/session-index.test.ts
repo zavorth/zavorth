@@ -58,7 +58,7 @@ describe('resolvePinnedSessions', () => {
     expect(resolvePinnedSessions(['c', 'a'], index, sessions, settled).map(s => s.id)).toEqual(['c', 'a'])
   })
 
-  it('falls back to the server pinned flag when localStorage is cold (#85969)', () => {
+  it('falls back to the server pinned flag when localStorage is cold', () => {
     // Backend says pinned=1 but the local pin set is empty (cold localStorage
     // after a reload, pin from another client, clobbered persist). Every other
     // list filters the row out as pinned, so if the Pinned section can't

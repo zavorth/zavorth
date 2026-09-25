@@ -97,7 +97,7 @@ function registryRoute(connection: RegistryConnection): null | StoredRoute {
 }
 
 /**
- * Match the complete pre-dial route identity used by #88922.
+ * Match the complete pre-dial route identity used by .
  *
  * `primary` accepts only the configured primary when its full envelope is
  * equal. `unique` accepts exactly one full-envelope match. Zero and multiple

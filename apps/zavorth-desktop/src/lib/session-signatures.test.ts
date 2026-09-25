@@ -33,7 +33,7 @@ describe('sameCronSignature', () => {
   // A pin-only page must reach $sessions: session-pin-sync treats the row as
   // authoritative and releases its write guard when a page confirms the value
   // it wrote. Gating that page out froze the row and re-pinned what the user
-  // had just unpinned (#76919).
+  // had just unpinned.
   it('is false when only the pinned flag changed', () => {
     const a = [session('a', 't', { pinned: true })]
     const b = [session('a', 't', { pinned: false })]

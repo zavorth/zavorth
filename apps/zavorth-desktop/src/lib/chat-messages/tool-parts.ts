@@ -886,7 +886,7 @@ export function withUniqueToolCallIds(messages: ChatMessage[]): ChatMessage[] {
  * assistant-ui's `useResources` derives one resource key per content part
  * (`toolCallId-<id>`) and throws `Duplicate key <key> in useResources` on a
  * collision, which the desktop error boundary turns into a renderer crash loop
- * that blanks the window (#87857). Two paths can produce a message whose parts
+ * that blanks the window. Two paths can produce a message whose parts
  * carry the same id: the streaming reducer appends the same tool-call part
  * twice under a specific optimistic-update ordering, and coalescing tool-only
  * assistant turns can fold two parts with the same id into one message. Neither

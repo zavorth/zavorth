@@ -26,7 +26,7 @@ function honchoSchema(): MemoryProviderConfig {
   return {
     name: 'honcho',
     label: 'Honcho',
-    docs_url: 'https://docs.honcho.dev/v3/guides/integrations/hermes',
+    docs_url: 'https://docs.honcho.dev/v3/guides/integrations/zavorth',
     fields: [
       {
         key: 'apiKey',
@@ -74,7 +74,7 @@ function honchoSchema(): MemoryProviderConfig {
         kind: 'text',
         value: 'myws',
         description: 'Honcho workspace ID.',
-        placeholder: 'hermes',
+        placeholder: 'zavorth',
         is_set: true,
         inline: true,
         group: 'Connection',

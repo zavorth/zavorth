@@ -14,7 +14,7 @@ import { test } from 'vitest'
 import { evictPoolEntries, selectPoolEvictions } from './pool-eviction'
 
 const NOW = 1_000_000
-// Mirrors main.ts POOL_KEEPALIVE_FRESH_MS (4 minutes — see #95189).
+// Mirrors main.ts POOL_KEEPALIVE_FRESH_MS (4 minutes — see ).
 const FRESH_MS = 4 * 60_000
 
 /** A spawned local backend entry (has a child process). */
@@ -118,7 +118,7 @@ test('making room waits for every selected backend to finish stopping', async ()
   assert.equal(settled, true)
 })
 
-// ── #95189 — Keepalive-fresh window must tolerate transient missed pings ──
+// ──  — Keepalive-fresh window must tolerate transient missed pings ──
 // Symptom: gateway restarts every ~2 minutes on WSL2. Root cause: the renderer
 // pings every 60s; the LRU cap declared a backend "stale" if `lastActiveAt`
 // was > 90s ago — only 1.5× the ping interval. WSL2 IPC roundtrips (renderer
@@ -126,14 +126,14 @@ test('making room waits for every selected backend to finish stopping', async ()
 // delayed or missed ping pushed a live backend past the threshold and the
 // cap-driven eviction killed the active profile's backend mid-session,
 // forcing a restart loop that re-minted runtime ids and re-allocated pooled
-// gateway secondaries ~700×/day (#95189, related #87906/#84716/#88054).
+// gateway secondaries ~700×/day (, related //).
 //
 // These tests pin the new tolerance: the keepalive-fresh window is wide
 // enough to absorb ≥1 missed ping (and the IPC stall headroom around it)
 // without evicting an active backend. Truly stale backends (multiple lapses,
 // minutes idle) are still evicted as before.
 
-test('#95189: one missed keepalive ping must NOT make the most-recently-touched backend evictable', () => {
+test('one missed keepalive ping must NOT make the most-recently-touched backend evictable', () => {
   // Renderer's keepalive cadence is 60s. With the old freshMs=90s window,
   // a backend last touched 95s ago — i.e. exactly ONE missed/delayed ping —
   // was eligible for LRU eviction even though it had been actively
@@ -151,11 +151,11 @@ test('#95189: one missed keepalive ping must NOT make the most-recently-touched 
 
   // keep=1 → pool over cap by one. Active backend must be spared; the cap
   // may be exceeded rather than kill a live backend (the long-standing
-  // "spare fresh backends" rule from #94381 / earlier pool-eviction tests).
+  // "spare fresh backends" rule from  / earlier pool-eviction tests).
   assert.deepEqual(selectPoolEvictions(entries, 1, NOW, FRESH_MS), [])
 })
 
-test('#95189: two missed keepalive pings (2-min IPC stall) must NOT evict an active backend', () => {
+test('two missed keepalive pings (2-min IPC stall) must NOT evict an active backend', () => {
   // The reported symptom: gateways exited ~80–90s after start with a clean
   // disconnect (no stderr), recurring every ~2 min. Reproduce the boundary:
   // 125s of silence = just over two missed pings at 60s. A backend in this
@@ -173,7 +173,7 @@ test('#95189: two missed keepalive pings (2-min IPC stall) must NOT evict an act
   assert.deepEqual(selectPoolEvictions(entries, 1, NOW, FRESH_MS), [])
 })
 
-test('#95189: a backend genuinely idle for minutes IS evicted (#95189 long-window scenario)', () => {
+test('a backend genuinely idle for minutes IS evicted ( long-window scenario)', () => {
   // Sanity: the widening does NOT make the pool unbounded. 10 minutes of
   // silence (the documented POOL_IDLE_MS) is still fair game.
   const entries: [string, ReturnType<typeof spawned>][] = [

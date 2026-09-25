@@ -60,7 +60,7 @@ export function isSessionNotFoundError(error: unknown): boolean {
  * drift check says the user has since moved on (profile swap, route rebind,
  * a different chat in the foreground). The retry is deliberately NOT attempted:
  * landing it would run the prompt against a session the user is no longer
- * looking at. Callers unwind through their own abort path (#66889).
+ * looking at. Callers unwind through their own abort path.
  */
 export class SessionRecoveryAborted extends Error {
   constructor(
@@ -77,7 +77,7 @@ export interface SessionRecoveryDeps {
   /**
    * Owning profile for a stored session. A resume without it lands on
    * whichever gateway is active and forks the conversation into the wrong
-   * profile's DB (#67603).
+   * profile's DB.
    *
    * Injected rather than imported so this module stays free of the session
    * store and the REST layer: the default implementation reaches through
@@ -89,7 +89,7 @@ export interface SessionRecoveryDeps {
    * Publish the fresh live id. Implementations must update BOTH the hot ref
    * and the `$activeSessionId` atom — a ref-only write leaves the atom
    * pointing at the dead runtime and every atom-reading surface desyncs
-   * (#62471).
+   *.
    */
   onRecovered?: (liveSessionId: string) => void
   /**
@@ -150,7 +150,7 @@ export async function resumeStoredRuntimeSession(
  *
  * A resume that itself 404s (a never-persisted first-submit draft has no DB
  * row until its first successful submit) rethrows the ORIGINAL error rather
- * than the confusing secondary one (#67539).
+ * than the confusing secondary one.
  */
 export async function withSessionNotFoundResume<T>(
   sessionId: string,
@@ -163,7 +163,7 @@ export async function withSessionNotFoundResume<T>(
     return { recovered: false, result: await call(sessionId), sessionId }
   } catch (err) {
     // A starved backend loop rejects with a timeout that is indistinguishable
-    // from a dead runtime on the client side (#55578). Opt-in per caller:
+    // from a dead runtime on the client side. Opt-in per caller:
     // submit recovers from it, a compress/attach retry should not mask a
     // genuinely slow LLM-bound call.
     const recoverable = isSessionNotFoundError(err) || (Boolean(options?.alsoTimeout) && isGatewayTimeoutError(err))
@@ -217,7 +217,7 @@ export async function withSessionNotFoundResume<T>(
       // Do NOT abandon the freshly-minted runtime: adoption is wrong here
       // (the user moved on), so record it in the stored->runtime recovery
       // cache. The next action targeting this stored session reuses it
-      // instead of minting another orphan (#91276).
+      // instead of minting another orphan.
       registerRecoveredRuntime(storedSessionId, recoveredId)
       throw new SessionRecoveryAborted(drift, recoveredId)
     }
@@ -261,7 +261,7 @@ export function isTargetSessionBusy(
 // Gateway JSON-RPC calls reject with "request timed out: <method>" when the
 // backend event loop is starved (e.g. a poller spin or a heavy async-injected
 // turn). For prompt.submit this is indistinguishable from a dead runtime
-// session on the client side — recovery must treat it like one (#55578):
+// session on the client side — recovery must treat it like one:
 // resume the SELECTED stored session and retry, instead of surfacing an error
 // that leads to a null activeSessionId and a silently minted new session.
 export function isGatewayTimeoutError(error: unknown): boolean {
@@ -283,7 +283,7 @@ export function isSessionBusyError(error: unknown): boolean {
 }
 
 // prompt.submit refused because another surface (TUI, messaging gateway)
-// holds this session's lease (4090 / SESSION_NOT_OWNED, #106217). The gateway
+// holds this session's lease (4090 / SESSION_NOT_OWNED, ). The gateway
 // stamps the machine reason in `error.data.reason`; the prose fallback covers
 // backends older than that contract. Deterministic until the owner lets go —
 // Retry reproduces it, so the card offers "Start new session" instead.
@@ -318,7 +318,7 @@ export async function withSessionBusyRetry<T>(call: () => Promise<T>): Promise<T
 // After Stop, the renderer clears busy immediately while the gateway may still
 // be winding down. Edit/restore that only checks busy then submits without
 // interrupt-first and hits 4009 session busy. A short per-session cooldown
-// keeps interrupt-first on for that window (#83855).
+// keeps interrupt-first on for that window.
 export const RECENT_INTERRUPT_COOLDOWN_MS = 3_000
 
 const _recentlyInterruptedUntil = new Map<string, number>()
@@ -367,7 +367,7 @@ export function shouldInterruptBeforeRewind(opts: { busy: boolean; sessionId: st
 // through submitPromptText. Without this, a stalled turn (e.g. a context-bloated
 // session whose first call hangs) let the SAME prompt launch several real turns
 // at once (the "message stacked 5×" bug). Keyed by stored/active session id.
-// Entries expire so a hung submit cannot permanently block the session (#83855).
+// Entries expire so a hung submit cannot permanently block the session.
 export const SUBMIT_IN_FLIGHT_TTL_MS = 30_000
 
 const _submitInFlightAt = new Map<string, number>()
@@ -664,7 +664,7 @@ export function isVisibleUserMessage(message: ChatMessage): boolean {
  * transcript (followed by an assistant error), but the turn never reached the
  * gateway, so it does not exist in backend history. Every backend-facing
  * user-turn count must skip these or every later ordinal overshoots the
- * gateway's index and the rewind mis-aims / gets refused (#41275, #86573).
+ * gateway's index and the rewind mis-aims / gets refused.
  */
 export function isFailedUserTurn(messages: readonly ChatMessage[], index: number): boolean {
   const next = messages[index + 1]
@@ -706,7 +706,7 @@ export interface SubmitTextOptions {
    *  submitted (see use-composer-draft's activeQueueSessionKeyRef). Compared
    *  against the resolved submit target in sessionContextDrift — a mismatch
    *  means the composer and the session-side refs disagreed about which
-   *  session this send belongs to (#59305). Omit for non-composer submits
+   *  session this send belongs to. Omit for non-composer submits
    *  (queue drain, steer, external submit requests): the check is a no-op
    *  without it. */
   composerScope?: string | null

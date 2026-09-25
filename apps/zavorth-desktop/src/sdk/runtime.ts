@@ -21,11 +21,7 @@ function pluginNamespaces() {
     __ZAVORTH_PLUGIN_SDK__: sdk,
     __ZAVORTH_REACT__: React,
     __ZAVORTH_REACT_JSX__: jsxRuntime,
-    __ZAVORTH_REACT_JSX_DEV__: jsxDevRuntime,
-    __HERMES_PLUGIN_SDK__: sdk,
-    __HERMES_REACT__: React,
-    __HERMES_REACT_JSX__: jsxRuntime,
-    __HERMES_REACT_JSX_DEV__: jsxDevRuntime
+    __ZAVORTH_REACT_JSX_DEV__: jsxDevRuntime
   }
 }
 

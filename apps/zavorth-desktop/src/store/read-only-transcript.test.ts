@@ -31,7 +31,7 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('read-only stored-transcript resume (#94724 no-owner recovery)', () => {
+describe('read-only stored-transcript resume ( no-owner recovery)', () => {
   it('opens the stored transcript read-only when the owner fails closed on a 2-connection topology', async () => {
     // The reporter's shape: registry topology with two registered
     // connections, a legacy NULL-owner row — the production gate throws

@@ -1327,7 +1327,7 @@ function ProfileSquare({
                     {label.replace(/[^a-z0-9]/gi, '').charAt(0) || '?'}
                     {/* The "remote" badge: a tiny globe pinned to the corner of an
                         overridden profile's square, so which profiles leave this
-                        machine is visible at a glance (#91349). */}
+                        machine is visible at a glance. */}
                     {remoteHost && (
                       <span
                         aria-hidden="true"

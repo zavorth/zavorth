@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// #93892 regression: the registry disposed the secondary socket an idle Bot
+//  regression: the registry disposed the secondary socket an idle Bot
 // Chat tile was bound to — the live-work pruner for a pre-dialed (retained)
 // entry, and the refcount-0 request lease for one the tile's own resume
 // created. openGatewayForAgent marks the entry `retained`, but `retained` is
@@ -96,7 +96,7 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('foreground tile retention vs. the live-work pruner (#93892)', () => {
+describe('foreground tile retention vs. the live-work pruner', () => {
   it('keeps an idle Bot Chat tile’s owner socket across prune recomputes', async () => {
     // The BOTS workspace dials the bot's own backend without activating it
     // (keepAllProfilesScope) and opens the canonical chat as a tile on that

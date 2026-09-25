@@ -94,7 +94,7 @@ const sessionScopeByRuntimeId = new Map<string, string>()
 // owner. Consumed as the LAST rung of knownOwnerForSession so a runtime whose
 // event source already proved its owner can still route session-scoped RPCs
 // (approval.respond) when every durable binding (tile / hint / row) is absent
-// — while durable stored identity keeps outranking it (#97511).
+// — while durable stored identity keeps outranking it.
 const sessionOwnerByRuntimeId = new Map<string, SessionOwnerScope>()
 
 export function recordSessionEventScope(event: { connectionId?: string; profile?: string; session_id?: string }): void {
@@ -596,7 +596,7 @@ export function clearAllSessionStates() {
  *  terminal `busy: false` publish — the runtime id it would arrive under is
  *  dead. Left alone, that state keeps its session in $workingSessionIds
  *  forever: the sidebar running arc and agents-panel "running" chrome lie for
- *  hours after the turn actually ended (#53902, #73082 — stale-flag half).
+ *  hours after the turn actually ended (,  — stale-flag half).
  *
  *  `scope` picks which socket's sessions to reconcile, keyed by the event-
  *  source scope recorded at fan-in: a SECONDARY (registry) reconnect passes
@@ -619,7 +619,7 @@ export function clearAllSessionStates() {
  *  cache's updateSessionState), not straight into this mirror: the claim has
  *  four holders — wiring cache, mirror, the focused view's draft latches,
  *  busyRef — and retiring only the mirror left Send silently no-oping behind
- *  a stale busy until restart (#93059). The mirror publish stays as the
+ *  a stale busy until restart. The mirror publish stays as the
  *  fallback for runtimes the cache never held (background-sync rows, no
  *  wiring mounted). A PRIMARY reconcile also clears the focused draft
  *  latches, which outlive the state they mirrored; a scoped one leaves them
@@ -980,7 +980,7 @@ export function patchSessionTile(storedSessionId: string, patch: Partial<Session
 
 /**
  * Migrates session tiles, owner hints, transcript tails, and remembered session IDs
- * when a profile is renamed (#111868).
+ * when a profile is renamed.
  */
 export function migrateTilesForProfile(fromProfile: string, toProfile: string): void {
   const from = fromProfile.trim()
@@ -1156,7 +1156,7 @@ export function openTileGatewayScopes(): Set<string> {
  * hint outranks the row for the same reason as contrib/wiring's ladder: a
  * row can be stamped from the ambient profile and carries no connection.
  * Last rung: the owner recorded from the inbound runtime event itself
- * (sessionOwnerByRuntimeId, #97511) — an orphan runtime whose tile/hint/row
+ * (sessionOwnerByRuntimeId, ) — an orphan runtime whose tile/hint/row
  * binding is absent or stale still routes through the exact
  * (connectionId, profile) or secondary socket's proven local profile. Every
  * durable rung above keeps outranking it, so a stored-id collision never
@@ -1187,7 +1187,7 @@ export function knownOwnerForSession(sessionId: null | string | undefined): Sess
  * window currently shows; its RPCs already route to their own owner via
  * `requestForSessionProfile`, but a caller that instead reads ambient mode to
  * decide image.attach vs image.attach_bytes ships a client-local path to a
- * remote backend that can't resolve it (#94640). A bare profile name (no
+ * remote backend that can't resolve it. A bare profile name (no
  * connectionId) is a pool profile of the ambient connection, so ambient mode
  * still applies there.
  */
@@ -1204,7 +1204,7 @@ export function isSessionRemote(sessionId: null | string | undefined): boolean {
 /**
  * Dispatch a session-scoped RPC through the OWNER of `sessionId` (tile route →
  * hint → connection-tagged row / known profile). This is the client half of
- * #91684: approval.respond (and siblings) sent on the ambient socket land on
+ * approval.respond (and siblings) sent on the ambient socket land on
  * whatever backend is active, which for a cross-profile session is a backend
  * that never held the approval. An UNKNOWN owner fails closed with an
  * explicit SessionOwnerResolutionError unless the ambient gateway is provably
@@ -1237,7 +1237,7 @@ export function requestForOwnedSession<T>(
 /** Resolve a session id THAT MAY BE A RUNTIME ID to the stored id its tile
  *  keys on. Session-scoped RPC params carry the runtime id, while tile owner
  *  routes (and everything else durable) key on the stored id — so routing an
- *  RPC by its own target session needs this translation first (#93080 /
+ *  RPC by its own target session needs this translation first ( /
  *  Bot Mode misroute). Ids that match a tile's stored id pass through, so
  *  callers can hand in either identity. Unknown ids return null: the caller
  *  falls back to its ambient routing rather than guessing. */
@@ -1507,7 +1507,7 @@ export interface SessionTileDelegate {
    *  (updateSessionState), so cache, focused view, busyRef, and tile mirrors
    *  settle together. Returns false when the cache holds no busy state for
    *  it — the caller downgrades the mirror itself. Reconnect-time twin of
-   *  invalidateRuntimeBindings (#93059). */
+   *  invalidateRuntimeBindings. */
   retireBusyClaim?(runtimeId: string): boolean
   /** Submit a prompt to a tile's live session. */
   submitToSession(runtimeId: string, text: string): Promise<void>
@@ -1637,7 +1637,7 @@ export function openSessionTile(
         // branch child created on its parent's owning connection, whose
         // draft runtime is otherwise orphan-reaped the moment the pruner
         // closes the unpinned socket (the resume/reclaim flicker loop,
-        // #93892 shape).
+        //  shape).
         ownerProfile: workspaceScope.ownerProfile,
         ownerRoute: workspaceScope.ownerRoute,
         storedSessionId,
@@ -1699,7 +1699,7 @@ export function nextSessionTileForWorkspace(): null | string {
   // Nothing stacked WITH main — but a session tile in another zone can still
   // shift in. Without this, closing main in a side-by-side layout skipped
   // promotion entirely and dropped to a fresh "New session" draft, which read
-  // as "closing a pane gave me a new session" (#88924). Promoting the tile
+  // as "closing a pane gave me a new session". Promoting the tile
   // also collapses its zone, so Close is how a multi-pane layout shrinks.
   for (const tile of tiles) {
     if (tree && findGroupOfPane(tree, `${TILE_PANE_PREFIX}${tile.storedSessionId}`)) {
@@ -1768,7 +1768,7 @@ export function focusOpenSession(
  *  resurrects closed chats on every bot switch.
  *
  *  `isStaleTile`: the caller's reconciliation probe against backend truth
- *  (zavorth-agent#90102). The tile bucket is a Local Storage cache, and a
+ *  (zavorth-agent). The tile bucket is a Local Storage cache, and a
  *  persisted bot tile can outlive the session it names — a superseded
  *  "Bot Chat" from the retired pointer design, a re-minted canonical row, a
  *  finished session that stopped being the bot's chat. Fronting such a tile
@@ -1920,7 +1920,7 @@ export function closeSessionTile(storedSessionId: string) {
  * Close All used to only dismiss layout-tree panes. Bot Mode tiles are
  * stored in the shared `__bots_workspace__` bucket, so a later roster
  * click or profile swap rehydrated `$sessionTiles` and the closed tabs
- * came back (#94137). Routing through {@link closeSessionTile} writes that
+ * came back. Routing through {@link closeSessionTile} writes that
  * bucket, so the closed set survives those rehydrations and a restart.
  */
 export function closeAllOpenSessionTiles(paneId: string): void {
@@ -1957,8 +1957,8 @@ export function discardSessionTile(storedSessionId: string) {
  * backend target profile when a source-scoped route is given).
  *
  * A leftover tile RESURRECTS the deleted profile on the next launch: Bot tab
- * restore re-dials the profile's backend, whose ensure_hermes_home() re-creates
- * the profile directory the delete just removed (zavorth-agent#94235). Same
+ * restore re-dials the profile's backend, whose ensure_zavorth_home() re-creates
+ * the profile directory the delete just removed. Same
  * discard (no ⌘⇧T) semantics as discardSessionTile — undoing the delete of the
  * owning profile would resolve to a 404 again.
  */
@@ -1971,7 +1971,7 @@ export function dropTilesForProfile(
   // dropping nothing remotely owned while appearing to succeed. Both current
   // call sites always populate profile, so refuse the malformed shape loudly
   // instead of letting a future caller misuse the optional route (Enough1122
-  // review of #94426).
+  // review of ).
   if (route && !route.profile?.trim()) {
     throw new Error('dropTilesForProfile: route without profile cannot be scoped')
   }
@@ -2010,7 +2010,7 @@ export function dropTilesForProfile(
     // Desktop-local delete: also require the tile's owner connection to be the
     // LOCAL connection. A same-named bot on another connection is a different
     // agent — the deleted local profile never owned it, and dropping its tile
-    // would orphan a live conversation (zavorth-agent#94235). Tiles persisted
+    // would orphan a live conversation (zavorth-agent). Tiles persisted
     // before ownerRoute.connectionId existed carry no id; that empty string IS
     // the local connection (the only source a pre-connectionId tile could have
     // been opened on), so treat it as 'local' — otherwise those legacy tiles

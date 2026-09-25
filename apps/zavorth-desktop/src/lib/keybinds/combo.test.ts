@@ -142,7 +142,7 @@ describe('actionAllowedInInput', () => {
 
     // Mod/Ctrl chords are deliberate two-key gestures — they fire even with
     // focus in the composer (⌘N, ⌘T, ⌘⇧N, ⌘K, ⌃Tab, …), matching every browser
-    // and chat app and the pre-#86586 behavior.
+    // and chat app and the pre- behavior.
     expect(actionAllowedInInput('session.new', 'mod+n')).toBe(true)
     expect(actionAllowedInInput('session.newTab', 'mod+t')).toBe(true)
     expect(actionAllowedInInput('session.newWindow', 'mod+shift+n')).toBe(true)
@@ -156,7 +156,7 @@ describe('actionAllowedInInput', () => {
 
     // A global action rebound onto a text-editing chord (Ctrl+A select-all,
     // Ctrl+E line-end, …) fires deliberately while typing — mod-chords are
-    // two-key gestures, the pre-#86586 semantic. Unbound chords (the shipped
+    // two-key gestures, the pre- semantic. Unbound chords (the shipped
     // default for a/e/u/backspace) never reach this function: the dispatcher
     // returns before the gate when no action is bound, so the input keeps its
     // native editing behavior out of the box. An editing-chord exclusion set
@@ -169,7 +169,7 @@ describe('actionAllowedInInput', () => {
     expect(actionAllowedInInput('session.new', 'ctrl')).toBe(false)
 
     // Bare/Shift-only combos must never hijack typing: a rebound ⌘N → 'n'
-    // (or the pre-#76185 'shift+n') must not fire while the user types N.
+    // (or the pre- 'shift+n') must not fire while the user types N.
     expect(actionAllowedInInput('session.new', 'n')).toBe(false)
     expect(actionAllowedInInput('session.new', 'shift+n')).toBe(false)
   })
@@ -184,7 +184,7 @@ describe('actionAllowedInInput', () => {
   })
 })
 
-describe('comboFromEvent — IME composition keydowns never resolve to combos (#84957)', () => {
+describe('comboFromEvent — IME composition keydowns never resolve to combos', () => {
   it('returns null while a composition is in progress (isComposing)', async () => {
     const { comboFromEvent } = await loadCombo('MacIntel')
 

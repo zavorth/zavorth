@@ -1,5 +1,5 @@
 /**
- * End-to-end owner routing for BRANCH (the #97764-adjacent strand).
+ * End-to-end owner routing for BRANCH (the -adjacent strand).
  *
  * The unit tests in use-session-actions.test.tsx mock `@/store/gateway`, so
  * they prove the branch path ASKS for the right route. They cannot prove the
@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const dialed: { connectionId: string; profile: string }[] = []
 const sent: { method: string; params: Record<string, unknown>; url: string }[] = []
 
-class FakeHermesGateway {
+class FakeZavorthGateway {
   connectionState = 'closed'
   private url = ''
 
@@ -67,7 +67,7 @@ class FakeHermesGateway {
 
 vi.mock('@/zavorth', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  ZavorthGateway: FakeHermesGateway,
+  ZavorthGateway: FakeZavorthGateway,
   setApiRequestConnection: vi.fn()
 }))
 

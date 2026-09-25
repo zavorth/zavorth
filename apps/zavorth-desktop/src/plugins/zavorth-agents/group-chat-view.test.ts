@@ -74,7 +74,7 @@ describe('opening a room', () => {
     room.view.openGroupChat('Core')
 
     expect(room.chat.$groupChatWorkspace.get()).toBe('Core')
-    // #89788: the main tab owns the room, so the pane keeps its roster.
+    // the main tab owns the room, so the pane keeps its roster.
     expect(room.panes.shouldRenderGroupChatInPane('Core')).toBe(false)
 
     onClose()
@@ -103,7 +103,7 @@ describe('opening a room', () => {
     expect(failed.panes.shouldRenderGroupChatInPane('Ops')).toBe(true)
   })
 
-  it('records main-tab ownership before the selection atom paints (#89788 follow-up)', async () => {
+  it('records main-tab ownership before the selection atom paints ( follow-up)', async () => {
     const room = await loadRoom()
     // Simulate a BotsPane render racing the open: sample the gate at the
     // moment the selection atom flips. If the tab were recorded after the atom
@@ -256,7 +256,7 @@ describe('disband', () => {
     expect(tomb.tombstone).toBe(true)
     expect('Live' in durable(room)).toBe(false)
 
-    // Regression (#90028 live E2E): updateGroupChat persists the WHOLE atom
+    // Regression ( live E2E): updateGroupChat persists the WHOLE atom
     // map — an unrelated room write while the tombstone lingers must not
     // smuggle it into durable storage, and the disbanded name must be
     // immediately reusable (uniqueGroupChatName would suffix it otherwise).

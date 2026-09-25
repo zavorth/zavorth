@@ -18,7 +18,7 @@ import { atom } from 'nanostores'
  *   lives (a store listener, a gateway event handler). The bus applies the
  *   same session scoping and cap.
  *
- * The UX contract every suggestion signs (see PR #85036's pills):
+ * The UX contract every suggestion signs (see 's pills):
  * session-scoped, capped at MAX_SUGGESTIONS with draft suggestions ranked
  * after event ones, self-limiting (a suggestion exists only while its
  * trigger condition holds — providers withdraw it, there is NO dismiss

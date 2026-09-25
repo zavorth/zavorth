@@ -45,7 +45,7 @@ export function sessionOwnerRouteFromRow(
   return { connectionId, profile: String(row?.profile ?? '').trim() || 'default' }
 }
 
-// ── Session-scoped RPC routing (the #89206 class) ───────────────────────────
+// ── Session-scoped RPC routing (the  class) ───────────────────────────
 // A session-scoped RPC (session.resume / session.activate / session.usage /
 // prompt.submit) only means anything on the backend that OWNS the session's
 // profile. A session's profile is a PROPERTY OF THE SESSION, not of whatever

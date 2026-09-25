@@ -167,7 +167,7 @@ describe('subagent store', () => {
     expect($subagentsBySession.get().s2).toHaveLength(1)
   })
 
-  // Regression test for #64015: still-RUNNING background subagents must survive
+  // Regression test for still-RUNNING background subagents must survive
   // the per-turn wipe that previously dropped them at message.start. The fix
   // replaces clearSessionSubagents() with pruneFinishedSessionSubagents() at
   // the use-message-stream message.start handler, so only terminal-status rows
@@ -225,7 +225,7 @@ describe('subagent store', () => {
     ).toEqual(['c', 'd'])
   })
 
-  // Regression test for #73728: backend terminal statuses like `timeout` and
+  // Regression test for backend terminal statuses like `timeout` and
   // `error` were normalised to `running`, making timed-out subagents immortal
   // in the active status stack. `cancelled`/`canceled` must also map to
   // `interrupted`.
@@ -327,7 +327,7 @@ describe('subagent store', () => {
     expect(activeSubagentCount(listFor('s1'))).toBe(1)
   })
 
-  // Folded in from PR #85995: a subagent.complete carrying a still-active
+  // Folded in from a subagent.complete carrying a still-active
   // payload status ('running'/'queued') must also settle as failed — the
   // event itself is the source of truth that the child is done.
   it.each(['running', 'queued'] as const)(
@@ -354,7 +354,7 @@ describe('subagent store', () => {
     }
   )
 
-  // Folded in from PR #80045 (#80018): a late progress event must not revive
+  // Folded in from a late progress event must not revive
   // the spinner after a terminal completion — the row stays settled.
   it('does not regress to running when a late running event arrives after timeout', () => {
     upsertSubagent('s1', { goal: 'task', status: 'running', subagent_id: 'late1', task_index: 0 })

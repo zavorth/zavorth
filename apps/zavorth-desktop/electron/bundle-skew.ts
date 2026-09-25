@@ -22,7 +22,7 @@
  * degenerates to HEAD's own history and the count stops describing skew at
  * all: an update that rewrote the tree into a synthetic root leaves a stamp
  * commit that still resolves but sits on a disconnected graph, so the count
- * is a permanent >= 1 even when apps/desktop is byte-identical (#92233).
+ * is a permanent >= 1 even when apps/desktop is byte-identical.
  * Resolving the stamp is not enough — an unknown commit already exits
  * non-zero below, but a merely *unrelated* one exits 0 with a positive count.
  *
@@ -30,7 +30,7 @@
  * repo advances without user-visible desktop changes: agent-only commits
  * elsewhere in the repo, and docs / e2e spec / dev-script churn under
  * apps/desktop that never reaches the shipped renderer or main process
- * (#99832).
+ *.
  *
  * Fail-quiet by design: no stamp (dev runs), a fallback all-zero stamp
  * (non-git build), an unknown commit (stamp predates a shallow clone's

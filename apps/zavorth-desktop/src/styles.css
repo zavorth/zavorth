@@ -1059,7 +1059,7 @@
      `transform` animates on the compositor with zero per-frame style
      recalc/paint. The old background-position version cost ~3,600
      main-thread style recalcs per minute per arc, pinning idle renderers
-     (#53902, #73082). */
+    . */
   0% {
     transform: translate(-10%, -10%);
   }
@@ -1173,12 +1173,12 @@
   animation: arc-border var(--arc-duration) linear infinite;
 }
 
-/* Flip the arc's travel direction (e.g. the Nous Portal hero row). */
+/* Flip the arc's travel direction (e.g. the Portal hero row). */
 .arc-border.arc-reverse::before {
   animation-direction: reverse;
 }
 
-/* Nous Portal hero: slower, blue → orange arc. */
+/* Portal hero: slower, blue → orange arc. */
 .arc-border.arc-zavorth,
 :root.dark .arc-border.arc-zavorth {
   --arc-c1: #4f8cff;
@@ -1606,7 +1606,7 @@ body.guest-pointer-lock :is(webview, iframe) {
    content's --message-text-indent). No extra prose indent — a single gutter
    reads cleaner than a ragged tool-vs-reply column. */
 
-/* RTL/bidi chat text (#44150): each block resolves its own base direction from
+/* RTL/bidi chat text: each block resolves its own base direction from
    its first strong char (UAX#9 plaintext). text-align:start makes that resolved
    direction drive alignment too — load-bearing, since the user bubble pins
    text-left. direction is never set, so chrome/layout/list-indent stay LTR (the
@@ -1979,7 +1979,7 @@ body.guest-pointer-lock :is(webview, iframe) {
 
 /* The group-chat room renders through the shell's message renderer rooted at
    `group-chat-message-content` (no assistant-message ancestor), so its inline
-   code must not fall back to the un-themed default ink (#114086). The bare
+   code must not fall back to the un-themed default ink. The bare
    `.aui-md` selector covers the plugin's raw-Streamdown fallback. */
 .aui-md :not(pre) > code,
 [data-slot='group-chat-message-content'] :not(pre) > code,

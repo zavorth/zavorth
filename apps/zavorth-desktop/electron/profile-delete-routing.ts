@@ -5,7 +5,7 @@
 // away from the just-deleted profile. Concurrent and delayed starts must also
 // be rejected: spawning a fresh backend would call the home bootstrap and
 // recreate the profile directory the delete just removed, leaving a zombie
-// process behind (issue #52279).
+// process behind.
 //
 // These helpers are pure so they can be unit-tested without Electron.
 

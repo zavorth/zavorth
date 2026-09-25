@@ -80,7 +80,7 @@ export interface RendererBundleDeps {
  * lazy chunks those modules will dynamically import later (their inline
  * `__vite__mapDeps` tables). A torn update can pass the index-level check —
  * index.html's own preloads all present — and still die minutes later on the
- * first `React.lazy()` route (#93479: syntax-diff-*, shiki-*,
+ * first `React.lazy()` route (syntax-diff-*, shiki-*,
  * mermaid-embed-*). Walking the map-deps graph lets the loader skip that
  * candidate up front instead of shipping a delayed crash.
  *

@@ -36,7 +36,7 @@ test('prunes stale keys so the map cannot grow unbounded', () => {
   }
 })
 
-// #99717: the hidden app window under an open HUD claims the same reply late.
+// the hidden app window under an open HUD claims the same reply late.
 test('a spoken reply stays claimed long after the tick window, a beep does not', () => {
   const owns = createAmbientClaimArbiter(1000)
 

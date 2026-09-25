@@ -598,7 +598,7 @@ if (PASSWORD_STORE.store) {
   console.log(`[zavorth] using password-store backend: ${PASSWORD_STORE.store}`)
 }
 
-// Windows sandbox / GPU breakpoint crash recovery (#38216).
+// Windows sandbox / GPU breakpoint crash recovery.
 //
 // Some hosts (AMD RX 6000 drivers, orphan AppContainer SIDs under %LOCALAPPDATA%,
 // missing S-1-15-2-2 ACEs) kill Chromium's sandboxed GPU/renderer children with
@@ -632,7 +632,7 @@ if (IS_WINDOWS) {
     const acl = grantAllApplicationPackagesAcl(exeDir, { execFileSync })
 
     if (acl.ok) {
-      console.log(`[zavorth] granted ALL APPLICATION PACKAGES RX on ${exeDir} (#38216)`)
+      console.log(`[zavorth] granted ALL APPLICATION PACKAGES RX on ${exeDir}`)
     } else if (acl.error && acl.error !== 'missing-target-or-exec') {
       console.warn(`[zavorth] AppContainer ACL grant failed on ${exeDir}: ${acl.error}`)
     }
@@ -656,7 +656,7 @@ if (IS_WINDOWS) {
     app.commandLine.appendSwitch('no-sandbox')
     process.env.ELECTRON_DISABLE_SANDBOX = '1'
     console.log(
-      `[zavorth] Windows sandbox fallback enabled (${sandboxDecision.reason}); launching with --no-sandbox (#38216)`
+      `[zavorth] Windows sandbox fallback enabled (${sandboxDecision.reason}); launching with --no-sandbox`
     )
   }
 
@@ -687,7 +687,7 @@ if (IS_WINDOWS) {
     }
 
     console.warn(
-      `[zavorth] Windows GPU sandbox crashed (exit=${details?.exitCode}); relaunching once with --no-sandbox (#38216)`
+      `[zavorth] Windows GPU sandbox crashed (exit=${details?.exitCode}); relaunching once with --no-sandbox`
     )
 
     try {
@@ -1178,9 +1178,9 @@ function chatWindowSurfaceOptions() {
     //
     // What `transparent` adds on top is permanent and unwanted: it pins the
     // widget to kTranslucent for the window's whole life, so even glass-OFF
-    // windows pay a DirectComposition redraw per frame (electron#39895), and it
+    // windows pay a DirectComposition redraw per frame (electron), and it
     // opts into the documented transparent-window limits — including that a
-    // RESIZABLE transparent window is unsupported and breaks (electron#48421).
+    // RESIZABLE transparent window is unsupported and breaks (electron).
     // Every chat window is resizable.
     backgroundMaterial: IS_WINDOWS && GLASS_SUPPORTED ? backgroundMaterialFor(translucencyState) : undefined,
     ...windowOpacityOptions(translucencyState),
@@ -1210,7 +1210,7 @@ const TITLEBAR_OVERLAY_COLOR = 'rgba(1, 0, 0, 0)'
 function getTitleBarOverlayOptions() {
   if (IS_MAC) {
     // Tahoe (Darwin 25+) misplaces the traffic lights when the overlay has a
-    // nonzero height (electron#49183); 0 there keeps them at the configured
+    // nonzero height (electron); 0 there keeps them at the configured
     // inset. See macTitleBarOverlayHeight.
     return { height: macTitleBarOverlayHeight({ darwinMajor: DARWIN_MAJOR, titlebarHeight: TITLEBAR_HEIGHT }) }
   }
@@ -1439,7 +1439,7 @@ function registerMediaProtocol() {
 
       return resolvedPath
     },
-    // Claim-guarded (#90812): a media stream load can race a renderer's own
+    // Claim-guarded: a media stream load can race a renderer's own
     // reconnect dial for the same (connectionId, profile) scope; coalescing
     // here avoids bootstrapping a second SSH tunnel / remote dashboard.
     resolveRemoteConnection: ({ connectionId, profile }) =>
@@ -1482,7 +1482,7 @@ function spawnOwnedBackend(...args: Parameters<typeof spawn>) {
 const remoteLiveness = new RemoteLivenessTracker()
 const remoteRevalidation = new RemoteRevalidationCoordinator()
 const registryDispatchRevalidation = new RemoteRevalidationCoordinator()
-// Single-owner reconnect/dial claim (#90812): reconnectGateway()'s in-flight
+// Single-owner reconnect/dial claim: reconnectGateway()'s in-flight
 // lock is per-renderer, so two windows racing one wake can both invoke the
 // backend ensure IPC and double-dial a pooled SSH backend. Main owns backend
 // lifecycles, so concurrent dials for one (connectionId, profile) scope
@@ -1602,7 +1602,7 @@ function promotePoolEntry(entry: any): void {
   entry.localBackendSpawnRequest?.promote?.('foreground')
 }
 
-// A passive read (background tile reconcile, #103375) may only be served by a
+// A passive read (background tile reconcile, ) may only be served by a
 // backend that already exists: it never cold-starts a pooled child, never
 // takes a slot, and never refreshes lastActiveAt, so an open-but-unviewed tile
 // cannot keep the pool saturated. Callers treat the rejection as "nothing to
@@ -1683,7 +1683,7 @@ function setPoolLimits(raw) {
 //   * 1 missed ping    = +60s of apparent silence
 //   * WSL2 IPC stall  = the renderer's `zavorth:backend:touch` roundtrips
 //                       through 9p; a single brief 9p hiccup can stretch a
-//                       ping to ~30s of observed silence (#95189: gateways
+//                       ping to ~30s of observed silence (gateways
 //                       exited every ~2 min on WSL2 because the previous
 //                       90s window left no headroom — one delayed ping
 //                       pushed a live backend past the threshold and the
@@ -1732,7 +1732,7 @@ let remoteReauthFailure = null
 let bootstrapAbortController = null
 // Explicit "the user asked for a repair" flag. Repair used to signal intent by
 // deleting the bootstrap marker, which stranded healthy installs whose only
-// problem was a transient backend error (#72166). Intent now lives here, so
+// problem was a transient backend error. Intent now lives here, so
 // repair can force the installer without destroying provenance about how the
 // install was created. Cleared once the reinstall is under way.
 let bootstrapRepairRequested = false
@@ -1740,7 +1740,7 @@ let bootstrapRepairRequested = false
 // (see runBootstrap -> ensureRuntime resolve path). Each successive repair
 // in the same failure episode increments this; once it crosses
 // MAX_BOOTSTRAP_REPAIR_SOFT_ATTEMPTS the guard escalates from "soft restart"
-// to "hard reinstall" so a transient backend stall (issue #74874) stops
+// to "hard reinstall" so a transient backend stall stops
 // looping the user through a destructive venv reinstall.
 let bootstrapRepairAttempt = 0
 const MAX_BOOTSTRAP_REPAIR_SOFT_ATTEMPTS = 3
@@ -2324,7 +2324,7 @@ function abandonFirstRunSetupChoiceForRemoteApply() {
 
 function updateBootProgress(update, options: { allowDecrease?: boolean } = {}) {
   // A latched reauth rejection owns the boot surface until a recovery path
-  // clears it; see shouldHoldBootProgressForReauth (#95701).
+  // clears it; see shouldHoldBootProgressForReauth.
   if (shouldHoldBootProgressForReauth(remoteReauthFailure ? remoteReauthFailure.message : null, update)) {
     return
   }
@@ -2386,7 +2386,7 @@ function directoryExists(filePath) {
   }
 }
 
-// --- in-app update mutual exclusion (#50238) -------------------------------
+// --- in-app update mutual exclusion -------------------------------
 // The Tauri updater writes an update-in-progress marker under ZAVORTH_HOME for the whole
 // duration of an `--update` run (see update.rs UpdateMarkerGuard). If the user
 // relaunches the desktop mid-update — because the window vanished with no
@@ -2408,14 +2408,14 @@ const UPDATE_WAIT_POLL_MS = 1000
 // spawning the detached updater, before it quits to release the venv shim. The
 // old 600ms was long enough to register the child process but far too short for
 // the user to READ the overlay — the window just vanished, looked like a crash,
-// and the user relaunched mid-update (the #50238 restart-loop trigger). A
+// and the user relaunched mid-update (the  restart-loop trigger). A
 // couple of seconds lets the message land and bridges the gap until the
-// updater's own progress window appears. (#50419)
+// updater's own progress window appears.
 const UPDATE_HANDOFF_DWELL_MS = 2500
 
 // Gate deps shared by the primary-window boot path and the pool-backend
 // spawn path. Consulting BOTH the on-disk marker and the in-process
-// updateInFlight flag is load-bearing (#73822): applyUpdates kills its own
+// updateInFlight flag is load-bearing: applyUpdates kills its own
 // backend BEFORE the Windows venv-blocker scan but only writes the marker
 // AFTER it, so a marker-only gate lets the renderer's ~1s reconnect respawn
 // a backend inside the update's own critical section — which the scan then
@@ -2439,7 +2439,7 @@ const BUNDLE_SWAP_RELAUNCH_FAILSAFE_MS = 15_000
 
 // The detached updater swaps the packaged bundle on disk AFTER `zavorth update`
 // exits (posix.sh mac_swap / windows.ps1). An instance reopened mid-update —
-// the #50238 gesture the gate above exists for — was launched from the
+// the  gesture the gate above exists for — was launched from the
 // PRE-swap bundle, and the updater's `open` leg then merely focuses us (single
 // instance), so no process ever loads the new build. Letting boot proceed here
 // runs the new runtime under the old renderer: exactly the skew
@@ -2637,7 +2637,7 @@ function isCommandScript(command) {
 // spawns `zavorth serve`; runtimes older than serve only have `dashboard`. We
 // detect support so getBackendArgsForRuntime() can route old runtimes through
 // the legacy `dashboard --no-open` form instead of crashing on an unknown
-// subcommand (would brick every user mid-upgrade — #54568 follow-up).
+// subcommand (would brick every user mid-upgrade —  follow-up).
 // Fast-path / probe / cache strategy: see backend-serve-support.ts header.
 const backendSupportsServe = createBackendServeSupportResolver(ZAVORTH_HOME, rememberLog)
 
@@ -3073,7 +3073,7 @@ const schedulePersistWindowState = debounce(persistWindowState, 250)
 // Zoom's primary store is a main-process JSON file. The renderer localStorage
 // mirror lives under Electron's cache/storage folders, which crash recovery
 // can move or recreate — wiping the zoom setting exactly when the user just
-// recovered from a crash (#56726). JSON survives; localStorage is kept as a
+// recovered from a crash. JSON survives; localStorage is kept as a
 // secondary mirror so pre-JSON installs migrate transparently on first read.
 const DESKTOP_ZOOM_STATE_PATH = path.join(app.getPath('userData'), 'zoom-state.json')
 
@@ -3343,7 +3343,7 @@ async function checkUpdatesViaLsRemote({ updateRoot, branch, currentSha }) {
 
 // One line a user can act on (or paste into a bug report) instead of the
 // generic "couldn't reach the update server": which host, which failure.
-// #105855 was a run of GitHub outages that read as a Zavorth bug because the
+//  was a run of GitHub outages that read as a Zavorth bug because the
 // UI hid the cause.
 function describeUpdateCheckFailure(error) {
   const status = error?.statusCode
@@ -3447,7 +3447,7 @@ let quitConfirmedWithActiveWork = false
 // Windows that binary owns ALL repo mutation — running `zavorth update` +
 // rebuilding the desktop — so the desktop never touches its own bits while
 // running. macOS/Linux stage the same binary but deliberately do not use it;
-// see resolveStagedUpdaterBinary for the policy and for #74836. Returns null
+// see resolveStagedUpdaterBinary for the policy and for . Returns null
 // whenever no hand-off applies; callers degrade gracefully.
 function resolveUpdaterBinary() {
   return resolveStagedUpdaterBinary(ZAVORTH_HOME, { fileExists, isWindows: IS_WINDOWS })
@@ -3609,7 +3609,7 @@ function writeBackendOwnership(contents) {
   }
 }
 
-// execText and processStartMarker moved to backend-claim.ts (#93608) so the
+// execText and processStartMarker moved to backend-claim.ts so the
 // claim/probe policy is testable — including on Windows CI with real
 // PowerShell — without booting Electron. main.ts calls through the module.
 
@@ -3633,7 +3633,7 @@ async function backendCommandForPid(pid) {
 }
 
 async function processIdentityMatches(identity, timeoutMs: number = 30_000) {
-  // Degraded PID-only identity (#93608): the start-marker probe failed while
+  // Degraded PID-only identity: the start-marker probe failed while
   // the child was verifiably alive, so only PID liveness can be checked here.
   // backendIdentityMatches layers the command-line check on top before
   // anything destructive relies on the answer.
@@ -3755,7 +3755,7 @@ const backendOwnership = createBackendOwnership({
     write: writeBackendOwnership,
     // A corrupt ownership file is moved aside instead of being rewritten
     // away by the reap sweep — its records are the only pointer to any
-    // still-running backends it described (#89298).
+    // still-running backends it described.
     quarantine: () => {
       const parked = `${DESKTOP_BACKEND_OWNERSHIP_PATH}.corrupt`
 
@@ -3781,10 +3781,10 @@ const desktopParentStartMarker = createParentStartMarkerResolver({
 })
 
 async function claimBackendChild(child, command, profile, nonce, outputTail: BackendOutputTail | null = null) {
-  // Probe/claim policy lives in backend-claim.ts (#93608): a marker probe
+  // Probe/claim policy lives in backend-claim.ts: a marker probe
   // that fails against a LIVE child degrades to PID-only identity — matching
   // createParentStartMarkerResolver — instead of killing a healthy backend
-  // over a flaky Get-Process (PS 5.1 cold starts, #87169). Only a child that
+  // over a flaky Get-Process (PS 5.1 cold starts, ). Only a child that
   // actually died keeps the fail-closed throw, now carrying its stderr tail.
   const probe = await probeStartMarker(child.pid)
   const decision = claimDecision(child.exitCode === null && !child.killed, probe)
@@ -3818,7 +3818,7 @@ async function claimBackendChild(child, command, profile, nonce, outputTail: Bac
       startMarker,
       // Record the spawning Electron so reapOrphans can tell an orphaned
       // backend (parent gone) from one owned by a live instance — a live
-      // parent's backend is never reaped (#87295).
+      // parent's backend is never reaped.
       parentPid: process.pid,
       parentStartMarker: await desktopParentStartMarker()
     })
@@ -3892,7 +3892,7 @@ async function releaseBackendLockForUpdate(updateRoot) {
 // problem: the desktop's backend (and the grandchildren IT spawned — a zavorth
 // REPL, a pty terminal, the gateway) keep `zavorth.exe` and other files in the
 // venv mandatory-locked, so any in-place replace/delete of the install tree
-// races a live handle and half-fails (#37532). We tree-kill every backend PID
+// races a live handle and half-fails. We tree-kill every backend PID
 // the desktop owns, then poll the shim until it's genuinely writable.
 //
 // `tag` only flavors the log lines. No-op off Windows (POSIX has no mandatory
@@ -3909,7 +3909,7 @@ async function releaseBackendLock(updateRoot, tag) {
   // these to actually LEAVE the process table, not just for the shim to
   // unlock — the shim probe only covers venv\Scripts\zavorth.exe, but the
   // backend is the Python serve process, which need not hold
-  // the shim at all (#74805 first-attempt race).
+  // the shim at all ( first-attempt race).
   const initialPids = []
 
   if (zavorthProcess && Number.isInteger(zavorthProcess.pid)) {
@@ -3933,7 +3933,7 @@ async function releaseBackendLock(updateRoot, tag) {
   // backendPool, so the tree-kills above never see it — on Windows its
   // launcher (venv\Scripts\python.exe) keeps the venv mandatory-locked and
   // the 15s gate aborts the hand-off before the venv-blocker scan's
-  // pausable-gateway exemption ever gets a chance (#70337). Delegate to
+  // pausable-gateway exemption ever gets a chance. Delegate to
   // `zavorth gateway stop --all`: the CLI discovers every profile's gateway
   // (launcher + worker — gateway.pid records only the uv WORKER, and
   // taskkill /T from the worker never reaches its parent), drains in-flight
@@ -3944,7 +3944,7 @@ async function releaseBackendLock(updateRoot, tag) {
   // Reap Zavorth-OWNED venv daemons the tree-kill above cannot reach: the
   // memory plugin's hindsight daemon is spawned DETACHED (it outlives the
   // backend) yet runs off venv\Scripts\pythonw.exe, keeping venv files
-  // mapped past the backend teardown (#75477/#75478). Narrowly scoped
+  // mapped past the backend teardown. Narrowly scoped
   // (venv-holder-select) — external holders are never killed here.
   killZavorthOwnedVenvDaemons(updateRoot)
 
@@ -4023,7 +4023,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       // Windows (quit → detached orchestrator → `zavorth update` → relaunch),
       // minus the venv-lock gauntlet POSIX doesn't need. The old in-app
       // updater (applyUpdatesPosixInApp) is gone with everything it dragged
-      // in: the desktop child-PID reaper-exclusion dance (#37532),
+      // in: the desktop child-PID reaper-exclusion dance,
       // the in-window rebuild retry, and the relaunch-outcome matrix — the
       // script owns swap/relaunch, and the app is DEAD during the update so
       // there is nothing to reap around. Checkouts that predate the script
@@ -4080,7 +4080,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       // A different updater already owns the marker — most often a previous
       // "Update" click whose updater is still alive and parked mid-run.
       // Spawning another here would overwrite its claim and let two updaters
-      // mutate the checkout at once (#75778); refuse instead.
+      // mutate the checkout at once; refuse instead.
       rememberLog(`[updates] refusing hand-off: ${handoffConflict.message}`)
       emitUpdateProgress({ stage: 'error', message: handoffConflict.message, percent: null })
 
@@ -4107,7 +4107,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
 
     const venvBin = path.join(updateRoot, 'venv', IS_WINDOWS ? 'Scripts' : 'bin')
 
-    // ── Pre-flight state.db integrity guard (#68474) ─────────────────
+    // ── Pre-flight state.db integrity guard ─────────────────
     // Emergency backup and header verification before the update touches
     // anything.  Runs while the backend is still alive.
     preflightStateDb(ZAVORTH_HOME, rememberLog)
@@ -4142,7 +4142,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       startZavorth().catch(() => {})
 
       if (IS_WINDOWS) {
-        // The pre-gate `gateway stop --all` (#70337) took every profile's
+        // The pre-gate `gateway stop --all` took every profile's
         // gateway down for an update that never happened — bring them back.
         startGatewaysAfterUpdateAbort(venvZavorthShimPath(updateRoot))
       }
@@ -4173,7 +4173,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
         scanOutcome = await scanVenvBlockers(updateRoot)
       }
 
-      // Re-scan before aborting on 'blocked' (#74805). Process-table teardown
+      // Re-scan before aborting on 'blocked'. Process-table teardown
       // is asynchronous on Windows: even after releaseBackendLock's PID-exit
       // wait, a grandchild the desktop never tracked (or a process an AV /
       // NTFS filter driver is holding in teardown) can stay enumerable for a
@@ -4196,7 +4196,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
         rememberLog(`[updates] venv-blocked: ${scanOutcome.result.processes.length} process(es) hold the install`)
         emitUpdateProgress({ stage: 'error', message, percent: null })
         startZavorth().catch(() => {})
-        // Restore the gateways the pre-gate stop took down (#70337 drain
+        // Restore the gateways the pre-gate stop took down ( drain
         // semantics): the update aborted, so nothing else will relaunch them.
         startGatewaysAfterUpdateAbort(venvZavorthShimPath(updateRoot))
 
@@ -4221,7 +4221,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
     //
     // Prefer the repo-owned hand-off script over the staged Tauri binary.
     // The staged binary is frozen (no self-update path) and historically runs
-    // months-stale updater logic — pre-#67369 cache resolver, pre-#74782
+    // months-stale updater logic — pre- cache resolver, pre-
     // marker adoption — producing failures that were fixed on main long ago
     // (2026-08-09 incident). scripts/desktop-update/windows.ps1 ships WITH the
     // checkout, so each `zavorth update` refreshes the code that drives the
@@ -4297,7 +4297,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       // waitForUpdateToFinish() gate sees a live update and parks instead.
       // The updater overwrites this with its own PID later; same format.
       //
-      // SKIPPED for pre-#74782 staged updaters: those have no self-PID
+      // SKIPPED for pre- staged updaters: those have no self-PID
       // exclusion, so they read this very marker as a foreign live owner and
       // abort with "Another Zavorth update is already running (PID <itself>)" —
       // an unbreakable loop, because the update that would replace the stale
@@ -4320,10 +4320,10 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
     // Linger on the "updating — don't reopen" overlay long enough for the user
     // to actually read it (and to bridge the gap until the updater's own window
     // appears), THEN quit to release the venv shim. The updater rebuilds and
-    // relaunches us when it's done. (#50419 — a 600ms quit looked like a crash
-    // and lured users into the #50238 relaunch loop.)
+    // relaunches us when it's done. ( — a 600ms quit looked like a crash
+    // and lured users into the  relaunch loop.)
     //
-    // The dwell doubles as the hand-off settle window (#66753): watch the
+    // The dwell doubles as the hand-off settle window: watch the
     // detached child for an async spawn `error` (ENOENT/EACCES) or an early
     // non-zero/signal exit. On failure, DON'T quit — the user would be left
     // with no app, no updater, and no evidence. Restart our backend and
@@ -4340,7 +4340,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       startZavorth().catch(() => {})
 
       if (IS_WINDOWS) {
-        // Same drain-semantics restore as the earlier abort paths (#70337).
+        // Same drain-semantics restore as the earlier abort paths.
         startGatewaysAfterUpdateAbort(venvZavorthShimPath(updateRoot))
       }
 
@@ -4375,7 +4375,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
   const handoffConflict = updateHandoffConflict(ZAVORTH_HOME)
 
   if (handoffConflict) {
-    // Same hazard as applyUpdates (#75778): a live foreign updater already
+    // Same hazard as applyUpdates: a live foreign updater already
     // owns the marker. Spawning another here would overwrite its claim and
     // race a second updater over the same install tree. The live updater
     // is already working on this exact install and will restart us when
@@ -4435,7 +4435,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
   // Same marker pre-write as applyUpdates — see comment there. The recovery
   // hand-off has the same window where the renderer can respawn a backend
   // before the updater writes its own marker, and the same stale-updater
-  // exclusion: a pre-#74782 binary would refuse its own pre-written claim and
+  // exclusion: a pre- binary would refuse its own pre-written claim and
   // strand the very recovery meant to heal the install.
   if (Number.isInteger(child.pid) && stagedUpdaterSupportsPrewrittenMarker(updater)) {
     writeUpdateMarker(ZAVORTH_HOME, child.pid)
@@ -4448,10 +4448,10 @@ async function handOffWindowsBootstrapRecovery(reason) {
   rememberLog(
     `[bootstrap] handed off ${reason} recovery to updater: ${updater} ${updaterArgs.join(' ')}; exiting desktop to release app.asar`
   )
-  // Same dwell as the in-app update hand-off (#50419): give the updater's
+  // Same dwell as the in-app update hand-off: give the updater's
   // window time to appear before we vanish, so the recovery doesn't look like
   // a crash and provoke a mid-recovery relaunch. The dwell doubles as the
-  // hand-off settle window (#66753): a spawn error or early updater death
+  // hand-off settle window: a spawn error or early updater death
   // returns false so the caller falls through to its next recovery path
   // instead of quitting into nothing.
   const dwellStartedAt = Date.now()
@@ -4490,7 +4490,7 @@ function runningAppBundle() {
   return dir.endsWith('.app') ? dir : null
 }
 
-// ── Pre-flight state.db integrity guard (#68474) ─────────────────────
+// ── Pre-flight state.db integrity guard ─────────────────────
 // Take an emergency snapshot of state.db and verify the live copy is
 // intact before any update process mutates the install.  Runs in the
 // desktop Electron process itself, before the backend is killed and
@@ -4595,7 +4595,7 @@ async function applyUpdatesPosixHandoff(opts: any) {
   const handoffConflict = updateHandoffConflict(ZAVORTH_HOME)
 
   if (handoffConflict) {
-    // Same hazard as the Windows path (#75778): a live foreign updater
+    // Same hazard as the Windows path: a live foreign updater
     // already owns the marker — refuse rather than double-mutate the tree.
     rememberLog(`[updates] refusing posix hand-off: ${handoffConflict.message}`)
     emitUpdateProgress({ stage: 'error', message: handoffConflict.message, percent: null })
@@ -4603,7 +4603,7 @@ async function applyUpdatesPosixHandoff(opts: any) {
     return { ok: false, error: 'update-already-running', message: handoffConflict.message }
   }
 
-  // ── Pre-flight state.db integrity guard (#68474) ──
+  // ── Pre-flight state.db integrity guard ──
   preflightStateDb(ZAVORTH_HOME, rememberLog)
 
   // Branch-pin so a non-main checkout doesn't get switched to main (and
@@ -4677,7 +4677,7 @@ async function applyUpdatesPosixHandoff(opts: any) {
     percent: 100
   })
 
-  // Settle window (#66753): the reported macOS failure mode is exactly this
+  // Settle window: the reported macOS failure mode is exactly this
   // path — the app quits, bash/posix.sh dies early (or was never spawnable),
   // and the user is left with no app, no updater, and no relaunch. Watch the
   // child through the dwell; on spawn error or early death, stay alive and
@@ -4800,8 +4800,8 @@ function resolveWebDist() {
 
   // Final fallback: APP_ROOT/dist. When packaged with asar:true this lives
   // INSIDE app.asar — not a servable filesystem directory — so the embedded
-  // dashboard backend 404s on static routes (see #41327, #39472). The durable
-  // fix is unpacking dist/ (PR #41411 adds dist/** to asarUnpack so the tier-2
+  // dashboard backend 404s on static routes. The durable
+  // fix is unpacking dist/ ( adds dist/** to asarUnpack so the tier-2
   // unpackedDist above resolves). If we still land here while packaged, log it
   // so the cause isn't silent.
   const fallback = path.join(APP_ROOT, 'dist')
@@ -4835,7 +4835,7 @@ function resolveRendererIndexWithMissing(): { index: string; missing: string[] }
   // it is the copy the embedded dashboard serves and the copy a repair
   // rewrites, while pointing the window at the asar-internal index.html is
   // exactly how lazy chunks end up fetched from a path that cannot serve
-  // them (#93479). Every window loader shares this resolver (main, overlay,
+  // them. Every window loader shares this resolver (main, overlay,
   // quick), so the ordering fix covers all of them. Dev is unchanged:
   // unpackedPathFor is a no-op outside an asar, so both candidates collapse
   // to APP_ROOT/dist and the original order is preserved.
@@ -4887,7 +4887,7 @@ function resolveRendererIndexWithMissing(): { index: string; missing: string[] }
   }
 
   // Nothing on disk. A packaged build with no renderer bundle blank-pages with
-  // a bare ERR_FILE_NOT_FOUND and no clue why (see #39484). Surface the cause
+  // a bare ERR_FILE_NOT_FOUND and no clue why. Surface the cause
   // and the fix before Electron loads the missing file.
   rememberLog(
     `[renderer] index.html not found — the desktop app was packaged without a ` +
@@ -4907,7 +4907,7 @@ function resolveRendererIndex() {
 // True when `dir` lives inside the packaged app bundle / install tree.
 // Packaged Electron's process.cwd() (and npm's INIT_CWD when dev tooling
 // leaked into a release build) often resolve here — e.g. win-unpacked on
-// Windows — which is exactly where PR #37536 item 16 said we must NOT run.
+// Windows — which is exactly where  item 16 said we must NOT run.
 function isPackagedInstallPath(dir) {
   return isPackagedInstallPathUnderRoots(dir, {
     isPackaged: IS_PACKAGED,
@@ -6825,7 +6825,7 @@ function registerPowerResumeListeners() {
     powerMonitor.on('on-battery', () => broadcastBatteryState(true))
     powerMonitor.on('on-ac', () => broadcastBatteryState(false))
     onBatteryPower = powerMonitor.isOnBatteryPower()
-    // Pooled remote/SSH backends are also suspect after a wake (#93910): the
+    // Pooled remote/SSH backends are also suspect after a wake: the
     // renderer nudge above only re-drives the PRIMARY socket, while pooled
     // tunnels have no renderer loop of their own. Bounded + coalesced inside;
     // never a hot loop.
@@ -7000,7 +7000,7 @@ function buildApplicationMenu() {
         ? {
             // NO accelerator: on macOS a registered ⌘W is consumed by the OS
             // menu before the web contents ever sees it (and registerAccelerator
-            // false is a no-op on mac — electron#18295). Leaving it off lets the
+            // false is a no-op on mac — electron). Leaving it off lets the
             // `before-input-event` handler below intercept ⌘W and route it to the
             // renderer's close-active-tab. Clicking the item still closes the tab
             // (or window) via the same request.
@@ -7165,7 +7165,7 @@ function installPreviewShortcut(window) {
 
     // ⌘R rides here rather than on the View menu item for the same reason:
     // the application menu only exists on macOS (it is set to null elsewhere,
-    // see #77845), so a menu accelerator would leave Windows and Linux with no
+    // see ), so a menu accelerator would leave Windows and Linux with no
     // way to reload a page at all. ⇧⌘R is left alone — that is `forceReload`,
     // the unconditional whole-window escape hatch.
     if (key === 'r' && accel && !input.shift) {
@@ -7188,7 +7188,7 @@ function setAndPersistZoomLevel(window, zoomLevel) {
   // changes made via the keyboard shortcuts or the View menu.
   const next = applyZoomLevel(window.webContents, zoomLevel)
 
-  // Primary store: main-process JSON (survives crash recovery — #56726).
+  // Primary store: main-process JSON (survives crash recovery — ).
   writeZoomState(next)
   // Secondary mirror: renderer localStorage (legacy store; kept in sync so a
   // downgrade or JSON read failure still finds a sane value).
@@ -7207,7 +7207,7 @@ function restorePersistedZoomLevel(window) {
   }
 
   // Prefer the JSON file — it survives crash recovery wiping Electron's
-  // cache/storage folders (#56726). applyZoomLevel notifies the renderer so
+  // cache/storage folders. applyZoomLevel notifies the renderer so
   // the Appearance UI Scale control stays in sync.
   const saved = readZoomState()
 
@@ -7215,7 +7215,7 @@ function restorePersistedZoomLevel(window) {
     // Drift-guard: skip when this window already shows the persisted level.
     // Blindly re-applying on every resize/move would race the compositor's
     // surface reconfigure during a Wayland resize storm (Cosmic tiled mode
-    // fires one whenever a new session window opens — #84818) and keep the
+    // fires one whenever a new session window opens — ) and keep the
     // renderer notification stream churning for no gain. The settle-verify
     // chain in installZoomReassertOnWindowEvents re-applies only when the
     // window actually drifted from the persisted level.
@@ -7277,7 +7277,7 @@ function installZoomShortcuts(window) {
       // Zoom-in must accept the shift modifier: on US layouts Plus is
       // physically Shift+=, so Cmd+Plus arrives as Cmd+Shift+'+' (or '='
       // depending on platform). The old blanket shift guard silently
-      // dropped keyboard zoom-in on macOS (#43517).
+      // dropped keyboard zoom-in on macOS.
       event.preventDefault()
       setAndPersistZoomLevel(window, window.webContents.getZoomLevel() + ZOOM_STEP)
     } else if (key === '-') {
@@ -7291,7 +7291,7 @@ function installZoomShortcuts(window) {
   })
 
   // Ctrl/Cmd + mouse wheel — the standard desktop/browser zoom gesture
-  // (#40295). Chromium surfaces it as the main-process 'zoom-changed' event
+  //. Chromium surfaces it as the main-process 'zoom-changed' event
   // (wheel events are DOM-side, so before-input-event never sees them).
   // Route through the same persist+notify funnel as the keyboard shortcuts
   // so wheel zoom survives restarts and the settings Scale control stays in
@@ -7424,8 +7424,8 @@ function installMediaPermissions() {
 // ---------------------------------------------------------------------------
 // OAuth remote-gateway auth.
 //
-// Hosted Zavorth gateways gate the dashboard behind an OAuth provider (e.g.
-// Nous Research) instead of a static session token. The auth model is
+// Hosted Zavorth gateways gate the dashboard behind an OAuth provider
+// instead of a static session token. The auth model is
 // fundamentally different from the token path:
 //
 //   * REST is authed by HttpOnly session cookies (``zavorth_session_at``),
@@ -7438,8 +7438,8 @@ function installMediaPermissions() {
 //   * WebSocket upgrades require a single-use ``?ticket=`` minted at
 //     ``POST /api/auth/ws-ticket`` (cookie-authed). The legacy ``?token=``
 //     path is unconditionally rejected by gated gateways.
-//   * Nous Portal now issues a 24h ROTATING, reuse-detected refresh token
-//     alongside the ~15-min access token (Portal NAS #293 / zavorth #37247).
+//   * Zavorth Portal now issues a 24h ROTATING, reuse-detected refresh token
+//     alongside the ~15-min access token.
 //     Both are set as HttpOnly cookies (``zavorth_session_at`` ~15 min,
 //     ``zavorth_session_rt`` 24h). When the AT cookie lapses but the RT cookie
 //     is still alive, the gateway middleware transparently rotates a fresh AT
@@ -7463,7 +7463,7 @@ function getOauthSession() {
   return oauthSession
 }
 
-// Per-connection cookie jars (#92183). A NON-primary v2 registry remote with
+// Per-connection cookie jars. A NON-primary v2 registry remote with
 // cookie auth rides its own partition so two registered gateways can never
 // evict — or be handed — each other's session cookies (Chromium jars ignore
 // the port, so two dashboards on one VPN host used to collide in the shared
@@ -7518,7 +7518,7 @@ function getOauthSessionForUrl(url) {
 // throwaway cookies.get(). The promise is memoized so every caller awaits the
 // same single warm-up. Best-effort — any error resolves so we fall back to the
 // live read (which then does its own bounded re-check).
-// Memoized per PARTITION: per-connection jars (#92183) hydrate independently.
+// Memoized per PARTITION: per-connection jars hydrate independently.
 const oauthCookieWarmups = new Map()
 
 function warmOauthCookieStore(url?) {
@@ -7777,7 +7777,7 @@ function openOauthLoginWindow(baseUrl, { silent = false } = {}) {
     win.webContents.on('did-frame-navigate', () => void checkCookie())
     // Log-only lifecycle diagnostics: a crashed sign-in renderer is invisible
     // to the window's promise path (it never settles), so without this the
-    // failure leaves no trace in desktop.log (#81290 follow-up).
+    // failure leaves no trace in desktop.log ( follow-up).
     installWindowRendererLifecycle(win, { kind: 'oauth', callbacks: { log: rememberLog } })
     pollTimer = setInterval(() => void checkCookie(), 750)
 
@@ -8132,7 +8132,7 @@ async function finalizeGatewayDownload(res, statusCode, headers, ctx: any = {}) 
 
   try {
     // Failure-atomic: exclusive temp create beside the destination, rename into
-    // place only once the body is complete (#96597).
+    // place only once the body is complete.
     await pumpStreamToFile(res, result.filePath, fsPumpDeps())
   } catch (error) {
     ctx.abort?.()
@@ -8270,7 +8270,7 @@ async function saveGatewayFileViaDataUrl(
   }
 
   // Same failure-atomic contract as the streaming path: a direct writeFile
-  // truncates an existing destination before the write completes (#96597).
+  // truncates an existing destination before the write completes.
   await writeBufferToFile(buffer, result.filePath, fsPumpDeps())
 
   return { path: result.filePath, saved: true }
@@ -8329,7 +8329,7 @@ async function freshGatewayWsUrl(profile) {
 // --- Zavorth Cloud discovery + silent per-agent sign-in (cloud-auto-discovery
 // Phase 3) ---------------------------------------------------------------
 //
-// The "cloud" connection mode lets a user sign in to the Nous portal ONCE in
+// The "cloud" connection mode lets a user sign in to the Zavorth portal ONCE in
 // the OAuth session partition, then (a) discover their hosted agents and (b)
 // connect to any of them with no second interactive sign-in. Both ride the one
 // portal session cookie living in the remote-oauth partition:
@@ -8340,25 +8340,25 @@ async function freshGatewayWsUrl(profile) {
 //     with that agent's session cookie — no prompt. Each agent still completes
 //     its own PKCE exchange; SSO removes the human click, not a security check.
 
-// Canonical Nous portal base URL, overridable for staging/dev. Mirrors the CLI
+// Canonical Zavorth portal base URL, overridable for staging/dev. Mirrors the CLI
 // convention (the auth module default portal URL + the same env names)
 // so a single override flips every Zavorth surface to the same portal.
-const DEFAULT_NOUS_PORTAL_URL = 'https://portal.nousresearch.com'
+const DEFAULT_ZAVORTH_PORTAL_URL = 'https://portal.zavorth.org'
 
 function resolvePortalBaseUrl() {
-  const raw = process.env.ZAVORTH_PORTAL_BASE_URL || process.env.NOUS_PORTAL_BASE_URL || DEFAULT_NOUS_PORTAL_URL
+  const raw = process.env.ZAVORTH_PORTAL_BASE_URL || DEFAULT_ZAVORTH_PORTAL_URL
 
   return String(raw).trim().replace(/\/+$/, '')
 }
 
-// Whether the OAuth partition currently holds a live Nous portal session — the
+// Whether the OAuth partition currently holds a live Zavorth portal session — the
 // credential that powers both discovery and the silent cascade. The portal
 // authenticates via PRIVY, not the Zavorth gateway session cookies, so this
 // checks for the `privy-token` cookie on the portal host (NOT
 // hasLiveOauthSession, which looks for zavorth_session_at/rt that the portal
 // never sets). See connection-config.ts cookiesHavePrivySession.
 //
-// Mirrors hasLiveOauthSession's cold-start guard (#73495): a `persist:`
+// Mirrors hasLiveOauthSession's cold-start guard: a `persist:`
 // partition's cookie store hydrates lazily, so the FIRST read on a fresh boot
 // can come back empty even for a signed-in user. The renderer checks Cloud
 // status exactly once on entering cloud mode, so a single false-negative here
@@ -8436,7 +8436,7 @@ async function hasPortalAccessToken() {
   }
 }
 
-// Bounded silent renewal of the short-lived Privy access token (#73495).
+// Bounded silent renewal of the short-lived Privy access token.
 //
 // After a Desktop restart the long-lived `privy-session` / `privy-refresh-token`
 // cookies routinely survive while the ~1h `privy-token` access cookie has
@@ -8654,7 +8654,7 @@ function openPortalLoginWindow() {
     win.webContents.on('did-frame-navigate', () => void checkCookie())
     // Log-only lifecycle diagnostics, same rationale as the OAuth window:
     // a crashed portal sign-in renderer never settles the promise, so the
-    // failure would otherwise leave no trace in desktop.log (#81290
+    // failure would otherwise leave no trace in desktop.log (
     // follow-up).
     installWindowRendererLifecycle(win, { kind: 'portal', callbacks: { log: rememberLog } })
     pollTimer = setInterval(() => void checkCookie(), 750)
@@ -8696,7 +8696,7 @@ async function discoverCloudAgents(org?: string) {
   // Renewable session present but the short-lived access token `/api/agents`
   // validates is gone (typical after a restart — `privy-token` is ~1h,
   // `privy-session`/`privy-refresh-token` last ~30 days). Renew silently up
-  // front instead of letting the request 401 into a re-login demand (#73495).
+  // front instead of letting the request 401 into a re-login demand.
   if (!(await hasPortalAccessToken())) {
     await renewPortalAccessSilently()
   }
@@ -8849,7 +8849,7 @@ async function cloudAgentSilentSignIn(dashboardUrl) {
   // The cascade rides the portal's auto-approve, which needs the short-lived
   // access state just like discovery. If only renewal material survived the
   // restart, mint a fresh access token first so the hidden cascade window
-  // auto-SSOs instead of stalling on an interactive chooser (#73495).
+  // auto-SSOs instead of stalling on an interactive chooser.
   if (!(await hasPortalAccessToken())) {
     await renewPortalAccessSilently()
   }
@@ -9406,7 +9406,7 @@ function readDesktopConnectionConfig() {
 
     // NOT done here: migrating a legacy non-safeStorage token payload to
     // ciphertext at rest. Deferred deliberately — it has to honor the opt-in
-    // plaintext choice PR #62319 adds (re-encrypting it converts a portable
+    // plaintext choice  adds (re-encrypting it converts a portable
     // credential into a keychain-bound one and can lose the token), write
     // through sanitizeConnectionProfiles below rather than persisting raw
     // `parsed`, and tell the user to ROTATE, since every existing backup copy
@@ -9510,7 +9510,7 @@ function readDesktopConnectionsRegistry() {
     // degraded local-only registry keeps boot working, but the file BYTES are
     // the user's connection data — preserve them in a sidecar BEFORE any
     // later write (drift reconcile, connection save) overwrites the file
-    // (#94246: recovery must never be data loss).
+    // (recovery must never be data loss).
     preserveCorruptRegistrySidecar()
     registry = normalizeRegistry(null)
   }
@@ -9551,7 +9551,7 @@ function readDesktopConnectionsRegistry() {
 
 // Copy an unparseable connections.json aside (once per corruption event) so a
 // later registry write can never destroy the only copy of the user's saved
-// connections (#94246). Best effort: failure to preserve must not block boot.
+// connections. Best effort: failure to preserve must not block boot.
 function preserveCorruptRegistrySidecar() {
   try {
     const rawText = fs.readFileSync(DESKTOP_CONNECTIONS_REGISTRY_PATH, 'utf8')
@@ -9622,7 +9622,7 @@ function sanitizeConnectionsRegistry(registry = readDesktopConnectionsRegistry()
     secureTokenStorage,
     connections: registry.connections.map(sanitizeRegistryConnection),
     // Surface quarantined-entry NOTICES only (reason + best-effort label) —
-    // the raw entries can carry token envelopes and stay in the file (#94246).
+    // the raw entries can carry token envelopes and stay in the file.
     quarantined: (registry.quarantined || []).map(q => ({
       reason: String(q?.reason || 'unknown'),
       label:
@@ -9694,7 +9694,7 @@ async function saveRegistryConnection(input: any = {}) {
     // Every OTHER successful save (a brand-new connection, a label rename)
     // must still republish the registry snapshot, or windows that didn't
     // perform the save — and the switcher menu fed by $connectionsRegistry —
-    // keep painting the stale list until reload (#95393). 'saved' is a pure
+    // keep painting the stale list until reload. 'saved' is a pure
     // registry-refresh signal: no sockets moved, so listeners must not
     // dispose or redial anything for it.
     broadcastConnectionsChanged({ connectionId: entry.id, reason: 'saved' })
@@ -10130,7 +10130,7 @@ const sshIsolatedKeepalives = createSshIsolatedKeepaliveRegistry({
 })
 const desktopInstallationId = loadOrCreateInstallationId(DESKTOP_INSTALLATION_PATH)
 
-// Managed SSH update lifecycle (#93042): while an update owns a registered
+// Managed SSH update lifecycle: while an update owns a registered
 // SSH connection, the gate pauses new dials and dial-material mutations for
 // that connection id; the durable recovery journal below survives a crash
 // mid-transaction so the next launch can restore every drained scope.
@@ -10351,7 +10351,7 @@ async function teardownSshConnection(profile) {
 
   // Kill the owned remote serve --isolated *before* closing the SSH
   // transport. Spawn detaches with setsid/nohup, so closing the tunnel
-  // alone leaves the backend at pid 1 holding state.db (#91668).
+  // alone leaves the backend at pid 1 holding state.db.
   // Windows remotes use a different lifecycle (connectWindowsRemote) and
   // are left to a follow-up; POSIX is the leak that OOM'd gateways.
   await sshTeardowns.track(state.ssh, () =>
@@ -10396,7 +10396,7 @@ function activeSshTerminalTarget(webContentsId?: number) {
     }
 
     // The pool's single writer publishes under the per-profile bootstrap key
-    // while stamping the entry with its registry connection id (#97345), so a
+    // while stamping the entry with its registry connection id, so a
     // composite-key miss must still resolve the live tunnel by that identity
     // instead of reporting 'pending' forever.
     const pooledScope = registrySshPoolScopeByConnectionId(sshConnections, windowRoute.connectionId)
@@ -10432,7 +10432,7 @@ function activeSshTerminalTarget(webContentsId?: number) {
 async function ensureTerminalBackend(webContentsId: number) {
   const windowRoute = windowConnectionRoutes.get(webContentsId)
 
-  // Claim-guarded (#90812): opening a terminal pane can race a renderer's own
+  // Claim-guarded: opening a terminal pane can race a renderer's own
   // reconnect dial for the same (connectionId, profile) scope; coalescing
   // here avoids bootstrapping a second SSH tunnel / remote dashboard.
   if (windowRoute?.registryScoped && windowRoute.connectionId) {
@@ -10712,7 +10712,7 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
       // the connection details (whose changed fingerprint forces a teardown).
       // Tear it down now so the next attempt — automatic retry included —
       // bootstraps a fresh master, which is exactly what manual re-entry
-      // did (#82679).
+      // did.
       try {
         await teardownSshConnection(profile)
       } catch {
@@ -10990,7 +10990,7 @@ function globalRemoteActive() {
     return true
   }
 
-  // Registry-primary transport (#91564/#90316): a registered remote/cloud/ssh
+  // Registry-primary transport: a registered remote/cloud/ssh
   // gateway promoted to primary via connections.json makes the primary
   // backend remote even while the v1 config.mode still says 'local'. Every
   // consumer of this flag ("one remote host serves every profile") must see
@@ -11410,7 +11410,7 @@ function profileRouteOptions(profile, request?) {
     profileRemoteOverride: Boolean(profileRemoteOverride(config, profile) || sshOverride),
     // The primary profile's own backend resolves to a remote host (its
     // per-profile override, env, or global). Unknown sub-profiles on that
-    // gateway must route THROUGH it, not spawn local backends (#88296).
+    // gateway must route THROUGH it, not spawn local backends.
     primaryRemoteActive: primaryBackendIsRemote(),
     // A stored per-profile entry (local or remote) — pins this profile to
     // its own backend; absent entries inherit the primary's remote.
@@ -12591,7 +12591,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   const token = crypto.randomBytes(32).toString('base64url')
 
   // Same update mutual exclusion as the primary window's waitForLocalStart
-  // (#73822): pool backends spawn from the same venv, so an ungated respawn
+  //: pool backends spawn from the same venv, so an ungated respawn
   // during applyUpdates' critical section re-locks the venv and trips the
   // venv-blocker preflight. No boot-progress UI here — pool backends boot
   // silently for background profiles — so we only log while parked.
@@ -12678,14 +12678,14 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
 
   entry.process = child
   entry.token = token
-  // Buffer stdout+stderr from the instant of spawn (#93608): an early crash's
+  // Buffer stdout+stderr from the instant of spawn: an early crash's
   // traceback must survive into the claim error and the before-ready exit
   // message instead of a bare exit code. rememberLog attaches later, after
   // the claim, and would miss anything printed before it.
   const outputTail = createBackendOutputTail()
   outputTail.attach(child)
 
-  // Start watching for the READY announcement BEFORE any await (#60323):
+  // Start watching for the READY announcement BEFORE any await:
   // stdout is already flowing into the tail, and Node streams never replay
   // consumed chunks to late listeners — a sentinel printed while
   // claimBackendChild runs would otherwise be lost forever, timing out a
@@ -12801,7 +12801,7 @@ const poolStopper = createPoolStopper({
   waitForExit: child => waitForBackendExit(child),
   // Remote / SSH-isolated pool entries keep `process: null`. Child exit is
   // immediate; hold the same in-flight fence through bootstrap drain + SSH
-  // teardown so a reconnect cannot publish into a dying scope (#106935).
+  // teardown so a reconnect cannot publish into a dying scope.
   afterStop: async key => {
     try {
       await sshBootstrapCoordinator.cancelAndWait(key, () => teardownSshConnection(key))
@@ -12921,7 +12921,7 @@ async function runZavorthStart() {
   // Only the single-instance lock holder may reap/spawn/claim the desktop
   // backend. A lock-losing instance must stay inert even if some path reaches
   // here (e.g. the deferred-quit window before `ready`): its reapOrphans()
-  // otherwise SIGTERMs the running instance's live backend (#87295).
+  // otherwise SIGTERMs the running instance's live backend.
   if (!isPrimaryInstance) {
     rememberLog('[boot] non-primary instance: skipping backend machinery')
     throw new Error('Zavorth Desktop is already running in another window.')
@@ -13070,7 +13070,7 @@ async function runZavorthStart() {
         return resolveRemoteBackend(primaryProfile, { primary: true })
       },
       waitForDecision: waitForFirstRunSetupChoice,
-      // Mutual exclusion with an in-app update (#50238). Remote connections
+      // Mutual exclusion with an in-app update. Remote connections
       // return before this waiter; local starts park until the updater exits.
       waitForLocalStart: waitForUpdateToFinish
     })
@@ -13081,7 +13081,7 @@ async function runZavorthStart() {
       // Paths from the remote backend belong to a host the Windows desktop
       // cannot open via wsl.exe — disable WSL path bridging so native dialogs
       // and file panels don't spawn wsl.exe (or the interactive install prompt
-      // on WSL-less machines) for unresolvable paths. (#66433)
+      // on WSL-less machines) for unresolvable paths.
       setWslBridgeProfileState(primaryProfile, false)
 
       return setup.connection
@@ -13130,14 +13130,14 @@ async function runZavorthStart() {
       })
     )
 
-    // Buffer stdout+stderr from the instant of spawn (#93608): an early
+    // Buffer stdout+stderr from the instant of spawn: an early
     // crash's traceback must survive into the claim error and the
     // before-ready exit message shown by the boot UI. rememberLog attaches
     // later, after the claim, and would miss anything printed before it.
     const primaryOutputTail = createBackendOutputTail()
     primaryOutputTail.attach(zavorthProcess)
 
-    // Start watching for the READY announcement BEFORE any await (#60323):
+    // Start watching for the READY announcement BEFORE any await:
     // claimBackendChild can take seconds (its Windows Get-Process probe cold
     // start alone runs 2-8s) and advanceBootProgress awaits renderer IPC.
     // stdout is already flowing into the tail, and Node streams never replay
@@ -13283,7 +13283,7 @@ async function runZavorthStart() {
     })
 
     // A successful boot (including a soft restart that the repair-guard
-    // chose over a hard reinstall, see #74874) means any in-flight repair
+    // chose over a hard reinstall, see ) means any in-flight repair
     // attempt counter has been honoured — reset it so the next genuine
     // failure starts fresh from attempt 1 instead of inheriting the
     // accumulated count of the resolved episode.
@@ -13324,7 +13324,7 @@ async function runZavorthStart() {
     // Carry structured Cloud-down metadata through the boot-progress / IPC
     // boundary when present, so the renderer overlay can key on it rather than
     // re-classifying the message string. main owns classification; the renderer
-    // only consumes the structured result (#85335).
+    // only consumes the structured result.
     const isCloudBackendDown = Boolean(error && typeof error === 'object' && (error as any).isCloudBackendDown === true)
 
     const statusCode = readStatusCode(error)
@@ -13361,7 +13361,7 @@ async function runZavorthStart() {
     // otherwise start a brand-new attempt, re-emit running:true over the
     // failure and re-drive the identical rejection. With the latch in place it
     // short-circuits on the cached failure instead: the first confirmed
-    // rejection owns the transition into recovery (#95701).
+    // rejection owns the transition into recovery.
     await waitForBackendExit(failedProcess)
 
     updateBootProgress(
@@ -13370,7 +13370,7 @@ async function runZavorthStart() {
         isCloudBackendDown: isCloudBackendDown || undefined,
         message: `Desktop boot failed: ${message}`,
         phase: 'backend.error',
-        // Renderer contract for the self-heal loop (#82679): a transient
+        // Renderer contract for the self-heal loop: a transient
         // REMOTE failure (dropped SSH/HTTP registered connection, mint
         // timeout) is retryable — the renderer re-attempts the boot with
         // bounded backoff. Local failures, confirmed reauth rejections, and
@@ -13412,7 +13412,7 @@ function wireCommonWindowHandlers(win, { zoom = true }: { zoom?: boolean } = {})
 
   // Claim Ctrl/Cmd+F in the main process — on Pop!_OS / GNOME-based Linux
   // distros the Ctrl+F keydown does not reach the renderer's `view.findInPage`
-  // binding (#81727). Routing it through `before-input-event` forwards the
+  // binding. Routing it through `before-input-event` forwards the
   // intent at the earliest observable point. macOS / Windows keep the
   // renderer's own rebindable keybind, so the hook is Linux-only: installing
   // it elsewhere would make Ctrl/Cmd+F un-rebindable and double-open.
@@ -13425,9 +13425,9 @@ function wireCommonWindowHandlers(win, { zoom = true }: { zoom?: boolean } = {})
     // Re-apply persisted zoom on show/restore/resize/cross-display move
     // (Chromium can drop webContents zoom after these window transitions), on
     // EVERY full load — not once, since crash recovery reloads and would
-    // outlive a spent `once` listener (#46429) — and after in-page navigation,
+    // outlive a spent `once` listener — and after in-page navigation,
     // where Chromium applies the target hash route's own per-URL zoom record
-    // (see installZoomReassertOnNavigation; #48658, #38854, #79863).
+    // (see installZoomReassertOnNavigation; , , ).
     const reassertZoom = () => restorePersistedZoomLevel(win)
 
     installZoomReassertOnWindowEvents(win, reassertZoom)
@@ -13452,7 +13452,7 @@ function wireCommonWindowHandlers(win, { zoom = true }: { zoom?: boolean } = {})
 
 // Every window we open starts with `show: false` so the renderer's first themed
 // paint lands before it appears, and `ready-to-show` is what reveals it.
-// Electron 40 can drop that event entirely (electron/electron#51972) on
+// Electron 40 can drop that event entirely (electron/electron) on
 // Linux/Wayland, remote displays and VMs, leaving the window hidden forever even
 // though the renderer finished loading. Keep the themed path as the preferred
 // reveal, then fall back a few seconds after the renderer loads. `show` and
@@ -13543,7 +13543,7 @@ function spawnSecondaryWindow({
   wireCommonWindowHandlers(win, zoomWiringForWindowKind('chat'))
   attachRendererConsoleCapture(win, 'session-window', rememberLog)
 
-  // Renderer lifecycle diagnostics + recovery (#81290): a dead session-window
+  // Renderer lifecycle diagnostics + recovery: a dead session-window
   // renderer used to log nothing and stay black; now it logs with its window
   // kind and reloads under the shared crash-loop budget, exactly like the
   // primary window, without touching any other window.
@@ -13733,7 +13733,7 @@ function createInstanceWindow(
   streamThrottle.register(win)
   wireCommonWindowHandlers(win, zoomWiringForWindowKind('chat'))
 
-  // Renderer lifecycle diagnostics + recovery (#81290), same policy as the
+  // Renderer lifecycle diagnostics + recovery, same policy as the
   // primary and session windows: a crashed instance renderer logs with its
   // window kind and reloads under the shared crash-loop budget.
   installWindowRendererLifecycle(win, {
@@ -13890,7 +13890,7 @@ function spawnPetOverlayWindow(bounds) {
 
   wireWindowReveal(win, { show: () => win.showInactive() })
 
-  // Log-only renderer lifecycle (#81290): a dead overlay must never resurrect
+  // Log-only renderer lifecycle: a dead overlay must never resurrect
   // itself over the app, but its loss belongs in desktop.log.
   installWindowRendererLifecycle(win, { kind: 'overlay', callbacks: { log: rememberLog } })
 
@@ -13960,7 +13960,7 @@ let hudWindow: BrowserWindow | null = null
 // live main window exists at HUD-open time, visible or not: the HUD hides the
 // app window itself, so a main window minimized or behind another app when
 // the HUD opened still needs a surface back — arming only on `isVisible()`
-// left the user with NO Zavorth window after the second toggle (#88513).
+// left the user with NO Zavorth window after the second toggle.
 let hudRestoreMainWindow = false
 
 // The session the HUD is currently on, reported by its renderer whenever the
@@ -14367,7 +14367,7 @@ function spawnHudWindow(sessionId, profile) {
   })
 
   attachRendererConsoleCapture(win, 'hud', rememberLog)
-  // Log-only lifecycle (#81290): the HUD is a compact auxiliary surface the
+  // Log-only lifecycle: the HUD is a compact auxiliary surface the
   // user can re-toggle; a dead renderer should be diagnosable, not resurrected.
   installWindowRendererLifecycle(win, { kind: 'hud', callbacks: { log: rememberLog } })
   loadWindowUrl(win, hudUrl(sessionId, profile), 'HUD')
@@ -14409,7 +14409,7 @@ function openHudWindow(sessionId, profile) {
     // Pointed at another PROFILE: the live renderer is bound to the old
     // profile's backend, and a renderer adopts its backend exactly once at
     // boot — an in-place goto would resolve the id against the wrong backend
-    // (the #82285 fallback). Respawn against the right one. The old window's
+    // (the  fallback). Respawn against the right one. The old window's
     // 'closed' handler sees `hudWindow` already pointing at the replacement,
     // so it neither restores main nor broadcasts a false "closed".
     if (profileKey && hudProfile !== profileKey) {
@@ -14563,7 +14563,7 @@ function spawnQuickEntryWindow() {
   // its own OS window and a zoomed composer would overflow it.
   wireCommonWindowHandlers(win, zoomWiringForWindowKind('quickEntry'))
 
-  // Log-only renderer lifecycle (#81290): a dead quick-entry window must never
+  // Log-only renderer lifecycle: a dead quick-entry window must never
   // resurrect itself over the app, but its loss belongs in desktop.log.
   installWindowRendererLifecycle(win, { kind: 'quick', callbacks: { log: rememberLog } })
 
@@ -14752,14 +14752,14 @@ function createWindow() {
   const revealController = wireWindowReveal(createdMainWindow, {
     onRevealed: () => {
       // Persist geometry as soon as the window is visible so a crash before the
-      // first clean resize/move/close still captures the restored bounds (#56726).
+      // first clean resize/move/close still captures the restored bounds.
       schedulePersistWindowState()
 
-      // #111906: the Linux launcher holds back its .desktop entry write until the
+      // the Linux launcher holds back its .desktop entry write until the
       // window is on screen (a STARTING gnome-shell app must not see its entry change).
       notifyLauncherWindowRevealed()
 
-      // #38216: clear the mid-boot marker only after a window is actually usable.
+      // clear the mid-boot marker only after a window is actually usable.
       // Keep sticky `fallback` when we launched with --no-sandbox so the next
       // Start Menu click does not re-enter the GPU FATAL crash loop. The marker
       // records the app version so the next update re-probes the sandbox.
@@ -14819,9 +14819,9 @@ function createWindow() {
   streamThrottle.register(mainWindow)
   wireCommonWindowHandlers(mainWindow, zoomWiringForWindowKind('chat'))
 
-  // Per-window renderer lifecycle diagnostics + recovery (#81290). The reload
+  // Per-window renderer lifecycle diagnostics + recovery. The reload
   // policy (crashed/oom → bounded reload via the shared rolling budget, then
-  // the #38216 Windows sandbox relaunch check on suppression) is the same
+  // the  Windows sandbox relaunch check on suppression) is the same
   // policy this window used before it moved into the shared helper, so a
   // crashed peer renderer now logs and recovers exactly like the primary one.
   installWindowRendererLifecycle(mainWindow, {
@@ -14832,7 +14832,7 @@ function createWindow() {
         mainWindow.webContents.reload()
       },
       onCrashLoopSuppressed: details => {
-        // #38216 renderer flavor (same recovery as #56726, credit @Sahil-SS9):
+        //  renderer flavor (same recovery as , credit @Sahil-SS9):
         // a deterministic Windows renderer crash loop with the sandbox
         // breakpoint signature gets one --no-sandbox relaunch instead of a
         // dead window. Gated on the exit code so unrelated crash loops don't
@@ -14859,7 +14859,7 @@ function createWindow() {
           void 0
         }
 
-        rememberLog('[renderer] Windows sandbox crash loop detected; relaunching once with --no-sandbox (#38216)')
+        rememberLog('[renderer] Windows sandbox crash loop detected; relaunching once with --no-sandbox')
 
         try {
           app.relaunch({ args: buildNoSandboxRelaunchArgs(process.argv.slice(1)) })
@@ -14868,7 +14868,7 @@ function createWindow() {
           rememberLog(`[renderer] --no-sandbox relaunch failed: ${err?.message || err}`)
         }
       },
-      // #95575: a renderer that repeatedly fails to load (torn bundle after
+      // a renderer that repeatedly fails to load (torn bundle after
       // an update, file locked by AV, missing index.html) used to sit on a
       // white screen with only a desktop.log line. Once the bounded reload
       // budget is exhausted, put the VISIBLE error page in the window so the
@@ -14896,11 +14896,11 @@ function createWindow() {
   // Electron always passes the event first. The canonical (Electron 36+) shape
   // is (event, messageDetails); the deprecated positional shape is
   // (event, level, message, line, sourceId). Handled in renderer-log.ts, which
-  // every renderer-content window shares (#79428: crashes in secondary/HUD/
+  // every renderer-content window shares (crashes in secondary/HUD/
   // quick-entry windows used to vanish without a trace).
   attachRendererConsoleCapture(mainWindow, 'main', rememberLog)
 
-  // #95575: a torn renderer bundle (update replaced the app while its files
+  // a torn renderer bundle (update replaced the app while its files
   // were locked) loads fine and then dies on the first lazy import — a white
   // screen with no error surface. resolveRendererIndex already logs the torn
   // copies; here we refuse to load one into the PRIMARY window and put the
@@ -14962,7 +14962,7 @@ async function connectDesktopProfileRoute(
   route: DesktopProfileRoute,
   spawnPriority: LocalBackendSpawnPriority = 'foreground'
 ) {
-  // Coalesce concurrent renderer dials for one profile scope (#90812): the
+  // Coalesce concurrent renderer dials for one profile scope: the
   // renderer-side reconnect lock is per-window, so two windows waking at once
   // both land here. The claim key mirrors ensureBackend()'s own profile
   // normalization so every spelling of the primary coalesces onto one dial.
@@ -15095,7 +15095,7 @@ function revalidatePool() {
 }
 
 // Re-dial one retired pool key through the SAME claim-guarded ensure path a
-// renderer dial takes (#90812), so a resume-driven rebuild and a concurrent
+// renderer dial takes, so a resume-driven rebuild and a concurrent
 // renderer reconnect coalesce onto one spawn instead of racing.
 function redialPoolBackendAfterResume(poolKey: string) {
   const { connectionId, profile } = parseBackendScopeKey(poolKey)
@@ -15110,7 +15110,7 @@ function redialPoolBackendAfterResume(poolKey: string) {
 // in-flight sweep instead of stacking probes.
 const suspectPoolSweepScope = {}
 
-// Sleep/wake recovery for POOLED remote/SSH backends (#93910). The primary
+// Sleep/wake recovery for POOLED remote/SSH backends. The primary
 // renderer socket already has wake-path probe/reconnect nudges, but pooled
 // descriptors (Bots pane, secondary connections) kept serving dead SSH
 // tunnels after macOS resume: no child 'exit' fires for a remote, and the
@@ -15294,7 +15294,7 @@ const hudIpc = registerHudIpc({
 })
 
 ipcMain.handle('zavorth:backend:recycle', async (_event, profile) => {
-  // Models-page recovery after a code-skew 503 (#97046): kill the owned
+  // Models-page recovery after a code-skew 503: kill the owned
   // SSH serve (if any) before the local child so reconnect cannot reuse a
   // stale lockfile. Soft primary teardown keeps the renderer shell mounted.
   await recycleOwnedBackend({
@@ -15330,12 +15330,12 @@ ipcMain.handle('zavorth:bootstrap:repair', async () => {
   // We do NOT delete the bootstrap marker here. Repair is also reachable from
   // transient backend errors on a perfectly healthy install, and deleting the
   // marker in that case stranded the app in first-run setup with no way back
-  // (#72166). The explicit flag carries the intent instead.
+  //. The explicit flag carries the intent instead.
   bootstrapRepairAttempt += 1
 
   // Probe the live backend process so the guard can distinguish "venv is
   // genuinely broken" (force reinstall) from "backend is just transiently
-  // stalled under GIL pressure" (#74874 — `event loop stalled` followed by
+  // stalled under GIL pressure" ( — `event loop stalled` followed by
   // `ws ready frame send failed`, then renderer keeps reporting dead).
   const primaryProc = backendConnectionState.getProcess()
 
@@ -15363,7 +15363,7 @@ ipcMain.handle('zavorth:bootstrap:repair', async () => {
   // the existing flag: if the guard said "soft restart", we skip the
   // "bypass active runtime" path inside startZavorth() and fall through
   // to the normal restart branch, which just kills the current child
-  // and respawns it against the same venv. See #74874 — this is what
+  // and respawns it against the same venv. See  — this is what
   // breaks the infinite reinstall loop the user hit.
   bootstrapRepairRequested = repairDecision.hardReinstall
   bootstrapFailure = null
@@ -15886,7 +15886,7 @@ async function enumerateRegistryAgentSources(registry = readDesktopConnectionsRe
             }
           }
 
-          // Claim-guarded (#90812): this ~5s roster poll can race a renderer's
+          // Claim-guarded: this ~5s roster poll can race a renderer's
           // own reconnect dial for the same connection; coalescing avoids
           // bootstrapping a second SSH tunnel / remote dashboard.
           const descriptor: any = await withEnumerationDeadline(
@@ -15987,7 +15987,7 @@ ipcMain.handle('zavorth:agents:roster', async () => {
     // that report THIS connection are the same identities, not extra rows.
     // Expose the primary id so the plugin merger can annotate them in place
     // instead of appending duplicates (remote-only desktops doubled every
-    // bot otherwise; see #88344).
+    // bot otherwise; see ).
     primaryConnectionId: registry.primary,
     sources: enumerations.map(({ connection, error, installId, profiles }) => ({
       connectionId: connection.id,
@@ -16112,7 +16112,7 @@ ipcMain.handle('zavorth:connections:update-all', async (_event, payload) => {
             }
           }
 
-          // Claim-guarded (#90812): coalesce with a concurrent renderer dial
+          // Claim-guarded: coalesce with a concurrent renderer dial
           // for the same connection instead of bootstrapping a second backend.
           const descriptor: any = await backendDialClaims.run(backendScopeKey(connection.id, null), () =>
             ensureRegistryBackend(connection.id, null)
@@ -16519,7 +16519,7 @@ async function interceptSessionRequestForRemote(request) {
     let profile = (searchParams.get('profile') || request.profile || '').trim()
 
     if (!profile) {
-      // No explicit owner hint (#85834). The list endpoints above already know
+      // No explicit owner hint. The list endpoints above already know
       // which remote profile owns each row (remoteSessionList tags s.profile),
       // but a caller without a hint used to fall straight through to the LOCAL
       // backend and 404 on its state.db even though the session lives on a
@@ -16589,7 +16589,7 @@ async function remoteSessionList(profile, searchParams) {
   return { ...(data as any), sessions: rowsOf(data) }
 }
 
-// #85834: find which remote profile owns a session id when the caller gave no
+// find which remote profile owns a session id when the caller gave no
 // profile hint (pure lookup lives in profile-session-routing.ts). Results are
 // memoized briefly so a burst of hint-less reads (transcript + messages)
 // costs one sweep across the configured remotes.
@@ -16645,7 +16645,7 @@ async function fetchProfilesSessionSlice(searchParams, remoteProfiles) {
 // rows/totals swapped for the remote's real ones, re-sorted by recency and
 // re-windowed to the requested page. A dead remote contributes nothing rather
 // than breaking the sidebar. Connected registry gateways' sessions are spliced
-// in too (#88880) — the unified Sessions list shows EVERY connected gateway's
+// in too — the unified Sessions list shows EVERY connected gateway's
 // chats, tagged with connection_id + profile so opens route correctly.
 async function mergeRemoteProfileSessions(searchParams, remoteProfiles) {
   const limit = Math.max(1, Number(searchParams.get('limit')) || 20)
@@ -16769,7 +16769,7 @@ async function dispatchRegistryApiRequest(
   routeProfile = request?.profile,
   requestProfile = request?.profile
 ) {
-  // Claim-guarded (#90812): every registry-scoped REST call funnels through
+  // Claim-guarded: every registry-scoped REST call funnels through
   // here, so it can race a renderer's own WS reconnect dial for the same
   // (connectionId, profile) scope; coalescing avoids bootstrapping a second
   // SSH tunnel / remote dashboard. A passive read never dials, so it stays
@@ -16904,7 +16904,7 @@ async function handleZavorthApiRequest(request) {
 ipcMain.handle('zavorth:api', async (_event, request) => {
   // Hold the deletion gate for BOTH profile deletes and renames: a concurrent
   // renderer reconnect entering ensureBackend() mid-mutation would otherwise
-  // respawn the old-name backend and recreate its ZAVORTH_HOME (#45474).
+  // respawn the old-name backend and recreate its ZAVORTH_HOME.
   const deletingProfile = profileNameFromDeleteRequest(request)
   const mutatingProfile = deletingProfile || profileRenameFromRequest(request)?.oldName || null
   const registryConnectionId = apiRequestRegistryConnectionId(request)
@@ -17651,7 +17651,7 @@ ipcMain.handle('zavorth:logs:reveal', async () => {
 
 ipcMain.handle('zavorth:logs:recent', async () => ({ path: DESKTOP_LOG_PATH, lines: zavorthLog.slice(-200) }))
 
-// Renderer error-boundary catches (#79428 defect B): the component stack only
+// Renderer error-boundary catches ( defect B): the component stack only
 // exists in renderer memory, so the boundary posts it here and we persist it
 // via the desktop.log pipeline. `on`, not `handle` — the sender may be mid-
 // crash and must not await. Flush immediately: a crashing window can be gone
@@ -18024,7 +18024,7 @@ async function runDesktopUninstall(mode) {
   // the venv shim to unlock BEFORE the cleanup script runs. lite/full delete
   // the venv, and even gui-only removes the install tree's GUI artifacts — a
   // live backend grandchild (gateway / pty / REPL) holding a mandatory file
-  // lock would make the script's rmdir half-fail (#37532 for the update path).
+  // lock would make the script's rmdir half-fail ( for the update path).
   // Reuses the incident-hardened update teardown; no-op on macOS/Linux.
   try {
     await releaseBackendLock(getActiveWorkspaceRoot(), 'uninstall')
@@ -18231,7 +18231,7 @@ if (!isPrimaryInstance) {
   // plain quit (event.preventDefault + async backend shutdown), and in that
   // window `ready` still fires — the lock-losing instance then runs the full
   // startup (shortcut registration, createWindow → startZavorth), whose
-  // reapOrphans() SIGTERMs the running instance's live backend (#87295).
+  // reapOrphans() SIGTERMs the running instance's live backend.
   // app.exit() terminates immediately, before `ready`, so a second launch
   // routes into the running window and never touches backend machinery.
   app.exit(0)
@@ -18460,7 +18460,7 @@ app.on('before-quit', event => {
   // A prevented first quit leaves the renderer alive while teardown runs.
   // Seal the SSH coordinator before touching connections so reconnect
   // callbacks cannot recreate a backend for a registration whose app is
-  // already quitting (#91668).
+  // already quitting.
   sshBootstrapCoordinator.shutdown()
 
   const backendNeedsWait = backendQuitNeedsWait({
@@ -18483,7 +18483,7 @@ app.on('before-quit', event => {
     event.preventDefault()
   }
 
-  // Clean quit mid-boot should not trip next-launch --no-sandbox (#38216).
+  // Clean quit mid-boot should not trip next-launch --no-sandbox.
   // FATAL GPU aborts skip before-quit, leaving the `booting` marker in place.
   // Keyed on sticky (not active): a manual --no-sandbox run still records a
   // clean quit, while an engaged fallback keeps its sticky marker.

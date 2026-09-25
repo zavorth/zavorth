@@ -418,7 +418,7 @@ describe('requestActiveUpdate', () => {
 // status must act on that target: the overlay has no target switcher, so
 // inheriting the connection-mode default silently pointed the user at the
 // other machine. This is what left a Mac desktop on a months-old build while
-// its remote Linux backend updated fine, with no error anywhere (#70266).
+// its remote Linux backend updated fine, with no error anywhere.
 describe('explicit update targets', () => {
   const applyClientMock = vi.fn()
   const checkClientMock = vi.fn()
@@ -880,7 +880,7 @@ describe('applyUpdates terminal state', () => {
 
   it('lands on the guiSkew terminal state for a GUI/backend skew (AppImage/.deb/.rpm), without claiming a GUI update', async () => {
     // Linux: backend updated, but the running desktop package was NOT replaced.
-    // Must NOT toast "loads next launch" — that's the dishonest message #45205
+    // Must NOT toast "loads next launch" — that's the dishonest message 
     // guards against. Lands on a closeable guiSkew view instead.
     applyMock.mockResolvedValue({
       ok: true,
@@ -1128,7 +1128,7 @@ describe('applyBackendUpdate recovery', () => {
   it('proves a pre-action-ID backend reached its requested commit after restart', async () => {
     $backendUpdateStatus.set({
       behind: 2,
-      commits: [{ at: 1, author: 'Nous', sha: 'requested-target', summary: 'target' }],
+      commits: [{ at: 1, author: 'Zavorth', sha: 'requested-target', summary: 'target' }],
       fetchedAt: 1,
       supported: true,
       targetSha: 'backend:0.18.2',
@@ -1156,7 +1156,7 @@ describe('applyBackendUpdate recovery', () => {
       .mockResolvedValueOnce({
         behind: 1,
         can_apply: true,
-        commits: [{ at: 2, author: 'Nous', sha: 'newer-commit', summary: 'newer' }],
+        commits: [{ at: 2, author: 'Zavorth', sha: 'newer-commit', summary: 'newer' }],
         current_version: '0.18.2',
         install_method: 'git',
         message: null,

@@ -104,7 +104,7 @@ export function handleLifecycleEvent(ctx: GatewayEventContext): boolean {
       // A tile bound to the reclaimed runtime would otherwise render an
       // empty transcript forever: its view reads $sessionStates[runtime]
       // (just dropped) and its resume effect is gated on !runtimeId, so a
-      // bound tile never re-resumes (#82620). Unbind it so the effect
+      // bound tile never re-resumes. Unbind it so the effect
       // refires against the intact stored session — and purge the wiring
       // cache's entry, or resumeTile's warm path would hand the dead
       // runtime straight back instead of cold-resuming a live one.

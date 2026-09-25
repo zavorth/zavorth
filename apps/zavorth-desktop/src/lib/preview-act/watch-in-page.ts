@@ -111,7 +111,7 @@ interface WatchSpot {
 /** Draw one stage of the agent's action. `label` is only read by `pin`.
  *  Self-contained. */
 export function watchInPage(doc: Document, holder: WatchHolder, stage: WatchStage, label?: string): void {
-  const win = doc.defaultView as (Window & { __hermesWatch?: Record<string, unknown> }) | null
+  const win = doc.defaultView as (Window & { __zavorthWatch?: Record<string, unknown> }) | null
 
   if (!win || !doc.documentElement) {
     return
@@ -188,7 +188,7 @@ export function watchInPage(doc: Document, holder: WatchHolder, stage: WatchStag
   // of them buries the outlines under a wall of colliding tags. The outlines are
   // the readout at that size; the names are noise.
   const busy = 25
-  const state = win.__hermesWatch || (win.__hermesWatch = {})
+  const state = win.__zavorthWatch || (win.__zavorthWatch = {})
 
   // One row per kind of mark. `life` is how long it stays up; 0 means it stays
   // until the agent takes it down, which is the whole difference between a mark

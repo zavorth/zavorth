@@ -163,7 +163,7 @@ describe('an emptied composer shows its placeholder again', () => {
 
   // Input events are skipped for the duration of an IME composition, so nothing
   // else clears the marker until it ends — the hint would sit behind the
-  // hiragana the user is composing (#75960).
+  // hiragana the user is composing.
   it('hides the placeholder before IME preedit text starts', () => {
     const el = emptied()
 

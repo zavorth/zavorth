@@ -204,7 +204,7 @@ export function TitlebarControls({ leftTools = [], tools = [], onOpenSettings }:
   }
 
   // Static system tools — always pinned to the screen's right edge so the
-  // left titlebar stays free for tabs (#107351).
+  // left titlebar stays free for tabs.
   const systemTools: TitlebarTool[] = [
     {
       actionId: 'nav.settings',

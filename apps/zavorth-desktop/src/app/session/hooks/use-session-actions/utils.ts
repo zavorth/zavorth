@@ -88,7 +88,7 @@ function isLiveTailRow(message: ChatMessage): boolean {
 /**
  * True when `next` is a pure forward extension of the previous *answer* text.
  * Empty previous answer never accepts a dump as an extension — that is how the
- * mid-turn inflight flat dump used to sandwich structured rows (#76444).
+ * mid-turn inflight flat dump used to sandwich structured rows.
  */
 export function isStrictAnswerTextExtension(next: string, previous: string): boolean {
   const n = next.trim()
@@ -315,7 +315,7 @@ export function chatMessageArraysEquivalent(a: ChatMessage[], b: ChatMessage[]):
  * objects — and because `useRuntimeMessageRepository` keys its normalization
  * cache (and React keys its rows) by object identity, every message in the
  * window re-normalizes and remounts: full markdown re-parse + shiki
- * re-highlight per row, on the main thread, per warm session switch (#95595).
+ * re-highlight per row, on the main thread, per warm session switch.
  * Returning `current` when the content is equivalent keeps array AND object
  * identity, so the warm switch is O(1) paint.
  */
@@ -355,7 +355,7 @@ export function reconcileResumeMessages(nextMessages: ChatMessage[], previousMes
     const previousTrimmed = previousVisibleText.trim()
     let preserved = message
 
-    // #75825: resume can project an empty (or lagging) inflight assistant shell
+    // resume can project an empty (or lagging) inflight assistant shell
     // at the same role-ordinal as the live stream row that still holds the
     // streamed text, reasoning and tool calls. Prefer that richer pending row
     // instead of painting the shell — otherwise the reply vanishes until
@@ -380,7 +380,7 @@ export function reconcileResumeMessages(nextMessages: ChatMessage[], previousMes
     // (pending / stream id / interim). Marking only the text-only next row
     // live is not enough — after compression a new live assistant can share a
     // role ordinal with an unrelated historical structured row and must not
-    // inherit its reasoning/tool parts (#76444 review / salvage).
+    // inherit its reasoning/tool parts ( review / salvage).
     const sameTurn =
       sameText ||
       (nextText.length > 0 && previousTrimmed.length > 0 && isStrictAnswerTextExtension(nextText, previousTrimmed)) ||
@@ -456,14 +456,14 @@ export function reconcileResumeMessages(nextMessages: ChatMessage[], previousMes
  * that tail has persisted. An authoritative assistant at the same ordinal
  * supersedes the local stream only when it is at least as complete; an empty
  * or lagging inflight shell must not discard a fuller local pending reply
- * (#75825).
+ *.
  *
  * Gateway bookkeeping markers (the model-switch / personality notices written
  * by tui_gateway/server.py) are persisted as role=user but are not user turns.
  * They must not take part in ordinal pairing on either side: a stored marker
  * between two real user turns shifts every later user ordinal, so the optimistic
  * row misses its committed copy and is appended a second time at the end of the
- * transcript — the duplicated user bubble of #67603.
+ * transcript — the duplicated user bubble of .
  */
 const isGatewaySystemMarker = (message: ChatMessage): boolean =>
   message.role === 'user' && chatMessageText(message).trimStart().startsWith('[System:')
@@ -573,7 +573,7 @@ export function preserveLocalPendingTurnMessages(
       }
 
       // Arrival-ordered mid-turn corrections sit BELOW the sealed live output
-      // (#73793): a live-tail assistant row between the prompt and its
+      //: a live-tail assistant row between the prompt and its
       // correction is still the same turn's run. Only a committed reply ends
       // it — that is the post-compression staleness the rule exists to catch.
       if (candidate.role === 'assistant' && isLiveTailRow(candidate)) {
@@ -640,7 +640,7 @@ export function preserveLocalPendingTurnMessages(
     // the authoritative transcript already carries under its committed id is
     // stale: ordinal pairing can't see it, because the commit shifted the row
     // one ordinal earlier, and re-appending it renders the same answer twice
-    // (#70209). Only text-identical rows are dropped — a settled row the backend
+    //. Only text-identical rows are dropped — a settled row the backend
     // has NOT committed yet is the only copy of that reply and must survive.
     if (
       isPendingAssistant &&
@@ -658,7 +658,7 @@ export function preserveLocalPendingTurnMessages(
       if (isPendingAssistant) {
         // Keep the local pending row when it is the same reply further along
         // and the authoritative row is an empty projection shell or a prefix.
-        // #75825
+        // 
         if (!localPendingSupersedes(message, authoritative)) {
           continue
         }
@@ -679,7 +679,7 @@ export function preserveLocalPendingTurnMessages(
     // Ordinal pairing missed (the committed row shifted ordinal when history
     // was compacted / the authoritative list is shorter), yet the
     // authoritative transcript already carries this same reply under its
-    // committed id. The #70209 guard above only covers SETTLED local rows
+    // committed id. The  guard above only covers SETTLED local rows
     // (`pending !== true`); a still-pending stream row that slips past
     // pairing falls through to `preserved.push` and renders the answer
     // twice — the reported A B C D E C D tail duplication.
@@ -806,7 +806,7 @@ export function appendLiveSessionProjection(messages: ChatMessage[], projection:
   // same turn — older identical prompts must not hide a newly accepted repeat.
   // A mid-turn redirect gives that turn a RUN of user rows (prompt +
   // corrections). Arrival order seals already-streamed output BETWEEN those
-  // rows (#73793), so collect the run by walking back over the live tail:
+  // rows, so collect the run by walking back over the live tail:
   // user rows count, live-tail assistant rows are skipped, and a committed
   // assistant reply ends the turn.
   const latestUserIndex = messages.map(message => message.role).lastIndexOf('user')
@@ -850,7 +850,7 @@ export function appendLiveSessionProjection(messages: ChatMessage[], projection:
   // When the *current live turn* already holds a structured mid-turn assistant
   // row (reasoning / tool-call from the live stream or journal), do NOT append
   // a pure-text projection of `inflight.assistant` — that flat dump re-renders
-  // thinking as answer text and sandwiches the structured parts (#76444).
+  // thinking as answer text and sandwiches the structured parts.
   // Only inspect the live tail after the latest user run — never a completed
   // historical tool-bearing reply earlier in the transcript (review feedback).
   const liveStreamId = `assistant-stream-${sessionId}`
@@ -902,7 +902,7 @@ export function appendLiveSessionProjection(messages: ChatMessage[], projection:
 
   // Corrections typed while the turn ran are ordered by ARRIVAL: each lands
   // after the assistant output that had already streamed when it was typed and
-  // before the output it redirected (#73793 — the old prompt → corrections →
+  // before the output it redirected ( — the old prompt → corrections →
   // reply order spliced them above screens of output the user had already
   // read). With usable offsets the flat dump is split at each boundary; without
   // them (older gateway, or a structured/error tail that must stay whole) the
@@ -1293,7 +1293,7 @@ export function upsertOptimisticSession(
 
 /**
  * Record the owner of an UNLISTED draft tile without touching the visible
- * sidebar list (see `openNewSessionTile` with `listed: false`, #102792). The
+ * sidebar list (see `openNewSessionTile` with `listed: false`, ). The
  * stub carries the same stamps an optimistic row would — ambient profile for
  * an unrouted create, exact connection tag for a routed one — and rides only
  * the owner-lookup path, never the sidebar render path. A later real row for
@@ -1526,7 +1526,7 @@ export async function resolveStoredSession(
 
   // A row with no owning profile can't route a resume when more than one
   // profile exists — a resume without a profile lands on whichever gateway is
-  // active (#67603 family, cross-profile open asymmetry). Treat such a hit as
+  // active ( family, cross-profile open asymmetry). Treat such a hit as
   // unresolved and fall through to the by-id lookups, which stamp ownership.
   const multiProfile = $profiles.get().length > 1
 
@@ -1593,7 +1593,7 @@ export async function resolveStoredSession(
  * loop) must re-register the conversation on ITS backend, not on whichever
  * profile happens to be live. Omitting the profile lets the gateway fall back to
  * the launch-profile DB (tui_gateway/server.py), which is how a session bleeds
- * from one profile into another (#67603, second symptom). A cache-only lookup
+ * from one profile into another (, second symptom). A cache-only lookup
  * misses any session outside the paginated sidebar window, so route through the
  * resolver, which probes uncached ids across profiles.
  */
@@ -1742,7 +1742,7 @@ export function applyRuntimeInfo(
   // Empty string is authoritative, not "no opinion": a detached/bare session
   // reports `cwd: ''`, and the truthy-only test left `$currentCwd` — and so the
   // Files pane — pinned to the PREVIOUS project for the rest of the session
-  // (#71254). Empty is routed through ownership release below rather than
+  //. Empty is routed through ownership release below rather than
   // persisted, so the pane hides a path it no longer owns instead of blanking.
   if (typeof info.cwd === 'string') {
     sessionState.cwd = info.cwd
@@ -1797,7 +1797,7 @@ export function applyStoredSessionPreviewRuntimeInfo(
 
   // Cold resume paints the transcript before `session.resume` returns, so
   // without this the Files pane shows the PREVIOUS project's tree for the whole
-  // round-trip (#71254 / #76696). The sidebar row already knows this
+  // round-trip. The sidebar row already knows this
   // conversation's workspace — `cwd` is part of the compact row projection — so
   // mirror it on the same tick the selection changes.
   //
@@ -1837,7 +1837,7 @@ export function isSessionGoneError(err: unknown): boolean {
 
 /**
  * What to do when a resume's RPC and REST fallback BOTH came back
- * gone-looking (#88540).
+ * gone-looking.
  *
  * A 404 is only proof of deletion when it came from the backend that owns
  * the session. During (or moments after) a profile/connection switch the
@@ -1863,7 +1863,7 @@ export function goneSessionVerdict(options: {
 }
 
 /**
- * The busy value a resume/activate response should land with (#70449).
+ * The busy value a resume/activate response should land with.
  *
  * `running` in a `session.activate` / `session.resume` payload is a snapshot
  * taken when the RPC was issued. A turn that started — or streamed — after

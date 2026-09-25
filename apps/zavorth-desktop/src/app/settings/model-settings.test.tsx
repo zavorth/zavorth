@@ -57,12 +57,12 @@ vi.mock('../hooks/use-on-profile-switch', () => ({
 }))
 
 beforeEach(() => {
-  getGlobalModelInfo.mockResolvedValue({ provider: 'nous', model: 'zavorth-4' })
+  getGlobalModelInfo.mockResolvedValue({ provider: 'zavorth', model: 'zavorth-4' })
   getGlobalModelOptions.mockResolvedValue({
     providers: [
       {
-        name: 'Nous',
-        slug: 'nous',
+        name: 'Zavorth',
+        slug: 'zavorth',
         models: ['zavorth-4', 'zavorth-4-mini'],
         authenticated: true,
         capabilities: { 'zavorth-4': { reasoning: true, fast: true } }
@@ -70,12 +70,12 @@ beforeEach(() => {
     ]
   })
   getAuxiliaryModels.mockResolvedValue({
-    main: { provider: 'nous', model: 'zavorth-4' },
+    main: { provider: 'zavorth', model: 'zavorth-4' },
     tasks: [{ task: 'vision', provider: 'auto', model: '', base_url: '' }]
   })
   getMoaModels.mockResolvedValue(null)
-  setModelAssignment.mockResolvedValue({ ok: true, provider: 'nous', model: 'zavorth-4', gateway_tools: [] })
-  getRecommendedDefaultModel.mockResolvedValue({ provider: 'nous', model: 'zavorth-4', free_tier: null })
+  setModelAssignment.mockResolvedValue({ ok: true, provider: 'zavorth', model: 'zavorth-4', gateway_tools: [] })
+  getRecommendedDefaultModel.mockResolvedValue({ provider: 'zavorth', model: 'zavorth-4', free_tier: null })
   setEnvVar.mockResolvedValue({ ok: true })
   getZavorthConfigRecord.mockResolvedValue({ agent: { reasoning_effort: 'medium', service_tier: 'normal' } })
   saveZavorthConfig.mockResolvedValue({ ok: true })
@@ -103,7 +103,7 @@ async function renderModelSettings(scopeProfile?: string) {
 }
 
 describe('ModelSettings profile scope', () => {
-  // #90549: the API helpers treat `null` as "deliberately target the
+  // The API helpers treat `null` as "deliberately target the
   // primary/default profile". A page following the active profile must pass
   // `undefined`, or every read repaints the primary's model and the user's
   // change looks reverted.
@@ -137,8 +137,8 @@ describe('ModelSettings', () => {
     const triggers = await screen.findAllByRole('combobox')
     fireEvent.click(triggers[0])
 
-    // "Nous" shows in both the trigger and the open list.
-    expect((await screen.findAllByText('Nous')).length).toBeGreaterThan(0)
+    // "Zavorth" shows in both the trigger and the open list.
+    expect((await screen.findAllByText('Zavorth')).length).toBeGreaterThan(0)
     expect(screen.queryByText(/DeepSeek/)).toBeNull()
   })
 
@@ -203,7 +203,7 @@ describe('ModelSettings', () => {
   it('replaces the selected provider and model when the active profile changes', async () => {
     getGlobalModelInfo
       .mockResolvedValueOnce({ provider: 'custom', model: 'local-a' })
-      .mockResolvedValueOnce({ provider: 'nous', model: 'zavorth-4' })
+      .mockResolvedValueOnce({ provider: 'zavorth', model: 'zavorth-4' })
     getGlobalModelOptions
       .mockResolvedValueOnce({
         providers: [
@@ -218,8 +218,8 @@ describe('ModelSettings', () => {
       .mockResolvedValueOnce({
         providers: [
           {
-            name: 'Nous',
-            slug: 'nous',
+            name: 'Zavorth',
+            slug: 'zavorth',
             models: ['zavorth-4'],
             authenticated: true,
             capabilities: { 'zavorth-4': { reasoning: true, fast: true } }
@@ -235,7 +235,7 @@ describe('ModelSettings', () => {
     })
 
     await waitFor(() => expect(getGlobalModelInfo).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(screen.getAllByRole('combobox')[0].textContent).toContain('Nous'))
+    await waitFor(() => expect(screen.getAllByRole('combobox')[0].textContent).toContain('Zavorth'))
     expect(screen.queryByRole('button', { name: 'Set up provider' })).toBeNull()
   })
 
@@ -243,8 +243,8 @@ describe('ModelSettings', () => {
     getGlobalModelOptions.mockResolvedValueOnce({
       providers: [
         {
-          name: 'Nous',
-          slug: 'nous',
+          name: 'Zavorth',
+          slug: 'zavorth',
           models: ['zavorth-4'],
           authenticated: true
         },
@@ -290,7 +290,7 @@ describe('ModelSettings', () => {
   it('writes the profile default speed (service_tier) as a sparse patch, never the cached snapshot', async () => {
     // The cached record is a default-expanded snapshot; a CLI pin made after it
     // loaded is not in it. Echoing the whole record back would reset that
-    // auxiliary slot to auto/'' (#95460) — only the edited key may be sent.
+    // auxiliary slot to auto/'' — only the edited key may be sent.
     getZavorthConfigRecord.mockResolvedValue({
       agent: { reasoning_effort: 'medium', service_tier: 'normal' },
       auxiliary: { curator: { provider: 'auto', model: '', reasoning_effort: 'high' } }
@@ -308,8 +308,8 @@ describe('ModelSettings', () => {
     getGlobalModelOptions.mockResolvedValueOnce({
       providers: [
         {
-          name: 'Nous',
-          slug: 'nous',
+          name: 'Zavorth',
+          slug: 'zavorth',
           models: ['zavorth-4'],
           authenticated: true,
           capabilities: { 'zavorth-4': { reasoning: false, fast: false } }
@@ -327,7 +327,7 @@ describe('ModelSettings', () => {
     await renderModelSettings()
 
     expect(await screen.findByText('Vision')).toBeTruthy()
-    // #97297 — the three canonical slots the backend serves must have rows too.
+    // The three canonical slots the backend serves must have rows too.
     expect(screen.getByText('Triage specifier')).toBeTruthy()
     expect(screen.getByText('Kanban decomposer')).toBeTruthy()
     expect(screen.getByText('Profile describer')).toBeTruthy()
@@ -336,8 +336,8 @@ describe('ModelSettings', () => {
 
   it('edits auxiliary reasoning effort below the selected model and applies it with the assignment', async () => {
     getAuxiliaryModels.mockResolvedValueOnce({
-      main: { provider: 'nous', model: 'zavorth-4' },
-      tasks: [{ task: 'vision', provider: 'nous', model: 'zavorth-4', base_url: '', reasoning_effort: null }]
+      main: { provider: 'zavorth', model: 'zavorth-4' },
+      tasks: [{ task: 'vision', provider: 'zavorth', model: 'zavorth-4', base_url: '', reasoning_effort: null }]
     })
 
     await renderModelSettings()
@@ -360,7 +360,7 @@ describe('ModelSettings', () => {
     await waitFor(() =>
       expect(setModelAssignment).toHaveBeenCalledWith({
         model: 'zavorth-4',
-        provider: 'nous',
+        provider: 'zavorth',
         scope: 'auxiliary',
         task: 'vision',
         reasoning_effort: 'high'
@@ -378,7 +378,7 @@ describe('ModelSettings', () => {
     await waitFor(() =>
       expect(setModelAssignment).toHaveBeenCalledWith({
         model: 'zavorth-4',
-        provider: 'nous',
+        provider: 'zavorth',
         scope: 'auxiliary',
         task: 'vision'
       })
@@ -426,7 +426,7 @@ describe('ModelSettings', () => {
       provider: 'openrouter',
       model: 'anthropic/claude-opus-4.7',
       gateway_tools: [],
-      stale_aux: [{ task: 'compression', provider: 'nous', model: 'zavorth-4' }]
+      stale_aux: [{ task: 'compression', provider: 'zavorth', model: 'zavorth-4' }]
     })
 
     await renderModelSettings()
@@ -437,12 +437,12 @@ describe('ModelSettings', () => {
 
     // The switch-time notice names the pinned provider and offers a reset.
     expect(await screen.findByText(/still run on/)).toBeTruthy()
-    expect(screen.getByText('nous')).toBeTruthy()
+    expect(screen.getByText('zavorth')).toBeTruthy()
   })
 
   it('shows a persistent banner when a loaded aux slot mismatches the main provider', async () => {
     getAuxiliaryModels.mockResolvedValueOnce({
-      main: { provider: 'nous', model: 'zavorth-4' },
+      main: { provider: 'zavorth', model: 'zavorth-4' },
       tasks: [{ task: 'curator', provider: 'openrouter', model: 'anthropic/claude-opus-4.7', base_url: '' }]
     })
 
@@ -454,7 +454,7 @@ describe('ModelSettings', () => {
 
   it('does not warn when an aux slot uses the main alias', async () => {
     getAuxiliaryModels.mockResolvedValueOnce({
-      main: { provider: 'nous', model: 'zavorth-4' },
+      main: { provider: 'zavorth', model: 'zavorth-4' },
       tasks: [{ task: 'vision', provider: 'main', model: 'kimi-k3', base_url: '' }]
     })
 
@@ -462,7 +462,7 @@ describe('ModelSettings', () => {
     await screen.findAllByRole('button', { name: 'Set to main' })
 
     // 'main' is a backend-supported alias that tracks the active main provider
-    // (auxiliary_client._normalize_aux_provider) — it can never be a stale pin. #97310
+    // (auxiliary_client._normalize_aux_provider) — it can never be a stale pin. 
     expect(screen.queryByText(/still run on/)).toBeNull()
   })
 
@@ -504,7 +504,7 @@ describe('ModelSettings MoA preset editor', () => {
     presets: {
       default: {
         reference_models: [
-          { provider: 'nous', model: 'zavorth-4' },
+          { provider: 'zavorth', model: 'zavorth-4' },
           { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' }
         ],
         aggregator: { provider: 'openrouter', model: 'anthropic/claude-opus-4.8' },
@@ -515,7 +515,7 @@ describe('ModelSettings MoA preset editor', () => {
       }
     },
     reference_models: [
-      { provider: 'nous', model: 'zavorth-4' },
+      { provider: 'zavorth', model: 'zavorth-4' },
       { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' }
     ],
     aggregator: { provider: 'openrouter', model: 'anthropic/claude-opus-4.8' },
@@ -529,8 +529,8 @@ describe('ModelSettings MoA preset editor', () => {
     getGlobalModelOptions.mockResolvedValue({
       providers: [
         {
-          name: 'Nous',
-          slug: 'nous',
+          name: 'Zavorth',
+          slug: 'zavorth',
           models: ['zavorth-4', 'zavorth-4-mini'],
           authenticated: true,
           capabilities: { 'zavorth-4': { reasoning: true, fast: true } }
@@ -620,13 +620,13 @@ describe('ModelSettings MoA preset editor', () => {
       await openReferenceEditor()
 
       fireEvent.click(slotSelects().ref1Provider)
-      fireEvent.click(await screen.findByRole('option', { name: 'Nous' }))
+      fireEvent.click(await screen.findByRole('option', { name: 'Zavorth' }))
       await vi.advanceTimersByTimeAsync(700)
 
       // Radix treats re-picking the current value as a no-op (no
       // onValueChange), so nothing changes: no save, model still shown.
       expect(saveMoaModels).not.toHaveBeenCalled()
-      expect(screen.getByText('nous · zavorth-4')).toBeTruthy()
+      expect(screen.getByText('zavorth · zavorth-4')).toBeTruthy()
     } finally {
       vi.useRealTimers()
     }
@@ -667,7 +667,7 @@ describe('ModelSettings MoA preset editor', () => {
           presets: expect.objectContaining({
             default: expect.objectContaining({
               reference_models: [
-                expect.objectContaining({ provider: 'nous', model: 'zavorth-4', enabled: false }),
+                expect.objectContaining({ provider: 'zavorth', model: 'zavorth-4', enabled: false }),
                 expect.objectContaining({ provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' })
               ]
             })
@@ -698,7 +698,7 @@ describe('ModelSettings code-skew 503', () => {
       expect(screen.getByText(/running old code after an update/i)).toBeTruthy()
     })
     expect(screen.getByRole('button', { name: 'Restart backend' })).toBeTruthy()
-    expect(screen.queryByText(/hermes:api/)).toBeNull()
+    expect(screen.queryByText(/zavorth:api/)).toBeNull()
     expect(screen.queryByText(/systemctl/)).toBeNull()
   })
 

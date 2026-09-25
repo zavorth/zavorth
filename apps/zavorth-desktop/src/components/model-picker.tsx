@@ -96,7 +96,7 @@ export function ModelPickerDialog({
   // republishes every ~700ms with fresh byte counts while anything runs —
   // and this dialog stays MOUNTED app-wide when closed — so subscribe only
   // to download identity (changes when a download starts/ends, and never
-  // while closed); each row selects its own percent scalar (#72163 class).
+  // while closed); each row selects its own percent scalar ( class).
   const downloadsKey = useStoreSelector($localRuntimeJobs, jobs =>
     open && localModelsEnabled
       ? runningModelDownloads(jobs)
@@ -505,7 +505,7 @@ function ProviderHeading({ provider }: { provider: ModelOptionProvider }) {
   const { t } = useI18n()
   const copy = t.modelPicker
 
-  // Two different facts wear the same badge: `free_tier` is a signed-in Nous
+  // Two different facts wear the same badge: `free_tier` is a signed-in Zavorth
   // account on the free plan; `free_tier_row` is the no-account route's own
   // row. Either way the user is on free inference, so say so. Never match the
   // route by name — the label is copy.

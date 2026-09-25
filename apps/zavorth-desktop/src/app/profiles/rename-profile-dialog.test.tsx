@@ -6,7 +6,7 @@ import { retireLocalProfileGateways } from '@/store/gateway'
 
 import { RenameProfileDialog } from './rename-profile-dialog'
 
-// Pins the rename half of the deleted-profile-resurrection class (#88638 fixed
+// Pins the rename half of the deleted-profile-resurrection class ( fixed
 // the delete half): a retained renderer socket for the OLD profile name must be
 // retired BEFORE the rename PATCH tears down its backend, or the socket's
 // reconnect loop respawns the old-name backend and recreates the directory the

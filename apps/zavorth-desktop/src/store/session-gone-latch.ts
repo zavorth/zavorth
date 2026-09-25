@@ -105,7 +105,7 @@ function reboundSessionIds(method: string, params: Record<string, unknown>, resu
  *  life, so the NEXT reap can still be healed. Without the refund a backend
  *  that reaps a detached runtime a few times (per-request lease sockets
  *  closing between polls) exhausts the heal cap and the view is stuck on a
- *  phantom id forever (#100639: 1,230 approval.pending 4001s on one runtime
+ *  phantom id forever (1,230 approval.pending 4001s on one runtime
  *  id in 42 minutes, zero recovery). Called by the session request router on
  *  every routed RPC result; a no-op for every method but resume/activate. */
 export function resetBackgroundPollingGuardAfterRebind(

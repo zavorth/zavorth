@@ -204,7 +204,7 @@ export function pathLabel(path: string): string {
 
 export function attachmentDisplayText(attachment: ComposerAttachment): string | null {
   // Session switches / draft restores can leave undefined holes in the
-  // composer attachments array (see AttachmentList's filter(Boolean) + #49624).
+  // composer attachments array (see AttachmentList's filter(Boolean) + ).
   // Every consumer funnels through here, so guard the chokepoint too.
   if (!attachment) {
     return null
@@ -481,7 +481,7 @@ function isToolOnlyAssistant(message: ChatMessage): boolean {
  * dropping any incoming `tool-call` part whose `toolCallId` the predecessor
  * already carries. A repeated id here is the SAME call re-attached (structural
  * carry-over re-adding a cached row's tool calls, or a live-turn projection
- * that also exists as a committed row — #87857): folding both copies into one
+ * that also exists as a committed row — ): folding both copies into one
  * message manufactures the duplicate key that crashes assistant-ui's
  * `useResources`, and renaming it would render the same call twice. Genuinely
  * new calls in the same follow-up row are preserved.

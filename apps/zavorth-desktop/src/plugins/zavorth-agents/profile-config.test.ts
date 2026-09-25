@@ -9,7 +9,7 @@
  *    a configure payload. Its success/failure has to merge into the same
  *    `applied` map as the RPC sections, or the dialog toasts a contradictory
  *    "saved" over a failed clear.
- *  - **#95293 on this surface.** The gateway now guards data-policy /
+ *  - ** on this surface.** The gateway now guards data-policy /
  *    expensive models for `profiles.configure` too, answering
  *    `confirm_required` + `confirm_message`. Bots does NOT route through
  *    use-model-controls, so before the fix that response matched no branch and
@@ -158,7 +158,7 @@ describe('selecting Inherit', () => {
   })
 })
 
-describe('a guarded model switch (#95293)', () => {
+describe('a guarded model switch', () => {
   it('surfaces the SHARED confirm flow instead of silently dropping the pick', async () => {
     respondWith(() => ({
       applied: {},

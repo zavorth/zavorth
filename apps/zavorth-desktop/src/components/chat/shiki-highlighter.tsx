@@ -34,7 +34,7 @@ export { SHIKI_COLOR_REPLACEMENTS, SHIKI_THEME } from '@/components/chat/shiki-c
  * The heavy lifting lives in the lazy `shiki-block` chunk (full bundle so all
  * `bundledLanguages` work; theme switches follow the document `color-scheme`
  * via `defaultColor="light-dark()"`), and its output is cached by content so
- * warm-session switches never re-tokenize unchanged blocks (#95595).
+ * warm-session switches never re-tokenize unchanged blocks.
  */
 interface ZavorthSyntaxHighlighterProps extends SyntaxHighlighterProps {
   defer?: boolean
@@ -49,13 +49,13 @@ const EST_LINE_PX = 16
 // heaviest dependency in the renderer. `shiki-block.tsx` is its only static
 // importer, so this lazy() is the single seam that keeps shiki out of the
 // entry chunk — it loads on the first highlighted code block, not at boot.
-// The lazy module is cache-aware (#95595): unchanged blocks paint from a
+// The lazy module is cache-aware: unchanged blocks paint from a
 // content-keyed cache instead of re-tokenizing on every mount.
 const ShikiBlock = lazy(() => import('./shiki-block'))
 
 /** Suspends on first use and renders the code as plain preformatted text
  *  until the shiki chunk arrives. Highlighted output is cached by
- *  (theme, language, code), so revisits never re-tokenize (#95595). */
+ *  (theme, language, code), so revisits never re-tokenize. */
 export const LazyShiki: FC<CachedShikiBlockProps> = ({ language, code, theme, colorReplacements }) => (
   <Suspense fallback={<PlainShiki code={code} />}>
     <ShikiBlock code={code} colorReplacements={colorReplacements} language={language} theme={theme} />

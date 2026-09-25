@@ -125,7 +125,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
       const usingComposerAttachments = !options?.attachments
 
       // Drop undefined/null holes a session switch or draft restore can leave in
-      // the attachments array (same bug class as AttachmentList #49624). Without
+      // the attachments array (same bug class as AttachmentList ). Without
       // this, the sibling iterations below (a.kind / a.label / a.refText, and the
       // sync step) throw "Cannot read properties of undefined (reading 'refText')"
       // and break the chat surface.
@@ -211,7 +211,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
       // to another chat.
       let targetStoredSessionId = options?.storedSessionId ?? selectedStoredSessionIdRef.current
 
-      // A read-only stored-transcript open (#94724: owner unresolvable under
+      // A read-only stored-transcript open (owner unresolvable under
       // registry topology) has no routable live runtime — refuse the send
       // with the explanation rather than minting a prompt on a backend that
       // never owned the session.
@@ -272,7 +272,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
       // Pin the foreground session context for the whole async submit pipeline.
       // Without this, a fast session switch during session.resume / file.attach
-      // can redirect the user's text into a different chat (#54527). Mutable —
+      // can redirect the user's text into a different chat. Mutable —
       // not const — because a new-chat submit legitimately re-homes to the
       // session it creates (see the re-pin after createBackendSessionForSend).
       const startingActiveSessionId = activeSessionIdRef.current
@@ -501,11 +501,11 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         sessionId = null
       }
 
-      // Entry-time consistency check (#64789/#65328): activeSessionId is a
+      // Entry-time consistency check: activeSessionId is a
       // render-closure value that can already be stale relative to the
       // currently selected stored session by the time submit fires (e.g. a
       // fast reselect, or a new-chat draft's active ref not yet re-homed).
-      // The #54527 drift guard only catches divergence that happens AFTER
+      // The  drift guard only catches divergence that happens AFTER
       // this point, so an already-diverged runtime/stored pair sails
       // through it. Prove membership from BOTH directions against the same
       // cache rather than trusting an absent forward entry as "no
@@ -558,7 +558,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
           // The high-level resume may have already published a fresh runtime
           // for this durable session. Don't strand it: record it so the next
-          // action targeting this stored session reuses it (#91276).
+          // action targeting this stored session reuses it.
           const publishedRuntimeId = getRuntimeIdForStoredSession(routedStoredSessionId)
 
           if (publishedRuntimeId) {
@@ -594,7 +594,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // conversation; only a genuine new-chat draft may create a new session.
         try {
           // Re-register on the session's OWNING profile — resuming on whichever
-          // profile is live would fork the conversation into the wrong DB (#67603).
+          // profile is live would fork the conversation into the wrong DB.
           // A runtime a previous drift-aborted recovery already minted for this
           // exact stored session is reused instead of resuming again.
           const cachedRuntimeId = takeRecoveredRuntime(targetStoredSessionId)
@@ -636,7 +636,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         } catch {
           // A target stored conversation is not a new-chat draft. If its
           // runtime cannot be rebound, stop here rather than silently replacing
-          // it with a contextless session (#55578). For a background/queued
+          // it with a contextless session. For a background/queued
           // drain this abort is a no-op on foreground state (both helpers are
           // targetIsCurrentView-guarded) and simply drops the queued send.
           return abortForSessionSwitch(null)
@@ -717,7 +717,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // chat existed. Every later session-scoped RPC then failed to
         // translate the runtime id to the stored id, never saw the session's
         // tile route / owner hint / row, probed REST by a runtime id, and fell
-        // to the ambient socket — the fresh-chat owner loss behind #94071.
+        // to the ambient socket — the fresh-chat owner loss behind .
         targetStoredSessionId = selectedStoredSessionIdRef.current
 
         seedOptimistic(sessionId)
@@ -816,7 +816,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                 }
               }
             },
-            // A starved backend loop (#55578 symptom d) rejects the submit even
+            // A starved backend loop ( symptom d) rejects the submit even
             // though the stored session is fine — recover it like a dead id
             // instead of erroring out and losing the session binding.
             { alsoTimeout: true }
@@ -860,7 +860,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
         const message = inlineErrorMessage(err, copy.promptFailed)
         const occurredAt = Date.now() / 1000
-        // Another surface owns the session (#106217): a deterministic gateway
+        // Another surface owns the session: a deterministic gateway
         // refusal, so the error card drops Retry and offers a new session.
         const notOwned = isSessionNotOwnedError(err)
 

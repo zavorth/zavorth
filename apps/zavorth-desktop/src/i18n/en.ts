@@ -344,7 +344,7 @@ export const en: Translations = {
   },
 
   billingBlock: {
-    titleNous: 'Out of Zavorth credits',
+    titleZavorth: 'Out of Zavorth credits',
     titleProvider: provider => `Out of credits — ${provider}`,
     fallbackMessage: 'Your account is out of credits. Add credits to keep going.',
     openBilling: 'Open billing',
@@ -1678,15 +1678,15 @@ export const en: Translations = {
       activeBackend: 'Active',
       activeBackendHint: 'This is your active backend',
       useBackend: 'Use this backend',
-      nousIncluded: 'Included with a Zavorth subscription — sign in with your Zavorth account to activate.',
-      nousAuthNeededTitle: 'Sign in with your Zavorth account',
-      nousAuthNeededMessage: provider => `${provider} is saved but will only work once you sign in with your Zavorth account.`,
-      nousAuthSignIn: 'Sign in',
-      nousAuthDoneTitle: 'Zavorth account connected',
-      nousAuthDoneMessage: 'Your subscription backends are now active.',
-      nousAuthFailed: 'Zavorth sign-in did not complete',
-      nousAuthFailedMessage: 'Try again.',
-      nousAuthTryAgain: 'Try again',
+      zavorthIncluded: 'Included with a Zavorth subscription — sign in with your Zavorth account to activate.',
+      zavorthAuthNeededTitle: 'Sign in with your Zavorth account',
+      zavorthAuthNeededMessage: provider => `${provider} is saved but will only work once you sign in with your Zavorth account.`,
+      zavorthAuthSignIn: 'Sign in',
+      zavorthAuthDoneTitle: 'Zavorth account connected',
+      zavorthAuthDoneMessage: 'Your subscription backends are now active.',
+      zavorthAuthFailed: 'Zavorth sign-in did not complete',
+      zavorthAuthFailedMessage: 'Try again.',
+      zavorthAuthTryAgain: 'Try again',
       noApiKeyRequired: 'No API key required.',
       postSetupHint: step =>
         `This backend needs a one-time install (${step}). Runs on this machine — may take a few minutes.`,
@@ -4176,7 +4176,7 @@ export const en: Translations = {
           title: 'Disk full',
           body: 'Your disk is full, so Zavorth could not save this conversation. Free some space, then retry.'
         },
-        // Nous free tier. The body is normally the backend's own sentence (it names the wait
+        // Zavorth free tier. The body is normally the backend's own sentence (it names the wait
         // and the way forward); these bodies stand in for an older backend that sent none.
         free_tier_disabled: {
           title: 'Using Zavorth without signing in is switched off right now',

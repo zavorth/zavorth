@@ -221,7 +221,7 @@ describe('resolveNewSessionCwd', () => {
   })
 
   it('does not inherit the focused session workspace — new chat uses the configured default', () => {
-    // Regression for #71873 / #80213: after a restart the focused session is
+    // Regression for  / after a restart the focused session is
     // usually the just-resumed one, whose stored cwd can be a stale fallback
     // (e.g. the user's home dir on Windows). A new chat must NOT land there —
     // it falls through to the configured default project dir.
@@ -349,7 +349,7 @@ describe('worktree refresh', () => {
   })
 })
 
-describe('startWorkInRepo remote capability gate (#81724)', () => {
+describe('startWorkInRepo remote capability gate', () => {
   it('names the stale-backend remedy when a remote gateway lacks the worktree route', async () => {
     isDesktopFsRemoteMode.mockReturnValue(true)
     desktopGit.mockReturnValue({
@@ -739,7 +739,7 @@ describe('repository discovery policy', () => {
     // host to scan its own discovery roots (`projects.discover_repos` with
     // `scan: true`) — repos with zero Zavorth sessions must still surface —
     // then refreshes the tree to pick up the merged list. Regression for
-    // #81723: the sidebar used to go silent in remote mode and never
+    // the sidebar used to go silent in remote mode and never
     // refresh again.
     expect(request).toHaveBeenCalledWith('projects.discover_repos', { profile: 'default', scan: true })
     expect(request).toHaveBeenCalledWith(
@@ -789,7 +789,7 @@ describe('repository discovery policy', () => {
   it('does not treat an error-shaped discover_repos response as a successful refresh', async () => {
     // A resolved-but-error-shaped body (`{accepted:false}` / no `repos`) must
     // be treated as a failure: keep the old list rather than refreshing into
-    // the silent, empty sidebar of #81723.
+    // the silent, empty sidebar of .
     isDesktopFsRemoteMode.mockReturnValue(true)
     desktopGit.mockReturnValue({ scanRepos: vi.fn() } as never)
 

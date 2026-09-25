@@ -201,7 +201,7 @@ interface DurableHistoryMessage {
  *
  * The edit-after-interrupt bubble has no bound rowId (the durable row exists —
  * the client just never learned its id), and renderer/gateway ordinal spaces
- * diverge, so ordinal math cannot substitute (#87059: a 12-turn divergence cut
+ * diverge, so ordinal math cannot substitute (a 12-turn divergence cut
  * 78 messages). Content matching is exact-or-nothing: a unique text match wins;
  * ambiguity prefers the LAST match only when `expectedOrdinal` says the target
  * is the latest persisted turn (the edit-after-interrupt shape — the just-sent
@@ -279,7 +279,7 @@ export async function runRewindSubmit(
   // follow it rather than pinning the dead one.
   let liveSessionId = sessionId
 
-  // A truncation without a durable address is the #87059 shape: the gateway
+  // A truncation without a durable address is the  shape: the gateway
   // fails it closed (4004) for any persisted session, so sending it can only
   // produce an error. Resolve the row id by content first (the durable row
   // usually exists — the bubble just never learned its id, e.g. edit after an
@@ -317,7 +317,7 @@ export async function runRewindSubmit(
         : await resolveDurableRowId(requestGateway, liveSessionId, sourceText, truncateOrdinal)
 
     // Either way the client-side ordinal is untrustworthy here (its space can
-    // diverge from the gateway's — the #87059 root). Resolved: the row id alone
+    // diverge from the gateway's — the  root). Resolved: the row id alone
     // is the address; sending the divergent ordinal too would trip the
     // gateway's 4030 cross-check. Unresolved: plain resubmit, no truncation.
     resolvedOrdinal = undefined
@@ -419,7 +419,7 @@ export function finalizeInterruptedMessages(
 }
 
 /**
- * Arrival-ordered mid-turn user insert (#73793, #83151).
+ * Arrival-ordered mid-turn user insert.
  *
  * A message typed while a turn streams must land AFTER every assistant row the
  * user had already watched arrive — never spliced above it. Seal the live
@@ -429,7 +429,7 @@ export function finalizeInterruptedMessages(
  * assistant bubble BELOW the correction rather than mutating the sealed one
  * above it. Also retires the old insert-before-the-active-reply contract whose
  * `lastAssistantIndex` fallback could splice the bubble mid-thread when the
- * stream id was missing or stale (#83151).
+ * stream id was missing or stale.
  */
 export function appendMidTurnUserMessage<
   State extends { interimBoundaryPending: boolean; messages: ChatMessage[]; streamId: null | string }
@@ -491,7 +491,7 @@ export function planReload(messages: ChatMessage[], parentId: null | string): nu
       : messages.slice(userIndex + 1).find(m => m.role === 'assistant')
 
   // Failed turn: the user msg never reached the gateway, so any truncation
-  // address would mis-aim (#86573/#86623) — resubmit plainly instead.
+  // address would mis-aim — resubmit plainly instead.
   const isFailedTurn = isFailedUserTurn(messages, userIndex)
 
   return {
@@ -524,7 +524,7 @@ export function applyReloadOptimistic(state: ClientSessionState, plan: ReloadPla
     pendingBranchGroup: plan.branchGroupId,
     sawAssistantPayload: false,
     // Arm the turn clock with the optimistic busy. The clock is what bounds
-    // the no-payload settle gate's pre-start hold (#86795): an armed turn
+    // the no-payload settle gate's pre-start hold: an armed turn
     // with no clock is settled by the first running=false heartbeat, so a
     // regenerate racing a heartbeat would lose its spinner mid-flight.
     turnLive: false,
@@ -575,7 +575,7 @@ export function planRestore(messages: ChatMessage[], messageId: string, target?:
   }
 
   // Failed turn: the target user msg never reached the gateway, so any
-  // truncation address would mis-aim (#86573/#86623) — resubmit plainly.
+  // truncation address would mis-aim — resubmit plainly.
   const isFailedTurn = isFailedUserTurn(messages, sourceIndex)
 
   const truncateOrdinal =
@@ -659,7 +659,7 @@ export function applyRewindOptimistic(
     pendingBranchGroup: null,
     sawAssistantPayload: false,
     // Same as applyReloadOptimistic: seed the clock so the no-payload settle
-    // gate holds through the submit round trip but never latches (#86795).
+    // gate holds through the submit round trip but never latches.
     turnLive: false,
     turnStartedAt: Date.now()
   }

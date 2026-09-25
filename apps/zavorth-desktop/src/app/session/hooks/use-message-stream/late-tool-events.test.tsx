@@ -2,7 +2,7 @@ import type { GatewayEventName } from '@zavorth/shared'
 // Tool events route to the bubble that owns the call id, not to whatever is
 // streaming now. A result that lands AFTER its part was sealed (interim
 // commentary, mid-turn user insert, turn settle) must re-attach to that part
-// instead of seeding a duplicate row under "Result unavailable" (#113035) —
+// instead of seeding a duplicate row under "Result unavailable" —
 // but a call id that repeats across turns (llama.cpp emits one constant id)
 // must never be routed back onto a finished row from an earlier turn.
 import { act, cleanup } from '@testing-library/react'

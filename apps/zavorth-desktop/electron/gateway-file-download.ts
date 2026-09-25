@@ -147,7 +147,7 @@ export function downloadTempPath(destPath: string): string {
 // already at `destPath` exactly as it was — only the temp file is removed before
 // the returned promise rejects. (Opening `destPath` directly truncated it on the
 // spot and the error path then unlinked it, destroying a pre-existing file the
-// user had chosen to overwrite; #96597.)
+// user had chosen to overwrite; .)
 export function pumpStreamToFile(res: ReadableLike, destPath: string, deps: PumpDeps): Promise<void> {
   return new Promise((resolve, reject) => {
     const tempPath = (deps.tempPathFor ?? downloadTempPath)(destPath)

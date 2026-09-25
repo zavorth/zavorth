@@ -3,7 +3,7 @@
  * how RPCs ride that owner, and how a configured Desktop alias keeps its
  * friendly identity after the backend it points at answers the roster.
  *
- * #89131 is the alias half: a per-profile Cloud alias ("moxie" → exact Cloud
+ *  is the alias half: a per-profile Cloud alias ("moxie" → exact Cloud
  * connection → backend targetProfile "default") lost its name the moment the
  * hosted session activated, because the row that came back was keyed
  * (cloud-abc, default) — a different identity than the alias meta. It read as
@@ -63,7 +63,7 @@ beforeEach(() => {
   indexAliasRoutes([])
 })
 
-describe('alias identity survives the hosted handoff (#89131)', () => {
+describe('alias identity survives the hosted handoff', () => {
   it('names the backend row after the alias, through every meta generation', () => {
     indexAliasRoutes([
       { connectionId: 'local', mode: 'local', profile: 'default', targetProfile: 'default' },
@@ -85,7 +85,7 @@ describe('alias identity survives the hosted handoff (#89131)', () => {
     expect(displayName(hostedRow, botRosterMeta(hostedRow, metaV1))).toBe('Moxie ✨')
   })
 
-  it('renders the sole Cloud-only default as the alias, not "Hermes"', () => {
+  it('renders the sole Cloud-only default as the alias, not "Zavorth"', () => {
     // Global route is Cloud: the active gateway IS the Cloud connection and
     // profiles.list returns one unannotated rich `default` row.
     hostMock.state.connectionId.get.mockReturnValue('cloud-abc')
@@ -262,7 +262,7 @@ describe('requestForBot rides the bot’s own source', () => {
   })
 
   it('passes a foreground spawnPriority through to host.requestProfile and keeps untagged calls at three args', async () => {
-    // #105104: the Bot Chat open is a user click. Its RPC must reach the SDK
+    // the Bot Chat open is a user click. Its RPC must reach the SDK
     // with the dial tag; passive roster warming (no options) must keep the
     // exact call shape older shells expect.
     hostMock.requestProfile.mockResolvedValue({})
@@ -300,7 +300,7 @@ describe('requestForBot rides the bot’s own source', () => {
     hostMock.requestProfile = vi.fn()
   })
 
-  it('coerces a JSON-RPC rejection into an Error with a string name (#94471)', async () => {
+  it('coerces a JSON-RPC rejection into an Error with a string name', async () => {
     // React 19 formats query errors with `(error.name || '').trim()`; a
     // numeric JSON-RPC `name` crashed the Routines pane and hid the cause.
     hostMock.request.mockRejectedValue({ code: -32000, message: 'profile busy', name: -32000 })

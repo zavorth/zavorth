@@ -4,7 +4,7 @@
  * Why this exists
  * ───────────────
  * Zavorth desktop can request a "repair" of its bundled backend when the
- * renderer observes a transient backend failure (see issue #74874). The
+ * renderer observes a transient backend failure. The
  * classic failure fingerprint:
  *
  *   1. Backend python process hits a transient GIL stall (e.g. heavy
@@ -113,7 +113,7 @@ export function decideBootstrapRepair(input: RepairDecisionInput): RepairDecisio
     attempt,
     reason: alive
       ? `repair attempt ${attempt}/${maxSoftAttempts}: primary backend process ` +
-        `still alive (likely transient stall, see #74874); restarting only, ` +
+        `still alive (likely transient stall, see ); restarting only, ` +
         `skipping installer`
       : `repair attempt ${attempt}/${maxSoftAttempts}: primary backend process ` +
         `has exited; restarting before escalating to reinstall`

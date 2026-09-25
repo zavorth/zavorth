@@ -115,10 +115,10 @@ test('oauthGuardMayHardFail is false only when EVERY provider is password-based'
 })
 
 test('oauthGuardMayHardFail keeps the strict guard for oauth and mixed deployments', () => {
-  assert.equal(oauthGuardMayHardFail([{ name: 'nous', supportsPassword: false }]), true)
+  assert.equal(oauthGuardMayHardFail([{ name: 'zavorth', supportsPassword: false }]), true)
   assert.equal(
     oauthGuardMayHardFail([
-      { name: 'nous', supportsPassword: false },
+      { name: 'zavorth', supportsPassword: false },
       { name: 'basic', supportsPassword: true }
     ]),
     true
@@ -141,8 +141,8 @@ test('oauthGuardMayHardFail treats status-shaped string basic as password-only',
 })
 
 test('oauthGuardMayHardFail keeps the strict guard for string oauth providers', () => {
-  assert.equal(oauthGuardMayHardFail(['nous'] as any), true)
-  assert.equal(oauthGuardMayHardFail(['nous', 'basic'] as any), true)
+  assert.equal(oauthGuardMayHardFail(['zavorth'] as any), true)
+  assert.equal(oauthGuardMayHardFail(['zavorth', 'basic'] as any), true)
 })
 
 test('normalizeAdvertisedAuthProviders maps snake_case supports_password', () => {
@@ -173,7 +173,7 @@ test('resolveGatedDownloadAuth uses the session token for token and local modes'
   assert.deepEqual(resolveGatedDownloadAuth(undefined, null, null), { kind: 'token', token: null })
 })
 
-// --- 7. forced native rotation after a bearer rejection (#95701) ---
+// --- 7. forced native rotation after a bearer rejection ---
 
 test('shouldRotateNativeTokenAfterRejection: only a structured 401 earns the one forced refresh', () => {
   // The gate never rotates a native bearer server-side, so a 401 on a

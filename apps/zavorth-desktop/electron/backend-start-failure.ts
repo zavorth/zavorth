@@ -123,7 +123,7 @@ export function shouldLatchHostKeyChangedFailure(context: RemoteBootRetryContext
  * Whether a failed primary-backend boot is a TRANSIENT remote failure the
  * renderer may retry automatically (bounded, with backoff).
  *
- * This closes the self-heal gap of issue #82679: a dropped SSH/HTTP remote
+ * This closes the self-heal gap of a dropped SSH/HTTP remote
  * connection surfaces at the next boot as a transient transport failure
  * ("Could not verify the existing SSH backend", ERR_CONNECTION_RESET, mint
  * timeouts). Those never latch (see shouldLatchBackendStartFailure), but
@@ -155,7 +155,7 @@ export interface BootProgressUpdateLike {
  * phase or a cleared error from an attempt that was already in flight when the
  * latch closed, or an unrelated failure from a sibling caller (which would
  * also swap the retryable verdict back to true and re-arm the renderer's
- * boot-retry loop — the flicker of #95701). Re-emits of the latched failure
+ * boot-retry loop — the flicker of ). Re-emits of the latched failure
  * pass so the non-retryable verdict is never lost. Every recovery path
  * (reset, repair, apply-config, confirmed sign-in) clears the latch BEFORE it
  * re-drives boot, so this never holds a legitimate restart.

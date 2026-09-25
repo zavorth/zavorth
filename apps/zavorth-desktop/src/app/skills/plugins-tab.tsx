@@ -54,7 +54,7 @@ function reveal(file: string) {
 async function revealPluginsDir() {
   try {
     // Electron owns the app-level plugin root — deriving it from the backend's
-    // hermes_home breaks against a remote backend (#66899).
+    // zavorth_home breaks against a remote backend.
     const dir = await window.zavorthDesktop?.desktopPluginsRoot?.()
 
     if (!dir) {

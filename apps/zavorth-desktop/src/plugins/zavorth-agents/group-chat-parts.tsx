@@ -168,7 +168,7 @@ interface GroupMentionInputProps {
 }
 
 /** Mention-aware composer input for group rooms. The core composer's
- *  @-completion area doesn't mount inside workspace tiles (#89049), so this
+ *  @-completion area doesn't mount inside workspace tiles, so this
  *  wraps the plain SDK Input with a member-scoped popover: @everyone/@all
  *  quick picks plus each seated member's handle. Insertion produces exactly
  *  the strings parseGroupChatMentions resolves. Keyboard: Up/Down navigate,
@@ -336,7 +336,7 @@ export function GroupMentionInput({ members, onChange, onSubmitDraft, value, ...
           }
         }}
         ref={inputRef}
-        rows={1} // Multi-line room prompts (#89884): the composer was a single-line
+        rows={1} // Multi-line room prompts: the composer was a single-line
         value={value}
       />
     </div>
@@ -365,7 +365,7 @@ interface GroupClarifyCardProps {
   members: GroupMember[]
 }
 
-/** One member's pending prompt, rendered in the room (#90694).
+/** One member's pending prompt, rendered in the room.
  *  - clarify: choices as tap buttons (multi-select stages; single-select
  *    stages one), free text always available, batch sub-questions each get
  *    their own input.

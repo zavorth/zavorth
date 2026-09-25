@@ -48,7 +48,7 @@ export function ModelPickerOverlay({
   // fields are read off it, so subscribing to the whole object re-rendered
   // this component (and the un-memoized closed dialog below) per token while
   // the focused session streamed. Select each scalar so an unchanged
-  // model/provider bails out instead — same fix as the statusbar (#72163).
+  // model/provider bails out instead — same fix as the statusbar.
   const focusedModel = useStoreSelector($focusedSessionState, state => state?.model ?? null)
   const focusedProvider = useStoreSelector($focusedSessionState, state => state?.provider ?? null)
   const gatewayOpen = useStore($gatewayState) === 'open'

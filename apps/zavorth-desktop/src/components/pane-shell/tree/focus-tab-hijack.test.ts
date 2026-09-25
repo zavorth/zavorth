@@ -69,7 +69,7 @@ describe('reactive unhide in a shared (Focus) group', () => {
     tree.setTreePaneHidden('files', false)
 
     // With no showable active pane, the reactive unhide picks files so the
-    // group fronts a valid tab (preserves the #65375 "visible next time" intent).
+    // group fronts a valid tab (preserves the  "visible next time" intent).
     expect(activeOf('files')).toBe('files')
   })
 })

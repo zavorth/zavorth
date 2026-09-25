@@ -13,7 +13,7 @@ import { translateBots } from './i18n-test-helper'
 // `[data-slot='aui_assistant-message-content']` ancestor that scopes the
 // themed inline-code rule in styles.css. Without a room-owned hook the room's
 // `<code>` falls through to Tailwind Typography's fixed near-black ink, which
-// is invisible on every dark theme (#114086). The stubs below emit the two
+// is invisible on every dark theme. The stubs below emit the two
 // shapes the room can produce (renderer path, raw Streamdown fallback) so the
 // real stylesheet's cascade decides, not a regex over the source text.
 vi.mock('@zavorth/plugin-sdk', async () => {

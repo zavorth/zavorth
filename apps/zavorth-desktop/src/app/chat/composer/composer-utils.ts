@@ -202,7 +202,7 @@ export interface PendingDraftPersist {
 }
 
 /**
- * Defense-in-depth for #54527: the debounce timer and the `pagehide` flush
+ * Defense-in-depth for the debounce timer and the `pagehide` flush
  * both write a captured `{ scope, text }` pair some time after it was
  * scheduled. Before either commits the write, this checks the pair is still
  * the one currently on file — i.e. nothing cleared or replaced it in the

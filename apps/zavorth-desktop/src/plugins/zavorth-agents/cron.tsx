@@ -1163,7 +1163,7 @@ export function resolveRoutineOwner(
   // ambiguous owner hints) — the common case while the user browses the
   // Bots pane. Fall through to the roster-clicked bot (the previously
   // working scope) instead of dead-ending the pane on the unavailable
-  // placeholder for every agent (#94516).
+  // placeholder for every agent.
   const selectedBot = roster.find(bot => botSelectionKey(bot) === selected)
   const focusedBot = focusedOwner ? roster.find(bot => isActiveRosterBot(bot, focusedOwner)) : null
 
@@ -1191,7 +1191,7 @@ export function RoutinesPane() {
   // Subscribe instead of a bare read: BotsPane owns the roster fetch and
   // can hydrate (or replace) rows after this pane mounted, so a .get()
   // snapshot captured while the roster was still empty pinned the pane on
-  // "unavailable" until some unrelated atom happened to re-render it (#94483).
+  // "unavailable" until some unrelated atom happened to re-render it.
   // A complete focused owner is still authoritative. If its exact roster row
   // is absent, fail closed rather than routing cron reads/mutations through a
   // stale selection or an unscoped profile name.

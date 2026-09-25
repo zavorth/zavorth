@@ -166,7 +166,7 @@ describe('reconcileBackgroundProcesses', () => {
   })
 })
 
-// ── Dead-session polling guard (#94219 fallout) ──────────────────────────────
+// ── Dead-session polling guard ( fallout) ──────────────────────────────
 // The status stack polls `process.list` every 5s while a background row is on
 // screen. `process.list` is session-scoped: against a runtime id the gateway no
 // longer holds it returns 4001 "session not found". That failure was swallowed
@@ -316,7 +316,7 @@ describe('refreshBackgroundProcesses dead-session guard', () => {
   })
 })
 
-// ── Review-thread hardenings on the guard (#94950) ───────────────────────────
+// ── Review-thread hardenings on the guard ───────────────────────────
 describe('refreshBackgroundProcesses dead-session guard hardenings', () => {
   beforeEach(() => {
     $backgroundStatusBySession.set({})

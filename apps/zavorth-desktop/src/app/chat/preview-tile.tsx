@@ -255,7 +255,7 @@ const watchPreviewTileMirror = paneMirror<{ id: string }>({
   // to route tiles — NOT anchored to the file tree, so ⌘J can't take it
   // along). Every SUBSEQUENT preview stacks into that zone as a center tab:
   // without the anchor each opened file split a new zone off the right edge
-  // (#93610), turning three file opens into three ever-narrower columns.
+  //, turning three file opens into three ever-narrower columns.
   dir: tab => (existingPreviewAnchor(tab.id) ? 'center' : 'right'),
   anchor: tab => existingPreviewAnchor(tab.id),
   minWidth: '22rem',

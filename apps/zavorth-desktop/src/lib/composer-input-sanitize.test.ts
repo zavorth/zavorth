@@ -22,7 +22,7 @@ describe('stripLeakedBracketedPasteWrappers', () => {
 })
 
 describe('collapseRepeatedInputArtifacts', () => {
-  it('removes the desktop corruption tail from #62557', () => {
+  it('removes the desktop corruption tail from ', () => {
     const prefix = '需要时随时叫我。'
     const tail = '[e~[[e' + '~[[e'.repeat(20)
     expect(collapseRepeatedInputArtifacts(prefix + tail)).toBe(prefix)

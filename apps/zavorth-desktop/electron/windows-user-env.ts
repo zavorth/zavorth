@@ -8,7 +8,7 @@
 // even though a fresh shell — and the Zavorth CLI — sees it immediately. The
 // desktop's ZAVORTH_HOME resolution relies on process.env, so that stale-snapshot
 // gap silently sends the backend to the default %LOCALAPPDATA%\zavorth. Reading
-// the live registry value closes the gap. See #45471.
+// the live registry value closes the gap. See .
 
 import { execFileSync } from 'node:child_process'
 

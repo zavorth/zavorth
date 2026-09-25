@@ -66,7 +66,7 @@ describe('SettingsProfileScope', () => {
     expect($settingsScopeOverride.get()).toBeNull()
   })
 
-  // #89190/#89162 class: after opening a Bot Mode chat, the ACTIVE profile is
+  // / class: after opening a Bot Mode chat, the ACTIVE profile is
   // the bot's — so with no override the settings pages silently edit the bot's
   // config. The target must be stated (accented) whenever it isn't the default
   // profile, override or not.

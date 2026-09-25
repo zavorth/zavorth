@@ -1,5 +1,5 @@
 /**
- * Semantic @mention rendering for group-room transcripts (#91359).
+ * Semantic @mention rendering for group-room transcripts.
  *
  * Presentation only: the stored text, the copy button, prompt payloads and
  * `parseGroupChatMentions` are untouched. At render time every `@token` in a

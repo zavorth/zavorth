@@ -34,7 +34,7 @@ export function stripLeakedBracketedPasteWrappers(text: string): string {
   return cleaned
 }
 
-/** Drop a trailing run of the desktop ~[[e corruption signature (#62557). */
+/** Drop a trailing run of the desktop ~[[e corruption signature. */
 export function collapseRepeatedInputArtifacts(text: string, minRepeats = 4): string {
   if (!text) {
     return text

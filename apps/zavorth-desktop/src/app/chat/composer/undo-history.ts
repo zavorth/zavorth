@@ -3,7 +3,7 @@
  *
  * The rich editor mutates its DOM through `Range` rather than the browser's
  * editing commands — `execCommand('insertText')` is ~O(n²) on large multiline
- * blobs and froze the composer for seconds on a big paste (#45812). The cost of
+ * blobs and froze the composer for seconds on a big paste. The cost of
  * that bypass is that those mutations never reach Chromium's undo stack, so
  * ⌘Z skipped straight past a paste and undid whatever came *before* it, leaving
  * the pasted text stranded.

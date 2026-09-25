@@ -31,7 +31,7 @@ afterEach(() => {
 // the marker survives the Slot merge, this one proves the real status bar and
 // the real coordinator agree, so the default-hidden items stay reachable.
 describe('statusbar context menu coordination', () => {
-  it('lets the statusbar Radix menu handle right-clicks instead of the app fallback (#89953)', async () => {
+  it('lets the statusbar Radix menu handle right-clicks instead of the app fallback', async () => {
     render(
       <MemoryRouter>
         <AppContextMenu />

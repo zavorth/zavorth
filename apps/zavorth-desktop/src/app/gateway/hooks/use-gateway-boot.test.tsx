@@ -631,7 +631,7 @@ describe('primary failure foreground isolation', () => {
 describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => {
   it('INITIAL boot against a dead VPS: getConnection hangs (waitForZavorth) → app sits in the connecting combo, then fails', async () => {
     // The report's actual path: a fresh launch pointed at an unreachable VPS.
-    // startHermes()'s remote branch awaits waitForZavorth() for 45s before it
+    // startZavorth()'s remote branch awaits waitForZavorth() for 45s before it
     // throws, so the renderer's `await desktop.getConnection()` stays pending
     // that whole window. During it: gatewayState is still 'idle' (connect was
     // never reached) and boot.error is null → connecting=true → the fullscreen
@@ -659,7 +659,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     // After ~45s waitForZavorth gives up and getConnection rejects → boot()
     // catch → failDesktopBoot → the BootFailureOverlay recovery surface.
     await act(async () => {
-      rejectConn(new Error('Hermes backend did not become ready: timeout'))
+      rejectConn(new Error('Zavorth backend did not become ready: timeout'))
       await vi.advanceTimersByTimeAsync(0)
     })
 
@@ -827,7 +827,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     endGatewaySwitch(newerToken ?? undefined)
   })
 
-  it('a store-driven switch (Sessions switcher) runs the same machine-context reset as a Settings apply (#93937)', async () => {
+  it('a store-driven switch (Sessions switcher) runs the same machine-context reset as a Settings apply', async () => {
     const beforeConnectionSwitch = vi.fn()
     const { unmount } = render(<Harness beforeConnectionSwitch={beforeConnectionSwitch} />)
     await flushAsync()
@@ -845,7 +845,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect(beforeConnectionSwitch).toHaveBeenCalledTimes(1)
   })
 
-  it("#93937: the Sessions switcher never publishes the new source while the previous backend's runtime id is still bound", async () => {
+  it("the Sessions switcher never publishes the new source while the previous backend's runtime id is still bound", async () => {
     // Real stores end to end: real useGatewayBoot, real gateway registry, real
     // selectConnection, fake sockets. Boot on the primary VPS with a transcript
     // open (its runtime id was minted by THAT backend), then switch sources
@@ -1211,7 +1211,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect(isActivePrimary()).toBe(true)
   })
 
-  it('re-fetches the profile rail from the NEW backend after a connection apply (#85731)', async () => {
+  it('re-fetches the profile rail from the NEW backend after a connection apply', async () => {
     // The reported repro: connected to backend A, the rail shows A's named
     // profiles; the user applies a different remote/Cloud connection (soft
     // re-home). The rail must repopulate from backend B — before the fix
@@ -1332,7 +1332,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect($desktopBoot.get().error).toBeNull()
   })
 
-  it('a getConnection() that hangs on reconnect does not permanently latch the backoff loop (#93454)', async () => {
+  it('a getConnection() that hangs on reconnect does not permanently latch the backoff loop', async () => {
     // Repro: a remote gateway drops, the backoff loop kicks off a reconnect,
     // and the IPC round-trip into main (desktop.getConnection) never settles
     // — e.g. a wedged revalidation after a liveness-probe trip, even though
@@ -1376,7 +1376,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect(callCount).toBeGreaterThanOrEqual(3)
   })
 
-  it('a revalidateConnection() that hangs on reconnect does not permanently latch the backoff loop (#93454)', async () => {
+  it('a revalidateConnection() that hangs on reconnect does not permanently latch the backoff loop', async () => {
     // Same failure mode as the getConnection() repro above, but for the OTHER
     // unbounded IPC await in the same try block: a wedged revalidation after a
     // liveness-probe trip (the PR's own named trigger) must also unlatch.
@@ -1418,12 +1418,12 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect($gatewayState.get()).toBe('open')
   })
 
-  it('onActiveConnectionInvalidated: a fallback getConnection() that hangs rejects on its own instead of latching $connection forever (#93454 sibling)', async () => {
+  it('onActiveConnectionInvalidated: a fallback getConnection() that hangs rejects on its own instead of latching $connection forever ( sibling)', async () => {
     // Repro: the active connection is a registered secondary (e.g. a Bots-pane
     // source). It gets removed/invalidated (disposeSecondariesForConnection),
     // which falls back to redialing the primary profile via
     // desktop.getConnection(fallbackProfile) — the one getConnection() await
-    // in this file the #93454 bound-every-IPC-round-trip sweep never reached.
+    // in this file the  bound-every-IPC-round-trip sweep never reached.
     // A wedged main-process round-trip here must reject instead of leaving
     // $connection pointed at a promise that never settles.
     const desktop = fakeDesktop() as ReturnType<typeof fakeDesktop> & {
@@ -1477,11 +1477,11 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect($connection.get()).toBeNull()
   })
 
-  it('a getConnection() that hangs on INITIAL boot rejects on its own after the reconnect-attempt timeout, not only when main eventually gives up (#93454)', async () => {
+  it('a getConnection() that hangs on INITIAL boot rejects on its own after the reconnect-attempt timeout, not only when main eventually gives up', async () => {
     // boot()'s getConnection() had no bound of its own — only main's own
     // eventual timeout (e.g. waitForZavorth, ~45s) ever settled it. A wedge
     // that main never resolves (not even a rejection) must not hang
-    // "Starting Hermes…" forever; the renderer needs to own its own bound
+    // "Starting Zavorth…" forever; the renderer needs to own its own bound
     // here too, same as attemptReconnect() and softSwitch().
     const desktop = fakeDesktop()
     desktop.getConnection = vi.fn(() => new Promise(() => undefined))
@@ -1502,7 +1502,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect($desktopBoot.get().error).toBeTruthy()
   })
 
-  it('softSwitch(): a getConnection() that hangs on a connection-apply switch does not latch $gatewaySwitching forever (#93454)', async () => {
+  it('softSwitch(): a getConnection() that hangs on a connection-apply switch does not latch $gatewaySwitching forever', async () => {
     // Repro: main applies a new connection (onConnectionApplied), softSwitch()
     // re-dials via getConnection(), and the IPC round-trip wedges. Without an
     // internal timeout, the try block never settles, so the `finally` that
@@ -1570,10 +1570,10 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect(secondaryBot).toMatchObject({ runtimeId: 'runtime-secondary-live' })
   })
 
-  it('FIX: a successful reconnect retires the focused composer busy latch (#93059)', async () => {
+  it('FIX: a successful reconnect retires the focused composer busy latch', async () => {
     // Backend respawned mid-turn (auto-update, sleep/wake): the focused
     // composer's draft latches never get their terminal busy:false, and Send
-    // silently no-ops behind the busy guard until restart (#93059).
+    // silently no-ops behind the busy guard until restart.
     render(<Harness />)
     await flushAsync()
     expect($gatewayState.get()).toBe('open')
@@ -1733,7 +1733,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     // That used to promote into BootFailureOverlay and lock reading/drafting.
     act(() => {
       desktop.emitBootProgress({
-        error: 'Could not reach the remote Hermes gateway while refreshing its WebSocket ticket. Try reconnecting.',
+        error: 'Could not reach the remote Zavorth gateway while refreshing its WebSocket ticket. Try reconnecting.',
         message: 'Desktop boot failed',
         phase: 'backend.error',
         progress: 94,
@@ -1750,7 +1750,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     // The version-skew report: gateway WS connects fine, but refreshSessions()
     // rejects (e.g. older backend 404s an endpoint the fallback didn't cover,
     // or a transient read error). That must NOT reject boot() into
-    // failDesktopBoot's "Hermes couldn't start" overlay — the socket is open
+    // failDesktopBoot's "Zavorth couldn't start" overlay — the socket is open
     // and the app is fully usable with an empty sidebar.
     const refreshSessions = vi.fn(async () => {
       throw new Error('404: {"detail":"No such API endpoint: /api/profiles/sessions/sidebar"}')
@@ -1777,7 +1777,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
 
   it('a backend exit while the boot overlay is up fails the overlay and does not add a dead-button toast', async () => {
     // reconnectGateway() is a no-op before boot completes, so a "Restart
-    // Hermes" toast here would do nothing when clicked; the overlay's own
+    // Zavorth" toast here would do nothing when clicked; the overlay's own
     // Retry is the recovery.
     const desktop = fakeDesktop()
     desktop.getConnection = vi.fn(() => new Promise<never>(() => undefined))
@@ -1807,7 +1807,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect($backendRestartRequest.get()).toBe(before + 1)
   })
 
-  it('seeds the configured default project dir pre-connect — no route-resume race (#71873)', async () => {
+  it('seeds the configured default project dir pre-connect — no route-resume race', async () => {
     // The reporter's scenario: a configured default project dir must be applied
     // at boot regardless of route-resume timing. The seed now runs BEFORE the
     // gateway opens, so no session restore can race it (route-resume is gated
@@ -1894,9 +1894,9 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect($connection.get()?.baseUrl).toBe(coderConn.baseUrl)
   })
 
-  it('FIX #82679: a transient remote boot failure self-heals — the next attempt rebuilds the dropped connection', async () => {
+  it('FIX: a transient remote boot failure self-heals — the next attempt rebuilds the dropped connection', async () => {
     // The reported class: the app relaunches (or wakes) against a registered
-    // SSH/HTTP remote whose transport dropped. startHermes() rejects with a
+    // SSH/HTTP remote whose transport dropped. startZavorth() rejects with a
     // transient transport error ("Could not verify the existing SSH backend"),
     // main tags the boot progress `retryable`, and — before the fix — the app
     // parked on "Desktop boot failed" until the user re-entered the exact same
@@ -2029,7 +2029,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect(desktop.getConnection).toHaveBeenCalledTimes(1)
   })
 
-  it('FIX #82679: boot retries are BOUNDED — a persistently dead remote ends in the recovery overlay, not a spinner', async () => {
+  it('FIX boot retries are BOUNDED — a persistently dead remote ends in the recovery overlay, not a spinner', async () => {
     const desktop = fakeDesktop()
     desktop.getConnection = vi.fn(async () => {
       throw new Error('Could not verify the existing SSH backend.')
@@ -2064,7 +2064,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect(desktop.getConnection).toHaveBeenCalledTimes(6)
   })
 
-  it('FIX #82679: a NON-retryable boot failure (local / confirmed reauth) fails immediately without auto-retry', async () => {
+  it('FIX a NON-retryable boot failure (local / confirmed reauth) fails immediately without auto-retry', async () => {
     const desktop = fakeDesktop()
     desktop.getConnection = vi.fn(async () => {
       throw new Error('401: gateway session expired')
@@ -2154,7 +2154,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     expect($gatewayState.get()).toBe('open')
   })
 
-  // #95327: every focus/visibility/power-resume nudge probes an OPEN socket
+  // every focus/visibility/power-resume nudge probes an OPEN socket
   // and force-closes it when the liveness ping times out. A backend that is
   // merely BUSY (a long silent tool call holding the loop) fails that probe
   // without being dead — closing the socket mid-turn is exactly what feeds the

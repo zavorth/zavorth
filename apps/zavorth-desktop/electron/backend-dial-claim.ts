@@ -2,7 +2,7 @@
  * backend-dial-claim.ts
  *
  * Single-owner reconnect/dial claim for backend spawns, keyed by the pool
- * scope key from backendScopeKey(connectionId, profile) (#90812).
+ * scope key from backendScopeKey(connectionId, profile).
  *
  * Why this exists: reconnectGateway()'s in-flight lock lives at renderer
  * module scope, so it only dedupes reconnects INSIDE one window. Two windows

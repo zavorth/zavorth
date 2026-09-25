@@ -42,7 +42,7 @@ export interface SurfaceModelSwitchConfirmOptions<T extends GuardedModelSwitchRe
  * receive `confirm_required` from a model switch (core picker via
  * `config.set`, Bots editor via `profiles.configure`, future surfaces) routes
  * it through here so there is exactly one applier and no forked confirm
- * logic per surface (#95293).
+ * logic per surface.
  *
  * Shows the shell confirm dialog whose Confirm action resends the switch with
  * `confirm_expensive_model: true`, guarded against stale confirmations. A

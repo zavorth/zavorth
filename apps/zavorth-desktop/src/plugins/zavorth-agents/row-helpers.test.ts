@@ -3,12 +3,12 @@
  * message, and whether a bot counts as live right now.
  *
  * Two bug classes are pinned:
- *  - #89484 — the bot-to-bot badge rendered the raw captured profile name, so
+ *  -  — the bot-to-bot badge rendered the raw captured profile name, so
  *    the primary profile surfaced as @default instead of @zavorth;
  *  - the "6d ago" class — canonical Bot Chats are hidden from session lists,
  *    so a bot DM'd all day read as a week idle because its newest VISIBLE
  *    session was a week old. Liveness keys off `botActivitySession`, and
- *    kanban/tool workers count too (zavorth-agent#90268): a profile grinding
+ *    kanban/tool workers count too (zavorth-agent): a profile grinding
  *    through a 30-minute task must not read "3 hr ago" the whole time.
  */
 
@@ -67,7 +67,7 @@ describe('previewKind classifies a roster preview', () => {
     expect(fromBot("Message from agent 'researcher': here is the paper")).toBe('researcher')
   })
 
-  it('surfaces the primary profile as @zavorth, never @default (#89484)', () => {
+  it('surfaces the primary profile as @zavorth, never @default', () => {
     expect(fromBot("Message from agent 'default': deploy is green")).toBe('zavorth')
     expect(fromBot("Message from agent 'ops': deploy is green")).toBe('ops')
   })
@@ -151,7 +151,7 @@ describe('which bots are working right now', () => {
     expect(activeBots(bots, null, false, NOW).map(bot => bot.name)).toContain('default')
   })
 
-  it('counts a live kanban/tool worker heartbeat (#90268)', () => {
+  it('counts a live kanban/tool worker heartbeat', () => {
     // The reported shape: last chat hours ago while the bot is mid-task.
     const working = row({
       last_session: { id: 'chat', last_active: secondsAgo(3 * 3600) },

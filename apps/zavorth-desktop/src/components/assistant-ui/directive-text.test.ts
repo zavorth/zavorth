@@ -77,7 +77,7 @@ describe('inline skill references', () => {
   })
 
   it('chips a leading slash, which now reaches the transcript as a skill invocation', () => {
-    // #71664 asserted the opposite, and was right at the time: a leading slash
+    //  asserted the opposite, and was right at the time: a leading slash
     // only ever EXECUTED, so it never reached a rendered message as text —
     // the turn that reached the bubble was the expanded skill body. Projecting
     // a skill turn back onto `/work fix it` changes that precondition, so the

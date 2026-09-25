@@ -153,7 +153,7 @@ export function FindBar() {
 
   // Mirror the find-results listener for the main-process Ctrl/Cmd+F
   // forward — on Pop!_OS / GNOME the GTK compositor grabs the chord at
-  // the windowing layer (#81727).
+  // the windowing layer.
   useEffect(() => initOpenFindBarListener(), [])
 
   // Debounce search — fire findInPage 200ms after the user stops typing.

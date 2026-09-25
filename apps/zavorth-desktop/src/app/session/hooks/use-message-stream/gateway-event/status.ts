@@ -46,7 +46,7 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
 
       // A compress that finished with no live turn (manual /compress whose
       // RPC answered `pending` because the compute host outlived the wait,
-      // #97948) has no turn-end hydrate to refresh the transcript — the
+      // ) has no turn-end hydrate to refresh the transcript — the
       // summarized bubbles would stay on screen forever. Mid-turn compaction
       // still defers to the turn's own settle path.
       const state = sessionStateByRuntimeIdRef.current.get(sessionId)
@@ -68,7 +68,7 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
   if (event.type === 'btw.complete') {
     // prompt.btw answers a side question and emits this on the originating
     // session. Persistent transcript line, matching the TUI's `[btw "q"]`
-    // — without it Desktop only ever showed the acknowledgement (#99065).
+    // — without it Desktop only ever showed the acknowledgement.
     const text = coerceGatewayText(payload?.text).trim()
 
     if (text && sessionId) {
@@ -143,7 +143,7 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
     showAgentNotice(notice)
 
     // The urgent pair (access paused / restored) also breaks through as a
-    // native OS notification when Hermes is backgrounded; dispatch is gated
+    // native OS notification when Zavorth is backgrounded; dispatch is gated
     // by the user's notification prefs + backgrounded check.
     const native = nativeNoticeInput(notice, translateNow('notifications.native.creditsTitle'))
 
@@ -177,7 +177,7 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
     // The gateway's `error` event carries no error_surface (prompt_turn.py
     // emits it for pre-turn refusals). Recover the two codes it CAN mean from
     // the text so the card and toast get the same plain copy + button gating
-    // as a classified turn: a live-owner refusal (SESSION_NOT_OWNED, #106217)
+    // as a classified turn: a live-owner refusal (SESSION_NOT_OWNED, )
     // is deterministic — Retry hits the same wall, only a new chat helps —
     // and disk-full is a machine problem, not a provider one.
     const surface: ErrorSurface | null = isSessionNotOwnedError(new Error(errorMessage))

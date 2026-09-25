@@ -288,7 +288,7 @@ describe('seating a room', () => {
   })
 })
 
-// #92794: older builds persisted group members with a FRIENDLY name as `name`
+// older builds persisted group members with a FRIENDLY name as `name`
 // (e.g. `name: '大司命'` for the profile slug `taiyi`). Key matching alone
 // seats such a descriptor as a ghost NEXT TO its own live roster row ("4 bots"
 // in a 2-bot room — reproduced live), and any path that passes the ghost's

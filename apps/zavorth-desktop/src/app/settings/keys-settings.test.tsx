@@ -55,7 +55,7 @@ function DeepLinkButton({ target }: { target: string }) {
 
 describe('KeysSettings', () => {
   it('fetches env vars for the active profile (undefined, never null) when unscoped', async () => {
-    // #90549 class: getEnvVars(null) targets the primary profile's env store,
+    //  class: getEnvVars(null) targets the primary profile's env store,
     // so a non-default profile's Keys page would read (and edit) the wrong
     // profile. Unscoped must send undefined so the active profile applies.
     await renderKeysSettings('tools')

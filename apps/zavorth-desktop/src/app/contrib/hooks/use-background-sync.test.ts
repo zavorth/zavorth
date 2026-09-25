@@ -265,7 +265,7 @@ describe('active transcript refresh', () => {
     })
   })
 
-  it('reconciles a workspace TILE transcript when sessions.changed ticks (#94255 review: behavior, not source-grep)', async () => {
+  it('reconciles a workspace TILE transcript when sessions.changed ticks ( review: behavior, not source-grep)', async () => {
     $changeEventsAvailable.set(true)
     // The tile's runtime differs from the active session — it is NOT the main
     // pane surface, so only the tile reconcile path may update it.
@@ -440,7 +440,7 @@ describe('active transcript refresh', () => {
     })
 
     // Every tile read is passive: it may serve from a warm owner backend but
-    // must never cold-start one (#103375).
+    // must never cold-start one.
     expect(getLatestSessionMessages).toHaveBeenCalledWith(
       'stored-a',
       { connectionId: 'connection-a', profile: 'target-a' },
@@ -536,7 +536,7 @@ describe('active transcript refresh', () => {
     const refresh = vi.fn(async () => undefined)
 
     renderSync(refresh)
-    // Exactly the one connect-time pull (#94779) — no timer after it.
+    // Exactly the one connect-time pull — no timer after it.
     expect(refresh).toHaveBeenCalledTimes(1)
 
     await act(async () => {
@@ -587,7 +587,7 @@ describe('active transcript refresh', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
   })
 
-  it('pulls the open transcript once per (re)connect, not on session switches (#94779)', () => {
+  it('pulls the open transcript once per (re)connect, not on session switches', () => {
     $changeEventsAvailable.set(true)
     const refresh = vi.fn(async () => undefined)
 
@@ -628,7 +628,7 @@ describe('active transcript refresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('refreshes the project tree on a sessions.changed tick, alongside the sessions list (#100354)', async () => {
+  it('refreshes the project tree on a sessions.changed tick, alongside the sessions list', async () => {
     $changeEventsAvailable.set(true)
 
     renderSync(vi.fn(async () => undefined))

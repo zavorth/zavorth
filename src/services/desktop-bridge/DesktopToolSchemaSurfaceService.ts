@@ -44,7 +44,8 @@ export interface DesktopToolProvider {
     readonly is_set: boolean;
   }[];
   readonly post_setup: string | null;
-  readonly requires_nous_auth: boolean;
+  readonly requires_zavorth_auth?: boolean;
+  readonly requires_nous_auth?: boolean;
   readonly is_active: boolean;
   readonly status?: 'ready' | 'needs_setup' | 'needs_auth' | 'needs_keys';
 }

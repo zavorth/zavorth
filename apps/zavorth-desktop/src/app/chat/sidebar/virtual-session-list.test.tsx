@@ -85,7 +85,7 @@ describe('VirtualSessionList', () => {
     expect(spacer?.style.paddingBottom).toBe('')
   })
 
-  it('lets wheel overscroll chain to the outer sidebar scroller (#84964)', () => {
+  it('lets wheel overscroll chain to the outer sidebar scroller', () => {
     const { getByTestId } = render(
       <VirtualSessionList
         activeSessionId={null}

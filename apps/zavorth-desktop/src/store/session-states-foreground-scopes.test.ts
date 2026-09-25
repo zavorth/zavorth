@@ -76,7 +76,7 @@ describe('foregroundSessionScopes: owner hold across the create → foreground g
     // The pre-fix branch path: openSessionTile with no workspaceScope mints a
     // route-less tile. It pins nothing, so its mere existence must not retire
     // the hold — that reopened the create→foreground gap and the pruner closed
-    // the owner socket under the draft runtime (resume→reclaim loop, #93892).
+    // the owner socket under the draft runtime (resume→reclaim loop, ).
     $sessionTiles.set([{ storedSessionId: 'stored-branch' }])
     expect(foregroundSessionScopes()).toEqual(new Set(['conn:100-125-133-71-9119::default']))
 

@@ -668,7 +668,7 @@ test('no-mux: tunnel death after readiness triggers a bounded restart, then unhe
 
   // First death after readiness: a restart is pending, so the connection is
   // NOT reported dead — the exact flap that used to cascade into a SIGTERM of
-  // a healthy backend (#96266).
+  // a healthy backend.
   tunnels[0].exitCode = 255
   tunnels[0].emit('exit', 255)
   assert.equal(await conn.isAlive(), true, 'flap within the restart budget must not poison isAlive')
@@ -1074,7 +1074,7 @@ test('stopTunnelChild waits for process exit', async () => {
   assert.equal(stopped, true)
 })
 
-test.skipIf(process.platform === 'win32')('withRemoteTimeout runs a healthy probe under a zsh login shell (#111949)', async t => {
+test.skipIf(process.platform === 'win32')('withRemoteTimeout runs a healthy probe under a zsh login shell', async t => {
   // SSH runs the remote command through the account's login shell. In
   // non-interactive zsh, a bare `set -m` is fatal, so the wrapper must still
   // run a healthy probe rather than reporting the remote as unsupported.
@@ -1093,7 +1093,7 @@ test.skipIf(process.platform === 'win32')('withRemoteTimeout runs a healthy prob
   assert.equal(zshStdout, 'zsh-ok\n')
 })
 
-test('withRemoteTimeout kills a hung probe remotely instead of orphaning it (#110478)', async () => {
+test('withRemoteTimeout kills a hung probe remotely instead of orphaning it', async () => {
   if (process.platform === 'win32') {
     return
   }
@@ -1143,7 +1143,7 @@ test('withRemoteTimeout kills a hung probe remotely instead of orphaning it (#11
   assert.equal(strays.trim(), '', 'killed probe left no orphan process')
 
   // … including the grandchild of a launcher that runs the CLI without exec
-  // (the broken-launcher class of #110478). Needs a shell with job control
+  // (the broken-launcher class of ). Needs a shell with job control
   // off a tty; bash has it, dash does not.
   const bash = await execFileAsync('sh', ['-c', 'command -v bash || true']).then(r => r.stdout.trim())
 

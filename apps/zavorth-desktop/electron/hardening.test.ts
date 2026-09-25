@@ -1018,13 +1018,13 @@ test('sanitizeDesktopConnectionConfig exposes secureTokenStorage and remoteToken
   assert.match(returned, /\bremoteTokenPlainText\b/, 'the renderer needs the plain-text token signal')
 })
 
-// #95393: connections.save succeeded but the switcher menu (renderer
+// connections.save succeeded but the switcher menu (renderer
 // $connectionsRegistry snapshot) never refreshed until reload. The registry
 // push (broadcastConnectionsChanged) fired only on the dial-material-edit
 // branch, so a brand-new connection or a label rename never reached other
 // windows — or the switcher's onChanged re-pull. Mirrors the live repro at
 // /tmp/mg-ab/w2_95393.py: save → menu (no reload) must include the new row.
-test('saveRegistryConnection republishes the registry to renderers on EVERY successful save (#95393)', () => {
+test('saveRegistryConnection republishes the registry to renderers on EVERY successful save', () => {
   const source = readMain()
   const fnStart = source.indexOf('async function saveRegistryConnection(')
   assert.notEqual(fnStart, -1, 'saveRegistryConnection must exist in main.ts')
@@ -1042,6 +1042,6 @@ test('saveRegistryConnection republishes the registry to renderers on EVERY succ
   assert.match(
     body,
     /broadcastConnectionsChanged\(\{ connectionId: entry\.id, reason: 'saved' \}\)/,
-    'a non-dial-material save must republish the registry snapshot (#95393)'
+    'a non-dial-material save must republish the registry snapshot'
   )
 })

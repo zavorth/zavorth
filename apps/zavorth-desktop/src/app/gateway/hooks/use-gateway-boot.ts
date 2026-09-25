@@ -115,12 +115,12 @@ const RECONNECT_ESCALATE_AFTER_MS = 300_000
 // half-open socket fails fast instead of hanging the wake path. Independent of
 // PROMPT_SUBMIT_REQUEST_TIMEOUT_MS (30 min) — that long timeout is correct for
 // an in-flight turn, but must never be what a dead connection burns. A probe
-// TIMEOUT alone no longer tears the socket down mid-turn (#95327): while a
+// TIMEOUT alone no longer tears the socket down mid-turn: while a
 // turn is in flight the first timeout defers behind one bounded re-probe, so
 // only a STREAK of unanswered pings rebuilds the transport.
 const GATEWAY_LIVENESS_PROBE_TIMEOUT_MS = 5_000
 
-// Bounded self-heal for a failed REMOTE boot (#82679): main classifies every
+// Bounded self-heal for a failed REMOTE boot: main classifies every
 // fault it can see (via getBootProgress().retryable); the renderer adds the one
 // it cannot — a valid remote WebSocket dial that fails before becoming usable.
 // The renderer re-attempts the whole boot with the same full-jitter backoff the
@@ -223,7 +223,7 @@ export function useGatewayBoot({
     // Store-driven switches (Sessions switcher → selectConnection) commit
     // through beginGatewaySwitch(), which runs this window's machine-context
     // reset — the same one a Settings apply (softSwitch below) runs. One owner,
-    // one reset, so the two doors can't drift apart again (#93937).
+    // one reset, so the two doors can't drift apart again.
     const offSwitchLifecycle = registerGatewaySwitchLifecycle({
       beforeConnectionSwitch: () => callbacksRef.current.beforeConnectionSwitch(),
       refreshSessions: shouldPublish => callbacksRef.current.refreshSessions(shouldPublish)
@@ -241,7 +241,7 @@ export function useGatewayBoot({
     let reconnecting = false
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
     let reconnectAttempt = 0
-    // Consecutive unanswered liveness probes (#95327): a busy-but-healthy
+    // Consecutive unanswered liveness probes: a busy-but-healthy
     // backend can fail one probe; only a STREAK proves a genuinely dead
     // socket while turns are in flight. Reset on any successful probe or a
     // clean socket open.
@@ -276,7 +276,7 @@ export function useGatewayBoot({
     // RECONNECT_ESCALATE_AFTER_MS so we fire a single non-blocking toast.
     // Reset on a clean open or a manual/wake-driven reconnect.
     let escalated = false
-    // Bounded automatic boot retry for transient REMOTE failures (#82679).
+    // Bounded automatic boot retry for transient REMOTE failures.
     let bootRetryAttempt = 0
     let bootRetryTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -323,7 +323,7 @@ export function useGatewayBoot({
     // One bounded retry before a mid-turn teardown: the first probe timeout
     // while work is in flight is inconclusive (a busy backend starves the
     // loop without being dead), so re-probe once after a short delay instead
-    // of force-closing a socket a running turn still rides on (#95327).
+    // of force-closing a socket a running turn still rides on.
     const scheduleLivenessReprobe = () => {
       if (cancelled || livenessReprobeTimer !== null || $gatewaySwitching.get()) {
         return
@@ -348,7 +348,7 @@ export function useGatewayBoot({
         // whose 'exit' would clear the main process's cached descriptor — without
         // this the renderer re-dials the same dead endpoint forever and stays on
         // "Starting Zavorth…". The probe is a no-op for a healthy or local backend.
-        // Bounded like the two awaits below: a wedged revalidation (#93454) is
+        // Bounded like the two awaits below: a wedged revalidation is
         // the specific hang this loop must survive, not just a rejection.
         await withTimeout(
           desktop.revalidateConnection?.() ?? Promise.resolve(),
@@ -374,7 +374,7 @@ export function useGatewayBoot({
 
         // Only publish the primary descriptor when the primary is active.
         // Otherwise a background-profile view would inherit the primary's
-        // mode/baseUrl and break image.attach / fs / media routing (#46651).
+        // mode/baseUrl and break image.attach / fs / media routing.
         if (isActivePrimary()) {
           publish(conn)
         }
@@ -421,7 +421,7 @@ export function useGatewayBoot({
         // Same staleness, other half: pre-reconnect busy flags are keyed by
         // those dead runtime ids and would never receive their terminal
         // busy:false — clear them or the sidebar running arc lies forever
-        // (#53902/#73082). A genuinely live turn re-asserts busy on its next
+        //. A genuinely live turn re-asserts busy on its next
         // post-reconnect event.
         // A manual retry may finish after the user has moved to another route.
         if (!manual || (isActivePrimary() && gatewayActivationEpoch() === manual.activationEpoch)) {
@@ -535,7 +535,7 @@ export function useGatewayBoot({
       // schedules a reconnect (and resetTileRuntimeBindings re-resumes tiles),
       // instead of letting the user's next submit hang against a dead socket.
       //
-      // A TIMEOUT is not always proof of death, though (#95327): a backend
+      // A TIMEOUT is not always proof of death, though: a backend
       // mid-tool-call can starve its loop past this budget while perfectly
       // alive, and tearing the socket down then feeds the gateway's
       // ws_orphan_reap interrupt — the turn dies as a bare "Operation
@@ -584,7 +584,7 @@ export function useGatewayBoot({
     // URL: the HUD is opened ON a conversation, and when that conversation
     // belongs to a non-primary profile, adopting the primary here resolves the
     // session id against the wrong backend — the HUD then falls back to the
-    // default profile's last session (#82285). The override wins over the
+    // default profile's last session. The override wins over the
     // stored preference; absent, behavior is unchanged.
     async function getWindowBackend(startup = false): Promise<ZavorthConnection> {
       const profile = windowProfileOverride()
@@ -687,7 +687,7 @@ export function useGatewayBoot({
 
         // Same override rule as boot(): a profile-pinned helper window stays
         // on its pinned profile's backend across a soft switch.
-        // Bounded for the same reason as attemptReconnect() (#93454): a wedged
+        // Bounded for the same reason as attemptReconnect(): a wedged
         // main-process round-trip must not latch $gatewaySwitching stuck —
         // the `finally` below only runs once this promise settles. Uses the
         // shared backend-boot budget rather than the reconnect budget because
@@ -705,7 +705,7 @@ export function useGatewayBoot({
         publish(conn)
         setPrimaryGatewayConnection(conn)
 
-        // Bounded for the same reason as attemptReconnect() (#93454): a wedged
+        // Bounded for the same reason as attemptReconnect(): a wedged
         // ticket mint would otherwise hang the gateway switch forever.
         const wsUrl = await withTimeout(
           resolveGatewayWsUrl(desktop, conn),
@@ -729,9 +729,9 @@ export function useGatewayBoot({
         // backend's list after a connection/mode apply, and nothing else
         // re-pulls /api/profiles deterministically post-switch — leaving the
         // rail stale or (if a stale in-flight response landed) collapsed
-        // (#85731). Best-effort like the rest: a failure keeps the cached
+        //. Best-effort like the rest: a failure keeps the cached
         // list rather than blanking the rail. NOT awaited: refreshProfiles
-        // now carries a bounded retry chain (#70679), and switch completion
+        // now carries a bounded retry chain, and switch completion
         // must not wait out backoff timers against an unhealthy backend.
         if (!(await adoptPrimaryProfile(conn, ownsSwitch)) || !ownsSwitch()) {
           return
@@ -788,7 +788,7 @@ export function useGatewayBoot({
         return
       }
 
-      // Soft switch / post-boot startHermes re-emits progress — ignore so the
+      // Soft switch / post-boot startZavorth re-emits progress — ignore so the
       // cold-boot CONNECTING overlay stays down. Post-boot errors are gated:
       // only confirmed reauth takes the full-screen recovery surface. Transient
       // ticket-mint / host-unreachable failures must stay in the reconnect loop
@@ -871,7 +871,7 @@ export function useGatewayBoot({
       // Every dispose path in the registry (live-work pruner AND the
       // refcount-0 request leases) spares a socket a mounted tile, the
       // primary thread or a just-created session's owner hold is bound to
-      // (#93892).
+      //.
       foregroundScopes: foregroundSessionScopes,
       onLocalProfileRetired: forgetProfileOnlyRuntimeOwners,
       onActiveConnectionChanged: publish,
@@ -883,7 +883,7 @@ export function useGatewayBoot({
       // evicted bot. ensureGatewayProfile's "already active" fast path then
       // trusted the stale atom and skipped the re-swap, so every
       // session-scoped RPC for that bot went out on the primary socket — the
-      // #89206 "Waking up… → retries gave up" wake failure, while the bot's
+      //  "Waking up… → retries gave up" wake failure, while the bot's
       // own backend sat healthy and idle.
       onActiveRouteChanged: profile => {
         const key = normalizeProfileKey(profile)
@@ -898,7 +898,7 @@ export function useGatewayBoot({
       },
       onActiveConnectionInvalidated: (fallbackProfile, invalidationEpoch) => {
         $activeGatewayProfile.set(fallbackProfile)
-        // Bounded like every other getConnection() call in this file (#93454):
+        // Bounded like every other getConnection() call in this file:
         // an eviction fallback (idle reap, connection removal, profile delete)
         // must not latch the profile atom to a connection that never resolves
         // if the main-process IPC round-trip wedges.
@@ -1016,7 +1016,7 @@ export function useGatewayBoot({
       }
 
       // 'saved' is a pure registry-refresh push (new connection or label
-      // rename — #95393): no endpoint moved, so there is nothing to dispose,
+      // rename — ): no endpoint moved, so there is nothing to dispose,
       // redial, or forget. The switcher's own onChanged listener re-pulls the
       // registry snapshot for it.
       if (payload.reason === 'saved') {
@@ -1155,8 +1155,8 @@ export function useGatewayBoot({
         // A profile-pinned helper window (the HUD) dials its target profile's
         // backend directly — ensureBackend spawns/reuses it from the pool.
         // Full peers use the source/profile Electron pinned before loading.
-        // Bounded like the reconnect path (#93454): a wedged main-process
-        // round-trip must not hang "Starting Hermes…" forever. Initial boot
+        // Bounded like the reconnect path: a wedged main-process
+        // round-trip must not hang "Starting Zavorth…" forever. Initial boot
         // rides out a full backend cold spawn, so it gets the shared 45s
         // backend-boot budget, not the 20s reconnect budget.
         const conn = await withTimeout(
@@ -1182,7 +1182,7 @@ export function useGatewayBoot({
         // Seed the workspace BEFORE the gateway opens: every session-restore
         // path is gated on gatewayState === 'open', so nothing can be active yet
         // and ensureDefaultWorkspaceCwd's live-session guard passes. The
-        // post-connect seed could lose that race on a slow start (#71873). A
+        // post-connect seed could lose that race on a slow start. A
         // resumed session's own cwd still supersedes this once its runtime
         // arrives. Non-fatal: the remembered cwd is a fine fallback and the
         // post-connect pass retries the sync.
@@ -1196,8 +1196,8 @@ export function useGatewayBoot({
         // ticket is single-use with a short TTL, so the ticket baked into
         // conn.wsUrl is stale; resolveGatewayWsUrl() re-mints it rather than
         // connecting with a dead ticket. Auth rejection asks for sign-in. This
-        // await is bounded like the reconnect path (#93454) so a wedged mint
-        // reaches the recovery affordance instead of hanging "Starting Hermes…".
+        // await is bounded like the reconnect path so a wedged mint
+        // reaches the recovery affordance instead of hanging "Starting Zavorth…".
         const wsUrl = await withTimeout(
           resolveGatewayWsUrl(desktop, conn),
           RECONNECT_ATTEMPT_TIMEOUT_MS,
@@ -1241,7 +1241,7 @@ export function useGatewayBoot({
           // already open by this point — a failed sidebar fetch (transient
           // blip, or an endpoint the fallback couldn't cover) must leave the
           // app usable with an empty sidebar (the reconnect/turn refreshes
-          // retry it), not brick boot behind the "Hermes couldn't start"
+          // retry it), not brick boot behind the "Zavorth couldn't start"
           // overlay. Matches the reconnect + softSwitch call sites.
           callbacksRef.current.refreshSessions().catch(() => {
             setSessionsLoading(false)
@@ -1263,7 +1263,7 @@ export function useGatewayBoot({
         if (!cancelled) {
           const message = err instanceof Error ? err.message : String(err)
 
-          // Main's classification (#82679) still decides every failure it can
+          // Main's classification still decides every failure it can
           // see. The one it cannot see is the renderer-owned WebSocket dial:
           // after a renderer reload main serves its cached descriptor with a
           // stale `backend.ready / retryable:false` snapshot, so a remote dial

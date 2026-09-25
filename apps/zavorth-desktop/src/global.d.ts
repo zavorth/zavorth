@@ -357,11 +357,11 @@ declare global {
       /** Launch flag: the app was started with --local, enabling the
        *  local-models GUI surfaces. Absent/false = every local surface hides. */
       localModelsEnabled?: boolean
-      /** Launch flag: the Nous free tier is on for this launch
+      /** Launch flag: the Zavorth free tier is on for this launch
        *  (ZAVORTH_GUEST_ONBOARDING=1 or --guest-onboarding). Read-only fact the
        *  main process also stamps onto every backend it spawns. */
       guestOnboardingEnabled?: boolean
-      /** Launch flag: skip the first-run film (HERMES_SKIP_INTRO=1 or
+      /** Launch flag: skip the first-run film (ZAVORTH_SKIP_INTRO=1 or
        *  --skip-intro) so a fresh ZAVORTH_HOME lands on the guided chat. */
       skipIntro?: boolean
       setTranslucency?: (payload: TranslucencyState) => void
@@ -415,7 +415,7 @@ declare global {
       // Open a DIRECTORY (created if missing) in the OS file manager.
       openDir?: (path: string) => Promise<{ ok: boolean; error?: string }>
       // Local Desktop runtime-plugin root (<ZAVORTH_HOME>/desktop-plugins),
-      // resolved by Electron independently of the connected backend (#66899).
+      // resolved by Electron independently of the connected backend.
       // Created on demand; returns the normalized absolute path.
       desktopPluginsRoot?: () => Promise<string>
       /** LOCAL `<ZAVORTH_HOME>/logs` (profile-aware) — error card "Open Logs". */
@@ -595,7 +595,7 @@ declare global {
       onFoundInPage: (callback: (result: { activeMatchOrdinal: number; count: number }) => void) => () => void
       // Main-process `before-input-event` forwards Ctrl/Cmd+F here so the
       // renderer can still open the FindBar when the OS compositor has
-      // already grabbed the chord (#81727, e.g. Pop!_OS / GNOME).
+      // already grabbed the chord (, e.g. Pop!_OS / GNOME).
       onOpenFindBarRequested: (callback: () => void) => () => void
       screenshot?: ScreenshotApi
       windowControls?: {
@@ -679,7 +679,7 @@ export interface DesktopMachineProfile {
 export type DesktopUninstallMode = 'full' | 'gui' | 'lite'
 
 export interface DesktopUninstallSummary {
-  hermes_home: string
+  zavorth_home: string
   agent_installed: boolean
   gui_installed: boolean
   source_built_artifacts: string[]
@@ -763,7 +763,7 @@ export interface DesktopUpdateApplyResult {
   backendUpdated?: boolean
   /** False when the running GUI package was NOT replaced by this update
    *  (Linux GUI/backend skew, or a sandbox-blocked relaunch). Distinguishes
-   *  "backend only" outcomes from a real in-place GUI relaunch. (#45205) */
+   *  "backend only" outcomes from a real in-place GUI relaunch. */
   guiUpdated?: boolean
   /** True for the Linux GUI/backend-skew terminal state: backend updated but
    *  the running AppImage/.deb/.rpm shell is unchanged and must be
@@ -771,7 +771,7 @@ export interface DesktopUpdateApplyResult {
   guiSkew?: boolean
   /** True when the update finished but the app must be quit + reopened by hand
    *  (e.g. the rebuilt sandbox helper isn't launchable): keep a working
-   *  window, don't auto-quit into a dead app. (#45205) */
+   *  window, don't auto-quit into a dead app. */
   manualRestart?: boolean
   /** True when the auto-relaunch was skipped specifically because the rebuilt
    *  chrome-sandbox helper is not launchable (not root:root + setuid). */
@@ -794,7 +794,7 @@ export type DesktopUpdateStage =
   | 'manual'
   /** Backend updated but the running GUI package (AppImage/.deb/.rpm) was NOT
    *  changed — the user must update/reinstall the desktop app. Terminal,
-   *  closeable; never claims the GUI was updated. (#45205) */
+   *  closeable; never claims the GUI was updated. */
   | 'guiSkew'
   | 'error'
 
@@ -1153,7 +1153,7 @@ export interface DesktopOauthLogoutResult {
 export interface DesktopCloudStatus {
   // The portal base URL the desktop talks to (default or env-overridden).
   portalBaseUrl: string
-  // Whether the OAuth partition holds a live Nous portal (Privy) session — the
+  // Whether the OAuth partition holds a live Zavorth portal session — the
   // portal authenticates via Privy, so this reflects the privy-token cookie, NOT
   // the zavorth gateway session cookies. See cookiesHavePrivySession.
   signedIn: boolean
@@ -1200,7 +1200,7 @@ export interface DesktopCloudAgentSignInResult {
 export interface DesktopBootProgress {
   error: string | null
   fakeMode: boolean
-  /** True when the boot failure is a Nous Cloud agent that is down (HTTP 502/503/504). */
+  /** True when the boot failure is a Zavorth Cloud agent that is down (HTTP 502/503/504). */
   isCloudBackendDown?: boolean
   message: string
   phase: string
@@ -1310,7 +1310,7 @@ export interface ZavorthApiRequest {
   // through the owning connection, not the local profile pool. Omit / '' to
   // keep the legacy profile-routed path; explicit 'local' forces this device.
   connectionId?: string | null
-  // Passive background read that must never cold-start a pooled backend (#103375).
+  // Passive background read that must never cold-start a pooled backend.
   // When true and the target profile has no warm pool entry, the main process
   // fails fast without spawning a child or consuming a pool slot, so background
   // tile reconciles cannot starve interactive opens.

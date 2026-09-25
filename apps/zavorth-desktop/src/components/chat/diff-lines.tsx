@@ -473,7 +473,7 @@ function SyntaxDiff({ language, lines }: { language: string; lines: DiffLine[] }
   //
   // A rejected dynamic import (e.g. a packaged app whose renderer window is
   // pointed at the asar copy of dist/ while the chunk only exists in
-  // app.asar.unpacked, #93479) throws past Suspense, which only covers the
+  // app.asar.unpacked, ) throws past Suspense, which only covers the
   // pending state. Without a local boundary that throw reaches the workspace
   // ContribBoundary and blanks the whole pane instead of just this diff.
   return (

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Bot-relay socket retention (#93594): the desktop bot relay RPCs every
+// Bot-relay socket retention: the desktop bot relay RPCs every
 // registered connection on its drain loop through requestGatewayForAgent's
 // per-request lease. With nothing else holding the entry, the refcount hit 0
 // after every tick and the pooled socket was disposed — a fresh WebSocket
@@ -80,7 +80,7 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('bot-relay gateway retention (#93594)', () => {
+describe('bot-relay gateway retention', () => {
   it('without retention every drain tick dials a fresh socket (the churn this fix removes)', async () => {
     // Baseline: three request-leased RPCs against an otherwise-unheld route.
     for (let tick = 0; tick < 3; tick += 1) {

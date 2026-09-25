@@ -47,7 +47,7 @@ export interface UpdateScriptHandoff {
  * The staged Tauri `zavorth-setup.exe` has no self-update path, so every
  * updater-side fix only reaches users when a new binary is built, signed and
  * published — which historically lags main by months and strands users on
- * long-fixed bugs (cache resolver #67369, marker self-adopt #74782; the
+ * long-fixed bugs (cache resolver , marker self-adopt ; the
  * 2026-08-09 incident chain). `scripts/desktop-update/windows.ps1` lives in the repo
  * checkout instead: every `zavorth update` refreshes the code that drives the
  * NEXT update, and only PowerShell itself is frozen.
@@ -134,7 +134,7 @@ export function resolvePosixScriptHandoff(
  * exits 0 WITHOUT executing a single line of the script. powershell.exe is a
  * console-subsystem binary; detached+windowsHide gives it no console to
  * attach to, and Windows PowerShell 5.1 dies during console init before
- * -File processing (the same class of failure as #54220's conhost work, on
+ * -File processing (the same class of failure as 's conhost work, on
  * the launch side). The same spawn with a visible console, or non-detached,
  * runs fine — so unit tests and foreground use hide the bug.
  *
@@ -161,7 +161,7 @@ export function wrapHandoffForDetachedConsole(
 /**
  * Electron/Chromium internal switches that must NOT be replayed on re-exec:
  * runtime artifacts of THIS launch, not user intent (ported from the deleted
- * update-relaunch.ts; #45205). `--no-sandbox` is deliberately kept — it is
+ * update-relaunch.ts; ). `--no-sandbox` is deliberately kept — it is
  * the user's sandbox opt-out and the signal that makes a relaunch safe when
  * chrome-sandbox isn't setuid.
  */
@@ -220,7 +220,7 @@ export interface ResolveStagedUpdaterBinaryDeps {
  * `UpdateMarkerGuard::acquire` and will refuse an update whose marker was
  * pre-written on their behalf.
  *
- * The self-adopt fix landed in #74782 / 160586ff8 (2026-07-30 17:57 +0700).
+ * The self-adopt fix landed in  / 160586ff8 (2026-07-30 17:57 +0700).
  * We compare against the start of 2026-07-31 UTC so the boundary is
  * unambiguous for binaries staged that same day.
  */
@@ -258,7 +258,7 @@ function stagedFileMtimeMs(candidate: string): number | null {
  * than the hand-off protocol holds the update marker, spawns `zavorth update`,
  * and that child refuses its own parent — wedging the in-app Update button for
  * good, with no route (update, re-download, reinstall) to a newer binary
- * (#74836). Returning null off Windows is what routes those platforms to the
+ *. Returning null off Windows is what routes those platforms to the
  * in-app updater.
  *
  * Null on Windows too when nothing is staged (a dev/source run, or a CLI
@@ -286,7 +286,7 @@ export function resolveStagedUpdaterBinary(
  * `copy_self_to_zavorth_home` deliberately no-ops during `--update`
  * (apps/bootstrap-installer/src-tauri/src/paths.rs), so the binary staged by a
  * user's ORIGINAL install orchestrates every later update — forever. Installers
- * predating #74782 have no self-PID exclusion in `UpdateMarkerGuard::acquire`,
+ * predating  have no self-PID exclusion in `UpdateMarkerGuard::acquire`,
  * so when the desktop pre-writes the marker naming that very updater, the
  * updater reads its own claim as a foreign live owner and aborts with
  * "Another Zavorth update is already running (PID <itself>, started 1s ago)" —
@@ -372,7 +372,7 @@ export function describeUpdaterHandoffFailure(outcome: Pick<UpdaterHandoffOutcom
 
 /**
  * Watch a just-spawned detached updater for the duration of the quit dwell
- * and report whether the hand-off actually became viable (#66753).
+ * and report whether the hand-off actually became viable.
  *
  * Before this, the Desktop called `unref()` and quit after a fixed dwell
  * without ever observing the child's async `error` event (ENOENT/EACCES —

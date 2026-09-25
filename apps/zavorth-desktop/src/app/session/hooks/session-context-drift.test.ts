@@ -149,7 +149,7 @@ describe('sessionContextDrift', () => {
     expect(reason).toBeNull()
   })
 
-  it('drifts (composer prong) when the loaded composer scope disagrees with the resolved submit target (#59305)', () => {
+  it('drifts (composer prong) when the loaded composer scope disagrees with the resolved submit target', () => {
     const reason = sessionContextDrift({
       startRouteToken: routeToken(sessionRoute(SESS_A)),
       nowRouteToken: routeToken(sessionRoute(SESS_A)),

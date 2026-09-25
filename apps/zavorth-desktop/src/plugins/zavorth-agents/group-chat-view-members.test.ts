@@ -128,7 +128,7 @@ describe('setGroupChatMembers', () => {
 })
 
 describe('setGroupMembership (per-Bot Manage groups)', () => {
-  it('unchecking a room writes the stored descriptors too, so the Bot loses its seat (#91329)', async () => {
+  it('unchecking a room writes the stored descriptors too, so the Bot loses its seat', async () => {
     const room = await loadRoom()
     seedCore(room)
 

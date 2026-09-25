@@ -327,7 +327,7 @@ export function useKeybinds(deps: KeybindRuntimeDeps): void {
       // (Microsoft Pinyin, Sogou) use Ctrl+, as their punctuation-mode toggle,
       // so without this guard that keystroke ALSO matched `nav.settings` and
       // navigated away mid-word — unmounting the composer and destroying the
-      // unsent draft (#41079). The draft stash below makes navigation safe;
+      // unsent draft. The draft stash below makes navigation safe;
       // this makes the IME keystroke not navigate at all.
       if (event.isComposing) {
         return

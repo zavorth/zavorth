@@ -1,5 +1,5 @@
 /**
- * Windows-platform regression for the WSL path-bridge gate (#66433).
+ * Windows-platform regression for the WSL path-bridge gate.
  *
  * The behavioural tests in wsl-path-bridge.test.ts prove the no-op contract
  * (paths pass through unchanged when the bridge is inactive). This file goes
@@ -16,7 +16,7 @@ const execFileSyncMock = vi.fn(() => 'Ubuntu\n')
 
 vi.mock('node:child_process', () => ({ execFileSync: execFileSyncMock }))
 
-describe('WSL bridge gate on Windows (#66433)', () => {
+describe('WSL bridge gate on Windows', () => {
   const realPlatform = process.platform
 
   beforeEach(() => {

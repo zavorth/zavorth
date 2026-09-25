@@ -52,7 +52,7 @@ function tileDelegate(cache: Map<string, ClientSessionState>): SessionTileDelega
 
 const noDelegate = tileDelegate(new Map())
 
-// The stale-flag half of #53902/#73082: a backend respawn re-mints runtime
+// The stale-flag half of /a backend respawn re-mints runtime
 // ids, so a pre-reconnect busy state never receives its terminal busy:false
 // and the session's running arc stays armed forever. The reconnect paths call
 // reconcileBusyStatesOnReconnect to retire those claims.
@@ -140,9 +140,9 @@ describe('reconcileBusyStatesOnReconnect', () => {
     expect($workingSessionIds.get()).toContain('sLocal')
   })
 
-  // #93059: the store is a mirror of the wiring cache; downgrading only the
+  // the store is a mirror of the wiring cache; downgrading only the
   // mirror leaves the cache busy, and warm resume ORs it over `running: false`.
-  it('routes the downgrade through the session-state write path (#93059)', () => {
+  it('routes the downgrade through the session-state write path', () => {
     const cache = new Map<string, ClientSessionState>()
     const stale = state({ awaitingResponse: true, busy: true, storedSessionId: 's1' })
 
@@ -173,8 +173,8 @@ describe('reconcileBusyStatesOnReconnect', () => {
   })
 
   // With no live slice, PRIMARY_SESSION_VIEW and busyRef fall back to the
-  // draft latches — a stuck one silently no-ops Send until restart (#93059).
-  it('retires the focused composer latches on primary reconnect (#93059)', () => {
+  // draft latches — a stuck one silently no-ops Send until restart.
+  it('retires the focused composer latches on primary reconnect', () => {
     $busy.set(true)
     $awaitingResponse.set(true)
 

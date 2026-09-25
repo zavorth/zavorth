@@ -79,7 +79,7 @@ export async function mintGatewayWsTicket(
         try {
           return await mintWithBearer(nativeAt)
         } catch (error) {
-          // Preserve #107990: the gate does not rotate a native bearer itself.
+          // Preserve the gate does not rotate a native bearer itself.
           // Only a structured 401 earns one forced refresh; never a 403.
           if (!shouldRotateNativeTokenAfterRejection(error)) {
             throw error

@@ -121,7 +121,7 @@ describe('session.info model-options invalidation gating', () => {
 })
 
 describe('session.info settles an incomplete live turn', () => {
-  // #46517: a turn that ends without ever emitting an assistant payload (gateway
+  // a turn that ends without ever emitting an assistant payload (gateway
   // crash mid-stream, provider error before the first delta, agent-build
   // failure) never reaches message.complete, so session.info running=false is
   // the only event that can release it. It used to return state unchanged,
@@ -176,7 +176,7 @@ describe('session.info settles an incomplete live turn', () => {
     expect(hydrateFromStoredSession).not.toHaveBeenCalled()
   })
 
-  // #86795: the pre-start hold above must be BOUNDED. A restore/edit/submit
+  // the pre-start hold above must be BOUNDED. A restore/edit/submit
   // that armed busy optimistically but whose turn never went live backend-side
   // (rewind refused after the arm, gateway bounce, dropped submit response)
   // otherwise ignores every running=false heartbeat forever: busy latches,
@@ -184,7 +184,7 @@ describe('session.info settles an incomplete live turn', () => {
   // ("moves to the send area") and the queue drain — gated on busy→false —
   // never fires. Only an app restart cleared it. Past the grace window the
   // gateway's running=false is authoritative and must settle the session.
-  it('settles an armed-but-never-live turn once the pre-start grace expires (#86795)', async () => {
+  it('settles an armed-but-never-live turn once the pre-start grace expires', async () => {
     mountStream()
 
     act(() => {
@@ -211,7 +211,7 @@ describe('session.info settles an incomplete live turn', () => {
   // An armed-busy state that carries NO clock at all (no path today creates
   // one — submit and the rewind optimistic transforms both seed the clock —
   // but a regression that forgets the seed must fail open, not latch).
-  it('settles an armed turn with no clock instead of latching busy (#86795)', async () => {
+  it('settles an armed turn with no clock instead of latching busy', async () => {
     mountStream()
 
     act(() => {
@@ -283,7 +283,7 @@ describe('session.info settles an incomplete live turn', () => {
   })
 })
 
-describe('empty message.complete after streamed text (#95514)', () => {
+describe('empty message.complete after streamed text', () => {
   it('keeps streamed text and does not hydrate over it', () => {
     mountStream()
 

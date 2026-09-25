@@ -129,7 +129,7 @@ export function isPeerInstanceWindow(search = typeof window === 'undefined' ? ''
 // the query string by the main process (see hudUrl). The HUD is a full app
 // renderer that otherwise adopts the PRIMARY backend's profile — wrong the
 // moment the conversation it was opened on belongs to another profile
-// (#82285). Empty/absent means "no override": boot adopts the primary as
+//. Empty/absent means "no override": boot adopts the primary as
 // before, so ordinary windows and single-profile users are untouched.
 // Not cached: it is read a handful of times per boot and staying cache-free
 // keeps it honest under test.
@@ -191,9 +191,9 @@ async function runWindowOpen(call: () => Promise<WindowOpenResult>, failMessage:
 // `watch: true` opens a spectator window (lazy resume, live-mirror stream).
 // The window is a full renderer that adopts the PRIMARY profile unless told
 // otherwise, so the owning profile rides along (same ladder as openHud,
-// #82285): the session's stamped owner wins, and an unstamped/uncached id —
+// ): the session's stamped owner wins, and an unstamped/uncached id —
 // a brand-new subagent child — inherits the profile the user is looking at
-// (#82768, #61286).
+//.
 export async function openSessionInNewWindow(sessionId: string, opts?: { watch?: boolean }): Promise<void> {
   if (!sessionId || !canOpenSessionWindow()) {
     return

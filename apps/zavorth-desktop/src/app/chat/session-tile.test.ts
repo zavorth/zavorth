@@ -49,7 +49,7 @@ describe('sessionTileResumeFailure', () => {
   })
 })
 
-describe('startUnrestoredTileTitleBackfill (#94167)', () => {
+describe('startUnrestoredTileTitleBackfill', () => {
   afterEach(() => {
     $gatewayState.set('idle')
     $sessionTiles.set([])

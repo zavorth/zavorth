@@ -72,7 +72,7 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('ensureGatewayForProfile — secondary connect failure surfaces (#81094)', () => {
+describe('ensureGatewayForProfile — secondary connect failure surfaces', () => {
   it('rethrows the dial failure instead of activating a closed socket', async () => {
     const getConnection = vi.fn(async ({ profile }: { profile: string }) => ({
       authMode: 'token',
@@ -180,7 +180,7 @@ describe('ensureGatewayForProfile — secondary connect failure surfaces (#81094
   })
 })
 
-describe('connection-scoped dial failure identity (#95421)', () => {
+describe('connection-scoped dial failure identity', () => {
   it('logs the route scope while preserving the original dial error', async () => {
     const dialError = new Error('backend unreachable')
 
@@ -222,7 +222,7 @@ describe('connection-scoped dial failure identity (#95421)', () => {
   })
 })
 
-describe('profile switch mid-WS-handshake (#92434 close-candidate pin)', () => {
+describe('profile switch mid-WS-handshake ( close-candidate pin)', () => {
   // Reported shape: Bot ↔ Default switching killed the socket until an app
   // restart. The activation-epoch guard (applyActive) + open-socket-publish
   // rule mean a switch-back that lands while the outgoing switch's handshake
@@ -278,7 +278,7 @@ describe('profile switch mid-WS-handshake (#92434 close-candidate pin)', () => {
   })
 })
 
-describe('secondary connection timeout (#93454)', () => {
+describe('secondary connection timeout', () => {
   it("rejects instead of hanging forever when openSecondary's getConnection() wedges", async () => {
     // Repro: desktop.getConnection is an IPC round-trip into the main process
     // with no timeout of its own. A wedged main-process round-trip (e.g. a
@@ -340,7 +340,7 @@ describe('secondary connection timeout (#93454)', () => {
 
     installDesktop({ getConnection })
 
-    // The #92434 pin above leaves gatewayMocks.connect latched on a
+    // The  pin above leaves gatewayMocks.connect latched on a
     // never-resolving mockImplementation (vi.clearAllMocks() clears calls, not
     // implementations). Restore the default resolving dial for this test.
     gatewayMocks.connect.mockImplementation(async () => undefined)

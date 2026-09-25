@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 
 import { test } from 'vitest'
 
-import { makeNousCloudBackendDownError } from './backend-health'
+import { makeZavorthCloudBackendDownError } from './backend-health'
 import {
   apiRequestRegistryConnectionId,
   AT_COOKIE_VARIANTS,
@@ -220,12 +220,12 @@ test('profileRemoteOverride treats a cloud entry as a remote override', () => {
   // entry would (Q6) — the override must be returned, not dropped.
   const config = {
     profiles: {
-      coder: { mode: 'cloud', url: 'https://agent-1.agents.nousresearch.com', authMode: 'oauth' }
+      coder: { mode: 'cloud', url: 'https://agent-1.agents.zavorth.com', authMode: 'oauth' }
     }
   }
 
   assert.deepEqual(profileRemoteOverride(config, 'coder'), {
-    url: 'https://agent-1.agents.nousresearch.com',
+    url: 'https://agent-1.agents.zavorth.com',
     authMode: 'oauth',
     token: undefined
   })
@@ -495,7 +495,7 @@ test('resolveProfileBackendRoute only tags a descriptor when the backend is shar
   }
 })
 
-// --- registry-pinned REST routing (cron run history on remote gateways, #87882) ---
+// --- registry-pinned REST routing (cron run history on remote gateways, ) ---
 
 test('apiRequestRegistryConnectionId extracts a genuinely non-local connection id', () => {
   assert.equal(apiRequestRegistryConnectionId({ connectionId: 'gw-tailscale', path: '/api/cron/jobs' }), 'gw-tailscale')
@@ -792,12 +792,12 @@ test('resolveProfileApiRequest uses exact method and path eligibility for mixed 
     { backendProfile: 'iris', requestPath: '/api/config/defaults' }
   )
   assert.deepEqual(
-    resolveProfileApiRequest('iris', '/api/model/recommended-default?provider=nous', {
+    resolveProfileApiRequest('iris', '/api/model/recommended-default?provider=zavorth', {
       requestMethod: 'GET'
     }),
     {
       backendProfile: 'iris',
-      requestPath: '/api/model/recommended-default?provider=nous'
+      requestPath: '/api/model/recommended-default?provider=zavorth'
     }
   )
 })
@@ -985,7 +985,7 @@ test('buildGatewayWsUrlWithTicket url-encodes the ticket', () => {
 // --- authModeFromStatus ---
 
 test('authModeFromStatus returns oauth when auth_required is true', () => {
-  assert.equal(authModeFromStatus({ auth_required: true, auth_providers: ['nous'] }), 'oauth')
+  assert.equal(authModeFromStatus({ auth_required: true, auth_providers: ['zavorth'] }), 'oauth')
 })
 
 test('authModeFromStatus returns token when auth_required is false/missing', () => {
@@ -1100,7 +1100,7 @@ test('cookiesHaveLiveSession is false for unrelated cookies and non-arrays', () 
   assert.equal(cookiesHaveLiveSession([]), false)
 })
 
-// --- cookiesHavePrivySession (Nous portal / Privy auth, NOT gateway cookies) ---
+// --- cookiesHavePrivySession (Zavorth portal / Privy auth, NOT gateway cookies) ---
 
 test('cookiesHavePrivySession detects the privy-token access cookie', () => {
   assert.equal(cookiesHavePrivySession([{ name: 'privy-token', value: 'jwt' }]), true)
@@ -1130,7 +1130,7 @@ test('cookiesHavePrivySession is false for unrelated cookies and non-arrays', ()
 })
 
 test('cookiesHavePrivySession treats refresh-token material as a (renewable) session', () => {
-  // #73495: after a restart the ~1h `privy-token` is often gone while the
+  // after a restart the ~1h `privy-token` is often gone while the
   // 30-day renewal cookies survive. That jar is still SIGNED IN (renewable),
   // so the session check must accept it — the access check below is what
   // distinguishes "can discovery succeed right now".
@@ -1145,7 +1145,7 @@ test('cookiesHavePrivyAccessToken detects privy-token and its secured prefixes',
   assert.equal(cookiesHavePrivyAccessToken([{ name: '__Secure-privy-token', value: 'x' }]), true)
 })
 
-test('cookiesHavePrivyAccessToken rejects renewal-only jars (the #73495 cold-start state)', () => {
+test('cookiesHavePrivyAccessToken rejects renewal-only jars (the  cold-start state)', () => {
   // Session/refresh material present, access token absent: signed in but
   // discovery would 401 → the silent-renewal path must trigger, not re-login.
   const renewalOnly = [
@@ -1184,7 +1184,7 @@ test('tokenPreview returns a masked suffix for long tokens', () => {
 //
 // The "Test remote" button must exercise the same WS transport the app uses,
 // and must FAIL (not skip) when an OAuth session can't mint a ws-ticket — that
-// is the exact false-positive PR #39098 set out to eliminate.
+// is the exact false-positive  set out to eliminate.
 
 test('resolveTestWsUrl (token mode) builds a ?token= URL the WS probe can use', async () => {
   const url = await resolveTestWsUrl('https://gw.example.com', 'token', 'tok123')
@@ -1369,7 +1369,7 @@ test('gatewayTicketFailure keeps 401 and 403 as reauth with needsOauthLogin', ()
 
 test('gatewayTicketFailure only copies an integer statusCode, not a message prefix', () => {
   // A legacy "503: ..." message carries no structured statusCode; the Cloud
-  // classifier (makeNousCloudBackendDownError) handles the prefix at the mint
+  // classifier (makeZavorthCloudBackendDownError) handles the prefix at the mint
   // boundary. The wrapper must not invent an integer from the message.
   const source = new Error('503: Service Unavailable') as any
 
@@ -1379,24 +1379,24 @@ test('gatewayTicketFailure only copies an integer statusCode, not a message pref
   assert.equal((wrapped as any).needsOauthLogin, undefined)
 })
 
-// OAuth integration regression (#85373): the WS-ticket mint boundary runs
+// OAuth integration regression: the WS-ticket mint boundary runs
 // BEFORE waitForZavorthReady. This mirrors main.ts buildRemoteConnection's
-// catch — classify a Nous Cloud server fault via the shared factory, else
+// catch — classify a Zavorth Cloud server fault via the shared factory, else
 // fall through to gatewayTicketFailure. Proves the production composition:
 //   1. Cloud + OAuth ticket mint + 503  -> actionable Cloud-down error
 //   2. Cloud + OAuth ticket mint + 401  -> reauth (never Cloud-down)
 test('OAuth ticket-mint 503 surfaces the Cloud-down error (startup boundary)', () => {
-  const baseUrl = 'https://ares-3009.agents.nousresearch.com'
+  const baseUrl = 'https://ares-3009.agents.zavorth.com'
   const ticketErr = new Error('upstream unavailable') as any
   ticketErr.statusCode = 503
 
   // The exact production sequence from main.ts.
-  const cloudError = makeNousCloudBackendDownError(baseUrl, ticketErr)
+  const cloudError = makeZavorthCloudBackendDownError(baseUrl, ticketErr)
 
   if (cloudError !== null) {
     assert.equal((cloudError as any).isCloudBackendDown, true)
     assert.equal((cloudError as any).statusCode, 503)
-    assert.ok(cloudError.message.includes('Nous Cloud agent ares-3009.agents.nousresearch.com is down'))
+    assert.ok(cloudError.message.includes('Zavorth Cloud agent ares-3009.agents.zavorth.com is down'))
 
     return
   }
@@ -1407,11 +1407,11 @@ test('OAuth ticket-mint 503 surfaces the Cloud-down error (startup boundary)', (
 })
 
 test('OAuth ticket-mint 401 stays on the reauth path (never Cloud-down)', () => {
-  const baseUrl = 'https://ares-3009.agents.nousresearch.com'
+  const baseUrl = 'https://ares-3009.agents.zavorth.com'
   const ticketErr = new Error('Unauthorized') as any
   ticketErr.statusCode = 401
 
-  const cloudError = makeNousCloudBackendDownError(baseUrl, ticketErr)
+  const cloudError = makeZavorthCloudBackendDownError(baseUrl, ticketErr)
   assert.equal(cloudError, null, 'a 401 must not become a Cloud-down error')
 
   const wrapped = gatewayTicketFailure(ticketErr, 'auth message', 'transport message')
@@ -1421,7 +1421,7 @@ test('OAuth ticket-mint 401 stays on the reauth path (never Cloud-down)', () => 
   assert.equal((wrapped as any).statusCode, 401)
 })
 
-test('FIX #95701: a confirmed 401/403 ticket rejection is tagged isReauthRequired so startZavorth latches it', () => {
+test('a confirmed 401/403 ticket rejection is tagged isReauthRequired so startZavorth latches it', () => {
   for (const statusCode of [401, 403]) {
     const source = Object.assign(new Error(`${statusCode}: rejected`), { statusCode })
     const wrapped = gatewayTicketFailure(source, 'auth copy', 'transport copy') as any
@@ -1438,7 +1438,7 @@ test('FIX #95701: a confirmed 401/403 ticket rejection is tagged isReauthRequire
   assert.equal(tagged.isReauthRequired, true)
 })
 
-test('FIX #95701: transport and server failures at the ticket mint stay retryable — never reauth', () => {
+test('FIX transport and server failures at the ticket mint stay retryable — never reauth', () => {
   for (const source of [
     Object.assign(new Error('503: unavailable'), { statusCode: 503 }),
     new Error('Timed out connecting to Zavorth backend after 8000ms'),

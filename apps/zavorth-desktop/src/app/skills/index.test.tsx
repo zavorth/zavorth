@@ -109,7 +109,7 @@ beforeEach(() => {
   getSkillContent.mockResolvedValue({
     name: 'web-research',
     path: '/skills/web-research/SKILL.md',
-    content: '---\nname: web-research\nversion: 1.2.0\nauthor: Nous\n---\n\n# Web Research\n\nDeep research steps.'
+    content: '---\nname: web-research\nversion: 1.2.0\nauthor: Zavorth\n---\n\n# Web Research\n\nDeep research steps.'
   })
   // Single profile by default → the scope selector stays hidden (>1 gate),
   // so existing tests see unchanged single-profile behavior.
@@ -127,7 +127,7 @@ afterEach(() => {
 // SkillsView is a heavy module (import cost now paid at module scope above,
 // during collection) but the file still legitimately runs ~14s on CI runners —
 // right against the global 15s per-test budget, so slow runners cascade-fail
-// all 11 tests (2× in a row on PR #93612, plus a main run the same hour).
+// all 11 tests (2× in a row on , plus a main run the same hour).
 // Give this file headroom; the tests are not slow individually.
 describe('SkillsView toolset management', { timeout: 60_000 }, () => {
   it('renders a switch for each toolset and toggles it off', async () => {

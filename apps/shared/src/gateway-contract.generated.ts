@@ -3887,7 +3887,8 @@ export interface BillingBlock {
   provider_label: string
   model: string
   billing_url: string | null
-  is_nous: boolean
+  is_nous?: boolean
+  is_zavorth?: boolean
   message: string
   unverified?: boolean | null
 }

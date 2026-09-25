@@ -179,7 +179,7 @@ export async function artifactImageSrc(value: string): Promise<string> {
   // authenticated fs bridge, local desktop through the Electron
   // readFileDataUrl, and bare non-path link values fall through untouched.
   // Reimplementing that ladder here would drift from resolveMediaDisplaySrc
-  // and regress one of its legs (#83380).
+  // and regress one of its legs.
   return resolveMediaDisplaySrc(value)
 }
 

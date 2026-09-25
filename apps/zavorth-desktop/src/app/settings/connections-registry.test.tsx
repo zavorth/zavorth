@@ -178,7 +178,7 @@ describe('ConnectionsRegistrySection', () => {
   })
 
   it('offers the launch preference even for a single source', async () => {
-    // A local-only registry is the drift state from #90174, and the launch
+    // A local-only registry is the drift state from , and the launch
     // toggle is the control that lets a user out of it. Hiding it there left
     // hand-editing connections.json as the only recourse.
     list.mockResolvedValueOnce({ ...registry, connections: [registry.connections[0]] })

@@ -33,7 +33,7 @@ vi.mock('@/themes/context', () => ({
 // ── Bridge double ───────────────────────────────────────────────────────────
 // Stands in for the preload `zavorthDesktop` surface. The primary window's
 // renderer-side walker no longer calls `findInPage` / `stopFindInPage`
-// (#81726); only `onFoundInPage` is still wired, for secondary session
+//; only `onFoundInPage` is still wired, for secondary session
 // windows that drive the search through Electron. `findInPage` /
 // `stopFindInPage` remain on the bridge for those secondary windows —
 // regression: the listener-refcount tests still want the bridge surface
@@ -384,7 +384,7 @@ describe('find-in-page store', () => {
   })
 
   it('scopes the search to the active chat surface, never the whole document', () => {
-    // Regression (#81726): every active chat surface is mounted at once
+    // Regression: every active chat surface is mounted at once
     // (keep-alive), so a global Ctrl+F used to match across all of them.
     // The scoped walker must only wrap matches inside the surface the bar
     // was opened against.
@@ -447,7 +447,7 @@ describe('find-in-page store', () => {
   })
 
   it('re-targets the scope after a keep-alive tab flip while the bar stays open', () => {
-    // Regression (#81726): the bar only closes on a ROUTE change; a keep-
+    // Regression: the bar only closes on a ROUTE change; a keep-
     // alive tab flip hides the captured surface without changing the
     // pathname, so a typed query used to resolve no scope and report 0/0
     // while the viewed surface contains the text. The scope must re-resolve

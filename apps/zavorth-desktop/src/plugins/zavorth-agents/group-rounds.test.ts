@@ -486,7 +486,7 @@ describe('threads', () => {
     expect(replies.every(entry => entry.thread === billing)).toBe(true)
   })
 
-  it('never lets one thread answer out of another thread’s session (#90420, #106460)', async () => {
+  it('never lets one thread answer out of another thread’s session', async () => {
     // The user-visible defect: two visible threads shared ONE hidden member
     // session, so the model answering thread B had thread A's transcript in
     // its context and replied with A's topic.
@@ -801,8 +801,8 @@ describe('attachments', () => {
   })
 })
 
-// #93129: a bot told to stop must STAY stopped.
-describe('member holds (#93129)', () => {
+// a bot told to stop must STAY stopped.
+describe('member holds', () => {
   it('holds the mentioned member on an explicit stop', async () => {
     const { rounds } = await loadRoom()
 
@@ -924,12 +924,12 @@ describe('member holds (#93129)', () => {
   })
 })
 
-// #91868/#94569: a REAL stop path for group-chat rounds. Before
+// /a REAL stop path for group-chat rounds. Before
 // stopGroupThread the loop's only cancellation primitives were the epoch bump
-// (checked at member boundaries only) and #93129 holds (which skip FUTURE
+// (checked at member boundaries only) and  holds (which skip FUTURE
 // turns) — the plugin issued ZERO session.interrupt RPCs, so "stop" meant
 // "wait for the in-flight member to finish its whole model turn".
-describe('stopGroupThread (#91868/#94569)', () => {
+describe('stopGroupThread', () => {
   const STOP_MEMBERS: GroupMember[] = [
     { name: 'alpha', title: '' },
     { name: 'beta', title: '' },
@@ -1029,7 +1029,7 @@ describe('stopGroupThread (#91868/#94569)', () => {
     expect(stopped?.member).toBe('You')
     expect(stopped?.thread).toBe('t1')
     // The label comes from the shared activity label map and stays plain
-    // English — no hardcoded localized text (the #94570 shell shipped a 停止).
+    // English — no hardcoded localized text (the  shell shipped a 停止).
     expect(room.activity.groupActivityLabel(stopped!)).toBeTruthy()
     expect(room.activity.groupActivityLabel(stopped!)).not.toMatch(/[\u4e00-\u9fff]/)
     expect(room.activity.GROUP_ACTIVITY_GLYPHS.stopped).toBeTruthy()
@@ -1078,7 +1078,7 @@ describe('stopGroupThread (#91868/#94569)', () => {
         if (polls === 1) {
           // A newer user send bumps the epoch but holds nobody. The in-flight
           // poll must keep going so the finished reply can still be delivered
-          // (the #93127 commit check decides its fate at the boundary).
+          // (the  commit check decides its fate at the boundary).
           live?.chat.updateGroupChat('Room', current => {
             current.epoch = (current.epoch || 0) + 1
 

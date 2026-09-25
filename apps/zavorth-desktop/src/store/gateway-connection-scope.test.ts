@@ -108,7 +108,7 @@ describe('primary gateway registry scope', () => {
     expect(setApiRequestConnection).toHaveBeenLastCalledWith(null)
   })
 
-  it('ignores primary connection-id writes while a secondary registry scope is active (#95628 hardening)', async () => {
+  it('ignores primary connection-id writes while a secondary registry scope is active ( hardening)', async () => {
     setPrimaryGateway({ connectionState: 'open' } as never, 'default')
     setPrimaryGatewayConnectionId('primary-vps')
 
@@ -153,7 +153,7 @@ describe('pruneSecondaryGateways with registry-scoped entries', () => {
     // Phase one of the Sessions-switcher source switch: the target is opened
     // but not yet active and has no live work of its own. Another source's
     // streaming turn recomputes the keep-set mid-dial — that must not dispose
-    // the socket the switch is about to activate (#89622 via #93937).
+    // the socket the switch is about to activate ( via ).
     await openGatewayForAgent('homelab', 'default', { activationLease: true })
 
     pruneSecondaryGateways(new Set(['default']))

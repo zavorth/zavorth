@@ -5,7 +5,7 @@ import { registry } from '@/contrib/registry'
 
 import { RouteTilePane } from './route-tile'
 
-// #109063: route tiles subscribe to ROUTES_AREA but used to derive routes via
+// route tiles subscribe to ROUTES_AREA but used to derive routes via
 // an independently-called `contributedRoutes()`, which React Compiler can keep
 // memoized across the delivered subscription update. These tests run through
 // the real registry, the real `useContributions` hook and the compiler-enabled
@@ -26,7 +26,7 @@ function registerResetwatch(label: string) {
   })
 }
 
-describe('RouteTilePane route-contribution reactivity (#109063)', () => {
+describe('RouteTilePane route-contribution reactivity', () => {
   it('mounts a plugin page whose route registers after the pane', () => {
     render(<RouteTilePane path="/resetwatch" />)
     expect(screen.getByText(/no page at \/resetwatch/)).toBeTruthy()

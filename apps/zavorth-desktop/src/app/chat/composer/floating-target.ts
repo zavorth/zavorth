@@ -32,14 +32,14 @@ const trackBlur = (event: FocusEvent) => rememberCaret(event.target)
 // The inline edit composer lives inside the transcript, not under
 // [data-composer-owner] — but it belongs to the same chat surface. Its focus
 // is deliberate, never stray: redirecting it back to the pane composer cancels
-// the edit through the blur guard right after it opens (#112935).
+// the edit through the blur guard right after it opens.
 function isInlineEditTarget(element: Element | null): boolean {
   return element instanceof Element && Boolean(element.closest('[data-slot="aui_edit-composer-root"]'))
 }
 
 // Composer editors keep normal focus-follow semantics (pane switching while
 // typing must still work); everything else editable in the transcript — a
-// clarify answer box, the inline edit — owns its caret (#114245).
+// clarify answer box, the inline edit — owns its caret.
 function isGuardedEditable(element: Element | null): boolean {
   if (!(element instanceof HTMLElement)) {
     return false
@@ -57,7 +57,7 @@ function isGuardedEditable(element: Element | null): boolean {
 }
 
 // A non-collapsed selection is the user reading/copying transcript text; the
-// focus-follow must never replace it with a caret in the composer (#112934).
+// focus-follow must never replace it with a caret in the composer.
 function hasTranscriptSelection(): boolean {
   const selection = window.getSelection()
 

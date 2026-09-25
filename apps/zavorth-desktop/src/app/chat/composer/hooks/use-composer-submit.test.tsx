@@ -443,7 +443,7 @@ describe('useComposerSubmit busy-turn routing', () => {
     expect(onCancel).not.toHaveBeenCalled()
   })
 
-  it('threads the loaded composer scope through onSubmit for the #59305 submit-time guard', async () => {
+  it('threads the loaded composer scope through onSubmit for the  submit-time guard', async () => {
     const { hook, onSubmit } = renderSubmitHook({ text: 'hello' })
 
     act(() => {

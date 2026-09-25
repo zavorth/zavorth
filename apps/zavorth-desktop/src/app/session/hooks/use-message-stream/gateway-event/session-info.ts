@@ -39,7 +39,7 @@ import type { GatewayEventContext } from './types'
 
 /**
  * Whether a `session.info` payload's `stored_session_id` may be treated as the
- * selected conversation's, so its cwd can be claimed for it (#71254).
+ * selected conversation's, so its cwd can be claimed for it.
  *
  * Absent is not the same as different: the backend omits the id on a
  * not-yet-built (`lazy`) session, and refusing there would leave the workspace
@@ -84,7 +84,7 @@ function sessionInfoDescribesSelectedSession(storedSessionId: string | undefined
 }
 
 /**
- * Adopt a rebuilt runtime back into the open pane (#93942 scenario B).
+ * Adopt a rebuilt runtime back into the open pane ( scenario B).
  *
  * A mid-conversation model/provider switch rebuilds the agent runtime: the
  * new runtime emits `session.info` (and every later event) under a NEW
@@ -148,7 +148,7 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
     // a NEW session_id. Before scoping anything by isActiveEvent, check
     // whether this event is the rebuilt runtime announcing itself for the
     // conversation already on screen — if so, re-bind the pane so every
-    // subsequent isActiveEvent gate keeps matching (#93942 scenario B).
+    // subsequent isActiveEvent gate keeps matching ( scenario B).
     const rebound = maybeRebindPaneToRebuiltRuntime(ctx)
 
     // Apply session-scoped fields when the event targets the active
@@ -218,7 +218,7 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
         // marker keeps naming whoever held it before — including the
         // released state a detached resume leaves behind — and the primary
         // workspace-derived surfaces stay hidden against a folder the
-        // backend has confirmed (#71254).
+        // backend has confirmed.
         setWorkspaceCwdOwner($selectedStoredSessionId.get())
 
         if (cwdMoved && sameSession) {
@@ -326,7 +326,7 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
           // (turnStartedAt can't discriminate — it is optimistically
           // seeded at submit so the visible timer starts at Enter.)
           //
-          // BOUNDED (#86795): an armed turn that never goes live — a
+          // BOUNDED: an armed turn that never goes live — a
           // restore/edit whose rewind was refused after the optimistic
           // arm, a submit response lost to a gateway bounce, a terminal
           // error event that never arrived — would otherwise hold this
@@ -350,7 +350,7 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
           // finished. When message.complete never fires (gateway crash
           // mid-stream, provider error, reconnect gap), this is the only
           // event that can release the session. Bailing here instead left
-          // awaitingResponse/busy latched until app restart (#46517): the
+          // awaitingResponse/busy latched until app restart: the
           // per-session busy flag is authoritative for isTargetSessionBusy,
           // so submitPrompt and the slash dispatcher silently returned false
           // and the session accepted no further input.

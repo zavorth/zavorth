@@ -213,7 +213,7 @@ describe('useSessionTileActions sleep/wake session recovery', () => {
   })
 })
 
-describe('useSessionTileActions reloadFromMessage failed-submit rollback (#95745)', () => {
+describe('useSessionTileActions reloadFromMessage failed-submit rollback', () => {
   const seed = [
     { id: 'u1', parts: [textPart('first')], role: 'user' as const, timestamp: 0 },
     { id: 'a1', parts: [textPart('reply')], role: 'assistant' as const, timestamp: 1 },

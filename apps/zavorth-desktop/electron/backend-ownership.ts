@@ -32,7 +32,7 @@ export interface BackendOwnershipDeps {
    * Overall time budget for one reap sweep. The ownership file legitimately
    * accumulates one record per profile per launch, and each record can cost
    * up to two identity probes (parent + backend) plus a stop — on Windows
-   * those shell out to PowerShell, whose 5.1 cold starts are slow (#87169).
+   * those shell out to PowerShell, whose 5.1 cold starts are slow.
    * Without a bound, a large roster could stall boot for minutes while the
    * renderer's 45s backend-boot budget expires and the user stares at the
    * connecting screen. When the budget is exhausted the sweep preserves the
@@ -86,7 +86,7 @@ export function parseBackendOwnership(contents: unknown): BackendOwnershipEntry[
 /** Parse result that distinguishes "empty/valid" from "unreadable". A corrupt
  *  ownership file must NOT read as an empty roster: `reapOrphans` rewrites the
  *  file with its survivors, so treating garbage as `[]` permanently erased the
- *  records of still-running backends — the exact shape of the #89298 report
+ *  records of still-running backends — the exact shape of the  report
  *  (ownership file gone, 28 leaked serve processes nothing will ever reap). */
 export function parseBackendOwnershipDetailed(contents: unknown): {
   corrupt: boolean
@@ -222,7 +222,7 @@ export function createBackendOwnership(deps: BackendOwnershipDeps) {
 
       // An unreadable ownership file yields zero parsed entries — rewriting
       // survivors ([]) here would DESTROY the only record of any backends the
-      // corrupt file described, guaranteeing they leak forever (#89298).
+      // corrupt file described, guaranteeing they leak forever.
       // Preserve the evidence for inspection and skip the sweep.
       if (corrupt) {
         try {
@@ -254,7 +254,7 @@ export function createBackendOwnership(deps: BackendOwnershipDeps) {
         // A backend whose Electron parent is still running is NOT an orphan:
         // reaping it would kill a live instance's session. This is what stops
         // a second launch from SIGTERMing the running instance's backend even
-        // if it reaches reapOrphans (see main.ts startZavorth + #87295).
+        // if it reaches reapOrphans (see main.ts startZavorth + ).
         let parentAlive: boolean | undefined
 
         try {

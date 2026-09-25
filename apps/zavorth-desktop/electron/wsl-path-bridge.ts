@@ -6,7 +6,7 @@ import fs from 'node:fs'
 // mode). Only the Windows-side direction lives here: the native folder dialog's
 // defaultPath and the fs read path. The reverse (whatever path the backend
 // receives → POSIX) is handled once, gateway-side, in
-// hermes_constants.translate_cwd_for_wsl_backend, so it stays picker-agnostic.
+// zavorth_constants.translate_cwd_for_wsl_backend, so it stays picker-agnostic.
 
 const IS_WINDOWS = process.platform === 'win32'
 const WIN_DRIVE_RE = /^([A-Za-z]):[\\/]/
@@ -58,7 +58,7 @@ export function isWslBridgeActive(profile?: null | string): boolean {
  * `wsl.exe` emits UTF-16LE without a BOM unless `WSL_UTF8=1` (WSL >= 0.64), so
  * older builds leave NUL bytes between characters even when we ask for utf8 —
  * strip them defensively before splitting. The default distro is the first
- * (`*`-marked, decoration removed by `-q`) entry. See microsoft/WSL#4607.
+ * (`*`-marked, decoration removed by `-q`) entry. See microsoft/WSL.
  */
 export function parseDefaultDistro(raw: string): null | string {
   return (
@@ -89,7 +89,7 @@ export function resolveDefaultWslDistro(): string {
       // On WSL-less machines wsl.exe prints "The Windows Subsystem for Linux
       // is not installed..." to stderr; stderr is inherited by default, so
       // that banner leaks into whatever console the app is attached to
-      // (visible e.g. during the update hand-off). Discard it. (#80184)
+      // (visible e.g. during the update hand-off). Discard it.
       stdio: ['ignore', 'pipe', 'ignore'],
       timeout: 2000,
       windowsHide: true
@@ -170,7 +170,7 @@ export function resolvePickerDefaultPath(
 
   // Remote-gateway POSIX paths can't be opened via wsl.exe — no-op the bridge
   // so the native dialog gets the raw path (it falls back gracefully) instead
-  // of triggering a wsl.exe spawn / install prompt. (#66433)
+  // of triggering a wsl.exe spawn / install prompt.
   if (!isWslBridgeActive(profile)) {
     return defaultPath
   }
@@ -187,7 +187,7 @@ export function resolveLocalReadPath(dirPath: string, distro?: string, profile?:
   // In remote-gateway mode the POSIX paths belong to a host the Windows
   // desktop cannot open locally — skip the WSL bridge entirely (no distro
   // probe, no wsl.exe) so the file panel never spawns the install prompt on
-  // WSL-less machines. (#66433)
+  // WSL-less machines.
   if (!isWslBridgeActive(profile)) {
     return value
   }

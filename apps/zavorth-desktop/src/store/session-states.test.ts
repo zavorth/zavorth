@@ -507,7 +507,7 @@ describe('focusWorkspaceOwnerSessionTile', () => {
     expect($sessionTiles.get().map(t => t.storedSessionId)).toEqual(['other-bot-chat'])
   })
 
-  describe('staleness probe (#90102): the tile bucket reconciles with backend truth before it wins', () => {
+  describe('staleness probe: the tile bucket reconciles with backend truth before it wins', () => {
     it('discards a stale tile and reports null so the caller runs its authoritative open', () => {
       openSessionTile('stale-bot-chat', 'center', 'workspace', undefined, botA)
 
@@ -562,7 +562,7 @@ describe('focusWorkspaceOwnerSessionTile', () => {
   })
 })
 
-describe('closeAllOpenSessionTiles persists Bot Mode Close All (#94137)', () => {
+describe('closeAllOpenSessionTiles persists Bot Mode Close All', () => {
   afterEach(() => {
     $activeGatewayProfile.set('default')
     $layoutTree.set(null)
@@ -790,11 +790,11 @@ describe('dropTilesForProfile', () => {
   })
 
   it('drops a legacy Bot tile whose ownerRoute predates the connectionId field', () => {
-    // Tiles persisted before ownerRoute.connectionId existed (pre-#94235) carry
+    // Tiles persisted before ownerRoute.connectionId existed (pre-) carry
     // no connection id at all. `String(undefined ?? '').trim()` yields '', so a
     // local-delete branch comparing against `=== 'local'` never matches and the
     // tile survives every delete, resurrecting the deleted profile on relaunch
-    // (zavorth-agent#94235). The branch must treat a missing id as local.
+    // (zavorth-agent). The branch must treat a missing id as local.
     mod.openSessionTile('bot-legacy', 'right', undefined, undefined, {
       ownerRoute: { mode: 'local' as const, profile: 'press-bot' } as unknown as SessionProfileRoute,
       workspaceMode: 'bots' as const,
@@ -815,7 +815,7 @@ describe('dropTilesForProfile', () => {
     // ('local'), and divergent ('Local') tiles differ only in this field, and
     // only the first two may be dropped by a local delete. Renaming either side
     // fails the suite before it can silently orphan local Bot tiles
-    // (Enough1122 review of #94426).
+    // (Enough1122 review of ).
     mod.openSessionTile('bot-legacy', 'right', undefined, undefined, {
       ownerRoute: { mode: 'local' as const, profile: 'press-bot' } as unknown as SessionProfileRoute,
       workspaceMode: 'bots' as const,
@@ -842,7 +842,7 @@ describe('dropTilesForProfile', () => {
     // silently take the local branch and start requiring
     // `ownerConnection === 'local'` — dropping nothing remotely owned while
     // appearing to succeed. Both current call sites always populate profile, so
-    // refuse the malformed shape loudly (Enough1122 review of #94426).
+    // refuse the malformed shape loudly (Enough1122 review of ).
     mod.openSessionTile('bot-remote', 'right', undefined, undefined, {
       ownerRoute: {
         connectionId: 'work-vps',
@@ -933,7 +933,7 @@ describe('nextSessionTileForWorkspace (⌘W promotion source)', () => {
     expect(nextSessionTileForWorkspace()).toBe('a')
   })
 
-  it('side-by-side layout: a tile in ANOTHER zone still promotes instead of dropping main to a fresh draft (#88924)', () => {
+  it('side-by-side layout: a tile in ANOTHER zone still promotes instead of dropping main to a fresh draft', () => {
     // main zone holds only the workspace; the session tile lives in its own
     // zone beside it — db's three-pane report shape.
     $layoutTree.set(
@@ -991,7 +991,7 @@ describe('boot-restore selection homing (⌘R tab persistence)', () => {
   })
 })
 
-describe('$focusedStoredSessionId in Bot Mode (#96062)', () => {
+describe('$focusedStoredSessionId in Bot Mode', () => {
   afterEach(() => {
     $layoutTree.set(null)
     $selectedStoredSessionId.set(null)
@@ -1244,7 +1244,7 @@ describe('sessionTileOwnerRoute', () => {
   })
 })
 
-describe('knownOwnerForSession / requestForOwnedSession (#91684 client half)', () => {
+describe('knownOwnerForSession / requestForOwnedSession ( client half)', () => {
   beforeEach(() => {
     // Earlier suites leave profile-scoped tile buckets behind; pin the profile
     // BEFORE seeding tiles so the bucket subscriber cannot clobber the seed.
@@ -1279,7 +1279,7 @@ describe('knownOwnerForSession / requestForOwnedSession (#91684 client half)', (
   // main) loses its tile and its evicted mirror entry in the same tick, while
   // the resume has already made its runtime the active one. The composer's
   // control read for that runtime must still find the stored-id owner hint
-  // instead of failing closed with "Session controls unavailable" (#108369).
+  // instead of failing closed with "Session controls unavailable".
   it('translates the active runtime through the selected stored id when no tile or mirror binds it', () => {
     setSessionOwnerHint('stored-main', { connectionId: 'local', profile: 'alpha' })
     $sessionTiles.set([])
@@ -1320,7 +1320,7 @@ describe('knownOwnerForSession / requestForOwnedSession (#91684 client half)', (
   })
 })
 
-describe('isSessionRemote (#94640)', () => {
+describe('isSessionRemote', () => {
   beforeEach(() => {
     $activeGatewayProfile.set('default')
     $sessionTiles.set([])
@@ -1344,7 +1344,7 @@ describe('isSessionRemote (#94640)', () => {
     // belongs to a registered secondary REMOTE connection (Bot Mode / the
     // unified Sessions list). Composer image uploads must still upload
     // bytes for it — reading ambient mode here shipped a client-local
-    // composer-images path to the remote backend (#94640).
+    // composer-images path to the remote backend.
     $connection.set({ mode: 'local' } as never)
     $sessionTiles.set([
       {

@@ -59,7 +59,7 @@ export function openHud(sessionId?: null | string): void {
   // adopts the PRIMARY backend's profile by default, so handing it a session
   // from a non-primary profile without saying so resolves the id against the
   // wrong backend — the lookup misses and the HUD falls back to the default
-  // profile's last session (#82285). Same ladder the remembered-navigation key
+  // profile's last session. Same ladder the remembered-navigation key
   // uses: the session's stamped owner wins, and a fresh/unstamped/uncached
   // target inherits the profile the user is looking at.
   const profile = normalizeProfileKey(

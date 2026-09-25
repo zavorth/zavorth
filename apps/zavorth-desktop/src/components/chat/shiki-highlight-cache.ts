@@ -1,4 +1,4 @@
-// ── Content-addressed syntax-highlight cache (#95595) ────────────────────────
+// ── Content-addressed syntax-highlight cache ────────────────────────
 // Switching to a warm session remounts the incoming transcript, and every
 // mounted code block used to be re-tokenized from scratch by shiki — N blocks
 // × full tokenization on the renderer main thread, on every switch, even

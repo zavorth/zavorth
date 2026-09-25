@@ -107,7 +107,7 @@ describe('wipeSessionListsForGatewaySwitch', () => {
     expect(transcriptTailState('recycled-id')?.possiblyTruncated).toBe(true)
   })
 
-  it('strands in-flight profile-list fetches so the old backend cannot repaint the rail (#85731)', () => {
+  it('strands in-flight profile-list fetches so the old backend cannot repaint the rail', () => {
     // The soft re-home moves /api/profiles routing to the NEW backend; a
     // response still in flight from the previous one must be invalidated
     // here, in the same wipe every connection/mode apply funnels through.
@@ -117,7 +117,7 @@ describe('wipeSessionListsForGatewaySwitch', () => {
   })
 })
 
-describe('beginGatewaySwitch / endGatewaySwitch — the shared switch commit point (#93937)', () => {
+describe('beginGatewaySwitch / endGatewaySwitch — the shared switch commit point', () => {
   beforeEach(() => {
     $gatewaySwitching.set(false)
     setSessions([{ id: 's1', title: 'old', profile: 'default' } as never])

@@ -42,7 +42,7 @@ interface SessionContextDriftArgs {
    * (SubmitTextOptions.composerScope). The composer and the session-side refs
    * live in separate React subtrees and can each be internally consistent yet
    * still disagree with each other at the instant of send — this prong catches
-   * that cross-component drift (#59305). Omit for non-composer submits.
+   * that cross-component drift. Omit for non-composer submits.
    */
   composerScope?: string | null
   /**
@@ -65,7 +65,7 @@ interface SessionContextDriftArgs {
  *   - selection null-resets on a gateway/profile switch or reconnect
  *     (gateway-switch's `setSelectedStoredSessionId(null)`),
  *   - search/hash-only route changes from overlays and side panels,
- *   - background gateway events retargeting the active runtime id (#47709 class,
+ *   - background gateway events retargeting the active runtime id ( class,
  *     which is why the active ref is not a prong here at all).
  * Returns null when nothing genuinely drifted, or a short reason string
  * (`route:<from>-><to>` / `selection:<from>-><to>`) for the abort log.

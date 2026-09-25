@@ -194,7 +194,7 @@ function autoLinkRawUrls(text: string): string {
   })
 }
 
-// Rewrite filesystem-path links to the renderer's hash-href door (#82140).
+// Rewrite filesystem-path links to the renderer's hash-href door.
 // A plain path/file: href names a file on the AGENT's machine: Streamdown's
 // URL hardening blocks `file:`/`~/` outright, and an absolute path renders
 // as a dead anchor (file:// is blocked in the renderer; on a remote gateway

@@ -3,14 +3,14 @@
  *
  * The white-screen failure modes this exists for:
  *
- * 1. TORN BUNDLE after an update (#95575): `zavorth update` replaces the app
+ * 1. TORN BUNDLE after an update: `zavorth update` replaces the app
  *    while its files are locked (antivirus, a still-running instance, an
  *    interrupted Windows replace), leaving index.html and its hashed chunks
  *    from DIFFERENT generations. The window loads, then dies on the first
  *    lazy import ("Failed to fetch dynamically imported module") — a white
  *    screen that no amount of restarting fixes.
  * 2. LOAD FAILURE: a missing/blocked index.html surfaces only as a bare
- *    ERR_FILE_NOT_FOUND window (see #39484) with a log line nobody sees.
+ *    ERR_FILE_NOT_FOUND window with a log line nobody sees.
  *
  * Both used to leave the user staring at a blank window with the only
  * explanation in `logs/desktop.log`. This module renders the failure INTO

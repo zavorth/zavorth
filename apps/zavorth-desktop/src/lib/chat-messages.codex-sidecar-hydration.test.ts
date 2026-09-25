@@ -4,7 +4,7 @@ import type { SessionMessage } from '@/types/zavorth'
 
 import { chatMessageText, toChatMessages } from './chat-messages'
 
-// #68321 / GregKM 2026-09-02 v0.21.0 DB-level evidence: an assistant row
+//  / GregKM 2026-09-02 v0.21.0 DB-level evidence: an assistant row
 // whose persisted `content` is empty but whose user-visible response text
 // lives only in `reasoning` / `reasoning_content` is dropped by hydration
 // after a session/profile switch-back — the live stream rendered it, the
@@ -19,8 +19,8 @@ const reasoningOnlyRow: SessionMessage = {
   timestamp: 2
 }
 
-describe('#68321 assistant rows whose reply persisted only in codex_message_items', () => {
-  it('restores the reply text from codex_message_items when content persisted empty (#68321 GregKM repro)', () => {
+describe(' assistant rows whose reply persisted only in codex_message_items', () => {
+  it('restores the reply text from codex_message_items when content persisted empty ( GregKM repro)', () => {
     // Field-level evidence from the 2026-09-02 v0.21.0 reproduction:
     // role=assistant, content length 0, the exact user-visible response
     // exists only in reasoning / reasoning_content / codex_message_items.

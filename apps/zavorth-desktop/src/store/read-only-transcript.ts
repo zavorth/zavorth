@@ -1,5 +1,5 @@
 /**
- * Read-only stored-transcript resume — the no-owner recovery path (#94724).
+ * Read-only stored-transcript resume — the no-owner recovery path.
  *
  * The fail-closed owner ladder is correct: a session-scoped RPC whose owner
  * nobody can name must NOT ride the ambient socket. But "fail closed" must

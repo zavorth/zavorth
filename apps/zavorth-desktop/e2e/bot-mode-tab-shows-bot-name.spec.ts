@@ -16,7 +16,7 @@ import { expect, test } from './test'
 
 // Every bot's canonical chat is STORED under the same title ("Bot Chat" — the
 // name the gateway resolves it by), so the main tab strip captioned every open
-// bot chat identically and two bots' tabs were indistinguishable (#99152). The
+// bot chat identically and two bots' tabs were indistinguishable. The
 // tab must read the bot's display name while the stored title stays canonical.
 
 type Page = MockBackendFixture['page']

@@ -163,7 +163,7 @@ export function installFoundInPageForwarder(webContents: Electron.WebContents | 
  * Install a main-process before-input-event hook that claims Ctrl/Cmd+F and
  * forwards an "open the find bar" intent to the renderer.
  *
- * Linux only (#81727): on Pop!_OS / GNOME-based distros the Ctrl+F keydown
+ * Linux only: on Pop!_OS / GNOME-based distros the Ctrl+F keydown
  * does not reach the renderer's `view.findInPage` binding, so the find bar
  * stays closed. Routing the chord through `before-input-event` (which Chromium
  * dispatches before the DOM keydown) lets us forward the intent directly.
@@ -205,7 +205,7 @@ export function installFindShortcut(window: Electron.BrowserWindow, isMac: () =>
     // AND literal Ctrl on macOS so the chord still reaches us when the user
     // is on a non-macOS layout. On Pop!_OS / GNOME the GTK compositor owns
     // Ctrl+F before the renderer's keydown fires — this main-process handler
-    // runs strictly before that (#81727).
+    // runs strictly before that.
     const hasMod = isMac() ? input.meta || input.control : input.control
 
     const isFindChord = key === 'f' && hasMod && !input.alt && !input.shift

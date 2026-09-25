@@ -1,7 +1,7 @@
 import type { ChatMessage } from '@/lib/chat-messages'
 import { withUniqueToolCallIdsWithinMessage } from '@/lib/chat-messages'
 
-// ── Durable transcript-tail cache (#89206 "feels instant" layer) ────────────
+// ── Durable transcript-tail cache ( "feels instant" layer) ────────────
 // The in-memory warm cache (sessionStateByRuntimeIdRef) makes same-window
 // re-opens instant, but dies with the window — so every app launch, backend
 // reap, or profile respawn pays a full network round-trip before ANYTHING
@@ -18,7 +18,7 @@ import { withUniqueToolCallIdsWithinMessage } from '@/lib/chat-messages'
 //   - LRU across MAX_ENTRIES sessions; corrupt entries self-evict.
 //   - Same trust domain as state.db on the same disk — no new exposure.
 //   - Keyed by stored session id (durable identity), never runtime id,
-//     SCOPED by the owning {connectionId, profile} (#94828). Stored ids are
+//     SCOPED by the owning {connectionId, profile}. Stored ids are
 //     only unique WITHIN one profile's state.db, and localStorage survives
 //     profile switches in the same window: an unscoped key let profile A's
 //     tail be painted against profile B's backend, which then retried a
@@ -55,7 +55,7 @@ interface CacheEntry {
 
 let legacyPurged = false
 
-/** One-time sweep of pre-scoping v1 entries (#94828): a bare-id key cannot
+/** One-time sweep of pre-scoping v1 entries: a bare-id key cannot
  *  be attributed to a profile, so it must never paint again. Best effort —
  *  worst case a stale entry lingers unread until quota eviction. */
 function purgeLegacyV1(store: Storage): void {
@@ -219,7 +219,7 @@ export function saveTranscriptTail(
 }
 
 /** Cached tail for a stored session, or null. Corrupt entries self-evict.
- *  Only entries saved under the SAME owning scope are returned (#94828). */
+ *  Only entries saved under the SAME owning scope are returned. */
 export function loadTranscriptTail(storedSessionId: string, scope?: TranscriptTailScope): ChatMessage[] | null {
   const id = (storedSessionId ?? '').trim()
   const store = storage()
@@ -251,7 +251,7 @@ export function loadTranscriptTail(storedSessionId: string, scope?: TranscriptTa
     // producer bug) can carry two `tool-call` parts with one `toolCallId`
     // inside a single message. This path paints DIRECTLY into the view, and a
     // poisoned entry is re-read identically on every launch — the "one pane
-    // permanently broken" shape of #87857. Renaming at read keeps already-
+    // permanently broken" shape of . Renaming at read keeps already-
     // affected installs from crash-looping forever on upgraded builds.
     return parsed.messages.map(withUniqueToolCallIdsWithinMessage)
   } catch {
@@ -292,7 +292,7 @@ export function dropTranscriptTail(storedSessionId: string, scope?: TranscriptTa
 /** Drop EVERY scope's entry for a stored id. Delete-path only: the save-path
  *  scope (ownerRoute) and the delete-path scope (the removed row's
  *  connection_id) are derived from different sources, so a shape drift
- *  between them would orphan the entry until LRU eviction (#94914 review,
+ *  between them would orphan the entry until LRU eviction ( review,
  *  defect 1). A DELETED stored id cannot be legitimately reused, so sweeping
  *  all scopes is safe there — but never on the failed-resume path, where a
  *  same-id twin in another profile must keep its own tail. */

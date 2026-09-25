@@ -74,7 +74,7 @@ export function useGatewayRequest() {
         // Reconnect to whichever profile the gateway is currently routed to (not
         // always the primary), so a sleep/wake reconnect keeps the user on the
         // profile they were chatting in. Both awaits below are IPC round-trips
-        // into the main process with no timeout of their own (#93454) — a
+        // into the main process with no timeout of their own — a
         // wedged main-process round-trip otherwise hangs this await forever,
         // latching reconnectingRef.current so every later requestGateway() call
         // returns the same never-settling promise. Bound the same way

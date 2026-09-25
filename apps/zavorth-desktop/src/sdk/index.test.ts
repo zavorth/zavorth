@@ -194,7 +194,7 @@ describe('host.connections', () => {
     desktopWindow.zavorthDesktop = originalDesktop
   })
 
-  it('returns the registry rows, not the envelope that carries them (#89823)', async () => {
+  it('returns the registry rows, not the envelope that carries them', async () => {
     stubBridge(async () => ({
       connections: [connection('local', 'This Mac'), connection('homelab', 'Homelab')],
       primary: 'local',

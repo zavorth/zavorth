@@ -515,7 +515,7 @@ export function useMessageStream({
           // lookup a completion seeds a new bubble with a duplicate row while
           // the sealed one keeps reading "Result unavailable", and a running
           // event for the same id seeds a second live row with its own timer
-          // under the user's message (#113035). Both phases route by id.
+          // under the user's message. Both phases route by id.
           eventTarget: state => toolCallOwnerMessageId(state.messages, payload)
         },
         occurredAt
@@ -748,8 +748,8 @@ export function useMessageStream({
               //   flag-free: continuity can only hold for the SAME message,
               //   so a `message.start` reset landing between this turn's
               //   `message.interim` and `message.complete` must not force an
-              //   append of a duplicate bubble (#74560). This also closes the
-              //   non-previewed tool-call gap from #63679.
+              //   append of a duplicate bubble. This also closes the
+              //   non-previewed tool-call gap from .
               nextMessages = prev.map((message, messageIndex) =>
                 messageIndex === index ? completeMessage(message) : message
               )
@@ -787,7 +787,7 @@ export function useMessageStream({
         // pick up the user's prompt row — unless this window already has
         // visible assistant text and the terminal frame is empty. In that
         // case hydrate would replace the live bubble with a stored empty
-        // row (#95514; adoptedRunningTurn must not short-circuit).
+        // row (; adoptedRunningTurn must not short-circuit).
         shouldHydrate =
           !completionError &&
           !hasInlineError &&
@@ -795,7 +795,7 @@ export function useMessageStream({
           // means this window never rendered the turn's output. When the
           // frame also carries no text, the reply only exists in stored
           // history — hydrate to catch up instead of leaving the transcript
-          // blank until restart (#88036). A non-empty frame still settles
+          // blank until restart. A non-empty frame still settles
           // locally, so the user-tail guard keeps applying there.
           (!unresolvedUserTail || !finalText) &&
           !(localVisibleText && !finalText) &&

@@ -156,7 +156,7 @@ function ZoneMenu({
           onClose: paneId !== undefined ? () => closeTabPane(paneId) : undefined,
           onCloseAll: () => {
             // Persist-close session tiles first so Bot Mode cannot
-            // rehydrate them from the shared tile bucket (#94137).
+            // rehydrate them from the shared tile bucket.
             closeAllOpenSessionTiles(targetId)
             closeAllTreeTabs(targetId)
           },

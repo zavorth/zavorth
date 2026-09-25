@@ -20,7 +20,7 @@ beforeEach(() => {
     providers: [
       { name: 'GitHub Copilot', slug: 'copilot', models: ['gpt-5-mini', 'gpt-5.4-mini'] },
       { name: 'OpenAI Codex', slug: 'openai-codex', models: ['gpt-5.4-mini'] },
-      { name: 'Nous', slug: 'nous', models: ['zavorth-4'] }
+      { name: 'Zavorth', slug: 'zavorth', models: ['zavorth-4'] }
     ]
   })
 })
@@ -79,7 +79,7 @@ describe('FallbackModelsField', () => {
   })
 
   it('removing a row emits the remaining entries with their routing keys intact', async () => {
-    // #89184: a hand-written local-gateway chain carries base_url/api_key per
+    // a hand-written local-gateway chain carries base_url/api_key per
     // entry; the editor only owns provider/model and must not strip the rest.
     const routed = { provider: 'custom', model: 'glm-5.08', base_url: 'http://gw:8080/v1', api_key: '${GW_KEY}' }
     const onChange = await renderField([...CHAIN, routed])
@@ -110,7 +110,7 @@ describe('FallbackModelsField', () => {
     const rerender = await renderFieldWithRerender(CHAIN)
     expect(screen.getAllByLabelText('Remove')).toHaveLength(2)
 
-    rerender([{ provider: 'nous', model: 'zavorth-4' }])
+    rerender([{ provider: 'zavorth', model: 'zavorth-4' }])
 
     await waitFor(() => expect(screen.getAllByLabelText('Remove')).toHaveLength(1))
   })

@@ -315,7 +315,7 @@ ${payload}
 
     // Local desktop (connection mode != 'remote'): a local image_generate
     // output path must be read through the Electron bridge, not left as a
-    // file:// URL the renderer cannot load (#83380).
+    // file:// URL the renderer cannot load.
     const path = '/home/me/.zavorth/cache/image_generate/out.png'
 
     await expect(artifactImageSrc(path)).resolves.toBe('data:image/png;base64,TE9DQUw=')

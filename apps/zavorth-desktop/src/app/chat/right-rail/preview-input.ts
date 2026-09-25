@@ -9,7 +9,7 @@
  * pipeline instead, producing the same events a hand on the mouse would.
  *
  * It has to be called on the `<webview>` ELEMENT. Sending to the embedder's
- * webContents does not reach a guest (electron/electron#20333), which is why
+ * webContents does not reach a guest (electron/electron), which is why
  * this is a per-pane registry rather than something main could do.
  *
  * Coordinates are relative to the webview, and the webview IS the guest

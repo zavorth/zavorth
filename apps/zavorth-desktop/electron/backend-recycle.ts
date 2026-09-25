@@ -5,7 +5,7 @@
  * detaches with setsid/nohup, so a reconnect would reuse the still-alive
  * stale process via the lockfile. Kill the owned remote serve first (while
  * the SSH channel can still exec), then tear down the local child — the
- * same order as connection apply (#97046, #91668).
+ * same order as connection apply.
  */
 
 export type RecycleOwnedBackendTarget = 'pool' | 'primary'

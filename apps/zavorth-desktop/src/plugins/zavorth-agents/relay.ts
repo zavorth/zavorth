@@ -27,13 +27,13 @@ import type { ProfileRoute, RosterRow } from './types'
 // Older backends without the RPCs fail per-call and are skipped — the
 // relay degrades to whatever subset of connections supports it.
 const RELAY_ROSTER_INTERVAL_MS = 60_000
-// Backstop cadence only (#93594): the push path below carries envelope latency,
+// Backstop cadence only: the push path below carries envelope latency,
 // so the interval poll exists for older backends and missed events — 30s
 // matches LIVE_SESSION_STATUS_BACKSTOP_INTERVAL_MS. It was 4s back when the
 // poll WAS the delivery path, which (before route retention) also meant a
 // fresh WebSocket dial + teardown per registered connection every 4s.
 const RELAY_DRAIN_INTERVAL_MS = 30_000
-// #93911: a delivered turn runs on the target gateway, so the client must
+// a delivered turn runs on the target gateway, so the client must
 // outlive the backend's own bound. Without this the call fell to the pool's
 // generic 30s deadline and every long turn (Computer Use, deep research) came
 // back as an unclassified failure.
@@ -44,7 +44,7 @@ const RELAY_DRAIN_INTERVAL_MS = 30_000
 // terminal result, unwind the temp-file and lock scopes, and get the JSON-RPC
 // response back through the event loop. A call that consumes nearly all of the
 // work budget would otherwise lose the race to this timer by milliseconds and
-// reproduce #93911 at the upper boundary — the backend knowing a typed reason
+// reproduce  at the upper boundary — the backend knowing a typed reason
 // while Desktop reports its generic timeout first.
 //
 // These three are mirrors of backend values, so a change there must not
@@ -62,7 +62,7 @@ const RELAY_DELIVER_BACKEND_CEILING_MS = RELAY_TURN_LOCK_WAIT_MS + RELAY_TURN_AT
 const RELAY_DELIVER_SETTLEMENT_MARGIN_MS = 180_000
 // tools/bot_relay.py REPLY_WAIT_SECONDS rebuilds this sum and waits past it for the timeout reply below.
 const RELAY_DELIVER_TIMEOUT_MS = RELAY_DELIVER_BACKEND_CEILING_MS + RELAY_DELIVER_SETTLEMENT_MARGIN_MS
-// Push path (#93091): the gateway broadcasts `bot_relay.outbox.pending` when
+// Push path: the gateway broadcasts `bot_relay.outbox.pending` when
 // an envelope lands on disk; a burst of signals inside this window collapses
 // to ONE drain. The interval poll above stays as the backstop for older
 // backends (and connections whose events don't reach the tap).
@@ -97,7 +97,7 @@ const relay: RelayLifecycle = {
   rosterTimer: null
 }
 
-// Relay-route socket retention (#93594): connection id → release fn. While
+// Relay-route socket retention: connection id → release fn. While
 // the relay is active each registered connection's pooled socket is pinned
 // open (host.retainProfileSocket) so drain RPCs reuse ONE persistent
 // WebSocket instead of dialing and tearing down a fresh one per tick.
@@ -211,7 +211,7 @@ async function relayConnections(): Promise<RelayConnection[]> {
  *  a genuine empty profile list. Conflating the two would push a fresh union
  *  roster missing a LIVE connection's agents, and the gateway-side liveness
  *  check (bot_relay._target_liveness) reads "absent from a fresh roster" as
- *  definitively offline → false runtime_offline refusals (#93091 item 2). */
+ *  definitively offline → false runtime_offline refusals ( item 2). */
 async function relayAgentsOn(connection: RelayConnection): Promise<RelayAgentRow[] | null> {
   try {
     const res = await host.requestProfile<{ profiles?: RosterRow[] }>(connection.route, 'profiles.list', {
@@ -478,7 +478,7 @@ async function deliverRelayEnvelope(
     return
   }
 
-  // Needs-attention hook (#93091 item 3): a delivered background DM is
+  // Needs-attention hook ( item 3): a delivered background DM is
   // this bot's "good turn"; a classified delivery failure badges it.
   const attentionKey = `${target.id}::${String(envelope?.target_profile || '')}`
 
@@ -501,7 +501,7 @@ async function deliverRelayEnvelope(
       reply: String(res?.reply || '')
     })
   } catch (error: any) {
-    // #93091: bot_relay.deliver classifies the failed turn and ships the
+    // bot_relay.deliver classifies the failed turn and ships the
     // typed code in the JSON-RPC error's `data.reason`; forward it into
     // the sender-side reply file so the waiter (and the sending agent)
     // get the machine-readable cause, and prefer it for the badge —
@@ -519,7 +519,7 @@ async function deliverRelayEnvelope(
   }
 }
 
-/** Push-notified drain (#93091): collapse a burst of pending signals into
+/** Push-notified drain: collapse a burst of pending signals into
  *  one drain call ~RELAY_PUSH_DEBOUNCE_MS after the first signal. */
 function scheduleRelayPushDrain() {
   if (relay.disposed || typeof setTimeout !== 'function') {
@@ -572,7 +572,7 @@ export function stopBotRelay() {
   // Queued deliveries check `disposed` before they run; forget the lane tails
   // so a restart starts every target fresh instead of behind stale chains.
   relayLanes.clear()
-  // Unpin every relay-retained socket (#93594): with the relay stopped the
+  // Unpin every relay-retained socket: with the relay stopped the
   // pooled entries return to dispose-at-refcount-0 semantics.
   releaseRelayRetention()
 

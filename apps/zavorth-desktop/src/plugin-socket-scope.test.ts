@@ -5,11 +5,11 @@ import type { ZavorthConnection } from '@/global'
 // pluginSocket must dial the ACTIVE gateway's backend — resolved through the
 // same (connectionId, profile) source of truth ensureGatewayProfile /
 // ensureGatewayAgent maintain for $connection — not the unscoped primary
-// (#73044). Exercises the REAL zavorth + store/gateway + store/profile chain:
+//. Exercises the REAL zavorth + store/gateway + store/profile chain:
 //  1. A profile switch routes the plugin socket to the pooled profile backend
 //     (getConnection(profile), like pluginRest's profileScoped()).
 //  2. A registry-agent activation routes it to the agent's SOURCE connection
-//     (getConnectionFor), not the local pool — the post-#87600 shape.
+//     (getConnectionFor), not the local pool — the post- shape.
 
 vi.mock('@/zavorth', async importOriginal => {
   const actual = await importOriginal<Record<string, unknown>>()
@@ -80,7 +80,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('pluginSocket active-backend scoping (#73044)', () => {
+describe('pluginSocket active-backend scoping', () => {
   it('dials the active profile backend after a profile switch', async () => {
     await ensureGatewayProfile('work')
     getConnection.mockClear()

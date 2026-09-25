@@ -30,7 +30,7 @@ function renderStack() {
   )
 }
 
-// #98434: a boot-restored tile can stay bound to a dead runtime id and remount
+// a boot-restored tile can stay bound to a dead runtime id and remount
 // repeatedly (no genuine rebind ever happens). The mount effect used to clear
 // the gone-polling latch on every mount, so each remount re-armed the 4001
 // storm against that id forever.
@@ -78,7 +78,7 @@ describe('ComposerStatusStack dead-runtime remount', () => {
   })
 })
 
-// #73287: keep-alive keeps every ever-active tab mounted, so each background
+// keep-alive keeps every ever-active tab mounted, so each background
 // tile's 5s safety-net poll used to fire even while its tab was hidden — N
 // sessions meant N gateway round-trips plus shared-map churn forever.
 describe('ComposerStatusStack hidden-pane poll', () => {

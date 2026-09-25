@@ -1303,7 +1303,7 @@ export function GatewaySettings({ embedded = false }: { embedded?: boolean } = {
                     <AlertCircle className="mt-0.5 size-4 shrink-0" />
                     <span>
                       {g.cloudNoAgents.before}
-                      <ExternalLink href="https://portal.nousresearch.com/agents" showExternalIcon={false}>
+                      <ExternalLink href="https://portal.zavorth.com/agents" showExternalIcon={false}>
                         {g.cloudNoAgents.linkText}
                       </ExternalLink>
                       {g.cloudNoAgents.after}
@@ -1639,7 +1639,7 @@ export function GatewaySettings({ embedded = false }: { embedded?: boolean } = {
         <>
           <ConnectionsRegistrySection />
           {/* Per-connection driver for the transactional managed SSH update
-              engine (#95942). Renders only when SSH sources are registered and
+              engine. Renders only when SSH sources are registered and
               the Electron main exposes connections.updateManaged. */}
           <ManagedUpdatesSection />
         </>

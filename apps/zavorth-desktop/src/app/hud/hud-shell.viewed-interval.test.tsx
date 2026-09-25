@@ -56,7 +56,7 @@ describe('HudShell edge poll', () => {
     vi.restoreAllMocks()
   })
 
-  // #88275: the window's screen position only moves while someone can see the
+  // the window's screen position only moves while someone can see the
   // window, so the 300ms edge poll must park while the document is hidden and
   // run while it is viewed — an ungated interval keeps the idle renderer hot.
   it('parks while the window is hidden and runs while it is viewed', async () => {

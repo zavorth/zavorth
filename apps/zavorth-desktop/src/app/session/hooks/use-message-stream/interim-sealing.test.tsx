@@ -81,7 +81,7 @@ describe('useMessageStream interim text sealing', () => {
   })
 
   it('hydrates an empty completion when the live transcript still ends with the user message', async () => {
-    // #88036: the terminal frame arrived empty while this window never
+    // the terminal frame arrived empty while this window never
     // rendered any assistant output — the reply exists only in stored
     // history, so the settle must hydrate instead of leaving the
     // transcript ending on the user's message until restart.
@@ -180,7 +180,7 @@ describe('useMessageStream interim text sealing', () => {
     expect(getState().interimBoundaryPending).toBe(true)
   })
 
-  it('settles an identical final onto a non-previewed interim (tool-call turn) instead of duplicating (#63679)', async () => {
+  it('settles an identical final onto a non-previewed interim (tool-call turn) instead of duplicating', async () => {
     mountStream()
     await start()
 
@@ -211,7 +211,7 @@ describe('useMessageStream interim text sealing', () => {
     expect(texts[0]).toBe('partial answer continued')
   })
 
-  it('settles final onto interim even after message.start reset the boundary flag (#74560)', async () => {
+  it('settles final onto interim even after message.start reset the boundary flag', async () => {
     mountStream()
     await start()
     await delta('partial')
@@ -219,7 +219,7 @@ describe('useMessageStream interim text sealing', () => {
     // A chained turn / follow-up re-emits message.start, which resets
     // interimBoundaryPending to false BEFORE the same turn's message.complete.
     // The continuation must still settle onto the interim — not append a
-    // duplicate bubble. Regression for #74560.
+    // duplicate bubble. Regression for .
     await start()
     await complete('partial answer continued')
 
@@ -238,7 +238,7 @@ describe('useMessageStream interim text sealing', () => {
     // the TUI gateway emits message.complete BEFORE goal-followup starts
     // (tui_gateway/server.py), so a previewed final arriving after the reset
     // is a DISTINCT reply, not a rewrite of the interim. It must append its
-    // own bubble — never overwrite the old one (sweeper review on #76583).
+    // own bubble — never overwrite the old one (sweeper review on ).
     await start()
     await completePreviewed('totally new answer')
 
@@ -273,7 +273,7 @@ describe('useMessageStream interim text sealing', () => {
 
     // With response_previewed, the final text is the same model response
     // that was published provisionally as an interim — settle onto the
-    // existing interim instead of creating a duplicate. (#65919 review)
+    // existing interim instead of creating a duplicate. ( review)
     const texts = assistantMessages()
     expect(texts.filter(t => t === 'same reply')).toHaveLength(1)
   })

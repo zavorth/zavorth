@@ -9,7 +9,7 @@
 //
 // This runs at the tail of `build`, after vite build, so any packaging path
 // inherits it. It fails loud and early instead of shipping a broken bundle.
-// See issues #39484 (renderer blank page) and #41327 / #39472 (dashboard 404).
+// See issues  (renderer blank page) and  /  (dashboard 404).
 
 import { existsSync, readFileSync, statSync, readdirSync } from "fs"
 import { join, resolve } from "path"
@@ -21,7 +21,7 @@ const ROUTER_CONTEXT_ERROR = "may be used only in the context of a"
 // The entry's QueryClientProvider and every lazy chunk's useQuery must share ONE
 // runtime instance; if a build ever emits a second copy, the provider's context
 // is invisible to the other copy and useQuery throws "No QueryClient set" — the
-// packaged app error-boundaries on launch (#95560). Same single-instance
+// packaged app error-boundaries on launch. Same single-instance
 // invariant as the react-router check above, same failure class.
 const QUERY_CLIENT_CONTEXT_ERROR = "No QueryClient set, use QueryClientProvider to set one"
 
@@ -73,7 +73,7 @@ export function checkDistBuilt(distDir) {
         `@tanstack/react-query context invariant found in multiple JS assets: ` +
         `${queryClientContextAssets.join(", ")} — duplicate react-query runtimes make the ` +
         `QueryClientProvider's context invisible to useQuery in other chunks (` +
-        `"No QueryClient set" on launch, #95560)`
+        `"No QueryClient set" on launch, )`
     }
   }
 

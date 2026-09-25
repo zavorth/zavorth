@@ -59,7 +59,7 @@ const row = (id: string, over: Partial<SessionInfo> = {}): SessionInfo =>
 // Batched sidebar response builder. `refreshSessions` now makes ONE
 // listSidebarSessions call that returns all three slices, replacing the three
 // separate listAllProfileSessions calls (each of which reopened every profile
-// DB) — #66377-adjacent perf work from the desktop audit canvas.
+// DB) — -adjacent perf work from the desktop audit canvas.
 const sidebar = (
   recents: { sessions: SessionInfo[]; profiles_truncated?: Record<string, boolean> },
   cron: SessionInfo[] = [],
@@ -268,7 +268,7 @@ describe('refreshSessions identity + loading hygiene', () => {
     expect($sessions.get()).toEqual([])
   })
 
-  it('drops tombstoned rows from the messaging slice and per-platform paging too (#50928)', async () => {
+  it('drops tombstoned rows from the messaging slice and per-platform paging too', async () => {
     // The same delete race exists on every ingestion point: the batched
     // refresh's messaging slice and the per-platform "load more" pager must
     // both honor the tombstone, or a deleted platform thread resurrects.

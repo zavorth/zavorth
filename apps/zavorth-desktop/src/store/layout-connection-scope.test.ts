@@ -10,7 +10,7 @@ import { getRememberedSessionId, setConnection, setRememberedSessionId } from '.
 // localStorage area) while each can be connected to a DIFFERENT gateway.
 // Session/pin lists reconcile against each gateway's own state.db, so any of
 // these lists persisted under a single global key bleeds between windows on
-// different backends (#77318). These tests pin the scope contract: the
+// different backends. These tests pin the scope contract: the
 // gateway-bound sidebar lists must be keyed per connection.
 
 const localConn = {
@@ -40,7 +40,7 @@ beforeEach(() => {
   $sidebarSessionOrderManual.set(false)
 })
 
-describe('connection-scoped sidebar lists (#77318)', () => {
+describe('connection-scoped sidebar lists', () => {
   it('does not leak the local pin set into a remote connection', () => {
     pinSession('local-1')
     pinSession('local-2')

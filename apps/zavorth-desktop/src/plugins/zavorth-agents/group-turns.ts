@@ -41,7 +41,7 @@ interface GroupTurnTranscriptMessage {
   text?: string
 }
 
-/** #94376: pick the reply a finished turn should surface among the messages
+/** pick the reply a finished turn should surface among the messages
  *  appended since `before`. Scans newest-first and prefers the last
  *  substantive (non-pass) assistant answer over a trailing pass — a Codex
  *  intent-ack continuation nudge can land a complete answer and then get a
@@ -131,7 +131,7 @@ interface GroupMemberSessionHandle {
  *  it after restarts. Cross-connection members route to their OWN source
  *  via requestForBot; the window's gateway never switches.
  *
- *  The session is keyed and titled per THREAD (#90420, #106460). Threads are
+ *  The session is keyed and titled per THREAD. Threads are
  *  separate conversations everywhere else in the room engine — own delta
  *  slice, own `${thread}::${memberKey}` watermark — so a member-only session
  *  pointer made thread B resume thread A's transcript and answer carrying
@@ -251,7 +251,7 @@ export async function ensureGroupChatSession(
       title,
       // Room member sessions are plumbing — always hidden from the sidebar.
       hidden: true,
-      // Explicit contracts (PR #97008): room plumbing sessions always rebuild
+      // Explicit contracts: room plumbing sessions always rebuild
       // from the member profile's CURRENT config on resume, never a stale
       // stored model/provider pin. Older gateways ignore the unknown params;
       // the server's hidden + "Group: " title fallback then covers legacy.
@@ -356,7 +356,7 @@ function waitForTurnSignal(runtimeIds: string[], ms: number): Promise<boolean> {
   })
 }
 
-// --- group-turn session-lease helpers (#93602) ------------------------------
+// --- group-turn session-lease helpers ------------------------------
 // A member turn is a session-scoped RPC SEQUENCE (resume → attach → submit →
 // poll) issued with the runtime id its first RPC minted. requestForBot routes
 // each RPC through a per-request socket lease (retained:false secondaries in
@@ -471,7 +471,7 @@ export const GROUP_TURN_HARD_CAP_MS = 20 * 60000
 
 /** Mirror a member's pending prompt — clarify question OR command approval —
  *  from its resume snapshot into the room store, keyed
- *  `${group}::${memberKey}` (#90694). Returns true while a prompt is
+ *  `${group}::${memberKey}`. Returns true while a prompt is
  *  blocking, so the turn poll can extend its deadline — a waiting prompt
  *  must not be eaten by the group-turn timeout. Feature-detected: older
  *  backends without `open_requests`/`pending_approval` in the resume
@@ -487,7 +487,7 @@ export function syncGroupClarify(
   const memberKey = groupMemberKey(member)
   // Per-thread sessions mean one member can now be blocked in two threads at
   // once, so the mirror is keyed by thread as well — a room-and-member key
-  // would let thread B's question silently replace thread A's card (#90694).
+  // would let thread B's question silently replace thread A's card.
   const key = `${group}::${thread || 'legacy'}::${memberKey}`
 
   const openClarify = Array.isArray(state?.open_requests)
@@ -722,7 +722,7 @@ export async function runGroupChatMemberTurn(
   thread: string,
   images?: Attachment[]
 ): Promise<null | string> {
-  // #93602: hold the member's route socket for the whole turn. Without the
+  // hold the member's route socket for the whole turn. Without the
   // lease, every RPC below rides its own request-scoped socket lease; the
   // socket that minted `runtime` can close between RPCs, the gateway reaps
   // the runtime session, and prompt.submit dies 4001 — the bot goes silent.
@@ -835,12 +835,12 @@ async function pollGroupMemberTurn(context: GroupTurnPollContext): Promise<null 
 
     quickRechecks = signalled ? GROUP_TURN_SETTLE_RECHECKS : Math.max(0, quickRechecks - 1)
 
-    // #91868/#94569: an explicit stop (stopGroupThread) bumped the epoch AND
+    // /an explicit stop (stopGroupThread) bumped the epoch AND
     // held this member — the member's session was interrupted, so nothing is
     // coming; abandon the poll instead of grinding until the deadline. Both
     // conditions on purpose: an ordinary newer send bumps the epoch WITHOUT
     // a hold, and that turn must keep polling so finished work can still be
-    // delivered (the #93127 commit check decides its fate, not this loop).
+    // delivered (the  commit check decides its fate, not this loop).
     if (!binding.isLive()) {
       return null
     }
@@ -873,7 +873,7 @@ async function pollGroupMemberTurn(context: GroupTurnPollContext): Promise<null 
     const messages = Array.isArray(state?.messages) ? state.messages : []
     const busy = Boolean(state?.inflight || state?.running)
     // A clarify blocking inside the member's session is a question for the
-    // HUMAN (#90694) — mirror it into the room store so a card renders, and
+    // HUMAN — mirror it into the room store so a card renders, and
     // hold the turn open: the member isn't stalling, it's waiting on us.
     const awaitingUser = syncGroupClarify(context.group, member, thread, state)
     const done = !busy && !awaitingUser
@@ -984,7 +984,7 @@ async function runGroupChatMemberTurnLeased(
       return null
     }
 
-    // #91868/#94569: remember the epoch this turn was dispatched under so the
+    // /remember the epoch this turn was dispatched under so the
     // poll loop below can tell an explicit stop from ordinary room churn.
     const dispatchEpoch = ($groupChats.get()[group] || {}).epoch || 0
     recordGroupActivity(group, {
@@ -1004,7 +1004,7 @@ async function runGroupChatMemberTurnLeased(
     const staged = groupTurnAttachmentSuffix(fileRefs, failed)
     const turnText = staged ? `${prompt}\n\n${staged}` : prompt
 
-    // #93602: one-shot recovery when the runtime session was reaped between
+    // one-shot recovery when the runtime session was reaped between
     // minting and submitting. Tracks the runtime id the submit landed on so
     // the poll fallback below targets a live session.
     const liveRuntime = await submitGroupTurnPrompt(member, runtime, stored, turnText)

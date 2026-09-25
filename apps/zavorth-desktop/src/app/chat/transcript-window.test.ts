@@ -38,7 +38,7 @@ describe('selectTranscriptWindow', () => {
 
   it('windows a HEAVY-but-SHORT transcript that a message-count cap would miss', () => {
     // 40 messages, each a big tool result. Well under any sane count cap, but
-    // this is the shape that exhausts the renderer heap (#55191).
+    // this is the shape that exhausts the renderer heap.
     const messages = transcript(40, RENDER_WEIGHT_CHARS * 400)
 
     const window = selectTranscriptWindow(messages)
@@ -234,7 +234,7 @@ describe('advanceSessionTranscriptWindow', () => {
     const sessionA = transcript(400, heavyChars)
     const sessionB = transcript(300, heavyChars).map(m => ({ ...m, id: `b-${m.id}` }))
 
-    // Visit B, then A, then B again — the exact warm-switch shape of #95595.
+    // Visit B, then A, then B again — the exact warm-switch shape of .
     const firstB = advanceSessionTranscriptWindow(memos, 'session-b', sessionB)
     advanceSessionTranscriptWindow(memos, 'session-a', sessionA)
     const secondB = advanceSessionTranscriptWindow(memos, 'session-b', sessionB)

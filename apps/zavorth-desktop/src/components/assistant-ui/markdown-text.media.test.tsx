@@ -51,7 +51,7 @@ describe('MarkdownTextContent remote images', () => {
   })
 })
 
-// Regression for #40896: generated media often arrives as image markdown
+// Regression for generated media often arrives as image markdown
 // (`![clip](clip.mp4)`). A raw <img> with a video/audio source paints a
 // broken-image icon even though the file is valid, so MarkdownImage must route
 // video/audio sources to the proper <video>/<audio> element.

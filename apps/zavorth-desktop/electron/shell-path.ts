@@ -14,7 +14,7 @@ import { appendUniquePathEntries, delimiterForPlatform, pathEnvKey } from './bac
 // MCP server spawns, and the Electron-side binary resolvers.
 //
 // Fix (same approach as VS Code's shell-environment resolution; ported from
-// cline/cline#12429): run the user's shell once as an interactive login shell,
+// cline/cline): run the user's shell once as an interactive login shell,
 // capture $PATH between sentinel markers so profile banners can't corrupt the
 // value, and merge it into process.env — login-shell entries first (so
 // /opt/homebrew/bin wins), current-only entries appended (so dirs injected by

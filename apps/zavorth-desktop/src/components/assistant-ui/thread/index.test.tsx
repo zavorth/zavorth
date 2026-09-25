@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 /**
- * Issue #95595 proposed-fix #3: the `messageComponents` map handed to
+ * Issue  proposed-fix #3: the `messageComponents` map handed to
  * ThreadMessageList must keep its REFERENCE IDENTITY across a session switch.
  * If it re-minted, React would unmount/remount every visible message — async
  * re-rendered parts (shiki code blocks) collapse and re-expand, and the whole

@@ -117,7 +117,7 @@ describe('upgrade from per-profile pin keys is server-authoritative', () => {
   const seedStalePerProfilePins = () => {
     // First launch after the gateway-wide key: old profile fragments still
     // sit in localStorage, the new key is absent, and the in-memory set is
-    // empty. Those fragments caused #90021 — they must not be unioned in.
+    // empty. Those fragments caused  — they must not be unioned in.
     window.localStorage.clear()
     writeKey(legacyKey('default'), JSON.stringify(['s1']))
     writeKey(legacyKey('k9'), JSON.stringify(['s1']))

@@ -77,7 +77,7 @@ describe('a row click lands on the canonical chat, never a remembered side tab',
     // elsewhere (a cron delivery, a teammate's message_agent, another bot's
     // turn). Fronting must force a registry open so forceResume re-pulls the
     // latest rows instead of leaving a stale snapshot until the next turn
-    // (#99393 class; #95600 only covered the not-yet-open path).
+    // ( class;  only covered the not-yet-open path).
     host.focusOpenWorkspaceSession = vi.fn((_key: string, _probe: unknown, only?: readonly string[]) =>
       only?.includes('bot-chat-tip') ? 'bot-chat-tip' : null
     ) as never
@@ -119,7 +119,7 @@ describe('the open Bot Chat follows its session on the gateway', () => {
   // The roster poll is the only signal for turns that never reach this
   // window's stream (cron bot-chat deliveries, message_agent, group rounds).
   // When the FOCUSED chat's canonical session moves, it re-resolves so the pane
-  // repaints from the gateway instead of waiting for a restart (#99393).
+  // repaints from the gateway instead of waiting for a restart.
   const activeBot = (lastActive: number) =>
     ({
       connectionId: 'local',

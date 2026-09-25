@@ -1,8 +1,8 @@
 /**
  * One-shot durable owner backfill for legacy NULL-profile session rows
- * (#94724 legacy-session migration).
+ * ( legacy-session migration).
  *
- * The #95407 durable-ownership work made owner resolution fail closed under
+ * The  durable-ownership work made owner resolution fail closed under
  * registry topology, but shipped no migration for rows minted BEFORE
  * ownership existed (`profile_name = NULL` in state.db). On any install with
  * ≥2 registered connections every one of those rows became unresumable — the

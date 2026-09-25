@@ -116,7 +116,7 @@ export default {
     }
 
     // @-mention autocomplete: typing "@rese…" in ANY composer offers the
-    // roster's handles (issue #88060). Reads the roster straight from the
+    // roster's handles. Reads the roster straight from the
     // query cache — useRoster keeps it ≤5s stale and the popover must answer
     // synchronously per keystroke. Multi-source rosters contribute their
     // precomputed @name-device handles via botHandle. The active profile is
@@ -239,7 +239,7 @@ export default {
                   sessions: room.sessions && typeof room.sessions === 'object' ? room.sessions : {},
                   sessionOwners: room.sessionOwners && typeof room.sessionOwners === 'object' ? room.sessionOwners : {},
                   stranded: room.stranded && typeof room.stranded === 'object' ? room.stranded : {},
-                  // #93129: rehydrate sticky stop holds with the same shape
+                  // rehydrate sticky stop holds with the same shape
                   // guard as the other maps — a held bot stays held across
                   // window restarts until explicitly released.
                   holds: room.holds && typeof room.holds === 'object' ? room.holds : {},
@@ -260,7 +260,7 @@ export default {
               ...$groupChats.get()
             })
 
-            // #93492: annotate rows orphaned before this build (their
+            // annotate rows orphaned before this build (their
             // connection was deleted while an older Desktop ran, so no
             // 'removed' push ever swept them). Registry read is
             // feature-detected; when unavailable only the unresolvable-route
@@ -316,7 +316,7 @@ export default {
     const unbindProfileListener = bindProfileSync($focusedBotOwner)
     const unbindGatewayListener = host.state.gateway.listen(handleSessionsGatewayTransition)
 
-    // #93492 root fix: the registry pushes a lifecycle event when a
+    //  root fix: the registry pushes a lifecycle event when a
     // connection is removed. The gateway store already disposes the dead
     // sockets; the persisted group-chat rosters referencing that connection
     // were never touched, which is what left panes throwing "Bot X has no
@@ -613,7 +613,7 @@ export default {
       registerRoutinesPane()
     }
 
-    // A bot's chat before it has spoken: core's splash is Hermes' wordmark and
+    // A bot's chat before it has spoken: core's splash is Zavorth's wordmark and
     // stands down for any session that exists, so the bot titles its own.
     ctx.register({
       id: 'chat-empty',
@@ -739,7 +739,7 @@ export default {
 
             // message_agent only resolves canonical identities: the relay
             // matches a roster row's handle/profile (± @connection-id), the
-            // local path a bare profile name or 'hermes'. botHandle() prefers
+            // local path a bare profile name or 'zavorth'. botHandle() prefers
             // the row's source-qualified UI alias ('default-vera'), which
             // neither resolver accepts — annotate the canonical form instead.
             const target =
@@ -748,7 +748,7 @@ export default {
             // Local rows get the same annotation whenever their UI alias
             // ('default-this-device') differs from the resolvable handle —
             // otherwise the agent has only the alias to go on and the local
-            // path rejects it the same way (#97678).
+            // path rejects it the same way.
             const where = bot.remoteSource
               ? ` — on ${bot.connectionLabel || bot.connectionId} (message_agent target: "${target}")`
               : handle !== target

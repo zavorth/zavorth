@@ -207,7 +207,7 @@ describe('desktop slash command curation', () => {
 
   it('routes /compress through the session-compression action', () => {
     // /compress must be an action (session.compress RPC), not exec: the slash
-    // worker route times out on large sessions (#44456).
+    // worker route times out on large sessions.
     expect(resolveDesktopCommand('/compress')?.surface).toEqual({ kind: 'action', action: 'compress' })
     expect(desktopSlashCommandArgumentMode('/compress')).toBe('text')
     expect(isDesktopSlashCommand('/compress')).toBe(true)

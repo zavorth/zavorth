@@ -11,7 +11,7 @@ const user = (id: string, text: string): ChatMessage => ({
 })
 
 /**
- * Empty-prose pairing (#114543): the reconciler pairs cached and hydrated rows
+ * Empty-prose pairing: the reconciler pairs cached and hydrated rows
  * by role ordinal. Prose that carries no identity must not establish that two
  * rows are the same turn — otherwise the later cached structure is grafted
  * onto an unrelated earlier row and duplicated on its own row as well.

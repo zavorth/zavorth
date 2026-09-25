@@ -30,7 +30,7 @@ import {
 // which encrypts the token via safeStorage (or the explicit plain-text opt-in
 // on machines without an OS keychain).
 //
-// Safety beats requested in #91349:
+// Safety beats requested in 
 //  - first-time connect shows a confirmation with a plain-language risk note;
 //  - saving warns when the profile name collides with a v2 registry gateway
 //    (two different stores keyed by the same name is how routing surprises

@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * Perf regression guard for #95595: switching to a warm session remounts the
+ * Perf regression guard for switching to a warm session remounts the
  * incoming transcript, and every mounted code block used to re-tokenize from
  * scratch on the main thread. The content-keyed cache must make a remount of
  * an unchanged block a cache hit — ZERO highlighter calls.

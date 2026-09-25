@@ -652,7 +652,7 @@ function overlayProjectionRow(projection: ChatMessage, journalRow: ChatMessage):
   // into the journal's first text part, keeping tool calls and reasoning.
   // When the journal already carries structure, only accept a *strict*
   // extension of the answer text. A longer flat dump that starts with
-  // thinking chatter must not overwrite / insert as answer text (#76444).
+  // thinking chatter must not overwrite / insert as answer text.
   const projectionText = chatMessageText(projection)
   const journalText = chatMessageText(journalRow).trim()
 

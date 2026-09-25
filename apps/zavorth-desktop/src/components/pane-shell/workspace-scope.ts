@@ -61,7 +61,7 @@ export function setWorkspaceOwnerLabel(ownerKey: string, label: string): void {
 /** The caption a workspace-owned tab shows: its owner's label while the stored
  *  row still carries only the placeholder its opener registered — every bot's
  *  canonical chat is stored under the same name, so the tab reads the bot's
- *  (#99152). Any other title (a `+` side thread, a Sessions tab) is untouched. */
+ * . Any other title (a `+` side thread, a Sessions tab) is untouched. */
 export function workspaceOwnerTitle(
   title: string,
   scope: { workspaceMode?: WorkspaceMode; workspaceOwnerKey?: string; workspaceTabTitle?: string } | undefined

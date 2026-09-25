@@ -1233,7 +1233,7 @@ describe('excludeProjectSessions', () => {
   })
 })
 
-describe('project filter row rule (#97762)', () => {
+describe('project filter row rule', () => {
   const projects = [makeProject('p_app', ['/www/app'])]
   const appRow = makeCwdSession('/www/app/src', { git_repo_root: '/www/app' })
   const homeRow = makeCwdSession(null)

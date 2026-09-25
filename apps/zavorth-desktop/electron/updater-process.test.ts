@@ -22,7 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 test('stagedUpdaterSupportsPrewrittenMarker rejects installers predating the self-adopt fix', () => {
   // The real-world trap: an installer staged at first install months ago, never
-  // refreshed because copy_self_to_hermes_home no-ops during --update.
+  // refreshed because copy_self_to_zavorth_home no-ops during --update.
   assert.equal(
     stagedUpdaterSupportsPrewrittenMarker('C:\\Zavorth\\zavorth-setup.exe', {
       stagedMtimeMs: () => MARKER_SELF_ADOPT_EPOCH_MS - 60 * DAY_MS
@@ -312,7 +312,7 @@ test('sandboxFallbackFromEnv: ELECTRON_DISABLE_SANDBOX / --no-sandbox opt out', 
   assert.equal(sandboxFallbackFromEnv({}, []), false)
 })
 
-// ── observeUpdaterHandoff (#66753) ──────────────────────────────────────────
+// ── observeUpdaterHandoff ──────────────────────────────────────────
 
 class FakeChild {
   pid = 1234

@@ -114,7 +114,7 @@ export function ModelPill({
 
   // The composer pick is sticky: a manual selection is pinned and every NEW
   // chat uses it instead of the Settings → Model default — silently, which has
-  // cost users real money on a forgotten paid-model pick (#62055). Surface the
+  // cost users real money on a forgotten paid-model pick. Surface the
   // pin whenever a draft (no live session) is running on a manual override. A
   // live session's footer reflects that session's model, so no badge there.
   // Tiles always have a runtime — pin badge is primary-draft only.

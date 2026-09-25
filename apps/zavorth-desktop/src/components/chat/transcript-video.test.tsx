@@ -1,4 +1,4 @@
-// Ported from block/buzz#7336: a rate picked in one video persists and seeds
+// Ported from prior implementation: a rate picked in one video persists and seeds
 // every later player; garbage stored values fall back to 1x.
 
 import { cleanup, fireEvent, render } from '@testing-library/react'

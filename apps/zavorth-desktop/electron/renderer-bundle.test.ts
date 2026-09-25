@@ -140,7 +140,7 @@ test('missingRendererAssets: an index naming nothing checkable is not torn', () 
 })
 
 // ---------------------------------------------------------------------------
-// Lazy-chunk (__vite__mapDeps) awareness — #93479. index.html only names the
+// Lazy-chunk (__vite__mapDeps) awareness — . index.html only names the
 // boot-critical modules; the chunks behind React.lazy() routes (syntax-diff-*,
 // shiki-*, mermaid-embed-*) live in each chunk's inline __vite__mapDeps table.
 // A torn install whose preloads are intact but whose lazy chunks are missing
@@ -207,7 +207,7 @@ test('missingRendererAssets: generation with all lazy chunks present is intact',
 })
 
 test('missingRendererAssets: torn lazy chunk is detected even when every preload exists', () => {
-  // The exact #93479 shape: index.html's own module list checks out, but the
+  // The exact  shape: index.html's own module list checks out, but the
   // syntax-diff chunk behind React.lazy() never landed. Loading this copy
   // boots fine and then blanks the workspace on the first diff render.
   const deps = graphDepsFor(INDEX_DIR, {

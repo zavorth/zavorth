@@ -175,7 +175,7 @@ export const VirtualSessionList: FC<VirtualSessionListProps> = ({
     }
 
     // Key by (profile, id): twins with the same stored id in two profiles are
-    // distinct rows (#92454) — a bare-id key misattributes rendered state.
+    // distinct rows — a bare-id key misattributes rendered state.
     const rowKey = `${session.profile ?? ''}::${session.id}`
 
     return reorderable ? (
@@ -206,7 +206,7 @@ export const VirtualSessionList: FC<VirtualSessionListProps> = ({
       // overscroll on the inner scroller swallowed wheel events at its scroll
       // boundaries instead of chaining them to the outer sidebar scroller,
       // which read as a wheel dead-zone mid-list once 25+ sessions
-      // virtualized (#84964) — the scrollbar still dragged, only the wheel
+      // virtualized — the scrollbar still dragged, only the wheel
       // died. The outer sidebar scroller keeps its own overscroll-contain, so
       // the gesture still never escapes the sidebar.
       className={cn('scrollbar-fade relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto', className)}

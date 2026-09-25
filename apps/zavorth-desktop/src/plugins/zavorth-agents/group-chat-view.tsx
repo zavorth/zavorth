@@ -103,10 +103,10 @@ import type { Attachment, BotMeta, GroupChat, GroupMember, GroupMessage, RosterR
 
 const Streamdown = typeof sdk === 'undefined' ? undefined : sdk.Streamdown
 // The 1:1 chat's message renderer: `MEDIA:` lines become inline players and
-// images instead of a raw path (#93728), and a fenced block gets the app's own
+// images instead of a raw path, and a fenced block gets the app's own
 // code card — stock Streamdown lays a code block's header and body out as
 // inline siblings, so the body sat shifted right and its tail was clipped with
-// no scrollbar (#91878). Feature-detected: an older shell without the export
+// no scrollbar. Feature-detected: an older shell without the export
 // keeps the raw Streamdown path.
 const MessageTextContent = typeof sdk === 'undefined' ? undefined : sdk.MessageTextContent
 
@@ -469,7 +469,7 @@ export function GroupChatWorkspace({ group, members, onBack, visible = true }: G
   const allMeta: Record<string, BotMeta> = useValue($botMeta)
 
   // Recognized @mentions render as inline references; recomputed only when
-  // the roster changes since the classifier consults the members (#91359).
+  // the roster changes since the classifier consults the members.
   const mentionComponents = useMemo(() => groupMentionComponents(members), [members])
   const mentionText = useMemo(() => groupMentionText(members), [members])
 
@@ -534,7 +534,7 @@ export function GroupChatWorkspace({ group, members, onBack, visible = true }: G
   // composer, otherwise the reply box of that thread. Data URLs, already
   // downscaled — they ride the send into every responding member's session.
 
-  // Scroll anchoring (#89835): rooms used to open at scroll position 0 and
+  // Scroll anchoring: rooms used to open at scroll position 0 and
   // stay there while replies streamed in. Scroll the bottom sentinel into
   // view on mount and whenever the log grows — but only when the user is
   // already near the bottom, so reading history is never yanked away.
@@ -570,7 +570,7 @@ export function GroupChatWorkspace({ group, members, onBack, visible = true }: G
     }
   }, [room.log.length, room.running])
 
-  // Retained-pane reopen (#89835 follow-up): a hot-mounted room pane stays
+  // Retained-pane reopen ( follow-up): a hot-mounted room pane stays
   // mounted while another workspace tab is active, so returning to it never
   // remounts and the mount-time anchor doesn't rerun. Re-anchor on the
   // hidden → visible edge — an explicit reopen, so it overrides a stale
@@ -643,7 +643,7 @@ export function GroupChatWorkspace({ group, members, onBack, visible = true }: G
   const [activityOpen, setActivityOpen] = useState(false)
   // Subscribe: activity rows re-render as turn events land.
   useValue($groupActivity)
-  // Pending member questions for THIS room (#90694), oldest first.
+  // Pending member questions for THIS room, oldest first.
   const clarifyAll: Record<string, GroupRoomPrompt> = useValue($groupClarify)
 
   const roomClarifies = Object.values(clarifyAll || {})
@@ -742,7 +742,7 @@ export function GroupChatWorkspace({ group, members, onBack, visible = true }: G
     ? [...unresolvedFailures.values()].at(-1)!
     : latestActivity
 
-  // #94570 shell rewired onto the real primitive (#91868/#94569): the button
+  //  shell rewired onto the real primitive: the button
   // must stop the ROUND, not just spray per-member interrupts — without the
   // epoch bump + holds the loop marched on to the next member. Thread scope:
   // the run being stopped is the one the latest activity belongs to.
@@ -1198,7 +1198,7 @@ export function GroupChatWorkspace({ group, members, onBack, visible = true }: G
                   : b.group.roomWorking}
             </div>
           ) : null}
-          {/* Scroll anchor (#89835): rooms opened at scroll position 0, mid- */
+          {/* Scroll anchor: rooms opened at scroll position 0, mid- */
           /* history. The effect below scrolls this sentinel into view on */
           /* mount and on log growth — unless the user has scrolled up. */}
           <div aria-hidden key={'bottom-sentinel'} ref={bottomSentinelRef} />
@@ -1273,7 +1273,7 @@ export function GroupChatWorkspace({ group, members, onBack, visible = true }: G
  *  keeps working as members change while the tab is open. Also subscribes to
  *  this pane's visibility (feature-detected host.paneVisibility): retained
  *  panes stay mounted while hidden, so the workspace needs the hidden →
- *  visible edge to re-anchor its log to the bottom (#89835 follow-up). */
+ *  visible edge to re-anchor its log to the bottom ( follow-up). */
 interface GroupChatMainViewProps {
   group: string
 }
@@ -1306,7 +1306,7 @@ function GroupChatMainView({ group }: GroupChatMainViewProps) {
  *  (host.openWorkspace, newer desktops), falling back to the in-panel room
  *  view on desktops whose SDK predates the main-area door.
  *
- *  Ordering matters (#89788 follow-up): the main tab must be RECORDED before
+ *  Ordering matters ( follow-up): the main tab must be RECORDED before
  *  the selection atom is set. Setting the atom first opened a window where
  *  BotsPane rendered with a selected group and an empty tab map — the
  *  in-pane fallback painted alongside the main tab, and because the map

@@ -18,7 +18,7 @@ import {
 } from '@/store/session-states'
 import { makeSessionInfo } from '@/test/session-info'
 
-// #92687-adjacent Bot Mode misroute: a session RPC (prompt.submit et al.)
+// -adjacent Bot Mode misroute: a session RPC (prompt.submit et al.)
 // carries its target as a RUNTIME id, while tile owner routes key on the
 // STORED id. requestGateway (contrib/wiring) routes by the RPC's own target
 // session — which requires this translation. Before the fix it routed by the
@@ -131,7 +131,7 @@ describe('knownOwnerForSession / requestForOwnedSession', () => {
     expect(ambient).toHaveBeenCalledWith('approval.respond', { session_id: 'rt-orphan' })
   })
 
-  it('routes a connection-tagged orphan runtime through the owner its inbound event recorded (#97511)', () => {
+  it('routes a connection-tagged orphan runtime through the owner its inbound event recorded', () => {
     // Registry topology, multiple profiles, no tile/hint/row binding for the
     // runtime — the approval.request event itself proved the exact owner.
     $profiles.set([{ name: 'default' }, { name: 'omar' }] as never)
@@ -145,7 +145,7 @@ describe('knownOwnerForSession / requestForOwnedSession', () => {
     expect(knownOwnerForSession('rt-unprofiled')).toEqual({ connectionId: 'homelab', profile: 'default' })
   })
 
-  it('still prefers the durable stored owner when a stale runtime ledger entry collides with a stored id (#97511)', () => {
+  it('still prefers the durable stored owner when a stale runtime ledger entry collides with a stored id', () => {
     // Pathological collision: some dead runtime's id equals a live stored id.
     // The persisted hint (durable identity) must outrank the ledger entry.
     setSessionOwnerHint('stored-live', { connectionId: 'local', profile: 'omar' })
@@ -154,7 +154,7 @@ describe('knownOwnerForSession / requestForOwnedSession', () => {
     expect(knownOwnerForSession('stored-live')).toEqual({ connectionId: 'local', profile: 'omar' })
   })
 
-  it('keeps failing closed for untagged or unknown runtimes in multi-profile topology (#97511)', () => {
+  it('keeps failing closed for untagged or unknown runtimes in multi-profile topology', () => {
     $profiles.set([{ name: 'default' }, { name: 'omar' }] as never)
     // Untagged events carry no connectionId and record nothing.
     recordSessionEventScope({ profile: 'omar', session_id: 'rt-untagged' })
@@ -163,7 +163,7 @@ describe('knownOwnerForSession / requestForOwnedSession', () => {
     expect(knownOwnerForSession('rt-never-seen')).toBeUndefined()
   })
 
-  it('drops the recorded event owner together with the runtime state (#97511)', () => {
+  it('drops the recorded event owner together with the runtime state', () => {
     recordSessionEventScope({ connectionId: 'homelab', profile: 'omar', session_id: 'rt-dropped' })
     expect(knownOwnerForSession('rt-dropped')).toEqual({ connectionId: 'homelab', profile: 'omar' })
 
@@ -171,7 +171,7 @@ describe('knownOwnerForSession / requestForOwnedSession', () => {
     expect(knownOwnerForSession('rt-dropped')).toBeUndefined()
   })
 
-  it('answers an approval on a sole-local registry install through the primary socket (#96394)', async () => {
+  it('answers an approval on a sole-local registry install through the primary socket', async () => {
     // The reported topology: a modern Desktop (connections bridge present,
     // registry loaded with exactly one `local` connection), one profile, and
     // an approval.request whose runtime id has no tile / hint / row binding.

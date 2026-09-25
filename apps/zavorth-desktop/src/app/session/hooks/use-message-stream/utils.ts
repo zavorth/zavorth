@@ -105,7 +105,7 @@ export const MAX_STREAM_FLUSH_GAP_MS = 250
 // Past it, the gateway's running=false is authoritative: the turn never went
 // live (rewind refused after the arm, gateway bounce, dropped submit response,
 // missed terminal error event) and holding busy any longer latches the
-// composer shut until app restart (#86795 — every send gets queued behind a
+// composer shut until app restart ( — every send gets queued behind a
 // turn that does not exist, and the queue drain waits on busy→false forever).
 // Generous vs. the real pre-start gap: the busy-retry deadline is 6s and the
 // backend flips running=true on accept, so heartbeats stop carrying false

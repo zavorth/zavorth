@@ -336,7 +336,7 @@ test('shutdown coordinator returns one promise and awaits teardown exactly once'
   assert.equal(coordinator.run(), first)
 })
 
-// #89298: a corrupt ownership file must never be silently rewritten as [] —
+// a corrupt ownership file must never be silently rewritten as [] —
 // that permanently erases the only record of still-running backends. The reap
 // sweep quarantines the file and skips; a later healthy write recreates it.
 test('reapOrphans on a corrupt file quarantines and does not rewrite', async () => {

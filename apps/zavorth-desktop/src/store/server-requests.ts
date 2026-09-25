@@ -7,7 +7,7 @@ import type { ServerRequest } from '@zavorth/shared'
  * The per-session prompt stores keep only the id; a card answers through
  * `respondToServerRequest`, which routes the response frame back over the
  * socket the request arrived on — the owner backend by construction, so no
- * owner-route lookup is needed (#91684's whole class disappears: the answer
+ * owner-route lookup is needed ('s whole class disappears: the answer
  * cannot land on the wrong backend because it is a JSON-RPC response, not a
  * new call). A request re-delivered after a reconnect (`open_requests`)
  * carries the same id and replaces the entry, so the still-visible card

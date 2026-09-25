@@ -275,7 +275,7 @@ describe('roster search narrows without re-ranking', () => {
   })
 })
 
-describe('unreachable same-name twins (#92286)', () => {
+describe('unreachable same-name twins', () => {
   // After Desktop moves to the built-in This-device source, the old loopback
   // row (127.0.0.1:port, not listening) still sits beside the live profile
   // and looks like a second agent. Only sidebar tiles are filtered — routing
@@ -320,7 +320,7 @@ describe('unreachable same-name twins (#92286)', () => {
   })
 })
 
-describe('needs-attention badge (#93091 item 3)', () => {
+describe('needs-attention badge ( item 3)', () => {
   // Background failures whose class is attention-worthy (auth, quota, missing
   // config, blocked) badge the roster tile; transient failures never do; the
   // bot's next good turn clears it.
@@ -397,7 +397,7 @@ describe('needs-attention badge (#93091 item 3)', () => {
   })
 })
 
-describe('alias identity reaches the mention layer (#89131)', () => {
+describe('alias identity reaches the mention layer', () => {
   it('keeps @moxie resolving against the hosted row after handoff', () => {
     indexAliasRoutes([{ connectionId: 'cloud-abc', mode: 'remote', profile: 'moxie', targetProfile: 'default' }])
     $botMeta.set({ 'cloud-abc::moxie': { title: 'Moxie' } })

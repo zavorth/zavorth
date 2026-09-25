@@ -43,7 +43,7 @@ function provider(id: string, loggedIn: boolean, patch: Partial<OAuthProvider> =
     docs_url: '',
     flow: 'device_code',
     id,
-    name: id === 'nous' ? 'Nous Portal' : 'MiniMax',
+    name: id === 'zavorth' ? 'Zavorth Portal' : 'MiniMax',
     status: {
       logged_in: loggedIn
     },
@@ -73,9 +73,9 @@ function keyVar(patch: Partial<EnvVarInfo> = {}): EnvVarInfo {
 beforeEach(() => {
   onboarding.set({ manual: false })
   getEnvVars.mockResolvedValue({})
-  disconnectOAuthProvider.mockResolvedValue({ ok: true, provider: 'nous' })
+  disconnectOAuthProvider.mockResolvedValue({ ok: true, provider: 'zavorth' })
   listOAuthProviders.mockResolvedValue({
-    providers: [provider('nous', true), provider('minimax-oauth', false)]
+    providers: [provider('zavorth', true), provider('minimax-oauth', false)]
   })
 })
 
@@ -151,11 +151,11 @@ describe('ProvidersSettings', () => {
       await renderProvidersSettings()
       expect(getEnvVars).toHaveBeenCalledWith('beta')
       expect(listOAuthProviders).toHaveBeenCalledWith('beta')
-      fireEvent.click(await screen.findByText('Nous Portal'))
-      expect(startManualProviderOAuth).toHaveBeenCalledWith('nous', 'beta')
-      fireEvent.click(await screen.findByRole('button', { name: 'Remove Nous Portal' }))
+      fireEvent.click(await screen.findByText('Zavorth Portal'))
+      expect(startManualProviderOAuth).toHaveBeenCalledWith('zavorth', 'beta')
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove Zavorth Portal' }))
       fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
-      await waitFor(() => expect(disconnectOAuthProvider).toHaveBeenCalledWith('nous', 'beta'))
+      await waitFor(() => expect(disconnectOAuthProvider).toHaveBeenCalledWith('zavorth', 'beta'))
     } finally {
       $settingsScopeOverride.set(null)
     }
@@ -164,7 +164,7 @@ describe('ProvidersSettings', () => {
   it('disconnects a connected provider account and refreshes the accounts list', async () => {
     await renderProvidersSettings()
 
-    const remove = await screen.findByRole('button', { name: 'Remove Nous Portal' })
+    const remove = await screen.findByRole('button', { name: 'Remove Zavorth Portal' })
     await act(async () => {
       fireEvent.click(remove)
     })
@@ -177,7 +177,7 @@ describe('ProvidersSettings', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     })
 
-    await waitFor(() => expect(disconnectOAuthProvider).toHaveBeenCalledWith('nous', undefined))
+    await waitFor(() => expect(disconnectOAuthProvider).toHaveBeenCalledWith('zavorth', undefined))
     expect(listOAuthProviders).toHaveBeenCalledTimes(2)
   })
 
@@ -185,7 +185,7 @@ describe('ProvidersSettings', () => {
     await renderProvidersSettings()
 
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Remove Nous Portal' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove Zavorth Portal' }))
     })
 
     await act(async () => {
@@ -199,10 +199,10 @@ describe('ProvidersSettings', () => {
     await renderProvidersSettings()
 
     await act(async () => {
-      fireEvent.click(await screen.findByText('Nous Portal'))
+      fireEvent.click(await screen.findByText('Zavorth Portal'))
     })
 
-    expect(startManualProviderOAuth).toHaveBeenCalledWith('nous', undefined)
+    expect(startManualProviderOAuth).toHaveBeenCalledWith('zavorth', undefined)
     expect(disconnectOAuthProvider).not.toHaveBeenCalled()
   })
 
@@ -288,7 +288,7 @@ describe('ProvidersSettings', () => {
     // Regression: the composer pill and the providers "have an API key"
     // affordance both dead-end on the env-var-driven key catalog, which never
     // lists a custom endpoint — so without this row there is no reachable
-    // Desktop GUI path to add one. See issue #62817.
+    // Desktop GUI path to add one. See .
     getEnvVars.mockResolvedValue({})
     listOAuthProviders.mockResolvedValue({ providers: [] })
 

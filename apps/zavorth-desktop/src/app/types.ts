@@ -68,7 +68,7 @@ export interface SessionCompressResponse {
   messages?: SessionMessage[]
   /** Set with `status: 'pending'` when the gateway's compute-host wait expired
    *  while compression is still running; the transcript refreshes from the
-   *  pushed session.info / `compacted` status edge (#97948). */
+   *  pushed session.info / `compacted` status edge. */
   message?: string
   removed?: number
   status?: string

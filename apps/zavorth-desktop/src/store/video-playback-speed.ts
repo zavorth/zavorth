@@ -3,7 +3,7 @@ import { persistentAtom } from '@/lib/persisted'
 // Device-level video playback speed. Choosing a speed in any transcript video
 // (via the native controls' rate menu) persists it as the rate every later
 // player starts from, so a viewer who watches at 2x doesn't re-select it per
-// clip. Ported from block/buzz#7336, adapted to our persistentAtom store.
+// clip. Ported from prior implementation, adapted to our persistentAtom store.
 
 const STORAGE_KEY = 'zavorth.presentation.video_playback_speed'
 

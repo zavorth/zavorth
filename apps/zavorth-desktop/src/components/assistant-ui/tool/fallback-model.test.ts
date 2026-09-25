@@ -192,7 +192,7 @@ describe('buildToolView web-search query', () => {
     const view = buildToolView(
       part({
         args: { query: 'Zavorth Agent Desktop tool calls' },
-        result: { web: [{ snippet: 'Desktop docs', title: 'Hermes docs', url: 'https://example.com/docs' }] },
+        result: { web: [{ snippet: 'Desktop docs', title: 'Zavorth docs', url: 'https://example.com/docs' }] },
         toolName: 'web_search'
       }),
       ''
@@ -200,7 +200,7 @@ describe('buildToolView web-search query', () => {
 
     expect(view.searchQuery).toBe('Zavorth Agent Desktop tool calls')
     expect(view.searchHits).toEqual([
-      { snippet: 'Desktop docs', title: 'Hermes docs', url: 'https://example.com/docs' }
+      { snippet: 'Desktop docs', title: 'Zavorth docs', url: 'https://example.com/docs' }
     ])
   })
 })
@@ -210,28 +210,28 @@ describe('buildToolView browser_navigate title', () => {
     const view = buildToolView(
       part({
         toolName: 'browser_navigate',
-        args: { url: 'https://hermes-agent.nousresearch.com/docs' },
+        args: { url: 'https://docs.zavorth.org/docs' },
         result: { success: false, error: 'Command timed out after 60 seconds' }
       }),
       ''
     )
 
     expect(view.status).toBe('error')
-    expect(view.title).toBe('Failed to open hermes-agent.nousresearch.com/docs')
+    expect(view.title).toBe('Failed to open docs.zavorth.org/docs')
   })
 
   it('shows opened title on success', () => {
     const view = buildToolView(
       part({
         toolName: 'browser_navigate',
-        args: { url: 'https://hermes-agent.nousresearch.com/docs' },
-        result: { success: true, url: 'https://hermes-agent.nousresearch.com/docs', title: 'Docs' }
+        args: { url: 'https://docs.zavorth.org/docs' },
+        result: { success: true, url: 'https://docs.zavorth.org/docs', title: 'Docs' }
       }),
       ''
     )
 
     expect(view.status).toBe('success')
-    expect(view.title).toBe('Opened hermes-agent.nousresearch.com/docs')
+    expect(view.title).toBe('Opened docs.zavorth.org/docs')
   })
 })
 

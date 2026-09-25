@@ -195,7 +195,7 @@ export function routeSessionId(pathname: string): string | null {
  * The primary composer's durable scope key candidate: the route is the source
  * of truth for which chat is on screen, so prefer its (stable) stored session
  * id over a store selection that can be momentarily null/stale mid-switch
- * (#59305). A genuine new-chat route always wins with `null`, never falling
+ *. A genuine new-chat route always wins with `null`, never falling
  * back to a leftover selection from the chat just left. A non-chat route
  * (settings, an overlay) has no session opinion, so the store selection passes
  * through unchanged.
@@ -253,7 +253,7 @@ function revealWorkspacePane(): void {
  *
  * A page renders inside `workspace`, so a main zone parked on a session tile
  * keeps the tile on screen while the route and the page content change behind
- * it — the navigation looks dead (#72602). Session switches already front the
+ * it — the navigation looks dead. Session switches already front the
  * pane in `store/session-states.ts`; pages had no equivalent.
  *
  * The router location drives this, so every entry point gets it without opting

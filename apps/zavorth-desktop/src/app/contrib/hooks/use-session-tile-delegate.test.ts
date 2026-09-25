@@ -74,7 +74,7 @@ describe('useSessionTileDelegate resumeTile', () => {
   it('carries the owning profile into a cold tile resume so it cannot fork profiles', async () => {
     // A tile opens a session owned by another profile. Resuming without the
     // profile lets the gateway fall back to the launch-profile DB and clone the
-    // conversation into the wrong profile (#67603). The owning profile must ride
+    // conversation into the wrong profile. The owning profile must ride
     // both the transcript prefetch and the resume RPC.
     setSessions([row({ id: 'stored-x', profile: 'ai-engineer' })])
 
@@ -109,7 +109,7 @@ describe('useSessionTileDelegate resumeTile', () => {
 
     const requestGateway = vi.fn(async () => ({}) as never)
 
-    // #92961: a known owner is ALWAYS routed through the profile router —
+    // a known owner is ALWAYS routed through the profile router —
     // even 'default' — never dispatched on the ambient socket.
     vi.mocked(requestGatewayForProfile).mockResolvedValueOnce({ session_id: 'runtime-2' } as never)
 
@@ -194,7 +194,7 @@ describe('useSessionTileDelegate resumeTile', () => {
     expect(getLatestSessionMessages).not.toHaveBeenCalled()
   })
 
-  it('merges persisted messages into a warm tile on explicit reopen (#96183)', async () => {
+  it('merges persisted messages into a warm tile on explicit reopen', async () => {
     const stateA = {
       busy: false,
       messages: [{ id: 'm1', parts: [{ type: 'text', text: 'old' }], role: 'user' }],
@@ -468,7 +468,7 @@ describe('useSessionTileDelegate resumeTile', () => {
 })
 
 describe('useSessionTileDelegate retireBusyClaim', () => {
-  it('retires a stale busy claim through the session-state write path (#93059)', () => {
+  it('retires a stale busy claim through the session-state write path', () => {
     const busyState = { awaitingResponse: true, busy: true, messages: [{ id: 'm1' }], storedSessionId: 'stored-d' }
     const sessionStateByRuntimeIdRef = { current: new Map([['runtime-dead', busyState]]) }
     const updateSessionState = vi.fn()
@@ -517,7 +517,7 @@ describe('useSessionTileDelegate interruptSession', () => {
     clearSessionRecentlyInterrupted()
   })
 
-  it('marks the session recently interrupted so a quick tile edit/resend still interrupt-firsts (#83855)', async () => {
+  it('marks the session recently interrupted so a quick tile edit/resend still interrupt-firsts', async () => {
     const { isSessionRecentlyInterrupted } = await import('../../session/hooks/use-prompt-actions/utils')
 
     const requestGateway = vi.fn(async () => ({}) as never)

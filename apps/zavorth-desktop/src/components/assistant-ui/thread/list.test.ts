@@ -117,7 +117,7 @@ describe('shouldClampTranscriptBudget', () => {
 })
 
 describe('shouldAnchorBeforePrepend', () => {
-  // Regression for #99920: the settle loop hands a bottom-pinned load back at
+  // Regression for the settle loop hands a bottom-pinned load back at
   // the first-paint height, BEFORE the backfill commits; skipping the anchor
   // there left the prepend re-pinned only by a ResizeObserver frames later —
   // a full-viewport lurch on every long-session switch.

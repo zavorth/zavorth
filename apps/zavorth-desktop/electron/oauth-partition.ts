@@ -2,12 +2,12 @@
  * oauth-partition.ts
  *
  * Per-connection cookie-jar isolation for cookie-authenticated (OAuth /
- * dashboard basic-auth) remote gateways (#92183).
+ * dashboard basic-auth) remote gateways.
  *
  * Historically every cookie-mode remote rode ONE Electron session partition
  * (`persist:zavorth-remote-oauth`) — the jar was keyed on the auth *mode*, not
  * on the connection's identity. Chromium cookie jars scope by host and ignore
- * the port, so two registered gateways on the same host (the #92183 VPN
+ * the port, so two registered gateways on the same host (the  VPN
  * setup: one box, two dashboards) fought over the same session cookies
  * cookies: signing in to gateway B evicted gateway A's session, and A's
  * cookie was silently PRESENTED to B on every request — a cross-connection
@@ -26,7 +26,7 @@
  *     LEGACY shared partition, so existing signed-in users are not signed out
  *     by the upgrade.
  *   - `cloud` entries stay on the legacy partition: the silent per-agent
- *     cascade deliberately shares one jar with the Nous Portal session.
+ *     cascade deliberately shares one jar with the Zavorth Portal session.
  *   - Token-auth remotes, portal URLs, and anything unmatched or malformed
  *     fall back to the legacy partition (cookie-free flows are unaffected).
  *
@@ -34,7 +34,7 @@
  * project; main.ts owns session.fromPartition() and injects nothing here.
  */
 
-export const LEGACY_OAUTH_PARTITION = 'persist:hermes-remote-oauth'
+export const LEGACY_OAUTH_PARTITION = 'persist:zavorth-remote-oauth'
 
 // Colon-free ON PURPOSE: Electron escapes ':' in a partition name to '%3A' in
 // the on-disk profile folder, and a Windows profile folder whose name contains
@@ -46,7 +46,7 @@ export const LEGACY_OAUTH_PARTITION = 'persist:hermes-remote-oauth'
 // AND the sanitized id below) must stay within the characters Electron never
 // percent-escapes — the invariant test pins "no ':' and no '%'".
 //
-// The name used to be `${LEGACY_OAUTH_PARTITION}:conn:<id>` (#92183). That
+// The name used to be `${LEGACY_OAUTH_PARTITION}:conn:<id>`. That
 // jar never worked on Windows; on macOS/Linux a non-primary remote signed in
 // under the old name is re-prompted ONCE after this change (the old
 // `Partitions/zavorth-remote-oauth%3Aconn%3A<id>` folder is left on disk,

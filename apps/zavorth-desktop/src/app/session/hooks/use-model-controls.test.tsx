@@ -167,21 +167,21 @@ describe('useModelControls', () => {
     const queryClient = new QueryClient()
     $activeSessionId.set('runtime-1')
     setCurrentModel('tencent/hy3:free')
-    setCurrentProvider('nous')
+    setCurrentProvider('zavorth')
     setCurrentModelSource('manual')
     queryClient.setQueryData(modelOptionsQueryKey('default'), {
       model: 'tencent/hy3:free',
-      provider: 'nous',
+      provider: 'zavorth',
       providers: []
     })
     queryClient.setQueryData(modelOptionsQueryKey('default', 'runtime-1'), {
       model: 'tencent/hy3:free',
-      provider: 'nous',
+      provider: 'zavorth',
       providers: []
     })
     vi.mocked(getGlobalModelInfo).mockResolvedValue({
       model: 'poolside/laguna-xs-2.1:free',
-      provider: 'nous'
+      provider: 'zavorth'
     })
 
     const { result } = renderHook(() =>
@@ -191,16 +191,16 @@ describe('useModelControls', () => {
       })
     )
 
-    result.current.applySavedMainModel('nous', 'poolside/laguna-xs-2.1:free')
+    result.current.applySavedMainModel('zavorth', 'poolside/laguna-xs-2.1:free')
     await result.current.refreshCurrentModel()
 
     // Settings changes the profile default, not the active session. The footer
     // and its session-scoped picker cache must keep showing the live runtime.
     expect($currentModel.get()).toBe('tencent/hy3:free')
-    expect($currentProvider.get()).toBe('nous')
+    expect($currentProvider.get()).toBe('zavorth')
     expect(queryClient.getQueryData(modelOptionsQueryKey('default', 'runtime-1'))).toMatchObject({
       model: 'tencent/hy3:free',
-      provider: 'nous'
+      provider: 'zavorth'
     })
 
     // The global cache reflects the save, and the next fresh draft may reseed
@@ -208,20 +208,20 @@ describe('useModelControls', () => {
     expect(getCurrentModelSource()).toBe('default')
     expect(queryClient.getQueryData(modelOptionsQueryKey('default'))).toMatchObject({
       model: 'poolside/laguna-xs-2.1:free',
-      provider: 'nous'
+      provider: 'zavorth'
     })
 
     $activeSessionId.set(null)
     await result.current.refreshCurrentModel()
 
     expect($currentModel.get()).toBe('poolside/laguna-xs-2.1:free')
-    expect($currentProvider.get()).toBe('nous')
+    expect($currentProvider.get()).toBe('zavorth')
   })
 
   it('paints a saved profile default immediately when no session is active', () => {
     const queryClient = new QueryClient()
     setCurrentModel('tencent/hy3:free')
-    setCurrentProvider('nous')
+    setCurrentProvider('zavorth')
     setCurrentModelSource('manual')
 
     const { result } = renderHook(() =>
@@ -231,19 +231,19 @@ describe('useModelControls', () => {
       })
     )
 
-    result.current.applySavedMainModel('nous', 'poolside/laguna-xs-2.1:free')
+    result.current.applySavedMainModel('zavorth', 'poolside/laguna-xs-2.1:free')
 
     expect($currentModel.get()).toBe('poolside/laguna-xs-2.1:free')
-    expect($currentProvider.get()).toBe('nous')
+    expect($currentProvider.get()).toBe('zavorth')
     expect(getCurrentModelSource()).toBe('default')
     expect(queryClient.getQueryData(modelOptionsQueryKey('default'))).toEqual({
       model: 'poolside/laguna-xs-2.1:free',
-      provider: 'nous',
+      provider: 'zavorth',
       providers: [
         {
           models: ['poolside/laguna-xs-2.1:free'],
-          name: 'nous',
-          slug: 'nous'
+          name: 'zavorth',
+          slug: 'zavorth'
         }
       ]
     })
@@ -251,11 +251,11 @@ describe('useModelControls', () => {
 
   it('preserves a populated model catalog when painting a saved profile default', () => {
     const queryClient = new QueryClient()
-    const providers = [{ models: ['tencent/hy3:free'], name: 'Nous', slug: 'nous' }]
+    const providers = [{ models: ['tencent/hy3:free'], name: 'Zavorth', slug: 'zavorth' }]
 
     queryClient.setQueryData(modelOptionsQueryKey('default'), {
       model: 'tencent/hy3:free',
-      provider: 'nous',
+      provider: 'zavorth',
       providers
     })
 
@@ -266,11 +266,11 @@ describe('useModelControls', () => {
       })
     )
 
-    result.current.applySavedMainModel('nous', 'poolside/laguna-xs-2.1:free')
+    result.current.applySavedMainModel('zavorth', 'poolside/laguna-xs-2.1:free')
 
     expect(queryClient.getQueryData(modelOptionsQueryKey('default'))).toEqual({
       model: 'poolside/laguna-xs-2.1:free',
-      provider: 'nous',
+      provider: 'zavorth',
       providers
     })
   })
@@ -289,9 +289,9 @@ describe('useModelControls', () => {
       })
     ).resolves.toBe(true)
 
-    // No hardcoded --global (#90235): resolve_persist_behavior on the gateway
+    // No hardcoded --global: resolve_persist_behavior on the gateway
     // owns the policy — session-only unless model.persist_switch_by_default
-    // is set or no default has ever been configured (#86414's first pick).
+    // is set or no default has ever been configured ('s first pick).
     expect(requestGateway).toHaveBeenCalledWith('config.set', {
       session_id: 'session-1',
       key: 'model',
@@ -388,7 +388,7 @@ describe('useModelControls', () => {
     // who did nothing wrong; the pick still applies to the next turn.
     $activeSessionId.set('session-1')
     setCurrentModel('fable-5')
-    setCurrentProvider('nous')
+    setCurrentProvider('zavorth')
 
     const requestGateway = vi.fn(async () => {
       throw new Error('session busy — /interrupt the current turn before switching models')
@@ -408,7 +408,7 @@ describe('useModelControls', () => {
   it('still rolls back and reports a real switch failure', async () => {
     $activeSessionId.set('session-1')
     setCurrentModel('fable-5')
-    setCurrentProvider('nous')
+    setCurrentProvider('zavorth')
 
     const requestGateway = vi.fn(async () => {
       throw new Error('no such model')
@@ -421,7 +421,7 @@ describe('useModelControls', () => {
     await expect(controls.selectModel({ model: 'bogus', provider: 'xai' })).resolves.toBe(false)
 
     expect($currentModel.get()).toBe('fable-5')
-    expect($currentProvider.get()).toBe('nous')
+    expect($currentProvider.get()).toBe('zavorth')
     expect(notifyError).toHaveBeenCalled()
   })
 
@@ -631,7 +631,7 @@ describe('useModelControls', () => {
 
   it('refreshes legacy/default-derived composer state from the profile default', async () => {
     setCurrentModel('openai/gpt-5.5')
-    setCurrentProvider('nous')
+    setCurrentProvider('zavorth')
     setCurrentModelSource('')
     vi.mocked(getGlobalModelInfo).mockResolvedValue({ model: 'gpt-5.5', provider: 'openai-codex' })
 

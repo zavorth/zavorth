@@ -309,7 +309,7 @@ function LayoutProbeHarness({
   return null
 }
 
-describe('useSessionStateCache — refs stay coherent with the committed session on switch (#59305)', () => {
+describe('useSessionStateCache — refs stay coherent with the committed session on switch', () => {
   afterEach(() => cleanup())
 
   it('reflects the new session ids from the layout phase right after switching to a new session', () => {
@@ -342,7 +342,7 @@ describe('useSessionStateCache — refs stay coherent with the committed session
     expect(snapshots[0]).toEqual({ active: 'runtime-B', selected: 'stored-B' })
   })
 
-  it('does not clobber an imperative ref pin on a re-render that leaves the props unchanged (#54527-class)', () => {
+  it('does not clobber an imperative ref pin on a re-render that leaves the props unchanged (-class)', () => {
     // submit.ts pins activeSessionIdRef.current to a freshly resumed runtime id
     // WITHOUT updating the source atom that feeds the activeSessionId prop (by
     // design — see submit.ts's "pin the foreground session context" comment).
@@ -526,7 +526,7 @@ describe('useSessionStateCache — cross-thread error isolation', () => {
     expect(cache.getRuntimeIdForStoredSession('stored-A')).toBeNull()
   })
 
-  describe('reconnect-orphaned transcripts (#95189)', () => {
+  describe('reconnect-orphaned transcripts', () => {
     // Unique per-test runtime/stored ids: earlier describes in this file leave
     // states in $sessionStates, and a recycled id would let this test's
     // authority probe read THEIR stale flags instead of its own.
@@ -585,7 +585,7 @@ describe('useSessionStateCache — cross-thread error isolation', () => {
 
       // Production caches are bounded by the class defaults (24 sessions /
       // 32MB), and prune only drains once that budget is exceeded. Simulate
-      // the reconnect churn of #95189: a stream of settled sessions pushes
+      // the reconnect churn of a stream of settled sessions pushes
       // the cache past its cap, and the orphaned entry — oldest touched,
       // finally warm-eligible now that the authoritative record settled —
       // must be the first thing drained, ownership included.
@@ -641,9 +641,9 @@ describe('useSessionStateCache — cross-thread error isolation', () => {
   })
 })
 
-// #93059: reconnect used to downgrade the $sessionStates mirror only, leaving
+// reconnect used to downgrade the $sessionStates mirror only, leaving
 // this cache (which warm resume ORs over `running: false`) still busy.
-describe('useSessionStateCache — reconnect busy reconcile (#93059)', () => {
+describe('useSessionStateCache — reconnect busy reconcile', () => {
   // Only retireBusyClaim is reachable from the store.
   const asDelegate = (partial: Partial<SessionTileDelegate>) => partial as SessionTileDelegate
 

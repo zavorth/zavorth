@@ -53,7 +53,7 @@ test('primary remote descriptor preserves a resolved registry connection id', ()
 test('primary remote descriptor preserves the gateway extra headers for REST calls', () => {
   // Chat and the Test button carry the headers via the exact-URL WS store, but
   // fetchJsonForBackend reads descriptor.headers — dropping them here made every
-  // Settings/session-history call hit an access proxy unauthenticated (#112072).
+  // Settings/session-history call hit an access proxy unauthenticated.
   const headers = { 'CF-Access-Client-Id': 'client-id', 'CF-Access-Client-Secret': 'client-secret' }
 
   const connection = createPrimaryRemoteConnection(

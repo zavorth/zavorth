@@ -43,7 +43,7 @@ const avatarPushInflight = new Set<string>()
 // paint, so the roster must not re-fetch it on every tick.
 const avatarFaceOnly = new Set<string>()
 
-/** Asset RPC for a row of the ACTIVE source's roster (#102978, #99336, #102913). These rows
+/** Asset RPC for a row of the ACTIVE source's roster. These rows
  *  came back from the active gateway's own `profiles.list`, which reads every
  *  local profile's directory — `profiles.get_asset` / `set_asset` are the
  *  same directory reads, so the active gateway answers them with the row's
@@ -59,7 +59,7 @@ function requestAssetOnActiveSource<T>(bot: RosterRow, method: string, params: R
 }
 
 /** Backfill: local meta has art the server lacks -> profiles.set_asset.
- *  Server-side avatars power the inter-agent notice pfp (core #85855) and
+ *  Server-side avatars power the inter-agent notice pfp (core ) and
  *  cross-machine roster art, so local-only images are a bug, not a state. */
 function pushLocalAvatars(roster: RosterRow[]) {
   for (const bot of roster) {
@@ -93,7 +93,7 @@ function pushLocalAvatars(roster: RosterRow[]) {
 
     // Vector shape/color face: no image exists anywhere — rasterize the
     // live SVG (tagged data-bot-face) to a PNG and push that, so the
-    // inter-agent notices (core #85855/#85888) can show the real pfp.
+    // inter-agent notices (core /) can show the real pfp.
     const svg = document.querySelector('svg[data-bot-face=' + JSON.stringify(bot.name) + ']')
 
     if (!svg) {
@@ -385,7 +385,7 @@ interface CliExecResult {
  * roster's hover pre-warm just woke (right-click hovers the row!) holds the
  * profile dir open — the CLI's rmtree races the live backend and the
  * renderer's socket reconnect respawns it mid-delete, resurrecting the
- * directory (hermes-agent#52279). That is the "can't delete a bot" error. */
+ * directory. That is the "can't delete a bot" error. */
 export async function deleteBot(bot: RosterRow) {
   const route = botConnectionRoute(bot)
 

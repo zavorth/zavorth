@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { resolveLegacyOwnerBackfillScope } from './session-owner-stamp'
 
-describe('resolveLegacyOwnerBackfillScope (#94724 single-match owner backfill)', () => {
+describe('resolveLegacyOwnerBackfillScope ( single-match owner backfill)', () => {
   it('targets the serving registered connection (the backend that serves a page owns its rows)', () => {
     const scope = resolveLegacyOwnerBackfillScope({
       hasRegistryTopology: true,

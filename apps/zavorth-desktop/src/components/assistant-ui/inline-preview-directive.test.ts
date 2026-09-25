@@ -127,7 +127,7 @@ describe('intentFromMessage', () => {
 })
 
 describe('withInlineChrome intent wiring', () => {
-  it('injects hermes.send and the data-zavorth-send click bridge', () => {
+  it('injects zavorth.send and the data-zavorth-send click bridge', () => {
     const framed = withInlineChrome('<html><body><h1>w</h1></body></html>', 'tok', '')
 
     expect(framed).toContain('window.zavorth={send:send};window.zavorth=window.zavorth')

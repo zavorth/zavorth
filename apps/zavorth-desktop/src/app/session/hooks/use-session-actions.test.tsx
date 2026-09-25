@@ -896,7 +896,7 @@ describe('createBackendSessionForSend profile routing', () => {
       expect.objectContaining({ profile: 'backend-default', source: 'desktop' }),
       undefined,
       undefined,
-      // #105104 / #105390: first send on a fresh chat is a user gesture; the
+      //  / first send on a fresh chat is a user gesture; the
       // create dial must not queue behind background roster hydration.
       { spawnPriority: 'foreground' }
     )
@@ -1331,7 +1331,7 @@ describe('resumeSession failure recovery', () => {
   it('paints the REST transcript before a cold session.resume settles and keeps it when resume rejects', async () => {
     // A cold profile build (skills/MCP/memory) can keep session.resume pending
     // past the hydration budget; the already-available REST history must not
-    // wait for it (#90130), and a later resume failure must not blank it.
+    // wait for it, and a later resume failure must not blank it.
     const runtimeResume = deferred<never>()
 
     const requestGateway = vi.fn((method: string) =>
@@ -1897,7 +1897,7 @@ describe('branchStoredSession desktop source tagging', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens the branch as the primary session in the main workspace (#93444)', async () => {
+  it('opens the branch as the primary session in the main workspace', async () => {
     const requestGateway = vi.fn(async (method: string) => {
       if (method === 'session.create') {
         return { session_id: 'branch-runtime', stored_session_id: 'branch-stored' } as never
@@ -1950,7 +1950,7 @@ describe('branchStoredSession desktop source tagging', () => {
     expect($sessionTiles.get().some(tile => tile.storedSessionId === 'branch-stored')).toBe(false)
   })
 
-  it('keeps the current view when branching a different session from the sidebar (does not reintroduce #69750)', async () => {
+  it('keeps the current view when branching a different session from the sidebar (does not reintroduce )', async () => {
     const requestGateway = vi.fn(async (method: string) => {
       if (method === 'session.create') {
         return { session_id: 'branch-runtime', stored_session_id: 'branch-stored' } as never
@@ -2327,7 +2327,7 @@ describe('branchStoredSession desktop source tagging', () => {
     expect(requestGateway).not.toHaveBeenCalledWith('session.branch', expect.anything())
   })
 
-  // #67603: right-clicking a session outside the paginated sidebar window is a
+  // right-clicking a session outside the paginated sidebar window is a
   // cache miss. Resolve its owning profile (cache → active → cross-profile) and
   // swap to it before reading the transcript / creating the branch, so the fork
   // is not created on whichever profile happens to be live.
@@ -2747,7 +2747,7 @@ describe('resumeSession warm-cache mapping integrity', () => {
   )
 
   it('pins an untagged row to the active registry connection instead of the same-named local profile', async () => {
-    setConnection({ connectionId: 'hermes01', mode: 'remote' } as never)
+    setConnection({ connectionId: 'zavorth01', mode: 'remote' } as never)
     setSessions([storedSession({ id: 'remote-stored', profile: 'default' })])
     vi.mocked(getLatestSessionMessages).mockResolvedValue({ messages: [], session_id: 'remote-stored' } as never)
     vi.mocked(requestGatewayForAgent).mockResolvedValue({
@@ -2771,7 +2771,7 @@ describe('resumeSession warm-cache mapping integrity', () => {
     await resume!('remote-stored', true)
 
     expect(requestGatewayForAgent).toHaveBeenCalledWith(
-      'hermes01',
+      'zavorth01',
       'default',
       'session.resume',
       expect.objectContaining({ session_id: 'remote-stored' })
@@ -4632,7 +4632,7 @@ describe('openNewSessionTile workspace target', () => {
   })
 })
 
-describe('openNewSessionTile unlisted owner (#102792)', () => {
+describe('openNewSessionTile unlisted owner', () => {
   const STORED_UNLISTED = 'stored-unlisted-102792'
 
   function createRequestGateway(stored: string = STORED_UNLISTED) {
@@ -4734,7 +4734,7 @@ describe('openNewSessionTile unlisted owner (#102792)', () => {
   })
 })
 describe('selectSidebarItem', () => {
-  it('fronts the workspace pane when navigating to a sidebar route (issue #72602)', async () => {
+  it('fronts the workspace pane when navigating to a sidebar route', async () => {
     const navigate = vi.fn()
     const requestGateway = vi.fn(async () => ({}) as never)
     let handle: HarnessHandle | null = null
@@ -4757,7 +4757,7 @@ const mockGetSession = vi.mocked(getSession)
 const mockSetSessionArchived = vi.mocked(setSessionArchived)
 const profiles = (...names: string[]) => names.map(name => ({ name }) as never)
 
-describe('removeSession / archiveSession profile routing (#78836)', () => {
+describe('removeSession / archiveSession profile routing', () => {
   beforeEach(() => {
     setSessions([])
     setMessagingSessions([])

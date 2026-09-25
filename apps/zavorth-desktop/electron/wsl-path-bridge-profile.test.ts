@@ -1,5 +1,5 @@
 /**
- * Profile-scoped eligibility for the WSL path bridge (#66447).
+ * Profile-scoped eligibility for the WSL path bridge.
  *
  * The single-profile tests in wsl-path-bridge.test.ts and the Windows-platform
  * gate tests in wsl-path-bridge-gate.test.ts cover the *what* (paths pass

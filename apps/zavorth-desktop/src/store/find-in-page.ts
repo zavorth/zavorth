@@ -22,7 +22,7 @@ export const $findInPage = atom<FindInPageState>({ ...EMPTY })
  * before the route flips, so the scope the user actually sees in the input
  * is the only one ever searched. See apps/desktop/src/components/find-bar.tsx
  * for the route-change close logic; see lib/find-in-page-scope.ts for the
- * "current view" predicate (#81726).
+ * "current view" predicate.
  */
 export function openFindBar(): void {
   $findInPage.set({ ...EMPTY, active: true })
@@ -183,7 +183,7 @@ export function resetFindInPageListenerForTest(): void {
 // GNOME-based Linux distros the GTK compositor grabs Ctrl+F before the
 // renderer's keydown listener can fire — the main process intercepts the
 // chord via `before-input-event` and emits this IPC, so the renderer can
-// still open the FindBar (#81727).
+// still open the FindBar.
 let openFindBarRefs = 0
 let detachOpenFindBar: (() => void) | undefined
 

@@ -35,7 +35,7 @@ const assistantWith = (parts: ChatMessagePart[]): ChatMessage =>
   ({ id: 'm1', role: 'assistant', parts, timestamp: 0 }) as unknown as ChatMessage
 
 describe('withUniqueToolCallIdsWithinMessage', () => {
-  it('renames a duplicate toolCallId within one message (#87857)', () => {
+  it('renames a duplicate toolCallId within one message', () => {
     const message = assistantWith([toolCallPart('call_x'), toolCallPart('call_x')])
 
     const result = withUniqueToolCallIdsWithinMessage(message)
@@ -1213,7 +1213,7 @@ describe('mergeFinalAssistantText', () => {
   })
 
   it('keeps a longer reasoning block when the final text is only a short prefix', () => {
-    // #61447: a short final ("Done.") must NOT swallow a longer reasoning block
+    // a short final ("Done.") must NOT swallow a longer reasoning block
     // that merely starts with it.
     const parts = [
       reasoningPart(
@@ -1240,7 +1240,7 @@ describe('mergeFinalAssistantText', () => {
     expect(result.filter(p => p.type === 'text')).toHaveLength(1)
   })
 
-  it('does not erase streamed text when the final completion is empty (#95514)', () => {
+  it('does not erase streamed text when the final completion is empty', () => {
     const parts = [{ type: 'text' as const, text: 'streamed' }, reasoningPart('some reasoning')]
 
     const result = mergeFinalAssistantText(parts, '')
@@ -1250,7 +1250,7 @@ describe('mergeFinalAssistantText', () => {
     expect(result.filter(p => p.type === 'reasoning')).toHaveLength(1)
   })
 
-  it('treats whitespace-only final text as non-authoritative (#95514)', () => {
+  it('treats whitespace-only final text as non-authoritative', () => {
     const parts = [{ type: 'text' as const, text: 'already on screen' }]
 
     const result = mergeFinalAssistantText(parts, '   \n\t')

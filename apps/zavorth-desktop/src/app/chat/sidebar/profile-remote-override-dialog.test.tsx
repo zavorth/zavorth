@@ -6,7 +6,7 @@ import { $remoteOverrideDialogProfile, openRemoteOverrideDialog } from '@/store/
 import { ProfileRemoteOverrideDialog } from './profile-remote-override-dialog'
 
 // The rail affordance that writes connection.json `profiles.<name>` through
-// the typed Electron bridge (#91349): the renderer must never touch the file
+// the typed Electron bridge: the renderer must never touch the file
 // itself, the token must ride the safeStorage path (applyConnectionConfig),
 // a first-time connect shows the risk confirmation, keyring-less machines
 // require the plain-text opt-in, and a registry name collision warns.

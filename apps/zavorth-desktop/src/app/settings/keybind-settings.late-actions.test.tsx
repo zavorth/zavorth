@@ -1,6 +1,6 @@
 /**
  * A keybind action contributed AFTER the settings tab mounts must appear in
- * the map. Same class as the late plugin-route bug (#109063): the component
+ * the map. Same class as the late plugin-route bug: the component
  * subscribed to `useContributions(KEYBINDS_AREA)` but discarded the snapshot
  * and called the impure `allKeybindActions()` in render, so the React
  * Compiler memoized the list without the subscription as an input. Uses the

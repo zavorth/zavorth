@@ -22,7 +22,7 @@ const PANE_REVEALERS: Record<string, () => void> = {
 // The store setters above are same-value no-ops: `$open` already reads true
 // while the pane sits in a zone the user minimized from its chevron, so the
 // listener never fires and the tool reported success over an invisible pane
-// (#106009). An explicit reveal also un-minimizes and fronts the tree pane.
+//. An explicit reveal also un-minimizes and fronts the tree pane.
 const TREE_PANE_OF: Record<string, string> = {
   files: 'files',
   review: 'review',

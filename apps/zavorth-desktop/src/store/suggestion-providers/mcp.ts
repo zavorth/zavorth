@@ -9,9 +9,9 @@ import { notifyError } from '@/store/notifications'
 import type { McpCatalogEntry } from '@/types/zavorth'
 
 /**
- * The MCP draft provider — the suggestion bus's founding member (PR #85036).
+ * The MCP draft provider.
  *
- * Matches the draft against the Nous-approved MCP catalog's `suggest`
+ * Matches the draft against the Zavorth-approved MCP catalog's `suggest`
  * metadata (`GET /api/mcp/catalog` — the same reviewed manifests behind
  * `zavorth mcp catalog`), by whole-word keyword and pasted-link host suffix,
  * excluding servers already configured. The catalog is the single source of

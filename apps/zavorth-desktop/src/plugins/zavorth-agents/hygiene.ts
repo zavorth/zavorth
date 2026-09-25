@@ -1,5 +1,5 @@
 /**
- * Deleted-connection roster hygiene: the pure half of the #93492 sweep.
+ * Deleted-connection roster hygiene: the pure half of the  sweep.
  *
  * Marking a group-chat member descriptor whose connection is gone does not
  * depend on where the rooms live, so it sits below the room store — the sweep
@@ -8,7 +8,7 @@
 
 import type { GroupChat, GroupMember } from './types'
 
-// ── deleted-connection roster hygiene (#93492 root cause) ───────────────────
+// ── deleted-connection roster hygiene ( root cause) ───────────────────
 // Deleting a cloud/remote connection used to leave every persisted group-chat
 // member descriptor that referenced it behind untouched. Those orphaned rows
 // (remoteSource: true, connection gone) are exactly the shape that made
@@ -40,7 +40,7 @@ export function groupMemberReferencesConnection(member: GroupMember, connectionI
 }
 
 /** Hydrate-time pass for rows orphaned BEFORE this build (the poisoned rows
- *  that made #93492 survive app restarts). Two shapes are annotated, never
+ *  that made  survive app restarts). Two shapes are annotated, never
  *  deleted:
  *  - a descriptor that already lost its connectionId (route unresolvable —
  *    exactly what a stale row looks like once its connection was deleted);

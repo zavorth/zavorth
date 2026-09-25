@@ -333,7 +333,7 @@ test('writeBufferToFile leaves the destination untouched when the write fails af
   assert.deepEqual(renamed, [])
 })
 
-// Regression for #96597: opening the destination directly truncated it as soon
+// Regression for opening the destination directly truncated it as soon
 // as the stream opened, and the error path then unlinked it — so a gateway
 // hiccup mid-download destroyed a pre-existing file the user had chosen to
 // overwrite. The destination must be neither opened nor removed on failure.

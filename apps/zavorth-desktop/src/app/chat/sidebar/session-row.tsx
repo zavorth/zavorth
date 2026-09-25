@@ -71,7 +71,7 @@ interface SidebarSessionRowProps extends React.ComponentProps<'div'> {
   dragHandleProps?: React.HTMLAttributes<HTMLElement>
   /** Tag the row with its owning profile (initial chip + tooltip). Used by
    *  flat cross-profile lists — Pinned and search results in the All-profiles
-   *  view — where no group header communicates ownership (#66003). */
+   *  view — where no group header communicates ownership. */
   showProfile?: boolean
   /** Inbox-style card: workspace header, title + last-message preview, and a
    *  model · size footer. The flat recents list opts in via the filter menu;
@@ -354,7 +354,7 @@ function SidebarSessionRowImpl({
           'group row-hover relative',
           card && SIDEBAR_ROW_CARD_MIN_H,
           // Density-aware minimum heights for the inline (non-card) row: the
-          // metadata / preview lines below need the extra rows (#68119).
+          // metadata / preview lines below need the extra rows.
           !card && density !== 'compact' && 'min-h-[2.75rem]',
           !card && density === 'detailed' && 'min-h-[3.875rem]',
           isSelected && 'bg-(--ui-row-active-background)',
@@ -502,7 +502,7 @@ function SidebarSessionRowImpl({
                         <span className="hover-marquee-inner">{title}</span>
                       </SidebarRowLabel>
                     </OverflowTip>
-                    {/* Session-list density (#68119): comfortable adds one
+                    {/* Session-list density: comfortable adds one
                         deterministic metadata line; detailed adds the initial
                         request preview. Compact keeps today's one-line row. */}
                     {density !== 'compact' && details.metadata && (

@@ -16,7 +16,7 @@ export default [
     }
   },
   {
-    // THE PLUGIN FENCE: plugins speak @hermes/plugin-sdk (+ react), never `@/…`
+    // THE PLUGIN FENCE: plugins speak @zavorth/plugin-sdk (+ react), never `@/…`
     // internals — the same isolation a runtime-fetched published plugin gets,
     // enforced on bundled ones so the SDK surface stays honest and sufficient.
     files: ['src/plugins/**/*.{ts,tsx}'],
@@ -79,7 +79,7 @@ export default [
           // {contribution.render()} anywhere inside JSX — calling a render
           // callback inline makes its hooks belong to the HOST component, so
           // loading/replacing a plugin changes the host's hook count → React
-          // #310 (#80560, crashed every Windows user with a desktop plugin).
+          // #310 (, crashed every Windows user with a desktop plugin).
           // Mount it as a child instead: <ContribRender render={c.render} />.
           selector: 'JSXExpressionContainer CallExpression[callee.property.name="render"]',
           message:

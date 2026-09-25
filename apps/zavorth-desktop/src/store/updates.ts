@@ -277,7 +277,7 @@ function activeUpdateTarget(): UpdateTarget {
  * generic entry points take the connection-mode default. The macOS "Check for
  * Updates…" menu item is the former — it is the OS-standard affordance for
  * updating *this app*, so in remote mode it checked the wrong machine and the
- * Mac client silently drifted behind (#70266).
+ * Mac client silently drifted behind.
  */
 export function openUpdatesWindow(target: UpdateTarget = activeUpdateTarget()): void {
   openUpdateOverlayFor(target)
@@ -507,7 +507,7 @@ export async function applyUpdates(opts: DesktopUpdateApplyOptions = {}): Promis
     // state: the apply IPC resolves here, but the progress stream may have left
     // us on a non-terminal stage (e.g. 'done'/'rebuild'), which renders as a
     // spinner with no close button — the exact hang this guards against.
-    // Linux GUI/backend skew (#45205): the backend was updated but the running
+    // Linux GUI/backend skew: the backend was updated but the running
     // desktop app PACKAGE was not changed (AppImage/.deb/.rpm). We must NOT tell
     // the user "the new version loads next launch" — that's false; this packaged
     // shell keeps running old GUI code against the new backend. Land on the
@@ -639,11 +639,11 @@ function completedAfterRestart(
   status: Awaited<ReturnType<typeof getActionStatus>>,
   actionId: string | undefined
 ): boolean {
-  return !!actionId && status.lines.some(line => line === `=== zavorth-update completed ${actionId} ===` || line === `=== hermes-update completed ${actionId} ===`)
+  return !!actionId && status.lines.some(line => line === `=== zavorth-update completed ${actionId} ===`)
 }
 
 /** Whether the durable update receipt attached to the status proves the
- *  outcome of THIS apply (#91277 bullet 3). Only a finished receipt whose
+ *  outcome of THIS apply. Only a finished receipt whose
  *  run started at-or-after we kicked the update off counts — an older
  *  receipt describes a previous update, and a still-running one proves
  *  nothing yet. The 60s slack absorbs client/backend clock skew. */
@@ -763,7 +763,7 @@ async function runBackendUpdate(): Promise<DesktopUpdateApplyResult> {
         return finishBackendApply(true)
       }
 
-      // #91277 bullet 3: the backend now attaches the durable update
+      //  bullet 3: the backend now attaches the durable update
       // receipt to the status. A receipt whose run STARTED after we kicked
       // this update off is authoritative — read its outcome instead of
       // inferring from log markers or timing out across the restart gap.

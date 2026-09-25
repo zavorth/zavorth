@@ -136,7 +136,7 @@ export async function resolveAgentAvatar(handle: string): Promise<null | string>
       let profile = profiles.find(p => p.name.toLowerCase() === key)
 
       // 'zavorth' is the conventional alias for the primary profile.
-      if (!profile && (key === 'zavorth' || key === 'hermes')) {
+      if (!profile && key === 'zavorth') {
         profile = profiles.find(p => p.name === 'default')
       }
 

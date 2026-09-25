@@ -149,7 +149,7 @@ export function resolveDesktopRemoteRoute({
   }
 
   if (!modeIsRemoteLike(config.mode)) {
-    // Registry-primary fallback (#91564/#90316): "Make primary" on a
+    // Registry-primary fallback: "Make primary" on a
     // registered remote/cloud/ssh gateway only rewrites connections.json —
     // the v1 config.mode stays 'local'. Without this rung the primary boot
     // resolves local and spawns a loopback `the legacy backend's serve entrypoint` the desktop never

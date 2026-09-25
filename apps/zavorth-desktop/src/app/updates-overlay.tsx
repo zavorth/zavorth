@@ -390,7 +390,7 @@ function ManualView({ command, message, onDone }: { command: string | null; mess
   )
 }
 
-// Linux GUI/backend skew (#45205): backend updated, but the running desktop app
+// Linux GUI/backend skew: backend updated, but the running desktop app
 // package (AppImage/.deb/.rpm) was NOT changed. Closeable terminal state that
 // tells the user to update/reinstall the desktop app — never claims the GUI was
 // updated.

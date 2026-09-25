@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// #102281: a user-initiated open must reach Electron main as a FOREGROUND dial
+// a user-initiated open must reach Electron main as a FOREGROUND dial
 // on its FIRST IPC, not only on the secondary's connect. Every open first
 // probes the route (sharedPrimaryRoute / isAttachedSharedRemote) with
 // getConnection / getConnectionFor; if that probe is untagged, main starts the
@@ -72,7 +72,7 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('user opens dial main as foreground from the first IPC (#102281)', () => {
+describe('user opens dial main as foreground from the first IPC', () => {
   it('ensureGatewayForProfile tags the route probe AND the connect dial', async () => {
     const desktop = installDesktop()
 
@@ -120,8 +120,8 @@ describe('user opens dial main as foreground from the first IPC (#102281)', () =
 // never hardcode 'foreground'; a user gesture (first send, "New session", a
 // Bot Chat roster click) passes { spawnPriority: 'foreground' } and every dial
 // the call makes — the shared-remote probe and the secondary connect — must
-// carry it. Untagged callers keep main's pre-priority IPC payload (#105104).
-describe('RPC-lease dials forward an explicit spawnPriority (#105104)', () => {
+// carry it. Untagged callers keep main's pre-priority IPC payload.
+describe('RPC-lease dials forward an explicit spawnPriority', () => {
   const registryPriorities = (desktop: ReturnType<typeof installDesktop>) =>
     priorities(desktop.getConnectionFor, args => (args[0] as { priority?: string }).priority)
 
@@ -170,7 +170,7 @@ describe('RPC-lease dials forward an explicit spawnPriority (#105104)', () => {
   })
 
   it('retainGatewayForAgent on the plain-profile route (null connection) still dials foreground', async () => {
-    // Neither #105390 nor #110354 covered this branch: the v1 profile resolver
+    // Neither  nor  covered this branch: the v1 profile resolver
     // goes through gatewayForProfile, not the registry secondary.
     const desktop = installDesktop()
 

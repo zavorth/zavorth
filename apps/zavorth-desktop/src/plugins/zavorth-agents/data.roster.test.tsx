@@ -7,12 +7,12 @@
  * already has, and to append only the genuinely-other sources. Getting that
  * classification wrong is the whole bug family this suite pins:
  *
- *  - #88344 — a remote-primary desktop listed every bot twice, because the
+ *  -  — a remote-primary desktop listed every bot twice, because the
  *    active gateway's own agents were appended as phantom rows;
  *  - the live-id override — after the user activates a non-primary source,
  *    `profiles.list` answers from THAT source, so classifying against the
  *    registry primary duplicated the active source's agents all over again;
- *  - #88828 + #88697 composed — a primary registered under two addresses
+ *  -  +  composed — a primary registered under two addresses
  *    collapses to one union row carrying the PRIMARY's connection id, and the
  *    boot descriptor now reports that same id, so those rows must annotate;
  *  - connect-on-demand — SSH sources drop off the union the moment their
@@ -275,7 +275,7 @@ describe('the active source annotates; other sources append', () => {
     })
   })
 
-  it('annotates every active-gateway agent instead of duplicating them (#88344)', async () => {
+  it('annotates every active-gateway agent instead of duplicating them', async () => {
     const primary = '10-244-108-128-9119'
 
     const rows = await mergedRoster(
@@ -397,7 +397,7 @@ describe('the active source annotates; other sources append', () => {
     expect(rows.filter(row => row.remoteSource).map(row => row.connectionId)).toEqual(['local'])
   })
 
-  it('composes the install_id collapse with the live id, with no re-append (#88828 + #88697)', async () => {
+  it('composes the install_id collapse with the live id, with no re-append ( + )', async () => {
     const rows = await mergedRoster(
       {
         profiles: [
@@ -407,7 +407,7 @@ describe('the active source annotates; other sources append', () => {
       },
       {
         agents: [
-          // Post-#88828 union: the tailscale twin of the primary collapsed
+          // Post- union: the tailscale twin of the primary collapsed
           // into these rows — one per profile, keyed to the PRIMARY id.
           {
             connectionId: 'spark-lan',

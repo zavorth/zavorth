@@ -1,6 +1,6 @@
 /**
  * Room-level coordination: who speaks, in what order, for how long — the
- * @mention parse, the round-robin driver, the #93129 member holds, the stop
+ * @mention parse, the round-robin driver, the  member holds, the stop
  * path, and the user send that starts it all.
  */
 import { host } from '@zavorth/plugin-sdk'
@@ -161,9 +161,9 @@ export function rotateGroupSpeakers(members: GroupMember[], round: number) {
   return [...members.slice(shift), ...members.slice(0, shift)]
 }
 
-// --- member-hold helpers (#93129) — pure, unit-tested ---
+// --- member-hold helpers — pure, unit-tested ---
 
-/** #93129: classify a USER room message's effect on member holds. Only user
+/** classify a USER room message's effect on member holds. Only user
  *  sends ever reach this (bot replies are appended by the round loop, never
  *  through sendToGroupChat), so a bot saying "stopped working on it" can
  *  never set a hold. Conservative on purpose: any standalone stop/halt/pause
@@ -216,7 +216,7 @@ interface GroupMentionParse {
   mentioned?: Iterable<string>
 }
 
-/** #93129: next holds map after one user message. Holds are keyed by
+/** next holds map after one user message. Holds are keyed by
  *  memberKey at ROOM scope (not thread scope): every main-composer send
  *  mints a NEW thread, so a thread-scoped hold would never block the next
  *  send's turns and the stop would not stick. Returns the same object when
@@ -271,7 +271,7 @@ export function applyGroupHoldDirective(
 // --- end member-hold helpers ---
 
 /** Members cited by @mention in a thread who have not posted any entry after
- *  the citing one — the unresolved-handoff detector for #94478. A mention
+ *  the citing one — the unresolved-handoff detector for . A mention
  *  inside a member reply is visible to the NEXT round's responder selection,
  *  but the round loop exits first when nobody has new delta to read
  *  (`spokeThisRound === 0`) or a cap lands, so the room settles while a
@@ -286,7 +286,7 @@ export function unaddressedGroupMentions(group: string, members: GroupMember[], 
   // key → log INDEX of the entry that most recently cited this member.
   // Entry ids are UUIDs (groupChatEntryId), NOT monotonic — index order is
   // the only guaranteed ordering, and it is what "answered after the citing
-  // entry" actually means. (#94478 review)
+  // entry" actually means. ( review)
   const citedAt = new Map()
 
   for (const entry of log) {
@@ -340,15 +340,15 @@ export function unaddressedGroupMentions(group: string, members: GroupMember[], 
   })
 }
 
-/** #91868/#94569: the REAL stop path for a group round. The round loop's only
+/** /the REAL stop path for a group round. The round loop's only
  *  cancellation primitives were the epoch bump (checked at member boundaries)
- *  and #93129 holds (skip FUTURE turns) — neither touches the member whose
+ *  and  holds (skip FUTURE turns) — neither touches the member whose
  *  model call is in flight RIGHT NOW, so "stop" meant "finish this turn
  *  first". This primitive does all three legs atomically enough to matter:
  *
  *  1. Bumps the room epoch — the driving loop bails at its next boundary and
  *     never selects another member (`isCurrent()` in runGroupChatRounds).
- *  2. Sets a #93129 hold for EVERY member — future turns stay skipped until
+ *  2. Sets a  hold for EVERY member — future turns stay skipped until
  *     the user explicitly releases (resume / @all resume / direct mention),
  *     the exact contract user-typed "@all stop" already has.
  *  3. Sends session.interrupt to the member currently ON TURN (room.turn,
@@ -457,7 +457,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
 
   let posted = 0
   let continuations = 0
-  // #94478: how this drive ended. 'settled' means quiet consensus (everyone
+  // how this drive ended. 'settled' means quiet consensus (everyone
   // passed with nothing pending); 'capped' means a round/message/continuation
   // cap forced the exit — the activity feed must tell those apart.
   let exitKind: 'capped' | 'settled' = 'settled'
@@ -518,7 +518,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
               thread
             })
           } else {
-            exitKind = 'capped' // message cap, not consensus (#94478)
+            exitKind = 'capped' // message cap, not consensus
           }
 
           return
@@ -537,7 +537,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
       }
 
       if (spokeThisRound === 0) {
-        // #94478: "everyone passed" is NOT the only way a round can go quiet —
+        // "everyone passed" is NOT the only way a round can go quiet —
         // responders can be narrowed to members with no new delta while the
         // thread's tail carries an @mention handoff that was never answered.
         // Before settling, check for cited members still owed a turn and run
@@ -546,7 +546,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
         // settled.
         const pendingKeys = unaddressedGroupMentions(group, members, thread)
 
-        // #94478 review: bound continuation rounds independently of the
+        //  review: bound continuation rounds independently of the
         // message cap so a pathological mention chain can't consume the
         // room's entire budget on back-and-forth handoffs.
         continuations += 1
@@ -565,7 +565,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
           // attempt above produced no spoken turns. Settle honestly, but if
           // cited members are STILL owed a turn and only the continuation /
           // message caps stopped us from driving them, this is a capped
-          // exit, not consensus. (#94478)
+          // exit, not consensus.
           if (
             pendingKeys.length &&
             (continuations > GROUP_CHAT_MAX_CONTINUATIONS || posted >= GROUP_CHAT_MAX_MESSAGES)
@@ -579,7 +579,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
     }
 
     // All GROUP_CHAT_MAX_ROUNDS rounds ran with someone still speaking —
-    // the round cap ended the drive, not consensus. (#94478)
+    // the round cap ended the drive, not consensus.
     exitKind = 'capped'
   } finally {
     if (isCurrent()) {
@@ -595,7 +595,7 @@ export async function runGroupChatRounds(group: string, members: GroupMember[], 
         return r
       })
 
-      // #89545: the loop's harvest pass only ran at the top of each round of
+      // the loop's harvest pass only ran at the top of each round of
       // an ACTIVE loop — a member whose turn timed out after the final round
       // stayed stranded until the user's NEXT send. Poll for the late reply
       // in the background (bounded) so long work is late, never lost.
@@ -731,7 +731,7 @@ export function sendToGroupChat(
   )
 
   updateGroupChat(group, (room: GroupChatRoom) => {
-    // #93129: user text is the ONLY input that changes member holds. An
+    // user text is the ONLY input that changes member holds. An
     // explicit "stop @member" sets a sticky hold; "@member resume" (or
     // @all resume, or any direct non-stop mention of the held member)
     // releases it. Bot replies never flow through this function.

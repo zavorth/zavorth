@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(cleanup)
 
-// Regression repro for #49903: on desktop v0.17.0 the composer threw an
+// Regression repro for on desktop v0.17.0 the composer threw an
 // uncaught `Error: Composer is not available` at startup and the input went
 // unresponsive. The throw comes from @assistant-ui/core's composer-runtime —
 // every *mutator* (setText/send/…) does `if (!core) throw new Error("Composer
@@ -13,7 +13,7 @@ afterEach(cleanup)
 // the read path (`s.composer.text`, which is null-safe: `runtime?.text ?? ""`),
 // the mutators have no graceful fallback. ChatBar's mount-time effects (draft
 // restore, clearDraft, external inserts) push text via `aui.composer().setText`
-// before the core binds, and the popout refactor (#49488) widened that window,
+// before the core binds, and the popout refactor widened that window,
 // so the throw surfaced as an uncaught error that wedged the input.
 //
 // The fix wraps every `aui.composer().setText` call in a `setComposerText`
@@ -77,7 +77,7 @@ function Harness({
   return null
 }
 
-describe('setComposerText guard (#49903)', () => {
+describe('setComposerText guard', () => {
   it('swallows the unbound-core throw at startup instead of crashing the renderer', () => {
     const applied: string[] = []
     const bound = { current: false }

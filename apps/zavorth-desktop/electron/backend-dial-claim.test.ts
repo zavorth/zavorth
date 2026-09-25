@@ -11,7 +11,7 @@ import { resolveDesktopConnectionRequest } from './desktop-profile'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const mainSource = fs.readFileSync(path.join(here, 'main.ts'), 'utf8').replace(/\r\n/g, '\n')
 
-describe('BackendDialClaims (#90812)', () => {
+describe('BackendDialClaims', () => {
   it('coalesces two concurrent dials for the same (connectionId, profile) onto ONE backend spawn', async () => {
     const claims = new BackendDialClaims()
     let spawns = 0
@@ -108,7 +108,7 @@ describe('BackendDialClaims (#90812)', () => {
   })
 })
 
-describe('parseBackendScopeKey (#90812/#93910)', () => {
+describe('parseBackendScopeKey', () => {
   it('round-trips the composite pool key back to (connectionId, profile)', () => {
     expect(parseBackendScopeKey('conn:office-ssh::default')).toEqual({
       connectionId: 'office-ssh',
@@ -123,7 +123,7 @@ describe('parseBackendScopeKey (#90812/#93910)', () => {
   })
 })
 
-describe('main.ts wiring for #90812', () => {
+describe('main.ts wiring for ', () => {
   it.each([null, 'office-ssh'])(
     'coalesces resolved window routes without absorbing a same-named source (%s)',
     async connectionId => {

@@ -6,7 +6,7 @@
  * Two delivery modes, one surface:
  *  - bundled (`src/plugins/<name>/`): the import resolves here via alias;
  *  - runtime-fetched (plugin host, next phase): the loader injects this same
- *    object as `window.__HERMES_PLUGIN_SDK__` and maps the import to it, so a
+ *    object as `window.__ZAVORTH_PLUGIN_SDK__` and maps the import to it, so a
  *    published plugin builds against the types with the SDK marked external.
  *
  * Capability tiers (WoW-style):
@@ -238,7 +238,7 @@ const $viewport = atom<ViewportRect>(readViewport())
 export interface PluginProfileRequestOptions {
   /** Tag the dial that may cold-spawn this route's backend. Default
    *  'background'; an explicit user action passes 'foreground' so its spawn
-   *  takes the pool's reserved interactive slot (#102281 primitive). */
+   *  takes the pool's reserved interactive slot ( primitive). */
   spawnPriority?: SpawnPriority
 }
 
@@ -365,7 +365,7 @@ export interface PluginOpenSessionOptions {
    *  surface already looks healthy. The healthy check trusts any non-empty
    *  cached transcript, so an explicit bot-switch re-open can paint a STALE
    *  snapshot kept by the session-states cache and skip the refresh entirely
-   *  (#93604 — Bot Chat shows old messages until app restart). Resume is
+   *  ( — Bot Chat shows old messages until app restart). Resume is
    *  cheap and idempotent (the route-resume effect consumes redundant
    *  requests as no-ops), so callers who know the user explicitly navigated
    *  here set this to guarantee freshness. Only honored with awaitHydration. */
@@ -391,7 +391,7 @@ export interface PluginNewChatOptions {
   workspaceOwnerKey?: string
 }
 
-// Raise the "Syncing…" affordance for a paint-first wake (#89843) and tear it
+// Raise the "Syncing…" affordance for a paint-first wake and tear it
 // down as soon as the active-profile gate catches up. The listener clears ONLY
 // its own profile's badge: a newer wake may have replaced the badge with a
 // different profile, and the stale listener must not wipe the winner's.
@@ -502,7 +502,7 @@ function waitForFocusedSessionHydration({
           return
         }
 
-        // Paint-first completion on an unsatisfiable profile gate (#89843).
+        // Paint-first completion on an unsatisfiable profile gate.
         // On a shared-remote connection every profile is legitimately served
         // through the primary socket, so $activeGatewayProfile can NEVER
         // equal the bot's profile — the old gate held a fully painted
@@ -554,13 +554,13 @@ function waitForFocusedSessionHydration({
 // window. That is not merely a slow open. waitForFocusedSessionHydration arms
 // the only timer on this path, and it is armed AFTER this await returns - so an
 // unbounded activation means the wake never settles at all, and the pane wedges
-// with no error, no Retry and no timeout (#89556: `ws accepted` in the gateway
+// with no error, no Retry and no timeout (`ws accepted` in the gateway
 // log with no matching `ws closed`).
 //
 // The activation gets its OWN budget rather than sharing the hydration one. A
 // cold profile backend can legitimately spend most of the hydration budget
 // painting a large transcript - that race is already tight enough to lose
-// (#89617) - so charging activation to the same clock would turn a wedge into a
+// - so charging activation to the same clock would turn a wedge into a
 // regression. The trade is that a wake that is slow in BOTH phases can now take
 // up to twice the budget before it surfaces; that is a maintainer call and is
 // called out in the PR rather than buried here.
@@ -703,7 +703,7 @@ export const host = {
    *  activation, no navigation, no scope change. Delegates to
    *  prewarmProfileBackend so plugin surfaces get the SAME pool-saturation
    *  guard, hover dwell, and per-profile throttle as the built-in rail
-   *  (#91545): a pointer sweep across a plugin roster (bot-row's
+   * : a pointer sweep across a plugin roster (bot-row's
    *  onPointerEnter fires with no dwell of its own) previously spawned at
    *  pointer speed, filled the local backend pool past maxBackends, and left
    *  the next profile's spawn queued until the 30s slot timeout — observed
@@ -726,7 +726,7 @@ export const host = {
    *  the DELETE, tears down that profile's pool/primary backend first, and
    *  routes the follow-up request away from it, so a live (or hover-warmed)
    *  backend can't hold the profile dir open or respawn mid-delete and
-   *  resurrect the directory (issue #52279). Plugins must prefer this over
+   *  resurrect the directory. Plugins must prefer this over
    *  `cli.exec ['profile','delete',…]`, which bypasses that interception
    *  entirely. When the deleted profile was the live gateway's, the app is
    *  re-homed to the default profile — same semantics as the core dialog.
@@ -793,7 +793,7 @@ export const host = {
     )
 
     // The profile is gone. Drop its persisted tiles now — a leftover tile
-    // restores on relaunch and re-creates the deleted profile (hermes-agent#94235).
+    // restores on relaunch and re-creates the deleted profile.
     dropTilesForProfile(
       route ? route.profile : name,
       route
@@ -803,7 +803,7 @@ export const host = {
 
     // The profile rail paints from the shared $profiles cache; without a
     // refresh the deleted profile's badge survives and clicking it starts a
-    // doomed spawn-retry loop against Electron's deletion guard (#88769).
+    // doomed spawn-retry loop against Electron's deletion guard.
     // Best-effort: the delete itself already succeeded.
     await refreshProfiles().catch(() => undefined)
 
@@ -1050,7 +1050,7 @@ export const host = {
           // Judge the main surface AFTER the open: on a cold start the persisted
           // route can already point at this session while selection has not
           // settled, so a pre-open "already selected" precondition skips the
-          // resume exactly when it is needed (#89206 — blank Bot Chat with the
+          // resume exactly when it is needed ( — blank Bot Chat with the
           // roster preview intact). The surface is healthy only when this stored
           // session is selected, a runtime is bound, and the expected transcript
           // is present; anything less gets an explicit sequenced resume request.
@@ -1064,14 +1064,14 @@ export const host = {
 
           // surfaceHealthy trusts ANY non-empty cached transcript, so it
           // cannot distinguish a fresh transcript from a stale snapshot the
-          // session-states cache kept across a bot switch (#93604). Callers
+          // session-states cache kept across a bot switch. Callers
           // that represent an explicit user navigation pass forceResume to
           // skip the heuristic entirely; the resume is idempotent either way.
           //
           // Bot Chat opens as a tab/tile. requestSessionResume is consumed
           // only when the MAIN route is that session, so a roster reopen of
           // an already-mounted tile would paint the idle snapshot and never
-          // pull messages that arrived while the panel WS was down (#96183).
+          // pull messages that arrived while the panel WS was down.
           // Refresh the tile transcript in place instead.
           if (options.awaitHydration && (options.forceResume || !surfaceHealthy)) {
             const existingTile = $sessionTiles.get().some(tile => tile.storedSessionId === storedSessionId)
@@ -1282,7 +1282,7 @@ export const host = {
    *  they closed) are respected. Presentation only: no gateway activation,
    *  no session create. Feature-detect on older desktops.
    *
-   *  `isStaleTile` (hermes-agent#90102): the caller's reconciliation probe
+   *  `isStaleTile`: the caller's reconciliation probe
    *  against backend truth. The tile bucket is a Local Storage cache — a
    *  persisted bot tile can name a session the backend has since superseded,
    *  and fronting it pinned the roster click to a stale finished session
@@ -1351,7 +1351,7 @@ export const host = {
    *  overload; registry callers must pass the descriptor so duplicate names
    *  remain unambiguous.
    *
-   *  `timeoutMs` opts one call out of the pool's generic deadline (#93911: a
+   *  `timeoutMs` opts one call out of the pool's generic deadline (a
    *  method whose backend contract is minutes long, such as `bot_relay.deliver`,
    *  otherwise dies at 30s and reports an unclassified failure). Leave it unset
    *  to keep the default.
@@ -1359,7 +1359,7 @@ export const host = {
    *  `options.spawnPriority: 'foreground'` marks the call as an explicit user
    *  action (a roster click opening a Bot Chat) so the dial that may cold-spawn
    *  the route's backend takes the pool's reserved interactive slot instead of
-   *  queuing behind background roster hydration (#105104). `timeoutMs` stays
+   *  queuing behind background roster hydration. `timeoutMs` stays
    *  the fourth positional argument so existing callers keep their shape; pass
    *  `undefined` there to set options alone. Default is 'background'. */
   requestProfile: async <T>(
@@ -1371,7 +1371,7 @@ export const host = {
   ): Promise<T> => requestPluginProfile<T>(route, method, params, timeoutMs, options),
 
   /** Pin a route's pooled gateway socket open across repeated `requestProfile`
-   *  calls (#93594: the bot-relay drain loop was dialing and tearing down a
+   *  calls (the bot-relay drain loop was dialing and tearing down a
    *  fresh WebSocket per registered connection per tick). Returns a once-only
    *  release. Local routes are exempt (no-op release) so the idle reaper can
    *  still reclaim spawned local backends. Feature-detect on older desktops
@@ -1386,7 +1386,7 @@ export const host = {
   },
 
   /** Hold a route's pooled socket open across a multi-RPC, session-scoped
-   *  sequence (#93602). Each requestProfile call is its own request lease, so
+   *  sequence. Each requestProfile call is its own request lease, so
    *  a non-retained secondary socket closes at refcount 0 between calls — and
    *  the gateway reaps any runtime session that socket minted, failing the
    *  next RPC with 4001. Acquire before the first session-scoped RPC, release
@@ -1579,7 +1579,7 @@ export { SkillsView } from '@/app/skills'
  *  `host.getGateway()`) and an optional `profile` to scope it to one bot. */
 export { McpTab } from '@/app/skills/mcp-tab'
 /** The oversized Collapse lettering an empty chat is titled with — core writes
- *  "HERMES AGENT" with it, a `chat.empty` contribution writes its own name. */
+ *  "ZAVORTH AGENT" with it, a `chat.empty` contribution writes its own name. */
 export { Wordmark } from '@/components/chat/wordmark'
 /** Pane placement roles. `'floating'` is the one NON-tiling value: the pane is
  *  excluded from the layout tree and rendered as a fixed, draggable card above
@@ -1714,7 +1714,7 @@ export { CHAT_EMPTY_AREA, type ChatEmptyContribution, type ChatEmptyProps } from
  *  RPC answers `confirm_required` (data-policy / expensive-model guard),
  *  route it through this shared applier instead of forking a per-surface
  *  dialog: it shows the warning and resends with
- *  `confirm_expensive_model: true` on Confirm (#95293). */
+ *  `confirm_expensive_model: true` on Confirm. */
 export {
   type GuardedModelSwitchResult,
   surfaceModelSwitchConfirm,

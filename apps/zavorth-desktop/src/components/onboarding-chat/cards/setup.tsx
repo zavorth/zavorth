@@ -16,8 +16,8 @@ import {
   AccentSwatch,
   LayoutPreviewCard,
   LAYOUTS,
-  NOUS_ACCENT,
-  orderConnectorPicks
+  orderConnectorPicks,
+  ZAVORTH_ACCENT
 } from '@/components/onboarding-chat/options'
 import type { LayoutNode } from '@/components/pane-shell/tree/model'
 import { ConnectorLogo } from '@/components/ui/connector-logo'
@@ -129,11 +129,11 @@ export function LookCard({ locked }: CardProps) {
   const { renderedMode } = useTheme()
   const { commit, done } = useCardCommit('look')
   const accents = accentsFor(renderedMode === 'dark')
-  const accent = answers.accent ?? NOUS_ACCENT
+  const accent = answers.accent ?? ZAVORTH_ACCENT
   const picked = accents.find(swatch => swatch.hex === accent.toLowerCase())
 
   const pickAccent = (hex: string) => {
-    const seed = hex === NOUS_ACCENT ? null : hex
+    const seed = hex === ZAVORTH_ACCENT ? null : hex
 
     setOnboardingAnswers({ accent: seed })
     setAccentOverride(seed)

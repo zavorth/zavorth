@@ -546,7 +546,7 @@ export function useSessionActions({
       // A fresh draft resolves its own workspace right here, so it owns it. The
       // selected stored id is null for a draft, and so is the owner — they match,
       // which keeps workspace surfaces live on a new chat instead of treating the
-      // draft as an un-re-homed switch (#71254).
+      // draft as an un-re-homed switch.
       setWorkspaceCwdOwner(null)
       setCurrentBranch('')
       // Never clear the composer here — ChatBar's per-thread draft swap owns it.
@@ -576,7 +576,7 @@ export function useSessionActions({
         // folder) wins; otherwise the live cwd, then the project-aware default
         // (resolveNewSessionCwd — a project's new session keeps its repo cwd).
         // Home is an explicit detached scope: do not let a stale live cwd from
-        // the previously selected project leak into this new session (#84220).
+        // the previously selected project leak into this new session.
         const workspaceTarget = $newChatWorkspaceTarget.get()
         const homeScope = $projectScope.get() === NO_PROJECT_ID
 
@@ -604,13 +604,13 @@ export function useSessionActions({
         }
 
         // Lease the owner socket for the whole create → owner-publication
-        // sequence (#93602 primitive). The per-request lease inside
+        // sequence ( primitive). The per-request lease inside
         // requestGatewayForAgent ends when session.create returns; the
         // foreground hold below takes over from that point until the created
         // chat is selected. Between the two, nothing may close the socket
         // that just minted the runtime.
         //
-        // 'foreground' spawn priority (#102281 primitive): this is the user
+        // 'foreground' spawn priority ( primitive): this is the user
         // hitting send on a fresh chat, so a cold spawn must not queue behind
         // background roster hydration on a saturated pool. The retain is the
         // first dial, so it carries the tag as well as the create RPC.
@@ -661,7 +661,7 @@ export function useSessionActions({
         // Only a genuine move to a DIFFERENT chat mid-create should orphan the
         // session we just minted. The active runtime ref is deliberately not a
         // prong: background gateway events retarget it while other sessions
-        // stream (#47709 class), and the seconds-long session.create round-trip
+        // stream ( class), and the seconds-long session.create round-trip
         // (server-side agent + MCP init) makes that churn near-certain — every
         // genuine user switch retargets selection AND route synchronously
         // anyway. submitTargetStoredId is the just-created stored session, so
@@ -918,7 +918,7 @@ export function useSessionActions({
         // draft minted on the legacy ambient route (null route) owns NOTHING
         // the ladder reads — no tile route, no hint, no row — and its
         // immediate session.resume fails closed on multi-profile installs
-        // (#102792).
+        //.
         if (listed) {
           upsertOptimisticSession(created, stored, null, null, null, undefined, capturedRoute)
         } else {
@@ -930,7 +930,7 @@ export function useSessionActions({
         // though, and the Files pane still keys off the global `$currentCwd` —
         // so the right rail kept showing the previous session's tree when a
         // Project "+" created a session while the main chat was occupied
-        // (#76696). Split/side tiles deliberately stay isolated.
+        //. Split/side tiles deliberately stay isolated.
         const runtimeInfo = applyRuntimeInfo(created.info, { foreground: false })
         updateSessionState(created.session_id, state => (runtimeInfo ? { ...state, ...runtimeInfo } : state), stored)
 
@@ -1104,7 +1104,7 @@ export function useSessionActions({
 
       const resolvedConnectionId = ownerRoute?.connectionId || storedForProfile?.connection_id || ambientConnectionId
 
-      // A row spliced from a CONNECTED registry gateway (#88880) carries its
+      // A row spliced from a CONNECTED registry gateway carries its
       // owning connection. A row fetched directly after activating a registry
       // gateway can be untagged, so retain the captured ambient connection too.
       // Either way, route by the composite (connection, profile), never by a
@@ -1147,7 +1147,7 @@ export function useSessionActions({
       // happens to be active then lands it on a backend that has never heard
       // of the session — the backend boots, sits idle, and the renderer burns
       // its bounded retries into the "retries gave up" screen while the bot's
-      // own backend is healthy one port over (#89206: local pool AND SSH).
+      // own backend is healthy one port over (local pool AND SSH).
       // requestForSessionProfile re-resolves the route at each call.
       const requestForSession = <T>(method: string, params: Record<string, unknown> = {}): Promise<T> =>
         requestForSessionProfile<T>(sessionOwner, requestGateway, method, params)
@@ -1211,10 +1211,10 @@ export function useSessionActions({
           dropSessionState(cachedRuntimeId)
         } else {
           // Bind the warm runtime immediately so cwd/workspace ownership don't
-          // wait on session.activate (#71254). Unproven cache entries (no
+          // wait on session.activate. Unproven cache entries (no
           // persisted-display provenance) stay off the view until REST
           // authority lands — a compressed runtime tail is legal in cache and
-          // is exactly the session-switch flicker (#73646). Proven caches and
+          // is exactly the session-switch flicker. Proven caches and
           // same-session re-resumes still paint immediately. The persisted
           // refresh itself still starts after activate reattaches the live
           // transport, so a turn finishing between snapshot and reattach
@@ -1253,7 +1253,7 @@ export function useSessionActions({
           // switch is already re-homed here. This claim cannot wait for
           // `session.activate`: its missing-RPC compat branch returns before
           // `applyRuntimeInfo` runs, which would leave the workspace marked
-          // un-owned for the life of the session (#71254).
+          // un-owned for the life of the session.
           setWorkspaceCwdOwner(storedSessionId)
           setCurrentBranch(cachedViewState.branch)
           setSessionStartedAt(Date.now())
@@ -1344,7 +1344,7 @@ export function useSessionActions({
                   ? reconcileAuthoritativeMessages(activated.messages, cachedViewState.messages, activated)
                   : cachedViewState.messages
 
-              // #70449: never let the activate snapshot's stale running:false
+              // never let the activate snapshot's stale running:false
               // rewind a turn that started while the RPC was in flight — read
               // the freshest cache entry, not the pre-await cachedViewState.
               const latestCachedState = sessionStateByRuntimeIdRef.current.get(cachedRuntimeId)
@@ -1524,7 +1524,7 @@ export function useSessionActions({
               releaseTranscriptView()
 
               const reconcileActivatedState = (state: ClientSessionState): ClientSessionState => {
-                // #95595: the reconcilers above always produce fresh
+                // the reconcilers above always produce fresh
                 // message objects, so an unconditional publish replaces the
                 // warm-cached array with new-object equivalents and every
                 // visible row re-normalizes + remounts (markdown re-parse +
@@ -1742,7 +1742,7 @@ export function useSessionActions({
         // holding it until the runtime resume settles. A cold profile build
         // (skills, MCP, memory) can keep `session.resume` pending far longer
         // than the hydration budget while the complete history is already in
-        // hand — holding it stranded Bot Chats on the loader (#90130). The
+        // hand — holding it stranded Bot Chats on the loader. The
         // runtime path below grafts only its live projection onto this same
         // snapshot, so an unchanged acknowledgement keeps reference identity
         // and never rebuilds the transcript a second time.
@@ -1845,7 +1845,7 @@ export function useSessionActions({
           currentRuntimeMessages
         )
 
-        // #70449: same stale-snapshot guard as the warm path — a turn that
+        // same stale-snapshot guard as the warm path — a turn that
         // started while the resume RPC was in flight has already marked the
         // rebound runtime busy via gateway events; the snapshot must not
         // rewind it to idle just because the user opened the chat.
@@ -1900,7 +1900,7 @@ export function useSessionActions({
         setActiveSessionId(resumed.session_id)
         activeSessionIdRef.current = resumed.session_id
         // A live resume proves the owner routed — retire any read-only latch
-        // a previous no-owner open left behind (#94724: the backfill stamped
+        // a previous no-owner open left behind (the backfill stamped
         // the row, or a topology change made the owner resolvable again).
         clearStoredTranscriptReadOnly(storedSessionId)
         const pendingApproval = restorePendingApproval(resumed, resumed.session_id)
@@ -2077,7 +2077,7 @@ export function useSessionActions({
           return
         }
 
-        // #94724 no-owner recovery: the owner ladder failed closed — which is
+        //  no-owner recovery: the owner ladder failed closed — which is
         // CORRECT under registry topology — but the stored transcript may be
         // fully intact in some backend's state.db. If the ambient REST
         // fallback above didn't already paint it, probe the registered
@@ -2127,7 +2127,7 @@ export function useSessionActions({
         if (viewMessagesForReconcile().length === 0 && isSessionGoneError(fallbackError)) {
           // A 404 is only trustworthy from the backend that OWNS the session.
           // A cross-profile open (Bots pane) races the gateway swap, so both
-          // lookups can land on a backend that never heard of the id (#88540).
+          // lookups can land on a backend that never heard of the id.
           // Re-resolve before discarding: a row still listed on any profile —
           // or a swap in flight — means "retry once things settle", not gone.
           let stillListed = false
@@ -2310,7 +2310,7 @@ export function useSessionActions({
         // race with the gateway pruner. A draft branch child exists only as a
         // runtime on the owning backend (the stored row lands on first turn),
         // so a prune in this gap orphan-reaps it and the tile enters the
-        // resume→reclaim flicker loop (#93892 shape). Mirrors the two routed
+        // resume→reclaim flicker loop ( shape). Mirrors the two routed
         // creates at the top of this file.
         if (ownerRoute) {
           setSessionOwnerHint(routedSessionId, ownerRoute)
@@ -2367,7 +2367,7 @@ export function useSessionActions({
         // Only take over the main pane when the chat being branched is the one
         // already open there — branching a background/sidebar session must
         // not yank the user's current view away from what they're looking at
-        // (the #69750 focus-stealing bug, reintroduced if this fires
+        // (the  focus-stealing bug, reintroduced if this fires
         // unconditionally). resumeSession reuses the runtime warm-cached above
         // (ensureSessionState/updateSessionState) instead of an extra resume RPC.
         if (parentStoredId !== null && selectedStoredSessionIdRef.current === parentStoredId) {
@@ -2516,7 +2516,7 @@ export function useSessionActions({
 
       // Right-clicking a session outside the paginated sidebar window is a cache
       // miss: resolve it (cache → active backend → cross-profile) so the branch
-      // is created on the parent's OWNING profile, not whichever is live (#67603).
+      // is created on the parent's OWNING profile, not whichever is live.
       // cachedSessionRow spans Recents, cron/messaging and the profile-scoped
       // project tree, and prefers the self-describing row — an ownerless legacy
       // Recents copy of the same id must not mask the row carrying the owner.

@@ -11,7 +11,7 @@ import { $composerSuggestionsBySession, markSuggestionInvoked, suggestionKey } f
 
 /**
  * The composer suggestion strip — generic pills fed by the suggestion bus
- * (`store/composer-suggestions.ts`; the MCP connect pills of PR #85036 are
+ * (`store/composer-suggestions.ts`; the MCP connect pills of  are
  * provider one of N). Renders beside the micro-action badges in the floating
  * lane above the composer, same pill treatment. Session-scoped like the
  * badges: each composer shows only the suggestions its own session earned.

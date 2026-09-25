@@ -8,7 +8,7 @@ import { Component, type ReactNode } from 'react'
 // queue and reads one slot past the new, shorter array before it can unmount.
 // The throw is transient and self-heals on the next consistent snapshot, but
 // without a local boundary it unwinds to the root and blanks the whole app.
-// Upstream-tracked: assistant-ui/assistant-ui#4051, #3652.
+// Upstream-tracked: assistant-ui/assistant-ui, .
 const isTransientLookupError = (error: unknown): boolean =>
   error instanceof Error && /(useClientLookup|tapClient(Lookup|Resource)).*out of bounds/.test(error.message)
 

@@ -81,7 +81,7 @@ interface PlatformAvatarProps extends Omit<ComponentPropsWithoutRef<'span'>, 'ch
 // Tooltip's `asChild`) can actually attach its trigger: asChild clones this
 // component and injects a ref plus pointer/focus/aria handlers onto it. A
 // plain function component with no ref/rest forwarding drops all of that
-// silently — the tooltip renders but never opens (#67500).
+// silently — the tooltip renders but never opens.
 export const PlatformAvatar = memo(
   forwardRef<HTMLSpanElement, PlatformAvatarProps>(function PlatformAvatar(
     { className, platformId, platformName, ...rest },

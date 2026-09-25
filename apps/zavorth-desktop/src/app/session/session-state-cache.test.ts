@@ -151,7 +151,7 @@ describe('SessionStateCache', () => {
     expect($sessionStates.get().runtime.messages).toEqual([])
   })
 
-  describe('authoritative liveness probe (#95189)', () => {
+  describe('authoritative liveness probe', () => {
     function cacheWithAuthority(evicted: string[]): SessionStateCache {
       return new SessionStateCache(
         {
@@ -204,7 +204,7 @@ describe('SessionStateCache', () => {
       expect(cache.has('working')).toBe(true)
 
       // A soft gateway-mode apply wipes every authoritative state; surviving
-      // snapshots describe dead runtimes (#95189 reconnect churn).
+      // snapshots describe dead runtimes ( reconnect churn).
       $sessionStates.set({})
       cache.prune()
 

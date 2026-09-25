@@ -14,7 +14,7 @@ const gatewayMocks = vi.hoisted(() => ({
 vi.mock('@/zavorth', async importOriginal => {
   const actual = await importOriginal<typeof ZavorthModule>()
 
-  class FakeHermesGateway {
+  class FakeZavorthGateway {
     connectionState = 'closed'
     wsUrl = ''
     request = vi.fn()
@@ -47,7 +47,7 @@ vi.mock('@/zavorth', async importOriginal => {
     }
   }
 
-  return { ...actual, ZavorthGateway: FakeHermesGateway }
+  return { ...actual, ZavorthGateway: FakeZavorthGateway }
 })
 
 import type * as ZavorthModule from '@/zavorth'
@@ -359,7 +359,7 @@ describe('useGatewayRequest', () => {
     expect(desktop.getGatewayWsUrlFor).not.toHaveBeenCalled()
   })
 
-  it('rejects instead of hanging forever when the reconnect getConnection() wedges (#93454)', async () => {
+  it('rejects instead of hanging forever when the reconnect getConnection() wedges', async () => {
     // Repro: a request lands on a dropped socket, the "not connected" catch
     // kicks off a reconnect, and the IPC round-trip into main
     // (desktop.getConnection) never settles — e.g. a wedged revalidation after

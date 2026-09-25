@@ -70,7 +70,7 @@ interface RegistryConfig {
    * (idle reap, connection removal, profile delete) that no renderer call
    * initiated. Consumers mirror this into $activeGatewayProfile so the
    * published profile can never diverge from the socket actually selected
-   * (#89206: the stale-profile split-brain that stranded bot wake-ups).
+   * (the stale-profile split-brain that stranded bot wake-ups).
    */
   onActiveRouteChanged?: (profile: string) => void
   /** Drop transient profile-pool runtime routes when local profile teardown
@@ -82,7 +82,7 @@ interface RegistryConfig {
    * session tile's owner and the primary thread's (foregroundSessionScopes in
    * store/session-states; a config hook because that store imports this
    * one). Consulted by EVERY dispose path — the live-work pruner and the
-   * dispose-at-refcount-0 request/relay leases alike (#93892): a tile's
+   * dispose-at-refcount-0 request/relay leases alike: a tile's
    * resume mints its runtime on its owner's socket, and any path that closes
    * that socket makes the backend orphan-reap the runtime, whose
    * `session.reclaimed` unbinds the tile and re-arms its resume — a spinner
@@ -124,11 +124,11 @@ interface Secondary {
    * pruneSecondaryGateways would pin every socket ever warmed. A foreground
    * surface that must keep its owner socket (a mounted session tile, the
    * primary thread) is represented in the pruner's keep-set instead — see
-   * foregroundSessionScopes in store/session-states (#93892).
+   * foregroundSessionScopes in store/session-states.
    */
   retained: boolean
   /**
-   * Bot-relay retainers pinning this socket open across drain ticks (#93594).
+   * Bot-relay retainers pinning this socket open across drain ticks.
    * The relay's drain loop RPCs every registered connection on an interval;
    * without retention each tick dialed and tore down a fresh WebSocket per
    * connection (refcount hit 0 → dispose). Counted, not boolean, so relay
@@ -146,7 +146,7 @@ interface Secondary {
    * switch target is not yet the active key, has no live sessions and holds
    * no request lease, so during a cold pool spawn (~3s) every prune recompute
    * saw it as idle garbage and disposed it mid-dial — the root of the dead
-   * profile clicks in #89622. Cleared when the activation settles; bounded so
+   * profile clicks in . Cleared when the activation settles; bounded so
    * an orphaned lease self-heals.
    */
   activationLeaseUntil: number
@@ -210,7 +210,7 @@ function createRegistryState(): GatewayRegistryState {
     // published profile can never diverge from the socket actually selected —
     // the split-brain where an eviction re-pointed activeKey at the primary
     // while the profile atom kept naming the evicted bot routed every
-    // "loki" session.resume to the default backend (#89206 wake failures).
+    // "loki" session.resume to the default backend ( wake failures).
     $activeProfile: atom<string>('default')
   }
 }
@@ -296,7 +296,7 @@ export function setPrimaryGateway(gateway: ZavorthGateway | null, profile = 'def
     g.primaryConnectionId = null
   }
 
-  // Route identity is exact-scope, never bare-name (#93892 follow-up): when
+  // Route identity is exact-scope, never bare-name ( follow-up): when
   // the active route IS the primary and the primary re-homes to another
   // profile, the active key must follow it. Leaving the old bare profile name
   // behind lets a later same-named LOCAL secondary inherit the active-route
@@ -315,7 +315,7 @@ export function setPrimaryGateway(gateway: ZavorthGateway | null, profile = 'def
 }
 
 export function setPrimaryGatewayConnectionId(connectionId: null | string | undefined): void {
-  // Hardening for #95628: while the active route is a secondary scope, the
+  // Hardening for while the active route is a secondary scope, the
   // window is looking at a NON-primary socket — any connection id flowing
   // through presentation-layer code at that moment describes the secondary,
   // not the primary. Accepting it would relabel the primary socket, so every
@@ -353,7 +353,7 @@ function isPrimaryRegistryRoute(connectionId: null | string, profile: string): b
  *  source is a one-host-many-profiles remote (`sharedRemote`). Named member
  *  profiles on that host must reuse the primary socket — a registry secondary
  *  dials a second WebSocket at the same Tailscale URL, which accept/closes in
- *  ~30ms (`messages=1`) and never runs `session.create` (#96493). Isolated
+ *  ~30ms (`messages=1`) and never runs `session.create`. Isolated
  *  SSH/pooled backends (`sharedRemote: false`) still get their own secondary. */
 async function isAttachedSharedRemote(
   connectionId: null | string,
@@ -386,7 +386,7 @@ async function isAttachedSharedRemote(
 
     return Boolean(conn && typeof conn === 'object' && (conn as { sharedRemote?: boolean }).sharedRemote === true)
   } catch {
-    // Probe failed. A secondary at this already-attached source is the #96493
+    // Probe failed. A secondary at this already-attached source is the 
     // ghost WebSocket (accept/close, messages=1). Prefer the primary until a
     // later probe can prove isolation (`sharedRemote: false`). Isolated SSH
     // still dials its own socket when getConnectionFor succeeds.
@@ -521,7 +521,7 @@ function applyActive(profile: string, activationEpoch: number): boolean {
   // through the secondary's own record. This atom is the single source of
   // truth for "which profile is the active gateway on" — every eviction /
   // fallback path funnels through applyActive, so the published profile can
-  // never linger on a backend that is no longer selected (#89206).
+  // never linger on a backend that is no longer selected.
   const routeProfile =
     g.activeKey === g.primaryProfile ? g.primaryProfile : (g.secondaries.get(g.activeKey)?.profile ?? g.primaryProfile)
 
@@ -606,7 +606,7 @@ async function openSecondary(entry: Secondary, spawnPriority: SpawnPriority = 'b
     // Registry-scoped entries dial through getConnectionFor when the bridge has
     // it. Local/legacy entries retain the existing getConnection path. Both are
     // IPC round-trips into the main process with no timeout of their own
-    // (#93454) — a wedged main-process round-trip otherwise hangs this await
+    // — a wedged main-process round-trip otherwise hangs this await
     // forever, latching entry.connectPromise so every routed action against
     // this secondary (SSH terminal, messaging DELETE, session send, …) never
     // settles either. Bound the same way use-gateway-boot.ts bounds the
@@ -652,7 +652,7 @@ async function openSecondary(entry: Secondary, spawnPriority: SpawnPriority = 'b
       // Log the dial target for support, but RETHROW THE ORIGINAL ERROR —
       // reconnectSecondary classifies failures by message ("No connection
       // with id", "no longer exists") to fail-stop permanent conditions, and
-      // wrapping here would break that. Callers decide surfacing (#81094).
+      // wrapping here would break that. Callers decide surfacing.
       console.error(`[gateway] dial failed for scope="${entry.scope}" profile="${entry.profile}":`, error)
       throw error
     }
@@ -696,7 +696,7 @@ async function openSecondary(entry: Secondary, spawnPriority: SpawnPriority = 'b
 // tile-pinned scope stays wantOpen for the tile's lifetime, so an owner
 // backend that keeps losing its slot wait otherwise re-queues a background
 // spawn on every backoff tick forever — the queue/timeout treadmill in
-// #103375. Fast failures (a gateway restarting, ECONNREFUSED) keep the
+// . Fast failures (a gateway restarting, ECONNREFUSED) keep the
 // ordinary unbounded backoff: they cost nothing and the socket must come back
 // on its own. Parking keeps the entry; any explicit open of the scope
 // (requestGatewayForAgent, openGatewayForAgent, ensureGatewayForAgent,
@@ -748,7 +748,7 @@ async function reconnectSecondary(entry: Secondary): Promise<void> {
     // backing off), or Electron's deletion guard reports the profile itself
     // gone/mid-delete. Both are permanent for this scoped socket — retrying
     // forever can never succeed and hammers the spawn guard every backoff
-    // tick (#88769). Fail-stop: dispose the entry and evict it instead of an
+    // tick. Fail-stop: dispose the entry and evict it instead of an
     // infinite 15s-cap retry loop.
     if ((entry.connectionId && isMissingConnectionError(error)) || isMissingProfileError(error)) {
       entry.reconnecting = false
@@ -799,7 +799,7 @@ function isMissingConnectionError(error: unknown): boolean {
 // Electron's spawn guard (assertLocalProfileCanStart) rejects with these when
 // the profile's directory is gone or its DELETE is still in flight. For a
 // renderer socket that condition is permanent: the backend it reconnects to
-// can never come back, and every retry hammers the guard (#88769).
+// can never come back, and every retry hammers the guard.
 function isMissingProfileError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
 
@@ -888,7 +888,7 @@ async function sharedPrimaryRoute(profile: string, spawnPriority: SpawnPriority 
   }
 
   try {
-    // Unbounded IPC round-trip into main (#93454) — a wedge here must reject
+    // Unbounded IPC round-trip into main — a wedge here must reject
     // like any other failure, not hang the route decision forever, since
     // every caller (gatewayForProfile → requestGatewayForProfile/Agent) awaits
     // this before it can fall back to dialing a secondary.
@@ -997,7 +997,7 @@ export async function requestGatewayForProfile<T>(
 ): Promise<T> {
   // A user-initiated Settings-scoped RPC (the Vault tab's "Applies to" pick)
   // dials `foreground` so a cold profile spawn is not queued behind background
-  // work (#111651); ambient callers keep the background default.
+  // work; ambient callers keep the background default.
   const route = await gatewayForProfile(profile, true, spawnPriority)
 
   try {
@@ -1028,7 +1028,7 @@ export async function requestGatewayForProfile<T>(
  * A user gesture that reaches the pool through this RPC path (first send on a
  * fresh chat, "New session", an explicit Bot Chat open) passes 'foreground' so
  * its cold spawn takes the pool's reserved interactive slot instead of queuing
- * behind roster hydration (#102281 primitive; #105104 symptom).
+ * behind roster hydration ( primitive;  symptom).
  */
 export async function requestGatewayForAgent<T>(
   connectionId: null | string,
@@ -1108,7 +1108,7 @@ export async function requestGatewayForAgent<T>(
   }
 }
 
-// ── Bot-relay socket retention (#93594) ─────────────────────────────────────
+// ── Bot-relay socket retention ─────────────────────────────────────
 // The desktop bot relay RPCs EVERY registered connection on its drain loop.
 // Each of those calls runs through requestGatewayForAgent's per-request lease,
 // so a connection with no other consumer dialed a fresh WebSocket and tore it
@@ -1120,7 +1120,7 @@ export async function requestGatewayForAgent<T>(
 
 /**
  * True when a foreground surface (mounted tile / primary thread) is bound to
- * this entry's scope (#93892). Registry-scoped entries match on their
+ * this entry's scope. Registry-scoped entries match on their
  * composite key only; local/legacy entries also match on the bare profile —
  * the same key language pruneSecondaryGateways' keep-set speaks.
  */
@@ -1225,7 +1225,7 @@ export function retainGatewayForRelay(connectionId: null | string, profile: stri
 
 /**
  * Hold `profile`'s socket open across a multi-RPC sequence without activating
- * it (#93602). Every requestGatewayForProfile/requestGatewayForAgent call is a
+ * it. Every requestGatewayForProfile/requestGatewayForAgent call is a
  * per-request lease: at refcount 0 a non-retained secondary is disposed, so a
  * session-scoped sequence (session.create → attach → prompt.submit) minted a
  * runtime id on a socket that closed between calls — the gateway detached the
@@ -1469,7 +1469,7 @@ export async function openGatewayForProfile(
 // the whole dial. Phase one of the two-phase source switch (store/connections
 // selectConnection) opens the target here and activates it right after; without
 // the lease a live-work recompute during the cold spawn would dispose the entry
-// mid-dial and the click would die (#89622). Plain pre-warms stay prunable —
+// mid-dial and the click would die. Plain pre-warms stay prunable —
 // a hovered-but-never-activated socket must not be pinned off another source's
 // live work.
 export async function openGatewayForAgent(
@@ -1563,7 +1563,7 @@ export async function ensureGatewayForAgent(
   // Lease the entry against the live-work pruner for the whole dial: the
   // switch target is not yet active and has no live sessions, so a prune
   // recompute firing mid-spawn would otherwise dispose it and this
-  // activation would fail (#89622).
+  // activation would fail.
   entry.activationLeaseUntil = Date.now() + ACTIVATION_LEASE_MS
 
   if (!isOpen(entry.gateway)) {
@@ -1592,7 +1592,7 @@ export async function ensureGatewayForAgent(
   // set BEFORE the dial completes in openSecondary, so a transient first-dial
   // failure (caught above, left for scheduleReconnect) must not count as a
   // successful activation just because a connection descriptor exists
-  // (issue #92265).
+  //.
   const activated =
     entry.wantOpen &&
     g.secondaries.get(scope) === entry &&
@@ -1639,7 +1639,7 @@ export async function ensureGatewayForProfile(profile: string): Promise<void> {
   entry.retained = true
   rearmSecondary(entry)
   // Lease the entry against the live-work pruner for the whole dial — the
-  // profile-door twin of the agent path's lease above (#89622).
+  // profile-door twin of the agent path's lease above.
   entry.activationLeaseUntil = Date.now() + ACTIVATION_LEASE_MS
 
   try {
@@ -1650,7 +1650,7 @@ export async function ensureGatewayForProfile(profile: string): Promise<void> {
       try {
         await openSecondary(entry, 'foreground')
       } catch (error) {
-        // #81094: a failed secondary dial must NOT fall through to setActive()
+        // a failed secondary dial must NOT fall through to setActive()
         // with a closed socket — that silently routes the user's messages to the
         // primary backend (cross-profile session writes). Keep the reconnect
         // schedule (transient failures still self-heal via the backoff below)
@@ -1668,7 +1668,7 @@ export async function ensureGatewayForProfile(profile: string): Promise<void> {
 
   // Only publish when the WebSocket actually reached open -- entry.connection
   // is set before the dial completes, so a transient first-dial failure must
-  // not count as a successful activation (issue #92265).
+  // not count as a successful activation.
   if (
     entry.wantOpen &&
     g.secondaries.get(key) === entry &&
@@ -1751,7 +1751,7 @@ export function reconnectSecondaryGateways({ forceOpenSockets = false }: { force
 // prewarming consults this before spawning: a speculative spawn that pushes
 // the pool past its cap causes the Electron main to LRU-evict a warm backend
 // — often one the user is about to click — turning the prewarm into churn
-// (the #91545 evict/respawn cascade). The active gateway's backend is
+// (the  evict/respawn cascade). The active gateway's backend is
 // primary-routed and never counts toward the pool cap.
 export function openSecondaryCount(): number {
   let count = 0
@@ -1770,7 +1770,7 @@ export function openSecondaryCount(): number {
 // "Live" means the socket is OPEN: a wantOpen entry stuck in its reconnect
 // backoff has no consumer on that backend, and pinging it anyway kept a
 // tile-pinned backend keepalive-fresh forever, so LRU eviction and the idle
-// reaper never freed its pool slot (#103375).
+// reaper never freed its pool slot.
 export function touchSecondaryGateways(): void {
   const desktop = window.zavorthDesktop
 
@@ -1817,7 +1817,7 @@ function restoreActiveToPrimaryIfEvicted(): void {
 // resumed runtime on its owner's socket, and closing that socket makes the
 // backend detach and orphan-reap the runtime, whose `session.reclaimed`
 // unbinds the tile and re-resumes it on a fresh socket that the next
-// recompute closes again — a spinner loop with no terminal state (#93892).
+// recompute closes again — a spinner loop with no terminal state.
 // Foreground-bound scopes come from the registry's `foregroundScopes` hook
 // (foregroundPinned), not from `keep`, so every dispose path sees the same
 // pin. `entry.retained` is deliberately NOT consulted here (see the field's
@@ -1834,17 +1834,17 @@ export function pruneSecondaryGateways(keep: Set<string>): void {
       key === g.activeKey ||
       keep.has(key) ||
       (!entry.connectionId && keep.has(entry.profile)) ||
-      // Bot-relay retention (#93594): the relay pins its remote routes for
+      // Bot-relay retention: the relay pins its remote routes for
       // its whole active lifetime; the live-work pruner must not undo that
       // pin between drain ticks or the socket churn returns.
       relayRetained(entry) ||
       // A mounted tile / the primary thread is bound to a runtime on this
-      // socket (#93892) — pinned for as long as that surface is mounted.
+      // socket — pinned for as long as that surface is mounted.
       foregroundPinned(entry) ||
       // Mid-dial activation target: the profile being switched TO is not yet
       // active and has no live work, so without this lease any recompute
       // during its cold spawn disposed the entry and the click died silently
-      // (#89622). Number guard: dev-HMR entries predate the field. Bounded:
+      //. Number guard: dev-HMR entries predate the field. Bounded:
       // an orphaned lease expires on its own.
       (Number.isFinite(entry.activationLeaseUntil) && entry.activationLeaseUntil > now)
     ) {
@@ -1907,7 +1907,7 @@ export function closeLegacySecondaryGateways(): void {
 }
 
 export function closeSecondaryGateways(): void {
-  // Full teardown releases every routed-turn lease (class-2 #94284) and the
+  // Full teardown releases every routed-turn lease (class-2 ) and the
   // renderer-generation ledger; the predicate close leaves live sources'
   // leases alone (their sockets stay open).
   for (const timer of g.turnLeaseReleaseTimers.values()) {

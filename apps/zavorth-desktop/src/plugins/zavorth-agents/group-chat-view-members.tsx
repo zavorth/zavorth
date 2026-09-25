@@ -1,5 +1,5 @@
 /**
- * Membership editing for an EXISTING group room (#91329, #110736): the
+ * Membership editing for an EXISTING group room: the
  * room-side "Manage members" picker, the per-Bot "Manage groups" toggle, and
  * the one write both doors share. The room reads membership from two places —
  * each local Bot's `groups[]` metadata and the room record's durable member
@@ -107,7 +107,7 @@ export async function setGroupChatMembers(group: string, selected: RosterRow[]) 
 /** The per-Bot door ("Manage groups"): toggle ONE Bot's seat in a room. Writes
  *  the Bot's `groups[]` metadata and the room's stored descriptors together —
  *  unchecking a Bot here used to leave its stored descriptor behind, so the
- *  room still gave it a turn (#91329). */
+ *  room still gave it a turn. */
 export async function setGroupMembership(bot: RosterRow, group: string, enabled: boolean) {
   const previous = groupChatMemberBots(group, $lastRoster.get(), $botMeta.get())
   await saveBotMeta(bot, groupMembershipPatch(botRosterMeta(bot, $botMeta.get()), group, enabled))
@@ -130,7 +130,7 @@ interface GroupMemberPickerProps {
   open: boolean
 }
 
-/** Room-side membership editor (#91329, #110736): the New Group Chat picker's
+/** Room-side membership editor: the New Group Chat picker's
  *  checklist, pre-checked with the room's current seats. Nothing is written
  *  until Save; Cancel leaves membership untouched. */
 export function GroupMemberPicker({ group, members, open, onClose }: GroupMemberPickerProps) {

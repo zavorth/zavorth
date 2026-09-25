@@ -550,7 +550,7 @@ test('promoting a queued background waiter lets it take the reserved foreground 
   })
 
   test('main.ts pushes the live pool max into the coordinator when the preference changes', () => {
-    // Pool sizing is a live device preference (#92581); the hard cap must
+    // Pool sizing is a live device preference; the hard cap must
     // follow it, otherwise raising the max in Settings would leave spawns
     // queued behind the launch-time value.
     assert.match(mainSource, /new LocalBackendSpawnCoordinator\(poolLimits\.maxBackends\)/)

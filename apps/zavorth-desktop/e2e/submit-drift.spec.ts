@@ -1,5 +1,5 @@
 /**
- * Regression coverage for #69578: harmless route-token churn during a send
+ * Regression coverage for harmless route-token churn during a send
  * must not make the desktop silently drop the prompt before prompt.submit.
  */
 
@@ -34,7 +34,7 @@ test('submits while same-chat search tokens churn during new-session creation', 
 
   // The submit pipeline snapshots the route synchronously, then awaits session
   // creation. Keep changing only the query string of whichever chat route is
-  // current. Before #69578, comparing the raw route token treated this as a
+  // current. Before , comparing the raw route token treated this as a
   // user chat switch and aborted before prompt.submit.
   await page.evaluate(() => {
     let revision = 0

@@ -143,7 +143,7 @@ function ChatHeader({
 
   // Which agent/persona owns this chat — glanceable in the header once a
   // second profile exists, so the open session's ownership is never ambiguous
-  // (#66003). Single-profile users see the unchanged header.
+  //. Single-profile users see the unchanged header.
   const showProfileTag = profiles.length > 1 && Boolean(activeStoredSession)
 
   // Pins live on the durable lineage-root id, but selectedSessionId is the live
@@ -282,7 +282,7 @@ export function ChatRuntimeBoundary({
   // Keyed by runtime id so a warm switch back to a session whose transcript
   // is unchanged reuses the previous windowed slice BY REFERENCE — no window
   // re-index, no runtime-repository rebuild, no per-row re-parse/re-highlight
-  // (#95595). Bounded internally (oldest session evicted).
+  //. Bounded internally (oldest session evicted).
   const windowStateRef = useRef(new Map<string, SessionWindowMemo>())
   // The memo below intentionally skips `runtimeId` in its deps (a switch
   // always changes the messages array too, which re-runs it), so the current
@@ -291,7 +291,7 @@ export function ChatRuntimeBoundary({
   runtimeIdRef.current = runtimeId
 
   // Reset the window on session swap during RENDER, so a large expand from the
-  // previous chat can't leak into the next one's first paint (#55191). The
+  // previous chat can't leak into the next one's first paint. The
   // per-session map above keeps each session's own cut; only the page count
   // resets on a switch.
   if (windowSessionKey !== runtimeId) {
@@ -516,7 +516,7 @@ const ChatViewContent = memo(function ChatViewContent({
   // does not wipe an in-progress draft or orphan /queue entries. For the
   // primary view, the route is authoritative over the store selection — the
   // latter can be momentarily null/stale mid-switch, which used to leak into
-  // the composer's scope key (#59305). A tile has no route, so it always uses
+  // the composer's scope key. A tile has no route, so it always uses
   // its own selection directly.
   const queueSessionKey = useMemo(() => {
     const effectiveSelectedSessionId = isPrimary
@@ -805,7 +805,7 @@ const ChatViewContent = memo(function ChatViewContent({
               target; the link overlay shows only for the center region. */}
           <ChatDropOverlay kind={overlayKind} />
           <ChatSwapOverlay profile={gatewaySwapTarget} />
-          {/* Paint-first wake (#89843): transcript is live, profile gate still
+          {/* Paint-first wake: transcript is live, profile gate still
               settling in the background — subtle badge, not an overlay. */}
           {isPrimary && !gatewaySwapTarget && <ChatSyncBadge profile={hydrationSyncProfile} />}
         </div>

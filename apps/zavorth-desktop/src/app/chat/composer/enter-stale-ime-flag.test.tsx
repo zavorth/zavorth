@@ -8,7 +8,7 @@ afterEach(cleanup)
 // of handleEditorKeyDown (self-heal + swallow), the compositionstart/end
 // handlers, and the blur reset.
 //
-// Regression repro for #44135: compositionend can be missed (focus jumps,
+// Regression repro for compositionend can be missed (focus jumps,
 // input-source switches, programmatic DOM swaps mid-preedit), leaving
 // composingRef wedged true. Before the fix, a wedged flag silently swallowed
 // every Enter — and, via the form onSubmit guard, the Send button — until the
@@ -73,7 +73,7 @@ function Harness({ onSubmit, wedgeComposing }: { onSubmit: (text: string) => voi
   )
 }
 
-describe('composer Enter — stale IME composition flag recovery (#44135)', () => {
+describe('composer Enter — stale IME composition flag recovery', () => {
   it('sends on Enter despite a wedged composing flag when the native event says not composing', async () => {
     const onSubmit = vi.fn()
     const { getByTestId } = render(<Harness onSubmit={onSubmit} wedgeComposing />)

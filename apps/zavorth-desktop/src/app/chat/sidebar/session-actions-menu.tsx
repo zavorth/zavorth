@@ -418,7 +418,7 @@ function useSessionActions({
                     triggerHaptic('selection')
                     // Persist-close session tiles before dismissing the
                     // remaining tree panes, or Bot Mode rehydrates them
-                    // from the shared tile bucket (#94137).
+                    // from the shared tile bucket.
                     closeAllOpenSessionTiles(tabPaneId)
                     closeAllTreeTabs(tabPaneId)
                   }
@@ -449,7 +449,7 @@ function useSessionActions({
 
         // Deleting is irreversible (the CLI path asks y/N; the desktop used to
         // fire instantly on click). Gate it behind an explicit confirm — see
-        // #61470. The dialog owns the delete call, so every surface that routes
+        // . The dialog owns the delete call, so every surface that routes
         // through this menu (sidebar rows, tab menus, the chat header) gets the
         // guard for free.
         if (onDelete) {
@@ -563,7 +563,7 @@ interface DeleteSessionDialogProps {
 // Thin wrapper over ConfirmDialog — the single choke point for every session
 // delete entry point (sidebar rows, tab menus, the chat header). Deleting a
 // session is irreversible and the desktop used to fire it instantly on click
-// (#61470); this mirrors the CLI's y/N guard. onConfirm is the fire-and-forget
+//; this mirrors the CLI's y/N guard. onConfirm is the fire-and-forget
 // delete call; ConfirmDialog owns the busy/done beat and Enter-to-confirm.
 function DeleteSessionDialog({ open, onOpenChange, onConfirm, sessionTitle }: DeleteSessionDialogProps) {
   const { t } = useI18n()

@@ -103,7 +103,7 @@ describe('session.reclaimed', () => {
     }
   })
 
-  // A TILE bound to the reclaimed runtime is the #82620 blank-pane case: the
+  // A TILE bound to the reclaimed runtime is the  blank-pane case: the
   // state drop above empties the tile's view, but with `runtimeId` still set
   // the tile's resume effect (gated on !runtimeId) never refires — an empty
   // transcript under live chrome, unrecoverable without closing the tab.

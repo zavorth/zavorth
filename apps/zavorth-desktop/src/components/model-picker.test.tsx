@@ -38,8 +38,8 @@ const OPTIONS: ModelOptionsResult = {
       authenticated: true
     },
     {
-      slug: 'nous',
-      name: 'Nous',
+      slug: 'zavorth',
+      name: 'Zavorth',
       models: ['Zavorth-4.5'],
       authenticated: true
     }
@@ -161,9 +161,9 @@ describe('ModelPickerDialog search ranking', () => {
 
   it('orders model rows exactly as the shared fuzzyRank does', async () => {
     vi.mocked(requestModelOptions).mockResolvedValue({
-      providers: [{ slug: 'nous', name: 'Nous', models: MODELS, authenticated: true }]
+      providers: [{ slug: 'zavorth', name: 'Zavorth', models: MODELS, authenticated: true }]
     })
-    renderPicker({ currentModel: 'gpt-4o', currentProvider: 'nous' })
+    renderPicker({ currentModel: 'gpt-4o', currentProvider: 'zavorth' })
     await screen.findByText('gpt-4o')
 
     const query = 'g4o'
@@ -190,9 +190,9 @@ describe('ModelPickerDialog search ranking', () => {
     const catalog = ['gpt-4o', 'claude-3-opus', 'qwen3.8-flash']
 
     vi.mocked(requestModelOptions).mockResolvedValue({
-      providers: [{ slug: 'nous', name: 'Nous', models: catalog, authenticated: true }]
+      providers: [{ slug: 'zavorth', name: 'Zavorth', models: catalog, authenticated: true }]
     })
-    renderPicker({ currentModel: 'gpt-4o', currentProvider: 'nous' })
+    renderPicker({ currentModel: 'gpt-4o', currentProvider: 'zavorth' })
     await screen.findByText('gpt-4o')
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: query } })

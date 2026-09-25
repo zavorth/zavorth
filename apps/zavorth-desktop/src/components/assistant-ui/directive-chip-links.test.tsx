@@ -31,7 +31,7 @@ afterEach(() => {
 
 // The wire form of a url chip in a SENT user message: a `<button>` had none of
 // the open-elsewhere gestures a real link gets, which is exactly what these
-// tests pin (#112219). Plain click → in-app pane is covered by
+// tests pin. Plain click → in-app pane is covered by
 // session-ref-open.test.tsx.
 describe('sent-message url chip', () => {
   // Platform-specific on purpose (same rule as lib/external-link.test.tsx):

@@ -13,7 +13,7 @@
  * Optimistic, then honest (AGENTS.md): paint the row immediately, PATCH the
  * backend, roll back visibly on failure. A list page already in flight when
  * we PATCH can land after the ack carrying the OLD value — the write guard
- * lets our value outrank that stale page briefly (#74570 pattern, same as
+ * lets our value outrank that stale page briefly ( pattern, same as
  * session-pin-sync.ts).
  *
  * NOTE: import cycle with ./session is inert — both modules only touch each

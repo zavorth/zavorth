@@ -111,7 +111,7 @@ describe('requestGatewayForProfile', () => {
     expect($gateway.get()).toBe(primary)
   })
 
-  it('dials the profile with foreground priority when a Settings-scoped caller asks for it (#111651)', async () => {
+  it('dials the profile with foreground priority when a Settings-scoped caller asks for it', async () => {
     setPrimaryGateway(makePrimary() as never, 'default')
 
     const getConnection = vi.fn(async (profile: null | string) =>
@@ -491,7 +491,7 @@ describe('requestGatewayForAgent', () => {
   })
 })
 
-describe('retainGatewayForAgent (#93602)', () => {
+describe('retainGatewayForAgent', () => {
   function installRegistryDesktop() {
     ;(window as unknown as { zavorthDesktop: unknown }).zavorthDesktop = {
       getConnection: vi.fn(async (profile: null | string) => ({ port: 4242, profile, token: 't' })),
@@ -547,7 +547,7 @@ describe('retainGatewayForAgent (#93602)', () => {
     expect(secondaryGateways[1].close).toHaveBeenCalledOnce()
   })
 
-  it('without the retain, the leased socket closes after each request (the #93602 race)', async () => {
+  it('without the retain, the leased socket closes after each request (the  race)', async () => {
     const primary = makePrimary()
     setPrimaryGateway(primary as never, 'default')
     installRegistryDesktop()
@@ -582,7 +582,7 @@ describe('retainGatewayForAgent (#93602)', () => {
   })
 })
 
-describe('attached shared-remote group turns (#96493)', () => {
+describe('attached shared-remote group turns', () => {
   function installAttachedSharedRemote() {
     const getConnectionFor = vi.fn(async ({ connectionId, profile }: { connectionId: string; profile: string }) => ({
       connectionId,

@@ -30,7 +30,7 @@ export function linkTitleWindowOptions(partitionSession) {
 
 // Create the offscreen title-fetch window and immediately mute it. Without the
 // mute, autoplaying media on the loaded page (e.g. a YouTube link) leaks ~2s of
-// audio every time a session containing such links is re-rendered. See #49505.
+// audio every time a session containing such links is re-rendered. See .
 export function createLinkTitleWindow(BrowserWindow, partitionSession) {
   const window = new BrowserWindow(linkTitleWindowOptions(partitionSession))
 

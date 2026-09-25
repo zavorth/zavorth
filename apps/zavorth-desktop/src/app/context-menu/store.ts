@@ -67,7 +67,7 @@ export type OpenContextMenu =
       /** Whether the clipboard held text when the menu opened (grays out
        *  Paste). Arrives async right after open; false until then. Unlike
        *  the dom menu — whose paste runs webContents.paste() in main and
-       *  must NOT depend on this probe (#91553) — the terminal paste item
+       *  must NOT depend on this probe — the terminal paste item
        *  inserts the readClipboard() text itself, so its gate and its
        *  action share one mechanism. */
       clipboardHasText: boolean

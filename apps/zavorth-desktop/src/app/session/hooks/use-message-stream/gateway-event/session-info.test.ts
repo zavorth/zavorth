@@ -67,7 +67,7 @@ describe('handleSessionInfoEvent workspace ownership', () => {
     setCurrentCwd('')
   })
 
-  // #55831 / the "workspace pane visible with no agent selected" report: with
+  //  / the "workspace pane visible with no agent selected" report: with
   // nothing selected an unscoped event is exactly the one that applies, and
   // `broadcast_session_info` re-emits for EVERY live session at once. Adopting
   // those repointed the pane at a stranger's folder and claimed it for the null

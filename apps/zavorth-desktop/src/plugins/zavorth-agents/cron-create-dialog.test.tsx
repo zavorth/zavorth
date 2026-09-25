@@ -2,7 +2,7 @@
  * The Create-job dialog: who it says the job belongs to, and where the run's
  * output is delivered.
  *
- * #93572: the dialog's `bot` prop is the pane's create target — an owner
+ * the dialog's `bot` prop is the pane's create target — an owner
  * OBJECT for roster-scoped bots, a bare profile name otherwise. Building the
  * label with `displayName({ name: bot }, $botMeta.get()[bot])` rendered
  * "[object Object]" and keyed the meta map with an object. The prop is now
@@ -130,7 +130,7 @@ describe('where the run\u2019s output lands', () => {
     // The job is created in the bot's OWN cron store (profile scoping above),
     // so the bare token resolves to that profile machine-locally. A named
     // token built from a Desktop-side alias could name a profile the backend
-    // does not have — the #82530 alias trap.
+    // does not have — the  alias trap.
     expect(params.deliver).toBe('bot-chat')
     expect(params.profile).toBe('ops')
   })

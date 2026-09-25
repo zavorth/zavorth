@@ -20,7 +20,7 @@ const CONTEXT_WARNINGS_MARKER_RE = /(?:^|\n)--- Context Warnings ---[\s\S]*$/
 const CONTEXT_REF_RE = /@(file|folder|url|image|tool|terminal):(?:"[^"\n]+"|'[^'\n]+'|`[^`\n]+`|\S+)/g
 
 /**
- * Reply text from a Responses-API `codex_message_items` sidecar (#68321), for rows
+ * Reply text from a Responses-API `codex_message_items` sidecar, for rows
  * whose `content` persisted empty. `commentary` / `analysis` items are mid-turn
  * narration the backend routes to the reasoning channel
  * (codex_responses_adapter `_OutputScan._message`); the remaining phases are the reply.

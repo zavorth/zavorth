@@ -1,5 +1,5 @@
 /**
- * Liveness-probe force-close policy for the primary gateway socket (#95327).
+ * Liveness-probe force-close policy for the primary gateway socket.
  *
  * Why this exists
  * ───────────────
@@ -12,11 +12,11 @@
  * A ping timeout proves a dead TRANSPORT, but it also fires for a live,
  * BUSY backend: a long silent tool call (a quiet build, an OCR worker, a
  * large download) starves the gateway's event loop past the 5s probe budget
- * (#74874's GIL-stall family, amplified on Windows by AV/filter-driver
+ * ('s GIL-stall family, amplified on Windows by AV/filter-driver
  * latency). Tearing down the renderer↔backend WebSocket at that moment is a
  * false kill: the gateway sees its client vanish mid-turn, the
  * `ws_orphan_reap` grace expires, and the running turn is interrupted into a
- * bare "Operation interrupted." placeholder — the exact #95327 report.
+ * bare "Operation interrupted." placeholder — the exact  report.
  *
  * Policy
  * ──────

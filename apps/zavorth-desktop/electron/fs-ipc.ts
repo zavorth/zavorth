@@ -80,10 +80,10 @@ export function registerFsIpc({
 
   // The LOCAL Desktop runtime-plugin root: `<ZAVORTH_HOME>/desktop-plugins`,
   // resolved from the main-process ZAVORTH_HOME (see resolveZavorthHome) — NOT from
-  // the connected backend. A remote backend reports its own `hermes_home` over
+  // the connected backend. A remote backend reports its own `zavorth_home` over
   // the gateway, which is a path on the REMOTE box; deriving the plugin dir from
   // it yields `undefined/desktop-plugins` (or a non-existent remote path) and the
-  // on-disk plugin door silently breaks (#66899). Electron owns this resolution
+  // on-disk plugin door silently breaks. Electron owns this resolution
   // so it stays valid in every connection mode. Created on demand, like openDir.
   // Profile-scoped roots (agent plugins, logs) live under profiles/<name>/ for a
   // named Desktop profile — they belong to THAT agent. 'default'/unset pins the

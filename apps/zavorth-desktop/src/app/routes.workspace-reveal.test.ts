@@ -2,7 +2,7 @@
  * A full page (Capabilities/Messaging/Artifacts/a contributed route) renders
  * INSIDE the `workspace` pane, so navigating to one has to front that pane —
  * otherwise a main zone parked on a session tile keeps the tile on screen and
- * the click looks dead until the app restarts (#72602).
+ * the click looks dead until the app restarts.
  *
  * Two layers, both covered here: `syncWorkspaceRoute` (the router location,
  * every entry point) and `navigateToWorkspacePage` (the re-click, where the

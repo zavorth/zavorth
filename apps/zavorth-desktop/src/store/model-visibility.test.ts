@@ -128,7 +128,7 @@ describe('toggleModelVisibility', () => {
     expect(effectiveVisibleKeys(stored, providers).has(modelVisibilityKey('openai', 'gpt-b'))).toBe(false)
   })
 
-  it('keeps a hidden provider hidden when a different provider is toggled (regression for #43485)', () => {
+  it('keeps a hidden provider hidden when a different provider is toggled', () => {
     // Hide ALL of zavorth — its sentinel is now stored.
     let stored: Set<string> | null = null
     stored = apply(stored, 'zavorth', 'zavorth-x')

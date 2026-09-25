@@ -140,14 +140,14 @@ export function goToProject(id: string, options?: { newSession?: boolean }): voi
 //   1. Explicit sidebar project scope (drilled into a project / Home bucket)
 //   2. Configured default project dir (detached otherwise — in BOTH local and
 //      remote mode; a bare new chat never inherits the sticky remembered cwd,
-//      #57911 / #84220)
+//       / )
 //
 // The "active project" is just an atom ($projectScope) — so inside a project a
 // new session (cmd-n, the trunk "+") starts at that project's root (its primary
 // repo = the default-branch checkout). Outside one it does NOT inherit the chat
 // you were looking at: after a restart that's the just-resumed session, whose
 // stored cwd is often a home-dir fallback, so every new chat landed there
-// instead of the configured default (#71873, #80213, #77496).
+// instead of the configured default.
 export function resolveNewSessionCwd(): string {
   const scope = $projectScope.get()
 
@@ -651,7 +651,7 @@ export async function scanAndRecordRepos(force = false): Promise<void> {
   if (isDesktopFsRemoteMode()) {
     // On a remote backend the desktop can't crawl the host filesystem.
     // Ask the host to scan its own discovery roots (`projects.discover_repos`
-    // with `scan: true` — added in #81723) so repos with zero Hermes
+    // with `scan: true`) so repos with zero Zavorth
     // sessions still surface, then refresh the tree so the sidebar picks up
     // the merged session-derived + scanned list.
     try {
@@ -666,7 +666,7 @@ export async function scanAndRecordRepos(force = false): Promise<void> {
       // error/`accepted:false` body, or a backend that ignored `scan` and
       // returned no repo list) means the scan didn't happen — bail out without
       // touching the tree so the sidebar keeps its last known list instead of
-      // being blanked back to the silent, unpopulated state of #81723.
+      // being blanked back to the silent, unpopulated state of .
       if (discovered?.repos === undefined) {
         markProjectsRpcFailure(new Error('projects.discover_repos returned no repo list'))
 
@@ -682,7 +682,7 @@ export async function scanAndRecordRepos(force = false): Promise<void> {
     } catch (err) {
       // Surface the failure (stale backend, RPC error, gateway drop) instead
       // of swallowing it: a silent return is exactly the "sidebar goes quiet"
-      // symptom `scan:true` was meant to fix (#81723). Keep the old list and
+      // symptom `scan:true` was meant to fix. Keep the old list and
       // let the sidebar show the error/absent state.
       markProjectsRpcFailure(err)
     }
@@ -1228,7 +1228,7 @@ export async function startWorkInRepo(
   try {
     result = await git.worktreeAdd(repoPath, options)
   } catch (err) {
-    // Capability gate (#81724): a remote gateway serves worktree ops via the
+    // Capability gate: a remote gateway serves worktree ops via the
     // backend's /api/git mirror, and an older backend may predate it. The raw
     // failure ("Expected JSON … but got HTML" / a bare 404) reads like a git
     // error — name the real remedy instead of degrading silently.

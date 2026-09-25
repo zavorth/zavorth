@@ -14,7 +14,7 @@ import {
 const here = path.dirname(fileURLToPath(import.meta.url))
 const mainSource = fs.readFileSync(path.join(here, 'main.ts'), 'utf8').replace(/\r\n/g, '\n')
 
-describe('revalidateSuspectPooledRemoteBackends (#93910)', () => {
+describe('revalidateSuspectPooledRemoteBackends', () => {
   const descriptor = (baseUrl: string) => ({ baseUrl, mode: 'remote' })
 
   const remoteEntry = (baseUrl: string) => ({
@@ -174,7 +174,7 @@ describe('revalidateSuspectPooledRemoteBackends (#93910)', () => {
   })
 })
 
-describe('attachPowerResumeRemoteRevalidation (#93910)', () => {
+describe('attachPowerResumeRemoteRevalidation', () => {
   function fakePowerMonitor() {
     const listeners = new Map<string, Array<() => void>>()
 
@@ -259,7 +259,7 @@ describe('attachPowerResumeRemoteRevalidation (#93910)', () => {
   })
 })
 
-describe('main.ts wiring for #93910', () => {
+describe('main.ts wiring for ', () => {
   it('registers the suspect-pool revalidation on powerMonitor resume/unlock', () => {
     const fnStart = mainSource.indexOf('function registerPowerResumeListeners()')
     expect(fnStart).toBeGreaterThan(-1)

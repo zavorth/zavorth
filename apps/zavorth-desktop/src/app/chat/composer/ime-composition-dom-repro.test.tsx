@@ -10,7 +10,7 @@ afterEach(cleanup)
 // Faithful mirror of index.tsx's composer text wiring for IME input, driven
 // through REAL DOM composition + input events on a contentEditable.
 //
-// Regression repro for #39614: typing committed multi-character IME text (e.g.
+// Regression repro for typing committed multi-character IME text (e.g.
 // Chinese "你好") used to leave the send button hidden. The input events fired
 // during composition carry uncommitted preedit text and are intentionally
 // skipped; Chromium then does NOT reliably emit a trailing input event after
@@ -58,7 +58,7 @@ function Harness({ onPayload }: { onPayload: (hasPayload: boolean) => void }) {
   )
 }
 
-describe('composer IME composition — send button visibility (#39614)', () => {
+describe('composer IME composition — send button visibility', () => {
   it('shows the send button after committing CJK text without a trailing edit', async () => {
     let hasPayload = false
     const { getByTestId } = render(<Harness onPayload={p => (hasPayload = p)} />)

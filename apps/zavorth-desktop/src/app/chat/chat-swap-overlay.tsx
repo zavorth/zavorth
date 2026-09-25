@@ -52,7 +52,7 @@ export function ChatSwapOverlay({ profile }: { profile: string | null }) {
   )
 }
 
-// Subtle corner badge for a PAINT-FIRST wake (#89843): the stored transcript
+// Subtle corner badge for a PAINT-FIRST wake: the stored transcript
 // is already on screen and usable, but the active-profile gate hasn't caught
 // up yet (shared-remote serves every profile through the primary socket).
 // Deliberately quiet — a pill in the corner, not an overlay — because the

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isMessagingSource, MESSAGING_SESSION_SOURCE_IDS, sessionSourceSearchTerms } from './session-source'
 
-// Regression guard for #46761 / PR #47395: Photon (iMessage) must keep its own
+// Regression guard for  / Photon (iMessage) must keep its own
 // sidebar section. refreshMessagingSessions() filters rows through
 // isMessagingSource(), so this entry is the sole condition that keeps Photon
 // sessions out of generic recents. A silent removal would regress the feature

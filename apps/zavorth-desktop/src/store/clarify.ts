@@ -55,7 +55,7 @@ export function normalizeChoices(choices: unknown): string[] {
 
 /**
  * Structured warning for a clarify payload that arrived with choices but had
- * them all normalized away — keeps the remaining #69122 "no selectable choices"
+ * them all normalized away — keeps the remaining  "no selectable choices"
  * triggers diagnosable in the field without dead constant fields.
  */
 export function warnDroppedChoices(source: 'gateway' | 'tool_args', question: string, rawChoices: unknown): void {

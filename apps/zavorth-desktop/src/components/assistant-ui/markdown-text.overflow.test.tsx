@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MarkdownTextContent } from './markdown-text'
 
 // Regression coverage for the "workspace failed to render / Maximum call stack
-// size exceeded" crash loop (#78000, #85295).
+// size exceeded" crash loop.
 //
 // Two independent recursions in the markdown pipeline can overflow the JS call
 // stack while React is rendering:

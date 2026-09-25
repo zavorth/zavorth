@@ -358,7 +358,7 @@ describe('AppContextMenu', () => {
   })
 
   it('keeps paste clickable even when the clipboard probe reports empty', async () => {
-    // #91553: the dom paste action runs webContents.paste() in main — the
+    // the dom paste action runs webContents.paste() in main — the
     // same path Ctrl+V takes, which resolves the system clipboard itself.
     // A renderer-side probe that comes back empty (as the Win32
     // clipboard.readText() bridge can while that path succeeds) must not

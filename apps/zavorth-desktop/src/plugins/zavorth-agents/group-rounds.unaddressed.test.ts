@@ -1,5 +1,5 @@
 /**
- * #94478 — the unresolved-handoff detector.
+ *  — the unresolved-handoff detector.
  *
  * A bot's @mention of a teammate inside its own reply IS visible to the next
  * round's responder selection, but the round loop exits before that round

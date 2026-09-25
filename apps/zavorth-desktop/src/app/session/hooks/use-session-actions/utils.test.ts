@@ -144,7 +144,7 @@ describe('applyRuntimeInfo foreground scoping', () => {
     expect(patch).toMatchObject({ branch: 'bb/tile', cwd: '/other-worktree' })
   })
 
-  // #71254: `if (info.cwd)` treated '' as "no opinion", so a detached session
+  // `if (info.cwd)` treated '' as "no opinion", so a detached session
   // never released the previous project and the Files pane stayed on it forever.
   it('treats an empty runtime cwd as authoritative and releases ownership', () => {
     setSelectedStoredSessionId('session-detached')
@@ -246,7 +246,7 @@ describe('goneSessionVerdict', () => {
     expect(goneSessionVerdict({ createdThisRun: false, stillListed: false, switchInFlight: false })).toBe('draft')
   })
 
-  it('retries when a profile/connection switch is in flight (#88540 route revert)', () => {
+  it('retries when a profile/connection switch is in flight ( route revert)', () => {
     expect(goneSessionVerdict({ createdThisRun: false, stillListed: false, switchInFlight: true })).toBe('retry')
   })
 
@@ -604,7 +604,7 @@ describe('reconcileResumeMessages', () => {
     expect(out.attachmentRefs).toBeUndefined()
   })
 
-  // #75825: switching sessions mid-stream can re-hydrate an empty inflight shell
+  // switching sessions mid-stream can re-hydrate an empty inflight shell
   // at the same ordinal as the live stream row that still holds the full reply.
   it('prefers a richer local pending assistant over an empty projection shell', () => {
     const previous = [
@@ -812,7 +812,7 @@ describe('preserveLocalPendingTurnMessages', () => {
     ])
   })
 
-  // Arrival-ordered mid-turn corrections (#73793) seal the live output BETWEEN
+  // Arrival-ordered mid-turn corrections seal the live output BETWEEN
   // the prompt and the correction. The sealed live-tail row must not end the
   // optimistic run, or a refresh drops the prompt that started the turn.
   it('keeps the whole live run when sealed live output sits between prompt and correction', () => {
@@ -847,7 +847,7 @@ describe('preserveLocalPendingTurnMessages', () => {
     ])
   })
 
-  // #67603: the gateway persists model-switch / personality notices as role=user
+  // the gateway persists model-switch / personality notices as role=user
   // ([System: …], tui_gateway/server.py). A single trailing marker is already
   // handled by the latestAuthoritativeUser guard above, but TWO switches around
   // one turn put a marker BEFORE the committed prompt (shifting its ordinal) and
@@ -899,7 +899,7 @@ describe('preserveLocalPendingTurnMessages', () => {
     ])
   })
 
-  // #70720: the gateway persists an attached image as a leading `@image:<path>`
+  // the gateway persists an attached image as a leading `@image:<path>`
   // directive line, while the local optimistic composer keeps it as separate
   // `attachmentRefs`. A naive text compare (chatMessageText a === b) therefore
   // always mismatched whenever an image was attached and re-appended the
@@ -1033,7 +1033,7 @@ describe('preserveLocalPendingTurnMessages', () => {
     ])
   })
 
-  // #75825: an empty inflight projection shell at the same ordinal must not
+  // an empty inflight projection shell at the same ordinal must not
   // discard the local pending assistant that still holds the streamed content.
   // Replace the shell (do not append) so the transcript shows one reply.
   it('replaces an empty inflight shell with a fuller local pending assistant', () => {
@@ -1159,7 +1159,7 @@ describe('preserveLocalPendingTurnMessages', () => {
     expect(chatMessageText(preserved[1])).toBe('streamed body')
   })
 
-  // #70209: history committed the reply under its own id, so the settled local
+  // history committed the reply under its own id, so the settled local
   // stream row sits at a later ordinal, pairs with nothing, and gets appended —
   // the same answer twice.
   it('does not re-append a settled stream row the authoritative history already carries', () => {
@@ -1207,7 +1207,7 @@ describe('preserveLocalPendingTurnMessages', () => {
   // A still-PENDING stream row whose committed twin the authoritative history
   // already carries (ordinal shifted under compaction) used to fall through to
   // `preserved.push` and render the same answer twice — the reported tail
-  // duplication (A B C D E C D). The #70209 guard only covers settled local
+  // duplication (A B C D E C D). The  guard only covers settled local
   // rows (`pending !== true`); these cover the pending ones.
   it('does not re-append a pending stream row the authoritative history already carries', () => {
     const previous = [
@@ -1267,7 +1267,7 @@ describe('appendLiveSessionProjection', () => {
   // Corrections typed while a turn ran are their own user bubbles on the same
   // turn, ordered by ARRIVAL. Without boundary offsets (older gateway) the
   // whole dump precedes them — never the old prompt → corrections → reply
-  // order that spliced them above output the user had already read (#73793).
+  // order that spliced them above output the user had already read.
   it('projects mid-turn redirect corrections after the assistant output that predates them', () => {
     const restored = appendLiveSessionProjection([], {
       session_id: 'runtime-1',
@@ -1289,7 +1289,7 @@ describe('appendLiveSessionProjection', () => {
 
   // With correction_offsets the flat dump is split at each accepted-correction
   // boundary, so every correction lands after exactly the output it followed
-  // and before the output it redirected — arrival order end to end (#73793).
+  // and before the output it redirected — arrival order end to end.
   it('interleaves corrections into the assistant dump at their arrival offsets', () => {
     const restored = appendLiveSessionProjection([], {
       session_id: 'runtime-1',
@@ -1457,7 +1457,7 @@ describe('appendLiveSessionProjection', () => {
     expect(appendLiveSessionProjection(stored, { session_id: 'runtime-1' })).toBe(stored)
   })
 
-  it('does not sandwich a structured mid-turn row with the inflight flat dump (#76444)', () => {
+  it('does not sandwich a structured mid-turn row with the inflight flat dump', () => {
     const stored: ChatMessage[] = [
       msg('stored-user', 'user', 'do the work'),
       {
@@ -1528,7 +1528,7 @@ describe('appendLiveSessionProjection', () => {
 })
 
 describe('resolveResumedBusy', () => {
-  it('keeps a live busy turn when the resume snapshot stalely reports idle (#70449)', () => {
+  it('keeps a live busy turn when the resume snapshot stalely reports idle', () => {
     expect(resolveResumedBusy(false, true)).toBe(true)
     expect(resolveResumedBusy(undefined, true)).toBe(true)
     expect(resolveResumedBusy(null, true)).toBe(true)
@@ -1721,7 +1721,7 @@ describe('overlayConcurrentMessageChanges', () => {
 
 describe('preserveEquivalentTranscript', () => {
   it('keeps the current array BY REFERENCE when the replacement is content-equivalent', () => {
-    // The exact warm-resume shape of #95595: fresh objects, identical content.
+    // The exact warm-resume shape of fresh objects, identical content.
     const current = [msg('u-1', 'user', 'hello'), msg('a-1', 'assistant', 'const x = 1')]
     const freshObjects = current.map(message => ({ ...message, parts: [...message.parts] }))
 

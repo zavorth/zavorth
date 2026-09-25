@@ -273,7 +273,7 @@ export const zhHant = defineLocale({
   },
 
   billingBlock: {
-    titleNous: 'Zavorth 額度已用盡',
+    titleZavorth: 'Zavorth 額度已用盡',
     titleProvider: provider => `額度已用盡 — ${provider}`,
     fallbackMessage: '您的帳戶額度已用盡。請儲值以繼續使用。',
     openBilling: '開啟帳單',
@@ -284,7 +284,7 @@ export const zhHant = defineLocale({
   sendDiagnostics: {
     title: '向 Zavorth 傳送診斷資訊',
     privacyNotice:
-      '這會將偵錯套件上傳到 Nous 內部儲存空間（並非公開貼上板）。內容包括系統資訊（作業系統、版本、服務商、已設定的 API 金鑰種類 — 絕不包含金鑰本身）以及完整的 agent、gateway 與桌面端日誌（每個最多 512 KB，很可能包含對話內容、工具輸出與檔案路徑）。上傳前會先遮罩機密資訊。僅 Nous 員工與獲准的 Discord 版主可檢視，14 天後自動刪除。',
+      '這會將偵錯套件上傳到 Zavorth 內部儲存空間（並非公開貼上板）。內容包括系統資訊（作業系統、版本、服務商、已設定的 API 金鑰種類 — 絕不包含金鑰本身）以及完整的 agent、gateway 與桌面端日誌（每個最多 512 KB，很可能包含對話內容、工具輸出與檔案路徑）。上傳前會先遮罩機密資訊。僅 Zavorth 員工與獲准的 Discord 版主可檢視，14 天後自動刪除。',
     upload: '上傳',
     uploading: '上傳中…',
     cancel: '取消',
@@ -1431,13 +1431,13 @@ export const zhHant = defineLocale({
       activeBackend: '目前後端',
       activeBackendHint: '這是你目前使用的後端',
       useBackend: '使用此後端',
-      nousIncluded: '包含在 Zavorth 訂閱中；登入 Zavorth Portal 即可啟用。',
-      nousAuthNeededTitle: '登入 Zavorth Portal',
-      nousAuthNeededMessage: provider => `已儲存 ${provider}，但在登入 Zavorth Portal 之前不會啟用。`,
-      nousAuthSignIn: '登入',
-      nousAuthDoneTitle: '已連接 Zavorth Portal',
-      nousAuthDoneMessage: '訂閱後端現已啟用。',
-      nousAuthFailed: 'Zavorth Portal 登入未完成',
+      zavorthIncluded: '包含在 Zavorth 訂閱中；登入 Zavorth Portal 即可啟用。',
+      zavorthAuthNeededTitle: '登入 Zavorth Portal',
+      zavorthAuthNeededMessage: provider => `已儲存 ${provider}，但在登入 Zavorth Portal 之前不會啟用。`,
+      zavorthAuthSignIn: '登入',
+      zavorthAuthDoneTitle: '已連接 Zavorth Portal',
+      zavorthAuthDoneMessage: '訂閱後端現已啟用。',
+      zavorthAuthFailed: 'Zavorth Portal 登入未完成',
       noApiKeyRequired: '不需要 API 金鑰。',
       postSetupHint: step => `此後端需要一次性安裝 (${step})。將在此機器上執行，可能需要幾分鐘。`,
       postSetupInstalledHint: '已安裝。僅在出現問題時才需要重新執行安裝。',

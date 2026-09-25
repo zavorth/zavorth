@@ -33,7 +33,7 @@ import type { GatewayRequest } from './utils'
  *   3. `session.resume` on the routed (else selected) stored session,
  *      re-registered on the profile that OWNS it — never whichever profile
  *      happens to be live, which forks the conversation into the wrong
- *      state.db (#67603).
+ *      state.db.
  *   4. Only a genuine new-chat draft — no durable session in play at all —
  *      creates a session.
  *
@@ -112,7 +112,7 @@ export async function resolveTargetSessionId(deps: ResolveTargetSessionDeps): Pr
     } catch {
       // A targeted durable conversation whose runtime cannot be rebound must
       // NOT fall through to createSession() — that is precisely the fork this
-      // resolver exists to prevent (#55578 class).
+      // resolver exists to prevent ( class).
       return null
     }
   }

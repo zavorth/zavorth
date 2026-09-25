@@ -1,5 +1,5 @@
 /**
- * #94483: the Scheduled jobs pane read the shared roster with a bare
+ * the Scheduled jobs pane read the shared roster with a bare
  * `$lastRoster.get()` while rendering. BotsPane owns the roster fetch, so
  * whenever this pane mounted before the roster hydrated (fresh boot ordering,
  * a renderer reload resetting the atoms) it captured an empty snapshot

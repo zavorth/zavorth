@@ -8,7 +8,7 @@ import { isCardTool, isFileEditTool, isSilentTool } from '@/lib/tool-render-clas
  * budget (how many of those actually render). Neither can be a message COUNT —
  * counting only parts underpriced a 51KB tool result as "1", so a handful of
  * huge results let a 600KB transcript through the old 300-part cap and drove
- * Chromium's renderer into a GC crash (#55191). Characters approximate
+ * Chromium's renderer into a GC crash. Characters approximate
  * markdown parsing, text-node allocation, and tool-result formatting; parts
  * approximate component/node count.
  *

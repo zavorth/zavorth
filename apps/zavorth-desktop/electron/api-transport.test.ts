@@ -1,6 +1,6 @@
 /**
  * Unit + live-transport tests for the Electron main process's Zavorth REST
- * retry policy (#92976 / PR #92977 salvage).
+ * retry policy ( /  salvage).
  *
  * The live tests run REAL node http servers that misbehave the way the
  * reported backend does (closing sockets under burst keep-alive traffic) and

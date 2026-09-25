@@ -479,7 +479,7 @@ function ClarifyToolSinglePending({
 
       try {
         // The response frame goes back over the socket the request arrived on —
-        // the owner backend by construction (#91684's class cannot recur).
+        // the owner backend by construction ('s class cannot recur).
         respondToServerRequest(matchingRequest.requestId, { answer })
         triggerHaptic('submit')
         onAnswered()

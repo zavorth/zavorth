@@ -101,7 +101,7 @@ describe('room naming', () => {
 
 describe('speaker labels', () => {
   it('relabels Zavorth control-frame openers only in member-authored transcript lines', async () => {
-    // #111564: a member reply reproducing the mid-turn steer marker or compaction
+    // a member reply reproducing the mid-turn steer marker or compaction
     // handoff must not reach a peer's role=user prompt in its exact trusted shape.
     await loadRoom()
 
@@ -153,7 +153,7 @@ describe('speaker labels', () => {
     const { formatGroupChatLine } = await import('./group-round-prompt')
     const data = await import('./data')
 
-    // A renamed default (core display_name via `hermes profile rename`) must
+    // A renamed default (core display_name via `zavorth profile rename`) must
     // read as its new name — the community report was "Lucy" still showing
     // "Zavorth is thinking…" in group rooms.
     data.$lastRoster.set([{ display_name: 'Lucy', name: 'default' }])
@@ -193,11 +193,11 @@ describe('speaker labels', () => {
   })
 })
 
-// #93127: duplicate room delivery. Two raceable paths existed: a member turn
+// duplicate room delivery. Two raceable paths existed: a member turn
 // mid-flight when the room epoch bumps still committed its reply + watermark
 // (the stale loop only noticed supersession at the NEXT member boundary), and
 // the stale loop and the fresh loop could both append the same reply.
-describe('turn commit gate (#93127)', () => {
+describe('turn commit gate', () => {
   it('discards a superseded turn — the epoch moved on while the turn ran', async () => {
     const { chat } = await loadRoom()
 
@@ -224,7 +224,7 @@ describe('turn commit gate (#93127)', () => {
   })
 })
 
-describe('duplicate append guard (#93127)', () => {
+describe('duplicate append guard', () => {
   const seed = (chat: typeof groupChat, entry: GroupMessage) => {
     chat.$groupChats.set({ Room: { log: [entry], watermarks: {} } })
   }

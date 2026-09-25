@@ -52,7 +52,7 @@ test('finalizeGatewayDownload prompts a save dialog then streams the response', 
   assert.match(fn, /dialog\.showSaveDialog/)
   assert.match(fn, /pumpStreamToFile\(/)
   // Production deps come from one place so the streaming save and the data-URL
-  // fallback share the exclusive-create + rename contract (#96597).
+  // fallback share the exclusive-create + rename contract.
   assert.match(fn, /fsPumpDeps\(\)/)
   assert.doesNotMatch(fn, /fs\.createWriteStream/)
   // HTTP errors carry their status so a 404 can trigger the fallback.
@@ -66,6 +66,6 @@ test('data-URL fallback writes through the same failure-atomic primitive, never 
   assert.match(fn, /writeBufferToFile\(/)
   assert.match(fn, /fsPumpDeps\(\)/)
   // A direct writeFile truncates an existing destination before the write
-  // completes; a mid-write failure would destroy it (#96597).
+  // completes; a mid-write failure would destroy it.
   assert.doesNotMatch(fn, /fs\.promises\.writeFile/)
 })

@@ -8,7 +8,7 @@ import type { ZavorthApiRequest } from '@/global'
 // /api/profiles runs list_profiles(), which does a recursive skill-tree walk
 // per profile — so the 15s default (DEFAULT_FETCH_TIMEOUT_MS in hardening.ts)
 // times out a backend that is alive-but-busy, surfacing as a spurious
-// "Timed out connecting to legacy backend runtime" that hangs the UI (#48504).
+// "Timed out connecting to legacy backend runtime" that hangs the UI.
 //
 // Give the boot burst a generous per-call timeout instead of raising the
 // global default: interactive/runtime calls and the liveness poll (/api/status)
@@ -20,7 +20,7 @@ const DEFAULT_GATEWAY_REQUEST_TIMEOUT_MS = 30_000
 // presets running references + aggregator in series, deep reasoning, large tool
 // chains) can legitimately take minutes to ACK, so bounding the ack by the
 // generic 30s default surfaces a false "request timed out" toast while the turn
-// is still running and will succeed (issue #55024). Match the backend's
+// is still running and will succeed. Match the backend's
 // agent-turn ceiling (agent.gateway_timeout = 1800s) so the ack timeout only
 // ever fires when the turn itself would have been abandoned server-side.
 export const PROMPT_SUBMIT_REQUEST_TIMEOUT_MS = 1_800_000
@@ -133,11 +133,11 @@ export const zavorthApi = zavorthClient
 //
 //   - `undefined` / string → the legacy profile path, PLUS the active registry
 //     connection tag (connectionScoped, same contract the cron helpers adopted
-//     in #87882). Without the tag, a window activated onto a registered remote
+//     in ). Without the tag, a window activated onto a registered remote
 //     gateway read the LOCAL pool's skills/tools/MCP — the wrong machine.
 //   - `{ connectionId, profile }` → explicit pin. A non-empty connection id —
 //     `'local'` INCLUDED — is sent through so Electron's registry resolver
-//     owns the routing. Dropping the `'local'` pin (the pre-#91564 behavior,
+//     owns the routing. Dropping the `'local'` pin (the pre- behavior,
 //     when an absent id always meant the local pool) silently re-routes a
 //     "This device" pick to the registry PRIMARY once that primary is a
 //     remote/cloud/ssh gateway: the v1 fallback route treats a remote registry
@@ -162,7 +162,7 @@ export function capabilityScoped(scope?: ProfileScope): { connectionId?: string;
 /** Spawn priority for a REST call that may cold-start a pooled backend. An
  *  explicit scope is a user pointing a scope selector (Settings "Applies to",
  *  Capabilities) at another profile — a visible action that may take the
- *  pool's reserved foreground slot (#111651). The ambient path stays untagged,
+ *  pool's reserved foreground slot. The ambient path stays untagged,
  *  main's background default, so hydration cannot consume that slot. */
 export function scopedDialPriority(scope?: ProfileScope): { priority?: 'foreground' } {
   return scope == null ? {} : { priority: 'foreground' }

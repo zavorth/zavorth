@@ -5,7 +5,7 @@
  * (per-server enable + OAuth + API keys) — pinned to the bot's own profile,
  * instead of bare checkbox stand-ins.
  *
- * All three are optional SDK namespace exports (zavorth-agent#87317), so every
+ * All three are optional SDK namespace exports (zavorth-agent), so every
  * use site is feature-detected and older desktop builds keep the staged
  * checklist UI. The sharp edge is a REMOTE bot on a build whose SkillsView
  * predates `supportsFixedConnection`: rendering the live surface there would
@@ -244,7 +244,7 @@ describe('a connection-aware SkillsView', () => {
     })
   })
 
-  it('#93492: degrades an orphaned row to its own name instead of throwing', async () => {
+  it('degrades an orphaned row to its own name instead of throwing', async () => {
     const Routed = sdk.spy('SkillsView')
 
     ;(Routed as unknown as { supportsFixedConnection: boolean }).supportsFixedConnection = true
@@ -276,7 +276,7 @@ describe('a build with no Capabilities exports at all', () => {
 })
 
 describe('the model catalog read', () => {
-  it('#95279: rides the bot\u2019s captured route and never forces a refresh', async () => {
+  it('rides the bot\u2019s captured route and never forces a refresh', async () => {
     sdk.exports = {}
     vi.resetModules()
 

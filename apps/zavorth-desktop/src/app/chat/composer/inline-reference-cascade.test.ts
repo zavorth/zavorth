@@ -14,7 +14,7 @@ const SRC = dirname(fileURLToPath(import.meta.url))
  * share specificity (0,1,0), so the cascade is decided by source order alone:
  * a fallback declaring `--ref-color` AFTER the kind rules silently repaints
  * every kinded reference — a Bot Mode @mention, a `/skill`, an `@file:` — in
- * the raw primary (#114612). This resolves the cascade for a real element the
+ * the raw primary. This resolves the cascade for a real element the
  * way the browser does, so the invariant is about the rendered colour, not
  * about where a line happens to sit in the file.
  */

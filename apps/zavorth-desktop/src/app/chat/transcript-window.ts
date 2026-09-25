@@ -6,7 +6,7 @@ import { messageStoreWeight } from '@/lib/render-weight'
  *
  * Rendering the full transcript of an oversized session rebuilds an unbounded
  * runtime repository on every store update and exhausts the renderer's V8 heap
- * (#55191). The DOM budget in `thread/list.tsx` already bounds what PAINTS, but
+ *. The DOM budget in `thread/list.tsx` already bounds what PAINTS, but
  * every message still gets normalized into the repository first — so a session
  * only has to be heavy, not visible, to crash the window.
  *
@@ -177,7 +177,7 @@ export const MAX_SESSION_WINDOWS = 12
 /**
  * A window state plus the exact message array it was computed from.
  * The array identity is load-bearing: when a session is re-entered with the
- * IDENTICAL transcript (the warm-switch path of #95595), the stored window —
+ * IDENTICAL transcript (the warm-switch path of ), the stored window —
  * including the exact `window.messages` slice reference — is reused as-is.
  * The reference reuse is what stops `useRuntimeMessageRepository` from
  * rebuilding (and every row from re-rendering) on a warm switch.

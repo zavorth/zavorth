@@ -22,7 +22,7 @@ import { TreeGroup } from './tree-group'
 /**
  * A collapsed pane must leave a visible way back. Two live repros, one
  * invariant:
- *   1. #91223 — double-clicking Sessions/Bots must not hide the strip (and
+ *   1.  — double-clicking Sessions/Bots must not hide the strip (and
  *      an explicit `never` still cannot, because hide-only chrome's only
  *      handle lives on that strip).
  *   2. Clicking the active tab of a docked tool/plugin tile must not fold
@@ -89,7 +89,7 @@ const zoneAt = (index: number) => {
   return (node.type === 'split' ? node.children[index] : node) as GroupNode
 }
 
-describe('Sessions/Bots strip — #91223', () => {
+describe('Sessions/Bots strip — ', () => {
   beforeEach(() => {
     registerPane('sessions', { hideOnly: true, placement: 'left' }, 'Sessions')
     registerPane('zavorth-agents:pane', { hideOnly: true, placement: 'left' }, 'Bots')

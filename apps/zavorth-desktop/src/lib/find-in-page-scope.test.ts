@@ -149,7 +149,7 @@ describe('performScopedFind', () => {
     expect(result.activeOrdinal).toBe(2)
   })
 
-  it('does not re-wrap when the query differs only in case (fast path, triage #81778)', () => {
+  it('does not re-wrap when the query differs only in case (fast path, triage )', () => {
     // The marks store the ORIGINAL-CASE source slice, so a byte-equality
     // fast-path check fails on the first differently-cased match and every
     // Enter re-wraps, losing `data-find-active` and pinning the ordinal to
@@ -167,7 +167,7 @@ describe('performScopedFind', () => {
     expect(result.activeOrdinal).toBe(2)
   })
 
-  it('re-wraps when a stale mark from an earlier query survives (fast path, #81778 review)', () => {
+  it('re-wraps when a stale mark from an earlier query survives (fast path,  review)', () => {
     // Regression: a mark left over from an earlier query can match the
     // current query case-insensitively even though the mark set no longer
     // covers every occurrence — the genuine mark was destroyed by a
@@ -193,7 +193,7 @@ describe('performScopedFind', () => {
     expect(marks.every(mark => mark.textContent.toLowerCase() === 'zavorth')).toBe(true)
   })
 
-  it('re-wraps when new unmarked content contains the query (fast path, #81778 review)', () => {
+  it('re-wraps when new unmarked content contains the query (fast path,  review)', () => {
     // Regression: content appended after the last wrap (streamed tokens,
     // external writes) carries no mark, so the existing marks no longer
     // cover every occurrence. Stepping must re-wrap instead of walking the
@@ -267,7 +267,7 @@ describe('performScopedFind', () => {
   })
 
   it('keeps searching sibling subtrees after a fully-consumed text node', () => {
-    // Regression (#81778 review): a text node that was entirely consumed by
+    // Regression ( review): a text node that was entirely consumed by
     // a match used to null the walker's `current`, terminating the sibling
     // traversal — `<div>needle<span>needle</span></div>` only matched the
     // first occurrence. The sibling subtree must still be searched.
@@ -305,7 +305,7 @@ describe('scope lifecycle', () => {
   })
 
   it('keeps the scope targeting the FOREGROUND surface even when a hidden one matches the selector first', () => {
-    // Regression (#81726): the visible chat is the SECOND surface in
+    // Regression: the visible chat is the SECOND surface in
     // document order, but it must still win the scope resolution.
     plantSurface('background', '<p>background needle</p>', true)
     const foreground = plantSurface('foreground', '<p>foreground needle</p>')
@@ -319,7 +319,7 @@ describe('scope lifecycle', () => {
   })
 
   it('re-targets the scope to the foreground surface after a keep-alive flip hides the captured one', () => {
-    // Regression (#81726): the bar stays open across a tab flip (the route
+    // Regression: the bar stays open across a tab flip (the route
     // doesn't change, so the FindBar's pathname cleanup never runs). The
     // captured surface's pane layer goes `data-pane-hidden` and the flipped-
     // to surface is left unmarked — currentFindScope must re-resolve to the

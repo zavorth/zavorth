@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url'
  * The profile is what the HUD renderer adopts at boot. Session ids are scoped
  * per profile, so without it a HUD opened on a non-primary conversation
  * resolves the id against the primary backend, misses, and falls back to that
- * backend's last session (#82285). Absent/blank means no override — ordinary
+ * backend's last session. Absent/blank means no override — ordinary
  * single-profile boots are unchanged.
  */
 export function buildHudWindowUrl(

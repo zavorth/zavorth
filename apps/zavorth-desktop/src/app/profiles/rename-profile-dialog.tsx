@@ -88,8 +88,8 @@ export function RenameProfileDialog({
     try {
       // A retained renderer socket for the old name would treat the rename's
       // backend teardown as a transient drop and redial, resurrecting the
-      // old-name backend whose ensure_hermes_home() recreates the directory
-      // the rename just moved (same class as the delete path, #88638).
+      // old-name backend whose ensure_zavorth_home() recreates the directory
+      // the rename just moved (same class as the delete path).
       if (!isDefault && scope == null) {
         retireLocalProfileGateways(currentName)
       }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LEGACY_OAUTH_PARTITION, resolveOauthPartition } from './oauth-partition'
 
-// #92183 — two basic-auth (cookie-flow) gateways registered in the v2
+//  — two basic-auth (cookie-flow) gateways registered in the v2
 // connections registry must not share one cookie jar. Chromium cookie jars
 // ignore the port, so two gateways on the same VPN host (different ports)
 // evict each other's `zavorth_session*` cookies when they ride the single
@@ -21,7 +21,7 @@ const remote = (id: string, url: string, extra: Record<string, unknown> = {}) =>
   ...extra
 })
 
-describe('resolveOauthPartition (#92183 per-connection cookie jars)', () => {
+describe('resolveOauthPartition ( per-connection cookie jars)', () => {
   it('gives two same-host different-port registry gateways DISTINCT partitions (eviction fix)', () => {
     const reg = registry('local', [
       { id: 'local', kind: 'local' },
@@ -76,10 +76,10 @@ describe('resolveOauthPartition (#92183 per-connection cookie jars)', () => {
 
   it('keeps cloud connections on the legacy partition (silent portal cascade needs the shared jar)', () => {
     const reg = registry('local', [
-      { id: 'cloud-1', kind: 'cloud', url: 'https://agent.nousresearch.com', authMode: 'oauth' }
+      { id: 'cloud-1', kind: 'cloud', url: 'https://agent.zavorth.com', authMode: 'oauth' }
     ])
 
-    expect(resolveOauthPartition('https://agent.nousresearch.com/api/status', { registry: reg })).toBe(
+    expect(resolveOauthPartition('https://agent.zavorth.com/api/status', { registry: reg })).toBe(
       LEGACY_OAUTH_PARTITION
     )
   })
@@ -93,7 +93,7 @@ describe('resolveOauthPartition (#92183 per-connection cookie jars)', () => {
   it('falls back to the legacy partition for unmatched, portal, and malformed inputs', () => {
     const reg = registry('local', [remote('conn-a', 'https://gw-a.example.com')])
 
-    expect(resolveOauthPartition('https://portal.nousresearch.com/api/agents', { registry: reg })).toBe(
+    expect(resolveOauthPartition('https://portal.zavorth.com/api/agents', { registry: reg })).toBe(
       LEGACY_OAUTH_PARTITION
     )
     expect(resolveOauthPartition('not a url', { registry: reg })).toBe(LEGACY_OAUTH_PARTITION)

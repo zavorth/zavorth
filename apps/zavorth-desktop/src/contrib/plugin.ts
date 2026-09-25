@@ -121,14 +121,10 @@ export interface ZavorthPlugin {
 
 function createPluginStorage(pluginId: string): PluginStorage {
   const scoped = (key: string) => `zavorth.plugin.${pluginId}.${key}`
-  const legacyScoped = (key: string) => `hermes.plugin.${pluginId}.${key}`
 
   return {
     get(key, fallback) {
-      let raw = readKey(scoped(key))
-      if (raw === null) {
-        raw = readKey(legacyScoped(key))
-      }
+      const raw = readKey(scoped(key))
 
       if (raw === null) {
         return fallback
@@ -143,7 +139,6 @@ function createPluginStorage(pluginId: string): PluginStorage {
     set: (key, value) => writeKey(scoped(key), JSON.stringify(value)),
     remove: key => {
       writeKey(scoped(key), null)
-      writeKey(legacyScoped(key), null)
     }
   }
 }

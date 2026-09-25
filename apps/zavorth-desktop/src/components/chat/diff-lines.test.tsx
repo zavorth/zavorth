@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// Regression coverage for #93479: a failed dynamic import of the lazily-loaded
+// Regression coverage for a failed dynamic import of the lazily-loaded
 // Shiki diff module (packaged asar/asar.unpacked path mismatch, or any other
 // fetch failure) rejects the `React.lazy()` promise. React.Suspense only
 // covers the *pending* state, so the rejection throws past it to the nearest
@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // re-throws at render time). Do NOT throw inside the factory itself: a
 // throwing factory leaves rejected promises in the vitest mocker registry,
 // and under CI load one escapes as an "unhandled error during the test run"
-// attributed to whichever sibling test file the worker is running (#94415).
+// attributed to whichever sibling test file the worker is running.
 vi.mock('./syntax-diff', () => ({
   default: () => {
     throw new Error(

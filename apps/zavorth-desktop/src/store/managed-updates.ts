@@ -2,8 +2,8 @@ import { atom } from 'nanostores'
 
 import type { DesktopManagedConnectionUpdateResult, DesktopManagedUpdateReceipt } from '@/global'
 
-/** Renderer-side lifecycle of one managed SSH update (#93042 renderer unit,
- * slimmed to what #95942's engine actually exposes today: a single
+/** Renderer-side lifecycle of one managed SSH update ( renderer unit,
+ * slimmed to what 's engine actually exposes today: a single
  * `connections.updateManaged(id)` promise that resolves with a correlated
  * result + receipt. There is no streaming progress channel, so the in-flight
  * phase is one `updating` state and every finer-grained outcome (partial

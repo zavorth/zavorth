@@ -1,5 +1,5 @@
 /**
- * In-app update mutual-exclusion marker (#50238).
+ * In-app update mutual-exclusion marker.
  *
  * The Tauri updater writes the update-in-progress marker under the home dir for the whole
  * duration of an `--update` run (see apps/bootstrap-installer/src-tauri/src/
@@ -9,7 +9,7 @@
  * Why: if the user relaunches the desktop mid-update — the window vanished with
  * no progress and looks crashed — a fresh instance must NOT spawn its own local
  * backend. That backend re-locks the venv shim, the updater's straggler cleanup
- * (`force_kill_other_hermes`, taskkill /IM zavorth.exe) kills it, the launch
+ * (`force_kill_other_zavorth`, taskkill /IM zavorth.exe) kills it, the launch
  * fails with the 45s "backend didn't come up" timeout, and the user relaunches
  * into the same trap — an infinite respawn/kill loop. The desktop gates local
  * backend startup on this marker and parks until the update finishes.
@@ -162,7 +162,7 @@ export function writeUpdateMarker(
 
 /**
  * Whether a NEW updater hand-off must be refused because a different,
- * already-alive updater currently owns the marker (#75778).
+ * already-alive updater currently owns the marker.
  *
  * `writeUpdateMarker` unconditionally overwrites the marker file. Called
  * before every hand-off with no conflict check, a user who clicks "Update"

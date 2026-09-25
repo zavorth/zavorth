@@ -87,9 +87,9 @@ describe('fetchRuntimeReadinessSignals', () => {
       throw new Error(`unexpected method: ${method}`)
     }
 
-    await fetchRuntimeReadinessSignals(requestGateway, 'nous')
+    await fetchRuntimeReadinessSignals(requestGateway, 'zavorth')
 
-    expect(calls).toEqual([{ method: 'setup.status' }, { method: 'setup.runtime_check', params: { provider: 'nous' } }])
+    expect(calls).toEqual([{ method: 'setup.status' }, { method: 'setup.runtime_check', params: { provider: 'zavorth' } }])
   })
 })
 
@@ -101,7 +101,7 @@ describe('evaluateRuntimeReadiness', () => {
       }
 
       if (method === 'setup.runtime_check') {
-        expect(params).toEqual({ provider: 'nous' })
+        expect(params).toEqual({ provider: 'zavorth' })
 
         return { ok: true } as T
       }
@@ -109,7 +109,7 @@ describe('evaluateRuntimeReadiness', () => {
       throw new Error(`unexpected method: ${method}`)
     }
 
-    const result = await evaluateRuntimeReadiness(requestGateway, { requestedProvider: 'nous' })
+    const result = await evaluateRuntimeReadiness(requestGateway, { requestedProvider: 'zavorth' })
 
     expect(result.ready).toBe(true)
   })

@@ -59,7 +59,7 @@ test('the two latches never fire for the same failure', () => {
   }
 })
 
-test('FIX #82679: a transient remote failure is retryable so a dropped SSH/HTTP connection self-heals', () => {
+test('FIX a transient remote failure is retryable so a dropped SSH/HTTP connection self-heals', () => {
   // The dropped-registered-connection class: "Could not verify the existing
   // SSH backend", ERR_CONNECTION_RESET on an HTTP remote, mint timeouts. All
   // surface as non-reauth remote boot failures and must enter the bounded
@@ -75,7 +75,7 @@ test('unsigned OAuth latches and is never auto-retried; a bare needsOauthLogin h
   // Production composition in startZavorth: isReauth = isReauthRequiredError(error).
   // A bare `{ needsOauthLogin: true }` is the IPC-shaped hint, not a confirmed
   // rejection; gatewayTicketFailure tags a confirmed 401/403 with
-  // isReauthRequired itself (#95701, see remote-reauth-latch.test.ts).
+  // isReauthRequired itself (, see remote-reauth-latch.test.ts).
   const unsigned = isReauthRequiredError(makeUnsignedOauthError())
   const ticketHint = isReauthRequiredError({ needsOauthLogin: true })
 
@@ -152,7 +152,7 @@ test('every remote failure picks exactly one path: retry, reauth latch, or host-
   }
 })
 
-test('FIX #95701: while a reauth rejection is latched, only re-emits of that failure reach the renderer', () => {
+test('FIX while a reauth rejection is latched, only re-emits of that failure reach the renderer', () => {
   const latched = 'Your remote gateway session has expired. Sign in again.'
 
   // The latched failure's own (re-)emit passes — it carries retryable:false.
@@ -166,7 +166,7 @@ test('FIX #95701: while a reauth rejection is latched, only re-emits of that fai
   assert.equal(shouldHoldBootProgressForReauth(latched, { error: 'Could not reach the remote Zavorth gateway' }), true)
 })
 
-test('FIX #95701: with no reauth latch every boot-progress update flows as before', () => {
+test('FIX with no reauth latch every boot-progress update flows as before', () => {
   for (const latch of [null, undefined, '']) {
     assert.equal(shouldHoldBootProgressForReauth(latch, { error: null }), false)
     assert.equal(shouldHoldBootProgressForReauth(latch, {}), false)

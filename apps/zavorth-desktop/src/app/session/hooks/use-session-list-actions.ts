@@ -56,7 +56,7 @@ const MESSAGING_EXCLUDED_SOURCES = ['cron', ...LOCAL_SESSION_SOURCE_IDS]
 // Drop rows the user just deleted/archived: ANY list fetch (full refresh,
 // "Load more" paging, a per-platform messaging page, the cron slice) can race
 // an in-flight delete RPC, and the backend page still carries the doomed row
-// until the DELETE commits — so it flashed back into the sidebar (#50928).
+// until the DELETE commits — so it flashed back into the sidebar.
 // Honoring the optimistic tombstone at every ingestion point keeps the removal
 // stable; the tombstone self-clears once projects.tree confirms the delete,
 // and a failed delete untombstones immediately, so nothing is filtered on the

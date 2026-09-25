@@ -1,4 +1,4 @@
-// Resolve electronDist at runtime (#38673, #47917): electron-builder 26.8.x can
+// Resolve electronDist at runtime: electron-builder 26.8.x can
 // re-unpack a broken Electron.app; reusing the installed dist dodges that.
 // npm workspace hoisting is non-deterministic — require.resolve finds electron
 // wherever it landed. Dist present → -c.electronDist=<abs>/dist; absent → let

@@ -127,8 +127,8 @@ function oauthExpiredMessage(): ThreadMessage {
           authKind: 'oauth',
           code: 'auth',
           layer: 'auth',
-          provider: 'nous',
-          providerLabel: 'Nous Portal',
+          provider: 'zavorth',
+          providerLabel: 'Zavorth Portal',
           retryable: false
         }
       }
@@ -200,7 +200,7 @@ describe('AssistantMessage branch button visibility (bug #2 fix)', () => {
   })
 })
 
-describe('ownership refusal recovery (#106217)', () => {
+describe('ownership refusal recovery', () => {
   it('offers Start new session and suppresses Retry for live-owner refusals', async () => {
     render(<Harness assistant={ownershipRefusalMessage()} />)
 
@@ -333,12 +333,12 @@ describe('expired OAuth grant recovery', () => {
   it('explains the expiry and re-runs that provider sign-in in one click', async () => {
     render(<Harness assistant={oauthExpiredMessage()} />)
 
-    expect(await screen.findByText(/Nous Portal sign-in has expired/)).toBeTruthy()
+    expect(await screen.findByText(/Zavorth Portal sign-in has expired/)).toBeTruthy()
     // Signing in changes the outcome, so Retry stays as the follow-up click.
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
 
-    screen.getByRole('button', { name: 'Sign in to Nous Portal again' }).click()
-    expect(startManualProviderOAuth).toHaveBeenCalledWith('nous', undefined)
+    screen.getByRole('button', { name: 'Sign in to Zavorth Portal again' }).click()
+    expect(startManualProviderOAuth).toHaveBeenCalledWith('zavorth', undefined)
   })
 })
 

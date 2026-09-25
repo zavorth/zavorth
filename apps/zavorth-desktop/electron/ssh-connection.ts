@@ -43,13 +43,13 @@ const DEFAULT_FORWARD_TIMEOUT_MS = 15_000
 // Remote-side watchdog for probe commands, in seconds. runSsh SIGKILLs the
 // LOCAL ssh child on timeout, but the remote command keeps running as an
 // orphan (ppid=1) — a hung remote CLI (e.g. a wedged `zavorth --version`)
-// accumulates orphans that busy-loop (#110478). Kept under
+// accumulates orphans that busy-loop. Kept under
 // DEFAULT_EXEC_TIMEOUT_MS so the remote kill lands before the local timeout.
 const REMOTE_PROBE_TIMEOUT_SECS = 15
 // No-mux tunnels are one `ssh -N -L` child each; a transient child death
 // (network blip, sshd restart, laptop resume) used to instantly poison
 // isAlive() and cascade upstream into a full teardown that SIGTERM'd a
-// healthy backend (#96266). Instead, restart the child a bounded number of
+// healthy backend. Instead, restart the child a bounded number of
 // times; consecutive pre-readiness failures exhaust the budget and only then
 // is the connection reported dead.
 const DEFAULT_TUNNEL_RESTART_LIMIT = 5
@@ -330,7 +330,7 @@ function buildInteractiveSshArgs(conn, remoteCwd, connectTimeoutMs?, remoteComma
 
 // Wrap a remote probe command in a POSIX watchdog so a hung remote CLI is
 // killed REMOTELY after `timeoutSecs` instead of orphaning when the local ssh
-// child is SIGKILLed (#110478). Pure POSIX sh (dash, macOS sh) — deliberately
+// child is SIGKILLed. Pure POSIX sh (dash, macOS sh) — deliberately
 // not GNU `timeout`, which macOS remotes do not ship.
 //
 // The wrapped command must be a SINGLE command: the watchdog kills its direct
@@ -855,7 +855,7 @@ class SshConnection {
   // readiness, a child death is a tunnel FLAP: it is routed into
   // _handleNoMuxTunnelFlap (bounded restart) instead of poisoning isAlive()
   // outright — the old instant-poison path is how a ~10s local tunnel blip
-  // cascaded into SIGTERM of a healthy backend (#96266).
+  // cascaded into SIGTERM of a healthy backend.
   _startNoMuxTunnelChild(tunnel: any, spec: string, args: string[], localPort: number | string) {
     return new Promise<void>((resolve, reject) => {
       const child = this._spawnFn('ssh', args, { stdio: ['ignore', 'ignore', 'pipe'] })
@@ -989,7 +989,7 @@ class SshConnection {
   // Establish a local→remote forward. Mux: `-O forward` against the master.
   // No-mux: spawn a persistent `ssh -N -L` child that IS the tunnel; ready when
   // the local port accepts. A child dying AFTER readiness is a tunnel flap and
-  // is restarted with a bounded budget (#96266); only an exhausted budget (or
+  // is restarted with a bounded budget; only an exhausted budget (or
   // a deliberate cancel/close) marks the connection unhealthy for isAlive().
   async forward(localPort, remotePort, remoteHost = '127.0.0.1') {
     const spec = forwardSpec(localPort, remotePort, remoteHost)

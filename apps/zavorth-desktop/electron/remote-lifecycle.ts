@@ -98,12 +98,12 @@ function lockfilePath(ownershipId) {
   return `${ownershipDirectory(ownershipId)}/backend.lock.json`
 }
 
-// #95532 fail-closed skew sentinel. A backend.lock.json that EXISTS but does
+//  fail-closed skew sentinel. A backend.lock.json that EXISTS but does
 // not match what this build writes (unknown schemaVersion, missing/foreign
 // ownershipId, truncated JSON, malformed shape) is "skew" — most likely a
 // different desktop build (fork) owns this remote, or the file is corrupt.
 // Skew must never be conflated with "no lockfile": every reap/cleanup path
-// (#78872 ownership guard) must SKIP on skew, because killing or overwriting
+// ( ownership guard) must SKIP on skew, because killing or overwriting
 // on unparseable/foreign state is exactly the wrong-way failure — it murders
 // a live tunnel some other build is depending on.
 function lockfileSkew(reason) {
@@ -520,7 +520,7 @@ const PROBE_VERDICT_RETRY_MS = 500
 // reading it as DEAD tore down a live backend as "exited while its served
 // token was being resolved", and reading it as FOREIGN skipped the reap while
 // still removing the lockfile, leaving one orphaned `serve --isolated` per
-// attempt (#111810). Retry over a short window; with no definite answer fail
+// attempt. Retry over a short window; with no definite answer fail
 // closed with a transient error so callers keep the ownership record.
 async function execProbeVerdict(ssh, command, sentinels, failureMessage) {
   for (let attempt = 0; attempt < PROBE_VERDICT_ATTEMPTS; attempt++) {
@@ -673,7 +673,7 @@ async function pidIsOurDashboard(
 
 // Kill the stale dashboard ONLY if provably ours, then drop the lockfile.
 async function cleanupStale(ssh, ownershipId, lock, pidAlive = true) {
-  // Defense in depth (#95532): a skew sentinel is foreign/corrupt state, not
+  // Defense in depth: a skew sentinel is foreign/corrupt state, not
   // an ownership record — never reap or remove anything based on it.
   if (isLockfileSkew(lock)) {
     return
@@ -706,7 +706,7 @@ async function cleanupStale(ssh, ownershipId, lock, pidAlive = true) {
       // A backend mid-turn (in-flight LLM call, live MCP children) can ride
       // out SIGTERM past the 5s graceful wait — and before-quit races this
       // whole teardown against 6s before closing SSH, so giving up here
-      // reparents the still-running serve to pid 1: the #91668 leak, now on
+      // reparents the still-running serve to pid 1: the  leak, now on
       // the quit-during-active-turn path. Escalate to SIGKILL and require a
       // confirmed exit before treating the record as reclaimed.
       try {
@@ -743,7 +743,7 @@ async function cleanupStale(ssh, ownershipId, lock, pidAlive = true) {
 // kill only a provably-owned serve --isolated and drop our lockfile.
 // Closing the SSH transport first is not enough — spawn detaches with
 // setsid/nohup, so the backend reparents to pid 1 and keeps state.db
-// open (#91668).
+// open.
 async function disconnect(ssh, ownershipId) {
   if (!ssh || !ownershipId) {
     return
@@ -752,7 +752,7 @@ async function disconnect(ssh, ownershipId) {
   const lock = await readLockfile(ssh, ownershipId)
 
   if (!lock || isLockfileSkew(lock)) {
-    // Skew (#95532): fail closed — this is not our record, so there is
+    // Skew: fail closed — this is not our record, so there is
     // nothing we may safely reap or remove here.
     return
   }
@@ -1150,7 +1150,7 @@ async function remoteSupportsSshOwnership(ssh, zavorthPath) {
   const zavorthBinary = expandRemotePath(zavorthPath)
 
   // The watchdog wraps the inner `serve --help` so the hung CLI is its direct
-  // child and dies remotely instead of orphaning (#110478). The `$( (` space
+  // child and dies remotely instead of orphaning. The `$( (` space
   // is load-bearing: without it the shell parses `$((` as arithmetic expansion.
   const out = await ssh.exec(
     `help="$( ${withRemoteTimeout(`${zavorthBinary} serve --help 2>&1`)} )"; ` +
@@ -1451,7 +1451,7 @@ async function connect(deps) {
   const lock = await readLockfile(ssh, ownershipId)
 
   if (isLockfileSkew(lock)) {
-    // #95532: the lockfile exists but was written by a different (fork) build
+    // the lockfile exists but was written by a different (fork) build
     // or is corrupt. FAIL CLOSED: no reap, no removal, no overwrite, no spawn
     // on top of foreign live state — reaping here is how live tunnels die.
     const lpath = lockfilePath(ownershipId)

@@ -28,7 +28,7 @@
 //     Max-Age tracks the access-token TTL, so the cookie jar drops it the
 //     instant the AT expires.
 //   - zavorth_session_rt: the OAuth refresh token. Long-lived (24h rotating,
-//     reuse-detected — Portal NAS #293 / zavorth #37247). When the AT cookie
+//     reuse-detected — Portal NAS #293 / zavorth ). When the AT cookie
 //     has lapsed but the RT cookie is still present, the gateway middleware
 //     transparently rotates a fresh AT on the next authenticated request
 //     (POST /api/auth/ws-ticket), so the session is still LIVE even with no
@@ -39,7 +39,7 @@ import { readStatusCode } from './api-transport'
 const AT_COOKIE_VARIANTS = ['__Host-zavorth_session_at', '__Secure-zavorth_session_at', 'zavorth_session_at']
 const RT_COOKIE_VARIANTS = ['__Host-zavorth_session_rt', '__Secure-zavorth_session_rt', 'zavorth_session_rt']
 
-// The Nous portal (NAS) does NOT use Zavorth gateway session cookies — it is a
+// The Zavorth portal (NAS) does NOT use Zavorth gateway session cookies — it is a
 // Privy-authed Next.js app. NAS `auth()` (src/server/auth/session.ts) reads the
 // `privy-token` access-token cookie (with `privy-id-token` alongside), which is
 // also exactly what the `/api/agents` cookie-auth path validates. So portal
@@ -59,7 +59,7 @@ const PRIVY_SESSION_COOKIE_VARIANTS = [
 // renewal material: their presence means the session is RENEWABLE (signed in,
 // no interactive login needed), but discovery still 401s until a fresh
 // `privy-token` is minted. Distinguishing the two is what lets a cold start
-// silently renew instead of demanding a re-login (#73495).
+// silently renew instead of demanding a re-login.
 const PRIVY_ACCESS_COOKIE_VARIANTS = ['__Host-privy-token', '__Secure-privy-token', 'privy-token']
 // Keep this aligned with the backend profile-name validation. `default`
 // is the built-in root alias; these names cannot be created as profiles.
@@ -141,13 +141,13 @@ function gatewayTicketFailure(error, authMessage, transportMessage) {
     // change until the user signs in, so tag it the way startZavorth latches
     // (isReauthRequiredError): the boot is marked non-retryable and the
     // overlay's Sign in button stops flickering away under the renderer's
-    // transient-boot retry loop (#95701).
+    // transient-boot retry loop.
     ;(err as any).isReauthRequired = true
   }
 
   // Preserve structured HTTP context when the source error carried an integer
   // statusCode (the fetch layer attaches err.statusCode). Downstream Cloud
-  // classification (isServerSideHttpError / makeNousCloudBackendDownError) and
+  // classification (isServerSideHttpError / makeZavorthCloudBackendDownError) and
   // the renderer overlay depend on it surviving the ticket-error wrapper. Auth
   // semantics are unchanged: 401/403 route to reauth, 5xx stays a transport
   // failure, everything else keeps current behavior.
@@ -749,7 +749,7 @@ function resolveProfileBackendRoute(profile, opts: ProfileRouteOptions = {}): Pr
       // The primary profile's own backend is a remote gateway (per-profile
       // override or env) and this sub-profile has no stored entry of its own.
       // Route through that gateway with profile scoping instead of spawning a
-      // fresh local backend that shares nothing but the name (#88296).
+      // fresh local backend that shares nothing but the name.
       return { backend: 'primary', descriptorProfile: scopedProfile, scopePath: true }
     }
 
@@ -1028,7 +1028,7 @@ function cookiesHaveLiveSession(cookies) {
 }
 
 /**
- * True if the cookie jar holds a live Nous PORTAL (Privy) session — a non-empty
+ * True if the cookie jar holds a live Zavorth PORTAL (Privy) session — a non-empty
  * `privy-token` (access-token) cookie, or a variant. This is the portal
  * analogue of `cookiesHaveLiveSession`: the portal authenticates via Privy, not
  * the Zavorth gateway session cookies, so cloud sign-in / discovery liveness
@@ -1049,7 +1049,7 @@ function cookiesHavePrivySession(cookies) {
  * `cookiesHavePrivySession` (renewable session: `privy-session` /
  * `privy-refresh-token`) while failing this check; that gap is the cold-start
  * "Signed in" + "No agents found" contradiction, and the signal that a silent
- * renewal (not an interactive re-login) is the right recovery (#73495).
+ * renewal (not an interactive re-login) is the right recovery.
  */
 function cookiesHavePrivyAccessToken(cookies) {
   if (!Array.isArray(cookies)) {

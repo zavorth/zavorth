@@ -598,9 +598,9 @@ describe('recoverInFlightTurnJournal', () => {
   })
 
   it('overlays the backend text-only projection instead of dropping local tool progress', () => {
-    // Sweeper regression on #44339: a backend `inflight` assistant snapshot
+    // Sweeper regression on a backend `inflight` assistant snapshot
     // (text only) used to mark the richer local tail "caught up" and delete
-    // locally recorded tool calls. After #76444, longer text wins only when it
+    // locally recorded tool calls. After , longer text wins only when it
     // is a strict extension of the journal answer (flat thinking dumps must
     // not replace structured answer text).
     journalEntry([
@@ -630,7 +630,7 @@ describe('recoverInFlightTurnJournal', () => {
     expect(readInFlightTurnJournal('stored-1')).not.toBeNull()
   })
 
-  it('keeps journal answer text when a longer flat dump is not a strict extension (#76444)', () => {
+  it('keeps journal answer text when a longer flat dump is not a strict extension', () => {
     journalEntry([user('u1', 'do the thing'), assistantWithTool('assistant-stream-old', 'partial', { pending: true })])
 
     const base = [

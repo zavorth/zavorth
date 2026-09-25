@@ -14,7 +14,7 @@
  * *normalized* camelCase NativeTokenSet, so the reload boundary is
  * parseStoredTokenSet(). Gateway `/auth/native/token` responses are snake_case
  * and stay with parseTokenResponse(); crossing the two made the decrypted set
- * throw on every launch, which surfaced as "signed out after restart" (#73271).
+ * throw on every launch, which surfaced as "signed out after restart".
  */
 
 import { type NativeTokenSet, parseStoredTokenSet } from './native-oauth'

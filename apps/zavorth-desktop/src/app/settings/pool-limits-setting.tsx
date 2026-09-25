@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n'
 import { $poolLimits, loadPoolLimits, savePoolLimits } from '@/store/pool-limits'
 
 // Bounds imported from main's clamp module so the advertised input ranges
-// can never drift from what the pool actually enforces (review note on #92581).
+// can never drift from what the pool actually enforces (review note on ).
 import { POOL_LIMITS_BOUNDS } from '../../../electron/pool-limits'
 
 const MAX_BACKENDS_MAX = POOL_LIMITS_BOUNDS.maxBackendsMax

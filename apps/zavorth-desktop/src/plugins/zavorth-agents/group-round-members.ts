@@ -26,7 +26,7 @@ export interface GroupRoundMemberContext {
   failedMembers?: Set<string>
 }
 
-/** #93129: a held member's skip must consume its delta exactly once —
+/** a held member's skip must consume its delta exactly once —
  *  advance the watermark past the current log so the same entries never
  *  re-trigger the skip. Null = nothing to consume (no write, no spin). */
 export function heldMemberWatermarkAdvance(seen: number | undefined, logLength: number): null | number {
@@ -52,7 +52,7 @@ function prepareGroupRoundMember(context: GroupRoundMemberContext, member: Group
     return null
   }
 
-  // #93129: a member the user told to stop is HELD — no turn until an
+  // a member the user told to stop is HELD — no turn until an
   // explicit release (resume / @all resume / a direct non-stop
   // mention). Consume the delta exactly once (watermark past the
   // current log) so the same entries never re-trigger this skip, and
@@ -150,7 +150,7 @@ export async function runGroupRoundMember(
     reply = await runVisibleMemberTurn(context, member, prompt, deltaImages)
     accepted = true
 
-    // Needs-attention hook (#93091 item 3): a turn that produced a real
+    // Needs-attention hook ( item 3): a turn that produced a real
     // reply (or an explicit pass) is a good turn — clear the badge.
     // A timed-out turn also returns null but never threw; leaving any
     // prior badge in place there is the conservative choice.
@@ -178,7 +178,7 @@ export async function runGroupRoundMember(
     reply = null // a failed turn is a pass, never a room error
   }
 
-  // #93127: the turn may have finished AFTER a newer user send bumped
+  // the turn may have finished AFTER a newer user send bumped
   // the room epoch. That newer send's loop re-drives this member with
   // the full delta, so committing this stale result (watermark advance
   // + append) would double-deliver the same reply. Drop it here —

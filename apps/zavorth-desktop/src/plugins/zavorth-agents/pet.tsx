@@ -14,7 +14,7 @@ import { ID } from './shared'
 // A petdex "spritesheet" is the FULL animation sheet (1536×1872 webp, ~2MB;
 // 8×9 grid of 192×208 frames). Cropping frame 0 client-side meant downloading
 // megabytes per tile, a UA-less CDN fetch the petdex CDN rejects with 403
-// (#90465), and it could never serve pets hatched locally — those are absent
+//, and it could never serve pets hatched locally — those are absent
 // from the petdex manifest, so `pet.gallery` reports an EMPTY spritesheetUrl.
 // The gateway's `pet.thumb` crops + downsamples frame 0 server-side (installed
 // sheet off disk, else the host-validated CDN URL) and returns a small PNG data

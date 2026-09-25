@@ -21,7 +21,7 @@ export interface QueueIfBusyInput {
  * composer queue instead of dropping it. The backend has ALREADY executed the
  * command (a `/goal` is set, a goal is resumed) and `text` is the prompt that
  * tells the agent about it — losing it leaves the goal silently unheard
- * (#63352). Returns `'idle'` when the caller should submit normally, `'queued'`
+ *. Returns `'idle'` when the caller should submit normally, `'queued'`
  * when the prompt now waits on the queue, and `'busy'` when the session is
  * busy but nothing could be queued.
  */

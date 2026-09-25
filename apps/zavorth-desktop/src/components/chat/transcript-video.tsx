@@ -6,7 +6,7 @@ import { $videoPlaybackSpeed, setVideoPlaybackSpeed } from '@/store/video-playba
 // A transcript <video> that remembers the playback rate. The native controls'
 // rate menu is the only speed UI; picking a rate there persists it as the
 // device-level preference every later player (and other open windows) starts
-// from. Ported from block/buzz#7336.
+// from. Ported from prior implementation.
 export function TranscriptVideo(props: ComponentProps<'video'>) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const speed = useStore($videoPlaybackSpeed)

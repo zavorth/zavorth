@@ -193,7 +193,7 @@ export function dedupeRepeatedTextInParts(parts: ChatMessagePart[]): ChatMessage
  *   by the authoritative final response).
  * - Keeps `reasoning` parts, but drops one that the final text fully covers
  *   (reasoning ⊆ final) — the final restates it. A short final ("Done.") must
- *   NOT swallow a longer reasoning block that merely starts with it (#61447).
+ *   NOT swallow a longer reasoning block that merely starts with it.
  * - Keeps all other part types (tool-call, image, etc.).
  * - Appends the final text as a new text part.
  */
@@ -203,7 +203,7 @@ export function mergeFinalAssistantText(
   fallbackTimestamp?: number
 ): ChatMessagePart[] {
   // Empty / whitespace-only completion is not authoritative — keep streamed
-  // text, reasoning, and tool parts (#95514).
+  // text, reasoning, and tool parts.
   if (!finalText.trim()) {
     return parts
   }
@@ -240,7 +240,7 @@ export function mergeFinalAssistantText(
 
     // Reasoning is a restatement only when the final FULLY covers it.
     // The reverse direction is not considered — a short final must not
-    // swallow a longer reasoning block (#61447).
+    // swallow a longer reasoning block.
     const r = normalizeWs(part.text)
 
     return !(r && dedupeReference.startsWith(r))

@@ -768,7 +768,7 @@ describe('ClarifyTool batch card', () => {
   })
 })
 
-// ─── Owner routing (#91684 client half) ─────────────────────────────────────
+// ─── Owner routing ( client half) ─────────────────────────────────────
 // The clarify card used to answer on the AMBIENT socket. That socket follows
 // foreground focus, so after a profile / Bot Chat switch it can be profile B
 // while the blocking clarify belongs to profile A — the response lands on a

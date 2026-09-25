@@ -195,7 +195,7 @@ describe('watchSessionPins remote pull', () => {
     expect($pinnedSessionIds.get()).toContain('legacy')
   })
 
-  it('does not revert a fresh local pin while the loaded row is still stale (#74570)', async () => {
+  it('does not revert a fresh local pin while the loaded row is still stale', async () => {
     // The row is already loaded and says pinned=false when the user pins.
     // The pin listener fires reconcile synchronously — before any PATCH — and
     // the stale row must not win over the local intent.
@@ -210,7 +210,7 @@ describe('watchSessionPins remote pull', () => {
     expect(patch).toHaveBeenCalledWith('fresh', true, undefined)
   })
 
-  it('does not revert a fresh local unpin while the loaded row still says pinned (#74570)', async () => {
+  it('does not revert a fresh local unpin while the loaded row still says pinned', async () => {
     // Adopt a server-side pin first, so it's held locally and mirrored.
     $sessions.set([row('sticky', { pinned: true })])
     await flush()
@@ -262,7 +262,7 @@ describe('watchSessionPins remote pull', () => {
     expect($pinnedSessionIds.get()).toContain('race')
   })
 
-  it('still ignores a pre-write page that lands AFTER the ack (#76919)', async () => {
+  it('still ignores a pre-write page that lands AFTER the ack', async () => {
     // The ack is not proof: a list request issued before the PATCH is slower
     // than the PATCH itself, so it can arrive afterwards still carrying the
     // old value. Reverting on it un-pins the session AND pushes the wrong

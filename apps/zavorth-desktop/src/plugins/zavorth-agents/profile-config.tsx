@@ -248,8 +248,8 @@ export function AdvancedProfileConfig({ bot, state, setState }: AdvancedProfileC
   const enabledToolsets = state.toolsets.filter(t => t.enabled).length
   const mcpList = state.mcp || []
 
-  // Newer desktop builds export the WHOLE core Capabilities surface
-  // (hermes-agent#87317): Skills (installed list + one-click hub installs +
+  // Newer desktop builds export the WHOLE core Capabilities surface:
+  // Skills (installed list + one-click hub installs +
   // full-skill detail), Tools (per-toolset config), and MCP — pinned to this
   // bot via fixedProfile, tab state kept out of the page router via embedded.
   // Render THAT instead of the checkbox stand-ins; writes go straight to the
@@ -536,7 +536,7 @@ export type ProfileConfigurePayload = {
   provider?: string
   soul?: string
 }
-/** What `profiles.configure` answers: per-section success, plus the #95293
+/** What `profiles.configure` answers: per-section success, plus the 
  *  expensive-model / data-policy confirmation gate. */
 interface ProfileConfigureResult {
   applied?: Record<string, boolean>
@@ -607,7 +607,7 @@ export async function applyAdvancedConfig(bot: RosterRow, state: AdvancedConfigS
     ...(result?.applied || {})
   }
 
-  // #95293 remainder: the gateway now guards data-policy / expensive models
+  //  remainder: the gateway now guards data-policy / expensive models
   // on THIS surface too — `confirm_required` means the model section is
   // PENDING the user's confirmation, not failed. Route it through the SAME
   // shared confirm handler the core picker uses (one applier, no forked

@@ -4,7 +4,7 @@
 // (`floating-target.ts`). That tracker redirects stray focus to the pane's
 // composer; the edit editor's mount-time focus and the user's mouse movement
 // while editing must not count as stray, or the pane composer steals the caret
-// and the edit's blur guard cancels the edit right after it opened (#112935).
+// and the edit's blur guard cancels the edit right after it opened.
 import { AssistantRuntimeProvider, ExportedMessageRepository, type ThreadMessage } from '@assistant-ui/react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'

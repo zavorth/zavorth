@@ -6,7 +6,7 @@ import { runBackendStartStep } from './backend-start-cancellation'
  * update-gate.ts
  *
  * Pure, dependency-injected gate that parks local backend spawns while an
- * in-app update is running (#73822, #50238).
+ * in-app update is running.
  *
  * Two independent signals mean "an update owns the venv right now":
  *
@@ -15,7 +15,7 @@ import { runBackendStartStep } from './backend-start-cancellation'
  *  - the in-process `updateInFlight` flag, true for the whole
  *    `applyUpdates()` critical section.
  *
- * The marker alone is NOT enough (#73822): `applyUpdates` kills its own
+ * The marker alone is NOT enough: `applyUpdates` kills its own
  * backend early (`releaseBackendLock`) but only writes the marker AFTER the
  * Windows venv-blocker scan. Killing the backend drops the renderer's
  * WebSocket, the renderer reconnects within ~1s, and a marker-only gate

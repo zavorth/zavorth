@@ -13,12 +13,12 @@ function asRecord(payload: unknown): Record<string, unknown> {
 
 /**
  * Unscoped stream events that must stay pinned to the session that received
- * ``message.start`` after the user switches chats mid-turn (#47709 / #48281).
+ * ``message.start`` after the user switches chats mid-turn.
  * Without this, ``explicitSid || activeSessionId`` reattributes live deltas to
  * the newly focused chat.
  */
 /** Unscoped stream events that must stay pinned to the session that received
- * ``message.start`` after the user switches chats mid-turn (#47709 / #48281).
+ * ``message.start`` after the user switches chats mid-turn.
  * Without this, ``explicitSid || activeSessionId`` reattributes live deltas to
  * the newly focused chat. Exported so the event handler can tell which events
  * are pin-eligible when deciding whether an unpinned straggler is legitimate. */
@@ -59,7 +59,7 @@ const UNSCOPED_STREAM_END_EVENT_TYPES = new Set(['error', 'message.complete'])
  * event — message/reasoning/thinking/tool/status/prompt — is, when unscoped,
  * the active turn's own output. The gateway always stamps a *background*
  * session's events with that session's id, so a missing id can only mean "the
- * focused turn". #42178 dropped those too, which silently swallowed the live
+ * focused turn".  dropped those too, which silently swallowed the live
  * answer; it then reappeared only after a transcript refetch (manual refresh).
  */
 export function gatewayEventRequiresSessionId(eventType: string | undefined): boolean {
@@ -91,7 +91,7 @@ export interface GatewayEventSessionRoute {
  *  `session_id` on the frame) reaches here attributed to the active session by
  *  the routing fallback; when `isGone(activeSessionId)` — the gateway already
  *  answered 4001 for that runtime — replaying would only re-send the dead id
- *  on every fan-out tick (#100639), so return null. A frame that names the
+ *  on every fan-out tick, so return null. A frame that names the
  *  session explicitly is the runtime speaking for itself and is never gone. */
 export function approvalReplaySessionId(
   eventType: string | undefined,

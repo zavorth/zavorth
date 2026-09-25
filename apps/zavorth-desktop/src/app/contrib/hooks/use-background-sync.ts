@@ -110,7 +110,7 @@ function tileTranscriptSignatureKey(tile: TileTranscriptTarget): string {
 }
 
 /**
- * Reconcile the persisted transcripts of every open WORKSPACE TILE (#93942
+ * Reconcile the persisted transcripts of every open WORKSPACE TILE (
  * slice 1). Bot canonical chats live here — never in $sessions /
  * $messagingSessions (they carry the core `hidden` flag), so the main-pane
  * reconcile path's resolveSession() bails on them and a background delivery
@@ -119,7 +119,7 @@ function tileTranscriptSignatureKey(tile: TileTranscriptTarget): string {
  * tile so a no-change event costs nothing, and a busy tile is skipped (its own
  * stream owns the view while streaming).
  *
- * Sequencing note (#94255 review): all tiles SHARE one request sequence, so a
+ * Sequencing note ( review): all tiles SHARE one request sequence, so a
  * second tick arriving mid-read invalidates every in-flight read from the
  * first (latest-wins — same discipline as the main pane path). Under rapid
  * tick bursts only the final tick lands updates; that is intended, since each
@@ -185,7 +185,7 @@ export async function reconcileTileTranscripts({
 
     try {
       // Passive: a hidden tile's refresh must never cold-start its owner
-      // backend or hold a pool slot (#103375); no warm backend = retry next tick.
+      // backend or hold a pool slot; no warm backend = retry next tick.
       const latest = await getLatestSessionMessages(storedSessionId, profileScope, { passive: true })
 
       if (
@@ -195,7 +195,7 @@ export async function reconcileTileTranscripts({
       ) {
         // Tile closed or superseded mid-read — discard AND prune its
         // signature so the map doesn't grow one entry per ever-opened tile
-        // for the app's lifetime (#94255 review point 3).
+        // for the app's lifetime ( review point 3).
         signatureRef.current.delete(signatureKey)
 
         continue
@@ -330,7 +330,7 @@ const LIVE_SESSION_STATUS_BACKSTOP_INTERVAL_MS = 30_000
 // scheduled, so the burst's last write always lands.
 const SESSIONS_LIST_TICK_GAP_MS = 10_000
 // A typing burst keeps the composer's contentEditable input handling on the
-// same renderer main thread as the list refresh above (#95033): with a large
+// same renderer main thread as the list refresh above: with a large
 // session store, one refresh pass can block keystroke echo long enough that
 // input visibly stalls. While the keyboard is warm — any keydown in this
 // renderer window, not just the composer — hold that pass and land it once
@@ -598,7 +598,7 @@ export function useBackgroundSync({
   const cronChangeTick = useStore($cronChangeTick)
   const activeTranscriptBusy = useStore($busy)
   const activeTranscriptRefreshPendingRef = useRef<string | null>(null)
-  // Tile reconcile state (#93942 slice 1): shared sequence guard + per-tile
+  // Tile reconcile state ( slice 1): shared sequence guard + per-tile
   // transcript signatures, so no-change ticks and closed tiles cost nothing.
   const tileRequestSequenceRef = useRef(0)
   const tileSignatureRef = useRef(new Map<string, string>())
@@ -677,7 +677,7 @@ export function useBackgroundSync({
     }
   }, [activeConnectionId, activeGatewayProfile, gatewayState, refreshCurrentModel, refreshSessions, requestGateway])
 
-  // Reconnect backstop (#94779): turns that finished while the socket was
+  // Reconnect backstop: turns that finished while the socket was
   // down never replay their sessions.changed tick, so the open transcript
   // stayed stale until the user reopened it. Pull one signature-gated tail on
   // every (re)connect — a no-change read costs nothing. Keyed on the
@@ -781,14 +781,14 @@ export function useBackgroundSync({
 
       // The project tree is a grouping of the same stored rows, so a session
       // created/deleted/renamed/re-homed outside this window goes stale in the
-      // Projects sidebar without this (#100354). refreshProjectTree() keeps the
+      // Projects sidebar without this. refreshProjectTree() keeps the
       // cached tree on failure, so a not-yet-ready backend costs nothing.
       void refreshProjectTree()
 
       requestActiveTranscriptRefresh(true)
       // Bot canonical chats live in workspace tiles, never in the main-pane
       // selection — without this they never see background deliveries
-      // (#93942 scenario A). Signature-gated per tile, so no-change ticks
+      // ( scenario A). Signature-gated per tile, so no-change ticks
       // cost nothing.
       void reconcileTileTranscripts({
         requestSequenceRef: tileRequestSequenceRef,
@@ -797,7 +797,7 @@ export function useBackgroundSync({
       })
     }
 
-    // Hold the coalesced pass while a typing burst is warm (#95033) so the
+    // Hold the coalesced pass while a typing burst is warm so the
     // heavy list work never lands under keystrokes. One timer services every
     // caller: ticks that arrive mid-deferral find it already armed and return.
     // Fire time is the remaining quiet window, not a poll — a later key

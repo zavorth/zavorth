@@ -1,5 +1,5 @@
 /**
- * #91359 — recognized group @mentions render as semantic inline references;
+ *  — recognized group @mentions render as semantic inline references;
  * everything else stays prose. The classifier is the round loop's own parser,
  * so a token is styled exactly when routing would honour it.
  */

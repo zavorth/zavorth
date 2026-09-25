@@ -4,7 +4,7 @@
  * The Windows pre-update unlock gate: after the desktop tree-kills its own
  * backends, decide when it is actually safe to hand off to the updater.
  *
- * Why this exists (#74805): `taskkill /T /F` returns once termination is
+ * Why this exists: `taskkill /T /F` returns once termination is
  * INITIATED, not completed. A dying backend process stays in the process
  * table while it unmaps native modules (AV / NTFS filter
  * drivers stretch this out), and it need not hold the venv `zavorth.exe` shim
@@ -94,7 +94,7 @@ export async function waitForBackendRelease(
     await deps.sleep(RELEASE_GATE_POLL_MS)
   }
 
-  // Deadline reached. Keep the pre-#74805 success criterion — an unlocked
+  // Deadline reached. Keep the pre- success criterion — an unlocked
   // shim — rather than inventing a new failure mode for PIDs that linger
   // past the deadline; the venv-blocker re-scan downstream covers that
   // residue (and a REAL foreign holder still fails the shim probe).

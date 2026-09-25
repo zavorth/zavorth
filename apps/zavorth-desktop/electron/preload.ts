@@ -357,7 +357,7 @@ const desktopBridge = {
   revealLogs: () => ipcRenderer.invoke('zavorth:logs:reveal'),
   getRecentLogs: () => ipcRenderer.invoke('zavorth:logs:recent'),
   // Fire-and-forget: persists a renderer error-boundary catch (with component
-  // stack) to desktop.log so crashes survive the window (#79428).
+  // stack) to desktop.log so crashes survive the window.
   reportRendererError: report => ipcRenderer.send('zavorth:logs:renderer-error', report),
   readDir: dirPath => ipcRenderer.invoke('zavorth:fs:readDir', dirPath),
   gitRoot: startPath => ipcRenderer.invoke('zavorth:fs:gitRoot', startPath),
@@ -576,7 +576,7 @@ const desktopBridge = {
   },
   // Main-process `before-input-event` forwards Ctrl/Cmd+F here so renderer
   // can open the FindBar even when the GTK compositor has already grabbed
-  // the chord at the windowing layer (#81727).
+  // the chord at the windowing layer.
   onOpenFindBarRequested: callback => {
     const listener = () => callback()
     ipcRenderer.on('zavorth:open-find-bar', listener)

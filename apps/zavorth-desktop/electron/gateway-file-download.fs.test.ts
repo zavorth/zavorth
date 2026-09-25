@@ -1,4 +1,4 @@
-// Real-filesystem witnesses for the failure-atomic save contract (#96597).
+// Real-filesystem witnesses for the failure-atomic save contract.
 //
 // The unit tests in gateway-file-download.test.ts prove the pump's control flow
 // against fakes. These run the exact production deps (`fsPumpDeps()`) against

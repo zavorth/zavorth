@@ -67,7 +67,7 @@ const TREE_GROUP = '[data-tree-group]'
  * zone would own the keys permanently and the other visible card could never
  * receive its shortcut. Break that tie on the SAME hovered → focused zone
  * ladder every tab verb already runs (`tabTargetGroup` in `tree/store`,
- * mirrored for the model hotkey by `composerTargetInHoveredZone`, #74447)
+ * mirrored for the model hotkey by `composerTargetInHoveredZone`, )
  * rather than inventing a second notion of which surface is "the" one.
  *
  * The last resort stays document order rather than null on purpose: when

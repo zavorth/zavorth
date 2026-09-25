@@ -917,7 +917,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
             detail: updateVersionLabel,
             icon: Download,
             id: 'cc-update-zavorth',
-            keywords: ['update', 'upgrade', 'hermes', 'version', 'system', 'restart'],
+            keywords: ['update', 'upgrade', 'zavorth', 'version', 'system', 'restart'],
             label: cc.updateZavorth,
             run: () => requestActiveUpdate()
           },
@@ -1113,7 +1113,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
       ]
     })
 
-    // Apply a theme directly from the root search (e.g. "nous" → Nous). Live
+    // Apply a theme directly from the root search (e.g. "zavorth" → Zavorth). Live
     // preview via keepOpen, mirroring the nested theme picker. If the theme
     // can't render the current light/dark mode, flip to the one it supports.
     result.push({

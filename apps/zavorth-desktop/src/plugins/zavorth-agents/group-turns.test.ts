@@ -82,7 +82,7 @@ describe('session resolution', () => {
   })
 
   it('creates member sessions with the room_plumbing + follow_profile_config contracts', async () => {
-    // The PR #97008 contracts: room member sessions always rebuild from the
+    // The  contracts: room member sessions always rebuild from the
     // member profile's CURRENT config on resume, never a stale stored
     // model/provider pin. Dropping either param silently regresses rooms to
     // the server's hidden + "Group: " title legacy fallback.
@@ -189,7 +189,7 @@ describe('session resolution', () => {
     expect(result.stored).not.toBe('sid-gone')
   })
 
-  it('gives each thread its own session, and reuses it within that thread (#90420)', async () => {
+  it('gives each thread its own session, and reuses it within that thread', async () => {
     // The defect: sessions were keyed by member alone, so thread B resumed
     // thread A's transcript and answered carrying A's context.
     const room = await loadRoom()
@@ -389,9 +389,9 @@ describe('push-woken poll', () => {
   })
 })
 
-// #94376: a Codex intent-ack continuation nudge can land a substantive
+// a Codex intent-ack continuation nudge can land a substantive
 // answer, then get a synthetic "(pass)" reply to the nudge itself.
-describe('reply selection (#94376)', () => {
+describe('reply selection', () => {
   it('surfaces a substantive answer followed by a synthetic continuation (pass)', async () => {
     const answer = "Yes. I welcomed them, and I'll review their first assignments with them."
 
@@ -419,10 +419,10 @@ describe('reply selection (#94376)', () => {
   })
 })
 
-// #90694: a member can block inside its own turn on a clarify question or a
+// a member can block inside its own turn on a clarify question or a
 // command approval. Those live in a hidden session the room can't see, so the
 // poll mirrors them into the room and holds the turn open until they resolve.
-describe('clarify and approvals (#90694)', () => {
+describe('clarify and approvals', () => {
   /** The member's blocking clarify as `session.resume` now reports it: an
    *  open server→client request frame (`open_requests`). */
   const CLARIFY = {
@@ -1028,7 +1028,7 @@ describe('stranded harvest', () => {
   it('prefers the substantive answer over a trailing synthetic (pass)', async () => {
     const room = await loadRoom()
 
-    // #94376 class bug at the second call site: the late-landing turn ends
+    //  class bug at the second call site: the late-landing turn ends
     // with a Codex intent-ack continuation nudge that gets a synthetic
     // "(pass)" — the harvest must still surface the substantive answer.
     room.chat.updateGroupChat('Rescue', current => {

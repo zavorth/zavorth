@@ -5,7 +5,7 @@ import { getGlobalModelOptions } from '@/zavorth'
 
 import { catalogProviderMatches, modelOptionsQueryKey, requestModelOptions } from './model-options'
 
-const globalOptions = { model: 'zavorth-4', provider: 'nous', providers: [] }
+const globalOptions = { model: 'zavorth-4', provider: 'zavorth', providers: [] }
 
 vi.mock('@/zavorth', () => ({
   getGlobalModelOptions: vi.fn(() => Promise.resolve(globalOptions))
@@ -135,8 +135,8 @@ describe('requestModelOptions', () => {
   it('prefers an owner-routed request over the ambient gateway socket', async () => {
     const gatewayPayload = {
       model: 'chrome-model',
-      provider: 'nous',
-      providers: [{ models: ['chrome-model'], name: 'Nous', slug: 'nous' }]
+      provider: 'zavorth',
+      providers: [{ models: ['chrome-model'], name: 'Zavorth', slug: 'zavorth' }]
     }
 
     const routedPayload = {

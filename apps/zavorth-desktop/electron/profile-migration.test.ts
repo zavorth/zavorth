@@ -569,7 +569,7 @@ test('findRunningGatewayProfiles sees default gateway.pid at zavorthHome', () =>
 })
 
 test('migrateActiveProfileIfMissing does not pin a tiny named profile over a large default DB', () => {
-  // Regression for #100576: first-boot after update listed only
+  // Regression for first-boot after update listed only
   // <legacy-home>/profiles/<name>, never scored <legacy-home>/state.db, and wrote
   // { profile: named, _migrated: true }.
   let written: unknown = null
@@ -643,7 +643,7 @@ test('readExistingPreference treats _migrated as heuristic-owned', () => {
 })
 
 test('migrateActiveProfileIfMissing repairs a pre-existing heuristic pin when default now wins', () => {
-  // Sol P1 / #100576: file already exists with _migrated:true so first-boot
+  // Sol P1 / file already exists with _migrated:true so first-boot
   // skip left affected installs stuck. Re-score and clear.
   let written: unknown = null
 

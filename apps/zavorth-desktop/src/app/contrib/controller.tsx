@@ -457,7 +457,7 @@ const syncWorkspaceTitle = () => {
     // The placeholder, not the draft's live name — `tabTitle` below renders
     // that. Keeping it here would re-register the pane on every keystroke.
     // A bot chat reads as its BOT: every canonical Bot Chat is stored under
-    // the same name, which told two open bots apart by nothing (#99152).
+    // the same name, which told two open bots apart by nothing.
     title: workspaceOwnerTitle(
       stored ? storedSessionTitle(stored) : NEW_SESSION_TITLE,
       selected ? $botChatScopes.get()[selected] : undefined

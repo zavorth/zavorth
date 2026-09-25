@@ -7,7 +7,7 @@ import { coerceGatewayText, coerceThinkingText } from '@/lib/chat-runtime'
 import { playCompletionSound } from '@/lib/completion-sound'
 import { parseErrorSurface } from '@/lib/error-surface'
 import { triggerHaptic } from '@/lib/haptics'
-import { billingCtaLabel, clearBillingBlock, runBillingRecovery, setBillingBlock } from '@/store/billing-block'
+import { billingCtaLabel, clearBillingBlock, isZavorthBilling, runBillingRecovery, setBillingBlock } from '@/store/billing-block'
 import { clearClarifyRequest } from '@/store/clarify'
 import { setSessionCompacting } from '@/store/compaction'
 import { notify } from '@/store/notifications'
@@ -30,7 +30,7 @@ function firstBillingLine(text: string): string {
  * gateway forwards the structured descriptor built by `agent/billing_links.py`;
  * we cache it per-session (drives the in-chat banner) AND raise one sticky,
  * billing-specific toast — never the generic "Zavorth error" — with a smart CTA
- * (Nous → in-app Settings → Billing, other providers → their billing page).
+ * (Zavorth → in-app Settings → Billing, other providers → their billing page).
  */
 function surfaceBillingBlock(sessionId: string, raw: unknown): void {
   if (!raw || typeof raw !== 'object') {
@@ -55,8 +55,8 @@ function surfaceBillingBlock(sessionId: string, raw: unknown): void {
     id: `billing-block:${block.provider}`,
     kind: 'warning',
     icon: 'credit-card',
-    title: block.is_nous
-      ? translateNow('billingBlock.titleNous')
+    title: isZavorthBilling(block)
+      ? translateNow('billingBlock.titleZavorth')
       : translateNow('billingBlock.titleProvider', block.provider_label),
     message: firstBillingLine(block.message) || translateNow('billingBlock.fallbackMessage'),
     // Sticky: a credit wall blocks every turn until resolved.
@@ -242,7 +242,7 @@ export function handleMessageStreamEvent(ctx: GatewayEventContext): boolean {
         appendReasoningDelta(sessionId, text, true, occurredAt)
       } else {
         // Later references must accumulate, not replace — otherwise
-        // each new reference wipes out the ones already shown (#64658).
+        // each new reference wipes out the ones already shown.
         // Queue-then-flush (rather than the streamed/batched queue path)
         // applies it immediately, since each reference arrives as one
         // complete block rather than incremental tokens. reasoning.delta

@@ -1,5 +1,5 @@
 /**
- * E2E test for the interim-assistant-message preservation fix (#65919).
+ * E2E test for the interim-assistant-message preservation fix.
  *
  * Reproduces the bug across all three layers (agent core → tui_gateway →
  * desktop renderer): when the agent emits assistant text alongside a tool

@@ -44,7 +44,7 @@ function movePointerOver(target: Element) {
 /** Selecting transcript text and then moving the mouse (or a programmatic
  * focus inside the chat surface) used to drop the selection: the floating
  * composer's focus-follow moved focus into the editor and replaced the ranges
- * with a caret (#112934). */
+ * with a caret. */
 describe('floating composer focus-follow vs transcript selection', () => {
   let unregister: (() => void) | undefined
 

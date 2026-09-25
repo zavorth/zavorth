@@ -13,7 +13,7 @@ function lastMessage(): string {
   return $notifications.get()[0]?.message ?? ''
 }
 
-// Regression for #39365: a gateway auth 401 (bad API_SERVER_KEY) must not be
+// Regression for a gateway auth 401 (bad API_SERVER_KEY) must not be
 // summarized as a provider (OpenAI/OpenRouter) API key problem. The toast says
 // "sign in again" in plain words and opens Gateways — no env-var names.
 test('gateway_auth_failed error is summarized as sign-in, with an Open Gateways action', () => {

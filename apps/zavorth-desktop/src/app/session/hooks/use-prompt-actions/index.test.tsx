@@ -1076,7 +1076,7 @@ describe('usePromptActions /btw', () => {
     vi.restoreAllMocks()
   })
 
-  // #99065: slash.exec only captured the ack; the answer prints after the
+  // slash.exec only captured the ack; the answer prints after the
   // worker's stdout window. prompt.btw + btw.complete is the TUI path.
   it('routes through prompt.btw (not slash.exec) and renders the start notice', async () => {
     const seeds: Record<string, unknown>[] = []
@@ -1203,7 +1203,7 @@ describe('usePromptActions exec fallback error reporting', () => {
     await handle!.submitText('/debug')
 
     // The dispatch fallback knowing nothing about /debug is routing noise;
-    // the worker timeout is what actually went wrong (#44456).
+    // the worker timeout is what actually went wrong.
     const texts = renderedSeedTexts(seeds)
     expect(texts.some(text => text.includes('slash worker timed out'))).toBe(true)
     expect(texts.some(text => text.includes('not a quick/plugin/skill command'))).toBe(false)
@@ -1379,7 +1379,7 @@ describe('usePromptActions slash.exec dispatch payloads', () => {
     expect(renderedText).not.toContain('/goal: no output')
   })
 
-  it('clears the goal card when /goal clear returns a typed exec dispatch (#80348)', async () => {
+  it('clears the goal card when /goal clear returns a typed exec dispatch', async () => {
     // The gateway can answer `/goal clear` with a TYPED `{ type: "exec" }`
     // dispatch instead of the plain `{ output }` shape. The typed branch used
     // to render and return without touching the goal store, so the stale
@@ -1442,7 +1442,7 @@ describe('usePromptActions slash.exec dispatch payloads', () => {
     $goalsBySession.set({})
   })
 
-  it('queues the /goal kickoff instead of dropping it when the session is busy (#63352)', async () => {
+  it('queues the /goal kickoff instead of dropping it when the session is busy', async () => {
     // The backend sets the goal the moment slash.exec runs — dropping the
     // returned kickoff message because busyRef was true left a goal the agent
     // never heard about. The busy path must park the kickoff on the composer
@@ -1776,7 +1776,7 @@ describe('usePromptActions slash.exec dispatch payloads', () => {
     expect(systemTexts).not.toContain('slash:/goal build the whole thing')
   })
 
-  it('dispatches a slash command with a multiline arg instead of "empty slash command" (#41323, #55510)', async () => {
+  it('dispatches a slash command with a multiline arg instead of "empty slash command"', async () => {
     const calls: { method: string; params?: Record<string, unknown> }[] = []
     const states: Record<string, unknown>[] = []
 
@@ -1940,7 +1940,7 @@ describe('usePromptActions submit / queue drain semantics', () => {
   })
 
   it('pins prompt.submit to the active registry connection when the remote session row is untagged', async () => {
-    $connection.set({ connectionId: 'hermes01', mode: 'remote' } as never)
+    $connection.set({ connectionId: 'zavorth01', mode: 'remote' } as never)
     setSessions([sessionInfo({ id: 'stored-remote', profile: 'default' })])
 
     const ambientRequest = vi.fn(async () => ({}) as never)
@@ -2529,7 +2529,7 @@ describe('usePromptActions redirectPrompt', () => {
     expect(requestGateway).not.toHaveBeenCalled()
   })
 
-  it('records the correction AFTER the assistant output that predates it (#73793, #83151)', async () => {
+  it('records the correction AFTER the assistant output that predates it', async () => {
     const requestGateway = vi.fn(async () => ({ status: 'redirected' }) as never)
 
     let handle: HarnessHandle | null = null
@@ -2569,7 +2569,7 @@ describe('usePromptActions redirectPrompt', () => {
     expect(capturedStates.at(-1)?.streamId).toBeNull()
   })
 
-  it('appends at the tail — never mid-thread — when the stream id is stale (#83151)', async () => {
+  it('appends at the tail — never mid-thread — when the stream id is stale', async () => {
     const requestGateway = vi.fn(async () => ({ status: 'redirected' }) as never)
 
     let handle: HarnessHandle | null = null
@@ -3208,7 +3208,7 @@ describe('usePromptActions file attachment sync', () => {
   it('uploads file bytes when the terminal backend is a container (docker)', async () => {
     // Container backends have their own filesystem: the host drop path would
     // dangle inside the sandbox, so the bytes must cross via file.attach's
-    // data_url pipeline and be staged into a bind-mounted cache dir (#76577).
+    // data_url pipeline and be staged into a bind-mounted cache dir.
     $connection.set({ mode: 'local' } as never)
     $terminalBackend.set('docker')
     const readFileDataUrl = vi.fn(async () => 'data:text/plain;base64,aGVsbG8=')
@@ -3577,7 +3577,7 @@ describe('usePromptActions sleep/wake session recovery', () => {
     )
   })
 
-  // #67603 (second symptom): a recovery resume must re-register on the session's
+  //  (second symptom): a recovery resume must re-register on the session's
   // OWNING profile. Resuming on whichever profile is live forks the conversation
   // into the wrong profile's DB — the session then appears under both profiles.
   it('carries the owning profile from the cache into the recovery resume', async () => {
@@ -3881,7 +3881,7 @@ describe('usePromptActions sleep/wake session recovery', () => {
     expect(calls).not.toContain('session.resume')
   })
 
-  it('recovers via session.resume when prompt.submit TIMES OUT and a stored session is selected (#55578)', async () => {
+  it('recovers via session.resume when prompt.submit TIMES OUT and a stored session is selected', async () => {
     // A starved gateway loop rejects with "request timed out: prompt.submit".
     // With a stored session selected, that must recover exactly like
     // "session not found" — resume + retry — not surface an error that leaves
@@ -3934,8 +3934,8 @@ describe('usePromptActions sleep/wake session recovery', () => {
     })
   })
 
-  it('resumes the SELECTED stored session instead of minting a new one when activeSessionId is null (#55578 split)', async () => {
-    // The exact split path from #55578 symptom (b): the runtime binding is
+  it('resumes the SELECTED stored session instead of minting a new one when activeSessionId is null ( split)', async () => {
+    // The exact split path from  symptom (b): the runtime binding is
     // gone (orphan-reaped / cleared by a timeout) but a stored session is
     // still selected in the sidebar. A follow-up submit must continue that
     // conversation via session.resume — createBackendSessionForSend would
@@ -4225,7 +4225,7 @@ describe('usePromptActions sleep/wake session recovery', () => {
   })
 })
 
-describe('usePromptActions submit session-context isolation (#54527)', () => {
+describe('usePromptActions submit session-context isolation', () => {
   const STORED_SESSION_A = 'stored-project-a'
   const STORED_SESSION_B = 'stored-project-b'
   const RUNTIME_SESSION_B = 'rt-session-b-wrong'
@@ -4237,7 +4237,7 @@ describe('usePromptActions submit session-context isolation (#54527)', () => {
   })
 
   it('aborts submit when the user switches sessions during session.resume (no misroute)', async () => {
-    // Exact #54527 failure: user submits in Session A while its runtime binding
+    // Exact  failure: user submits in Session A while its runtime binding
     // is gone; before resume returns they switch to Session B. Without a pinned
     // context the resumed runtime id belongs to B and A's text lands in the
     // wrong chat — permanently lost from A.
@@ -4330,7 +4330,7 @@ describe('usePromptActions submit session-context isolation (#54527)', () => {
     expect(calls.some(c => c.method === 'prompt.submit')).toBe(true)
   })
 
-  it('aborts submit when the composer scope disagrees with the resolved target (#59305)', async () => {
+  it('aborts submit when the composer scope disagrees with the resolved target', async () => {
     // The composer (ChatBar) and the session-side refs live in separate React
     // subtrees; each can be internally consistent yet still disagree with each
     // other at the instant of send if the two updated on different commits.
@@ -4442,7 +4442,7 @@ describe('usePromptActions submit session-context isolation (#54527)', () => {
   })
 
   it('submits the first prompt of a new chat — the create pipeline re-homing selection/route is not user drift', async () => {
-    // Regression for the #54527 guard breaking every NEW chat: on a fresh draft
+    // Regression for the  guard breaking every NEW chat: on a fresh draft
     // (no stored session, no runtime session) createBackendSessionForSend
     // legitimately sets selectedStoredSessionIdRef + navigates to the new
     // session's route. Comparing against the pre-create (null) baseline made
@@ -4543,7 +4543,7 @@ describe('usePromptActions submit session-context isolation (#54527)', () => {
   })
 })
 
-describe('usePromptActions new-chat first-send delivery (#63078)', () => {
+describe('usePromptActions new-chat first-send delivery', () => {
   const NEW_RUNTIME_ID = 'rt-first-send'
   const NEW_STORED_ID = 'stored-first-send'
 
@@ -4554,7 +4554,7 @@ describe('usePromptActions new-chat first-send delivery (#63078)', () => {
     $composerAttachments.set([])
   })
 
-  it('delivers the first message of a new chat through the intentional route transition (#62562)', async () => {
+  it('delivers the first message of a new chat through the intentional route transition', async () => {
     const activeSessionIdRef: MutableRefObject<string | null> = { current: null }
     const selectedStoredSessionIdRef: MutableRefObject<string | null> = { current: null }
     let routeToken = '/::'
@@ -4610,7 +4610,7 @@ describe('usePromptActions new-chat first-send delivery (#63078)', () => {
     ])
   })
 
-  it('delivers the first prompt when React Router commits the created-session route late (#62990)', async () => {
+  it('delivers the first prompt when React Router commits the created-session route late', async () => {
     // The creator requests the navigation, but React Router can still expose
     // the OLD new-chat route to the submit continuation for a beat, committing
     // the created session's URL only before the next await settles. Neither
@@ -4669,7 +4669,7 @@ describe('usePromptActions new-chat first-send delivery (#63078)', () => {
     )
   })
 
-  it('aborts a new-session submit when sidebar navigation changes the route before its selected ref (#62562)', async () => {
+  it('aborts a new-session submit when sidebar navigation changes the route before its selected ref', async () => {
     const activeSessionIdRef: MutableRefObject<string | null> = { current: null }
     const selectedStoredSessionIdRef: MutableRefObject<string | null> = { current: null }
     let routeToken = '/::'
@@ -4750,7 +4750,7 @@ describe('usePromptActions new-chat first-send delivery (#63078)', () => {
     expect(calls.some(call => call.method === 'prompt.submit')).toBe(false)
   })
 
-  it('still aborts when the user genuinely switches chats after create, during attachment sync (#62805)', async () => {
+  it('still aborts when the user genuinely switches chats after create, during attachment sync', async () => {
     // The post-create re-baseline (adopting the created chat as the pinned
     // target) must not mask a REAL switch later in the pipeline: the user
     // clicks a different session after createBackendSessionForSend lands but
@@ -4836,7 +4836,7 @@ describe('usePromptActions new-chat first-send delivery (#63078)', () => {
   })
 })
 
-describe('usePromptActions busy-gateway churn tolerance (#64327)', () => {
+describe('usePromptActions busy-gateway churn tolerance', () => {
   const STORED_ID = 'stored-busy-gw'
   const RESUMED_RUNTIME_ID = 'rt-busy-gw'
 
@@ -4846,7 +4846,7 @@ describe('usePromptActions busy-gateway churn tolerance (#64327)', () => {
   })
 
   it('does not abort a send when programmatic gateway churn fires mid-submit (selection null-reset + search/hash route churn)', async () => {
-    // The busy-gateway superset of #63078: with background streaming sessions,
+    // The busy-gateway superset of with background streaming sessions,
     // per-minute cron sessions, or a messaging surface active, the selected
     // stored id gets null-reset by gateway/profile reconnects and overlays
     // park state in location.search/hash. None of that is the user changing
@@ -4894,7 +4894,7 @@ describe('usePromptActions busy-gateway churn tolerance (#64327)', () => {
     // Programmatic churn while resume is in flight — NOT user switches:
     // a gateway/profile reconnect null-resets the selection...
     selectedStoredSessionIdRef.current = null
-    // ...a background event retargets the active runtime ref (#47709 class)...
+    // ...a background event retargets the active runtime ref ( class)...
     activeSessionIdRef.current = 'rt-some-background-session'
     // ...and an overlay parks state in search/hash (pathname unchanged).
     routeToken = `/${STORED_ID}:?panel=preview:#reply`
@@ -4907,7 +4907,7 @@ describe('usePromptActions busy-gateway churn tolerance (#64327)', () => {
     })
   })
 
-  it('submits once through authoritative recovery when routed resume publication lags (#90428)', async () => {
+  it('submits once through authoritative recovery when routed resume publication lags', async () => {
     const staleStoredId = 'stored-previous-selection'
     const staleRuntimeId = 'rt-previous-selection'
     const calls: { method: string; params?: Record<string, unknown> }[] = []
@@ -4963,14 +4963,14 @@ describe('usePromptActions busy-gateway churn tolerance (#64327)', () => {
     ])
   })
 
-  it('keeps an explicit background queue target isolated from foreground routed recovery (#90428)', async () => {
+  it('keeps an explicit background queue target isolated from foreground routed recovery', async () => {
     const FOREGROUND_STORED_ID = 'stored-foreground-b'
     const FOREGROUND_RUNTIME_ID = 'rt-foreground-b'
     const QUEUED_STORED_ID = 'stored-queued-c'
     const QUEUED_RUNTIME_ID = 'rt-queued-c-recovered'
     const calls: { method: string; params?: Record<string, unknown> }[] = []
     const stateWrites: { sessionId: string; storedSessionId: null | string | undefined }[] = []
-    // Load-bearing shape (per #91357 review): foreground B must actually NEED
+    // Load-bearing shape (per  review): foreground B must actually NEED
     // routed recovery — no active runtime and an empty ownership cache — so the
     // formerly broken foreground-recovery branch is genuinely reachable. With a
     // pre-bound B this fixture passed even on the broken head.
@@ -5101,7 +5101,7 @@ describe('usePromptActions busy-gateway churn tolerance (#64327)', () => {
   })
 })
 
-describe('usePromptActions submit entry-time runtime ownership proof (#64789/#65328)', () => {
+describe('usePromptActions submit entry-time runtime ownership proof', () => {
   const STORED_SESSION_B = 'stored-project-b'
   const RUNTIME_SESSION_A = 'rt-session-a'
   const RUNTIME_SESSION_B_RESUMED = 'rt-session-b-resumed'
@@ -5697,7 +5697,7 @@ describe('usePromptActions stale-closure session routing', () => {
   })
 })
 
-describe('usePromptActions editMessage stale-target recovery (#82462)', () => {
+describe('usePromptActions editMessage stale-target recovery', () => {
   type GatewayRequestFn = <T>(method: string, params?: Record<string, unknown>, timeoutMs?: number) => Promise<T>
   type GatewayMock = GatewayRequestFn & { mock: { calls: unknown[][] } }
 
@@ -5773,7 +5773,7 @@ describe('usePromptActions editMessage stale-target recovery (#82462)', () => {
   })
 })
 
-describe('usePromptActions reloadFromMessage failed-submit rollback (#95745)', () => {
+describe('usePromptActions reloadFromMessage failed-submit rollback', () => {
   afterEach(() => {
     cleanup()
     clearNotifications()
@@ -5838,7 +5838,7 @@ describe('usePromptActions reloadFromMessage failed-submit rollback (#95745)', (
   })
 })
 
-describe('usePromptActions live-owner refusal (#106217)', () => {
+describe('usePromptActions live-owner refusal', () => {
   afterEach(() => {
     cleanup()
     clearNotifications()

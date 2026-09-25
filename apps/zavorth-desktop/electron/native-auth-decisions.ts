@@ -121,7 +121,7 @@ export type GatedDownloadAuth = OauthRestAuth | { kind: 'token'; token: string |
  * Must match oauth REST (`resolveOauthRestAuth`): native bearer when present,
  * else the OAuth cookie partition. Token/local connections keep the static
  * session-token header. A cookie-only download against a cookieless native
- * session is the #88987 401 — Files panel listing works, Download does not.
+ * session is the  401 — Files panel listing works, Download does not.
  */
 export function resolveGatedDownloadAuth(
   authMode: string | null | undefined,
@@ -245,7 +245,7 @@ export function oauthGuardMayHardFail(providers: unknown): boolean {
  * told to call `/auth/native/refresh` itself (dashboard_auth/middleware.py).
  * So a 401 on a bearer the desktop still considers unexpired is ambiguous
  * until that refresh has had its say: a live refresh token yields a fresh
- * bearer, a dead one confirms the session is gone (#95701). Only a structured
+ * bearer, a dead one confirms the session is gone. Only a structured
  * 401 qualifies. A 403 is a policy refusal for an identity the gate DID
  * recognize, and a rotated token for the same identity cannot change it; a
  * transport failure or an anonymous message-only error says nothing about

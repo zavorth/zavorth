@@ -77,7 +77,7 @@ export const KEYBIND_ACTIONS: readonly KeybindActionMeta[] = [
   { id: 'profile.create', category: 'profiles', defaults: [] },
 
   // ── Session ──────────────────────────────────────────────────────────────
-  // `shift+n` was dropped from the defaults (#76185): a bare shifted letter
+  // `shift+n` was dropped from the defaults: a bare shifted letter
   // hijacked normal typing — pressing uppercase N outside an input (or via an
   // IME) created a new session unexpectedly. The deliberate ⌘/Ctrl+N chord
   // stays; users who liked ⇧N can rebind it in the panel.

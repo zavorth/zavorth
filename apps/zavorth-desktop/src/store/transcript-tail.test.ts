@@ -12,7 +12,7 @@ describe('recordTranscriptTail no-op suppression', () => {
     $transcriptTailBySessionId.set({})
   })
 
-  it('does not notify on an identical re-record (#113842)', () => {
+  it('does not notify on an identical re-record', () => {
     recordTranscriptTail('s1', page(5))
 
     let notifications = 0

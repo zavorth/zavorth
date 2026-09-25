@@ -394,7 +394,7 @@ export interface Translations {
   }
 
   billingBlock: {
-    titleNous: string
+    titleZavorth: string
     titleProvider: (provider: string) => string
     fallbackMessage: string
     openBilling: string
@@ -1496,15 +1496,15 @@ export interface Translations {
       activeBackend: string
       activeBackendHint: string
       useBackend: string
-      nousIncluded: string
-      nousAuthNeededTitle: string
-      nousAuthNeededMessage: (provider: string) => string
-      nousAuthSignIn: string
-      nousAuthDoneTitle: string
-      nousAuthDoneMessage: string
-      nousAuthFailed: string
-      nousAuthFailedMessage: string
-      nousAuthTryAgain: string
+      zavorthIncluded: string
+      zavorthAuthNeededTitle: string
+      zavorthAuthNeededMessage: (provider: string) => string
+      zavorthAuthSignIn: string
+      zavorthAuthDoneTitle: string
+      zavorthAuthDoneMessage: string
+      zavorthAuthFailed: string
+      zavorthAuthFailedMessage: string
+      zavorthAuthTryAgain: string
       noApiKeyRequired: string
       postSetupHint: (step: string) => string
       postSetupInstalledHint: string
@@ -2909,7 +2909,7 @@ export interface Translations {
     manualTitle: string
     manualBody: string
     manualPickedUp: string
-    /** GUI/backend skew (#45205): backend updated but the running desktop app
+    /** GUI/backend skew: backend updated but the running desktop app
      *  package (AppImage/.deb/.rpm) was not changed and must be reinstalled. */
     guiSkewTitle: string
     guiSkewBody: string
@@ -3098,7 +3098,7 @@ export interface Translations {
   }
 
   freeTier: {
-    /** Settings › Providers row title while the Nous identity is the free tier. */
+    /** Settings › Providers row title while the Zavorth identity is the free tier. */
     providerRowTitle: string
     /** The featured row's pitch while the identity is the free tier: what signing in adds. */
     providerRowPitch: string
@@ -3161,7 +3161,7 @@ export interface Translations {
       powRequired: string
       locked: string
       generic: string
-      /** The sign-in door, when the account service is reachable: the Nous row sits right below. */
+      /** The sign-in door, when the account service is reachable: the Zavorth row sits right below. */
       signInBelow: string
       tryAgain: string
       retrying: string
@@ -3626,7 +3626,7 @@ export interface Translations {
       /** Global toast title for a mid-turn gateway `error` event. */
       errorToastTitle: string
       errorRetry: string
-      /** Escape hatch when Retry would only reproduce SESSION_NOT_OWNED (#106217). */
+      /** Escape hatch when Retry would only reproduce SESSION_NOT_OWNED. */
       errorStartNewSession: string
       errorSwitchProvider: string
       errorChooseModel: string

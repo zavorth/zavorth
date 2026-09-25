@@ -192,6 +192,13 @@ export const STORAGE_KEY_MAP: Record<string, string> = {
   'hermes.desktop.inflightTurnJournal.v2.migrated': 'zavorth.ledger.inflight_turn_journal.v2_migrated',
 }
 
+export const LEGACY_STORAGE_PREFIXES = {
+  transcriptTail: 'hermes.transcript-tail.v2:',
+  lastSessionId: 'hermes.desktop.lastSessionId.profile.',
+  lastRoute: 'hermes.desktop.lastRoute.profile.',
+  plugin: 'hermes.plugin.',
+} as const
+
 export function migrateLegacyStorage(): { migrated: number } {
   if (typeof window === 'undefined' || !window.localStorage) {
     return { migrated: 0 }
@@ -212,8 +219,8 @@ export function migrateLegacyStorage(): { migrated: number } {
 
   const allKeys = Object.keys(window.localStorage)
   for (const key of allKeys) {
-    if (key.startsWith('hermes.transcript-tail.v2:')) {
-      const suffix = key.slice('hermes.transcript-tail.v2:'.length)
+    if (key.startsWith(LEGACY_STORAGE_PREFIXES.transcriptTail)) {
+      const suffix = key.slice(LEGACY_STORAGE_PREFIXES.transcriptTail.length)
       const newKey = `zavorth.ledger.transcript_tail:${suffix}`
       const value = window.localStorage.getItem(key)
       if (value !== null) {
@@ -223,8 +230,8 @@ export function migrateLegacyStorage(): { migrated: number } {
         window.localStorage.removeItem(key)
         migrated++
       }
-    } else if (key.startsWith('hermes.desktop.lastSessionId.profile.')) {
-      const suffix = key.slice('hermes.desktop.lastSessionId.profile.'.length)
+    } else if (key.startsWith(LEGACY_STORAGE_PREFIXES.lastSessionId)) {
+      const suffix = key.slice(LEGACY_STORAGE_PREFIXES.lastSessionId.length)
       const newKey = `zavorth.workspace.last_session_id.profile.${suffix}`
       const value = window.localStorage.getItem(key)
       if (value !== null) {
@@ -234,9 +241,20 @@ export function migrateLegacyStorage(): { migrated: number } {
         window.localStorage.removeItem(key)
         migrated++
       }
-    } else if (key.startsWith('hermes.desktop.lastRoute.profile.')) {
-      const suffix = key.slice('hermes.desktop.lastRoute.profile.'.length)
+    } else if (key.startsWith(LEGACY_STORAGE_PREFIXES.lastRoute)) {
+      const suffix = key.slice(LEGACY_STORAGE_PREFIXES.lastRoute.length)
       const newKey = `zavorth.workspace.last_active_route.profile.${suffix}`
+      const value = window.localStorage.getItem(key)
+      if (value !== null) {
+        if (window.localStorage.getItem(newKey) === null) {
+          window.localStorage.setItem(newKey, value)
+        }
+        window.localStorage.removeItem(key)
+        migrated++
+      }
+    } else if (key.startsWith(LEGACY_STORAGE_PREFIXES.plugin)) {
+      const suffix = key.slice(LEGACY_STORAGE_PREFIXES.plugin.length)
+      const newKey = `zavorth.plugin.${suffix}`
       const value = window.localStorage.getItem(key)
       if (value !== null) {
         if (window.localStorage.getItem(newKey) === null) {

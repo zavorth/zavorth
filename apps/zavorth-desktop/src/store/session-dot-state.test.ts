@@ -201,7 +201,7 @@ describe('$unreadSessionCount (titlebar badge)', () => {
     $unreadWriteGuard.set(new Map())
   })
 
-  it('does not count an unread cron session — cron runs finish unwatched by design (#93552)', () => {
+  it('does not count an unread cron session — cron runs finish unwatched by design', () => {
     setCronSessions([storedRow('cron-1', { source: 'cron' })])
     $unreadFinishedSessionIds.set(['cron-1'])
 

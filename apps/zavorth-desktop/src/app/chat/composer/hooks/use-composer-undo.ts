@@ -13,7 +13,7 @@ interface UseComposerUndoArgs {
  * Undo/redo for the rich composer.
  *
  * The editor mutates its DOM through `Range` to dodge Chromium's O(n²) editing
- * pipeline (#45812), which also dodges Chromium's undo stack — so a paste was
+ * pipeline, which also dodges Chromium's undo stack — so a paste was
  * invisible to ⌘Z and the keystroke undid whatever edit came before it instead.
  * We own the stack outright rather than half of it: every edit path records the
  * pre-edit state here, and the editor claims ⌘Z / ⌘⇧Z itself.

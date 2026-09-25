@@ -63,7 +63,7 @@ export function linkifyUrls(text: string) {
  *  a bare or `<…>`-wrapped `http(s)` URL with a host and nothing else. Null for
  *  anything that isn't a lone link (prose, multiple links, trailing text), so
  *  callers fall through to the normal paste pipeline. Ported from
- *  block/buzz#6684's `resolveExactLinkPaste`. */
+ *  block/buzz's `resolveExactLinkPaste`. */
 export function resolveExactLinkPaste(raw: string): string | null {
   const text = raw.trim()
   const unwrapped = text.startsWith('<') && text.endsWith('>') && text.length > 2 ? text.slice(1, -1).trim() : text

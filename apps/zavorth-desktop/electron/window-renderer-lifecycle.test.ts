@@ -402,7 +402,7 @@ test('describeRendererLifecycleEvent sanitizes unknown fields', () => {
   )
 })
 
-// --- #95575: white-screen recovery for main-frame load failures -------------
+// --- white-screen recovery for main-frame load failures -------------
 // A torn renderer bundle (update replaced the app while its files were
 // locked) or a missing index.html used to leave the primary window blank with
 // only a desktop.log line. The policy below turns that into bounded

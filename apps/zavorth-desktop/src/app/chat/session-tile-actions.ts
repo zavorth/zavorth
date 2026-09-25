@@ -327,7 +327,7 @@ export function useSessionTileActions({ requestGateway, runtimeId, scope, stored
   const cancelRun = useCallback(async () => {
     const sessionId = runtimeIdRef.current
 
-    // Frontend busy clears immediately; gateway wind-down can lag (#83855).
+    // Frontend busy clears immediately; gateway wind-down can lag.
     markSessionRecentlyInterrupted(sessionId)
 
     update(state => ({
@@ -412,9 +412,9 @@ export function useSessionTileActions({ requestGateway, runtimeId, scope, stored
       // sealed already-streamed output above, correction below, post-redirect
       // deltas below that — before awaiting the redirect RPC, whose completion
       // can race us. The old insert-before-the-active-reply splice put the
-      // bubble above output the user had already read (#73793), and its
+      // bubble above output the user had already read, and its
       // last-assistant fallback could land it mid-thread when the stream id
-      // was missing or stale (#83151).
+      // was missing or stale.
       mutate(state =>
         appendMidTurnUserMessage(state, {
           id: messageId,
@@ -509,7 +509,7 @@ export function useSessionTileActions({ requestGateway, runtimeId, scope, stored
   // gateway re-inserted the kept prefix as new SQLite rows). Rebind them to the
   // authoritative post-rewrite ids so the NEXT rewind/edit/regenerate doesn't
   // send a dead id and get refused with 4018 (consecutive-rewind staleness,
-  // #83202 review).
+  //  review).
   const applySurvivorRowIds = useCallback(
     (survivorRowIds: SurvivorUserRowIds | undefined) => {
       if (!survivorRowIds) {
@@ -556,7 +556,7 @@ export function useSessionTileActions({ requestGateway, runtimeId, scope, stored
         )
       } catch (err) {
         // Mirror the primary-chat reload catch: optimistic hide/truncate
-        // must roll back when the submit is rejected (#95745).
+        // must roll back when the submit is rejected.
         update(current => ({
           ...current,
           busy: false,

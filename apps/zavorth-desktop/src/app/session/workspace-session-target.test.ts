@@ -111,7 +111,7 @@ describe('startWorkspaceSession', () => {
     expect($currentCwd.get()).toBe('')
   })
 
-  // #79005 flaw 3: the project "+" must pin the profile the tree is shown
+  //  flaw 3: the project "+" must pin the profile the tree is shown
   // under; otherwise session.create reads $activeGatewayProfile after a swap.
   it('pins the new chat to the profile the project tree is displayed under', () => {
     $activeGatewayProfile.set('work')

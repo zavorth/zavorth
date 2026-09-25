@@ -150,7 +150,7 @@ const InlineSegmentView: FC<{ text: string }> = ({ text }) => {
   const nodes = useMemo(() => splitInlineCode(text), [text])
 
   return (
-    // styles.css bidi hook (#44150); whitespace-pre-line makes each line its own
+    // styles.css bidi hook; whitespace-pre-line makes each line its own
     // UAX#9 paragraph so it resolves direction independently.
     <span className="wrap-anywhere block whitespace-pre-line" data-slot="aui_user-inline-text">
       {nodes.map((node, nodeIndex) =>

@@ -1,6 +1,6 @@
 /**
- * #106935: Desktop main must hold a long-lived keep-alive WebSocket for every
- * published SSH-isolated backend. Idle-exit (#101626) treats accepted WS as
+ * Desktop main must hold a long-lived keep-alive WebSocket for every
+ * published SSH-isolated backend. Idle-exit treats accepted WS as
  * ownership liveness; renderer sockets can drop while sshConnections still owns
  * the scope. Sticky artifacts (nonce / token file / lockfile) are NOT liveness.
  *
@@ -40,7 +40,7 @@ function makeFakeWs(): { FakeWs: new (url: string) => any; instances: any[] } {
   return { FakeWs, instances }
 }
 
-describe('ssh-isolated keep-alive registry (#106935)', () => {
+describe('ssh-isolated keep-alive registry', () => {
   afterEach(() => {
     vi.useRealTimers()
   })

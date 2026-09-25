@@ -27,7 +27,7 @@ function seedOptimisticFirstMessage() {
   })
 }
 
-describe('useMessageStream agent-init error surfacing (#63078)', () => {
+describe('useMessageStream agent-init error surfacing', () => {
   beforeEach(() => {
     clearNotifications()
   })
@@ -56,7 +56,7 @@ describe('useMessageStream agent-init error surfacing (#63078)', () => {
     const state = stream.state()
 
     // The user's optimistic first message must survive — the failure mode of
-    // #63078 was the message silently vanishing into a blank session.
+    //  was the message silently vanishing into a blank session.
     const userRows = state.messages.filter(m => m.role === 'user')
     expect(userRows).toHaveLength(1)
     expect(userRows[0]!.id).toBe('user-123-abc')
@@ -79,7 +79,7 @@ describe('useMessageStream agent-init error surfacing (#63078)', () => {
     expect(toast!.detail).toBeUndefined()
   })
 
-  it('renders the pre-ready cancel error event (#65567 server emit) visibly', () => {
+  it('renders the pre-ready cancel error event ( server emit) visibly', () => {
     mountStream()
     seedOptimisticFirstMessage()
 

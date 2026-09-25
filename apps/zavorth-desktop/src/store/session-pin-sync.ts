@@ -151,7 +151,7 @@ function writePin(id: string, pinned: boolean, profile?: null | string): Promise
  * Runs after the push pass so local intent is already fenced (`pending` /
  * `unconfirmed`) by the time the page is read — a fresh local toggle whose
  * PATCH hasn't landed yet must win over the stale row, not be reverted by it
- * (#74570). Remote pins adopted here are marked mirrored before the local set
+ *. Remote pins adopted here are marked mirrored before the local set
  * changes, so the re-entrant reconcile doesn't echo them back as a PATCH.
  */
 function pullRemotePins(): void {
@@ -244,7 +244,7 @@ function reconcileInner(): void {
   // so this reconcile runs before the PATCH for that toggle exists anywhere.
   // The push pass below records the intent (`pending`, then `unconfirmed` via
   // writePin) — only then may the pull read the page, where those fences stop
-  // the still-stale row from silently reverting the user's action (#74570).
+  // the still-stale row from silently reverting the user's action.
   const current = new Set($pinnedSessionIds.get())
 
   // Unpinned: anything we were tracking that's no longer in the set.

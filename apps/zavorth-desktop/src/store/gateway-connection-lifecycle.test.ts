@@ -423,7 +423,7 @@ describe('reconnect fail-stop on a removed connection', () => {
     expect(reopened).not.toBeNull()
   })
 
-  it('evicts a LOCAL profile entry when the deletion guard reports the profile gone (#88769)', async () => {
+  it('evicts a LOCAL profile entry when the deletion guard reports the profile gone', async () => {
     // A stale rail badge clicked after deletion drives reconnects against
     // Electron's spawn guard, which rejects every attempt. That rejection is
     // permanent — the loop must fail-stop, not hammer the guard on backoff.
@@ -489,7 +489,7 @@ describe('reconnect fail-stop on a removed connection', () => {
     expect(getConnection.mock.calls.length).toBe(callsAfterFailStop)
   })
 
-  it('waits out an in-flight secondary activation instead of failing instantly (#88880)', async () => {
+  it('waits out an in-flight secondary activation instead of failing instantly', async () => {
     // A remote secondary whose activation is ALREADY in flight from another
     // path (wake sweep, agent activation) used to make ensureActiveGatewayOpen
     // return null immediately: reconnectSecondary early-returns on
@@ -535,7 +535,7 @@ describe('reconnect fail-stop on a removed connection', () => {
 })
 
 describe('touchSecondaryGateways', () => {
-  it('pings only secondaries whose socket is open, so a backend nobody reaches can idle-reap (#103375)', async () => {
+  it('pings only secondaries whose socket is open, so a backend nobody reaches can idle-reap', async () => {
     const getConnectionFor = vi.fn(async ({ connectionId, profile }: { connectionId: string; profile: string }) =>
       descriptorFor(connectionId, profile)
     )
@@ -567,7 +567,7 @@ describe('touchSecondaryGateways', () => {
 })
 
 describe('secondary stalled-dial budget', () => {
-  it('parks a scope after repeated stalled dials instead of redialing forever, and a user action re-arms it (#103375)', async () => {
+  it('parks a scope after repeated stalled dials instead of redialing forever, and a user action re-arms it', async () => {
     vi.useFakeTimers()
 
     const slotTimeout = () =>

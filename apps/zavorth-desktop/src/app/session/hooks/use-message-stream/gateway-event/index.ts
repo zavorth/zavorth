@@ -171,7 +171,7 @@ export function useGatewayEventHandler(deps: GatewayEventDeps) {
       // active-session fallback (no pin) to a session that has no live turn
       // belongs to a turn that already ended elsewhere. Dropping it keeps the
       // previous session's tail events (a delayed `thinking.delta` or
-      // `status.update`) from landing in a freshly opened chat (#43142 family:
+      // `status.update`) from landing in a freshly opened chat ( family:
       // busy/streaming UI inherited when switching sessions).
       if (
         sessionId &&

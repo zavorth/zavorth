@@ -1,5 +1,5 @@
 // Full-window fallback for a routed session whose resume exhausted every
-// retry (#106217 remainder). The overlay covers the thread AND the composer
+// retry ( remainder). The overlay covers the thread AND the composer
 // is hidden underneath it, so a Retry-only action row is a wall with no way
 // out — the same dead-end class as the live-owner refusal. Offer Start new
 // session (the existing fresh-draft path, same copy as the turn-error card)

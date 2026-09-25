@@ -67,7 +67,7 @@ const GROUP_SESSION_THREAD_PREFIX = 'thread:'
  *  are separate conversations (own log slice, own watermarks — see
  *  `${thread}::${memberKey}` in group-round-members), so they must not share
  *  one backend transcript: thread B resuming thread A's session is how a
- *  member answered B carrying A's context (#90420, #106460). */
+ *  member answered B carrying A's context. */
 export function groupSessionKey(thread: string, member: GroupMember): string {
   return `${GROUP_SESSION_THREAD_PREFIX}${thread || 'legacy'}::${groupMemberKey(member)}`
 }
@@ -289,7 +289,7 @@ export function groupChatMemberBots(
 
   for (const descriptor of stored) {
     // Legacy descriptors can carry a FRIENDLY name as `name` (older builds
-    // persisted display names — #92794: `name: '大司命'` for slug `taiyi`).
+    // persisted display names — `name: '大司命'` for slug `taiyi`).
     // Key-matching alone then seats the descriptor as a ghost NEXT TO its own
     // live row ("4 bots" in a 2-bot room), and anything that passes ghost
     // identity onward targets a profile that does not exist on disk.
@@ -315,7 +315,7 @@ export function groupChatMemberBots(
 }
 
 /** A stored member descriptor, resolved against the live roster when its
- *  `name` is not a real slug (#92794). Exact key matches pass through
+ *  `name` is not a real slug. Exact key matches pass through
  *  untouched; only a descriptor whose key matches NO roster row is re-tried
  *  by friendly name against rows on the same connection. Unresolvable
  *  descriptors return as-is — they stay visible-but-degraded ghosts and must

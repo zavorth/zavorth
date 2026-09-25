@@ -28,7 +28,7 @@ describe('gateway event routing', () => {
 
   it('attributes unscoped foreground turn events to the active chat', () => {
     // These must NOT be dropped when unscoped — they are the focused turn's own
-    // output, and dropping them loses the live response until a refetch (#42178).
+    // output, and dropping them loses the live response until a refetch.
     expect(gatewayEventRequiresSessionId('message.delta')).toBe(false)
     expect(gatewayEventRequiresSessionId('message.complete')).toBe(false)
     expect(gatewayEventRequiresSessionId('message.interim')).toBe(false)
@@ -110,7 +110,7 @@ describe('gateway event routing', () => {
     // A late straggler (no pin left after the previous turn completed) falls
     // back to the active session. The handler drops this case when the target
     // session has no live turn — the straggler belongs to a turn that already
-    // ended elsewhere (#43142 family).
+    // ended elsewhere ( family).
     const routed = resolveGatewayEventSessionId({
       activeSessionId: 'session-b',
       eventType: 'thinking.delta',

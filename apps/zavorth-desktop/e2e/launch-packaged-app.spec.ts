@@ -46,7 +46,7 @@ test('renderer loads and shows DOM content', async () => {
   expect(childCount).toBeGreaterThan(0)
 })
 
-test('boots to the app UI, not the QueryClient error boundary (#95560)', async () => {
+test('boots to the app UI, not the QueryClient error boundary', async () => {
   const page = fixture!.page
   await page.waitForSelector('#root', { state: 'attached', timeout: 30_000 })
 
@@ -59,7 +59,7 @@ test('boots to the app UI, not the QueryClient error boundary (#95560)', async (
   )
 
   const text = await page.locator('#root').textContent()
-  // The #95560 crash: a duplicate @tanstack/react-query runtime made the
+  // The  crash: a duplicate @tanstack/react-query runtime made the
   // QueryClientProvider's context invisible to useQuery, so the app hit the
   // error boundary at launch. Neither the boundary headline nor the throw
   // message may appear on a healthy boot.
@@ -111,14 +111,14 @@ test('HUD composer remains fully inside the transparent window', async () => {
   })
 
   // Horizontal containment — the composer shifted half a window left when the
-  // standalone `translate: -50%` survived optimization (#82214, #82233).
+  // standalone `translate: -50%` survived optimization.
   expect(geometry.dockLeft).toBeGreaterThanOrEqual(0)
   expect(geometry.inputLeft).toBeGreaterThanOrEqual(0)
   expect(geometry.dockRight).toBeLessThanOrEqual(geometry.viewportWidth)
   expect(geometry.inputRight).toBeLessThanOrEqual(geometry.viewportWidth)
 
   // Vertical containment — the toolbar/transcript clipping reported on
-  // Windows (#82203) and macOS (#82214) is the same "composer escapes the
+  // Windows and macOS is the same "composer escapes the
   // window" class on the other axis.
   expect(geometry.dockTop).toBeGreaterThanOrEqual(0)
   expect(geometry.inputTop).toBeGreaterThanOrEqual(0)

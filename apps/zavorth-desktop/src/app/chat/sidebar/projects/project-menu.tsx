@@ -193,7 +193,7 @@ export function ProjectMenu({
 
   // When anchorRef is absent, PopoverAnchor wraps the trigger so the
   // appearance popover positions against this button. Keep asChild chains free
-  // of non-forwarding wrappers (#67500).
+  // of non-forwarding wrappers.
   const triggerButton = (
     <DropdownMenuTrigger asChild>
       <button

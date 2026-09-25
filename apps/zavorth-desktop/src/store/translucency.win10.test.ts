@@ -29,7 +29,7 @@ import { $translucency, $translucencyBook, GLASS_SUPPORTED, setAppearance } from
 const WINDOWS_DARK = defaultTranslucencyValues('dark', true)
 const WINDOWS_LIGHT = defaultTranslucencyValues('light', true)
 
-describe('Win10 translucency defaults (regression for #90824)', () => {
+describe('Win10 translucency defaults', () => {
   it('runs its assertions for real in this environment', () => {
     // Guard the guard: if the platform pin or the glass bridge ever stops
     // landing, every assertion below silently tests the wrong table.

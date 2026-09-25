@@ -1,6 +1,6 @@
 import type { GatewayEvent } from '@zavorth/shared'
 // Repro for "when I steer it often sends out of order — a user bubble way
-// above" (#73793 / #83151 class). Drives the REAL stream reducer
+// above" ( /  class). Drives the REAL stream reducer
 // (useMessageStream.handleGatewayEvent) and the REAL steer entry point
 // (usePromptActions.redirectPrompt — appendAfterActiveReply guard, optimistic
 // insert, streamId seal) through a full steered turn, and asserts transcript

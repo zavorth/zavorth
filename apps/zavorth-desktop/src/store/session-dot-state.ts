@@ -204,7 +204,7 @@ export function unreadSessionCount(
 
 /** The titlebar badge. Cron sessions are deliberately EXCLUDED: cron runs
  *  finish unwatched by design, so counting them turns the badge into a cron
- *  run counter that is permanently lit (#93552). Their unread state stays
+ *  run counter that is permanently lit. Their unread state stays
  *  visible where it belongs — the sidebar's cron section rows — and
  *  "mark all as read" still acks them (ackAllSessionsRead iterates cron rows). */
 export const $unreadSessionCount = computed(

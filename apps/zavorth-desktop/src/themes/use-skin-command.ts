@@ -7,8 +7,7 @@ const ALIASES: Record<string, string> = {
   ares: 'ember',
   default: 'zavorth',
   gold: 'zavorth',
-  hermes: 'zavorth',
-  'nous-light': 'zavorth'
+  'classic-light': 'zavorth'
 }
 
 export function useSkinCommand() {

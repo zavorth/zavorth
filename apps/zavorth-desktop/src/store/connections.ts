@@ -30,7 +30,7 @@ import { isPeerInstanceWindow, windowProfileOverride } from '@/store/windows'
 const LAST_PROFILE_STORAGE_KEY = 'zavorth.orchestration.last_profile_by_connection'
 
 // Every await of a source switch is bounded. A wedged spawn, ticket mint,
-// handshake or IPC (the #93454 class) must surface as a failed click — not a
+// handshake or IPC (the  class) must surface as a failed click — not a
 // spinner that also swallows every later click on the same source, and never
 // a barrier left up or a wipe left unpainted.
 const SWITCH_DIAL_TIMEOUT_MS = 20_000
@@ -290,7 +290,7 @@ export async function initializeConnectionsRegistry(): Promise<DesktopConnection
  *     source while $activeSessionId still names the previous backend's
  *     runtime. Activating first and wiping after (across an IPC round-trip)
  *     is exactly how that id leaked to the new backend and came back as
- *     "session not found" (#93937).
+ *     "session not found".
  *
  * Overlap and stalls: clicks can supersede a switch at any point. A switch
  * superseded while queued behind another activation declines its commit —
@@ -316,7 +316,7 @@ export async function selectConnection(connectionId: string, options: SelectConn
   // A user-initiated source switch collapses "All profiles" browse mode: the
   // picker is a concrete-source action. The silent boot-time restore (below,
   // from initializeConnectionsRegistry) is not — it must leave the persisted
-  // browse-mode preference alone so it survives restart (#93197).
+  // browse-mode preference alone so it survives restart.
   const restoreOnBoot = pendingTarget === null && $activeConnectionId.get() === null
 
   const currentConnectionId = $activeConnectionId.get()
@@ -329,7 +329,7 @@ export async function selectConnection(connectionId: string, options: SelectConn
 
   const targetKey = `${connectionId}::${targetProfile}`
 
-  // The primary local descriptor (startHermes) historically publishes without
+  // The primary local descriptor (startZavorth) historically publishes without
   // a profile of its own; a profile-less descriptor on the source we are
   // landing must not strand the switch — the activation already published the
   // route we asked for, so trust it for the same source instead of comparing

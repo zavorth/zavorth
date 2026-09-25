@@ -43,7 +43,7 @@ vi.mock('@/store/gateway', async original => ({
 }))
 
 // Routed session.create dials are user gestures (send / "New session"), so the
-// hook tags them foreground (#105104); the two undefineds are timeout/signal.
+// hook tags them foreground; the two undefineds are timeout/signal.
 const FOREGROUND_CREATE_DIAL = [undefined, undefined, { spawnPriority: 'foreground' }] as const
 
 function mountActions() {

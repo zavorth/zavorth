@@ -44,7 +44,7 @@ export const PROFILE_SESSION_LIST_LIMIT = 200
 
 /** The one canonical title. (profile, CANONICAL_CHAT_TITLE) IS the bot's
  *  forever-chat identity — see the header above. Exported for the roster
- *  click path's tile-staleness probe (zavorth-agent#90102), which must
+ *  click path's tile-staleness probe (zavorth-agent), which must
  *  recognize canonical-titled tabs without restating the literal. */
 export const CANONICAL_CHAT_TITLE = 'Bot Chat'
 
@@ -101,7 +101,7 @@ async function openStoredBotChat(
       : 60_000
 
   // A profile backend that just woke up can lose the hydration-timeout race
-  // even though the session is fine (zavorth-agent#89617) — clicking Retry
+  // even though the session is fine (zavorth-agent) — clicking Retry
   // succeeds because the backend is warm by then. retryHydrationTimeoutOnce
   // asks the SDK layer to retry that same wait internally, BEFORE it arms the
   // core stranded-session overlay: a plugin-side retry can't do this because
@@ -111,7 +111,7 @@ async function openStoredBotChat(
   // The SDK's surface-health check passes whenever ANY non-empty transcript is
   // painted, including a stale snapshot the session-states cache kept from the
   // previous time this bot was open — which left the pane showing old messages
-  // until an app restart (zavorth-agent#93604). A resume is cheap and
+  // until an app restart (zavorth-agent). A resume is cheap and
   // idempotent, so on this explicit user navigation we always request one.
   await host.openSession(storedId, {
     ...(route
@@ -245,7 +245,7 @@ async function findExistingCanonicalChat(owner: RosterRow | string): Promise<Can
     // Every caller is a user gesture (roster click, Create Bot), and this is
     // the FIRST RPC of the gesture — the one that cold-spawns the bot's
     // backend on a local pool. Dial foreground so the click is not queued
-    // behind background roster hydration on a saturated pool (#105104: roster
+    // behind background roster hydration on a saturated pool (roster
     // click, zero backend activity, "try again" toast).
     res = await requestForBot<{ sessions?: CanonicalChatRow[] }>(
       bot,
@@ -278,7 +278,7 @@ async function findExistingCanonicalChat(owner: RosterRow | string): Promise<Can
   // capable of forking the forever chat: a profile backend mid-restart can
   // answer `session.list` successfully with an empty list rather than
   // failing it, and `|| null` used to read that identically to "this bot
-  // never had a chat" (#98383). The roster's own `canonical_session` is the
+  // never had a chat". The roster's own `canonical_session` is the
   // last positive confirmation this profile HAD one — when that exists,
   // an empty lookup is unconfirmed absence, not confirmed absence, so fail
   // closed the same way a thrown RPC error already does instead of minting.
@@ -294,14 +294,14 @@ interface CreateCanonicalChatOptions {
   openingStillCurrent?: (() => boolean) | null
 }
 
-/** The self-introduction a brand-new bot is born with (#91827).
+/** The self-introduction a brand-new bot is born with.
  *
  *  Localized because it is the FIRST line of the forever-chat: shipped in
  *  English it opened every non-English user's relationship with their bot in a
  *  foreign language, and the bot's reply followed the prompt's language, so one
  *  hardcoded string biased the whole conversation.
  *
- *  It is still submitted on the user's side, which is the half of #91827 this
+ *  It is still submitted on the user's side, which is the half of  this
  *  cannot close from here: `prompt.submit` IS the user-turn API, so an
  *  unattributed birth needs the lazy/silent path that issue proposes — a
  *  gateway contract change, not a rename. The intro itself is deliberate and
@@ -333,7 +333,7 @@ function kickoffText(): string {
  *  `openingStillCurrent` (click-path opens): a staleness probe consulted
  *  before every navigation — when the user has already moved on (opened a
  *  group, clicked another bot), the create still completes registry-side
- *  but never steals the workspace (#89834 family).
+ *  but never steals the workspace ( family).
  *
  *  It gates WHETHER to navigate, never WHAT the session is. The bots
  *  workspace fields below ride every open unconditionally: they say this row
@@ -413,7 +413,7 @@ export function createCanonicalChat(
         // (deferred as pending_hidden until the row exists); older gateways
         // ignore the unknown param and it stays visible.
         hidden: true,
-        // Explicit contract (PR #97008): this session's runtime always follows
+        // Explicit contract: this session's runtime always follows
         // the member profile's CURRENT config. Resume must NOT restore the
         // stored model/provider pin from an old row — that left bot DMs stuck
         // on a stale/dead provider after a profile switch. Older gateways

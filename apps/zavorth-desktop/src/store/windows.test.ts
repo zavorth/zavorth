@@ -13,7 +13,7 @@ import {
 } from './windows'
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 
 const notifyError = vi.fn()
 
@@ -38,8 +38,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (initialHermesDesktop) {
-    desktopWindow.zavorthDesktop = initialHermesDesktop
+  if (initialZavorthDesktop) {
+    desktopWindow.zavorthDesktop = initialZavorthDesktop
   } else {
     delete desktopWindow.zavorthDesktop
   }
@@ -90,7 +90,7 @@ describe('openSessionInNewWindow', () => {
     expect(notifyError).not.toHaveBeenCalled()
   })
 
-  it('carries the owning profile: stamped row wins, an unstamped child inherits the viewed profile (#82768)', async () => {
+  it('carries the owning profile: stamped row wins, an unstamped child inherits the viewed profile', async () => {
     const open = vi.fn().mockResolvedValue({ ok: true })
     installBridge(open)
     $activeGatewayProfile.set('work')

@@ -110,7 +110,7 @@ export function trackInboundActivity(roster: RosterRow[]) {
 /** The open Bot Chat's canonical session moved on the gateway (a cron
  *  `bot-chat:` delivery, a teammate's `message_agent`, a group round, a CLI
  *  turn) — none of those arrive on this window's live stream, so the pane
- *  kept painting a stale transcript until an app restart (#99393). Re-run the
+ *  kept painting a stale transcript until an app restart. Re-run the
  *  same registry open the row click uses: it fronts the chat in place and
  *  forceResume re-pulls the transcript. Only while that chat is the FOCUSED
  *  session — a group room or another tab owning the center must not be
@@ -143,7 +143,7 @@ function refreshOpenBotChat(bot: RosterRow, { allowWhileBusy = false }: { allowW
  *  sidebar and center described two different conversations ("[Bots] -
  *  Sessions is not in sync again"). Side tabs stay open; they never answer a
  *  click aimed at the bot. Canonical-titled tiles at a foreign id are stale
- *  (hermes-agent#90102) and are discarded. Without `canonical_session` (older
+ *  and are discarded. Without `canonical_session` (older
  *  gateway) nothing can be verified, so nothing is fronted. */
 function focusExistingBotTab(bot: RosterRow): null | { registryId: string; storedSessionId: string } {
   if (typeof host.focusOpenWorkspaceSession !== 'function') {
@@ -251,7 +251,7 @@ export async function openRosterBot(bot: RosterRow): Promise<boolean> {
     // elsewhere (another bot's turn, a cron delivery, a teammate's
     // message_agent). Force a registry open so forceResume re-pulls the
     // latest transcript instead of leaving a stale snapshot until the next
-    // user turn (#99393 class; #95600 only covered the not-yet-open path).
+    // user turn ( class;  only covered the not-yet-open path).
     refreshOpenBotChat(bot, { allowWhileBusy: true })
 
     return true

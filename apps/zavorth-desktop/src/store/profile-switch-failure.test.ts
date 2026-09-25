@@ -1,7 +1,7 @@
 import { atom } from 'nanostores'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Profile-door activation failure surfacing (#81094): when a secondary's
+// Profile-door activation failure surfacing: when a secondary's
 // socket cannot be opened, ensureGatewayForProfile must rethrow (after
 // arming the reconnect schedule) so the caller can surface the failure,
 // and profile.ts must NOT publish an activation for a backend that never
@@ -71,7 +71,7 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('ensureGatewayProfile — switch failure surfaces instead of silent fallback (#81094)', () => {
+describe('ensureGatewayProfile — switch failure surfaces instead of silent fallback', () => {
   it('rejects when the target backend cannot be dialed, instead of resolving silently', async () => {
     const getConnection = vi.fn(async ({ profile }: { profile: string }) => descriptorFor(profile))
     installDesktop({ getConnection })

@@ -66,7 +66,7 @@ describe('backend action helpers are profile-scoped', () => {
   // Audio endpoints (transcribe / speak / voices) write to the active
   // profile's config in the settings UI but historically called the backend
   // without a profile scope, so playback used the default profile's TTS/voice
-  // config instead of the active one (#53441).
+  // config instead of the active one.
   it('forwards the active profile to audio endpoints', () => {
     setApiRequestProfile('jarvis')
 

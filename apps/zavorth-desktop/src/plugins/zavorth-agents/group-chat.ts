@@ -2,7 +2,7 @@
  * The group-chat room store: the room atoms, the durable record in plugin
  * storage, the bounded cross-client projection that rides the default
  * profile's ui_meta, and the small pure helpers every room surface shares
- * (identity, thread ids, entry append, the #93127 decision predicates).
+ * (identity, thread ids, entry append, the  decision predicates).
  *
  * The sync projection lives here rather than in its own module because
  * updateGroupChat schedules it and the scheduler reads the same atom — one
@@ -36,7 +36,7 @@ export const $groupChatWorkspace = atom<null | string>(null)
 /** Groups whose latest room activity mentions @user — the needs-you badge. */
 export const $groupNeedsYou = atom<Record<string, boolean>>({})
 // Pending prompts (clarify questions AND command approvals) raised inside
-// hidden group-member sessions, keyed `${group}::${memberKey}` (#90694).
+// hidden group-member sessions, keyed `${group}::${memberKey}`.
 // Members run in invisible plumbing sessions, so a member's blocking prompt
 // used to park server-side with no surface to answer it — the user saw
 // "is thinking…" until the prompt timeout. The turn poll mirrors each
@@ -1207,14 +1207,14 @@ export function setGroupChatSyncDisposed(disposed: boolean) {
 // ── one room's budget ────────────────────────────────────────────────────────
 // Every ceiling a single user send can spend, in one block on purpose: making
 // them configurable (per room, or model-aware from config.yaml) is live
-// contributor work — #92213 (per-room limits) and #96842 (config + token
+// contributor work —  (per-room limits) and  (config + token
 // budget) — and both need exactly one seam to hook. Carried over at the same
 // values the old plugin.js shipped so neither rebase inherits a behavior
 // change on top of a rewrite; deciding the shape of the override belongs to
 // those PRs, not to a design-system pass.
 export const GROUP_CHAT_MAX_ROUNDS = 3
 
-// #94478 review: continuation rounds are bounded independently of the message cap so a pathological mention chain can't consume the room's whole budget on handoffs.
+//  review: continuation rounds are bounded independently of the message cap so a pathological mention chain can't consume the room's whole budget on handoffs.
 export const GROUP_CHAT_MAX_MESSAGES = 10
 export const GROUP_CHAT_MAX_CONTINUATIONS = 2
 export const GROUP_CHAT_HISTORY_LIMIT = 24
@@ -1243,7 +1243,7 @@ export function groupSpeakerLabel(name?: null | string) {
     return title
   }
 
-  // Core profile display_name (`hermes profile rename …` / dashboard) from
+  // Core profile display_name (`zavorth profile rename …` / dashboard) from
   // the ACTIVE gateway's roster row. Source-scoped remote speakers carry
   // their device suffix separately and keep their raw name here.
   const roster = $lastRoster.get()
@@ -1344,7 +1344,7 @@ export function updateGroupChat(
         // with the pre-turn message baseline. Survives reloads so finished
         // work is still harvested after a window restart.
         stranded: room.stranded || {},
-        // #93129: sticky per-member stop holds. Watermarks persist, so holds
+        // sticky per-member stop holds. Watermarks persist, so holds
         // must too — otherwise a window restart silently releases a bot the
         // user explicitly stopped.
         holds: room.holds || {},
@@ -1376,7 +1376,7 @@ export function updateGroupChat(
   return next
 }
 
-/** A #93129 member hold as this file mints it. `GroupHold` models only the
+/** A  member hold as this file mints it. `GroupHold` models only the
  *  two fields that survive a reload; the live stamp also records WHICH user
  *  message, in which thread, put the member on hold. */
 export interface GroupHoldStamp extends GroupHold {
@@ -1447,7 +1447,7 @@ export function appendGroupChatEntry(
     entry.images = images
   }
 
-  // #93127 insurance: a residual double-append path (stale loop + fresh
+  //  insurance: a residual double-append path (stale loop + fresh
   // loop both committing the same member reply) lands back-to-back and
   // byte-identical. Drop the echo instead of flooding the room. User
   // entries and non-adjacent repeats are never touched.
@@ -1502,9 +1502,9 @@ export function uniqueGroupChatName(base: string, taken: Set<string>): string {
   throw new Error('No free name for the group.')
 }
 
-// --- room-turn decision helpers (#93127) — pure, unit-tested ---
+// --- room-turn decision helpers — pure, unit-tested ---
 
-/** #93127: whether a finished member turn may still commit (append its reply
+/** whether a finished member turn may still commit (append its reply
  *  and advance its watermark). A turn dispatched under an older epoch was
  *  superseded mid-flight by a newer user send — its late result must be
  *  dropped, because the new send's own loop re-drives this member with the
@@ -1523,7 +1523,7 @@ export function shouldCommitMemberTurn(epochAtDispatch: number, currentEpoch: nu
   return !newerUserEntryInThread
 }
 
-/** #93127 insurance: byte-identical member echo detection. TRUE only when
+/**  insurance: byte-identical member echo detection. TRUE only when
  *  the immediately-preceding log entry has the same author (kind + name +
  *  source), same thread, and identical text, within a short recency window —
  *  a residual double-append fires back-to-back; two legitimately identical

@@ -260,7 +260,7 @@ export function BotsPane() {
   const groupChatName = useValue($groupChatWorkspace)
   // Main-tab ownership is a module Map; this rev subscription makes the
   // shouldRenderGroupChatInPane gate below reactive to tab open/close
-  // (#89788 follow-up — without it a stale render could paint the in-pane
+  // ( follow-up — without it a stale render could paint the in-pane
   // room beside a live main tab and stick).
   useValue($groupMainTabsRev)
   const groupNeedsYou = useValue($groupNeedsYou)

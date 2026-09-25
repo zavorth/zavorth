@@ -121,13 +121,13 @@ export async function resolveSpeakStreamUrl(): Promise<null | string> {
     // pair answers for the v1 primary backend, which — when a registry
     // remote rides over a local install — is the LOCAL machine, so spoken
     // replies would synthesize with the local (often unconfigured) TTS
-    // instead of the profile the user is actually talking to (#90051-adjacent
+    // instead of the profile the user is actually talking to (-adjacent
     // desktop-remote voice report, Aug 2026).
     const profile = getApiRequestProfile()
     const connectionId = getApiRequestConnection()
 
     // Both awaits below are IPC round-trips into the main process with no
-    // timeout of their own (#93454) — a wedged main-process round-trip
+    // timeout of their own — a wedged main-process round-trip
     // otherwise hangs voice mode's "speaking" state forever instead of
     // falling back to playSpeechText. Bound the same way
     // store/gateway's openSecondary bounds the same *For/plain pair.

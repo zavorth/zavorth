@@ -19,7 +19,7 @@ const $connection = atom<null | {
 }>(null)
 
 // The runtime session id minted by the CURRENT backend — the binding a switch
-// must sever before the next source is published (#93937).
+// must sever before the next source is published.
 const $activeSessionId = atom<null | string>(null)
 const $gatewaySwitching = atom(false)
 
@@ -126,7 +126,7 @@ beforeEach(() => {
     $connection.set({
       connectionId: connectionId ?? undefined,
       mode: connectionId === 'local' ? 'local' : 'remote',
-      // The primary local descriptor from startHermes() historically carried
+      // The primary local descriptor from startZavorth() historically carried
       // no profile key at all (see the switch-back regression test at the
       // bottom of this file); every other route publishes its profile.
       ...(connectionId === 'local' ? {} : { profile }),
@@ -465,7 +465,7 @@ describe('selectConnection', () => {
     expect($connection.get()?.connectionId).toBe('local')
   })
 
-  it("#93937: severs the previous source's runtime session binding BEFORE the new source is published, behind the barrier", async () => {
+  it("severs the previous source's runtime session binding BEFORE the new source is published, behind the barrier", async () => {
     setConnectionsRegistry(registry)
     $connection.set({ connectionId: 'local', mode: 'local' })
     // Runtime id minted by the local backend; only local has ever heard of it.
@@ -905,7 +905,7 @@ describe('selectConnection', () => {
     })
 
     // A later resync republishes a profile-less primary descriptor (the
-    // startHermes shape). The remembered pair is the authority for "what was
+    // startZavorth shape). The remembered pair is the authority for "what was
     // last used here" — switching away and back must still restore 'mac',
     // and the commit must not die in targetIsActive() on the descriptor gap.
     await selectConnection('homelab')

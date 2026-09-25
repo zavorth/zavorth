@@ -64,7 +64,7 @@ async function resolveTerminalConnectionForSender(webContentsId, getTarget, ensu
 async function teardownSshState(state, { cleanupRemote }) {
   // Remote process first, while the SSH channel can still exec kill.
   // Then drop the local forward and close the transport. Each step is
-  // best-effort so a failed remote cleanup cannot trap Cmd+Q (#91668).
+  // best-effort so a failed remote cleanup cannot trap Cmd+Q.
   try {
     await cleanupRemote(state.ssh, state.ownershipId)
   } catch {

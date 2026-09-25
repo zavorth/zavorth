@@ -8,9 +8,9 @@ import { $sessions } from '@/store/session'
 
 import { CommandCenterView } from './index'
 
-// #99410: the Command Center → Sessions trash button hard-deleted the session
+// the Command Center → Sessions trash button hard-deleted the session
 // (row + messages + request_dump files) instantly, with no confirmation —
-// e6708af1f (#61470) guarded the sidebar/tab/header entry points via
+// e6708af1f guarded the sidebar/tab/header entry points via
 // DeleteSessionDialog but missed this independent one. The delete must be
 // gated behind the shared ConfirmDialog: no onDeleteSession call on the trash
 // click alone, the call only after an explicit confirm, and never on cancel.
@@ -55,7 +55,7 @@ function renderCommandCenter(onDeleteSession: (id: string) => Promise<void>) {
   )
 }
 
-describe('Command Center session delete confirmation (#99410)', () => {
+describe('Command Center session delete confirmation', () => {
   beforeEach(() => {
     $sessions.set([SESSION])
   })

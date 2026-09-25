@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { type MockBackendFixture, setupMockBackend, waitForAppReady } from './fixtures'
 import { expect, test } from './test'
 
-// #100406: in a Bot Mode group room a teammate's `@zavorth` handoff must give
+// in a Bot Mode group room a teammate's `@zavorth` handoff must give
 // the primary profile (internal name `default`) its turn, exactly like
 // `@zavorth → @code-farmer` already does. The live roster stamps the primary
 // row's handle as the bare profile id ("default"), and the mention parser let
@@ -67,7 +67,7 @@ test.afterEach(async ({}, info) => {
   }
 
   await info.attach('room-log', {
-    body: JSON.stringify(await roomLog(fixture.page, 'Hermes, Code Farmer'), null, 2),
+    body: JSON.stringify(await roomLog(fixture.page, 'Zavorth, Code Farmer'), null, 2),
     contentType: 'application/json'
   })
   await info.attach('native-window', { body: await fixture.page.screenshot(), contentType: 'image/png' })
@@ -95,10 +95,10 @@ test.afterAll(async () => {
   fixture = null
 })
 
-test('a teammate handing off with @hermes drives the primary profile', async () => {
+test('a teammate handing off with @zavorth drives the primary profile', async () => {
   test.setTimeout(420_000)
   const page = fixture!.page
-  const group = 'Hermes, Code Farmer'
+  const group = 'Zavorth, Code Farmer'
 
   await openBots(page)
   await createAgent(page, 'code-farmer', 'Code Farmer')
@@ -108,7 +108,7 @@ test('a teammate handing off with @hermes drives the primary profile', async () 
 
   const dialog = page.getByRole('dialog', { name: 'New Group Chat' })
 
-  for (const title of ['Hermes', 'Code Farmer']) {
+  for (const title of ['Zavorth', 'Code Farmer']) {
     await dialog.getByText(title, { exact: true }).locator('xpath=ancestor::label').getByRole('checkbox').click()
   }
 
@@ -119,20 +119,20 @@ test('a teammate handing off with @hermes drives the primary profile', async () 
   await expect(composer).toBeVisible({ timeout: 20_000 })
 
   // Only Code Farmer is addressed by the user. Its scripted reply hands off
-  // to @hermes; Hermes' scripted reply is "B". Neither script token carries
-  // a literal `@`, so the user send itself never mentions Hermes.
+  // to @zavorth; Zavorth's scripted reply is "B". Neither script token carries
+  // a literal `@`, so the user send itself never mentions Zavorth.
   await composer.fill(
     '@code-farmer Please reply with one line only. ' +
-      'E2E_SAY(code-farmer)[{at}hermes Please reply with the letter B.] E2E_SAY(hermes)[B]'
+      'E2E_SAY(code-farmer)[{at}zavorth Please reply with the letter B.] E2E_SAY(zavorth)[B]'
   )
   await composer.press('Enter')
 
   // Code Farmer's handoff line lands first (the reverse direction is not in
-  // question); then the room must NOT settle without Hermes' turn.
+  // question); then the room must NOT settle without Zavorth's turn.
   await expect
     .poll(
       async () =>
-        (await roomLog(page, group)).some(e => e.from?.name === 'code-farmer' && /@hermes/.test(e.text || '')),
+        (await roomLog(page, group)).some(e => e.from?.name === 'code-farmer' && /@zavorth/.test(e.text || '')),
       {
         timeout: 180_000
       }
@@ -144,7 +144,7 @@ test('a teammate handing off with @hermes drives the primary profile', async () 
       async () => (await roomLog(page, group)).some(e => e.from?.name === 'default' && (e.text || '').trim() === 'B'),
       {
         timeout: 180_000,
-        message: 'the primary profile (default / @hermes) never took its turn after being @mentioned by a teammate'
+        message: 'the primary profile (default / @zavorth) never took its turn after being @mentioned by a teammate'
       }
     )
     .toBe(true)
@@ -153,7 +153,7 @@ test('a teammate handing off with @hermes drives the primary profile', async () 
   await expect(page.getByText('B', { exact: true }).filter({ visible: true }).first()).toBeVisible()
 
   await composer.fill(
-    '@hermes Begin the reverse handoff. E2E_SAY(hermes)[{at}code-farmer Reply with D.] E2E_SAY(code-farmer)[D]'
+    '@zavorth Begin the reverse handoff. E2E_SAY(zavorth)[{at}code-farmer Reply with D.] E2E_SAY(code-farmer)[D]'
   )
   await composer.press('Enter')
   await expect

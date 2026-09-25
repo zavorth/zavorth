@@ -85,7 +85,7 @@ export function useDesktopIntegrations({
     // "About Zavorth" — it is the OS-standard affordance for updating THIS app,
     // so it always opens the client overlay. Inheriting the connection-mode
     // default pointed a Mac at its remote Linux backend and left the app itself
-    // silently stale (#70266).
+    // silently stale.
     const unsubscribe = window.zavorthDesktop?.onOpenUpdatesRequested?.(() => openUpdatesWindow('client'))
 
     return () => {
@@ -119,7 +119,7 @@ export function useDesktopIntegrations({
       // Only cold-start navigation at the default route is replaceable; a deep
       // link or hidden-then-shown window keeps its explicit destination.
       if (locationPathname === NEW_CHAT_ROUTE) {
-        // display.resume_last_session (#60812): hold the latch until the config
+        // display.resume_last_session: hold the latch until the config
         // record answers, then either restore below or stay on the fresh chat.
         // Remembered ids keep being written either way, so flipping the switch
         // back on resumes from the very next launch.

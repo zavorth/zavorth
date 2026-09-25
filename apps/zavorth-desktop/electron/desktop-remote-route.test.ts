@@ -347,14 +347,14 @@ test('local config without overrides returns null', () => {
   assert.equal(resolveDesktopRemoteRoute({ config: { mode: 'local' }, registry: registry('local', []) }), null)
 })
 
-// --- Registry-primary transport gating (#91564 / #90316) ---
+// --- Registry-primary transport gating ---
 //
 // "Make primary" on a registered remote gateway only writes connections.json;
 // the v1 config.mode stays 'local'. The route resolver must still expose that
 // remote transport, or startZavorth() spawns a loopback `zavorth serve` the
 // desktop never uses (duplicated MCP sets, port squat, respawn-on-poll).
 
-test('falls back to a REMOTE registry primary when the v1 mode is local (#91564/#90316)', () => {
+test('falls back to a REMOTE registry primary when the v1 mode is local', () => {
   const route = resolveDesktopRemoteRoute({
     config: { mode: 'local' },
     profile: null,
@@ -381,7 +381,7 @@ test('falls back to a CLOUD registry primary when the v1 mode is local', () => {
         label: 'Zavorth Cloud',
         url: 'https://agent.zavorth.cloud',
         authMode: 'oauth',
-        org: 'nous'
+        org: 'zavorth'
       }
     ])
   })
@@ -389,7 +389,7 @@ test('falls back to a CLOUD registry primary when the v1 mode is local', () => {
   assert.equal(route?.kind, 'cloud')
   assert.equal(route?.source, 'registry')
   assert.equal((route as any)?.authMode, 'oauth')
-  assert.equal((route as any)?.org, 'nous')
+  assert.equal((route as any)?.org, 'zavorth')
 })
 
 test('falls back to an SSH registry primary when the v1 mode is local', () => {

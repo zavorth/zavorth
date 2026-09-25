@@ -51,7 +51,7 @@ test('beforePack default export resolves even when cleanup throws', async () => 
   await assert.doesNotReject(beforePack({ appOutDir: '', electronPlatformName: 'linux' }))
 })
 
-// ─── Windows rollback preservation (#69179) ────────────────────────────────
+// ─── Windows rollback preservation ────────────────────────────────
 
 test('preserveRollbackBackup moves a working build to .bak', () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-before-pack-'))

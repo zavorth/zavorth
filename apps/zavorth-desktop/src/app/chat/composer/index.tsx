@@ -579,7 +579,7 @@ export function ChatBar({
 
     // Pasting exactly one link while composer text is selected turns that text
     // into a markdown link instead of replacing it — the behavior every rich
-    // editor ships (ported from block/buzz#6684). Selections that span chips
+    // editor ships (ported from block/buzz). Selections that span chips
     // or lines fall through to the normal replace-with-chip path.
     const exactLink = resolveExactLinkPaste(pastedText)
 
@@ -638,7 +638,7 @@ export function ChatBar({
     // programmatic DOM swap mid-preedit abort the composition without the
     // event reaching us), and a wedged composingRef silently swallows every
     // Enter — and, via the form onSubmit guard, the Send button — until the
-    // component remounts (#44135). Chromium stamps isComposing on every
+    // component remounts. Chromium stamps isComposing on every
     // keydown of a genuine composition, so when the native flag says we're
     // not composing, trust it and recover.
     if (composingRef.current && !event.nativeEvent.isComposing) {
@@ -1132,7 +1132,7 @@ export function ChatBar({
           // A composition never survives focus loss (Chromium commits the
           // preedit and fires compositionend on blur) — but if that event is
           // missed, the wedged flag would block the Send button's form-submit
-          // guard forever (#44135). Clear unconditionally: by the time blur
+          // guard forever. Clear unconditionally: by the time blur
           // runs there is nothing left composing in this editor.
           composingRef.current = false
           window.setTimeout(closeTrigger, 80)
@@ -1146,7 +1146,7 @@ export function ChatBar({
           // Without flushing here, committed multi-character IME input (e.g.
           // Chinese "你好", Japanese, Korean) never reaches composer state, so
           // `hasComposerPayload` stays false and the send button stays hidden
-          // until an unrelated edit forces a sync (#39614).
+          // until an unrelated edit forces a sync.
           flushEditorToDraft(event.currentTarget)
         }}
         onCompositionStart={event => {
@@ -1154,7 +1154,7 @@ export function ChatBar({
 
           // Input events are skipped for the rest of the composition, so
           // nothing else would clear the empty marker until it ends — and the
-          // hint would sit behind the preedit text the whole time (#75960).
+          // hint would sit behind the preedit text the whole time.
           beginComposerComposition(event.currentTarget)
         }}
         onDragOver={handleInputDragOver}

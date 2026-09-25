@@ -33,7 +33,7 @@ export function usePublishRosterSnapshot({ data, live, roster, allMeta, activeSo
     // writes must settle after render: other subscribers of the same atoms
     // would otherwise be updated while BotsPane was still rendering.
     $lastRoster.set(roster.filter(row => !row?.ghost))
-    // Tabs caption a bot chat by its bot (#99152); republished with the
+    // Tabs caption a bot chat by its bot; republished with the
     // roster so a rename follows and tiles restored at boot resolve.
     roster.forEach(bot => {
       host.setWorkspaceOwnerLabel?.(botWorkspaceOwnerKey(bot), displayName(bot, botRosterMeta(bot, allMeta)))

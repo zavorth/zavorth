@@ -128,7 +128,7 @@ function resolveMarkerPinnedCommit(
  * Map an install stamp to the GitHub ref used to fetch install.ps1/sh.
  * Real CI/git stamps pin an immutable SHA. Non-git fallback stamps carry an
  * all-zero placeholder -- treat those as an unpinned branch ref so bootstrap
- * never asks GitHub for commit 0000000... (#50823).
+ * never asks GitHub for commit 0000000....
  */
 function installRefForStamp(installStamp) {
   if (installStamp && isPinnedCommit(installStamp.commit)) {
@@ -201,13 +201,9 @@ function installedAgentInstallScript(zavorthHome) {
   }
 
   const primary = path.join(zavorthHome, 'zavorth-agent', 'scripts', installScriptName())
-  try { fs.accessSync(primary, fs.constants.R_OK); return primary; } catch {}
-  const candidate = path.join(zavorthHome, 'hermes-agent', 'scripts', installScriptName())
-
   try {
-    fs.accessSync(candidate, fs.constants.R_OK)
-
-    return candidate
+    fs.accessSync(primary, fs.constants.R_OK)
+    return primary
   } catch {
     return null
   }
@@ -663,7 +659,7 @@ function spawnBash(scriptPath, args, { emit, stageName, abortSignal, zavorthHome
 // is fresh-install only: once a managed checkout already exists, bootstrap is
 // a repair/update path and must not let an old packaged app detach the checkout
 // back to the commit baked into that app. All-zero fallback stamps are never
-// passed as -Commit/--commit — only the branch is used (#50823 / #50864 review).
+// passed as -Commit/--commit — only the branch is used ( /  review).
 function buildPinArgs(installStamp, { pinCommit = true } = {}) {
   const args = []
 
@@ -745,7 +741,7 @@ async function fetchManifest({
 }
 
 // Parse the JSON result frame from a stage run. The protocol guarantees
-// exactly one JSON line per stage in -Json or -Stage mode (post #27224 fix
+// exactly one JSON line per stage in -Json or -Stage mode (post  fix
 // for the double-emit bug we addressed in the install.ps1 PR).
 function parseStageResult(stdout) {
   const lines = stdout.split(/\r?\n/).filter(Boolean)
@@ -1133,7 +1129,7 @@ async function runBootstrap(opts: any): Promise<BootstrapRunnerResult> {
     // 4. Write the bootstrap-complete marker. Fallback (all-zero) stamps are
     // not real pins -- resolve HEAD from the checkout we just installed so
     // isBootstrapComplete() (pinnedCommit.length >= 7) accepts the marker
-    // instead of re-running bootstrap on every launch (#50823 review).
+    // instead of re-running bootstrap on every launch ( review).
     const pinnedCommit = resolveMarkerPinnedCommit(installStamp, activeRoot)
 
     if (!pinnedCommit) {

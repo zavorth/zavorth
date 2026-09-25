@@ -23,7 +23,6 @@ export interface MigrationDeps {
   readFileSync: (path: string, encoding: 'utf8') => string
   statSync: (path: string) => { size: number; mtimeMs: number }
   readdirSync: (path: string, options?: { withFileTypes?: boolean }) => Dirent[]
-  isHermesProcess?: (pid: number) => boolean
   isZavorthProcess?: (pid: number) => boolean
   now: () => number
   writeJson: (path: string, payload: MigrationDecision) => void
@@ -110,12 +109,11 @@ export function findRunningGatewayProfiles(
   allProfiles: string[],
   deps: Pick<MigrationDeps, 'existsSync' | 'readFileSync'> & {
     zavorthHome?: string
-    isHermesProcess?: (pid: number) => boolean
     isZavorthProcess?: (pid: number) => boolean
   }
 ): string[] {
-  const home = resolveZavorthHome(profilesRoot, deps.zavorthHome || deps.zavorthHome)
-  const isProcess = deps.isZavorthProcess || deps.isHermesProcess || (() => false)
+  const home = resolveZavorthHome(profilesRoot, deps.zavorthHome)
+  const isProcess = deps.isZavorthProcess || (() => false)
   const running: string[] = []
 
   for (const name of allProfiles) {

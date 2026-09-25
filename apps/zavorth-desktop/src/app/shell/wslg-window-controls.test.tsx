@@ -12,7 +12,7 @@ const windowControls = {
 }
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const originalHermesDesktop = desktopWindow.zavorthDesktop
+const originalZavorthDesktop = desktopWindow.zavorthDesktop
 
 function renderControls(isMaximized = false, path = '/', isFullscreen = false) {
   return render(
@@ -26,8 +26,8 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 
-  if (originalHermesDesktop) {
-    desktopWindow.zavorthDesktop = originalHermesDesktop
+  if (originalZavorthDesktop) {
+    desktopWindow.zavorthDesktop = originalZavorthDesktop
   } else {
     delete desktopWindow.zavorthDesktop
   }

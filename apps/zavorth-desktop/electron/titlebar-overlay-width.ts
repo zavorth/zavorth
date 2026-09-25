@@ -30,7 +30,7 @@ export const MACOS_TAHOE_DARWIN_MAJOR = 25
 /**
  * Height (px) to pass to `titleBarOverlay` on macOS. Tahoe (Darwin 25+)
  * miscalculates the native traffic-light position when the overlay carries a
- * nonzero height (electron#49183), shoving the lights into the left titlebar
+ * nonzero height (electron), shoving the lights into the left titlebar
  * tools. Return 0 there so `setWindowButtonPosition` lands them at the configured
  * inset; the renderer paints its own drag strips, so nothing is lost. Pre-Tahoe
  * keeps the full titlebar height, byte-identical.

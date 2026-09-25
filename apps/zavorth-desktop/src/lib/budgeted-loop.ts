@@ -2,8 +2,8 @@
  * Budgeted renderer loop — the one way to run a decorative rAF animation.
  *
  * Desktop has repeatedly shipped the same bug class: an animation loop that
- * never sleeps (bots face clock #88543, pixel egg #88406, diffusion
- * placeholder #88564, status pulse / spinner in the #77651 wave). Each fix
+ * never sleeps (bots face clock , pixel egg , diffusion
+ * placeholder , status pulse / spinner in the  wave). Each fix
  * re-implemented the same four behaviors by hand. This helper owns them:
  *
  *  - **fps budget** — paints are skipped until `1000 / fps` elapsed; the loop

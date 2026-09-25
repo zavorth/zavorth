@@ -29,7 +29,7 @@ export function isToolEnabled(server: ServerConfig | null | undefined, name: str
   const { exclude, include } = readToolsFilter(server)
 
   // An explicit `include` (even []) is a whitelist — the runtime registers nothing for `[]`
-  // (tools/mcp_tool_registration.py), so the desktop must not show every tool as enabled (#12865).
+  // (tools/mcp_tool_registration.py), so the desktop must not show every tool as enabled.
   if (include !== undefined) {
     return include.includes(name)
   }

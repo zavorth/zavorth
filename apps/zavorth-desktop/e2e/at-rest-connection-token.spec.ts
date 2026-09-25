@@ -1,5 +1,5 @@
 /**
- * E2E at-rest contract for the remote-gateway session token (issue #77486).
+ * E2E at-rest contract for the remote-gateway session token.
  *
  * The reported bug: configuring a remote gateway persisted the dashboard
  * session token as PLAINTEXT into `connection.json` under the app's userData
@@ -72,7 +72,7 @@
  * `d3d177283` exists only on `upstream/bb/gui-mainmerge-tmp`,
  * `brooklyn/gui-installer-prereqs`, and the `desktop-pr20059-installers`
  * pre-release tag. Mainline NEVER shipped a code path that wrote a plaintext
- * gateway token: `51c68d4ab` ("Add Zavorth desktop app (#20059)"), the commit
+ * gateway token: `51c68d4ab` ("Add Zavorth desktop app"), the commit
  * that brought the desktop app to mainline, already contained the strict
  * throw ("Secure token storage is unavailable, …") in `hardening.cjs`.
  *
@@ -95,7 +95,7 @@
  * Migration is DEFERRED, not forgotten. An adversarial review of the
  * migration that briefly lived here returned DO NOT SHIP, having reproduced
  * two token-loss scenarios: it silently reverts and then destroys the opt-in
- * plaintext choice that open upstream PR #62319 deliberately adds; and it
+ * plaintext choice that open upstream  deliberately adds; and it
  * converts a portable credential into a keychain-bound one with no consent,
  * destroying the only recoverable copy while not actually remediating the
  * exposure (the plaintext is already in backups, so the real remedy is
@@ -169,7 +169,7 @@ async function startFakeGateway(): Promise<FakeGateway> {
   const sessionTokens: string[] = []
 
   const server = http.createServer((req, res) => {
-    const token = req.headers['x-hermes-session-token']
+    const token = req.headers['x-zavorth-session-token']
 
     if (typeof token === 'string' && token) {
       sessionTokens.push(token)
@@ -337,7 +337,7 @@ function storedTokenEncoding(connectionFile: string): string {
  *
  * POSIX only. `tightenSecretFileMode` no-ops on Windows deliberately (Node maps
  * chmod to the read-only bit there, and userData is already ACL'd to the user
- * profile — see the docstring in electron/hardening.ts, and PR #77527 for the
+ * profile — see the docstring in electron/hardening.ts, and  for the
  * one place ACLs are being handled). Mode bits are advisory on Windows, so
  * asserting them would go red for behaviour the fix never claimed. The suite
  * runs ubuntu-latest today (.github/workflows/e2e-desktop.yml); nothing else in
@@ -724,7 +724,7 @@ test.describe('remote gateway session token at rest', () => {
    *
    * Scoped to the MODE, and deliberately independent of the deferred migration
    * below. The fixture's token is already safeStorage ciphertext (the app wrote
-   * it), so nothing here re-encrypts anything, touches the #62319 opt-in
+   * it), so nothing here re-encrypts anything, touches the  opt-in
    * plaintext marker, or needs rotation guidance — the three prerequisites that
    * keep the next test fixme'd. Tightening a permission bit neither performs a
    * migration nor claims to, so it can be covered now while migration stays
@@ -880,7 +880,7 @@ test.describe('remote gateway session token at rest', () => {
    * DO NOT SHIP. Before this can be un-fixme'd, three prerequisites (see the
    * header, and the matching note in electron/main.ts readDesktopConnectionConfig):
    *
-   *   1. Sequence with #62319's opt-in plaintext marker, so a user who
+   *   1. Sequence with 's opt-in plaintext marker, so a user who
    *      deliberately chose plaintext is not silently overridden. This
    *      fixture has NO marker, so it stays in scope for migration — but the
    *      implementation must be able to tell the two apart.
@@ -897,7 +897,7 @@ test.describe('remote gateway session token at rest', () => {
       'Deferred: legacy plaintext connection.json is intentionally NOT migrated. ' +
         'Affected population is pre-release bb/gui installs (incl. the desktop-pr20059-installers build) ' +
         'plus hand-edited configs — mainline never wrote a plaintext gateway token. ' +
-        'Blocked on: (1) #62319 opt-in-marker coordination, (2) writing through the config sanitizer, ' +
+        'Blocked on: (1)  opt-in-marker coordination, (2) writing through the config sanitizer, ' +
         '(3) surfacing token-rotation guidance. Re-encrypting alone does not remediate an already-backed-up secret.',
     )
 

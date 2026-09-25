@@ -241,7 +241,7 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
   // /compress must be an action (session.compress RPC), not exec: the slash
   // worker route times out on large sessions (30s WS / 45s pipe) before the
   // LLM summarise call finishes, then command.dispatch surfaces a bogus
-  // "not a quick/plugin/skill command: compress" (#44456).
+  // "not a quick/plugin/skill command: compress".
   {
     name: '/compress',
     description: 'Compress this conversation context',
@@ -251,7 +251,7 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
   },
   // /btw must be an action (prompt.btw RPC), not exec: the slash worker
   // prints the answer after process_command returns, so Desktop only ever
-  // saw the acknowledgement (#99065). The answer arrives as btw.complete.
+  // saw the acknowledgement. The answer arrives as btw.complete.
   {
     name: '/btw',
     description: 'Ask a side question about this conversation without interrupting it',

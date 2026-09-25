@@ -168,7 +168,7 @@ interface SidebarSessionsSectionProps {
   dndSensors?: ReturnType<typeof useSensors>
   // Tag every row with its owning profile. Set on the flat cross-profile
   // lists (Pinned / search results) in the All-profiles view, where no group
-  // header communicates ownership (#66003).
+  // header communicates ownership.
   showProfileTags?: boolean
   // Which dividers to fold into the flat list: `date` gives the chronological
   // "Yesterday" / "Last week" separators (flat recents + entered-project lanes),
@@ -283,7 +283,7 @@ export function SidebarSessionsSection({
       }
 
       // Key by (profile, id): twins with the same stored id in two profiles
-      // are distinct rows (#92454) — a bare-id key makes React misattribute
+      // are distinct rows — a bare-id key makes React misattribute
       // one twin's rendered state to the other.
       return draggable && !branchStem ? (
         <SortableSidebarSessionRow key={`${session.profile ?? ''}::${session.id}`} {...rowProps} />

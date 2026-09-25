@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { translateBots } from './i18n-test-helper'
 import type { GroupMember } from './types'
 
-// Group-composer mentions (#89049): the core composer's @-completion area
+// Group-composer mentions: the core composer's @-completion area
 // doesn't mount inside workspace tiles, so the room's composers wrap the SDK
 // input with a member-scoped popover of their own. Everything it inserts has
 // to be a string parseGroupChatMentions resolves.
@@ -173,9 +173,9 @@ describe('insertion', () => {
   })
 })
 
-// #89884: the composer used to be a single-line Input whose form submitted on
+// the composer used to be a single-line Input whose form submitted on
 // every Enter, so multi-line room prompts were impossible.
-describe('keyboard (#89884)', () => {
+describe('keyboard', () => {
   it('submits on Enter and leaves Shift+Enter to the textarea', async () => {
     const { input, onSubmitDraft } = await mount('a room prompt')
 
@@ -198,11 +198,11 @@ describe('keyboard (#89884)', () => {
     expect(onSubmitDraft).not.toHaveBeenCalled()
   })
 
-  // #93528: Enter here confirms composed Chinese/Japanese/Korean text. It must
+  // Enter here confirms composed Chinese/Japanese/Korean text. It must
   // neither insert a mention nor submit the draft. isComposing covers Chromium;
   // keyCode 229 covers macOS Chinese IMEs that fire Enter after compositionend
   // with isComposing already false.
-  it('swallows IME composition Enters (#93528)', async () => {
+  it('swallows IME composition Enters', async () => {
     const { input, onSubmitDraft } = await mount('中文')
 
     fireEvent.keyDown(input, { isComposing: true, key: 'Enter' })

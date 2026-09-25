@@ -88,14 +88,14 @@ export function isServerSideHttpError(error: unknown): {
 }
 
 /**
- * The one factory for the actionable Nous Cloud agent-is-down error, shared by
+ * The one factory for the actionable Zavorth Cloud agent-is-down error, shared by
  * both startup boundaries that can observe a server-side HTTP fault:
  *
  *  - OAuth WS-ticket mint (buildRemoteConnection → mintGatewayWsTicket), which
  *    runs BEFORE the readiness loop; and
  *  - readiness-probe exhaustion in waitForZavorthReady().
  *
- * Returns null unless the backend is a *.agents.nousresearch.com host AND the
+ * Returns null unless the backend is a *.agents.zavorth.com host AND the
  * error classifies as 502/503/504. When it matches, returns an error carrying:
  * isCloudBackendDown, statusCode, detail, and the original cause. The renderer
  * overlay keys on isCloudBackendDown/statusCode; main owns the classification.
@@ -120,10 +120,9 @@ export function makeZavorthCloudBackendDownError(baseUrl: string, error: unknown
   }
 
   const detail = error instanceof Error ? error.message : String(error ?? '')
-  const isNousHost = hostname.includes('nousresearch.com')
-  const brand = isNousHost ? 'Nous' : 'Zavorth'
-  const portal = isNousHost ? 'https://portal.nousresearch.com' : 'https://portal.zavorth.com'
-  const discord = isNousHost ? 'discord.gg/Zavorth' : 'discord.gg/zavorth'
+  const brand = 'Zavorth'
+  const portal = 'https://portal.zavorth.com'
+  const discord = 'discord.gg/zavorth'
 
   const err = new Error(
     `${brand} Cloud agent ${hostname} is down ` +
@@ -143,19 +142,15 @@ export function makeZavorthCloudBackendDownError(baseUrl: string, error: unknown
   return err
 }
 
-export const makeNousCloudBackendDownError = makeZavorthCloudBackendDownError
-
 export function isZavorthCloudAgentUrl(baseUrl: string): boolean {
   try {
     const host = new URL(baseUrl).hostname
 
-    return host.endsWith('.agents.zavorth.com') || host.endsWith('.agents.nousresearch.com')
+    return host.endsWith('.agents.zavorth.com') || host.includes('agents.zavorth')
   } catch {
     return false
   }
 }
-
-export const isNousCloudAgentUrl = isZavorthCloudAgentUrl
 
 export function isMissingHealthEndpointError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
@@ -204,9 +199,9 @@ export function makeReauthRequiredError(detail?: string): Error {
 /**
  * No native token and no live cookie: boot cannot self-heal. Must carry
  * `isReauthRequired` so startZavorth latches; a bare `needsOauthLogin` (the
- * IPC-shaped hint) only drives Sign in copy and would retry after #88070,
+ * IPC-shaped hint) only drives Sign in copy and would retry after ,
  * hiding the overlay. A confirmed ticket-mint 401/403 carries the same tag
- * (see gatewayTicketFailure, #95701).
+ * (see gatewayTicketFailure, ).
  */
 export function makeUnsignedOauthError(): Error {
   const error = new Error(REMOTE_UNSIGNED_OAUTH_MESSAGE) as any
@@ -300,10 +295,10 @@ export async function waitForZavorthReady(baseUrl: string, options: ZavorthReady
 
   const detail = lastError instanceof Error ? lastError.message : 'timeout'
 
-  // When a Nous-managed cloud agent returns a server-side HTTP error
+  // When a managed cloud agent returns a server-side HTTP error
   // (502/503/504), the backend server itself is down — the user cannot
   // restart it and the generic "did not become ready" message is opaque.
-  // Surface an actionable error instead (#85335). This is the SAME factory
+  // Surface an actionable error instead. This is the same factory
   // buildRemoteConnection uses at the OAuth WS-ticket-mint boundary, so both
   // startup paths produce the identical Cloud-down shape.
   const cloudError = makeZavorthCloudBackendDownError(baseUrl, lastError)

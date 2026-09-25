@@ -28,7 +28,7 @@ const row = (id: string, role: ChatMessage['role'], text: string, extra: Partial
 type MidTurnState = { interimBoundaryPending: boolean; messages: ChatMessage[]; streamId: null | string }
 
 describe('appendMidTurnUserMessage', () => {
-  // #73793: a message typed while a turn streams must land AFTER the assistant
+  // a message typed while a turn streams must land AFTER the assistant
   // output the user had already watched arrive — never spliced above it.
   it('appends the mid-turn message after the live assistant output, sealed in place', () => {
     const state: MidTurnState = {
@@ -50,7 +50,7 @@ describe('appendMidTurnUserMessage', () => {
     expect(next.interimBoundaryPending).toBe(true)
   })
 
-  // #83151: the retired insert-before splice fell back to the LAST assistant
+  // the retired insert-before splice fell back to the LAST assistant
   // row anywhere in the transcript when the stream id was stale, landing the
   // new prompt mid-thread. A stale/missing stream id must append at the tail.
   it('appends at the live tail when the stream id is stale or missing', () => {
@@ -331,7 +331,7 @@ describe('failed-turn-aware ordinal space', () => {
     error: 'provider down'
   })
 
-  it('planEdit/planReload skip failed turns when counting ordinals (#41275)', () => {
+  it('planEdit/planReload skip failed turns when counting ordinals', () => {
     // u0 failed (never persisted), u1/u2 succeeded. Backend counts u1 before
     // u2, so editing u2 must aim at ordinal 1, not 2.
     const messages: ChatMessage[] = [
@@ -364,7 +364,7 @@ describe('failed-turn-aware ordinal space', () => {
     expect(plan?.sourceText).toBe('text u1')
   })
 
-  it('planReload degrades a failed turn to a plain resubmit (#86623)', () => {
+  it('planReload degrades a failed turn to a plain resubmit', () => {
     const messages: ChatMessage[] = [user('u0', 11), assistant('a0', 12), user('u1', undefined), failedAssistant('a1')]
 
     const reload = planReload(messages, 'a1')
@@ -447,7 +447,7 @@ describe('resolveDurableRowId', () => {
   })
 })
 
-describe('runRewindSubmit durable-address discipline (#87059)', () => {
+describe('runRewindSubmit durable-address discipline', () => {
   interface Call {
     method: string
     params?: Record<string, unknown>
@@ -540,7 +540,7 @@ describe('runRewindSubmit durable-address discipline (#87059)', () => {
     expect(submit?.params?.rebind_survivor_row_ids).toEqual([11, 12, 13])
   })
 
-  it('drops the client ordinal whenever a durable row id is present, including a complete live transcript (#88082, #89244)', async () => {
+  it('drops the client ordinal whenever a durable row id is present, including a complete live transcript', async () => {
     const calls: Call[] = []
 
     await runRewindSubmit(
@@ -611,7 +611,7 @@ describe('runRewindSubmit durable-address discipline (#87059)', () => {
   })
 })
 
-describe('optimistic rewind/reload turn-clock seeding (#86795)', () => {
+describe('optimistic rewind/reload turn-clock seeding', () => {
   // The no-payload settle gate in gateway-event/session-info.ts holds a running=false
   // heartbeat off while an optimistically armed turn waits for the backend —
   // but only for a bounded grace window measured from turnStartedAt. These

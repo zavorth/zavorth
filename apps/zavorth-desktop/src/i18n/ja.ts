@@ -281,7 +281,7 @@ export const ja = defineLocale({
   },
 
   billingBlock: {
-    titleNous: 'Zavorth クレジットが不足しています',
+    titleZavorth: 'Zavorth クレジットが不足しています',
     titleProvider: provider => `クレジット不足 — ${provider}`,
     fallbackMessage: 'アカウントのクレジットが不足しています。続行するにはクレジットを追加してください。',
     openBilling: '請求を開く',
@@ -292,7 +292,7 @@ export const ja = defineLocale({
   sendDiagnostics: {
     title: 'Zavorth に診断情報を送信',
     privacyNotice:
-      'デバッグバンドルを Zavorth 内部ストレージにアップロードします（公開ペーストではありません）。システム情報（OS、バージョン、プロバイダー、設定済み API キーの種類 — キー自体は含まれません）と、エージェント/ゲートウェイ/デスクトップの完全なログ（各最大 512 KB。会話内容、ツール出力、ファイルパスを含む可能性が高い）が含まれます。シークレットはアップロード前にマスクされます。閲覧できるのは Nous スタッフと許可された Discord モデレーターのみで、14 日後に自動削除されます。',
+      'デバッグバンドルを Zavorth 内部ストレージにアップロードします（公開ペーストではありません）。システム情報（OS、バージョン、プロバイダー、設定済み API キーの種類 — キー自体は含まれません）と、エージェント/ゲートウェイ/デスクトップの完全なログ（各最大 512 KB。会話内容、ツール出力、ファイルパスを含む可能性が高い）が含まれます。シークレットはアップロード前にマスクされます。閲覧できるのは Zavorth スタッフと許可された Discord モデレーターのみで、14 日後に自動削除されます。',
     upload: 'アップロード',
     uploading: 'アップロード中…',
     cancel: 'キャンセル',
@@ -1417,14 +1417,14 @@ export const ja = defineLocale({
       activeBackend: '使用中',
       activeBackendHint: 'これが現在アクティブなバックエンドです',
       useBackend: 'このバックエンドを使う',
-      nousIncluded: 'Zavorth サブスクリプションに含まれています。有効にするには Zavorth Portal にサインインしてください。',
-      nousAuthNeededTitle: 'Zavorth Portal にサインイン',
-      nousAuthNeededMessage: provider =>
+      zavorthIncluded: 'Zavorth サブスクリプションに含まれています。有効にするには Zavorth Portal にサインインしてください。',
+      zavorthAuthNeededTitle: 'Zavorth Portal にサインイン',
+      zavorthAuthNeededMessage: provider =>
         `${provider} は保存されましたが、Zavorth Portal にサインインするまで有効になりません。`,
-      nousAuthSignIn: 'サインイン',
-      nousAuthDoneTitle: 'Zavorth Portal に接続しました',
-      nousAuthDoneMessage: 'サブスクリプションのバックエンドが有効になりました。',
-      nousAuthFailed: 'Zavorth Portal のサインインが完了しませんでした',
+      zavorthAuthSignIn: 'サインイン',
+      zavorthAuthDoneTitle: 'Zavorth Portal に接続しました',
+      zavorthAuthDoneMessage: 'サブスクリプションのバックエンドが有効になりました。',
+      zavorthAuthFailed: 'Zavorth Portal のサインインが完了しませんでした',
       noApiKeyRequired: 'API キーは不要です。',
       postSetupHint: step =>
         `このバックエンドは一度だけインストールが必要です (${step})。このマシン上で実行され、数分かかる場合があります。`,

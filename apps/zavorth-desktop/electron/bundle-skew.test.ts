@@ -16,7 +16,7 @@ function gitReturning(stdout: string, code = 0): RunGit {
 
 /**
  * A git fake that answers per subcommand, so a test can say "ancestry fails,
- * but the count would have claimed skew" — which is the shape of #92233.
+ * but the count would have claimed skew" — which is the shape of .
  */
 function gitAnswering(answers: Record<string, { code?: number; stderr?: string; stdout?: string }>): {
   calls: string[][]
@@ -114,7 +114,7 @@ describe('detectBundleSkew', () => {
     })
   })
 
-  // #92233: a ZIP-fallback update rewrites the tree into a synthetic root, so
+  // a ZIP-fallback update rewrites the tree into a synthetic root, so
   // the stamp commit still RESOLVES but is unreachable from HEAD. `A..HEAD`
   // then counts HEAD's own history instead of measuring skew, and reports a
   // permanent 1 even though apps/desktop is byte-identical. The user gets an
@@ -293,7 +293,7 @@ describe('detectBundleSkew against a real git repo', () => {
     expect(result).toEqual({ desktopCommitsBehind: 1, outOfSync: true })
   })
 
-  // The #92233 install, reproduced: the update rewrote the tree onto a fresh
+  // The  install, reproduced: the update rewrote the tree onto a fresh
   // orphan root, so the stamp resolves but is unreachable. Real git answers
   // `rev-list` with a positive count here — ancestry is the only thing that
   // keeps the banner off.

@@ -5,13 +5,13 @@ import { AGENT_MESSAGE_RE, agentAvatarCache, resolveAgentAvatar } from '@/compon
 
 // Sender-side inter-agent delivery: `zavorth -p <agent> chat … -q "Message
 // from 🤖 <sender>…"` run through the terminal tool IS the messaging
-// pipeline (the Bot Mode / multi-profile convention shipped with #85855).
+// pipeline (the Bot Mode / multi-profile convention).
 // Rendering it as a terminal transcript makes the sending bot's chat read
 // like ops tooling; the user-facing truth is "Messaged X" and, when the
 // quiet run returns the recipient's reply, "Message from X" — the same
 // compact event notices the receiving chat shows.
 const DELIVERY_COMMAND_RE =
-  /(?:^|[;&|]\s*|\bhermes\s+)-p\s+("?)([a-z0-9][a-z0-9_-]{0,63})\1\s+chat\b[\s\S]*?-q\s+["']Message from/iu
+  /(?:^|[;&|]\s*|\bzavorth\s+)-p\s+("?)([a-z0-9][a-z0-9_-]{0,63})\1\s+chat\b[\s\S]*?-q\s+["']Message from/iu
 
 export function deliveryTargetFromCommand(command: string): null | string {
   const match = DELIVERY_COMMAND_RE.exec(command)

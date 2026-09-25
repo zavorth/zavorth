@@ -57,7 +57,7 @@ import type { SubmitTextOptions } from './use-prompt-actions/utils'
 import { useSessionActions } from './use-session-actions'
 import { useSessionStateCache } from './use-session-state-cache'
 
-// ── The real profile-rail reproduction (#94071, Sessions mode) ───────────────
+// ── The real profile-rail reproduction (, Sessions mode) ───────────────
 //
 //   primary / ambient source  = a remote gateway on `default`
 //   active registry source    = `homelab` (a remote registry source)
@@ -378,7 +378,7 @@ function Harness({
 
 const omarScope = registryBackendScopeKey(SOURCE_ID, 'omar')
 
-describe('profile rail: a fresh Omar chat keeps its exact registry owner across turns (#94071)', () => {
+describe('profile rail: a fresh Omar chat keeps its exact registry owner across turns', () => {
   beforeEach(() => {
     sockets.length = 0
     runtimeOwner = null

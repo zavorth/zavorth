@@ -51,10 +51,10 @@ export interface LegacyOwnerBackfillTopology {
 
 /**
  * Decide whether enumeration under the CURRENT topology warrants the
- * one-shot legacy owner backfill (#94724), and against WHICH store — the
+ * one-shot legacy owner backfill, and against WHICH store — the
  * durable counterpart of `stampRowsWithOwningConnection`'s in-memory stamp.
  *
- * Pre-#95407 rows carry `profile_name = NULL` in state.db. The list
+ * Pre- rows carry `profile_name = NULL` in state.db. The list
  * endpoints decorate outgoing rows with their serving profile, so the
  * Desktop cannot see which rows are legacy from a page — but the SERVER
  * knows exactly, and its backfill is idempotent and one-shot-per-row. The

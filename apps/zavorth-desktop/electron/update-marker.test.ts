@@ -1,7 +1,7 @@
 /**
  * Tests for electron/update-marker.ts — the in-app update mutual-exclusion
  * marker that prevents a desktop relaunched mid-update from spawning a backend
- * the updater then kills in a loop (#50238).
+ * the updater then kills in a loop.
  *
  * Run with: node --test electron/update-marker.test.ts
  * (Wired into npm test:desktop:platforms in package.json.)
@@ -155,7 +155,7 @@ test('writeUpdateMarker + dead pid => self-heals on read', () => {
 })
 
 // ---------------------------------------------------------------------------
-// updateHandoffConflict (#75778)
+// updateHandoffConflict
 //
 // A retried "Update" click must not spawn a second updater over a still-live
 // one — writeUpdateMarker unconditionally overwrites the marker, so an

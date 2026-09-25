@@ -10,7 +10,7 @@ import { readKey, writeKey } from './storage'
 // connections). Any gateway-bound list persisted under a single global key is
 // silently shared between those windows, and per-window reconciliation (pin
 // sync, session ordering) then bleeds one backend's state into another's
-// sidebar (#77318).
+// sidebar.
 //
 // Persisted state must declare its scope in its own key. This module owns the
 // CONNECTION scope: a `connectionScopedAtom` behaves like `persistentAtom`,
@@ -25,7 +25,7 @@ import { readKey, writeKey } from './storage'
 // Legacy globally-keyed values are deliberately NOT migrated into remote
 // scopes: those keys accumulated writes from every window, so ownership of
 // any given row is unknowable — adopting them wholesale is exactly the
-// cross-connection bleed this scope prevents (see the #67709 precedent for
+// cross-connection bleed this scope prevents (see the  precedent for
 // profile keys). Backend-mirrored lists (pins) self-heal from the gateway's
 // own rows instead.
 

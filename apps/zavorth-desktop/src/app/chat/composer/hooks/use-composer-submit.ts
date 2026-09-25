@@ -94,7 +94,7 @@ export function useComposerSubmit({
       // Use the scope captured at dispatch, not whatever session is focused
       // now — the gateway can reject well after the user has switched away,
       // and re-stashing into the currently-focused session would overwrite
-      // its draft with the rejected text from a different session (#54527).
+      // its draft with the rejected text from a different session.
       stashAt(submittedScope, text, submittedAttachments)
     }
 

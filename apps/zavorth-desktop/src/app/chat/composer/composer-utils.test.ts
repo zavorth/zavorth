@@ -147,7 +147,7 @@ describe('pickPlaceholder', () => {
   })
 })
 
-describe('isPendingDraftPersistCurrent (#54527 integrity guard)', () => {
+describe('isPendingDraftPersistCurrent ( integrity guard)', () => {
   it('accepts a write when the pending entry still matches what was captured', () => {
     const entry: PendingDraftPersist = { scope: 'session-a', text: 'hello' }
 
@@ -161,7 +161,7 @@ describe('isPendingDraftPersistCurrent (#54527 integrity guard)', () => {
     expect(isPendingDraftPersistCurrent(null, entry)).toBe(false)
   })
 
-  it('rejects when the pending slot now belongs to a different session (the #54527 misroute shape)', () => {
+  it('rejects when the pending slot now belongs to a different session (the  misroute shape)', () => {
     const captured: PendingDraftPersist = { scope: 'session-a', text: 'carefully composed prompt' }
     const supersededBy: PendingDraftPersist = { scope: 'session-b', text: 'different draft' }
 

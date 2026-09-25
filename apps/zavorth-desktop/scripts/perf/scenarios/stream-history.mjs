@@ -1,7 +1,7 @@
 // Streaming into an ALREADY-LONG transcript. Same measurement as `stream`, but
 // the history is mounted and allowed to settle before the recorders start, so
 // what it captures is the per-delta cost that scales with transcript length —
-// the regression reported in #69120.
+// the regression reported in .
 //
 // Report-only (tier: manual): the number depends on how much history the host
 // can mount, so it is not gated against the committed baseline.

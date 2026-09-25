@@ -64,7 +64,7 @@ function waitForDashboardPort(
 ) {
   return new Promise((resolve, reject) => {
     // Seed the line buffer with any output the spawn-time tail already
-    // consumed (#60323): main.ts attaches its output tail at spawn, then
+    // consumed: main.ts attaches its output tail at spawn, then
     // awaits claimBackendChild + advanceBootProgress BEFORE this listener
     // attaches. child.stdout is in flowing mode from the tail's listener, so
     // a READY line flushed during that window is emitted once and never
@@ -228,13 +228,13 @@ function waitForDashboardPortAnnouncement(
   options: {
     /**
      * Returns the child's output buffered since SPAWN (the output tail's
-     * accumulated text, #60323). Scanned for an already-emitted READY
+     * accumulated text, ). Scanned for an already-emitted READY
      * sentinel so attaching this wait AFTER other awaits (backend claim,
      * boot-progress IPC) can never lose the announcement: flowing-mode
      * stdout never replays chunks to late listeners.
      */
     bufferedOutput?: () => string
-    /** Returns a formatted stdout/stderr tail suffix for exit errors (#93608). */
+    /** Returns a formatted stdout/stderr tail suffix for exit errors. */
     describeOutputTail?: () => string
     readyFile?: fs.PathOrFileDescriptor | null
     timeoutMs?: number

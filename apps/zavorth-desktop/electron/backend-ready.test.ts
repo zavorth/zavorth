@@ -4,7 +4,7 @@
  * Run with: node --test electron/backend-ready.test.ts
  * (Wired into npm test:desktop:platforms in package.json.)
  *
- * Covers the cold-start port-announcement deadline (issue #50209): the clock
+ * Covers the cold-start port-announcement deadline: the clock
  * starts before the backend binds its port, so a tight 45s deadline killed a
  * healthy-but-still-compiling backend on cold Windows installs. The default is
  * now cold-start tolerant and overridable via
@@ -225,7 +225,7 @@ test('waitForDashboardReadyFile rejects when the child exits before file readine
 })
 
 // ---------------------------------------------------------------------------
-// describeOutputTail (#93608): the child's real stderr reaches the exit error
+// describeOutputTail: the child's real stderr reaches the exit error
 // ---------------------------------------------------------------------------
 
 test('exit-before-announcement error carries the buffered output tail (stdout path)', async () => {
@@ -269,13 +269,13 @@ test('exit-before-announcement error stays clean when no output was buffered', a
 })
 
 // ---------------------------------------------------------------------------
-// bufferedOutput (#60323): a sentinel consumed BEFORE the wait attaches must
+// bufferedOutput: a sentinel consumed BEFORE the wait attaches must
 // still resolve. main.ts attaches an output tail at spawn, then awaits
 // claimBackendChild/advanceBootProgress before calling this wait; flowing-mode
 // stdout never replays consumed chunks to late listeners.
 // ---------------------------------------------------------------------------
 
-test('resolves from bufferedOutput when the sentinel was consumed before the wait attached (#60323)', async () => {
+test('resolves from bufferedOutput when the sentinel was consumed before the wait attached', async () => {
   const child = makeFakeChild()
 
   // Simulate the spawn-time output tail: it consumed the READY line already,
@@ -327,7 +327,7 @@ test('bufferedOutput without a sentinel still times out (no false positive)', as
   await assert.rejects(wait, /Timed out waiting/)
 })
 
-test('the merged-tail seed recovers a sentinel spliced onto a partial stderr line (#103792)', async () => {
+test('the merged-tail seed recovers a sentinel spliced onto a partial stderr line', async () => {
   const child = makeFakeChild()
 
   const port = await waitForDashboardPortAnnouncement(child, {

@@ -67,7 +67,7 @@ function chatWindowWebPreferences(preloadPath: string) {
 // `profile` names the backend the window must boot against (same carry as the
 // HUD's buildHudWindowUrl): without it a pop-out/watch window adopts the
 // PRIMARY profile and resolves the session id against the wrong backend
-// (#82768, #61286). Absent → unchanged primary adoption.
+//. Absent → unchanged primary adoption.
 function buildSessionWindowUrl(sessionId: string, { devServer, profile, rendererIndexPath, watch }: any = {}) {
   const profileKey = typeof profile === 'string' ? profile.trim() : ''
   const query = `?win=secondary${watch ? '&watch=1' : ''}${profileKey ? `&profile=${encodeURIComponent(profileKey)}` : ''}`

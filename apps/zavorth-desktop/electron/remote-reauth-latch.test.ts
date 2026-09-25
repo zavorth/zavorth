@@ -1,5 +1,5 @@
 /**
- * Regression suite for issue #95701: an expired remote OAuth session must
+ * Regression suite for an expired remote OAuth session must
  * boot into ONE latched recovery overlay, not flicker between the connecting
  * state and the overlay while the renderer re-drives a rejection that can
  * never self-heal.
@@ -28,7 +28,7 @@ import { shouldRotateNativeTokenAfterRejection } from './native-auth-decisions'
 
 // --- composition: the real modules, in production order ------------------
 
-test('FIX #95701: a native-bearer 401 is a confirmed, non-retryable reauth rejection end to end', async () => {
+test('FIX a native-bearer 401 is a confirmed, non-retryable reauth rejection end to end', async () => {
   // What fetchJson now throws for the gate's structured session_expired 401.
   const bearerRejection = httpStatusError(401, '{"error":"session_expired","reason":"invalid_or_expired_session"}')
 
@@ -71,7 +71,7 @@ test('FIX #95701: a native-bearer 401 is a confirmed, non-retryable reauth rejec
   )
 })
 
-test('FIX #95701: the pre-fix error shape is exactly what made the rejection look transient', async () => {
+test('FIX the pre-fix error shape is exactly what made the rejection look transient', async () => {
   // A "401: ..." message with no structured statusCode — what fetchJson used
   // to throw. Every classifier below is shape-based on purpose, so this is
   // the regression the structured error prevents.

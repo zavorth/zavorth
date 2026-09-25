@@ -313,7 +313,7 @@ describe('withSessionNotFoundResume', () => {
     expect(d.requestGateway).not.toHaveBeenCalled()
 
     // prompt.submit opts in: a starved backend loop is indistinguishable from
-    // a dead runtime client-side (#55578).
+    // a dead runtime client-side.
     const optIn = deps()
     let first = true
 
@@ -535,14 +535,14 @@ describe('renderRpcResult', () => {
           input: 10,
           output: 20,
           total: 30,
-          credits_lines: ['Nous credits: 8,420 remaining', 'Resets: 2026-08-01']
+          credits_lines: ['Zavorth credits: 8,420 remaining', 'Resets: 2026-08-01']
         },
         'usage'
       )
 
       expect(body.split('\n')).toEqual([
         'Usage: 1 calls · 10 in / 20 out · 30 total',
-        'Nous credits: 8,420 remaining',
+        'Zavorth credits: 8,420 remaining',
         'Resets: 2026-08-01'
       ])
     })

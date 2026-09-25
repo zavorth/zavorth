@@ -24,7 +24,7 @@ export class OverlayErrorBoundary extends Component<{ children: ReactNode; label
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`[overlay:${this.props.label}]`, error, info.componentStack)
 
-    // Persist to desktop.log via Electron (#79428): console.error only reaches
+    // Persist to desktop.log via Electron: console.error only reaches
     // the main process for windows with a console hook, is minified, and loses
     // the component stack.
     try {

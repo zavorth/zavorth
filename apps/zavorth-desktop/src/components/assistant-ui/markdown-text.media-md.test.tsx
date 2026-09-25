@@ -5,7 +5,7 @@ import { isMarkdownDocumentPath, mediaMarkdownHref } from '@/lib/media'
 
 import { MarkdownTextContent } from './markdown-text'
 
-// Regression for #84951: a `.md` delivered via MEDIA has no entry in
+// Regression for a `.md` delivered via MEDIA has no entry in
 // MEDIA_BY_EXT, so it classified as a generic 'file' and rendered as a
 // download-style link. Markdown is renderable content — it must route to the
 // preview rail (which renders .md with a rendered/source toggle) instead.
@@ -38,7 +38,7 @@ describe('markdown documents delivered via MEDIA', () => {
   })
 
   it('renders a non-markdown MEDIA file as a preview attachment too', async () => {
-    // Extends #84951 to every non-media extension: PDFs, archives, data
+    // Extends  to every non-media extension: PDFs, archives, data
     // files. MediaAttachment's kind==='file' branch was a degraded dead-end
     // (bare "Open ..." anchor, verified live with .pdf and .qzx7 — the
     // markdown-LINK path already gave these a proper file card). MEDIA:

@@ -88,7 +88,7 @@ afterEach(() => {
   $connection.set(null)
 })
 
-describe('ensureGatewayProfile → $connection sync (#46651)', () => {
+describe('ensureGatewayProfile → $connection sync', () => {
   it('refreshes $connection to the remote descriptor when activating a remote pool profile', async () => {
     // Regression: the primary window backend is local, so $connection.mode is
     // "local". Activating the remote profile must flip it to "remote" — without
@@ -189,7 +189,7 @@ describe('prewarmProfileBackend (hover-intent pool spawn)', () => {
     expect(() => prewarmProfileBackend('warm-failing')).not.toThrow()
   })
 
-  it('skips pre-warm when the pool is saturated (#91545 evict/respawn cascade)', () => {
+  it('skips pre-warm when the pool is saturated ( evict/respawn cascade)', () => {
     // Every pool slot occupied: a speculative spawn would LRU-evict a warm
     // backend — often the one the user is about to click. Default limit 3,
     // 3 open secondaries → the next spawn would exceed the cap.
@@ -227,7 +227,7 @@ describe('prewarmProfileBackend (hover-intent pool spawn)', () => {
   })
 })
 
-describe('refreshProfiles shared rail list (#49289)', () => {
+describe('refreshProfiles shared rail list', () => {
   beforeEach(() => {
     vi.mocked(getProfiles).mockReset()
     vi.useFakeTimers()
@@ -247,7 +247,7 @@ describe('refreshProfiles shared rail list (#49289)', () => {
     expect($profiles.get().map(profile => profile.name)).toEqual(['default'])
   })
 
-  it('recovers from transient failures and writes the returned profile list (#70679)', async () => {
+  it('recovers from transient failures and writes the returned profile list', async () => {
     // Global remote mode: the refresh fires while the remote HTTP proxy is still
     // routing, so the first attempts fail and a later one succeeds. The retry
     // backoff is 500ms then 1000ms (refreshProfiles retries twice on failure).
@@ -299,7 +299,7 @@ describe('refreshProfiles shared rail list (#49289)', () => {
   })
 })
 
-describe('stale profile-list fetches across a backend switch (#85731)', () => {
+describe('stale profile-list fetches across a backend switch', () => {
   it('a late response from the previous backend cannot clobber the new backend list', async () => {
     // The disappearing-rail mechanism: /api/profiles is in flight against
     // backend A when the user applies a different remote/Cloud connection.

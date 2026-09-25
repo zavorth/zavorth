@@ -7,8 +7,8 @@
  * `session.list { title: 'Bot Chat', include_hidden: true }`.
  *
  * There is NO session-id pin. The previous design stored a pointer in
- * ui_meta['zavorth-agents'].chat and spent five hardening waves (#88690, #90732,
- * #90751, the #91791 revert, #92042) guarding its failure modes: rows[0]
+ * ui_meta['zavorth-agents'].chat and spent five hardening waves (, ,
+ * , the  revert, ) guarding its failure modes: rows[0]
  * steals, last_session adoptions, transient clears, drifted-title welds. Every
  * "lost canonical chat" incident traced to that pointer dangling and a later
  * guard welding the wrong session in. Name-as-identity removes the failure
@@ -136,7 +136,7 @@ describe('the registry row wins, always', () => {
       include_hidden: true,
       title: 'Bot Chat'
     })
-    // #105104: the click's first RPC is the one that cold-spawns the bot's
+    // the click's first RPC is the one that cold-spawns the bot's
     // backend; it must dial foreground or it queues behind roster hydration.
     expect(list?.options).toEqual({ spawnPriority: 'foreground' })
   })
@@ -290,7 +290,7 @@ describe('a failed lookup fails CLOSED — never "no chat exists"', () => {
     expect(calls.some(call => call.method === 'session.create')).toBe(false)
   })
 
-  // #98383: a profile backend mid-restart can answer `session.list`
+  // a profile backend mid-restart can answer `session.list`
   // SUCCESSFULLY with an empty list instead of throwing. `rows.find(...) ||
   // null` used to read that identically to "this bot never had a chat",
   // which minted a replacement and re-fired the kickoff on every click.

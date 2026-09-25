@@ -58,7 +58,7 @@ describe('optimisticAttachmentRef', () => {
   })
 
   // Session switches / draft restores can leave undefined|null holes in the
-  // composer attachments array. AttachmentList already filters them (#49624),
+  // composer attachments array. AttachmentList already filters them,
   // but the submit path maps the same array through these helpers — an unguarded
   // hole threw "Cannot read properties of undefined (reading 'refText')",
   // crashing the chat surface (blank pane). The helpers must no-op on holes.
@@ -128,7 +128,7 @@ describe('coerceThinkingText', () => {
 })
 
 describe('attachmentId', () => {
-  it('normalizes a trailing slash on a url so a re-attach dedupes (#59305 P2)', () => {
+  it('normalizes a trailing slash on a url so a re-attach dedupes ( P2)', () => {
     expect(attachmentId('url', 'https://example.com/a')).toBe(attachmentId('url', 'https://example.com/a/'))
   })
 
@@ -188,7 +188,7 @@ describe('toRuntimeMessage timeline metadata', () => {
 })
 
 describe('coalesceToolOnlyAssistants toolCallId uniqueness', () => {
-  // Regression contract for #87857: two individually-clean assistant rows can
+  // Regression contract for two individually-clean assistant rows can
   // share a toolCallId (structural carry-over re-attaching a cached row's tool
   // calls while the same turn also exists as a committed row). Folding them
   // used to manufacture ONE message carrying the id twice — the exact shape

@@ -5,7 +5,7 @@
  * dead runtime at once — submit recovery, slash/rewind recovery, tile resumes,
  * the route resolver — and each used to fire its own `session.resume` for the
  * same durable conversation. The gateway happily mints a runtime per call and
- * the losers become orphans for the reaper (#91276 storm).
+ * the losers become orphans for the reaper ( storm).
  *
  * Module-level so EVERY call site in the window shares one in-flight promise
  * per stored id, no matter which hook instance it lives in. All participating

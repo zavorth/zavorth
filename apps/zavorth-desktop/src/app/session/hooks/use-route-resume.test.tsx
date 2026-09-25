@@ -429,7 +429,7 @@ describe('useRouteResume', () => {
     expect(resumeSession).toHaveBeenCalledWith('session-2', true)
   })
 
-  it('does not re-resume the old session when the new profile gateway opens before /new commits (#68594)', () => {
+  it('does not re-resume the old session when the new profile gateway opens before /new commits', () => {
     const resumeSession = vi.fn(async () => undefined)
     const startFreshSessionDraft = vi.fn()
     const activeSessionIdRef: MutableRefObject<null | string> = { current: 'runtime-a' }

@@ -417,7 +417,7 @@ test('splice: registry rows dedupe by id and extend per-profile totals', () => {
   assert.equal(totals.work, 1) // deduped row does not double-count
 })
 
-test('finds the remote owner profile for a hint-less session read (#85834)', async () => {
+test('finds the remote owner profile for a hint-less session read', async () => {
   const owner = await findRemoteOwnerProfileForSession('sess-remote', ['vps-a', 'vps-b'], async profile => {
     if (profile === 'vps-b') {
       return { sessions: [{ id: 'sess-remote' }] } as never

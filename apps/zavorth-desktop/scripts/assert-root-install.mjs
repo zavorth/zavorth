@@ -30,7 +30,7 @@ import { isMain } from "./utils.mjs"
 // Checking only `vite` (the original guard) passes a tree missing any of the
 // others, which is how an incomplete install reached `vite build` and died on
 // an unresolved `katex/dist/katex.min.css` with no hint that the install — not
-// the source — was at fault (#86443).
+// the source — was at fault.
 //
 // These four are the documented floor — always checked, even when the app's
 // package.json cannot be read. The full class is wider: EVERY non-optional

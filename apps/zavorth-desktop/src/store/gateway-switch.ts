@@ -33,7 +33,7 @@ import { clearTranscriptTails } from '@/store/transcript-tail-cache'
 // (wipe → re-dial, use-gateway-boot softSwitch) or a Sessions-switcher source
 // change (store/connections selectConnection). Lets the boot hook suppress the
 // backend-exit toast, keeps the cold-boot CONNECTING overlay from resurrecting
-// when startHermes re-emits boot progress, and tells the resume path that a
+// when startZavorth re-emits boot progress, and tells the resume path that a
 // "session not found" mid-switch means "retry once things settle", not "gone".
 export const $gatewaySwitching = atom(false)
 
@@ -81,7 +81,7 @@ export function registerGatewaySwitchLifecycle(lifecycle: GatewaySwitchLifecycle
  * published. The sidebar door used to activate first and wipe afterwards
  * (across an IPC round-trip), so route/session effects saw the new source while
  * $activeSessionId still named the previous backend's runtime and sent that id
- * to a backend that had never minted it — "session not found" (#93937).
+ * to a backend that had never minted it — "session not found".
  */
 export function beginGatewaySwitch(): GatewaySwitchToken {
   const token = ++latestSwitchToken
@@ -185,7 +185,7 @@ export function wipeSessionListsForGatewaySwitch(): void {
   // rail's $profiles cache is deliberately NOT wiped (an empty list flickers
   // the rail away), but a late response from the old backend must not
   // overwrite what the new backend reports — that stale write is how a
-  // remote/Cloud connection apply made the profile rail vanish (#85731).
+  // remote/Cloud connection apply made the profile rail vanish.
   invalidateProfileListFetches()
   // Pins are mirrored per-backend. The next gateway has its own state.db and
   // has never seen them, so drop the "already pushed" bookkeeping and let the

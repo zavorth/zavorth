@@ -52,7 +52,7 @@ function sessionScopeQuery(scope?: ProfileScope): string {
  * write shape for connection_id on backend-returned rows.
  */
 function stampActiveConnectionOwner(sessions: SessionInfo[]): SessionInfo[] {
-  // Durable half of the same ownership contract (#94724): enumeration under
+  // Durable half of the same ownership contract: enumeration under
   // registry topology triggers the one-shot server-side owner backfill for
   // the serving store when its owner is a single match. Fire-and-forget;
   // idempotent server-side; never blocks or fails the list that triggered it.
@@ -501,7 +501,7 @@ export function getLatestSessionMessages(
 
 /**
  * READ-ONLY stored-transcript lookup that never routes a live session
- * (#94724 no-owner recovery). Tries the ambient/primary store first, then
+ * ( no-owner recovery). Tries the ambient/primary store first, then
  * probes every registered NON-local connection by id — a REST read of a
  * backend's own state.db is side-effect free (a miss is a plain 404, no
  * session is minted or resumed anywhere), so probing across backends is safe

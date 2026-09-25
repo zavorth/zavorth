@@ -30,7 +30,7 @@ export function startWorkspaceSession({
   // The project tree is rendered under one profile; the "+" belongs to it.
   // Pin that intent now — otherwise desktopSessionCreateParams falls back to
   // $activeGatewayProfile, which a still-settling profile swap can move
-  // between this click and Send (#79005). All-profiles view has no owner.
+  // between this click and Send. All-profiles view has no owner.
   const profile = projectProfile()
 
   if (profile) {

@@ -88,7 +88,7 @@ export function cleanStaleAppOutDir(appOutDir) {
  * Returns true when the tree was preserved (appOutDir no longer exists), false
  * when there was nothing worth preserving (caller falls through to the wipe).
  * A rename failure (AV holding a handle) also returns false — the wipe is the
- * safe fallback and matches pre-#69179 behavior exactly.
+ * safe fallback and matches pre- behavior exactly.
  */
 export function preserveRollbackBackup(appOutDir, productExeName = 'Zavorth.exe') {
   if (!appOutDir || typeof appOutDir !== 'string' || !existsSync(appOutDir)) {
@@ -113,7 +113,7 @@ export default async function beforePack(context) {
   const platformName = context && context.electronPlatformName
   try {
     // Windows: keep the previous working build as rollback material for the
-    // post-build integrity gate (#69179) instead of destroying it. Falls
+    // post-build integrity gate instead of destroying it. Falls
     // through to the plain wipe when the old tree is partial/corrupt or the
     // rename fails.
     const productExe = `${(context && context.packager?.appInfo?.productFilename) || 'Zavorth'}.exe`

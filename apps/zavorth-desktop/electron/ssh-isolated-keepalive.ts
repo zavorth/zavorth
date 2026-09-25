@@ -1,8 +1,8 @@
 /**
  * Long-lived keep-alive WebSocket from Electron main for every published
- * SSH-isolated backend (#106935).
+ * SSH-isolated backend.
  *
- * `web_server_idle_exit` (#101626) treats accepted WebSockets as ownership
+ * `web_server_idle_exit` treats accepted WebSockets as ownership
  * liveness. Renderer sockets can vanish (`disposeSecondary` /
  * `pruneSecondaryGateways`) while Desktop still owns the backend via
  * `sshConnections`. Sticky spawn artifacts (owner-nonce, token file, lockfile)

@@ -1,7 +1,7 @@
 /**
  * gateway-stop-before-update.ts
  *
- * Windows-only helper for the update hand-off (#70337): stop every
+ * Windows-only helper for the update hand-off: stop every
  * separately-running messaging gateway BEFORE the venv-shim lock poll.
  *
  * Why not just tree-kill gateway.pid's PID:
@@ -52,7 +52,7 @@ export function stopGatewayBeforeUpdate(
 }
 
 /**
- * Drain-semantics counterpart (#76057 review): `gateway stop --all` before
+ * Drain-semantics counterpart ( review): `gateway stop --all` before
  * the lock gate takes gateways down even when the update later ABORTS
  * (venv-blocked by a user terminal, probe failure, updater spawn failure).
  * The updater's own pause machinery resumes what it pauses — the Desktop

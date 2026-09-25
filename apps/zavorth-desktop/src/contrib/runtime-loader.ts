@@ -218,9 +218,9 @@ export async function loadRuntimePlugin(
 }
 
 // ---------------------------------------------------------------------------
-// The on-disk plugin door — ONE app-level root, `<hermes home>/desktop-plugins/`:
+// The on-disk plugin door — ONE app-level root, `<zavorth home>/desktop-plugins/`:
 //  - `<id>/plugin.js` — a standalone desktop plugin (agent- or user-written);
-//  - `<package>/plugin.js` + `.hermes-package.json` — the desktop HALF of a
+//  - `<package>/plugin.js` + `.zavorth-package.json` — the desktop HALF of a
 //    unified agent+desktop package, COPIED here by Electron from the package's
 //    `plugins/<package>/desktop/` folder (electron/desktop-plugins-root.ts).
 //    The agent half stays in its profile; the desktop half lives with the app,
@@ -245,7 +245,7 @@ interface DiskRoot {
 }
 
 /** The app-level root, resolved fresh each pass (Electron-local, never the
- *  backend's hermes_home — #66899). Resolving it also runs Electron's
+ *  backend's zavorth_home). Resolving it also runs Electron's
  *  reconcile, so unified packages' desktop halves are current before we scan. */
 async function diskRoots(): Promise<DiskRoot[]> {
   const root = await window.zavorthDesktop?.desktopPluginsRoot?.()
@@ -259,7 +259,6 @@ async function diskRoots(): Promise<DiskRoot[]> {
  *  the record carries the package name so the Plugins page pairs it with the
  *  agent row. */
 const PACKAGE_MARKER = '.zavorth-package.json'
-const LEGACY_PACKAGE_MARKER = '.hermes-package.json'
 
 interface PackageMarker {
   origin?: { catalogName?: string; repo?: string; sha?: string }
@@ -270,7 +269,7 @@ async function readPackageMarker(desktop: Window['zavorthDesktop'], folder: stri
   try {
     const { entries } = await desktop.readDir(folder)
     const marker = entries.find(
-      entry => (entry.name === PACKAGE_MARKER || entry.name === LEGACY_PACKAGE_MARKER) && !entry.isDirectory
+      entry => entry.name === PACKAGE_MARKER && !entry.isDirectory
     )
 
     if (!marker) {

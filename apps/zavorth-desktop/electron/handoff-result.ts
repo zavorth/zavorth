@@ -1,5 +1,5 @@
 /**
- * Consume the detached update hand-off's result file (#82328 follow-up).
+ * Consume the detached update hand-off's result file ( follow-up).
  *
  * scripts/desktop-update/windows.ps1 runs hidden/detached — the user never sees its
  * console. It writes ZAVORTH_HOME/.zavorth-update-result.json on every exit

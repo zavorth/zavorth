@@ -119,7 +119,7 @@ const AUX_TASKS: readonly AuxTaskMeta[] = [
   { key: 'title_generation' },
   { key: 'review' },
   // Same three canonical slots the backend serves but the list below used to
-  // omit (#97297): triage_specifier, kanban_decomposer, profile_describer.
+  // omit: triage_specifier, kanban_decomposer, profile_describer.
   { key: 'triage_specifier' },
   { key: 'kanban_decomposer' },
   { key: 'profile_describer' },
@@ -142,7 +142,7 @@ export const moaSlotComplete = (slot: MoaModelSlot): boolean => !!(slot.provider
 // True when every slot in every preset is fully specified — the only state
 // that is safe to persist. The backend rejects configs with half-filled slots
 // (HTTP 422) instead of silently swapping the preset for hardcoded defaults
-// (#64156), so the autosave must simply wait for the edit to finish rather
+//, so the autosave must simply wait for the edit to finish rather
 // than trying to "repair" the payload.
 export const moaConfigComplete = (config: MoaConfigResponse): boolean =>
   Object.values(config.presets).every(
@@ -570,7 +570,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
   // deep-merges onto disk). Never send the whole cached record: it is a
   // default-expanded snapshot, and echoing it back rewrites every key another
   // surface changed meanwhile — a CLI-pinned auxiliary slot came back as
-  // provider "auto" / model "" (#95460). Optimistic, with rollback on failure.
+  // provider "auto" / model "". Optimistic, with rollback on failure.
   const writeAgentDefault = useCallback(
     async (key: string, value: string) => {
       if (!config) {
@@ -716,7 +716,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
     setCaughtError
   ])
 
-  // Sibling of the applyMainModel endpoint passthrough (#65254): auxiliary
+  // Sibling of the applyMainModel endpoint passthrough: auxiliary
   // assignments targeting a user-defined provider must carry that provider's
   // endpoint too, or the backend pins the slot without a base_url and the
   // aux resolver falls back to the (possibly different, possibly cleared)

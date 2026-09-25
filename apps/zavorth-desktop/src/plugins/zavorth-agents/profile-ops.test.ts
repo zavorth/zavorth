@@ -157,7 +157,7 @@ describe('duplicating a bot', () => {
 })
 
 /**
- * Roster avatar sync must stay on the ACTIVE gateway (#102978). Every row of
+ * Roster avatar sync must stay on the ACTIVE gateway. Every row of
  * a local-primary roster is source-scoped, so routing `profiles.get_asset` /
  * `set_asset` per row through the (connectionId, profile) secondary dialed a
  * pooled backend for every registered profile on the first paint after
@@ -165,7 +165,7 @@ describe('duplicating a bot', () => {
  * active gateway's `profiles.list` already read those directories; the asset
  * RPCs are the same reads, addressed by the row's backend name.
  */
-describe('roster avatar sync (#102978)', () => {
+describe('roster avatar sync', () => {
   it('fetches has_avatar art through the active gateway, never a per-row secondary dial', async () => {
     const { pullServerAvatars } = await import('./profile-ops')
     hostMock.request.mockResolvedValue({ found: false })
@@ -212,7 +212,7 @@ describe('roster avatar sync (#102978)', () => {
     expect(hostMock.request).toHaveBeenCalledWith('profiles.get_asset', { asset: 'avatar', name: 'default' })
   })
 
-  it('does not re-fetch a face-only raster on the next roster tick (#99336)', async () => {
+  it('does not re-fetch a face-only raster on the next roster tick', async () => {
     const { pullServerAvatars } = await import('./profile-ops')
     faceOnlyMock.mockReturnValue(true)
     hostMock.request.mockResolvedValue({ data: 'data:image/png;base64,AAAA', found: true })

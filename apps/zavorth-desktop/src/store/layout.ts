@@ -100,7 +100,7 @@ export const $sidebarWidth: ReadableAtom<number> = computed($paneStates, states 
 // are lists of session ids owned by one gateway's state.db, and multiple
 // windows in this app can be connected to different gateways while sharing
 // one localStorage area. A global key here is how one gateway's pins bleed
-// into another window's sidebar (#77318). The local connection keeps the
+// into another window's sidebar. The local connection keeps the
 // bare legacy key; remote connections get their own namespaced keys.
 //
 // Pins omit the profile from that key: `sessions.pinned` is gateway-wide,

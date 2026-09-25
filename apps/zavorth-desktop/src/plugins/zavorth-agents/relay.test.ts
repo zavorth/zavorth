@@ -5,14 +5,14 @@
  *
  * Three incidents are pinned here:
  *
- *  - #93091 — the drain was poll-only, so a DM waited out the interval before
- *    it moved (#92760 "slow replies"). The gateway now broadcasts
+ *  -  — the drain was poll-only, so a DM waited out the interval before
+ *    it moved ( "slow replies"). The gateway now broadcasts
  *    `bot_relay.outbox.pending`; a burst of signals collapses to ONE drain,
  *    a push landing mid-drain re-schedules instead of being swallowed, and
  *    the interval survives as a BACKSTOP only. Item 2 of the same issue: a
  *    transient `profiles.list` blip must not be pushed as "that machine is
  *    empty" — the gateway reads absence from a fresh roster as offline.
- *  - #93594 — each registered connection's pooled socket is pinned open while
+ *  -  — each registered connection's pooled socket is pinned open while
  *    the relay runs, so the drain reuses one persistent WebSocket instead of
  *    dialing and tearing one down per tick.
  *  - the waiter contract — a missing target connection must still post a reply,
@@ -138,7 +138,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('push-notified drain (#93091)', () => {
+describe('push-notified drain', () => {
   it('collapses a burst of pending signals into ONE drain', async () => {
     const calls = respondWith(() => ({ envelopes: [] }))
     const { startBotRelay, stopBotRelay } = await loadRelay()
@@ -276,7 +276,7 @@ describe('push-notified drain (#93091)', () => {
   })
 })
 
-describe('relay-route socket retention (#93594)', () => {
+describe('relay-route socket retention', () => {
   it('pins each connection ONCE across many drain ticks', async () => {
     const pins = trackRetention()
 
@@ -403,7 +403,7 @@ describe('the roster loop pushes the OTHER connections’ agents', () => {
     // A live machine whose profiles.list blips must not be pushed as absent:
     // the gateway-side liveness check reads "absent from a fresh roster" as
     // definitively offline and refuses enqueues with a false runtime_offline
-    // (#93091 item 2).
+    // ( item 2).
     let failB = false
 
     const calls = respondWith(call => {
@@ -584,7 +584,7 @@ describe('the drain loop wires drain → deliver → reply', () => {
   })
 
   it('forwards the gateway’s typed failure reason to both the reply and the badge', async () => {
-    // #93091: bot_relay.deliver classifies the failed turn and ships the code
+    // bot_relay.deliver classifies the failed turn and ships the code
     // in `data.reason`; a classified code beats re-parsing free text.
     const failure = Object.assign(new Error('401 invalid x-api-key'), {
       data: { reason: 'provider_auth_or_access' }

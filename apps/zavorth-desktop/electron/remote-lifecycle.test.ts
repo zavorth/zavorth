@@ -304,7 +304,7 @@ test('locateZavorth preserves an installer wrapper instead of resolving its inte
   // install.sh venv mode writes: exec "$ZAVORTH_BIN" "$ZAVORTH_ENTRYPOINT" "$@",
   // where $ZAVORTH_BIN is the venv python. The old canonicalization returned
   // that interpreter, so `<python> --version` printed "Python x.y.z" and
-  // `<python> serve --help` failed outright (#74411). The wrapper itself is
+  // `<python> serve --help` failed outright. The wrapper itself is
   // executable and forwards args correctly — return it untouched.
   const ssh = fakeSsh([
     [/command -v zavorth/, '/home/u/.local/bin/zavorth\n'],
@@ -322,7 +322,7 @@ test('locateZavorth preserves an installer wrapper instead of resolving its inte
 })
 
 test('locateZavorth returns an explicit remoteZavorthPath unchanged', async () => {
-  // The override half of #74411: an explicit remoteZavorthPath pointing at a
+  // The override half of an explicit remoteZavorthPath pointing at a
   // wrapper was also canonicalized to its interpreter, so overriding to
   // the local-bin shim changed nothing for affected users.
   const ssh = fakeSsh([
@@ -409,7 +409,7 @@ test('readLockfile returns null ONLY for a missing/empty lockfile', async () => 
   assert.deepEqual(await readLockfile(fakeSsh([[/cat/, JSON.stringify(good)]]), OWNERSHIP_ID), good)
 })
 
-// #95532 fail-closed guard: a lockfile that EXISTS but doesn't match what this
+//  fail-closed guard: a lockfile that EXISTS but doesn't match what this
 // build writes is SKEW (foreign fork build, corruption, or a future schema) —
 // it must be distinguishable from "no lockfile" so no reap/overwrite path can
 // treat foreign live state as reapable.
@@ -453,7 +453,7 @@ test('readLockfile classifies existing-but-foreign lockfiles as skew, never null
   assert.equal(isLockfileSkew(await readLockfile(fakeSsh([[/cat/, JSON.stringify(ownedLock())]]), OWNERSHIP_ID)), false)
 })
 
-// #95532: on skew the reap pass must FAIL CLOSED — no kill, no lockfile
+// on skew the reap pass must FAIL CLOSED — no kill, no lockfile
 // removal/overwrite, no fresh spawn on top of foreign live state.
 test('connect() fails closed on lockfile schema/ownership skew: skips reap, touches nothing', async () => {
   const skewShapes: Array<[string, string]> = [
@@ -1783,7 +1783,7 @@ test('connect replaces an exact-owned backend only after authenticated stale pro
 
   assert.equal(result.reused, false)
   // The kill goes through main's cleanupStale (ownership-proved SIGTERM with
-  // SIGKILL escalation, #91668) — the PR's python re-proof command shape is
+  // SIGKILL escalation, ) — the PR's python re-proof command shape is
   // used by the managed-update path (terminateOwnedDashboardForUpdate), not
   // by connect's stale replacement. Assert the CONTRACT: the owned pid was
   // signalled and the record reclaimed.
@@ -1813,7 +1813,7 @@ test('remote SSH ownership capability requires both secure bootstrap flags', asy
   assert.equal(await remoteSupportsSshOwnership(unsupported, '/x/zavorth'), false)
 })
 
-test.skipIf(process.platform === 'win32')('capability probe survives a zsh login shell on the remote (#111949)', async t => {
+test.skipIf(process.platform === 'win32')('capability probe survives a zsh login shell on the remote', async t => {
   // sshd runs the remote command under the account's LOGIN shell. A bare
   // `set -m` is fatal in a non-interactive zsh, so the watchdog-wrapped probe
   // used to return nothing and a current remote was reported as unsupported.
@@ -1841,7 +1841,7 @@ test.skipIf(process.platform === 'win32')('capability probe survives a zsh login
   }
 })
 
-test('probes run under the remote watchdog so a hung CLI cannot orphan (#110478)', async () => {
+test('probes run under the remote watchdog so a hung CLI cannot orphan', async () => {
   let versionProbe = ''
 
   const versionSsh = fakeSsh([
@@ -1876,11 +1876,11 @@ test('probes run under the remote watchdog so a hung CLI cannot orphan (#110478)
   assert.ok(/\$\(.*\(.*serve --help.*\) <\/dev\/null &/.test(helpProbe), 'watchdog nested around the inner serve --help')
 })
 
-test('cleanupStale escalates to SIGKILL when the backend survives the graceful wait (#91668 quit-during-active-turn)', async () => {
+test('cleanupStale escalates to SIGKILL when the backend survives the graceful wait ( quit-during-active-turn)', async () => {
   // A serve mid-turn (in-flight LLM call, live MCP children) can ride out
   // SIGTERM well past the 5s graceful wait. Before-quit races the whole
   // teardown against 6s and then closes SSH — so a give-up here reparents
-  // the still-running backend to pid 1: exactly the #91668 leak. The
+  // the still-running backend to pid 1: exactly the  leak. The
   // graceful-wait failure must escalate to SIGKILL and still drop the lock.
   const ssh = fakeSsh([
     [/print\("OWNED"/, 'OWNED\n'],
@@ -1990,7 +1990,7 @@ test.skipIf(process.platform === 'win32')(
 
 // The liveness and ownership probes answer over the same SSH channel that is
 // often mid-teardown right after the served token resolved. An exec that
-// returns neither sentinel is indeterminate (#111810): read as DEAD it tore
+// returns neither sentinel is indeterminate: read as DEAD it tore
 // down a live backend; read as FOREIGN it skipped the reap while removing the
 // lockfile — one orphaned `serve --isolated` per failed attempt.
 test('connect() does not declare a live dashboard dead when the liveness probe answers nothing once', async () => {

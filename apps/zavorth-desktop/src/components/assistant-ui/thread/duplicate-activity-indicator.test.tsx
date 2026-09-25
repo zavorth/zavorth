@@ -2,7 +2,7 @@
 // The tail-only gate from ba756333 keeps non-tail running bubbles silent,
 // including assistants followed only by a user or system row. The optimistic
 // placeholder flow renders exactly one status row. These contracts pin the
-// duplicate-indicator regression tracked in #68634.
+// duplicate-indicator regression tracked in .
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -76,7 +76,7 @@ function Harness({ messages, isRunning = false }: { messages: ThreadMessage[]; i
   )
 }
 
-describe('TurnActivityIndicator tail gating (#68634)', () => {
+describe('TurnActivityIndicator tail gating', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'))

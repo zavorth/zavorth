@@ -9,7 +9,7 @@
  * every conversation, every background tile, and every other pane that
  * happens to render a transcript. That is not what the user expects when
  * they press ⌘F in a chat — they expect to search the chat they are reading
- * (#81726).
+ *.
  *
  * Strategy. At bar-open time, capture the active chat surface element and
  * remember it for the lifetime of the find bar. Subsequent queries highlight
@@ -18,7 +18,7 @@
  * keep-alive tab flip hides the captured surface while the bar stays open
  * (the route didn't change, so the FindBar's pathname cleanup never ran),
  * the scope re-resolves to the new foreground surface — "find wherever the
- * user is reading" holds across a flip, not just at open time (#81726).
+ * user is reading" holds across a flip, not just at open time.
  *
  * "Current view" is the foreground `[data-chat-surface]` element after
  * filtering out inactive keep-alive tabs. That is the same policy every
@@ -46,7 +46,7 @@
  *   so a responsive render that left every mark in place costs nothing and an
  *   append that adds no matching text is a no-op. The observer is gated off
  *   while WE are mutating (a re-entrancy flag), coalesced to one re-apply per
- *   microtask, and torn down when the bar closes (#81726).
+ *   microtask, and torn down when the bar closes.
  * - We do NOT call `webContents.findInPage` from here. That bridge still
  *   exists for multi-window secondary sessions (each window searches its
  *   own webContents), but for the primary window it cannot be scoped, so
@@ -125,7 +125,7 @@ function resetScopeState(): void {
  * closes on a ROUTE change, so a flip keeps it open over a now-inactive pane),
  * re-resolves to the foreground surface instead of going dead — otherwise
  * every query reports 0/0 and ⌘G becomes a no-op on the surface the user is
- * actually reading (#81726).
+ * actually reading.
  */
 export function currentFindScope(): HTMLElement | null {
   const roots = document.querySelectorAll<HTMLElement>(`[${ROOT_ATTR}]`)
@@ -461,16 +461,16 @@ export function performScopedFind(root: Element, query: string, options: ScopedF
   // The marks store the ORIGINAL-CASE source slice (`highlightMatches`
   // writes `mark.textContent = matchText`), so byte-equality against the
   // typed query fails on the first match whose casing differs — 'Zavorth'
-  // for 'hermes', sentence-initial capitals, ALL-CAPS. Without the
+  // for 'zavorth', sentence-initial capitals, ALL-CAPS. Without the
   // case-insensitive comparison, every Enter/⌘G step re-wraps all
   // highlights, `data-find-active` is lost on the fresh DOM, and the
-  // active ordinal resets to 1 forever (triage finding on #81778).
+  // active ordinal resets to 1 forever.
   // The per-mark comparison alone is not enough: a stale mark from an
   // earlier query that survived a raced re-wrap (or external DOM writes)
   // can match the current query case-insensitively while the mark set no
   // longer covers every match — stepping would walk old highlights and
   // never wrap the live ones. Only step when the marks match AND cover
-  // every occurrence (review finding on #81778).
+  // every occurrence.
   const sameQuery =
     options.findNext &&
     existingMarks.length > 0 &&

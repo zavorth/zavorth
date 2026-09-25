@@ -1,4 +1,4 @@
-import { makeNousCloudBackendDownError } from './backend-health'
+import { makeZavorthCloudBackendDownError } from './backend-health'
 import { gatewayTicketFailure } from './connection-config'
 import { oauthTicketFailureAuthMessage } from './native-auth-decisions'
 
@@ -28,7 +28,7 @@ export async function resolveRemoteOauthTicket(
     return await deps.mintGatewayWsTicket(baseUrl, headers)
   } catch (error) {
     throw (
-      makeNousCloudBackendDownError(baseUrl, error) ??
+      makeZavorthCloudBackendDownError(baseUrl, error) ??
       gatewayTicketFailure(
         error,
         oauthTicketFailureAuthMessage(hadNativeSession),

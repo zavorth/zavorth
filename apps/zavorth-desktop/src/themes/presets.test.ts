@@ -6,13 +6,14 @@ import {
   DEFAULT_SKIN_NAME,
   DEFAULT_TYPOGRAPHY,
   EMOJI_FALLBACK,
-  nousAltTheme
+  classicAltTheme,
+  classicTheme
 } from './presets'
 
-// #40364: none of the UI text/mono fonts carry emoji glyphs, so every font
+// None of the UI text/mono fonts carry emoji glyphs, so every font
 // stack must end with a color-emoji fallback or emoji render as tofu on
 // platforms whose default font lacks them (e.g. Linux).
-describe('theme typography emoji fallback (#40364)', () => {
+describe('theme typography emoji fallback', () => {
   const stacks: Array<[string, string]> = [
     ['DEFAULT_TYPOGRAPHY.fontSans', DEFAULT_TYPOGRAPHY.fontSans],
     ['DEFAULT_TYPOGRAPHY.fontMono', DEFAULT_TYPOGRAPHY.fontMono],
@@ -39,14 +40,12 @@ describe('theme typography emoji fallback (#40364)', () => {
   })
 })
 
-// The pre-GitHub Nous palette stays available as nous-alt; the default skin is
-// the Zavorth preset since the rebrand (nous stays registered for migrating users).
-describe('nous-alt is the retired Nous, not the default', () => {
+describe('classic-alt is registered, not the default', () => {
   it('is registered under its own name and leaves zavorth as the default', () => {
     expect(DEFAULT_SKIN_NAME).toBe('zavorth')
-    expect(BUILTIN_THEMES['nous-alt']).toBe(nousAltTheme)
-    expect(BUILTIN_THEMES.nous).not.toBe(nousAltTheme)
-    expect(nousAltTheme.darkColors?.background).toBe('#0D2F86')
-    expect(BUILTIN_THEMES.nous.darkColors?.background).not.toBe(nousAltTheme.darkColors?.background)
+    expect(BUILTIN_THEMES['classic-alt']).toBe(classicAltTheme)
+    expect(BUILTIN_THEMES.classic).not.toBe(classicAltTheme)
+    expect(classicAltTheme.darkColors?.background).toBe('#0D2F86')
+    expect(BUILTIN_THEMES.classic.darkColors?.background).not.toBe(classicAltTheme.darkColors?.background)
   })
 })

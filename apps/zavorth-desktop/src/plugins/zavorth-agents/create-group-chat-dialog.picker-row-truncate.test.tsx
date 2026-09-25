@@ -5,7 +5,7 @@
  * row can never shrink below its longest line (`@handle · in "A", "B", …`),
  * `truncate` never engages, and the list widens past the viewport. The first
  * click then focuses a checkbox that sits off-screen and scrolls every name
- * out of view (PR #90624: wrapper 593px in a 414px viewport, scrollLeft 0 →
+ * out of view (wrapper 593px in a 414px viewport, scrollLeft 0 →
  * 178.38 on click; 414px / 0 → 0 with the class).
  *
  * jsdom does no layout, so this asserts the contract the layout engine needs:

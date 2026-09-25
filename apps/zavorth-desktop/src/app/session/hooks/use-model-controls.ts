@@ -245,8 +245,8 @@ export function useModelControls({
       // (resolve_persist_behavior): session-only by default, persisted when
       // model.persist_switch_by_default is true or when no default has ever
       // been configured (the first-ever pick, so resolve_provider never falls
-      // through to a leftover OPENAI_API_KEY env var — #86414). A plain pick
-      // no longer silently rewrites config.yaml (#90235); Settings → Model
+      // through to a leftover OPENAI_API_KEY env var — ). A plain pick
+      // no longer silently rewrites config.yaml; Settings → Model
       // remains the explicit "set as default" door.
       //
       // Two things stay --session, deliberately:
@@ -283,7 +283,7 @@ export function useModelControls({
 
         if (result?.confirm_required) {
           rollbackSelection()
-          // ONE shared applier for guarded switches (#95293): the same
+          // ONE shared applier for guarded switches: the same
           // confirm flow the Bots editor routes through — never fork this
           // logic per surface.
           surfaceModelSwitchConfirm({

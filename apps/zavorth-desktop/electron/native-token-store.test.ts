@@ -2,7 +2,7 @@
  * Tests for electron/native-token-store.ts — the encrypted-at-rest persistence
  * seam main.ts uses for RFC 8252 native OAuth tokens.
  *
- * The regression this file exists for (#73271): tokens are persisted as a
+ * The regression this file exists for: tokens are persisted as a
  * normalized camelCase NativeTokenSet, but the reload path fed the freshly
  * decrypted object to parseTokenResponse(), which only understands the
  * gateway's snake_case response. It threw on every launch, so a signed-in user
@@ -29,7 +29,7 @@ const TOKENS: NativeTokenSet = {
   accessToken: 'AT-live-abc123',
   refreshToken: 'RT-live-xyz789',
   expiresAt: 1_893_456_000,
-  provider: 'nous',
+  provider: 'zavorth',
   userId: 'u-42'
 }
 
@@ -107,7 +107,7 @@ test('a fresh load restores both tokens and preserves expiry, provider and user'
   // Still a number after the JSON round trip, not "1893456000".
   assert.equal(loaded.expiresAt, 1_893_456_000)
   assert.equal(typeof loaded.expiresAt, 'number')
-  assert.equal(loaded.provider, 'nous')
+  assert.equal(loaded.provider, 'zavorth')
   assert.equal(loaded.userId, 'u-42')
 })
 
@@ -123,7 +123,7 @@ test('the loaded set is accepted by the stored-token parsing boundary', () => {
   assert.deepEqual(parseStoredTokenSet(loaded), loaded)
 })
 
-test('the persisted payload is what broke the old reload path (#73271)', () => {
+test('the persisted payload is what broke the old reload path', () => {
   const first = createFakeDisk()
 
   persistNativeTokenSet(GATEWAY, TOKENS, first.io)
@@ -147,7 +147,7 @@ test('the full login-to-restart sequence keeps the two parser boundaries apart',
     access_token: 'AT-fresh',
     refresh_token: 'RT-fresh',
     expires_at: 1_893_456_789,
-    provider: 'nous',
+    provider: 'zavorth',
     user_id: 'u-77'
   })
 
@@ -263,7 +263,7 @@ test('a corrupt decrypted blob is reported and loads as signed out', () => {
 })
 
 test('a decrypted blob missing accessToken is rejected, not half-restored', () => {
-  const plaintext = JSON.stringify({ refreshToken: 'RT-only', provider: 'nous' })
+  const plaintext = JSON.stringify({ refreshToken: 'RT-only', provider: 'zavorth' })
 
   const disk = createFakeDisk(
     JSON.stringify({ [GATEWAY]: { encoding: 'safeStorage', value: Buffer.from(plaintext).toString('base64') } })

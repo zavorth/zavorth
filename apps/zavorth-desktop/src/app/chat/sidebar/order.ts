@@ -38,7 +38,7 @@ export function reconcileFreshFirst(currentIds: string[], orderIds: string[]): s
   // Dedupe both inputs: a corrupted persisted order (same id twice) must not
   // self-perpetuate through reconcile, and duplicate live ids (e.g. the same
   // repo surfacing under several projects) must not be written back into the
-  // saved order — either one paints as duplicate headers (#73314).
+  // saved order — either one paints as duplicate headers.
   return mergeFreshByPosition([...new Set(currentIds)], [...new Set(orderIds.filter(id => current.has(id)))])
 }
 
@@ -97,7 +97,7 @@ export function orderByIds<T>(items: T[], getId: (item: T) => string, orderIds: 
 
     // `seen` doubles as the duplicate guard for live items: two rows carrying
     // the same id (e.g. one repo surfacing under several projects) must render
-    // once, not once per occurrence (#73314).
+    // once, not once per occurrence.
     if (seen.has(itemId)) {
       return
     }
@@ -131,7 +131,7 @@ export function reconcileOrderIds(currentIds: string[], orderIds: string[]): str
 
   if (!orderIds.length) {
     // Still dedupe: persisting duplicate live ids here is what seeded the
-    // #73314 feedback loop in the first place.
+    //  feedback loop in the first place.
     return [...new Set(currentIds)]
   }
 

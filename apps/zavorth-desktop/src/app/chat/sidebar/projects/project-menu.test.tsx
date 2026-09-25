@@ -81,7 +81,7 @@ const tipTrigger = (el: HTMLElement) => el.closest('[data-slot="tooltip-trigger"
 const openTriggerMenu = (trigger: HTMLElement) => {
   // Radix's dropdown trigger opens on pointerdown (a synthetic 'click' fireEvent
   // alone won't do it), so fire the full mouse sequence a real click produces —
-  // same technique as session-actions-menu.test.tsx (#67500).
+  // same technique as session-actions-menu.test.tsx.
   fireEvent.pointerDown(trigger, { button: 0, pointerType: 'mouse' })
   fireEvent.pointerUp(trigger, { button: 0, pointerType: 'mouse' })
   fireEvent.click(trigger)
@@ -97,7 +97,7 @@ describe('ProjectMenu', () => {
 
   // When anchorRef is absent, PopoverAnchor wraps the dropdown trigger so the
   // appearance popover positions against the kebab. asChild must still reach
-  // the real button (no non-forwarding wrappers inside the chain — #67500).
+  // the real button (no non-forwarding wrappers inside the chain — ).
   it('opens the appearance popover through the kebab trigger when anchorRef is absent', async () => {
     render(<ProjectMenu isActive={false} project={project} />)
 

@@ -282,7 +282,7 @@ const collectModelMenuTargets = async (): Promise<string[]> => {
 }
 
 describe('requestModelMenuToggle', () => {
-  it('targets the pane under the pointer over the focused one (#74447 convention)', async () => {
+  it('targets the pane under the pointer over the focused one ( convention)', async () => {
     mountZonedSurface('main', 'zone-a')
     mountZonedSurface('tile:hovered', 'zone-b')
     markActiveComposer('main')

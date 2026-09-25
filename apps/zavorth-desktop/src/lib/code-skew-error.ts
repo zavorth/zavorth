@@ -1,4 +1,4 @@
-/** True when a backend error is the post-update stale-module 503 (#97046). */
+/** True when a backend error is the post-update stale-module 503. */
 export function isCodeSkewRestartRequired(error: unknown): boolean {
   return /Restart required:/i.test(errorText(error))
 }

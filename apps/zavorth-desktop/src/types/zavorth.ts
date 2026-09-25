@@ -58,12 +58,12 @@ export interface ElevenLabsVoicesResponse {
 }
 
 export interface OAuthProviderStatus {
-  /** Nous only: the tier name the token resolves to, when the backend knows
+  /** Zavorth only: the tier name the token resolves to, when the backend knows
    *  one. Null for a free-tier identity and for older backends. */
   account_tier?: null | string
   error?: string
   expires_at?: null | string
-  /** Nous only: true when the stored token belongs to a free-tier identity
+  /** Zavorth only: true when the stored token belongs to a free-tier identity
    *  rather than a signed-in account. `logged_in` stays true either way — a
    *  token exists — so this is the only way to tell the two apart. */
   free_tier?: boolean
@@ -149,7 +149,7 @@ export interface FreeTierStatus {
   available: boolean
   enabled: boolean
   has_guest: boolean
-  /** Display name for the route, e.g. "Nous · free tier". */
+  /** Display name for the route, e.g. "Zavorth · free tier". */
   label: string
   model: string
   /** True until the one-time introduction has been acknowledged. */
@@ -335,7 +335,7 @@ export interface MessagingPlatformTestResponse {
 }
 
 // -- Telegram QR onboarding ---------------------------------------------------
-// The Nous pairing service mints a bot on the user's behalf: the desktop shows
+// The Zavorth pairing service mints a bot on the user's behalf: the desktop shows
 // a QR/deep link, Telegram confirms, the backend receives the token and writes
 // it (plus the allowlist) into the target profile's .env, then restarts the
 // gateway best-effort.
@@ -554,7 +554,7 @@ export interface SessionInfo {
   /** True when {@link profile} is the default profile. */
   is_default_profile?: boolean
   /** Registry connection that owns this row when it came from a CONNECTED
-   *  non-primary gateway (Electron's unified-list splice, #88880). Absent for
+   *  non-primary gateway (Electron's unified-list splice, ). Absent for
    *  rows served by the primary/local backend. Opens must route through the
    *  connection-scoped gateway (`ensureGatewayAgent`) when present. */
   connection_id?: string
@@ -590,7 +590,7 @@ export interface SessionMessage {
   args?: unknown
   codex_reasoning_items?: unknown
   /** Responses-API assistant message items; text parts here are the
-   *  user-visible reply when `content` persisted empty (#68321). */
+   *  user-visible reply when `content` persisted empty. */
   codex_message_items?: unknown
   content: unknown
   /** Backend-projected user-visible content when a physical row also carries internal model scaffolding. */
@@ -664,7 +664,7 @@ export interface SessionResumeResult {
     /** Parallel to `corrections`: the length of `assistant` already streamed
      *  when each correction was accepted. Lets a resume rebuild arrival order —
      *  the correction bubble lands after the output the user had already seen
-     *  and before the output it redirected (#73793). Omitted by older
+     *  and before the output it redirected. Omitted by older
      *  gateways. */
     correction_offsets?: number[]
     /** Retained failed turn: the error the terminal frame carried (the frame
@@ -1108,11 +1108,11 @@ export interface ToolProvider {
   tag: string
   env_vars: ToolEnvVar[]
   post_setup: string | null
-  requires_nous_auth: boolean
+  requires_zavorth_auth: boolean
   /** True when this is the provider currently written to config (mirrors the
    *  CLI `zavorth tools` active-provider detection). */
   is_active: boolean
-  /** Honest readiness computed server-side (keys ∧ Nous entitlement ∧
+  /** Honest readiness computed server-side (keys ∧ Zavorth entitlement ∧
    *  post-setup install state). Optional for older backends. */
   status?: ToolProviderStatus
   /** Web toolset only: the backend key written to web.*backend config
@@ -1278,7 +1278,7 @@ export interface StatusResponse {
   gateway_shared_with?: string[] | null
   gateway_state: string | null
   gateway_updated_at: string | null
-  hermes_home: string
+  zavorth_home: string
   latest_config_version: number
   release_date: string
   version: string
@@ -1401,7 +1401,7 @@ export interface ActionStatusResponse {
   running: boolean
   /** zavorth-update only: durable completion identity recovered from update.log. */
   action_id?: string
-  /** zavorth-update only: summary of the durable update receipt (#91277 bullet 3) —
+  /** zavorth-update only: summary of the durable update receipt ( bullet 3) —
    *  the authoritative outcome record, present even when the dashboard
    *  restarted itself mid-action and lost its in-memory registries. */
   receipt?: UpdateReceiptSummary
@@ -1620,7 +1620,7 @@ export interface McpServerTestResponse {
   tools: { name: string; description: string }[]
 }
 
-/** One Nous-approved MCP catalog entry from `GET /api/mcp/catalog`. */
+/** One Zavorth-approved MCP catalog entry from `GET /api/mcp/catalog`. */
 export interface McpCatalogEntry {
   name: string
   description: string
@@ -1689,8 +1689,8 @@ export interface DebugShareResponse {
 export interface ModelAssignmentResponse {
   /** Persisted endpoint URL for custom/local providers (echoed back). */
   base_url?: string
-  /** Toolset keys auto-routed through the Nous Tool Gateway as a result of
-   *  switching the main provider to Nous. Empty unless provider === 'nous'
+  /** Toolset keys auto-routed through the Zavorth Tool Gateway as a result of
+   *  switching the main provider to Zavorth. Empty unless provider === 'zavorth'
    *  and the user is a paid subscriber with unconfigured tools. */
   gateway_tools?: string[]
   /** Additive profile-local cron impact returned after a persisted main assignment. */

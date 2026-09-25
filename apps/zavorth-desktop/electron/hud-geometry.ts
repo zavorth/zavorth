@@ -77,7 +77,7 @@ export function normalizeHudResizeBounds(value: unknown): HudResizeBounds | null
  *
  * On native Wayland the compositor ignores the position half of setBounds
  * (clients cannot place themselves). Size still applies, which is what
- * unsticks the tall/narrow persisted geometry from #87055.
+ * unsticks the tall/narrow persisted geometry from .
  */
 export function applyHudResetBounds(
   win: HudBoundsWindow,

@@ -70,7 +70,7 @@ describe('settings scope store', () => {
 
   it('exposes a request-shaped scope: undefined (never null) without an override', () => {
     // api/client.ts profileScoped() treats null as "target primary/default" —
-    // the #90549 bug class. The request form must therefore never be null.
+    // the  bug class. The request form must therefore never be null.
     expect($settingsRequestProfile.get()).toBeUndefined()
 
     setSettingsScope('research')

@@ -260,7 +260,7 @@ describe('ThemeProvider --dt-primary-solid preset parity', () => {
     expect(cssVar('--dt-primary-solid')).toBe(expected)
 
     // At least some presets need a lift; the assertion must not be vacuous.
-    if (name === 'nous' && mode === 'dark') {
+    if (name === 'classic' && mode === 'dark') {
       expect(expected).not.toBe(primary)
     }
   })

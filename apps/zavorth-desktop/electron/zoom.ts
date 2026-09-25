@@ -85,7 +85,7 @@ export function zoomReassertWindowEvents(platform = process.platform) {
 
 // Linux/Wayland fires `focus` on intra-app focus shifts (sidebar clicks,
 // Ctrl+Tab session switching, tile activation) — not just the cross-app
-// alt-tab the Windows high-DPI immediate-reassert guard (#50837) targets.
+// alt-tab the Windows high-DPI immediate-reassert guard targets.
 // An undebounced reassert on every such focus event re-applies the persisted
 // zoom level mid-interaction, producing a visible zoom/DPI jump. Debounce
 // `focus` alongside `resize`/`move` on Linux; Windows alt-tab keeps its
@@ -166,7 +166,7 @@ export function installZoomReassertOnWindowEvents(win, reassert, platform = proc
  * nothing re-asserted the persisted level: opening a fresh session dropped the
  * window to 100% while the Appearance control kept reading the chosen scale (it
  * only learns of changes through `zavorth:zoom:changed`, which never fired —
- * which is why touching the setting appeared to fix it). #48658, #38854, #79863.
+ * which is why touching the setting appeared to fix it). , , .
  *
  * Verified on real Electron 40.10.2 / Chromium 144 (win32): at
  * `did-navigate-in-page` the frame already reports the target route's level, so

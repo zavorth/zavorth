@@ -26,7 +26,7 @@ afterEach(() => {
   setCurrentModelSource('')
 })
 
-// #62055: a manual composer pick is sticky and silently overrides the
+// a manual composer pick is sticky and silently overrides the
 // Settings → Model default for every NEW chat. The pill must say so.
 describe('ModelPill pinned-override badge', () => {
   it('shows the pin dot on a draft running a manual pick', () => {

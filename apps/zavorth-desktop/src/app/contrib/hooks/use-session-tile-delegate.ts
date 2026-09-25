@@ -218,7 +218,7 @@ export function useSessionTileDelegate({
           }
         }
       },
-      // Reconnect reconcile (#93059): retire an orphaned runtime's busy claim
+      // Reconnect reconcile: retire an orphaned runtime's busy claim
       // through updateSessionState so the cache, focused view, busyRef and
       // tile mirrors settle together. A runtime this cache never held reports
       // false instead of minting an entry; the store downgrades its mirror.
@@ -239,7 +239,7 @@ export function useSessionTileDelegate({
           return
         }
 
-        // Same cooldown as the primary chat's Stop (#83855): the gateway may
+        // Same cooldown as the primary chat's Stop: the gateway may
         // still be winding down after this interrupt, so a quick edit/resend
         // on the tile must go interrupt-first even though busy already reads
         // false. Mark the runtime id (and any recovered id) before the RPC so
@@ -286,7 +286,7 @@ export function useSessionTileDelegate({
         // Explicit reopen (`refreshTranscript`) must still REST-merge: the
         // warm snapshot is whatever the tile last painted, and cron bot-chat
         // deliveries that landed while the panel's WS was down never arrive
-        // as realtime events (#96183).
+        // as realtime events.
         if (
           existing &&
           cached?.storedSessionId === storedSessionId &&
@@ -302,7 +302,7 @@ export function useSessionTileDelegate({
         // session from any profile, not just the active one; resuming (or
         // reading messages) without a profile lets the gateway fall back to the
         // launch-profile DB and fork the conversation into the wrong profile —
-        // the same cross-profile bleed the recovery resumes had (#67603).
+        // the same cross-profile bleed the recovery resumes had.
         const owner = await ownerForStoredSession(storedSessionId)
 
         const restScope =
@@ -328,7 +328,7 @@ export function useSessionTileDelegate({
           return existing
         }
 
-        // #94724 no-owner recovery: dispatching the resume through the same
+        //  no-owner recovery: dispatching the resume through the same
         // fail-closed gate as the window's RPC dispatcher keeps an unknown
         // owner off the ambient socket, and the wrapper opens the stored
         // transcript read-only instead of dead-ending the tile — the id-only
@@ -399,7 +399,7 @@ export function useSessionTileDelegate({
             ...state,
             busy: Boolean(info?.running),
             // Persist the session's own model/provider from resume so the tile
-            // pill does not wait on a chrome-scoped catalog read (#93892).
+            // pill does not wait on a chrome-scoped catalog read.
             ...(typeof info?.model === 'string' ? { model: info.model } : {}),
             ...(typeof info?.provider === 'string' ? { provider: info.provider } : {}),
             ...(typeof info?.reasoning_effort === 'string' ? { reasoningEffort: info.reasoning_effort } : {}),
@@ -414,7 +414,7 @@ export function useSessionTileDelegate({
       },
       submitToSession: async (runtimeId, text) => {
         // A read-only stored-transcript tile has no live runtime to submit
-        // into (#94724). Refuse with the explanation instead of minting a
+        // into. Refuse with the explanation instead of minting a
         // misrouted prompt on a backend that never owned the session.
         if (isReadOnlyRuntimeId(runtimeId)) {
           notify({ kind: 'info', message: translateNow('desktop.readOnlyTranscriptSendBlocked') })

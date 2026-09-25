@@ -1,7 +1,7 @@
 /**
  * backend-release-gate.windows-live.test.ts
  *
- * LIVE Windows E2E for the #74805 unlock gate: real spawned processes, the
+ * LIVE Windows E2E for the  unlock gate: real spawned processes, the
  * REAL isPidAliveWindows probe against the live process table, real
  * taskkill — no fake clocks, no fake tables. Runs only on win32 (the
  * ephemeral wine2e lane); skipped everywhere else.
@@ -51,7 +51,7 @@ function taskkillTree(pid: number): void {
   }
 }
 
-describe.skipIf(!isWindows)('waitForBackendRelease — live Windows (#74805)', () => {
+describe.skipIf(!isWindows)('waitForBackendRelease — live Windows', () => {
   it('isPidAliveWindows tracks a real process through spawn and exit', async () => {
     const sleeper = spawnSleeper()
 
@@ -74,7 +74,7 @@ describe.skipIf(!isWindows)('waitForBackendRelease — live Windows (#74805)', (
     const logs: string[] = []
     let firstAliveCheck: boolean | null = null
 
-    // Fire the real taskkill and IMMEDIATELY enter the gate — the #74805
+    // Fire the real taskkill and IMMEDIATELY enter the gate — the 
     // shape. The shim probe reads unlocked throughout (the serve backend
     // never held it); only the PID exit-wait can hold the gate closed.
     taskkillTree(sleeper.pid)

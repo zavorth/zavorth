@@ -102,7 +102,7 @@ const CONTAINER_TERMINAL_BACKENDS = new Set(['docker', 'ssh', 'singularity', 'mo
 // WSL/Docker backend whose cwd is POSIX, so a Windows host path must cross the
 // boundary as bytes just like a remote attachment. Container terminal backends
 // (docker, ssh, ...) always need bytes: the sandbox has its own filesystem and
-// the host path would dangle inside it (#76577).
+// the host path would dangle inside it.
 function attachmentPathNeedsUpload(path: string, backendCwd?: null | string, terminalBackend?: string): boolean {
   if (CONTAINER_TERMINAL_BACKENDS.has((terminalBackend || '').trim().toLowerCase())) {
     return true
@@ -313,8 +313,8 @@ export function usePromptActions({
           // Mid-turn correction: arrival order. The bubble lands after the
           // assistant output the user had already seen (sealing the live
           // stream so post-redirect deltas continue BELOW the correction),
-          // never spliced above it (#73793) or mid-thread via the old
-          // last-assistant fallback (#83151).
+          // never spliced above it or mid-thread via the old
+          // last-assistant fallback.
           if (options.appendAfterActiveReply) {
             return appendMidTurnUserMessage(state, message)
           }
@@ -505,7 +505,7 @@ export function usePromptActions({
 
   // Queue a handoff of this session to a messaging platform and watch it to
   // a terminal state. We only write the request through the gateway; the
-  // separate `hermes gateway` process performs the actual transfer, so we
+  // separate `zavorth gateway` process performs the actual transfer, so we
   // poll `handoff.state` (mirror of the CLI's block-poll) for the result.
   const handoffSession = useCallback(
     async (
@@ -687,7 +687,7 @@ export function usePromptActions({
     }
 
     // Frontend busy clears immediately; gateway wind-down can lag. Mark so a
-    // fast edit/resend still interrupt-first instead of racing 4009 (#83855).
+    // fast edit/resend still interrupt-first instead of racing 4009.
     markSessionRecentlyInterrupted(sessionId)
 
     updateSessionState(sessionId, state => {
@@ -765,7 +765,7 @@ export function usePromptActions({
         // its RPC response. Record the correction *before* awaiting the
         // gateway, in arrival order: sealed already-streamed output above,
         // correction bubble below it, post-redirect deltas below that
-        // (#73793, #83151).
+        //.
         const messageId = appendSessionTextMessage(id, 'user', text, undefined, { appendAfterActiveReply: true })
 
         const discardOptimisticMessage = () =>
@@ -872,7 +872,7 @@ export function usePromptActions({
   // gateway re-inserted the kept prefix as new SQLite rows). Rebind them to the
   // authoritative post-rewrite ids so the NEXT rewind/edit/regenerate doesn't
   // send a dead id and get refused with 4018 (consecutive-rewind staleness,
-  // #83202 review).
+  //  review).
   const applySurvivorRowIds = useCallback(
     (sessionId: string, survivorRowIds: SurvivorUserRowIds | undefined) => {
       if (!survivorRowIds) {
@@ -955,7 +955,7 @@ export function usePromptActions({
       } catch (err) {
         // Same rollback as restoreToMessage below: applyReloadOptimistic
         // already hid/truncated the transcript, and leaving that in place
-        // after a rejected submit is what blanked the chat (#95745).
+        // after a rejected submit is what blanked the chat.
         updateSessionState(sessionId, state => ({
           ...state,
           busy: false,
@@ -1067,7 +1067,7 @@ export function usePromptActions({
       resetSessionBackground(sessionId)
       clearPreviewArtifacts(sessionId)
 
-      // Before optimistic busy=true — see restoreToMessage (#83855).
+      // Before optimistic busy=true — see restoreToMessage.
       const interruptFirst = shouldInterruptBeforeRewind({
         busy: busyRef.current || $busy.get(),
         sessionId
@@ -1120,7 +1120,7 @@ export function usePromptActions({
         // recompute the full edit plan against the refreshed transcript, and
         // retry the real edit once. Do NOT plain-resubmit without a truncation
         // address — that drops rewind semantics and silently appends the edit
-        // as a new turn (#82462).
+        // as a new turn.
         if (!plan.isFailedTurn && !unavailable && isStaleTargetError(err)) {
           try {
             const storedId = selectedStoredSessionIdRef.current

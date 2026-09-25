@@ -114,7 +114,7 @@ describe('newSessionInProfile', () => {
   })
 })
 
-describe('selectProfile startup preference (#79886)', () => {
+describe('selectProfile startup preference', () => {
   const rememberProfile = vi.fn(async (name: null | string) => ({ profile: name }))
 
   beforeEach(() => {

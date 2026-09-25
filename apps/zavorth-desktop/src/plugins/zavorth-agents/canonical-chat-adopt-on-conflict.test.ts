@@ -1,5 +1,5 @@
 /**
- * ADOPT-BEFORE-MINT (#92473 part 2).
+ * ADOPT-BEFORE-MINT ( part 2).
  *
  * Between the registry miss and our eager `session.title` write, another
  * writer can take the canonical title (peer dm minting server-side, a second

@@ -270,7 +270,7 @@ const HEADER_NAV_BTN =
 // by id; the snippet stands in for the preview).
 
 // The backend's FTS layer wraps matched terms in literal '>>>' / '<<<'
-// highlight markers (sqlite snippet() delimiters — see hermes_state_search.py).
+// highlight markers (sqlite snippet() delimiters — see zavorth_state_search.py).
 // The sidebar renders the snippet as plain text, so the markers must be
 // stripped or a search for "foo" paints rows titled ">>>foo<<<".
 // Exported for tests.
@@ -440,7 +440,7 @@ export function ChatSidebar({
 
   // The persisted project filter's storage is shared across profiles, so ids
   // picked in another profile don't resolve in the active one and the raw
-  // membership whitelist empties every tier of the sidebar (#96246). Narrow
+  // membership whitelist empties every tier of the sidebar. Narrow
   // to ids the ACTIVE tree resolves; dead ids are inert, not fatal.
   const projectFilter = useMemo(
     () => resolveLiveProjectFilter(persistedProjectFilter, projectTree),
@@ -592,7 +592,7 @@ export function ChatSidebar({
 
   // Local pin ids first (hand-picked order), then server-flagged pins the
   // local set doesn't know about — a backend `pinned=1` row must never be
-  // invisible just because localStorage is cold or was clobbered (#85969) —
+  // invisible just because localStorage is cold or was clobbered —
   // minus the rows whose flag our own in-flight pin write already contradicts.
   const pinnedSessions = useMemo(
     () =>

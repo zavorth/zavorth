@@ -53,7 +53,7 @@ vi.mock('@/i18n', () => ({
 vi.mock('@/app/chat/profile-tag', () => ({ ProfileTag: () => null }))
 vi.mock('@/app/chat/session-drag', () => ({ startSessionDrag: vi.fn() }))
 // PlatformAvatar is intentionally NOT mocked (do not reintroduce this — see
-// #67500, Gille's third pass): it's a forwardRef component that spreads its
+// , Gille's third pass): it's a forwardRef component that spreads its
 // props onto the rendered span, and mocking it with a stand-in that spreads
 // props itself only proves the MOCK forwards them, not that the real
 // component does. This file exercises the actual production component so a
@@ -254,7 +254,7 @@ describe('SidebarSessionRow', () => {
     expect(tipTrigger(kebab)).toBeNull()
   })
 
-  // Full-title tooltip on hover (#83000-class ask): the label is a tooltip
+  // Full-title tooltip on hover (-class ask): the label is a tooltip
   // trigger, but the tip only opens when the title is actually truncated.
   describe('full-title overflow tooltip', () => {
     afterEach(() => {
@@ -400,7 +400,7 @@ describe('SidebarSessionRow', () => {
     )
 
     // PlatformAvatar is the REAL component here (see the note above the vi.mock
-    // block, #67500 third pass) — it renders the Telegram brand SVG rather
+    // block,  third pass) — it renders the Telegram brand SVG rather
     // than the platform name as text, so query the avatar span itself rather
     // than text content, and confirm its tooltip trigger actually attaches to
     // it — proving the real forwardRef/...rest path works, not a mock that

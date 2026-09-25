@@ -14,7 +14,7 @@ interface SessionStateCacheCallbacks {
   /** Optional liveness check for a cached snapshot's in-flight claims. A
    *  connection death mid-turn orphans snapshots: the respawned backend
    *  re-mints runtime ids, so their frozen busy/awaitingResponse flags never
-   *  receive a settling publish (#95189) and would pin megabytes of warm
+   *  receive a settling publish and would pin megabytes of warm
    *  transcript per reconnect cycle until restart. When wired, those flags
    *  only block eviction while the authoritative store still claims work for
    *  the same runtime id; without the probe they always block. */

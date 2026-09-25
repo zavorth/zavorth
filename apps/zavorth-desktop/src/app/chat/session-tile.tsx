@@ -531,7 +531,7 @@ export function tileStoredRow(storedSessionId: string): SessionInfo | undefined 
   )
 }
 
-/** One-shot by-id title fill for restored tiles that never mount (#94167).
+/** One-shot by-id title fill for restored tiles that never mount.
  *  A restored background tab has no runtimeId and does not mount its pane, so
  *  the resolution effect above never runs; when its row is outside the recents
  *  page and project tree, `tileTitle()` reads "New session" until first click.
@@ -571,7 +571,7 @@ function tileTitle(storedSessionId: string): string {
 }
 
 /** The tab's CAPTION: a bot chat's owner name over the canonical stored title
- *  (#99152). The menu keeps `tileTitle` — rename/delete show the real row. */
+ * . The menu keeps `tileTitle` — rename/delete show the real row. */
 function tileCaption(storedSessionId: string): string {
   return workspaceOwnerTitle(
     tileTitle(storedSessionId),
@@ -659,7 +659,7 @@ export function stackSessionTilesIntoMain(): void {
  *  row. Subscribing to `$sessions` + `$projectTree` wholesale re-rendered
  *  every tab's menu wrapper on ANY session-list or tree churn (polls, title
  *  updates in other sessions) — for a context menu that's almost never open.
- *  Same class as the TreeGroup fix (#72245): derive narrowly, bail out unless
+ *  Same class as the TreeGroup fix: derive narrowly, bail out unless
  *  the derived values change. */
 function useTileMenuRow(storedSessionId: string): { pinId: string; profile?: string; title: string } {
   const cache = useRef<{ key: string; value: { pinId: string; profile?: string; title: string } } | null>(null)

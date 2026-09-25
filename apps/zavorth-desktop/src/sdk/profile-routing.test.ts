@@ -218,10 +218,10 @@ describe('connection-aware plugin host APIs', () => {
     expect(order).toEqual(['retire', 'delete'])
     expect(retireLocalProfileGateways).toHaveBeenCalledWith('worker')
     // The rail paints from $profiles; skipping the refresh leaves a stale
-    // badge whose click hot-loops against the deletion guard (#88769).
+    // badge whose click hot-loops against the deletion guard.
     expect(refreshProfiles).toHaveBeenCalled()
     // A leftover Bot Mode tile would restore on relaunch and dial the deleted
-    // profile's backend, re-creating its ZAVORTH_HOME (#94235).
+    // profile's backend, re-creating its ZAVORTH_HOME.
     expect(dropTilesForProfile).toHaveBeenCalledWith('worker', undefined)
   })
 
@@ -341,7 +341,7 @@ describe('connection-aware plugin host APIs', () => {
   })
 
   it('forwards an explicit timeout so long-running methods outlive the generic deadline', async () => {
-    // #93911: bot_relay.deliver's backend contract tolerates ~1320s (120s turn
+    // bot_relay.deliver's backend contract tolerates ~1320s (120s turn
     // lock + a 600s turn, doubled by the bounded retry). Without a way to pass
     // that bound through, every such call died at the pool's generic 30s
     // deadline and surfaced as an unclassified failure.
@@ -364,7 +364,7 @@ describe('connection-aware plugin host APIs', () => {
   })
 
   it('survives a backend that settles at its own ceiling, and only fails past the client deadline', async () => {
-    // #93911 review follow-up (adversarial): the failure mode is not "no
+    //  review follow-up (adversarial): the failure mode is not "no
     // timeout" but "a timeout equal to the backend's ceiling". Model the
     // documented worst case on a virtual clock — the turn lock wait, a full
     // timed attempt, the policy-gated re-run, and then the settlement the
@@ -535,7 +535,7 @@ describe('connection-aware plugin host APIs', () => {
     })
   })
 
-  it('forwards { spawnPriority: "foreground" } to the route dial and keeps timeoutMs positional (#105104)', async () => {
+  it('forwards { spawnPriority: "foreground" } to the route dial and keeps timeoutMs positional', async () => {
     // An explicit user action (Bot Chat roster click) must reach the pool as a
     // foreground dial; the SDK passes the options object through so the
     // registry secondary's probe + connect carry it. The numeric fourth arg is
@@ -842,7 +842,7 @@ describe('profile-aware plugin session opens', () => {
     expect($gatewaySwapTarget.get()).toBeNull()
   })
 
-  it('requests an explicit resume on a cold open where selection has not settled (#89206)', async () => {
+  it('requests an explicit resume on a cold open where selection has not settled', async () => {
     vi.mocked(openGatewayForProfile).mockImplementationOnce(async () => undefined)
 
     // Cold-start shape from the field: the persisted route already points at
@@ -895,7 +895,7 @@ describe('profile-aware plugin session opens', () => {
     expect($gatewaySwapTarget.get()).toBeNull()
   })
 
-  it('refreshes an already-open Bot Chat tile instead of trusting the idle snapshot (#96183)', async () => {
+  it('refreshes an already-open Bot Chat tile instead of trusting the idle snapshot', async () => {
     const resumeTile = vi.fn(async () => 'runtime-bot-chat')
 
     vi.mocked(sessionTileDelegate).mockReturnValue({ resumeTile } as never)
@@ -921,7 +921,7 @@ describe('profile-aware plugin session opens', () => {
     expect(requestSessionResume).not.toHaveBeenCalled()
   })
 
-  it('forces a resume on an explicit bot switch even when a cached transcript looks healthy (#93604)', async () => {
+  it('forces a resume on an explicit bot switch even when a cached transcript looks healthy', async () => {
     // Bot-switch shape from the field: the previous visit left a non-empty
     // snapshot in the session-states cache, so the surface passes every
     // health check while painting STALE messages. The heuristic alone skips
@@ -1097,7 +1097,7 @@ describe('profile-aware plugin session opens', () => {
     }
   })
 
-  it('retries a Bot Chat hydration timeout once without ever arming the Retry surface (#89617)', async () => {
+  it('retries a Bot Chat hydration timeout once without ever arming the Retry surface', async () => {
     $activeGatewayProfile.set('hyoseob')
 
     // First attempt: leave the surface unhealthy so the hydration wait below
@@ -1249,7 +1249,7 @@ describe('profile-aware plugin session opens', () => {
     expect(setShowAllProfiles).toHaveBeenCalledWith(true)
   })
 
-  it('surfaces a wedged profile activation instead of waiting on it forever (#89556)', async () => {
+  it('surfaces a wedged profile activation instead of waiting on it forever', async () => {
     // The dial the store is waiting on never settles - a backend that accepts
     // the socket and then never completes the handshake. Before this was
     // bounded, openSession's await sat here for the life of the window and the
@@ -1426,7 +1426,7 @@ describe('profile-aware plugin session opens', () => {
   })
 })
 
-describe('shared-remote hydration gate (#89843)', () => {
+describe('shared-remote hydration gate', () => {
   it('paints stored history immediately instead of holding the wake on an unsatisfiable profile gate', async () => {
     $activeGatewayProfile.set('default')
     // Shared-remote: every profile is served through the primary socket, so

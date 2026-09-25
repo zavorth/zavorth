@@ -74,7 +74,7 @@ describe('capability helpers are connection-scoped', () => {
     expect(last().connectionId).toBe('gw-tailscale')
   })
 
-  it('marks an explicitly scoped Settings / Capabilities read as foreground (#111651)', () => {
+  it('marks an explicitly scoped Settings / Capabilities read as foreground', () => {
     // A scope-selector pick is a visible user action: its cold dial must take
     // the pool's reserved foreground slot instead of queueing behind hydration.
     getZavorthConfigRecord('coder')
@@ -114,7 +114,7 @@ describe('capability helpers are connection-scoped', () => {
     // The explicit pin must survive to Electron main: its registry resolver
     // owns 'local' (forced-local pooled child). Omitting the key here let the
     // ambient tag — or, worse, a remote registry PRIMARY on the v1 fallback
-    // route — absorb a "This device" pick (v0.20.6 regression, #91564 rung).
+    // route — absorb a "This device" pick (v0.20.6 regression,  rung).
     expect(last().profile).toBe('coder')
     expect(last().connectionId).toBe('local')
   })

@@ -30,7 +30,7 @@ describe('resolveVersionStatus', () => {
     expect(status.tooltip).toContain('12 commits behind main')
   })
 
-  // FAIL-BEFORE (#84591 class): a shallow install reports behind:null +
+  // FAIL-BEFORE ( class): a shallow install reports behind:null +
   // updateAvailable. The client target ignored updateAvailable entirely, so
   // the statusbar showed no update at all — and further back, the fabricated
   // behind:1 rendered a frozen "(+1)" while the real distance grew to 61.

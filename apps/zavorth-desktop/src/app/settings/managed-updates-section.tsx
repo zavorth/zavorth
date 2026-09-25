@@ -34,7 +34,7 @@ function sshTarget(connection: DesktopRegistryConnection): string | null {
   return connection.user ? `${connection.user}@${connection.host}` : connection.host
 }
 
-/** Per-connection driver for #95942's transactional SSH update engine: one
+/** Per-connection driver for 's transactional SSH update engine: one
  * Update button per registered Desktop-managed SSH install, a single honest
  * in-flight state (the engine exposes no streaming progress channel), and the
  * correlated receipt once it lands. */

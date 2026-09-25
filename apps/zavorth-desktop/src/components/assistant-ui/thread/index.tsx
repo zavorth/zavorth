@@ -109,7 +109,7 @@ export const Thread = memo(function Thread({
   // re-rendered parts (shiki code blocks) collapse and re-expand, so the
   // whole thread visibly jumps. Parents re-render on unrelated state
   // (e.g. the 15s status-snapshot poll in the desktop controller) and
-  // can't be trusted to keep callback identities stable (see #38333), so
+  // can't be trusted to keep callback identities stable, so
   // route the callbacks through a ref instead of listing them as memo
   // deps. Only their definedness stays a dep — it gates UI (the user
   // Stop button, the restore-confirm affordance). Assigned during render

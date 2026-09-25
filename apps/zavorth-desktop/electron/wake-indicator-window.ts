@@ -104,7 +104,7 @@ export function createWakeIndicatorWindowController({
 
     wireWindow(next)
 
-    // Log-only renderer lifecycle (#81290): the wake cue is ambient and
+    // Log-only renderer lifecycle: the wake cue is ambient and
     // macOS-only; its loss belongs in desktop.log, never resurrected.
     installWindowRendererLifecycle(next, { kind: 'wake', callbacks: { log } })
     // Console errors go through the shared capture (renderer-log.ts owns

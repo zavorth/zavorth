@@ -72,7 +72,7 @@ export function delegationPrompt(context: LiveTranscriptFragment[]): { context: 
  * Body of the session-end toast. `connection_lost` and `closed` are our own
  * machine reasons (`lib/voice-live.ts`) and get i18n copy; so does a blank
  * reason, which has no wording of its own. Any other reason is server-sent and
- * unbounded, so it passes through verbatim (issue #111987 — no redaction claim
+ * unbounded, so it passes through verbatim ( — no redaction claim
  * for vendor strings).
  */
 export function liveEndedMessage(

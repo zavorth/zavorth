@@ -3,11 +3,11 @@
  *
  * The same config.yaml key that puts [HH:MM] stamps on classic-CLI labels
  * gates the desktop transcript's per-message / per-tool-run timeline
- * timestamps (#41531, #65272, #68052). Off by default, matching the CLI
+ * timestamps. Off by default, matching the CLI
  * default in the legacy CLI module (config_defaults.py.)
  *
  * Display-only: reading or toggling it never mutates model context, so it is
- * prompt-cache safe. Hover tooltips with the exact time (#70450) are NOT
+ * prompt-cache safe. Hover tooltips with the exact time are NOT
  * gated — they add no visual noise until the user asks for them.
  */
 

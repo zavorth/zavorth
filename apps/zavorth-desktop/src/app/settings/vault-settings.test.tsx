@@ -67,7 +67,7 @@ describe('VaultSettings', () => {
     await waitFor(() => expect(screen.getByText('Nothing saved yet')).toBeTruthy())
     expect(requestGateway).toHaveBeenCalledWith('vault.list', {})
     // The scoped Settings dial must be foreground so a cold profile spawn is not
-    // queued behind background work (#111651).
+    // queued behind background work.
     expect(requestGatewayForProfile).toHaveBeenCalledWith(
       expect.any(String),
       'vault.list',

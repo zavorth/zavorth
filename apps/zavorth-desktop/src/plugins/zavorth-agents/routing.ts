@@ -228,7 +228,7 @@ export async function requestForBot<T = unknown>(
     } catch (error) {
       // React 19 formats query errors with `(error.name || '').trim()`. IPC /
       // JSON-RPC rejections are often plain objects whose `name` is a number,
-      // which crashes the Routines pane and hides the original failure (#94471).
+      // which crashes the Routines pane and hides the original failure.
       throw asRpcError(error, `Gateway request ${method} failed`)
     }
   }
@@ -253,7 +253,7 @@ export interface RpcErrorLike {
  *  React Query stores whatever the queryFn throws. React 19 then formats it
  *  with `(e.name || '').trim()`, which throws TypeError when `name` is a
  *  number (JSON-RPC codes) or another non-string — the Routines pane crash
- *  in #94471. Real Error instances are returned as-is when already safe.
+ *  in . Real Error instances are returned as-is when already safe.
  */
 function asRpcError(value: unknown, fallback: string): unknown {
   // Duck-type across realms (plugin tests run the source in `vm`, and IPC
@@ -283,7 +283,7 @@ function asRpcError(value: unknown, fallback: string): unknown {
   return new Error(value == null || value === '' ? fallback : String(value))
 }
 
-// ── alias identity for connection rows (#89131) ─────────────────────────────
+// ── alias identity for connection rows ─────────────────────────────
 // A Desktop per-profile alias (profile `moxie` with a Cloud/URL/SSH override)
 // routes to a remote backend's root profile: its route reads
 // { connectionId: C, profile: 'moxie', targetProfile: 'default' }. Once that

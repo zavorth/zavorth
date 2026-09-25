@@ -1,7 +1,7 @@
 /**
  * Which bot the Routines pane is scoped to.
  *
- * #89625 (PR #89637 residual): nanostores' `.listen()` never replays the
+ *  ( residual): nanostores' `.listen()` never replays the
  * current value the way `.subscribe()` does, so the focused-owner listener in
  * register() only kept `$selectedBot` current from the moment it was attached.
  * A disable → profile switch → re-enable cycle (Capabilities ▸ Plugins) left
@@ -9,7 +9,7 @@
  * disabled. `bindProfileSync` reseeds from the store's CURRENT value before
  * attaching the listener, so every register() starts in sync.
  *
- * #94516: the same ladder must not dead-end the pane. The SDK's
+ * the same ladder must not dead-end the pane. The SDK's
  * focusedSessionOwner store fails closed to null whenever the focused session
  * has no unique bot owner (a normal chat, ambiguous owner hints) — the common
  * case while the user browses the Bots pane. The pane falls back to the bot
@@ -111,13 +111,13 @@ describe('resolving the pane\u2019s owner', () => {
     ).toBeNull()
   })
 
-  it('#94516: falls back to the roster-clicked bot when nothing is focused', () => {
+  it('falls back to the roster-clicked bot when nothing is focused', () => {
     const roster = [scoped('default'), scoped('blog-writer')]
 
     expect(resolveRoutineOwner(roster, null, 'source-a::blog-writer')).toBe(roster[1])
   })
 
-  it('#94516: still fails closed when the selection has no roster row either', () => {
+  it('still fails closed when the selection has no roster row either', () => {
     // Nothing to scope cron reads/mutations to, so the pane keeps its
     // fail-closed state rather than guessing.
     expect(resolveRoutineOwner([scoped('default')], null, 'source-a::missing')).toBeNull()

@@ -76,7 +76,7 @@ export interface RegistryConnection {
 }
 
 /**
- * A registry entry that failed normalization (#94246). The raw entry is USER
+ * A registry entry that failed normalization. The raw entry is USER
  * DATA — it is preserved verbatim here (and re-persisted on every write)
  * instead of being silently dropped, so a malformed/corrupt entry never
  * requires "delete connections.json" recovery and never loses the user's
@@ -194,7 +194,7 @@ export function backendScopeKey(connectionId: null | string | undefined, profile
 /**
  * Inverse of backendScopeKey(): recover (connectionId, profile) from a pool
  * key. A bare profile key (the local/primary scope) maps to a null
- * connectionId. Used by the post-resume rebuild path (#93910) to re-dial a
+ * connectionId. Used by the post-resume rebuild path to re-dial a
  * retired pool entry through the same claim-guarded ensure path a renderer
  * would use.
  */
@@ -296,7 +296,7 @@ export function resolvedConnectionId(
     // Old descriptors expose only user@host after the tunnel has discarded
     // port/key/path/profile. That weak shape is compatible only when exactly
     // one registered SSH source even shares the target, and the defaulted
-    // route still satisfies the canonical #88922 full-envelope matcher.
+    // route still satisfies the canonical  full-envelope matcher.
     const ssh = normalizeSshConfig({ mode: 'ssh', host: descriptor.remoteHost })
 
     if (!ssh) {
@@ -498,7 +498,7 @@ export function resolveRegistryLocalRoute(
   // A per-profile SSH/remote override is an explicit per-profile routing
   // decision: the override owns this profile's backend, so the 'local' entry
   // must delegate to the legacy profile route (which resolves the override),
-  // not spawn a forced-local child. Forcing local here is the #90477 split:
+  // not spawn a forced-local child. Forcing local here is the  split:
   // the roster lists the profile via its override, but opening the thread
   // spawned a local backend that fails when the profile doesn't exist locally.
   if (opts.profileRemoteOverride) {
@@ -914,7 +914,7 @@ export function normalizeConnectionInput(input: ConnectionInput, registry: Conne
 
     // Carry the adopted session-token envelope across edits (mirrors the remote
     // branch): dropping it made a label rename wipe the backend's reuse
-    // credential and force the reap-and-respawn loop of #103795.
+    // credential and force the reap-and-respawn loop of .
     if (input.token !== undefined) {
       entry.token = input.token
     }
@@ -1142,7 +1142,7 @@ export function normalizeRegistry(raw: unknown): ConnectionRegistry {
       continue
     }
 
-    // One bad entry must never abort the whole registry load (#94246): any
+    // One bad entry must never abort the whole registry load: any
     // unexpected throw quarantines THIS entry and the loop moves on.
     try {
       const entry = item as Record<string, unknown>
@@ -1228,7 +1228,7 @@ export function normalizeRegistry(raw: unknown): ConnectionRegistry {
         // normalizeSshConfig describes only the dial, so the token
         // persistSshConnectionToken() adopted must be carried explicitly (as the
         // remote/cloud branch does). Losing it on a cold read fails the
-        // remote-lifecycle reuse gate and reaps a healthy backend (#103795).
+        // remote-lifecycle reuse gate and reaps a healthy backend.
         if (entry.token !== undefined) {
           clean.token = entry.token
         }

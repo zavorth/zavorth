@@ -135,12 +135,12 @@ export const shouldClampTranscriptBudget = (hidden: boolean, renderBudget: numbe
 // bottom every frame, so the measured distance is the truth and the restore
 // effect re-pins in the same commit the taller tree lands in. An unsettled
 // OFFSET load is still being applied — recording it would clobber the
-// remembered offset with a way-point (#99920 regressed exactly this way).
+// remembered offset with a way-point ( regressed exactly this way).
 export const shouldAnchorBeforePrepend = (settled: boolean, target: ThreadScrollState): boolean =>
   settled || target.kind === 'bottom'
 // Units the backfill adds per committed step (see the backfill effect). A
 // 60-unit step produced ~10 visible prepend frames after FIRST_PAINT_BUDGET
-// retune (#83681). 290 fills a 600-unit page in two interruptible commits —
+// retune. 290 fills a 600-unit page in two interruptible commits —
 // still well under the measured 780ms single-jump freeze.
 const BACKFILL_STEP = 290
 
@@ -317,7 +317,7 @@ export function firstVisibleGroupIndex(groups: readonly MessageGroup[], budget: 
 // turn is 50-200 units, so a 6-TURN tail exempted the entire visible transcript
 // and nothing virtualized at all. Measured on a 5-tile window (7/3/5/3/2 groups
 // per tile): zero content-visibility containers were active, and every Radix
-// overlay open paid the full ~610ms whole-document recalc that #66470 fixed.
+// overlay open paid the full ~610ms whole-document recalc that  fixed.
 //
 // 40 units ≈ the 1-2 turns a viewport shows after scroll-to-bottom (the same
 // reasoning as FIRST_PAINT_BUDGET=20, doubled so a turn that grows mid-stream
@@ -548,7 +548,7 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
   // back at the FIRST-PAINT height, before the backfill transition commits, so
   // without an anchor that commit prepends thousands of px with nothing
   // re-pinning the view until use-stick-to-bottom's ResizeObserver catches up
-  // frames later — the full-viewport lurch of #99920. An unsettled OFFSET load
+  // frames later — the full-viewport lurch of . An unsettled OFFSET load
   // never anchors: the settle loop is still applying the remembered offset,
   // and parks it itself on a clamped exit.
   const anchorBeforePrepend = useCallback(() => {
@@ -746,7 +746,7 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
   // AND on content height changes (ResizeObserver). The RO leg is what keeps
   // the recorded distance-from-bottom honest: async relayout (images,
   // highlight, the budget backfill) changes scrollHeight WITHOUT a scroll
-  // event, so a scroll-only cache records a stale offset (the gap #70478's
+  // event, so a scroll-only cache records a stale offset (the gap 's
   // review threads flagged). Both legs write stateFromMetrics(el).
   // Bind persistence to this transcript, not whichever Bot most recently
   // changed the global profile. Visibility changes do not transfer ownership.
@@ -1161,7 +1161,7 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
   // scrolled up (reading history) so the stick-to-bottom lock is escaped and
   // won't fight this manual restore. Spend the already-materialized DOM page
   // first; only when that is exhausted pull more messages out of the session
-  // store (#55191).
+  // store.
   const showEarlier = useCallback(() => {
     const action = resolveShowEarlierAction(hiddenCount, olderAvailable)
 

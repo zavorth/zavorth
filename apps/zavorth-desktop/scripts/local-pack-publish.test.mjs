@@ -1,5 +1,5 @@
 /**
- * Regression #87758: a local desktop pack must never enter electron-builder's
+ * Regression a local desktop pack must never enter electron-builder's
  * publish path, and publish resolution must succeed when something else does
  * enter it.
  *
@@ -73,7 +73,7 @@ describe('local desktop pack stays out of the publish path', () => {
   })
 
   test('publish resolution succeeds with a GitHub token present', async () => {
-    // The #87758 failure mode: CI=1 makes isPublish true, a GITHUB_TOKEN in the
+    // The  failure mode: CI=1 makes isPublish true, a GITHUB_TOKEN in the
     // environment auto-selects the github provider, and the provider needs a
     // repository it cannot find — apps/desktop has no .git/config of its own
     // and app-builder-lib does not walk up to the workspace root.

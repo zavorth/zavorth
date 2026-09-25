@@ -208,7 +208,7 @@ export function FloatingPet() {
           }
         }
 
-        // Send-once semantics (#54730): tell the gateway which spritesheet
+        // Send-once semantics: tell the gateway which spritesheet
         // revision we already hold so an unchanged multi-MB sheet is not
         // re-sent over the WebSocket on every backstop refresh.
         const held = $petInfo.get()

@@ -7,7 +7,7 @@ import { $sessions, sessionPinId } from '@/store/session'
 import type { ProjectInfo, SessionInfo } from '@/types/zavorth'
 
 // Per-session color OVERRIDES — a user-picked color that wins over the inherited
-// project color (#66565 layer 2). Desktop-local like pins, keyed by the DURABLE
+// project color ( layer 2). Desktop-local like pins, keyed by the DURABLE
 // lineage id so a color survives auto-compression's session-id rotation. To take
 // this to the TUI later, promote this one atom to a backend SessionInfo.color
 // field — the resolver below and the picker UI stay exactly as they are.
@@ -38,7 +38,7 @@ export function setSessionColorOverride(durableId: string, color: null | string)
 // it as an O(1) lookup rather than re-deriving membership per render.
 //
 // Precedence in one place: an explicit per-session override wins over the
-// inherited project color. Agent-set color (#66565 layer 3) slots in here too.
+// inherited project color. Agent-set color ( layer 3) slots in here too.
 function resolveSessionColor(
   session: SessionInfo,
   projects: ProjectInfo[],

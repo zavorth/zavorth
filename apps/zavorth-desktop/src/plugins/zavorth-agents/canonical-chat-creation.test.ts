@@ -11,7 +11,7 @@
  *
  * The other half of the contract is navigation: a create still completes
  * registry-side when the user has already moved on, but it must not steal the
- * workspace (#89834 family).
+ * workspace ( family).
  *
  * Ported from tests/canonical-chat-creation.test.mjs, which sliced the
  * creation section out of the old plugin.js bundle and ran it under `vm`.
@@ -155,7 +155,7 @@ describe('the lazy row is materialized before anything else touches it', () => {
     expect(created).toMatchObject({
       hidden: true,
       title: 'Bot Chat',
-      // The PR #97008 contract: the canonical Bot Chat's runtime always
+      // The  contract: the canonical Bot Chat's runtime always
       // follows the profile's CURRENT config on resume — never the stored
       // model/provider pin. Dropping this param silently regresses bots to
       // the server's exact-title legacy fallback.
@@ -203,7 +203,7 @@ describe('the lazy row is materialized before anything else touches it', () => {
     )
   })
 
-  it('speaks the intro in the active locale (#91827)', async () => {
+  it('speaks the intro in the active locale', async () => {
     // The first line of the forever-chat, and the bot's reply follows its
     // language — so a hardcoded English intro biased the whole conversation.
     pluginCtx.current = { i18n: { t: key => (key === 'bot.kickoff' ? 'こんにちは、自己紹介をしてください！' : key) } }

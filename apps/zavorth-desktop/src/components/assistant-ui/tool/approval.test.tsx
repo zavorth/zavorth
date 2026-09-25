@@ -194,7 +194,7 @@ describe('PendingApprovalStack', () => {
   })
 
   it('renders the stack independently of mounted tool rows', () => {
-    setRequest('rm /tmp/hermes_approval_test.txt')
+    setRequest('rm /tmp/zavorth_approval_test.txt')
     const { container } = render(<PendingApprovalStack />)
     const stack = container.querySelector('[data-slot="tool-approval-stack"]')
 

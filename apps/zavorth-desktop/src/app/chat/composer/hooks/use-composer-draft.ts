@@ -123,7 +123,7 @@ export function useComposerDraft({
   // text is actually loaded in the editor. Async work (debounce timers,
   // pagehide flush) must persist against this, not the render-time ref, or a
   // session switch mid-flight files one session's draft under another's key
-  // (#54527).
+  //.
   const draftScopeRef = useRef(activeQueueSessionKey)
   const sessionIdRef = useRef(sessionId)
   sessionIdRef.current = sessionId
@@ -274,7 +274,7 @@ export function useComposerDraft({
     stashSessionDraft(scope, text, attachments)
 
   const loadIntoComposer = (text: string, attachments: ComposerAttachment[]) => {
-    // Diagnostic breadcrumb for #59305-class reports: identifies WHAT kind of
+    // Diagnostic breadcrumb for -class reports: identifies WHAT kind of
     // state got restored into the composer (session switch, queue-edit
     // restore, history browse) without logging any raw content. REF_RE has the
     // global flag — testing against a throwaway clone avoids mutating the
@@ -365,7 +365,7 @@ export function useComposerDraft({
       pendingDraftPersistRef.current = entry
       window.clearTimeout(draftPersistTimerRef.current)
       draftPersistTimerRef.current = window.setTimeout(() => {
-        // Integrity guard (defense-in-depth, #54527): only commit if this is
+        // Integrity guard (defense-in-depth, ): only commit if this is
         // still the pending write on file. A session swap or a newer
         // keystroke clears/replaces it before firing in the normal case; this
         // catches any future call site that skips that bookkeeping instead of
@@ -443,7 +443,7 @@ export function useComposerDraft({
   // already shows session B while $attachments (and therefore ChatBar's
   // `attachments` prop) still holds session A's chips. A submit fired in that
   // window (e.g. a fast session switch immediately followed by Enter) would
-  // ship A's attachments into B's turn (#59305). useLayoutEffect closes the
+  // ship A's attachments into B's turn. useLayoutEffect closes the
   // window by running before paint.
 
   useLayoutEffect(() => {

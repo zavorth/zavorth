@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Regression for issue #92265: a transient first-dial WebSocket failure
+// Regression for a transient first-dial WebSocket failure
 // (e.g. ECONNRESET before the socket reaches `open`) must not let Desktop
 // publish the closed gateway as the active route. entry.connection is set
 // BEFORE the dial completes in openSecondary(), so checking only its
@@ -93,7 +93,7 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('secondary activation requires an open socket, not just a connection descriptor (issue #92265)', () => {
+describe('secondary activation requires an open socket, not just a connection descriptor', () => {
   it('ensureGatewayForAgent: a transient first-dial failure does not activate or publish the closed gateway', async () => {
     const primary = makePrimary()
     setPrimaryGateway(primary as never, 'default')
@@ -138,8 +138,8 @@ describe('secondary activation requires an open socket, not just a connection de
 
     gatewayMocks.connect.mockRejectedValueOnce(new Error('ECONNRESET'))
 
-    // Post-#81165 the profile door RE-THROWS on a failed dial (so callers can
-    // surface it); the #92265 invariant under test is unchanged — the closed
+    // Post- the profile door RE-THROWS on a failed dial (so callers can
+    // surface it); the  invariant under test is unchanged — the closed
     // secondary must never be published as the active route.
     await expect(ensureGatewayForProfile('research')).rejects.toThrow('ECONNRESET')
 

@@ -104,7 +104,7 @@ describe('resolveSpeakStreamUrl', () => {
     expect(getConnection).toHaveBeenCalledWith('research')
   })
 
-  it('resolves to null instead of hanging forever when getConnection() wedges (#93454)', async () => {
+  it('resolves to null instead of hanging forever when getConnection() wedges', async () => {
     // desktop.getConnection/getConnectionFor/resolveGatewayWsUrl are IPC
     // round-trips into the main process with no timeout of their own. A
     // wedged main-process round-trip otherwise hangs voice mode's "speaking"

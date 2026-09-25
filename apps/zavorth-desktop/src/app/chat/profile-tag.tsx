@@ -8,7 +8,7 @@ import { $profileColors, normalizeProfileKey } from '@/store/profile'
 
 /** Owning-profile chip: the shared {@link ProfileGlyph}, resolved against the
  *  live profile colors and labelled with the full name. Identity, not status —
- *  session state dots keep their own semantics (#66003). */
+ *  session state dots keep their own semantics. */
 export function ProfileTag({ className, profile }: { className?: string; profile: null | string | undefined }) {
   const { t } = useI18n()
   const colors = useStore($profileColors)

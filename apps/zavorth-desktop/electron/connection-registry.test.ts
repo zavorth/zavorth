@@ -484,13 +484,13 @@ test('resolvedConnectionId reuses the exact URL envelope and rejects weak or dup
         headers: { 'CF-Access-Client-Id': { encoding: 'safeStorage', value: 'header-b' } }
       },
       {
-        id: 'cloud-nous',
+        id: 'cloud-zavorth',
         kind: 'cloud',
-        label: 'Nous cloud',
+        label: 'Zavorth cloud',
         url: sharedUrl,
         authMode: 'oauth',
         headers: { 'CF-Access-Client-Id': { encoding: 'safeStorage', value: 'header-cloud' } },
-        org: 'nous'
+        org: 'zavorth'
       },
       {
         id: 'cloud-labs',
@@ -531,10 +531,10 @@ test('resolvedConnectionId reuses the exact URL envelope and rejects weak or dup
       baseUrl: sharedUrl,
       headers: { 'CF-Access-Client-Id': { encoding: 'safeStorage', value: 'header-cloud' } },
       mode: 'remote',
-      org: 'nous',
+      org: 'zavorth',
       remoteKind: 'cloud'
     }),
-    'cloud-nous'
+    'cloud-zavorth'
   )
   assert.equal(
     resolvedConnectionId(registry, {
@@ -761,7 +761,7 @@ test('registry local route: v1 REMOTE global mode forces a genuinely-local backe
   assert.notEqual(route.poolKey, backendScopeKey(LOCAL_CONNECTION_ID, 'default'))
 })
 
-test('registry local route: a per-profile remote override delegates to the override (#90477)', () => {
+test('registry local route: a per-profile remote override delegates to the override', () => {
   // The per-profile SSH/remote override is the authoritative route for that
   // profile. Forcing local here made the roster list the profile via its
   // override but open the thread in a local child — which fails when the
@@ -1119,7 +1119,7 @@ test('token only persists on token-auth remotes; oauth/cloud drop it', () => {
 })
 
 test('an ssh entry keeps its session token through a label rename', () => {
-  // #103795, second half: saveRegistryConnection resolves the surviving
+  // , second half: saveRegistryConnection resolves the surviving
   // envelope (resolvePersistedRemoteToken keeps the stored one when the
   // editor sends no new value) and hands it to normalizeConnectionInput —
   // whose ssh branch used to drop it, so renaming a connection wiped the live
@@ -1153,13 +1153,13 @@ test('merge preserves fields the editor does not carry (org, ssh extras)', () =>
     id: 'c',
     kind: 'cloud' as const,
     label: 'Cloud',
-    org: 'nous',
+    org: 'zavorth',
     url: 'https://a.cloud'
   }
 
   const renamed = mergeConnectionInput({ id: 'c', kind: 'cloud', label: 'Renamed', url: 'https://a.cloud' }, cloud)
 
-  assert.equal(renamed.org, 'nous')
+  assert.equal(renamed.org, 'zavorth')
 
   const ssh = {
     host: 'homelab.lan',
@@ -1295,12 +1295,12 @@ test('remote input normalizes URL and auth mode; cloud keeps org', () => {
   assert.equal(remote.authMode, 'token')
 
   const cloud = normalizeConnectionInput(
-    { kind: 'cloud', label: 'Cloud', url: 'https://foo.zavorth.cloud', authMode: 'oauth', org: 'nous' },
+    { kind: 'cloud', label: 'Cloud', url: 'https://foo.zavorth.cloud', authMode: 'oauth', org: 'zavorth' },
     registry
   )
 
   assert.equal(cloud.kind, 'cloud')
-  assert.equal(cloud.org, 'nous')
+  assert.equal(cloud.org, 'zavorth')
   assert.equal(cloud.authMode, 'oauth')
 })
 
@@ -1380,7 +1380,7 @@ test('normalizeRegistry round-trips a valid registry unchanged in shape', () => 
         label: 'Zavorth Cloud',
         url: 'https://a.zavorth.cloud',
         authMode: 'oauth',
-        org: 'nous'
+        org: 'zavorth'
       },
       { id: 'spark', kind: 'ssh', label: 'Spark', host: 'spark1', user: 'tek', port: 2222 }
     ]
@@ -1417,7 +1417,7 @@ test('normalizeRegistry falls back to Primary when the last-used source is missi
 })
 
 test('normalizeRegistry keeps the persisted ssh session token across a cold read', () => {
-  // #103795: persistSshConnectionToken() writes the adopted per-serve token
+  // persistSshConnectionToken() writes the adopted per-serve token
   // onto the ssh entry, but normalization rebuilt the entry from the DIAL
   // fields alone and dropped it. The token then lived only in the mtime-keyed
   // in-process cache, so the next launch dialed with an empty reuseToken,
@@ -1482,14 +1482,14 @@ test('migrate: v1 global remote becomes a labeled entry and the primary', () => 
 test('migrate: v1 cloud keeps cloud provenance + org', () => {
   const registry = migrateV1ToRegistry({
     mode: 'cloud',
-    remote: { url: 'https://a.zavorth.cloud', authMode: 'oauth', org: 'nous' }
+    remote: { url: 'https://a.zavorth.cloud', authMode: 'oauth', org: 'zavorth' }
   })
 
   const cloud = registry.connections.find(c => c.kind === 'cloud')
 
   assert.ok(cloud)
   assert.equal(registry.primary, cloud.id)
-  assert.equal(cloud.org, 'nous')
+  assert.equal(cloud.org, 'zavorth')
 })
 
 test('migrate: per-profile overrides become extra sources, deduped by URL', () => {
@@ -1913,7 +1913,7 @@ test('connectionDialFieldsChanged: ssh routing fields recycle, kind change recyc
   )
 })
 
-// --- remote gateway headers (Cloudflare Access etc., #74466 / PR #74468) ---
+// --- remote gateway headers (Cloudflare Access etc.,  / ) ---
 
 test('normalizeConnectionInput keeps filtered headers on remote/cloud, drops them elsewhere', () => {
   const registry = emptyRegistry()
@@ -2040,7 +2040,7 @@ test('migrateV1ToRegistry carries v1 remote headers into the registry entry', ()
   })
 })
 
-// --- normalizeRegistry per-entry quarantine (#94246 remainder) ---
+// --- normalizeRegistry per-entry quarantine ( remainder) ---
 //
 // One malformed entry must never cost the user the rest of the registry, and
 // malformed entries are USER DATA: they are preserved under `quarantined`

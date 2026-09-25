@@ -14,7 +14,7 @@ import { CONTROL_TEXT } from './constants'
 // (`base_url`, `api_key`, `key_env`, `api_mode`, ...). The editor only edits
 // the two selects; every other key rides along untouched, or an autosave
 // would rewrite a local-gateway chain as bare provider/model pairs and route
-// fallbacks to the public provider (#89184).
+// fallbacks to the public provider.
 interface FallbackEntry extends Record<string, unknown> {
   provider: string
   model: string

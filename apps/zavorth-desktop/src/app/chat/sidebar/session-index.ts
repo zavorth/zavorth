@@ -43,7 +43,7 @@ export function buildSessionByAnyId(
  * another client, a persist that never landed), every other sidebar list
  * filters the session out as "pinned" while the Pinned section — resolving
  * only local ids — renders empty, so the conversation vanishes from the
- * sidebar entirely (#85969). Falling back to the row flag keeps the invariant:
+ * sidebar entirely. Falling back to the row flag keeps the invariant:
  * a session the backend says is pinned is always reachable from the Pinned
  * section, whatever the local cache holds. session-pin-sync then adopts the
  * pin into the local set on its next reconcile, restoring ordering control.

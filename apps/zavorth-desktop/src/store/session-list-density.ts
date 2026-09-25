@@ -5,7 +5,7 @@ export type SessionListDensity = 'compact' | 'comfortable' | 'detailed'
 const STORAGE_KEY = 'zavorth.workspace.session_list_density'
 
 // Compact is the pre-density row exactly as it shipped, so existing users see
-// no change until they opt into a denser-information mode themselves (#68119).
+// no change until they opt into a denser-information mode themselves.
 const densityCodec: Codec<SessionListDensity> = {
   decode: raw => (raw === 'comfortable' || raw === 'detailed' ? raw : 'compact'),
   encode: value => value

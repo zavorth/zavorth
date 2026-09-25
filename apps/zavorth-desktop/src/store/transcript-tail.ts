@@ -108,7 +108,7 @@ function setTranscriptTailEntry(key: string, state: TranscriptTailState): void {
 
   const previous = current[key]
   // Identical re-record (same offsets/truncation/scope): refresh MRU position,
-  // but skip the publish so listeners are not spammed (#113842).
+  // but skip the publish so listeners are not spammed.
   if (
     previous &&
     previous.nextOffset === state.nextOffset &&

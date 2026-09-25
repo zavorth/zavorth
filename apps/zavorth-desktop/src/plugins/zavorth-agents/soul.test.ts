@@ -83,7 +83,7 @@ describe('appending the protocol to an existing SOUL', () => {
     const soul = ensureMessagingProtocol('', 'default', roster)
 
     expect(soul).toMatch(/run `zavorth profile list` for the LIVE/)
-    expect(soul).not.toMatch(/hermes profiles list/)
+    expect(soul).not.toMatch(/zavorth profiles list/)
   })
 
   it('seeds an empty SOUL with the section alone', async () => {

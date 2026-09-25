@@ -11,7 +11,7 @@ afterEach(cleanup)
 // branch + submitDraft), driven through REAL DOM keydown events on a
 // contentEditable.
 //
-// Regression repro for #39630: pressing Enter right after typing (fast typing /
+// Regression repro for pressing Enter right after typing (fast typing /
 // IME) did nothing. The composer state (`draft` from useAuiState) and its
 // derived `hasComposerPayload` lag the DOM by a render, so the keydown handler
 // read empty state and either dropped the message, drained a queued prompt
@@ -134,7 +134,7 @@ function Harness({
   )
 }
 
-describe('composer Enter submit — live DOM vs stale composer state (#39630)', () => {
+describe('composer Enter submit — live DOM vs stale composer state', () => {
   it('sends the just-typed text on Enter even when composer state has not synced', async () => {
     const onSubmit = vi.fn()
 

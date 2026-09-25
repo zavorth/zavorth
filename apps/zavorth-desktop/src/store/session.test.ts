@@ -458,7 +458,7 @@ describe('mergeSessionPage', () => {
     expect(mergeSessionPage(previous, incoming, [])[0]).toBe(incoming[0])
   })
 
-  it('never stitches one profile twin onto another: same id in two profiles stays two sessions (#92454)', () => {
+  it('never stitches one profile twin onto another: same id in two profiles stays two sessions', () => {
     // Two profiles can hold sessions with the SAME stored id (restored
     // backups, copied state.dbs). Keyed by bare id these collapsed into one
     // row whose title/activity carry crossed profiles — the visible seed of
@@ -480,7 +480,7 @@ describe('mergeSessionPage', () => {
     expect(quiet?.last_active).toBe(10)
   })
 
-  it('a kept twin in another profile survives the incoming page dedupe (#92454)', () => {
+  it('a kept twin in another profile survives the incoming page dedupe', () => {
     // The incoming page carries only ONE profile's copy; the other profile's
     // twin was in the previous list and pinned via keep. Bare-id dedupe
     // treated the ids as equal and dropped the kept twin.
@@ -560,7 +560,7 @@ describe('mergeSessionPage', () => {
   })
 
   it('evicts an old compression tip when the incoming page has the new tip from the same lineage', () => {
-    // Repro of #43483: after auto-compression rotates the tip (#4 → #5),
+    // Repro of after auto-compression rotates the tip (#4 → #5),
     // the sidebar showed both the old tip and the new tip as separate rows.
     // The old tip must be evicted because its lineage key matches the incoming
     // new tip's lineage key.
@@ -614,7 +614,7 @@ describe('mergeSessionPage', () => {
   })
 
   it('sorts survivors by last_active so they interleave with incoming instead of forming a stale block', () => {
-    // Repro of #47203: two survivors (B and C) have different last_active
+    // Repro of two survivors (B and C) have different last_active
     // timestamps. B settled more recently than C. Without sorting, survivors
     // are prepended in their old order from `previous`, which may be stale.
     // With sorting, B (more recent) should appear before C.
@@ -913,7 +913,7 @@ describe('workspaceCwdForNewSession', () => {
     $connection.set({ baseUrl: 'http://backend-a', mode: 'remote' } as never)
 
     // Bare new sessions are intentionally DETACHED across every mode
-    // (#57911): neither sticky local nor sticky remote cwd is an accept-
+    //: neither sticky local nor sticky remote cwd is an accept-
     // able bare-default — only an explicit configured default pre-attaches.
     // The per-backend memory itself stays isolated (asserted directly).
     expect(workspaceCwdForNewSession()).toBe('')
@@ -936,10 +936,10 @@ describe('workspaceCwdForNewSession', () => {
   })
 
   it('remembers only the workspace the user picked, not the one they looked at', () => {
-    // The reported bug (#77496 / #80213): every session resume used to write
+    // The reported bug: every session resume used to write
     // the remembered-workspace key — so opening a project chat silently moved
     // the memory. Following a conversation must leave the memory alone.
-    // (Since #57911 a bare new session is detached in remote mode too, so the
+    // (Since  a bare new session is detached in remote mode too, so the
     // memory is asserted directly — its remaining consumer is resume seeding
     // via ensureDefaultWorkspaceCwd.)
     $connection.set({ baseUrl: 'http://backend-a', mode: 'remote' } as never)
@@ -967,7 +967,7 @@ describe('workspaceCwdForNewSession', () => {
     expect(workspaceCwdForNewSession()).toBe('')
   })
 
-  it('does not stick a previous remote workspace onto a bare new session (#57911)', () => {
+  it('does not stick a previous remote workspace onto a bare new session', () => {
     // Repro: in remote mode the user attaches to project-A so the renderer
     // persists /tradingview as the remembered cwd under the remote key. The
     // user then presses Cmd+N *without* being scoped into any project. A bare
@@ -981,7 +981,7 @@ describe('workspaceCwdForNewSession', () => {
     expect(workspaceCwdForNewSession()).toBe('')
   })
 
-  it('respects an explicit configured default in remote mode (#57911)', () => {
+  it('respects an explicit configured default in remote mode', () => {
     // Symmetric guard: removing the remote branch must NOT regress users who
     // *did* set a configured default — the explicit default pre-attaches
     // identically across local and remote mode.

@@ -49,14 +49,18 @@ export function requestBillingSettings(): void {
   $billingSettingsRequest.set($billingSettingsRequest.get() + 1)
 }
 
+export function isZavorthBilling(block: BillingBlock): boolean {
+  return block.provider === 'zavorth' || Boolean(block.is_zavorth)
+}
+
 /**
  * The single recovery action for a billing wall, shared by the toast and the
- * in-chat banner so both behave identically: Nous routes to the in-app
+ * in-chat banner so both behave identically: Zavorth routes to the in-app
  * Settings → Billing surface; a third-party provider deep-links to its own
  * billing page (falling back to the in-app surface only if we have no URL).
  */
 export function runBillingRecovery(block: BillingBlock): void {
-  if (block.is_nous) {
+  if (isZavorthBilling(block)) {
     requestBillingSettings()
 
     return
@@ -72,5 +76,5 @@ export function runBillingRecovery(block: BillingBlock): void {
 }
 
 export function billingCtaLabel(block: BillingBlock, copy: { addCredits: string; openBilling: string }): string {
-  return block.is_nous ? copy.openBilling : copy.addCredits
+  return isZavorthBilling(block) ? copy.openBilling : copy.addCredits
 }

@@ -25,7 +25,7 @@ test('WSLg paints the same WCO, so it reserves the same fallback width', () => {
 })
 
 test('plain Linux paints the WCO too, so it reserves the fallback width', () => {
-  // Regression #53185: re-enabling the overlay on plain Linux (KDE/GNOME)
+  // Regression re-enabling the overlay on plain Linux (KDE/GNOME)
   // without reserving its width left the native min/max/close buttons painting
   // on top of the app's right-edge titlebar tools.
   assert.equal(nativeOverlayWidth({ isWindows: false, isWsl: false }), OVERLAY_FALLBACK_WIDTH)
@@ -45,7 +45,7 @@ test('pre-Tahoe keeps the full titlebar overlay height', () => {
   assert.equal(macTitleBarOverlayHeight({ darwinMajor: MACOS_TAHOE_DARWIN_MAJOR - 1, titlebarHeight: 34 }), 34)
 })
 
-test('Tahoe (Darwin 25+) drops the overlay height to 0 to avoid electron#49183', () => {
+test('Tahoe (Darwin 25+) drops the overlay height to 0 to avoid electron', () => {
   assert.equal(macTitleBarOverlayHeight({ darwinMajor: MACOS_TAHOE_DARWIN_MAJOR, titlebarHeight: 34 }), 0)
   assert.equal(macTitleBarOverlayHeight({ darwinMajor: MACOS_TAHOE_DARWIN_MAJOR + 1, titlebarHeight: 34 }), 0)
 })

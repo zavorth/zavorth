@@ -56,7 +56,7 @@ describe('useRuntimeMessageRepository', () => {
     // Branch groups record their fork parent the first time they are seen. A
     // window that started mid-group would anchor the survivors to whatever
     // preceded them instead — selectTranscriptWindow aligns the cut so the
-    // whole group arrives together (#55191).
+    // whole group arrives together.
     const branch = (id: string): ChatMessage => ({
       ...text(id, 'assistant', 'branch'),
       branchGroupId: 'group-1'
@@ -80,7 +80,7 @@ describe('useRuntimeMessageRepository', () => {
     expect(windowedParents.get('a-1')).toBe(windowedParents.get('a-2'))
   })
 
-  it('renames a duplicated toolCallId within one message instead of crashing useResources (#87857)', () => {
+  it('renames a duplicated toolCallId within one message instead of crashing useResources', () => {
     // The streaming path can append the same tool call twice inside ONE message
     // (optimistic write racing the authoritative event). @assistant-ui/tap's
     // useResources throws on duplicate resource keys, so the repository must
@@ -117,7 +117,7 @@ describe('useRuntimeMessageRepository', () => {
     expect(feedToRepository(result.current).map(item => item.id)).toEqual(['user-1', 'assistant-dup'])
   })
 
-  it('drops the carried-over copy when coalescing folds a repeated toolCallId into one message (#87857)', () => {
+  it('drops the carried-over copy when coalescing folds a repeated toolCallId into one message', () => {
     // Two individually-clean rows can share a toolCallId (structural carry-over
     // re-attaching a cached row's calls while the same turn also exists as a
     // committed row). Per-row that is harmless — assistant-ui's key space is

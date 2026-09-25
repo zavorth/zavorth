@@ -25,7 +25,7 @@ test('parseDefaultDistro reads the first distro from clean utf-8 output', () => 
   assert.equal(parseDefaultDistro('Ubuntu\nDebian\n'), 'Ubuntu')
 })
 
-test('parseDefaultDistro survives UTF-16LE NUL bytes older wsl.exe leaves in (WSL#4607)', () => {
+test('parseDefaultDistro survives UTF-16LE NUL bytes older wsl.exe leaves in (WSL)', () => {
   // `wsl.exe -l -q` emits UTF-16LE without a BOM on builds that ignore
   // WSL_UTF8; decoded as utf8 that reads as NUL-interleaved text.
   const utf16ish = '\0U\0b\0u\0n\0t\0u\0\r\0\n\0D\0e\0b\0i\0a\0n\0'

@@ -59,7 +59,7 @@ export function useRuntimeMessageRepository(messages: ChatMessage[]): ExportedMe
 
       // Guard against two `tool-call` parts of one message sharing a
       // `toolCallId`: assistant-ui's `useResources` throws on the duplicate key
-      // and crash-loops the renderer (#87857). Same class of defensive dedup as
+      // and crash-loops the renderer. Same class of defensive dedup as
       // the repeated-`message.id` skip above, one level down at the parts. Keeps
       // identity when clean, so the cache below is unaffected in the common case.
       const deduped = withUniqueToolCallIdsWithinMessage(message)

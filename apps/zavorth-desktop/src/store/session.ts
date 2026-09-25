@@ -79,7 +79,7 @@ function storedComposerString(base: string): string | null {
 // cannot collide or leak across keys. Legacy global (unsuffixed) keys are
 // discarded on first read to prevent cross-profile bleed — ownership of the old
 // global values is unknowable, and guessing the owning profile is exactly the
-// cross-profile corruption this storage boundary prevents (#67709).
+// cross-profile corruption this storage boundary prevents.
 const LAST_SESSION_KEY = 'zavorth.workspace.last_session_id'
 const LAST_ROUTE_KEY = 'zavorth.workspace.last_active_route'
 
@@ -90,7 +90,7 @@ function profileNavigationKey(base: string, profile: string): string {
   // gateway is a different backend with its own sessions, and windows on
   // different gateways share this localStorage area — restoring one
   // gateway's remembered session under another navigates to a session that
-  // backend has never seen (#77318).
+  // backend has never seen.
   return `${base}.profile.${encodeURIComponent(key)}${activeConnectionScopeSuffix()}`
 }
 
@@ -239,7 +239,7 @@ export function rememberedSessionProfile(
 // carries a session id in its path. Restoring under profile B would navigate to
 // a session owned by profile A — the remembered-id scoping above is bypassed
 // entirely, because the route is preferred over the id on cold start
-// (#67603 family). Legacy global values are discarded on first read.
+// ( family). Legacy global values are discarded on first read.
 
 export function getRememberedRoute(profile: string): null | string {
   discardLegacyRememberedNavigation()
@@ -292,7 +292,7 @@ export async function syncConfiguredDefaultProjectDir(shouldPublish: () => boole
 
 /** Align the renderer workspace with the main-process default (home dir when
  *  packaged, optional Settings override). Clears stale install-dir paths that
- *  PR #37586's localStorage stickiness can preserve across the #37536 fix. */
+ *  's localStorage stickiness can preserve across the  fix. */
 export async function ensureDefaultWorkspaceCwd(shouldPublish: () => boolean = () => true): Promise<void> {
   const sanitize = window.zavorthDesktop?.sanitizeWorkspaceCwd
 
@@ -546,7 +546,7 @@ export function mergeSessionPage(
 
   // Rows are identified by (profile, id), never bare id: two profiles can
   // hold sessions with the SAME stored id (restored backups, copied
-  // state.dbs, cross-profile imports — #92454). Keyed by bare id, the twins
+  // state.dbs, cross-profile imports — ). Keyed by bare id, the twins
   // collapse into one sidebar row whose title/preview carry can stitch one
   // profile's content onto the other profile's route — the user clicks a row
   // previewing profile A and the resume dials profile B. Same-profile rows
@@ -600,7 +600,7 @@ export function mergeSessionPage(
   // Deduplicate by compression lineage: when auto-compression rotates the tip
   // id (old #4 → new #5), the incoming page carries the new tip but the
   // previous list still holds the old one.  Without lineage-level dedup both
-  // rows survive as separate sidebar entries (fixes #43483). Lineage keys are
+  // rows survive as separate sidebar entries. Lineage keys are
   // profile-qualified for the same reason as identity above — a twin id in
   // another profile is a DIFFERENT session and must survive the dedupe.
   const incomingLineageKeys = new Set(merged.map(lineageIdentity))
@@ -621,7 +621,7 @@ export function mergeSessionPage(
   // by the same effective-recency key the backend sorts by (last_active with a
   // started_at fallback) and interleave them into the title-preserving merged
   // rows so a retained session lands where recency puts it instead of the
-  // whole set forming a stale block at the top of the sidebar (fixes #47203).
+  // whole set forming a stale block at the top of the sidebar.
   // Ties keep the survivor first, matching the old prepend behavior.
   const recency = (session: SessionInfo): number => Math.max(session.last_active || 0, session.started_at || 0)
 
@@ -663,7 +663,7 @@ function sessionListIdentity(session: Pick<SessionInfo, 'id' | 'profile'>): stri
  * The batched sidebar endpoint reports a disk I/O / lock failure as HTTP 200
  * with `recents: []` and `errors: [{ profile }]`. `mergeSessionPage` only keeps
  * working / pinned / selected ids, so idle Yesterday / This-week rows would
- * otherwise vanish until a later successful scan (#73847, #88528).
+ * otherwise vanish until a later successful scan.
  *
  * Successful profiles are left alone: their incoming page is still authoritative.
  */
@@ -801,7 +801,7 @@ export const $messagingTruncated = atom<boolean>(false)
  * stub, a draft minted on the legacy ambient route (null owner route: local
  * source + named profile) records its owner NOWHERE — no tile route, no hint,
  * no row — and every session-scoped RPC fails closed with
- * SessionOwnerResolutionError on multi-profile installs (#102792).
+ * SessionOwnerResolutionError on multi-profile installs.
  *
  * Stubs carry the SAME owner stamps an optimistic row would (ambient profile
  * when the create was unrouted, exact connection tag when routed) but live
@@ -1197,7 +1197,7 @@ export const $currentCwd = atom(getRememberedWorkspaceCwd())
 // `$currentCwd` still holds the PREVIOUS conversation's folder. Without a way to
 // say "this path is not this conversation's yet", workspace-derived surfaces
 // treat the leftover path as authoritative and show the old repo's cached Git
-// facts under the newly selected chat (#71254).
+// facts under the newly selected chat.
 //
 // Ownership, not emptiness, is what makes the switch atomic: clearing the path
 // would collapse the workspace panes and drop file-tree state on every switch,
@@ -1207,7 +1207,7 @@ export const $workspaceCwdOwner = atom<null | string>(null)
 // Terminal execution backend (local | docker | ssh | ...) mirrored from the
 // gateway (session.info). Drives attachment upload decisions: container
 // backends have their own filesystem, so a dropped host path must be uploaded
-// as bytes and staged into a bind-mounted cache dir (#76577).
+// as bytes and staged into a bind-mounted cache dir.
 export const $terminalBackend = atom('')
 export const $newChatWorkspaceTarget = atom<NewChatWorkspaceTarget>(undefined)
 export const $newChatWorkspaceTargetGeneration = atom(0)
@@ -1483,7 +1483,7 @@ export const setYoloActive = (next: Updater<boolean>) => updateAtom($yoloActive,
  *  Only for a path the user chose — a folder pick, a project/worktree entry, an
  *  explicit workspace target. The remembered value is where a new chat starts on
  *  a remote backend, so writing it from a path the user merely *looked at* makes
- *  every new chat land in the last session's folder (#77496, #80213). To follow
+ *  every new chat land in the last session's folder. To follow
  *  a conversation's cwd, use `setCurrentCwdTransient`.
  */
 export const setCurrentCwd = (next: Updater<string>) => {
@@ -1503,7 +1503,7 @@ export const setCurrentCwdTransient = (next: Updater<string>) => updateAtom($cur
 // Released-ownership marker: the live path belongs to no conversation. `null`
 // cannot serve as the release value because it MATCHES a fresh draft (whose
 // selected id is also null), which would declare a leftover path to be the
-// draft's own workspace — #71254, one selection over. Kept here beside the atom
+// draft's own workspace — , one selection over. Kept here beside the atom
 // and the comparison so a release site cannot reinvent a subtly different value.
 const WORKSPACE_CWD_UNOWNED = 'desktop:workspace-cwd-unowned'
 
@@ -1512,7 +1512,7 @@ const WORKSPACE_CWD_UNOWNED = 'desktop:workspace-cwd-unowned'
  *  Call this wherever a cwd is established for a conversation (resume settling,
  *  a warm switch, an explicit folder pick). Until it is called for the newly
  *  selected conversation, primary workspace-derived selectors hide the previous
- *  conversation's cached facts rather than publishing them (#71254).
+ *  conversation's cached facts rather than publishing them.
  */
 export const setWorkspaceCwdOwner = (storedSessionId: null | string) => updateAtom($workspaceCwdOwner, storedSessionId)
 
@@ -1532,7 +1532,7 @@ export const releaseWorkspaceCwdOwner = () => updateAtom($workspaceCwdOwner, WOR
  *  pick, a project entry, the agent relocating itself. Prefer it over a bare
  *  `setCurrentCwdTransient`, which moves the path while leaving ownership naming
  *  whatever held it before; workspace-derived slices then stay hidden even though
- *  the path is correct (#71254).
+ *  the path is correct.
  */
 export const commitWorkspaceCwdForSelectedSession = (cwd: string) => {
   setCurrentCwdTransient(cwd)
@@ -1562,7 +1562,7 @@ export const workspaceCwdForNewSession = (): string => {
   // This must behave identically in local and remote mode: the remembered CWD
   // under the remote-keyed workspaceCwdKey() can be from a *different* project
   // than the one the user is currently scoped into, and bare-new-session in
-  // the wrong workspace was the #57911 symptom. Resume/restore still reads
+  // the wrong workspace was the  symptom. Resume/restore still reads
   // the remembered cwd via ensureDefaultWorkspaceCwd (where it remains
   // remote-keyed and intentionally sticky).
   return getConfiguredDefaultProjectDir()

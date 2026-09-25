@@ -6,9 +6,9 @@
  * booting Electron — including on a Windows CI lane that drives the probe
  * with REAL PowerShell (`processStartMarker` shells out to powershell.exe).
  *
- * Why this exists (#93608): `claimBackendChild` used to hard-fail on ANY
+ * Why this exists: `claimBackendChild` used to hard-fail on ANY
  * probe error — `Get-Process` timing out on a PowerShell 5.1 cold start
- * (see #87169) killed a perfectly healthy backend, the renderer "repaired"
+ * killed a perfectly healthy backend, the renderer "repaired"
  * by respawning, and the next probe timeout killed that one too. The rule is
  * now the same one `createParentStartMarkerResolver` already applies to the
  * parent marker: a failed probe against a LIVE child degrades to PID-only
@@ -46,10 +46,10 @@ export function execText(command: string, args: string[], { timeout = 3000 } = {
  * Probe budget for the ORPHAN-REAP path (matchesParent / matchesIdentity /
  * stopOwnedBackend). The claim path keeps the full 30s headroom — a freshly
  * spawned backend's marker is load-bearing and a slow probe must not kill a
- * healthy child (#93608). Reap only needs to tell "same process" from "gone
+ * healthy child. Reap only needs to tell "same process" from "gone
  * or reused" for OLD records, and the ownership file can accumulate dozens of
  * them (one per profile per launch), so a 30s budget per record would let a
- * cold PowerShell 5.1 stall boot for minutes (#87169). 5s is plenty for a
+ * cold PowerShell 5.1 stall boot for minutes. 5s is plenty for a
  * warm probe; a timeout degrades to "unknown" and the record is preserved for
  * the next launch instead of blocking boot.
  */
@@ -64,7 +64,7 @@ export const REAP_PROBE_TIMEOUT_MS = 5_000
 export async function processStartMarker(pid: number, timeoutMs: number = 30_000): Promise<string> {
   // Cheap native dead-PID gate. Windows Get-Process / macOS `ps -p` exit 1
   // on a missing PID (not ESRCH), so the identity matchers used to keep the
-  // orphan and re-probe it every launch (#92875). ESRCH is the code those
+  // orphan and re-probe it every launch. ESRCH is the code those
   // catch blocks already map to "gone". Alive or uninspectable (EPERM) PIDs
   // still fall through to the platform probe.
   if (!isPidAlive(pid)) {
@@ -103,7 +103,7 @@ export async function processStartMarker(pid: number, timeoutMs: number = 30_000
         `$p = Get-Process -Id ${pid} -ErrorAction Stop; $p.StartTime.ToUniversalTime().Ticks`
       ],
       // PowerShell 5.1 cold starts routinely exceed the default 3s execText
-      // budget (2.4-8s observed in #87169); give the marker probe headroom.
+      // budget (2.4-8s observed in ); give the marker probe headroom.
       // The claim path keeps this 30s budget; the orphan-reap path passes
       // REAP_PROBE_TIMEOUT_MS so a slow probe cannot stall boot.
       { timeout: timeoutMs }

@@ -17,7 +17,7 @@ describe('resolveLiveProjectFilter', () => {
     ])
   })
 
-  it('drops ids that only resolve in another profile (#96246)', () => {
+  it('drops ids that only resolve in another profile', () => {
     // Persisted in profile B, active profile is A: nothing resolves, the
     // filter must become inert instead of filtering everything out.
     expect(resolveLiveProjectFilter(['p_bbb', '/Users/me/repos/beta'], treeA)).toEqual([])

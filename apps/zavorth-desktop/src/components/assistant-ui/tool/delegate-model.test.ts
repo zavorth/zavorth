@@ -53,7 +53,7 @@ describe('delegateRowsFromCall', () => {
     expect(rows[0]).toMatchObject({ activity: ['found it'], durationSeconds: 12, model: 'anthropic/claude-opus-5' })
   })
 
-  // #73728 / #85492: the delegate tool settles rows with 'ok', 'error' or
+  //  / the delegate tool settles rows with 'ok', 'error' or
   // 'timeout' — anything that is not a success must render as failed instead
   // of hiding behind a green 'completed' check.
   it('renders timeout/error settled results as failed, ok as completed', () => {

@@ -43,20 +43,20 @@ interface RemoteGateway {
   close: () => Promise<void>
 }
 
-function findHermesBinary(): string {
-  const venv = path.join(REPO_ROOT, '.venv', 'bin', 'hermes')
+function findZavorthBinary(): string {
+  const venv = path.join(REPO_ROOT, '.venv', 'bin', 'zavorth')
 
   if (fs.existsSync(venv)) {
     return venv
   }
 
-  const result = spawnSync('which', ['hermes'], { encoding: 'utf8' })
+  const result = spawnSync('which', ['zavorth'], { encoding: 'utf8' })
 
   if (result.status === 0 && result.stdout.trim()) {
     return result.stdout.trim()
   }
 
-  throw new Error('hermes binary not found: create the repo venv (uv sync) or put hermes on PATH')
+  throw new Error('zavorth binary not found: create the repo venv (uv sync) or put zavorth on PATH')
 }
 
 async function freePort(): Promise<number> {
@@ -96,7 +96,7 @@ async function startRemoteGateway(root: string, mockUrl: string, profiles: strin
   const url = `http://127.0.0.1:${port}`
 
   const child: ChildProcess = spawn(
-    findHermesBinary(),
+    findZavorthBinary(),
     ['serve', '--host', '127.0.0.1', '--port', String(port), '--skip-build'],
     {
       cwd: REPO_ROOT,
@@ -122,12 +122,12 @@ async function startRemoteGateway(root: string, mockUrl: string, profiles: strin
 
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
-      throw new Error(`remote hermes serve exited early (${child.exitCode}):\n${log}`)
+      throw new Error(`remote zavorth serve exited early (${child.exitCode}):\n${log}`)
     }
 
     try {
       const response = await fetch(`${url}/api/status`, {
-        headers: { 'X-Hermes-Session-Token': REMOTE_TOKEN },
+        headers: { 'X-Zavorth-Session-Token': REMOTE_TOKEN },
       })
 
       if (response.ok) {
@@ -141,7 +141,7 @@ async function startRemoteGateway(root: string, mockUrl: string, profiles: strin
   }
 
   if (Date.now() >= deadline) {
-    throw new Error(`remote hermes serve never became ready:\n${log}`)
+    throw new Error(`remote zavorth serve never became ready:\n${log}`)
   }
 
   return {

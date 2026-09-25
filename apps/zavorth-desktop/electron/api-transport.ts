@@ -5,7 +5,7 @@
  * Two concerns live here so they can be unit-tested without Electron:
  *
  * 1. Connection-pooled keep-alive agents. Opening a fresh TCP socket per call
- *    is what produced the burst-traffic ECONNRESET storms (#92976): the
+ *    is what produced the burst-traffic ECONNRESET storms: the
  *    backend closes idle keep-alive sockets and the next write on a reused
  *    raw socket dies with 'socket hang up'. JSON calls and streaming
  *    downloads get SEPARATE pools so a handful of long-lived download
@@ -177,7 +177,7 @@ async function withRetry(makeAttempt, options: any = {}) {
  * working. fetchJson used to build a bare Error here, so a native-bearer 401
  * reached the boot path as an anonymous transport failure: it was retried,
  * then classified as transient, and the renderer's boot-retry loop flickered
- * the Sign in overlay away (#95701). Shared by fetchJson, fetchPublicJson and
+ * the Sign in overlay away. Shared by fetchJson, fetchPublicJson and
  * the OAuth-session fetch so the three paths cannot drift apart again.
  */
 function httpStatusError(statusCode, text, statusMessage?) {

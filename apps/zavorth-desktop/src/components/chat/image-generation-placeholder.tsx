@@ -250,7 +250,7 @@ const drawAsciiDiffusion = (
 }
 
 // Cap concurrent animated instances — each rAF loop redraws the full canvas
-// every frame, so N instances multiply the CPU/GPU cost linearly (#79077).
+// every frame, so N instances multiply the CPU/GPU cost linearly.
 // Beyond the cap the canvas still mounts (so layout/layout is unchanged) but
 // the animation loop is skipped, giving a zero-cost static placeholder.
 const MAX_ANIMATED_INSTANCES = 2
@@ -308,7 +308,7 @@ export const DiffusionCanvas: FC = () => {
     sizeRef.current = fitCanvas(canvas, ctx)
 
     // Over the concurrent cap — draw one static frame, skip the loop so
-    // extra instances are zero-cost (#79077). Each animated instance redraws
+    // extra instances are zero-cost. Each animated instance redraws
     // its full canvas per frame, so N instances multiply cost linearly.
     if (activeAnimatedCount >= MAX_ANIMATED_INSTANCES) {
       const { width, height } = sizeRef.current
@@ -320,8 +320,8 @@ export const DiffusionCanvas: FC = () => {
     activeAnimatedCount++
 
     // 15fps is visually equivalent for this placeholder shimmer and does 4x
-    // fewer full-canvas redraws than display cadence (#79077). The loop also
-    // pauses while the window is hidden/minimized/unfocused (#88396).
+    // fewer full-canvas redraws than display cadence. The loop also
+    // pauses while the window is hidden/minimized/unfocused.
     const loop = createBudgetedLoop(
       now => {
         const { width, height } = sizeRef.current

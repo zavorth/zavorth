@@ -49,8 +49,8 @@ const migratedLocalRoutes = new Map<string, ProfileRoute>()
 /** Live roster snapshot for imperative handlers (context menus). */
 export const $lastRoster = atom<RosterRow[]>([])
 
-// ── needs-attention badge (#93091 item 3) ───────────────────────────────────
-// Attention-worthy failure classes — matches the #93091 item-1 reason-code
+// ── needs-attention badge ( item 3) ───────────────────────────────────
+// Attention-worthy failure classes — matches the  item-1 reason-code
 // enum (shipped separately). Until reason codes flow end-to-end,
 // attentionReasonFromError ALSO classifies raw error text as a fallback so
 // the badge works against current gateway error strings.
@@ -69,7 +69,7 @@ export const BOT_ATTENTION_HINTS: Record<string, string> = {
   agent_blocked: 'Bot is blocked — see its last message'
 }
 
-/** Map an error (a #93091 reason code or raw error text) to an attention
+/** Map an error (a  reason code or raw error text) to an attention
  *  class, or null when the failure is transient (rate limit, server error,
  *  timeout) — transient classes must NEVER badge. Pure; tested directly. */
 function attentionReasonFromError(errorTextOrReason: unknown) {
@@ -649,7 +649,7 @@ export function useRoster() {
       // so the roster never sends session pointers.
       // Refresh the alias identity index alongside the roster: alias routes
       // (Desktop profile → remote backend root) are what let a backend row
-      // keep its configured friendly identity after activation (#89131).
+      // keep its configured friendly identity after activation.
       // Best-effort and feature-detected — a failed read keeps the last
       // good index rather than dropping identities mid-session.
       if (typeof host.profileRoutes === 'function') {
@@ -662,7 +662,7 @@ export function useRoster() {
         }
       }
 
-      // Owner routing is ambient in the SDK now (post-#92731): requestForBot
+      // Owner routing is ambient in the SDK now (post-): requestForBot
       // resolves the active owner itself, no captured route needed here.
       const activeBot = {
         name: String(host.state.profile?.get?.() || 'default').trim() || 'default'
@@ -674,7 +674,7 @@ export function useRoster() {
       // carry a second copy. Older gateways lack the flag: keep appending.
       serverInjectsProtocol = Boolean(local?.bot_mode_protocol)
 
-      // Multi-source desktops (zavorth-agent #86875) also expose the union
+      // Multi-source desktops (zavorth-agent ) also expose the union
       // agent roster across every registered connection. Merge agents from
       // OTHER sources in as additional rows. Feature-detected + best-effort:
       // an older Desktop build (no host.agents) or a roster hiccup leaves
@@ -713,7 +713,7 @@ export function useRoster() {
  *  provider + mention middleware). useRoster caches under
  *  [...ROSTER_KEY, activeConnectionId] — a 3-element key — so a bare
  *  getQueryData(ROSTER_KEY) exact-match lookup returns undefined forever
- *  (issue #89303: remote handles absent from @ autocomplete, mentions
+ *  (remote handles absent from @ autocomplete, mentions
  *  unrouted). Read the live connection's entry first, then fall back to a
  *  prefix scan keeping the freshest snapshot. Never throws: cold cache or
  *  legacy queryClient returns null and callers fall back to their own path. */
@@ -952,7 +952,7 @@ function mergeMultiSourceRoster(
 /** The @handle users tag a bot with. Multi-source rosters precompute the
  *  handle (bare name, or name-device when the profile exists on several
  *  registered sources) — prefer it when present. The primary profile's
- *  callable alias is 'hermes' — the mention middleware resolves it back to
+ *  callable alias is 'zavorth' — the mention middleware resolves it back to
  *  'default' — so the word 'default' never surfaces in the UI. */
 export function botHandle(name: string, bot?: Partial<RosterRow> | null): string {
   if (bot?.handle && bot.handle !== name) {
@@ -963,7 +963,7 @@ export function botHandle(name: string, bot?: Partial<RosterRow> | null): string
 }
 
 /** Taggable @-forms derived from a bot's friendly names — the core profile
- *  display name (`hermes profile rename`) and the Bot Mode title. Free text
+ *  display name (`zavorth profile rename`) and the Bot Mode title. Free text
  *  reduces to the mention charset two ways: slugified ("Research Buddy" →
  *  research-buddy, the form autocomplete inserts) and collapsed
  *  (researchbuddy). Reserved tokens are dropped so a bot renamed "Zavorth"
@@ -990,7 +990,7 @@ export function mentionNameForms(value: null | string | undefined): string[] {
  *  group descriptor) and the core profile display_name — in displayName's
  *  precedence order. Remote rows never borrow local meta (two `default`s
  *  must not share a title) — EXCEPT the connection-exact alias identity
- *  (#89131): a backend row claimed by a configured alias route carries the
+ * : a backend row claimed by a configured alias route carries the
  *  alias's friendly names, so @moxie keeps resolving after handoff. */
 export function botFriendlyNames(bot: Partial<RosterRow> | null | undefined): Array<null | string | undefined> {
   const metaByName: Record<string, BotMeta | undefined> | null = typeof $botMeta !== 'undefined' ? $botMeta.get() : null
@@ -1345,7 +1345,7 @@ export function botSourceStatus(bot: BotSourceFields | null | undefined): BotSou
  *  Group rooms persist source-qualified members. After Desktop moves to the
  *  built-in This-device source, the old loopback row (127.0.0.1:port, not
  *  listening) still sits next to the live profile and looks like a second
- *  agent (#92286). Routing identities stay intact: this only filters sidebar
+ *  agent. Routing identities stay intact: this only filters sidebar
  *  tiles. $lastRoster, group members, and @-mentions still see every
  *  (connectionId, profile) row.
  *

@@ -93,7 +93,7 @@ describe('transcript tail cache', () => {
     expect(loadTranscriptTail('sess-54')).not.toBeNull()
   })
 
-  it('repairs a poisoned persisted tail carrying a duplicate toolCallId (#87857)', () => {
+  it('repairs a poisoned persisted tail carrying a duplicate toolCallId', () => {
     // A tail written by an older build can hold one message with two tool-call
     // parts sharing an id. This path paints DIRECTLY into the view and the same
     // bytes are re-read every launch — without repair-on-read, an affected
@@ -126,14 +126,14 @@ describe('transcript tail cache', () => {
     expect(ids[0]).toBe('call-b')
   })
 
-  // ── Profile scoping (#94828) ─────────────────────────────────────────────
+  // ── Profile scoping ─────────────────────────────────────────────
   // Stored session ids are only unique WITHIN a profile's state.db, and
   // localStorage survives profile switches in the same window. An unscoped
   // key lets profile A's tail be painted against profile B's backend — the
   // view then retries a session id that does not exist there ("session not
   // found") on every wake. The durable cache must carry the same
   // {connectionId, profile} scope as its in-memory twin (transcript-tail.ts).
-  describe('profile scoping (#94828)', () => {
+  describe('profile scoping', () => {
     it('never returns a tail cached under another profile', () => {
       saveTranscriptTail('sess-x', [msg('a')], { profile: 'ai-energy' })
 
@@ -172,7 +172,7 @@ describe('transcript tail cache', () => {
     it('delete-path everywhere-drop clears every scope of the id even when scopes drifted', () => {
       // Save under a routed scope (connectionId present); the delete path
       // derives its scope from the removed row, which may lack the tag —
-      // the everywhere-drop must still clear the entry (#94914 defect 1).
+      // the everywhere-drop must still clear the entry ( defect 1).
       saveTranscriptTail('sess-gone', [msg('routed-row')], { connectionId: 'homelab', profile: 'ops' })
       saveTranscriptTail('sess-gone', [msg('local-row')], { profile: 'ops' })
       saveTranscriptTail('sess-kept', [msg('other-row')], { profile: 'ops' })

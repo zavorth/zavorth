@@ -79,7 +79,7 @@ import {
 // (capped at 630s, tui_gateway/server.py _COMPUTE_HOST_COMPRESS_WAIT_CAP_SECS)
 // and then answers `status: 'pending'` rather than an error, so this budget
 // must sit above that cap or the desktop reports a false timeout while the
-// host is still compressing (#97948).
+// host is still compressing.
 export const SESSION_COMPRESS_TIMEOUT_MS = 660_000
 const WAKE_START_TIMEOUT_MS = 180_000
 
@@ -280,7 +280,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             // shape handled below. This branch used to render and return
             // without touching the goal store, so "✓ Goal cleared." printed
             // while the stale "Goal paused" card kept showing until the chat
-            // was reopened (#80348). Mirror the output into the store exactly
+            // was reopened. Mirror the output into the store exactly
             // like the plain-output path does.
             if (name === 'goal' && dispatch.output) {
               applyGoalStatusText(sessionId, dispatch.output)
@@ -349,7 +349,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
           // Parked on the same stored session the output writer is bound to
           // rather than re-reading the globals — a session switch between
           // dispatch and this branch would otherwise queue the kickoff on
-          // whichever chat is now in front (#63352).
+          // whichever chat is now in front.
           const queued = queueKickoffIfSessionBusy({
             displayText,
             foregroundBusy: busyRef.current,
@@ -551,7 +551,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
         },
         // /btw uses prompt.btw (the TUI's path). It must NOT go through
         // runExec: the slash worker prints the answer after process_command
-        // returns, past the stdout capture window (#99065). The RPC replies
+        // returns, past the stdout capture window. The RPC replies
         // with a task id; the answer arrives later as btw.complete.
         btw: async ctx => {
           const question = ctx.arg.trim()
@@ -601,14 +601,14 @@ export function useSlashCommand(deps: SlashCommandDeps) {
         // runExec: compressing a large session outlives the slash worker's pipe
         // timeout (45s) and the desktop's 30s WS default, and the resulting
         // slash.exec error cascaded into command.dispatch's misleading "not a
-        // quick/plugin/skill command: compress" (#44456).
+        // quick/plugin/skill command: compress".
         //
         // The RPC returns the post-compress `messages` array (same shape
         // session.resume returns), so we replace the transcript from it —
-        // otherwise the summarized bubbles stay on screen forever (#44462
+        // otherwise the summarized bubbles stay on screen forever (
         // review). `updateSessionState` only publishes for the active runtime,
         // so a late result after a session switch refreshes its own cache
-        // without clobbering the foreground transcript (#53755 review).
+        // without clobbering the foreground transcript ( review).
         compress: async ctx => {
           const resolved = await withSlashOutput(ctx)
 
@@ -673,7 +673,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
 
             // The gateway's compute-host wait expired but compression is still
             // running there; it pushes session.info + a `compacted` status edge
-            // when the host finishes. Not an error (#97948).
+            // when the host finishes. Not an error.
             if (result?.status === 'pending') {
               const pendingMessage = result.message || 'compression still running in the background'
               notify({ durationMs: 8_000, id: noticeId, kind: 'info', message: pendingMessage })

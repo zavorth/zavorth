@@ -367,7 +367,7 @@ export const onComposerVoiceToggleRequest = (handler: (target: ComposerTarget) =
   subscribe<{ target: ComposerTarget }>(VOICE_TOGGLE_EVENT, ({ target }) => handler(target))
 
 /** The chat surface inside the zone the pointer is over, if any. Mirrors the
- *  tab verbs' hover-first targeting (`tabTargetGroupId`, #74447): the model
+ *  tab verbs' hover-first targeting (`tabTargetGroupId`, ): the model
  *  hotkey lands in the pane you're pointing at without clicking into it first.
  *  Hidden keep-alive tabs are skipped like every document-wide lookup. */
 const composerTargetInHoveredZone = (): ComposerTarget | null => {

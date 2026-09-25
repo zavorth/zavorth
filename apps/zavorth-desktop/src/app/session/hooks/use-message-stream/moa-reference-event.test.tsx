@@ -15,7 +15,7 @@ function emit(type: GatewayEvent['type'], payload: GatewayEvent['payload'] = {})
   act(() => stream.handleEvent({ payload, session_id: SID, type }))
 }
 
-describe('useMessageStream moa.reference accumulation (#64658)', () => {
+describe('useMessageStream moa.reference accumulation', () => {
   afterEach(() => {
     cleanup()
     vi.restoreAllMocks()

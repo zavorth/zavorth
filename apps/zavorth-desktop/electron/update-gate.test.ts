@@ -2,7 +2,7 @@
  * Tests for electron/update-gate.ts — the update mutual-exclusion gate that
  * parks local backend spawns while an in-app update is running.
  *
- * The regression this guards (#73822): applyUpdates kills its own backend
+ * The regression this guards: applyUpdates kills its own backend
  * BEFORE the Windows venv-blocker scan but writes the on-disk marker AFTER
  * it. A marker-only gate therefore let the renderer's reconnect spawn a
  * fresh backend inside the update's own critical section, which the scan
@@ -35,7 +35,7 @@ test('marker alone closes the gate', () => {
   assert.equal(updateGateReason(deps(true, false)), 'marker')
 })
 
-test('updateInFlight alone closes the gate (#73822 — the pre-marker window)', () => {
+test('updateInFlight alone closes the gate ( — the pre-marker window)', () => {
   assert.equal(updateGateReason(deps(false, true)), 'update-in-flight')
 })
 
@@ -63,7 +63,7 @@ test('returns clear immediately without sleeping when the gate is open', async (
 })
 
 test('parks on the in-flight flag and finishes when it clears', async () => {
-  // Simulates the #73822 sequence: the reconnect arrives while updateInFlight
+  // Simulates the  sequence: the reconnect arrives while updateInFlight
   // is true and no marker exists yet; the flag clears (abort path finally)
   // and the waiter proceeds.
   let inFlight = true

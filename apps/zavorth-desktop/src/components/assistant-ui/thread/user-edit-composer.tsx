@@ -638,7 +638,7 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
     // `aui.composer().send()` throws "Composer is not available" when the edit
     // composer core has been torn down (e.g. a blur-driven cancel raced the
     // click). Reset `submitting` on failure so the arrow can't wedge on `true`
-    // and leave revert as the only way out (#49903 is the same unguarded-core
+    // and leave revert as the only way out ( is the same unguarded-core
     // hazard on the main composer).
     try {
       aui.composer().send()
@@ -702,7 +702,7 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Self-heal a stale composition flag (same recovery as the main composer's
-    // handleEditorKeyDown, #44135): compositionend can be missed, and a wedged
+    // handleEditorKeyDown, ): compositionend can be missed, and a wedged
     // composingRef would swallow every Enter until the edit composer remounts.
     if (composingRef.current && !event.nativeEvent.isComposing) {
       composingRef.current = false

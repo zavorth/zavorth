@@ -13,7 +13,7 @@ import {
   processStartMarker
 } from './backend-claim'
 
-// --- claimDecision: the #93608 policy ---------------------------------------
+// --- claimDecision: the  policy ---------------------------------------
 
 test('probe success claims with the full start marker (unchanged behavior)', () => {
   const decision = claimDecision(true, { ok: true, startMarker: 'linux:12345' })
@@ -28,7 +28,7 @@ test('probe success claims even when the child already exited (ownership records
   assert.deepEqual(decision, { action: 'claim', startMarker: 'win:99' })
 })
 
-test('probe failure on a LIVE child degrades to PID-only identity — never kills a healthy backend (#93608)', () => {
+test('probe failure on a LIVE child degrades to PID-only identity — never kills a healthy backend', () => {
   const decision = claimDecision(true, { ok: false, reason: 'powershell.exe timed out after 30000ms' })
 
   assert.equal(decision.action, 'degrade')

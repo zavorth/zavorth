@@ -31,7 +31,7 @@ function movePointerOver(target: Element, x: number) {
 /** A caret in a clarify answer box (a transcript textarea, not a composer
  * editor) used to be stolen the instant the pointer moved, and a programmatic
  * focus of that field was swallowed before a character could land — the
- * focus-follow only exempted composer editors and the inline edit (#114245). */
+ * focus-follow only exempted composer editors and the inline edit. */
 describe('floating composer focus-follow vs a focused transcript text field', () => {
   const unregister: Array<() => void> = []
 

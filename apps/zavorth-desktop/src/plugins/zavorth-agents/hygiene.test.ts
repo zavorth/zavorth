@@ -6,7 +6,7 @@ import { createGroupGateway, scriptedStorage } from './group-test-utils'
 import type * as hygiene from './hygiene'
 import type { GroupChat, GroupMember, RosterRow } from './types'
 
-// #93492 root fix: deleting a connection sweeps/annotates the persisted
+//  root fix: deleting a connection sweeps/annotates the persisted
 // group-chat member rows that referenced it (registry 'removed' push), and a
 // hydrate-time pass annotates rows orphaned before the sweep existed. Rows are
 // marked (sourceMissing → the existing 'Gateway removed' degraded state),
@@ -115,7 +115,7 @@ describe('hydrate-time annotate', () => {
     const rooms: Record<string, GroupChat> = {
       Crew: {
         log: [],
-        // The exact persisted shape from #93492: remoteSource kept, connectionId
+        // The exact persisted shape from remoteSource kept, connectionId
         // NULLED. The descriptor type models it as absent, but what older builds
         // actually wrote to disk is an explicit null — that is the shape the
         // annotate pass has to recognise.

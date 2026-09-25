@@ -1,5 +1,5 @@
 /**
- * #94471: React Query stores whatever the queryFn throws, and React 19 then
+ * React Query stores whatever the queryFn throws, and React 19 then
  * formats it with `(error.name || '').trim()`. IPC / JSON-RPC rejections are
  * frequently plain objects whose `name` is the numeric error code, so that
  * `.trim()` threw "is not a function" and the Routines pane died instead of

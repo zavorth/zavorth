@@ -48,7 +48,7 @@ describe('resetHudLayout', () => {
   })
 })
 
-describe('openHud profile targeting (#82285)', () => {
+describe('openHud profile targeting', () => {
   it('carries the session-stamped profile when the target belongs to another profile', () => {
     $sessions.set([session({ id: 'abc', profile: 'work' })])
     $activeGatewayProfile.set('default')

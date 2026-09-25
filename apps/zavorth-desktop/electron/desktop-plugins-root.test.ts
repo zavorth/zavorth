@@ -104,7 +104,7 @@ describe('reconcileUnifiedDesktopHalves', () => {
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
     'skips a package the app cannot read and still materializes its siblings',
     async () => {
-      // #111804: one unreadable plugin folder rejected the whole reconcile, so the
+      // one unreadable plugin folder rejected the whole reconcile, so the
       // desktop-plugins root never resolved and no desktop plugin loaded.
       const home = makeHome()
       const appRoot = path.join(home, 'desktop-plugins')

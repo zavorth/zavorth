@@ -68,7 +68,7 @@ export function setDesktopBootStep(step: {
 
 /**
  * Re-arm the boot overlay for an automatic bounded retry of a failed REMOTE
- * boot (#82679). Unlike setDesktopBootStep — whose null `error` intentionally
+ * boot. Unlike setDesktopBootStep — whose null `error` intentionally
  * cannot clear a latched failure — this explicitly lifts the error so the
  * overlay shows the retry status instead of the terminal failure surface
  * while the retry is in flight. failDesktopBoot() re-latches when the

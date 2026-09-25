@@ -144,7 +144,7 @@ describe('free-tier refusals', () => {
     code: 'free_tier_disabled',
     layer: 'provider',
     message: '  Using Zavorth without signing in is switched off right now. To sign in: /login. ',
-    provider: 'nous',
+    provider: 'zavorth',
     retryable: false
   })!
 

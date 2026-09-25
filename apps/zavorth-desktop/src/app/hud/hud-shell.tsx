@@ -232,7 +232,7 @@ export function HudShell() {
   // hysteresis so the layout can't flutter while it's dragged along the line.
   const [edge, setEdge] = useState<'bottom' | 'top'>('top')
 
-  // Viewed-gated (#88275): window position only changes while the user can
+  // Viewed-gated: window position only changes while the user can
   // see the window, so an ungated 300ms poll keeps the idle renderer hot
   // forever. useViewedInterval parks the timer when hidden/unfocused and
   // leading-ticks on return, so a drag is still picked up within one tick.

@@ -1,6 +1,6 @@
 /**
  * `composer.atCompletions` contributions merge into the `@` popover ahead of
- * the gateway's path results (#88060 — Bot Mode agent handles). Covers: rows
+ * the gateway's path results ( — Bot Mode agent handles). Covers: rows
  * appear, prefix filtering is delegated to the source, contributed rows lead,
  * and a throwing source is isolated instead of killing the popover.
  */

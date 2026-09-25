@@ -11,7 +11,7 @@ import { BUILD_CRITICAL_PACKAGES as BUILD_CRITICAL, checkRootInstall, requiredPa
 // `manifest` is merged into the app's package.json so tests can declare
 // dependencies the guard is expected to read.
 function makeTree({ rootPackages = BUILD_CRITICAL, react = '19.2.7', reactDom = '19.2.7', manifest = {} } = {}) {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-assert-root-'))
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-assert-root-'))
   const appDir = path.join(tempRoot, 'apps', 'desktop')
   fs.mkdirSync(appDir, { recursive: true })
   fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'desktop', ...manifest }), 'utf8')
@@ -39,7 +39,7 @@ test('checkRootInstall passes on a complete root install', () => {
 
 // The regression this guard was widened for: the updater's partial `npm install`
 // left katex out while vite was present, so the old vite-only check passed and
-// the build died on an unresolved `katex/dist/katex.min.css` (#86443).
+// the build died on an unresolved `katex/dist/katex.min.css`.
 test('checkRootInstall fails when katex is missing but vite is present', () => {
   const { tempRoot, appDir } = makeTree({
     rootPackages: BUILD_CRITICAL.filter(name => name !== 'katex')

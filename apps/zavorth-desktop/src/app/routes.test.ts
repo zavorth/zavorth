@@ -6,7 +6,7 @@ const SESS_A = 'sess-a'
 const SESS_B = 'sess-b'
 
 describe('primaryRouteSelectedSessionId', () => {
-  it('prefers the routed session id over a stale/different store selection (#59305)', () => {
+  it('prefers the routed session id over a stale/different store selection', () => {
     // The route already committed to B while the store selection hasn't
     // caught up yet (still reads A) — the route wins.
     expect(primaryRouteSelectedSessionId(sessionRoute(SESS_B), SESS_A)).toBe(SESS_B)

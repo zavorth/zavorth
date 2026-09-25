@@ -1,5 +1,5 @@
 /**
- * #95279: the Bot Mode model picker's catalog read must always SETTLE, and it
+ * the Bot Mode model picker's catalog read must always SETTLE, and it
  * must not churn the network on every surface remount.
  *
  * The read rides the BOT's own socket — a second, lazily dialed pool backend

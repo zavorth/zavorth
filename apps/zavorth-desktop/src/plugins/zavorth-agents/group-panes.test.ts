@@ -105,7 +105,7 @@ describe('group composer drafts', () => {
 })
 
 describe('main-window tab registry', () => {
-  // #89788: the in-panel room is a FALLBACK surface. The Map alone can't
+  // the in-panel room is a FALLBACK surface. The Map alone can't
   // notify React, so ownership has to move the rev atom too — the first fix
   // read the Map non-reactively and left two live panes driving one engine.
   it('the in-pane room yields to a main tab, and the gate is reactive', async () => {

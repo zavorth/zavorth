@@ -8,7 +8,7 @@
  *
  *  - the STORED id is the durable identity and every `session.resume` mints a
  *    FRESH runtime id, which is why a turn that loses its socket mid-sequence
- *    has to recover through the stored id (#93602);
+ *    has to recover through the stored id;
  *  - a missing session answers JSON-RPC 4007 — the real "genuinely not found"
  *    code that `ensureGroupChatSession`'s fail-closed branch keys on, so a
  *    plain failure here is NOT read as "no session, mint a new one";
@@ -40,7 +40,7 @@ export interface ScriptedSession {
 
 /** What the scripted member "said" this turn: one reply, or the whole tail of
  *  messages a real turn can append (a substantive answer plus a continuation
- *  nudge and its synthetic pass, #94376). */
+ *  nudge and its synthetic pass, ). */
 export type TurnReply = ScriptedMessage[] | string
 
 export interface ScriptedTurn {

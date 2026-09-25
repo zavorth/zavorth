@@ -86,7 +86,7 @@ export function setActiveProfile(name: string): void {
 // apply (the soft re-home) or a profile/agent activation changes which backend
 // that is while a fetch may still be in flight — and a late response from the
 // PREVIOUS backend must not clobber the list the new backend just served.
-// That was #85731's disappearing rail: applying a different remote/Cloud
+// That was 's disappearing rail: applying a different remote/Cloud
 // connection let the old (often dying, profile-less) backend's response land
 // last, collapsing $profiles and hiding the rail. Bumping the epoch strands
 // every in-flight fetch: the response still resolves for its caller, but it
@@ -104,7 +104,7 @@ export function invalidateProfileListFetches(): void {
 // Single-flight guard: on gateway open both useBackgroundSync and the
 // activeGatewayProfile-change effect call refreshActiveProfile() at once, and
 // the Manage Profiles panel can join mid-flight. Dedupe so concurrent callers
-// share one retry chain instead of stampeding /api/profiles (#70679).
+// share one retry chain instead of stampeding /api/profiles.
 let refreshInFlight: Promise<ProfileInfo[]> | null = null
 
 export function refreshProfiles(): Promise<ProfileInfo[]> {
@@ -136,7 +136,7 @@ export function refreshProfiles(): Promise<ProfileInfo[]> {
         if (attempt === MAX_RETRIES || epoch !== profileListEpoch) {
           // Surface the failure so it's visible in the console — the prior
           // silent catch in refreshActiveProfile() hid global-remote timing
-          // races (#70679). A stranded epoch stops retrying against the past.
+          // races. A stranded epoch stops retrying against the past.
           console.error(`[profiles] refreshProfiles failed after ${attempt + 1} attempt(s):`, error)
 
           throw error
@@ -144,7 +144,7 @@ export function refreshProfiles(): Promise<ProfileInfo[]> {
 
         // Back off before retrying: 500ms, then 1000ms. Gives the remote proxy
         // a window to finish routing after WebSocket-ready but pre-HTTP-proxy
-        // states (global remote mode, #70679).
+        // states (global remote mode, ).
         await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)))
 
         // A switch during backoff must not send this old flight to the new
@@ -293,7 +293,7 @@ export async function switchProfile(name: string): Promise<void> {
 // mirrors its own route into this atom via the onActiveRouteChanged callback
 // (wired in use-gateway-boot's configureGatewayRegistry), so registry-internal
 // eviction fallbacks (idle reap, connection removal, profile delete) can never
-// leave this naming a profile the active socket no longer serves (#89206).
+// leave this naming a profile the active socket no longer serves.
 export const $activeGatewayProfile = atom<string>('default')
 
 // Profile for the NEXT new chat (chosen via the new-chat picker). null = primary
@@ -315,7 +315,7 @@ export const $newChatRoute = atom<AgentProfileRoute | null>(null)
 // path (which deliberately clears $newChatRoute) reduced the owner to the bare
 // string "omar", and every follow-up RPC dialed requestGatewayForProfile
 // ("omar") — a DIFFERENT socket than the one that created the session —
-// and 4001'd "session not found" (#94071). null = the intent dials the legacy
+// and 4001'd "session not found". null = the intent dials the legacy
 // profile-only path (a v1 primary with no registry identity, or a named
 // profile pick on the explicit `local` source — see profilePickConnectionId).
 export const $newChatConnectionId = atom<null | string>(null)
@@ -355,7 +355,7 @@ export function isLegacyNewChatProfile(profile: string): boolean {
  * a live remote registry source keeps its connection id. Named picks on the
  * explicit `local` source (and the window primary) take the legacy
  * profile-only path (null) so the main process can resolve a per-profile
- * remote override before falling back to a local backend (#94166).
+ * remote override before falling back to a local backend.
  *
  * Default on that same `local` source is different: it is also the window
  * primary's profile key. The legacy door would activate the remote primary on
@@ -447,7 +447,7 @@ $activeGatewayProfile.subscribe(value => {
     resetStarmapGraph()
     // /api/profiles now routes to a different backend: strand any in-flight
     // profile-list fetch so the previous backend's late answer can't clobber
-    // the rail (the #85731 class — same guard as the connection-apply wipe).
+    // the rail (the  class — same guard as the connection-apply wipe).
     invalidateProfileListFetches()
   }
 
@@ -460,7 +460,7 @@ $activeGatewayProfile.subscribe(value => {
 export const $gatewaySwapTarget = atom<string | null>(null)
 
 // Profile whose wake resolved PAINT-FIRST while the active-profile gate was
-// still unsatisfied (#89843): on a shared-remote connection every profile is
+// still unsatisfied: on a shared-remote connection every profile is
 // legitimately served through the primary socket, so $activeGatewayProfile
 // never moves to the bot's profile and the old gate burned the whole 20s
 // hydration budget with the transcript already painted. The stored history is
@@ -485,7 +485,7 @@ export const $hydrationSyncProfile = atom<string | null>(null)
 // profile) rows a multi-source roster shows): same guards, keyed by the pool
 // scope key, dialed through openGatewayForAgent. Every speculative warm in
 // the app — rail, session rows, plugin rosters — goes through here so one
-// resolver owns the policy (#91545, #103631).
+// resolver owns the policy.
 const PREWARM_MIN_INTERVAL_MS = 60_000
 
 const prewarmedAt = new Map<string, number>()
@@ -508,7 +508,7 @@ export function prewarmProfileBackend(name: string, connectionId: null | string 
     return
   }
 
-  // Prewarm/cap harmony (#91545): the pool caps spawned backends at the
+  // Prewarm/cap harmony: the pool caps spawned backends at the
   // configured max, and a spawn over the cap LRU-evicts the warmest idle
   // backend. A hover sweep across the rail therefore evicted backends for
   // profiles the user was about to click — prewarming caused the exact churn
@@ -527,7 +527,7 @@ export function prewarmProfileBackend(name: string, connectionId: null | string 
 let gatewaySwitch: Promise<void> | null = null
 
 // Descriptor lookups are IPC round-trips into Electron main. A wedged main
-// (the #93454 class: a ticket mint that never answers) must not latch the
+// (the  class: a ticket mint that never answers) must not latch the
 // gatewaySwitch mutex — and, through it, every later profile/source switch
 // and the switch barrier — so they are bounded and fail open like any other
 // lookup failure.
@@ -538,15 +538,15 @@ const DESCRIPTOR_LOOKUP_TIMEOUT_MS = 20_000
 // pointer and $connection in one frame. Without this, $connection seeds from
 // the PRIMARY backend at boot and only refreshes on sleep/wake — activating a
 // *background* profile left it describing the primary, with the wrong `mode`
-// for everything that branches on local-vs-remote (#46651: path-based
+// for everything that branches on local-vs-remote (path-based
 // `image.attach` against a remote gateway, /api/fs/* and /api/media on the
 // wrong machine).
 //
 // Best-effort BY DESIGN (fail open): a failed lookup resolves null, the prior
 // descriptor stays, and boot/reconnect resyncs it later. The earlier
-// atomic-publish series (#89483) failed the whole switch closed here instead,
+// atomic-publish series failed the whole switch closed here instead,
 // and its decline path turned routine registry churn into dead profile
-// clicks (#89622) — reverted in #89785. Do not reintroduce fail-closed
+// clicks — reverted in . Do not reintroduce fail-closed
 // switching at this seam.
 async function resolveConnectionForProfile(profile: string): Promise<ZavorthConnection | null> {
   const getConnection = window.zavorthDesktop?.getConnection
@@ -652,7 +652,7 @@ export async function ensureGatewayProfile(
     // activation and the publication below: the old post-activation
     // syncConnectionToActiveProfile await left a window where $gateway
     // already targeted the new backend while $connection still described the
-    // previous one, and remote-aware paths announced the wrong mode (#46651).
+    // previous one, and remote-aware paths announced the wrong mode.
     const [connection] = await Promise.all([resolveConnectionForProfile(target), ensureGatewayForProfile(target)])
 
     // ONE publication frame. batch() defers Nanostores' notifications to the
@@ -671,7 +671,7 @@ export async function ensureGatewayProfile(
     // so the atom and the socket agree and the next ensure retries the swap
     // instead of fast-pathing on a stale claim. Still fail-open (no throw):
     // switching must never turn registry churn into dead profile clicks
-    // (#89622).
+    //.
     const routeKey = normalizeProfileKey(activeGatewayProfileKey())
     const sharedPrimary = connection?.sharedPrimary === true
     const landed = sharedPrimary || routeKey === target
@@ -693,7 +693,7 @@ export async function ensureGatewayProfile(
 
   // A failed switch must NOT fall back to the primary socket silently: that
   // would route the user's messages to the wrong profile's backend and cause
-  // cross-profile session writes (#81094). The rejection propagates to
+  // cross-profile session writes. The rejection propagates to
   // await-callers (session actions, slash commands) which surface it in their
   // own flows; fire-and-forget callers surface it via their own .catch below.
   try {
@@ -740,7 +740,7 @@ async function resolveConnectionForAgent(connectionId: string, profile: string):
 // nothing. The follow-up ensureGatewayAgent then finds the socket open and
 // activates it synchronously, which lets the caller sever the previous
 // backend's session bindings and publish the new source in the same tick
-// (#93937). An already-open target is a no-op.
+//. An already-open target is a no-op.
 export async function openGatewayAgent(connectionId: string, profile: string): Promise<void> {
   const connection = connectionId.trim()
 
@@ -762,7 +762,7 @@ export async function openGatewayAgent(connectionId: string, profile: string): P
 //    exactly like the profile path — otherwise activating an ALREADY-OPEN
 //    registry agent left both describing the previous backend, routing
 //    /api/fs, /api/media and image.attach to the wrong machine (the same
-//    class as #46651) and pointing newSessionInProfile at the stale profile.
+//    class as ) and pointing newSessionInProfile at the stale profile.
 //  - Activations share the gatewaySwitch mutex with profile switches, so a
 //    rapid agent↔profile (or agent↔agent) interleave can't finish out of
 //    order and leave the EARLIER setActive() as the last write.
@@ -774,7 +774,7 @@ export async function openGatewayAgent(connectionId: string, profile: string): P
 // section, synchronously right before the socket is activated — i.e. after
 // every earlier switch has published and before this one does — so the caller
 // can sever the previous backend's session bindings at exactly that point
-// (#93937). Returning false declines: nothing is activated or published, the
+//. Returning false declines: nothing is activated or published, the
 // mutex is released. That is how a switch superseded while queued behind
 // another one steps aside without a destructive wipe. Not consulted on the
 // null-connectionId profile fallthrough.
@@ -862,7 +862,7 @@ export async function ensureGatewayAgent(
     if (!activated) {
       // The target stopped existing mid-dial (source edited/removed). Keep
       // every atom on the previous backend; the caller's surfaces re-check
-      // what's active. Log so a dead agent click is diagnosable (#89622's
+      // what's active. Log so a dead agent click is diagnosable ('s
       // silence lesson) — but never fail the whole switch closed here.
       console.warn(`[profile] agent gateway activation for "${connection}:${target}" did not land`)
 
@@ -953,15 +953,15 @@ export function selectProfile(name: string): void {
 
   // A profile with a remote override can fail to activate because the remote
   // host rejected its saved token (rotated/revoked). That must surface as a
-  // "re-enter token" affordance, never a silently dead profile (#91349).
-  // #81094: any other failed switch must be visible too — the profile pill
+  // "re-enter token" affordance, never a silently dead profile.
+  // any other failed switch must be visible too — the profile pill
   // stays on the previous profile and the user learns why the backend is
   // unreachable.
   //
   // The profile rail is a live workspace switch, so it must not call
   // profile.set() and reload the window. Once activation succeeds, remember
   // the selection for the next Desktop launch through the persistence-only
-  // IPC instead (#79886). Registry-source picks name ANOTHER source's
+  // IPC instead. Registry-source picks name ANOTHER source's
   // profiles, so only a primary-backend activation updates the startup
   // preference.
   const onPrimary = activeGatewayConnectionId() == null
@@ -1020,7 +1020,7 @@ function activateOnCurrentSource(target: string): Promise<void> {
 
 // Pin the next new chat to `name` (legacy profile-only door) so session.create
 // reads the profile the user clicked "+" under, not whatever
-// $activeGatewayProfile holds once an in-flight profile swap settles (#79005).
+// $activeGatewayProfile holds once an in-flight profile swap settles.
 export function pinNewChatProfile(name: string): string {
   const target = normalizeProfileKey(name)
   $newChatProfile.set(target)
@@ -1039,7 +1039,7 @@ export function pinNewChatProfile(name: string): string {
 export function newSessionInProfile(name: string): void {
   const target = pinNewChatProfile(name)
   requestFreshSession()
-  // #81094: surface the failed dial instead of failing silently.
+  // surface the failed dial instead of failing silently.
   void activateOnCurrentSource(target).catch((error: unknown) => {
     if (!notifyRemoteOverrideAuthFailure(target, error)) {
       notifyError(error, `Failed to open profile "${target}"`)
@@ -1066,7 +1066,7 @@ export function newSessionInAgent(route: AgentProfileRoute): void {
   $newChatRoute.set(captured)
   captureNewChatSource(captured.connectionId)
   requestFreshSession()
-  // #81094: surface the failed dial instead of failing silently.
+  // surface the failed dial instead of failing silently.
   void ensureGatewayAgent(captured.connectionId, captured.profile).catch((error: unknown) => {
     notifyError(error, `Failed to open profile "${captured.profile}"`)
   })
@@ -1098,7 +1098,7 @@ function orderedProfileKeys(): string[] {
   return hasDefault ? ['default', ...named] : named
 }
 
-// Switch to the default (root ~/.hermes) profile — bound to ⌘1.
+// Switch to the default (root ~/.zavorth) profile — bound to ⌘1.
 export function switchToDefaultProfile(): void {
   const def = $profiles.get().find(profile => profile.is_default)
 

@@ -34,7 +34,7 @@ function ask() {
 
 // The applier through the real `confirm()` atom, the real ConfirmHost mount
 // and the real ConfirmDialog, so the choices a user actually sees are
-// asserted (#112458: the toast it replaced had one "Confirm" and an ✕).
+// asserted (the toast it replaced had one "Confirm" and an ✕).
 describe('surfaceModelSwitchConfirm through the shell dialog', () => {
   it('offers a decline that keeps the current model and keeps the guard paragraphs', async () => {
     render(<ConfirmHost />)

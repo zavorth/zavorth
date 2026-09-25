@@ -309,14 +309,14 @@ describe('the mention middleware', () => {
 
     // The UI alias ('default-vera') is not a relay identity: resolve_remote_target()
     // accepts only a roster row's handle/profile, optionally @connection-qualified.
-    // The annotation must carry the canonical profile@connection form (#97678).
+    // The annotation must carry the canonical profile@connection form.
     expect(result.text).toMatch(/message_agent target: "default@vera"/)
     expect(result.text).not.toMatch(/message_agent target: "default-vera/)
     expect(result.text).toMatch(/on Vera/)
   })
 
   it('annotates the resolvable handle for a local row whose UI alias differs', async () => {
-    // The reporter's shape (#97678 / Discord video): the LOCAL twin carries
+    // The reporter's shape ( / Discord video): the LOCAL twin carries
     // the 'default-this-device' alias when the remote gateway is active.
     // The local resolver only knows bare profile names / 'zavorth'.
     const { handler } = await contributions({
@@ -358,13 +358,13 @@ describe('the mention middleware', () => {
   })
 
   it('teaches no shellout and forbids forwarding the user’s text verbatim', async () => {
-    // The class behind #91397 / #91304 / #91339: the renderer used to compose
+    // The renderer used to compose
     // a `zavorth -p …` handoff, giving the model a second send path and a way
     // to relay the raw draft.
     const { handler } = await contributions({ focused: 'research', profiles: [{ name: 'research' }, { name: 'ops' }] })
     const result = await handler({ text: 'ask @ops to summarize' })
 
-    expect(result.text).not.toMatch(/hermes -p/)
+    expect(result.text).not.toMatch(/zavorth -p/)
     expect(result.text).not.toMatch(/terminal call/i)
     expect(result.text).not.toMatch(/background=true/)
     expect(result.text).toMatch(/compose your own message/i)
@@ -384,7 +384,7 @@ describe('the mention middleware', () => {
 
     const result = await handler({ text: 'ping @research please' })
 
-    expect(result.text).not.toMatch(/`hermes/)
+    expect(result.text).not.toMatch(/`zavorth/)
   })
 
   it('ignores an email address', async () => {

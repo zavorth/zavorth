@@ -2,7 +2,7 @@
  * Narrow the persisted sidebar project filter to ids the ACTIVE tree resolves.
  * The filter's storage is shared across profiles and outlives project
  * deletes/rebuilds, so ids that resolve nowhere must be inert, not fatal
- * (#96246, #97762). Fail-open while the tree is still loading.
+ *. Fail-open while the tree is still loading.
  */
 export function resolveLiveProjectFilter(
   projectFilter: readonly string[],

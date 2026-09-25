@@ -176,7 +176,7 @@ describe('a group room seats members from several machines', () => {
     ).toMatch(/@dixie \[on Mac Mini\]/)
   })
 
-  it('does not self-attribute a same-named default on another connection (#106851)', () => {
+  it('does not self-attribute a same-named default on another connection', () => {
     // Cross-connection same profile name must not self-attribute in model prompt lines.
     const line = formatGroupChatLine(
       { at: 1, from: { kind: 'member', name: 'default', source: 'Connection B' }, text: 'Remote reply' },

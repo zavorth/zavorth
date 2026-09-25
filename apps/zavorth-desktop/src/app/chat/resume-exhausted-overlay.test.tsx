@@ -1,4 +1,4 @@
-// Stranded resume overlay (#106217 remainder): the full-window
+// Stranded resume overlay ( remainder): the full-window
 // "Couldn't load this session" state hides the composer and used to offer
 // only Retry — a wall with no way out. It must offer Start new session
 // (the existing fresh-draft path) next to Retry. No lease/takeover touch:
@@ -20,7 +20,7 @@ afterEach(() => {
   requestFreshSession.mockClear()
 })
 
-describe('stranded resume overlay escape (#106217)', () => {
+describe('stranded resume overlay escape', () => {
   it('offers Start new session next to Retry instead of a retry-only dead end', async () => {
     const onRetryResume = vi.fn()
 

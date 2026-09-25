@@ -10,7 +10,7 @@ import { delegationPrompt, useVoiceLiveConversation } from './use-voice-live-con
 
 // The live-voice toasts must not show machine strings — neither the wire close
 // reasons (`connection_lost`, `closed`) nor the raw `DOMException` text a denied
-// `getUserMedia` throws (#111987).
+// `getUserMedia` throws.
 //
 // The transport is the only seam in the live hook, so the fake session records
 // the handlers it registers (tests drive the close/error paths directly) and

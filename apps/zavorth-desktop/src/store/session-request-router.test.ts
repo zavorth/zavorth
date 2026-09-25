@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { isSessionGone, latchSessionGone, resetBackgroundPollingGuard } from './session-gone-latch'
 
-// Regression coverage for the #89206 wake-failure class: session-scoped RPCs
+// Regression coverage for the  wake-failure class: session-scoped RPCs
 // routed to a backend that does not own the session's profile. Three layers:
 //   1. The registry publishes the ACTIVE route's profile ($activeGatewayRoute)
 //      from applyActive itself, so eviction fallbacks move it in lockstep.
@@ -329,7 +329,7 @@ describe('requestForSessionProfile', () => {
     expect(ambient).not.toHaveBeenCalled()
   })
 
-  it("dispatches on the owning profile's own socket when the active route moved off it (#89206)", async () => {
+  it("dispatches on the owning profile's own socket when the active route moved off it", async () => {
     const primary = makePrimary()
     setPrimaryGateway(primary as never, 'default')
     installDesktop()

@@ -7,7 +7,7 @@
 
 import { spawn } from 'node:child_process'
 
-/** Default probe budget. 5s false-negativeed healthy Windows cold starts (#61764). */
+/** Default probe budget. 5s false-negativeed healthy Windows cold starts. */
 const DEFAULT_PROBE_TIMEOUT_MS = 15_000
 
 /**

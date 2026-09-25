@@ -269,7 +269,7 @@ export interface RevalidateSuspectPooledRemoteBackendsOptions<TConnection extend
 }
 
 /**
- * Post-resume sweep of pooled REMOTE descriptors (#93910).
+ * Post-resume sweep of pooled REMOTE descriptors.
  *
  * After a sleep/wake or network restore every pooled SSH tunnel is suspect:
  * the SSH master died with the network, but the local forward's descriptor is
@@ -369,7 +369,7 @@ export interface AttachPowerResumeRemoteRevalidationOptions {
 }
 
 /**
- * Wire the suspect-pool sweep to the Electron powerMonitor seam (#93910).
+ * Wire the suspect-pool sweep to the Electron powerMonitor seam.
  *
  * Returns the trigger so tests (and the network-restore nudge, if main ever
  * wants one) can drive the exact code path the events run. The trigger is a

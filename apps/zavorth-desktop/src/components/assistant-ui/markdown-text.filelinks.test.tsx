@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { MarkdownTextContent } from './markdown-text'
 
-// Regression for #82140: a plain filesystem href in assistant markdown
+// Regression for a plain filesystem href in assistant markdown
 // (`[report](/home/user/report.md)`) rendered as a bare dead anchor —
 // file:// is blocked in the renderer, and on a remote gateway the path
 // isn't on this disk at all. Such links must route through the preview

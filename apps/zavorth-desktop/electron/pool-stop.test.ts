@@ -4,7 +4,7 @@ import { test } from 'vitest'
 
 import { createPoolStopper, type PoolStopEntry } from './pool-stop'
 
-// Pins the orphaned-backend class from #62721: fire-and-forget pool stops
+// Pins the orphaned-backend class from fire-and-forget pool stops
 // (SIGTERM + immediate entry delete) dropped the process handle before the
 // child exited, so a slow/stuck backend survived detached under PID 1.
 

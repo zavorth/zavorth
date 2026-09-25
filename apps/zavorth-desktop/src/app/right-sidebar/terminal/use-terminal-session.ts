@@ -220,7 +220,7 @@ export function cleanReviveSnapshot(serialized: string): string {
 }
 
 // True when a revive buffer holds no real scrollback: empty, or only repeats of
-// one line (the idle prompt). This is the idle-accumulation signature (#61572) —
+// one line (the idle prompt). This is the idle-accumulation signature —
 // each relaunch replayed the saved prompt(s) and the fresh shell printed one more
 // below, growing the tab by a line per cycle. Real sessions vary (prompt +
 // command + output), so genuine short histories are never mistaken for idle.
@@ -626,7 +626,7 @@ export function useTerminalSession({
 
       // No user input this session: never re-serialize. The live buffer now holds
       // the replayed history plus a fresh boot prompt, and re-saving that is
-      // exactly what grew idle tabs by one prompt line per relaunch (#61572).
+      // exactly what grew idle tabs by one prompt line per relaunch.
       // If the buffer we loaded carried no real scrollback (empty, or only a
       // repeated prompt), clear it so the next launch shows a single fresh prompt
       // and any pre-existing accumulation heals. Otherwise leave the prior

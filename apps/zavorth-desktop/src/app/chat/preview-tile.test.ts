@@ -45,7 +45,7 @@ describe('browserTabLabel', () => {
   // A tab restored from storage has reported nothing yet, so its target is all
   // there is to name it by.
   it('names an unreported tab from its target', () => {
-    expect(browserTabLabel({ ...target, url: 'https://github.com/nous' })).toBe('github.com')
+    expect(browserTabLabel({ ...target, url: 'https://github.com/zavorth' })).toBe('github.com')
   })
 })
 
@@ -65,7 +65,7 @@ describe('browserTabExternalUrl', () => {
   })
 
   it('falls back to the target when the tab has not reported a page yet', () => {
-    expect(browserTabExternalUrl(openBrowser('https://github.com/nous'))).toBe('https://github.com/nous')
+    expect(browserTabExternalUrl(openBrowser('https://github.com/zavorth'))).toBe('https://github.com/zavorth')
   })
 
   it('refuses about:blank and other non-pages', () => {
@@ -88,7 +88,7 @@ function dockOf(paneId: string) {
 const fileTarget = (path: string) =>
   ({ kind: 'file', label: path.split('/').at(-1) ?? path, path, source: path, url: path }) as const
 
-describe('preview tiles stack, not split (#93610)', () => {
+describe('preview tiles stack, not split', () => {
   it('docks the first preview right and stacks the second as a center tab in the same zone', () => {
     openPreview(fileTarget('/tmp/a.ts'), 'file-browser')
 

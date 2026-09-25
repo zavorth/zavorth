@@ -16,7 +16,7 @@
  * Those callers get `null` and the pane keeps explaining the mismatch instead
  * of failing silently — see `isRemoteLoopbackUrl` in preview-pane.tsx.
  *
- * The lease/capability shape here is adapted from tuancookiez-hub's #87243,
+ * The lease/capability shape here is adapted from tuancookiez-hub's ,
  * which solved the same problem for Windows SSH previews.
  */
 

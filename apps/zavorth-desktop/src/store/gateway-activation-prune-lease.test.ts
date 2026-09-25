@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Regression suite for #89622: clicking a profile in the rail did nothing.
+// Regression suite for clicking a profile in the rail did nothing.
 // The live-work pruner (pruneSecondaryGateways) disposed the switch target's
 // secondary entry while its socket was still dialing — the target is not yet
 // the active key, has no live sessions, and holds no request lease, so every
@@ -95,7 +95,7 @@ afterEach(() => {
 })
 
 // Flush microtasks until the dial registers its secondary (or bail). The dial
-// path's hop count is an implementation detail — #95343's withTimeout wrapper
+// path's hop count is an implementation detail — 's withTimeout wrapper
 // added an await hop and broke the previous exactly-two-Promise.resolve flush.
 async function flushUntilSecondaryRegistered(max = 20): Promise<void> {
   for (let i = 0; i < max && secondaryGateways.length === 0; i++) {
@@ -103,7 +103,7 @@ async function flushUntilSecondaryRegistered(max = 20): Promise<void> {
   }
 }
 
-describe('activation lease vs. the live-work pruner (#89622)', () => {
+describe('activation lease vs. the live-work pruner', () => {
   it('a prune during the switch dial does not dispose the target and the switch lands', async () => {
     let releaseConnect: () => void = () => undefined
     connectGate = new Promise<void>(resolve => {

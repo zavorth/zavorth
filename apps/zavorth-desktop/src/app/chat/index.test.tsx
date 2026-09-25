@@ -159,7 +159,7 @@ describe('ChatView render isolation', () => {
     fireEvent.click(screen.getByRole('button', { name: /parent tick/i }))
 
     // memo(ChatView) with stable props must absorb the parent's idle tick —
-    // the transcript (Thread) must not re-render. This is PR #38470's contract.
+    // the transcript (Thread) must not re-render. This is 's contract.
     expect(threadRenderCount.current).toBe(1)
   })
 })

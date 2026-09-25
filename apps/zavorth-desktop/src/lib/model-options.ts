@@ -5,7 +5,7 @@ import { getGlobalModelOptions, type ZavorthGateway } from '@/zavorth'
 type CatalogProviderIdentity = Pick<ModelOptionProvider, 'aliases' | 'name' | 'slug'>
 
 /** True when `currentProvider` is this catalog row — slug, display name, or
- *  a custom-provider alias (`custom:<key>` vs the bare config key, #87035). */
+ *  a custom-provider alias (`custom:<key>` vs the bare config key, ). */
 export function catalogProviderMatches(provider: CatalogProviderIdentity, currentProvider: string): boolean {
   if (!currentProvider) {
     return false
@@ -39,12 +39,12 @@ export function currentModelCapabilities(
 interface ModelOptionsRequest {
   /** When false, include ambient/unconfigured providers (onboarding/setup
    *  surfaces). Chat pickers default to true so only explicitly configured
-   *  providers are listed (#56974). */
+   *  providers are listed. */
   explicitOnly?: boolean
   gateway?: ZavorthGateway
   /** Owner-routed RPC. When set, catalog reads hit this dispatcher instead of
    *  `gateway.request` — a tile's model menu must not query the ambient
-   *  chrome socket (#93892). */
+   *  chrome socket. */
   request?: <T>(method: string, params?: Record<string, unknown>) => Promise<T>
   /** Profile for the REST recovery path. Must match the catalog owner so a
    *  secondary tile does not fall back to the launch profile's models. */

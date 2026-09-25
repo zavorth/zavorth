@@ -12,7 +12,7 @@ import { usePanelTitlebar } from './panel-titlebar'
 // cluster moves to the window edge without changing size, so neither the
 // ResizeObserver nor the window `resize` (which fires before the state IPC
 // lands) re-measures — the reservation stayed stale until a sidebar toggle or
-// reload (#108641). Chrome-state changes must schedule a re-measure.
+// reload. Chrome-state changes must schedule a re-measure.
 
 let clusterLeft = 100
 

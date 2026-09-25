@@ -49,7 +49,7 @@ export const $repoWorktreesByCwd = atom<Record<string, ZavorthGitWorktree[]>>({}
 // need the per-cwd accessors below. During a conversation switch `$currentCwd`
 // can still name the previous conversation's path, so ownership hides only this
 // primary slice; the per-cwd cache stays available to any tile that genuinely
-// owns that worktree (#71254).
+// owns that worktree.
 export const $repoStatus: ReadableAtom<ZavorthRepoStatus | null> = computed(
   [$repoStatusByCwd, $currentCwd, $selectedStoredSessionId, $workspaceCwdOwner],
   (byCwd, cwd) => (workspaceCwdBelongsToSelectedSession() ? (byCwd[normalizeCwd(cwd) ?? ''] ?? null) : null)
@@ -96,7 +96,7 @@ export function repoStatusForCwd(cwd?: null | string): ReadableAtom<ZavorthRepoS
  * that was picked out of candidate FOLDERS: a path in a project row is not
  * evidence that git can branch from it. On a remote gateway the probe is
  * backend-routed (`desktopGit()` returns the REST mirror), so a VPS path is
- * judged by the VPS's git — not by this machine's filesystem (#81724).
+ * judged by the VPS's git — not by this machine's filesystem.
  */
 export async function isGitRepoPath(cwd: string): Promise<boolean> {
   const key = normalizeCwd(cwd)

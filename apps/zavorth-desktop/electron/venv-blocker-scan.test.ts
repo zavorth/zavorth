@@ -106,7 +106,7 @@ describe('parseVenvBlockerScanOutput', () => {
     assert.equal(o.kind, 'blocked')
   })
 
-  // Contract fixture (#98336/#98350): the scanner reports exemption
+  // Contract fixture: the scanner reports exemption
   // diagnostics (counts + sanitized evidence) alongside the authoritative
   // blocked/processes fields. The consumer must tolerate those fields today
   // and must keep enforcing blocked/processes consistency — a future parser
@@ -352,7 +352,7 @@ describe('scanVenvBlockers', () => {
     assert.equal(calls.length, 1)
     const c = calls[0]
     assert.ok(c.cmd.endsWith('python.exe'))
-    assert.deepEqual(c.args, ['-m', 'hermes_cli._scan_venv_blockers'])
+    assert.deepEqual(c.args, ['-m', 'zavorth_cli._scan_venv_blockers'])
     assert.equal(c.cwd, '/update/root')
     assert.equal(c.timeout, 60_000)
   })
@@ -399,7 +399,7 @@ describe('stopSafeVenvBlockers', () => {
     assert.deepEqual(calls, [
       {
         command: 'C:\\Zavorth\\venv\\Scripts\\python.exe',
-        args: ['-m', 'hermes_cli._scan_venv_blockers', '--terminate-safe', '47484', '1722798000.25']
+        args: ['-m', 'zavorth_cli._scan_venv_blockers', '--terminate-safe', '47484', '1722798000.25']
       }
     ])
     assert.deepEqual(outcome, { stopped: [47484], failed: [] })

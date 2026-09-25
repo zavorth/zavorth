@@ -7,7 +7,7 @@ import {
 } from './gateway-liveness-policy'
 
 describe('decideLivenessForceClose', () => {
-  it('keeps the socket on the first timeout while a turn is in flight (#95327)', () => {
+  it('keeps the socket on the first timeout while a turn is in flight', () => {
     const decision = decideLivenessForceClose({ workingSessionCount: 1, consecutiveFailures: 1 })
 
     expect(decision.close).toBe(false)

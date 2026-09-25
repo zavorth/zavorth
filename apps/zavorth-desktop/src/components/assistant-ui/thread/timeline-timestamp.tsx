@@ -35,7 +35,7 @@ export const TimelineTimestamp: FC<{
   completedAt?: number
   timestamp?: number
 }> = ({ className, completedAt, timestamp }) => {
-  // One config key everywhere (#41531): `display.timestamps` in config.yaml
+  // One config key everywhere: `display.timestamps` in config.yaml
   // gates transcript timestamps here exactly as it gates the classic CLI's
   // [HH:MM] labels. Display-only, so toggling never touches model context.
   const enabled = useStore($displayTimestamps)

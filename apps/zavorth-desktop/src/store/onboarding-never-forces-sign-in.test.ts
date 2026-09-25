@@ -52,7 +52,7 @@ it.each(['cinematic', 'guided', 'handoff'])(
     const { onboarding } = await load(phase)
 
     onboarding.requestDesktopOnboardingForCredentialWarning(
-      "No API key configured for provider 'nous'. First message will fail."
+      "No API key configured for provider 'zavorth'. First message will fail."
     )
 
     expect(onboarding.consumePendingCredentialWarning()).toBeNull()

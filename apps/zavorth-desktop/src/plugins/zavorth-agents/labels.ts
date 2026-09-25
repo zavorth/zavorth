@@ -14,7 +14,7 @@ import type { BotMeta, RosterRow } from './types'
 export function displayName(bot: Partial<RosterRow>, meta?: BotMeta | null): string {
   // A configured alias route claiming this row overrides source-derived
   // identity: the friendly alias name must survive hosted-session
-  // activation and Cloud-only rosters (#89131).
+  // activation and Cloud-only rosters.
   const alias = aliasIdentityFor(bot)
 
   // Only THIN rows from another source trade the friendly name for their

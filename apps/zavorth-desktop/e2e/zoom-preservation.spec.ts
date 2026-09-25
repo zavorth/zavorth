@@ -6,7 +6,7 @@
  * its own resolves to the host default (100%). In-page navigation fires no load
  * or window event, so nothing re-asserted the persisted level: switching
  * sessions dropped the window to 100% while Appearance kept reading the chosen
- * scale (#48658, #38854, #79863).
+ * scale.
  *
  * Prerequisite: `npm run build` must have been run so dist/ exists.
  */

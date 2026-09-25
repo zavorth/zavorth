@@ -57,7 +57,7 @@ describe('useMessageStream compaction lifecycle', () => {
     expect($compactingSessions.get()).toEqual({ [OTHER_SID]: true })
   })
 
-  // #97948: a manual /compress whose RPC answered `pending` (the compute host
+  // a manual /compress whose RPC answered `pending` (the compute host
   // outlived the gateway's wait) has no turn-end hydrate — the `compacted`
   // edge is the only signal the transcript changed.
   it('rehydrates the idle active session on the compacted edge', () => {

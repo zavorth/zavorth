@@ -65,14 +65,14 @@ export function useSessionStateCache({
 
   // Mirror the latest prop into its ref synchronously during render — not via
   // a passive useEffect, which only fires a frame after paint and left the
-  // ref pointing at the outgoing session for one commit (#59305). Guarded to
+  // ref pointing at the outgoing session for one commit. Guarded to
   // fire only when the PROP itself changed since the last render (the same
   // condition a `useEffect(..., [activeSessionId])` dependency array already
   // enforced) rather than unconditionally: submit.ts and use-session-actions
   // pin these refs imperatively mid-flight (e.g. to a just-resumed runtime id)
   // without updating the source atom in lockstep, and wiring.tsx re-renders
   // constantly during an active turn — an unconditional resync would silently
-  // clobber that pin on the next incidental render (#54527-class regression).
+  // clobber that pin on the next incidental render (-class regression).
   const activeSessionIdPropRef = useRef(activeSessionId)
 
   if (activeSessionIdPropRef.current !== activeSessionId) {
@@ -105,7 +105,7 @@ export function useSessionStateCache({
       // A connection death mid-turn leaves snapshots whose frozen busy flags
       // will never settle (the respawned backend re-mints runtime ids), which
       // pinned megabytes of warm transcript per reconnect cycle behind
-      // #isWarmSettled (#95189). Trust the cached in-flight flags only while
+      // #isWarmSettled. Trust the cached in-flight flags only while
       // the authoritative store still claims work for the same runtime id.
       isAuthoritativelyActive: runtimeId => {
         const live = $sessionStates.get()[runtimeId]
@@ -197,7 +197,7 @@ export function useSessionStateCache({
 
   const resetViewSync = useCallback(() => {
     // Drop any RAF-pending transcript stage so a backgrounded turn cannot
-    // repaint over the chat the user just switched to (#47709 / #47743).
+    // repaint over the chat the user just switched to.
     pendingViewStateRef.current = null
     viewSessionIdRef.current = null
 

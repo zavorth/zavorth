@@ -6,8 +6,8 @@ import type * as ZavorthModule from '@/zavorth'
 import { $pluginRecords, publishPlugin, setPluginEnabled } from './plugins-store'
 import { discoverRuntimePlugins, loadRuntimePlugin, watchRuntimePlugins } from './runtime-loader'
 
-// getStatus would supply the connected backend's hermes_home — a REMOTE path in
-// remote mode. The disk scanner must NOT derive the plugin root from it (#66899).
+// getStatus would supply the connected backend's zavorth_home — a REMOTE path in
+// remote mode. The disk scanner must NOT derive the plugin root from it.
 const getStatus = vi.fn(async () => ({ zavorth_home: '/remote/box/.zavorth' }))
 
 vi.mock('@/zavorth', async importActual => ({
@@ -50,8 +50,8 @@ afterEach(() => {
   delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
-describe('scanDiskPlugins (#66899)', () => {
-  it('scans the Electron-resolved local roots, never the backend hermes_home', async () => {
+describe('scanDiskPlugins', () => {
+  it('scans the Electron-resolved local roots, never the backend zavorth_home', async () => {
     desktopPluginsRoot.mockResolvedValue('/local/.zavorth/desktop-plugins')
     readDir.mockResolvedValue({ entries: [] })
 
@@ -62,7 +62,7 @@ describe('scanDiskPlugins (#66899)', () => {
     // Unified halves are COPIED into the app root by Electron; the renderer
     // never scans the (profile-shaped) agent-plugins root itself.
     expect(readDir).not.toHaveBeenCalledWith('/local/.zavorth/plugins')
-    // The remote backend's hermes_home must never feed the local plugin scan.
+    // The remote backend's zavorth_home must never feed the local plugin scan.
     expect(getStatus).not.toHaveBeenCalled()
     expect(readDir).not.toHaveBeenCalledWith('/remote/box/.zavorth/desktop-plugins')
   })
@@ -206,8 +206,8 @@ describe('scanDiskPlugins (#66899)', () => {
   })
 })
 
-describe('watchRuntimePlugins dir watch (#66899)', () => {
-  it('watches the Electron-resolved app root, never the backend hermes_home', async () => {
+describe('watchRuntimePlugins dir watch', () => {
+  it('watches the Electron-resolved app root, never the backend zavorth_home', async () => {
     desktopPluginsRoot.mockResolvedValue('/local/.zavorth/desktop-plugins')
     readDir.mockResolvedValue({ entries: [] })
     watchDirectory.mockResolvedValue({ id: 'watch-1' })

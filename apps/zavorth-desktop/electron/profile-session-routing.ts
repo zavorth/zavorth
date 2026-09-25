@@ -193,7 +193,7 @@ type GetJsonForDescriptor = (descriptor: unknown, path: string) => Promise<unkno
 
 /**
  * Every connected registry gateway's session rows for the unified Sessions
- * list (#88880), tagged with the owning `connection_id` + remote `profile` so
+ * list, tagged with the owning `connection_id` + remote `profile` so
  * the renderer can route an open through the connection-scoped gateway.
  *
  * Hidden rows stay hidden: these reads NEVER pass `include_hidden`, so the
@@ -422,7 +422,7 @@ export async function fetchRemoteProfileSessions(
 }
 
 /**
- * #85834: which remote profile owns `sessionId`, when a /api/sessions/{id}
+ * which remote profile owns `sessionId`, when a /api/sessions/{id}
  * caller supplied no profile hint. Reads the same per-remote lists the list
  * endpoints splice into the sidebar (each fetch is per-profile, so a hit IS
  * the owner). Dead remotes contribute nothing; returns null when no remote

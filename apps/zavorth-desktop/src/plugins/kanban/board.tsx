@@ -152,7 +152,7 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
   const fallback = useDefaultAssignee()
   const orchestrator = useOrchestration()?.resolved_orchestrator_profile ?? ''
   // Ready + no assignee: with a configured default assignee the dispatcher
-  // auto-assigns on its next tick (#27145) — say THAT, not "won't run". Only
+  // auto-assigns on its next tick — say THAT, not "won't run". Only
   // a board with no fallback has the genuine silent failure.
   const unassignedReady = task.status === 'ready' && !task.assignee
 
@@ -673,7 +673,7 @@ function NewTaskDialog({
           the model menu below is born inside that scroll box. This dialog
           already owns a scroller on its body div, so the shell's clip is
           redundant here and dropping it is safe. The general fix to
-          DialogContent is in flight as #75600; when that lands this override
+          DialogContent is in flight as ; when that lands this override
           becomes a no-op and can go. */}
       <DialogContent className="w-[min(42rem,94vw)] max-w-none overflow-visible">
         <DialogHeader>

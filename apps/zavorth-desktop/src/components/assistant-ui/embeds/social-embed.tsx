@@ -121,7 +121,7 @@ export default function SocialEmbedRenderer({ descriptor }: { descriptor: EmbedD
   // resolved scheme differs from ours, the browser paints an opaque (white)
   // Canvas behind it. Twitter's embed resolves to `light`, so we force the iframe
   // to `light` to match — no mismatch, no Canvas — and data-chrome=transparent
-  // then lets the dark page show through. (Confirmed: mkdocs-material #6889.)
+  // then lets the dark page show through. (Confirmed: mkdocs-material .)
   return (
     <div
       className="w-full [&_.instagram-media]:!min-w-0 [&_iframe]:!m-0 [&_iframe]:!max-w-full [&_iframe]:[color-scheme:light]"

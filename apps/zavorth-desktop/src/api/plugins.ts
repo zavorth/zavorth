@@ -13,7 +13,7 @@ import { getApiRequestConnection, getApiRequestProfile, zavorthClient, profileSc
  *  profile-scoped pool lookup is the best available answer.
  *
  *  Both branches are IPC round-trips into the main process with no timeout of
- *  their own (#93454) — a wedged main-process round-trip otherwise hangs
+ *  their own — a wedged main-process round-trip otherwise hangs
  *  pluginSocket's connect() forever instead of falling back to the polling
  *  fallback every consumer already has. Bound the same way store/gateway's
  *  openSecondary bounds the same *For/plain pair.

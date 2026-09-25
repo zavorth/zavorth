@@ -69,7 +69,7 @@ describe('buildOpaqueProfileRoutes', () => {
     expect(routes[0].connectionId).not.toBe(routes[1].connectionId)
     expect(JSON.stringify(routes)).not.toContain('gateway.example')
     expect(JSON.stringify(routes)).not.toContain('lab-a')
-    expect(JSON.stringify(routes)).not.toContain('.hermes')
+    expect(JSON.stringify(routes)).not.toContain('.zavorth')
   })
 
   it('changes opaque IDs when the effective SSH destination changes', async () => {

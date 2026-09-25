@@ -363,13 +363,13 @@ describe('ConnectionSwitcher', () => {
     expect(screen.getByRole('group', { name: 'Registered gateways' }).getAttribute('aria-busy')).toBe('true')
   })
 
-  // #95393: connections.save succeeded but the switcher kept painting the
+  // connections.save succeeded but the switcher kept painting the
   // stale registry until reload. Mirrors the live repro (w2_95393.py): open
   // the menu, save a new connection via the bridge, re-open the menu WITHOUT
   // reload — the new row must be there. Electron now pushes a 'saved'
   // onChanged for every successful save; the switcher's listener re-pulls the
   // snapshot.
-  it('repaints the menu after a connections.save without reload (#95393)', async () => {
+  it('repaints the menu after a connections.save without reload', async () => {
     const before = registry([connection('local', 'This device', 'local'), connection('homelab', 'Homelab')])
 
     const after = registry([

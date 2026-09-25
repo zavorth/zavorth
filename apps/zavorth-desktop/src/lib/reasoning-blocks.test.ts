@@ -18,7 +18,7 @@ describe('separateGluedReasoningBlocks', () => {
     )
   })
 
-  it('splits prose-onto-heading parts (vercel/ai#6742 repro)', () => {
+  it('splits prose-onto-heading parts (vercel/ai repro)', () => {
     const glued =
       '**Simulating a greeting stream**\n\nIt feels like a streaming interaction!**Simulating a greeting stream**\n\nI want to meet the request.'
 

@@ -1,5 +1,5 @@
 // connect() must reject before WebSocket coerces garbage into
-// `ws://<origin>/[object%20Object]` (#68250 stale-emit boot loop).
+// `ws://<origin>/[object%20Object]` ( stale-emit boot loop).
 
 import { JsonRpcGatewayClient, JsonRpcGatewayError } from '@zavorth/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

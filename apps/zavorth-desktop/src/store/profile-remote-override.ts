@@ -7,7 +7,7 @@ import { notify } from '@/store/notifications'
 // The Electron main already routes a profile with a remote entry to its own
 // pooled backend (profileRemoteOverride → resolveProfileBackendRoute case 2);
 // until now the only way to WRITE that entry was hand-editing connection.json
-// (#91349). This store is the renderer-side cache of which profiles carry an
+//. This store is the renderer-side cache of which profiles carry an
 // override, so the rail can badge them and the dialog can be opened from
 // anywhere (context menu, auth-failure toast) without threading callbacks.
 //

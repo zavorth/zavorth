@@ -136,7 +136,7 @@ export default defineConfig(({ command }) => ({
     //     cold start even though nothing rendered them. By the time the
     //     bundle hit ~28 MB that eval was ~1s of launch on an M-series.
     //   · Default splitting emits a chunk per shiki grammar/theme — thousands
-    //     of files, which electron-builder OOMs scanning (#38888).
+    //     of files, which electron-builder OOMs scanning.
     // `advancedChunks` is the middle ground: heavyweight libraries merge into
     // a handful of named vendor chunks loaded on first use, app-level dynamic
     // imports stay lazy, and the file count stays in the tens.
@@ -159,7 +159,7 @@ export default defineConfig(({ command }) => ({
             // app then runs TWO react-query runtimes, the provider's context
             // is invisible to the other copy, and useQuery throws "No
             // QueryClient set, use QueryClientProvider to set one" on the
-            // launch path (#95560). Grouping it forces one shared instance.
+            // launch path. Grouping it forces one shared instance.
             {
               name: 'vendor-react',
               test: /node_modules[\\/](react|react-dom|scheduler|react-router|@tanstack[\\/]react-query)[\\/]/
