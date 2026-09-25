@@ -20,7 +20,7 @@ import path from 'node:path'
 
 export const DESKTOP_PLUGINS_DIR = 'desktop-plugins'
 /** Marker inside a materialized desktop half: which agent package it came from. */
-export const PACKAGE_MARKER = '.hermes-package.json'
+export const PACKAGE_MARKER = '.zavorth-package.json'
 
 export interface DesktopHalfMarker {
   /** Agent package folder name (the `plugins/<name>` key). */
@@ -40,7 +40,7 @@ export interface DesktopHalfMarker {
  *  git remote. Undefined for a folder that was copied in by hand. */
 async function packageOrigin(packageDir: string): Promise<Pick<DesktopHalfMarker, 'catalogName' | 'repo' | 'sha'>> {
   try {
-    const sidecar = JSON.parse(await fs.promises.readFile(path.join(packageDir, '.hermes-catalog.json'), 'utf8')) as {
+    const sidecar = JSON.parse(await fs.promises.readFile(path.join(packageDir, '.zavorth-catalog.json'), 'utf8')) as {
       catalog_name?: string
       repo?: string
       sha?: string

@@ -17,12 +17,12 @@ beforeEach(() => {
 
   document.body.replaceChildren()
   // The host hangs off documentElement, so clearing body does not reach it.
-  document.querySelector('hermes-watch')?.remove()
+  document.querySelector('zavorth-watch')?.remove()
   delete (window as unknown as Record<string, unknown>).__hermesWatch
 })
 
 /** The overlay lives in a closed shadow root, so a test can only see the host. */
-const host = () => document.querySelector('hermes-watch')
+const host = () => document.querySelector('zavorth-watch')
 
 /** …except through the parts the engine parks on the window for its own reuse,
  *  which is the only way to inspect what the overlay actually drew. */
@@ -44,7 +44,7 @@ describe('watchInPage', () => {
     watchInPage(document, holder, 'aim')
     watchInPage(document, holder, 'strike')
 
-    expect(document.querySelectorAll('hermes-watch')).toHaveLength(1)
+    expect(document.querySelectorAll('zavorth-watch')).toHaveLength(1)
     expect(host()?.parentElement).toBe(document.documentElement)
   })
 
@@ -220,7 +220,7 @@ describe('watchInPage', () => {
     watchInPage(document, { field: few }, 'sweep')
     expect(marks().every(mark => mark.textContent)).toBe(true)
 
-    document.querySelector('hermes-watch')?.remove()
+    document.querySelector('zavorth-watch')?.remove()
     delete (window as unknown as Record<string, unknown>).__hermesWatch
 
     const many = Array.from({ length: 40 }, () => document.createElement('button'))
@@ -345,7 +345,7 @@ describe('watchInPage', () => {
     document.body.append(target)
 
     const stamp = (value: number) => {
-      ;(window as unknown as Record<string, unknown>).__hermesWatchTag = value
+      ;(window as unknown as Record<string, unknown>).__zavorthWatchTag = value
     }
 
     stamp(1)
@@ -363,7 +363,7 @@ describe('watchInPage', () => {
 
     expect(drawn().host).not.toBe(first)
     // …and the old one goes with it, rather than stacking a second overlay.
-    expect(document.querySelectorAll('hermes-watch')).toHaveLength(1)
+    expect(document.querySelectorAll('zavorth-watch')).toHaveLength(1)
   })
 
   it('clear releases the target so the tracking loop can stop', () => {

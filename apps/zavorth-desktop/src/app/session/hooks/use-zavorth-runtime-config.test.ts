@@ -32,7 +32,7 @@ const WORKSPACE_CWD_KEY = 'zavorth.workspace.working_directory'
 const mockConfig = (config: Record<string, unknown>) =>
   vi.mocked(getZavorthConfig).mockResolvedValue(config as Awaited<ReturnType<typeof getZavorthConfig>>)
 
-describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
+describe('useZavorthRuntimeConfig refreshZavorthConfig', () => {
   beforeEach(() => {
     // Reset atoms and localStorage between tests
     setCurrentCwd('')
@@ -57,7 +57,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: null } }))
 
     await act(async () => {
-      await result.current.refreshHermesConfig()
+      await result.current.refreshZavorthConfig()
     })
 
     expect($defaultReasoningEffort.get()).toBe('high')
@@ -72,7 +72,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: null } }))
 
     await act(async () => {
-      await result.current.refreshHermesConfig()
+      await result.current.refreshZavorthConfig()
     })
 
     expect($currentCwd.get()).toBe('/Users/example/repo/.worktrees/feature')
@@ -85,7 +85,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: 'session-1' } }))
 
     await act(async () => {
-      await result.current.refreshHermesConfig()
+      await result.current.refreshZavorthConfig()
     })
 
     expect($currentCwd.get()).toBe('/Users/example/repo/.worktrees/attached')
@@ -99,7 +99,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
 
     let pendingRefresh!: Promise<void>
     act(() => {
-      pendingRefresh = result.current.refreshHermesConfig(true)
+      pendingRefresh = result.current.refreshZavorthConfig(true)
     })
     expect(getZavorthConfig).toHaveBeenCalled()
 
@@ -128,7 +128,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
 
     let refresh!: Promise<void>
     act(() => {
-      refresh = result.current.refreshHermesConfig(false, () => ownsSwitch)
+      refresh = result.current.refreshZavorthConfig(false, () => ownsSwitch)
     })
 
     ownsSwitch = false
@@ -157,8 +157,8 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     let refreshB!: Promise<void>
     let refreshC!: Promise<void>
     act(() => {
-      refreshB = result.current.refreshHermesConfig(true)
-      refreshC = result.current.refreshHermesConfig(true)
+      refreshB = result.current.refreshZavorthConfig(true)
+      refreshC = result.current.refreshZavorthConfig(true)
     })
 
     profileC.resolve({ agent: { reasoning_effort: 'low', service_tier: 'normal' } })
@@ -179,7 +179,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: null } }))
 
     await act(async () => {
-      await result.current.refreshHermesConfig()
+      await result.current.refreshZavorthConfig()
     })
 
     expect($terminalFontFamily.get()).toBe('MesloLGS NF')
@@ -194,8 +194,8 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     let refreshB!: Promise<void>
     let refreshC!: Promise<void>
     act(() => {
-      refreshB = result.current.refreshHermesConfig(true)
-      refreshC = result.current.refreshHermesConfig(true)
+      refreshB = result.current.refreshZavorthConfig(true)
+      refreshC = result.current.refreshZavorthConfig(true)
     })
 
     profileC.resolve({ terminal: { font_family: 'Hack Nerd Font' } })

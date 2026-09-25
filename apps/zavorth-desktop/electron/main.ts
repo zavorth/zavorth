@@ -876,7 +876,7 @@ function getVenvRoot(): string {
 }
 
 function getBootstrapCompleteMarker(): string {
-  return path.join(getActiveWorkspaceRoot(), '.hermes-bootstrap-complete')
+  return path.join(getActiveWorkspaceRoot(), '.zavorth-bootstrap-complete')
 }
 
 // BOOTSTRAP_COMPLETE_MARKER — written by the first-launch bootstrap runner
@@ -1387,7 +1387,7 @@ if (IS_WINDOWS) {
 app.setAboutPanelOptions({
   applicationName: APP_NAME,
   applicationVersion: resolveZavorthVersion(),
-  copyright: 'Copyright © 2026 Nous Research'
+  copyright: 'Copyright © 2026 Zavorth'
 })
 
 // Custom scheme for streaming audio/video into the renderer. Local paths read
@@ -2057,7 +2057,7 @@ function ensureWslWindowsFonts() {
 
   try {
     const confDir = path.join(app.getPath('home'), '.config', 'fontconfig', 'conf.d')
-    const confPath = path.join(confDir, '99-hermes-wsl-windows-fonts.conf')
+    const confPath = path.join(confDir, '99-zavorth-wsl-windows-fonts.conf')
     let existing = ''
 
     try {
@@ -2392,7 +2392,7 @@ function directoryExists(filePath) {
 // relaunches the desktop mid-update — because the window vanished with no
 // progress and looks crashed — a fresh instance must NOT spawn its own local
 // backend: that backend re-locks the venv shim, the updater's straggler cleanup
-// (`force_kill_other_hermes`, taskkill /IM zavorth.exe) kills it, the launch
+// (`force_kill_other_zavorth`, taskkill /IM zavorth.exe) kills it, the launch
 // fails with the 45s "backend didn't come up" error, and the relaunch/kill
 // cycle loops. Instead the fresh instance parks until the update finishes, then
 // brings the backend up itself (it is the surviving instance — the updater's
@@ -2430,7 +2430,7 @@ function updateGateDeps() {
 // One-shot guard for the automatic bundle-swap relaunch below: the relaunched
 // instance carries this flag so a stamp that still mismatches (unreadable
 // resources, exotic packaging) can never produce a relaunch loop.
-const BUNDLE_SWAP_RELAUNCH_FLAG = '--hermes-bundle-swap-relaunched'
+const BUNDLE_SWAP_RELAUNCH_FLAG = '--zavorth-bundle-swap-relaunched'
 
 // How long the parked instance waits for its own scheduled exit to land before
 // giving up and booting the stale build anyway. Better a torn renderer with a
@@ -2703,7 +2703,7 @@ function isZavorthSourceRoot(root: string | null | undefined): boolean {
     fileExists(path.join(root, 'dist', 'index.js')) ||
     fileExists(path.join(root, 'src', 'index.ts')) ||
     (fileExists(path.join(root, 'package.json')) && fileExists(path.join(root, 'src', 'host.ts'))) ||
-    fileExists(path.join(root, 'hermes_cli', 'main.py'))
+    fileExists(path.join(root, 'package.json'))
   )
 }
 
@@ -2962,8 +2962,8 @@ function resolveGitBinary() {
   const candidates = []
 
   if (localAppData) {
-    candidates.push(path.join(localAppData, 'hermes', 'git', 'cmd', 'git.exe'))
-    candidates.push(path.join(localAppData, 'hermes', 'git', 'bin', 'git.exe'))
+    candidates.push(path.join(localAppData, 'Zavorth', 'git', 'cmd', 'git.exe'))
+    candidates.push(path.join(localAppData, 'Zavorth', 'git', 'bin', 'git.exe'))
   }
 
   candidates.push(path.join(process.env['ProgramFiles'] || 'C:\\Program Files', 'Git', 'cmd', 'git.exe'))
@@ -4409,7 +4409,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
   // gentle update path. Partial or missing runtimes go through full repair.
   const updaterArgs = chooseUpdaterArgs(
     {
-      hasBootstrapMarker: fileExists(path.join(updateRoot, '.hermes-bootstrap-complete')),
+      hasBootstrapMarker: fileExists(path.join(updateRoot, '.zavorth-bootstrap-complete')),
       hasVenvZavorth: fileExists(venvZavorth),
       hasVenvPython: fileExists(venvPython)
     },
@@ -4786,7 +4786,7 @@ function writeBootstrapMarker(payload) {
 }
 
 function resolveWebDist() {
-  const override = process.env.HERMES_DESKTOP_WEB_DIST
+  const override = process.env.ZAVORTH_DESKTOP_WEB_DIST
 
   if (override && directoryExists(path.resolve(override))) {
     return path.resolve(override)
@@ -4810,7 +4810,7 @@ function resolveWebDist() {
     rememberLog(
       `[web-dist] dashboard frontend dir resolved to an asar-internal path that ` +
         `is not a real directory: ${fallback}. Static routes will 404. ` +
-        `Ensure dist/** is unpacked (asarUnpack) or set HERMES_DESKTOP_WEB_DIST.`
+        `Ensure dist/** is unpacked (asarUnpack) or set ZAVORTH_DESKTOP_WEB_DIST.`
     )
   }
 
@@ -4929,7 +4929,7 @@ function resolveZavorthCwd() {
   // real directory), then the home dir.
   const candidates = [
     readDefaultProjectDir(),
-    process.env.HERMES_DESKTOP_CWD,
+    process.env.ZAVORTH_DESKTOP_CWD,
     IS_PACKAGED ? null : process.env.INIT_CWD,
     IS_PACKAGED ? null : process.cwd(),
     !IS_PACKAGED ? SOURCE_REPO_ROOT : null,
@@ -5116,7 +5116,7 @@ async function resolveZavorthBackend(backendArgs: string[]) {
   }
 
   // 5. Existing CLI on PATH (zavorth or zavorth)
-  if (process.env.HERMES_DESKTOP_IGNORE_EXISTING !== '1') {
+  if (process.env.ZAVORTH_DESKTOP_IGNORE_EXISTING !== '1') {
     const existingZavorthCli = findOnPath('zavorth')
     if (existingZavorthCli && !looksLikeDesktopAppBinary(existingZavorthCli)) {
       return {
@@ -8346,7 +8346,7 @@ async function freshGatewayWsUrl(profile) {
 const DEFAULT_NOUS_PORTAL_URL = 'https://portal.nousresearch.com'
 
 function resolvePortalBaseUrl() {
-  const raw = process.env.HERMES_PORTAL_BASE_URL || process.env.NOUS_PORTAL_BASE_URL || DEFAULT_NOUS_PORTAL_URL
+  const raw = process.env.ZAVORTH_PORTAL_BASE_URL || process.env.NOUS_PORTAL_BASE_URL || DEFAULT_NOUS_PORTAL_URL
 
   return String(raw).trim().replace(/\/+$/, '')
 }
@@ -17726,7 +17726,7 @@ ipcMain.handle('zavorth:updates:branch:set', async (_event, name) => {
 function resolveZavorthVersion() {
   try {
     const root = resolveUpdateRoot()
-    const initPath = path.join(root, 'hermes_cli', '__init__.py')
+    const initPath = path.join(root, 'dist', 'index.js')
 
     if (fileExists(initPath)) {
       const raw = fs.readFileSync(initPath, 'utf8')
@@ -17767,7 +17767,7 @@ function showAboutPanelFresh() {
       applicationVersion: skew.outOfSync
         ? `${resolveZavorthVersion()} — app build out of date, update the desktop app`
         : resolveZavorthVersion(),
-      copyright: 'Copyright © 2026 Nous Research'
+      copyright: 'Copyright © 2026 Zavorth'
     })
     app.showAboutPanel()
   })
@@ -17905,7 +17905,7 @@ async function getUninstallSummary() {
   // Fast JS-side fallback used when the agent venv is gone (lite client) or the
   // probe fails — the renderer still needs *something* to render options from.
   const fallback = () => ({
-    hermes_home: ZAVORTH_HOME,
+    zavorth_home: ZAVORTH_HOME,
     agent_installed: isZavorthSourceRoot(agentRoot) && fileExists(py),
     gui_installed: true,
     source_built_artifacts: [],
@@ -17936,7 +17936,7 @@ async function getUninstallSummary() {
     try {
       const child = spawn(
         py,
-        ['-m', 'hermes_cli.main', 'uninstall', '--gui-summary'],
+        ['dist/index.js', 'uninstall', '--gui-summary'],
         hiddenWindowsChildOptions({
           cwd: agentRoot,
           env: { ...process.env, ZAVORTH_HOME, NO_COLOR: '1' },
@@ -18048,12 +18048,12 @@ async function runDesktopUninstall(mode) {
 
   try {
     if (IS_WINDOWS) {
-      scriptPath = path.join(app.getPath('temp'), `hermes-uninstall-${Date.now()}.cmd`)
+      scriptPath = path.join(app.getPath('temp'), `zavorth-uninstall-${Date.now()}.cmd`)
       fs.writeFileSync(scriptPath, buildWindowsCleanupScript(scriptArgs))
       runner = process.env.ComSpec || 'cmd.exe'
       runnerArgs = ['/c', scriptPath]
     } else {
-      scriptPath = path.join(app.getPath('temp'), `hermes-uninstall-${Date.now()}.sh`)
+      scriptPath = path.join(app.getPath('temp'), `zavorth-uninstall-${Date.now()}.sh`)
       fs.writeFileSync(scriptPath, buildPosixCleanupScript(scriptArgs), { mode: 0o755 })
       runner = '/bin/bash'
       runnerArgs = [scriptPath]
@@ -18113,9 +18113,9 @@ ipcMain.handle('zavorth:vscode-theme:search', async (_event, query) => searchMar
 // running app. Three delivery paths: macOS 'open-url',
 // Win/Linux running-app 'second-instance' (argv), Win/Linux cold-start argv.
 // ---------------------------------------------------------------------------
-const ZAVORTH_PROTOCOL = DEV_SERVER ? 'hermes-dev' : 'hermes'
+const ZAVORTH_PROTOCOL = DEV_SERVER ? 'zavorth-dev' : 'zavorth'
 /** Schemes accepted when parsing inbound URLs (dev accepts both). */
-const DEEPLINK_SCHEMES = DEV_SERVER ? ['hermes-dev', 'hermes'] : ['hermes']
+const DEEPLINK_SCHEMES = DEV_SERVER ? ['zavorth-dev', 'zavorth'] : ['zavorth']
 let _pendingDeepLink = null
 let _rendererReadyForDeepLink = false
 // Set by sendOpenUpdatesRequested() when the renderer cannot hear it yet.

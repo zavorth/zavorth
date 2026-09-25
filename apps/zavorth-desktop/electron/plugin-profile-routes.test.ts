@@ -113,7 +113,7 @@ describe('buildOpaqueProfileRoutes', () => {
     const options = {
       getProfileConfig: (profile: string) =>
         profile === 'broken'
-          ? config({ mode: 'ssh', sshHost: 'unreachable', sshPort: 2222, sshUser: 'hermes' })
+          ? config({ mode: 'ssh', sshHost: 'unreachable', sshPort: 2222, sshUser: 'zavorth' })
           : config(),
       globalConfig: config(),
       installationId: 'install-a-secret',

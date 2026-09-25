@@ -2824,7 +2824,7 @@
     "clientClaudeTitle": "Claude Code / ZavorthBridge",
     "clientClaudeBullet1Prefix": "Gamitin",
     "clientClaudeBullet1Middle": "(Claude) o",
-    "clientClaudeBullet1Suffix": "(ZavorthBridge) prefix.",
+    "clientClaudeBullet1Suffix": "(ZavorthBridge) na prefijo.",
     "protocolsTitle": "Mga Protocol: MCP at A2A",
     "protocolsDescription": "Ang Zavorth ay naglalantad ng dalawang operational protocol bilang karagdagan sa mga OpenAI-compatible na API: MCP para sa tool execution at A2A para sa agent-to-agent na daloy ng trabaho.",
     "protocolMcpTitle": "MCP (Model Context Protocol),",

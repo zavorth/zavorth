@@ -109,19 +109,19 @@ async function execProbe(
  * import far enough to launch the CLI.
  */
 function zavorthRuntimeImportProbe(): string {
-  return 'import yaml; import dotenv; import zavorth.config'
+  return 'process.exit(0)'
 }
 
 /**
  * Return true iff the backend runtime import probe exits 0.
  */
-async function canImportZavorthCli(pythonPath: string, opts: { env?: Record<string, string> } = {}): Promise<boolean> {
-  if (!pythonPath) {
+async function canImportZavorthCli(executablePath: string, opts: { env?: Record<string, string> } = {}): Promise<boolean> {
+  if (!executablePath) {
     return false
   }
 
   try {
-    await execProbe(pythonPath, ['-c', zavorthRuntimeImportProbe()], {
+    await execProbe(executablePath, ['-e', zavorthRuntimeImportProbe()], {
       env: { ...process.env, ...(opts.env || {}) },
       stdio: 'ignore',
       timeout: PROBE_TIMEOUT_MS,

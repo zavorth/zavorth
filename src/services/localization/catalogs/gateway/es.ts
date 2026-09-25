@@ -723,7 +723,7 @@ export const gateway_es: GatewayCatalogSection = {
           },
           "3": {
             "title": "Establecer URL base",
-            "desc": "opencode config set baseUrl {{baseUrl}}"
+            "desc": "configuración de código abierto baseUrl {{baseUrl}}"
           },
           "4": {
             "title": "Seleccionar modelo"
@@ -1677,7 +1677,7 @@ export const gateway_es: GatewayCatalogSection = {
     "compatProtocolHint": "Estas opciones se aplican cuando ZavorthGateway detecta esta forma de solicitud (OpenAI Chat, Responses API o Anthropic Messages).",
     "compatProtocolOpenAI": "Finalizaciones del chat OpenAI",
     "compatProtocolOpenAIResponses": "API de respuestas OpenAI",
-    "compatProtocolClaude": "Anthropic Messages",
+    "compatProtocolClaude": "Mensajes antrópicos",
     "compatUpstreamHeadersLabel": "Encabezados adicionales del upstream",
     "compatUpstreamHeadersHint": "Ajuste de alto privilegio: mismo nivel de confianza que editar las credenciales de API del proveedor; solo deben usarlo los administradores de confianza. Se fusiona después de que ZavorthGateway añada la autenticación a partir de la clave de API del proveedor. Si un encabezado personalizado usa el mismo nombre que uno existente (p. ej., Authorization), tu valor reemplaza por completo el encabezado generado automáticamente (incluido el token Bearer); el upstream solo verá lo que escribiste, no la clave de la configuración. Una configuración incorrecta puede causar errores 401 o fallas en la autenticación del upstream. Una fila por encabezado (p. ej., Authentication adicional para algunos gateways). Pasa el cursor o enfoca el valor para previsualizarlo. Se guarda al desenfocar, al hacer clic fuera o al cerrar este panel.",
     "compatUpstreamHeaderName": "Nombre del encabezado",
@@ -3158,5 +3158,8 @@ export const gateway_es: GatewayCatalogSection = {
     "timeoutDesc": "Tiempo máximo de espera de respuesta",
     "networkAccess": "Acceso a la red",
     "networkAccessDesc": "Permitir solicitudes de red salientes"
+  },
+  "app": {
+    "title": "Zavorth Escritorio"
   }
 };

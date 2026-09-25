@@ -11,8 +11,8 @@
  *     installStamp,        // INSTALL_STAMP from main.ts (may be null in dev)
   *     activeRoot,          // ACTIVE_ZAVORTH_ROOT
  *     sourceRepoRoot,      // SOURCE_REPO_ROOT (for dev install.ps1 lookup)
- *     zavorthHome,          // HERMES_HOME
- *     logRoot,             // HERMES_HOME/logs
+ *     zavorthHome,          // ZAVORTH_HOME
+ *     logRoot,             // ZAVORTH_HOME/logs
  *     emit: ev => {...}    // event sink (sender.send or similar)
  *   })
  *
@@ -90,7 +90,7 @@ function readExistingPinnedCommit(activeRoot: string | null | undefined): string
   }
 
   try {
-    const raw = fs.readFileSync(path.join(activeRoot, '.hermes-bootstrap-complete'), 'utf8')
+    const raw = fs.readFileSync(path.join(activeRoot, '.zavorth-bootstrap-complete'), 'utf8')
     const parsed = JSON.parse(raw)
 
     return parsed && isPinnedCommit(parsed.pinnedCommit) ? parsed.pinnedCommit : null
@@ -200,6 +200,8 @@ function installedAgentInstallScript(zavorthHome) {
     return null
   }
 
+  const primary = path.join(zavorthHome, 'zavorth-agent', 'scripts', installScriptName())
+  try { fs.accessSync(primary, fs.constants.R_OK); return primary; } catch {}
   const candidate = path.join(zavorthHome, 'hermes-agent', 'scripts', installScriptName())
 
   try {
@@ -468,9 +470,9 @@ function spawnPowerShell(scriptPath, args, { emit, stageName, abortSignal, zavor
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           ...process.env,
-          // Pass HERMES_HOME through so install.ps1 respects the caller's
+          // Pass ZAVORTH_HOME through so install.ps1 respects the caller's
           // choice rather than re-computing the default.
-          HERMES_HOME: zavorthHome || process.env.HERMES_HOME || ''
+          ZAVORTH_HOME: zavorthHome || process.env.ZAVORTH_HOME || ''
         }
       })
     )
@@ -566,7 +568,7 @@ function spawnBash(scriptPath, args, { emit, stageName, abortSignal, zavorthHome
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         ...process.env,
-        HERMES_HOME: zavorthHome || process.env.HERMES_HOME || ''
+        ZAVORTH_HOME: zavorthHome || process.env.ZAVORTH_HOME || ''
       }
     })
 
@@ -977,7 +979,7 @@ async function runZavorthNativeBootstrap({
 
   try {
     await fsp.writeFile(path.join(activeRoot, '.zavorth-bootstrap-complete'), JSON.stringify(markerPayload, null, 2), 'utf8')
-    await fsp.writeFile(path.join(activeRoot, '.hermes-bootstrap-complete'), JSON.stringify(markerPayload, null, 2), 'utf8')
+    await fsp.writeFile(path.join(activeRoot, '.zavorth-bootstrap-complete'), JSON.stringify(markerPayload, null, 2), 'utf8')
   } catch {
     void 0
   }

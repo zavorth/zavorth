@@ -61,7 +61,7 @@ import { installVscodeThemeFromMarketplace } from '@/themes/install'
 import type { DesktopTheme } from '@/themes/types'
 import { $marketplaceInstalls, isUserTheme, removeUserTheme } from '@/themes/user-themes'
 
-import { setHermesConfigCache, useHermesConfigRecord } from '../hooks/use-config-record'
+import { setZavorthConfigCache, useZavorthConfigRecord } from '../hooks/use-config-record'
 
 import { ChatFontSetting } from './chat-font-setting'
 import { MODE_OPTIONS } from './constants'
@@ -79,7 +79,7 @@ import { useDeepLinkHighlight } from './use-deep-link-highlight'
 function ResumeLastSessionSetting() {
   const { t } = useI18n()
   const a = t.settings.appearance
-  const configQuery = useHermesConfigRecord()
+  const configQuery = useZavorthConfigRecord()
   const config = configQuery.data
   const checked = (config?.display as { resume_last_session?: unknown } | undefined)?.resume_last_session !== false
 
@@ -89,7 +89,7 @@ function ResumeLastSessionSetting() {
     }
 
     const next = setNested(config, 'display.resume_last_session', on)
-    setHermesConfigCache(next)
+    setZavorthConfigCache(next)
     // Sparse patch: PUT /api/config deep-merges, and echoing the cached
     // snapshot would overwrite keys other surfaces changed since it loaded.
     void saveZavorthConfig(setNested({}, 'display.resume_last_session', on))
@@ -99,7 +99,7 @@ function ResumeLastSessionSetting() {
         }
       })
       .catch(error => {
-        setHermesConfigCache(config)
+        setZavorthConfigCache(config)
         notifyError(error, t.settings.config.autosaveFailed)
       })
   }

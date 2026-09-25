@@ -25,7 +25,7 @@ const { hostMock, serverInjects } = vi.hoisted(() => ({
 vi.mock('@zavorth/plugin-sdk', () => ({ host: hostMock }))
 
 vi.mock('./data', () => ({
-  botHandle: (name: string) => (String(name).toLowerCase() === 'default' ? 'hermes' : name),
+  botHandle: (name: string) => (String(name).toLowerCase() === 'default' ? 'zavorth' : name),
   // A live binding in the real module — useRoster flips it from the roster
   // response, so the mock has to be a getter too.
   get serverInjectsProtocol() {
@@ -69,7 +69,7 @@ describe('appending the protocol to an existing SOUL', () => {
     expect(once).toMatch(/I am the default profile on this machine/)
     expect(once).toMatch(/`researcher` — research specialist/)
     // The primary profile addresses itself by its callable alias.
-    expect(once).toMatch(/@hermes/)
+    expect(once).toMatch(/@zavorth/)
     expect(once).not.toMatch(/@default/)
 
     const twice = ensureMessagingProtocol(once, 'default', roster)
@@ -82,7 +82,7 @@ describe('appending the protocol to an existing SOUL', () => {
     const { ensureMessagingProtocol } = await loadSoul()
     const soul = ensureMessagingProtocol('', 'default', roster)
 
-    expect(soul).toMatch(/run `hermes profile list` for the LIVE/)
+    expect(soul).toMatch(/run `zavorth profile list` for the LIVE/)
     expect(soul).not.toMatch(/hermes profiles list/)
   })
 

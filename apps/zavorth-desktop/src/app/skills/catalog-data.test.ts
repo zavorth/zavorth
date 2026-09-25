@@ -44,7 +44,7 @@ describe('public catalog data', () => {
   it('keeps catalog identity separate from the source-qualified skill install target', () => {
     const [entry] = parseCatalog('skills', [{
       name: 'Apple Design', identifier: 'apple-design', source: 'ClawHub',
-      installCmd: 'hermes skills install clawhub/apple-design'
+      installCmd: 'zavorth skills install clawhub/apple-design'
     }])
 
     expect(entry.identifier).toBe('apple-design')

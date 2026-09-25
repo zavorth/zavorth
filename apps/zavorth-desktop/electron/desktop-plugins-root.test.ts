@@ -154,7 +154,7 @@ describe('reconcileUnifiedDesktopHalves', () => {
     const appRoot = path.join(home, 'desktop-plugins')
     write(path.join(home, 'plugins', 'cat', 'desktop', 'plugin.js'), 'x')
     write(
-      path.join(home, 'plugins', 'cat', '.hermes-catalog.json'),
+      path.join(home, 'plugins', 'cat', '.zavorth-catalog.json'),
       JSON.stringify({ catalog_name: 'cat', repo: 'https://github.com/o/cat.git', sha: 'deadbeef' })
     )
     write(path.join(home, 'plugins', 'raw', 'desktop', 'plugin.js'), 'y')

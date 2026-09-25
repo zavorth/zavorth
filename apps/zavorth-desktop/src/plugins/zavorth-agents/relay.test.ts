@@ -47,7 +47,7 @@ const { clearBotAttentionMock, hostMock, noteBotAttentionMock, UnboundedCache } 
 vi.mock('@zavorth/plugin-sdk', () => ({ host: hostMock, LruCache: UnboundedCache }))
 
 vi.mock('./data', () => ({
-  botHandle: (name: string) => (name === 'default' ? 'hermes' : name),
+  botHandle: (name: string) => (name === 'default' ? 'zavorth' : name),
   clearBotAttention: clearBotAttentionMock,
   noteBotAttention: noteBotAttentionMock
 }))
@@ -393,7 +393,7 @@ describe('the roster loop pushes the OTHER connections’ agents', () => {
     ])
     // The primary profile is published by its callable alias, never "default".
     expect(syncs[1].params.agents).toEqual([
-      expect.objectContaining({ connection_id: 'a', handle: 'hermes', profile: 'default' })
+      expect.objectContaining({ connection_id: 'a', handle: 'zavorth', profile: 'default' })
     ])
 
     stopBotRelay()

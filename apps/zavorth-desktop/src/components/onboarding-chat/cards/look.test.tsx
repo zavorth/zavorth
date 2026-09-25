@@ -34,18 +34,18 @@ it('applies and persists an accent swatch through the same Continue path', () =>
   expect(loadAnswers().committed).toContain('look')
 })
 
-it('switches between presets and resets default Nous blue properly', () => {
+it('switches between presets and resets default Zavorth blue properly', () => {
   render(<LookCard attrs={{}} locked={false} />)
 
   fireEvent.click(screen.getByRole('button', { name: 'Cyber cyan' }))
   expect($accentOverride.get()).toBe('#00d5ff')
   expect(loadAnswers().accent).toBe('#00d5ff')
 
-  fireEvent.click(screen.getByRole('button', { name: 'Nous blue' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Zavorth blue' }))
   expect($accentOverride.get()).toBeNull()
   expect(loadAnswers().accent).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  expect(requestComposerSubmit).toHaveBeenCalledWith('[setup] accent color: Nous blue', expect.any(Object))
+  expect(requestComposerSubmit).toHaveBeenCalledWith('[setup] accent color: Zavorth blue', expect.any(Object))
   expect(loadAnswers().committed).toContain('look')
 })

@@ -56,13 +56,13 @@ const profile = (name: string, isDefault = false): ProfileInfo => ({
   is_default: isDefault,
   model: null,
   name,
-  path: `/tmp/hermes/${name}`,
+  path: `/tmp/zavorth/${name}`,
   provider: null,
   skill_count: 0
 })
 
 const remoteConn = (over: Partial<ZavorthConnection> = {}): ZavorthConnection =>
-  ({ baseUrl: 'https://hermes-roy.tail.ts.net', mode: 'remote', profile: 'vps-remote', ...over }) as ZavorthConnection
+  ({ baseUrl: 'https://zavorth-roy.tail.ts.net', mode: 'remote', profile: 'vps-remote', ...over }) as ZavorthConnection
 
 const localConn = (over: Partial<ZavorthConnection> = {}): ZavorthConnection =>
   ({ baseUrl: '', mode: 'local', profile: 'default', ...over }) as ZavorthConnection

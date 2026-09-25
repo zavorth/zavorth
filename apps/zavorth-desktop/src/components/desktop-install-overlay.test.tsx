@@ -93,7 +93,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('shows the remote/local choice without installer progress', async () => {
     installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\hermes\\hermes-agent' }
+        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\zavorth\\zavorth-agent' }
       })
     )
 
@@ -109,7 +109,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('continues local bootstrap only when Launch Local Engine is selected', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\hermes\\hermes-agent' }
+        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\zavorth\\zavorth-agent' }
       })
     )
 
@@ -131,7 +131,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('surfaces a recoverable error when the local-bootstrap bridge is unavailable', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\hermes\\hermes-agent' }
+        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\zavorth\\zavorth-agent' }
       })
     )
 
@@ -150,7 +150,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('keeps the local-start error when the first snapshot commits under the click', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\hermes\\hermes-agent' }
+        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\zavorth\\zavorth-agent' }
       })
     )
 
@@ -173,7 +173,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('clears a stale local-start error when a repair presents a different root', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\hermes\\hermes-agent' }
+        setupChoice: { platform: 'win32', activeRoot: 'C:\\Users\\me\\AppData\\Local\\zavorth\\zavorth-agent' }
       })
     )
 
@@ -190,7 +190,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
         type: 'setup-choice',
         active: false,
         platform: 'win32',
-        activeRoot: 'C:\\Users\\me\\AppData\\Local\\hermes\\hermes-agent-repaired'
+        activeRoot: 'C:\\Users\\me\\AppData\\Local\\zavorth\\zavorth-agent-repaired'
       })
     })
 
@@ -200,7 +200,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('opens the remote connection form from the first-run choice', async () => {
     installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent' }
+        setupChoice: { platform: 'linux', activeRoot: '/home/me/.zavorth/zavorth-agent' }
       })
     )
 
@@ -216,7 +216,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('returns from the remote connection form to the first-run choice', async () => {
     installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent' }
+        setupChoice: { platform: 'linux', activeRoot: '/home/me/.zavorth/zavorth-agent' }
       })
     )
 
@@ -234,20 +234,20 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('requires a successful token connection test before applying remote config', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent' }
+        setupChoice: { platform: 'linux', activeRoot: '/home/me/.zavorth/zavorth-agent' }
       })
     )
 
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'token',
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       error: null,
       providers: [],
       reachable: true,
       version: '0.17.0'
     })
     desktop.testConnectionConfig.mockResolvedValue({
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       ok: true,
       version: '0.17.0'
     })
@@ -261,7 +261,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     fireEvent.click(await screen.findByText('Connect to Remote Gateway'))
     fireEvent.change(await screen.findByPlaceholderText('http://127.0.0.1:3000'), {
-      target: { value: 'https://gateway.example.com/hermes' }
+      target: { value: 'https://gateway.example.com/zavorth' }
     })
 
     const apply = screen.getByText('Apply and reconnect').closest('button') as HTMLButtonElement
@@ -281,11 +281,11 @@ describe('DesktopInstallOverlay first-run setup', () => {
         mode: 'remote',
         remoteAuthMode: 'token',
         remoteToken: 'session-secret',
-        remoteUrl: 'https://gateway.example.com/hermes'
+        remoteUrl: 'https://gateway.example.com/zavorth'
       })
     })
 
-    await screen.findByText('Connected to https://gateway.example.com/hermes (0.17.0).')
+    await screen.findByText('Connected to https://gateway.example.com/zavorth (0.17.0).')
     expect(apply.disabled).toBe(false)
 
     fireEvent.click(screen.getByText('Apply and reconnect'))
@@ -295,7 +295,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
         mode: 'remote',
         remoteAuthMode: 'token',
         remoteToken: 'session-secret',
-        remoteUrl: 'https://gateway.example.com/hermes'
+        remoteUrl: 'https://gateway.example.com/zavorth'
       })
     })
     await waitFor(() => expect(screen.queryByText('Gateway URL')).toBeNull())
@@ -304,7 +304,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('ignores a completed probe after the gateway URL becomes invalid', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent' }
+        setupChoice: { platform: 'linux', activeRoot: '/home/me/.zavorth/zavorth-agent' }
       })
     )
 
@@ -320,7 +320,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     fireEvent.click(await screen.findByText('Connect to Remote Gateway'))
     const urlInput = await screen.findByPlaceholderText('http://127.0.0.1:3000')
-    fireEvent.change(urlInput, { target: { value: 'https://gateway.example.com/hermes' } })
+    fireEvent.change(urlInput, { target: { value: 'https://gateway.example.com/zavorth' } })
 
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 550))
@@ -331,7 +331,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
     await act(async () => {
       resolveProbe?.({
         authMode: 'token',
-        baseUrl: 'https://gateway.example.com/hermes',
+        baseUrl: 'https://gateway.example.com/zavorth',
         error: null,
         providers: [],
         reachable: true,
@@ -348,13 +348,13 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('does not enable Apply when credentials change during a connection test', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent' }
+        setupChoice: { platform: 'linux', activeRoot: '/home/me/.zavorth/zavorth-agent' }
       })
     )
 
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'token',
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       error: null,
       providers: [],
       reachable: true,
@@ -373,7 +373,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     fireEvent.click(await screen.findByText('Connect to Remote Gateway'))
     fireEvent.change(await screen.findByPlaceholderText('http://127.0.0.1:3000'), {
-      target: { value: 'https://gateway.example.com/hermes' }
+      target: { value: 'https://gateway.example.com/zavorth' }
     })
 
     await act(async () => {
@@ -390,31 +390,31 @@ describe('DesktopInstallOverlay first-run setup', () => {
     fireEvent.change(tokenInput, { target: { value: 'token-b' } })
 
     await act(async () => {
-      resolveTest?.({ baseUrl: 'https://gateway.example.com/hermes', ok: true, version: '0.17.0' })
+      resolveTest?.({ baseUrl: 'https://gateway.example.com/zavorth', ok: true, version: '0.17.0' })
       await pendingTest
     })
 
-    expect(screen.queryByText('Connected to https://gateway.example.com/hermes (0.17.0).')).toBeNull()
+    expect(screen.queryByText('Connected to https://gateway.example.com/zavorth (0.17.0).')).toBeNull()
     expect(apply.disabled).toBe(true)
   })
 
   it('restores remote apply controls when applying the tested connection fails', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent' }
+        setupChoice: { platform: 'linux', activeRoot: '/home/me/.zavorth/zavorth-agent' }
       })
     )
 
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'token',
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       error: null,
       providers: [],
       reachable: true,
       version: '0.17.0'
     })
     desktop.testConnectionConfig.mockResolvedValue({
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       ok: true,
       version: '0.17.0'
     })
@@ -424,7 +424,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     fireEvent.click(await screen.findByText('Connect to Remote Gateway'))
     fireEvent.change(await screen.findByPlaceholderText('http://127.0.0.1:3000'), {
-      target: { value: 'https://gateway.example.com/hermes' }
+      target: { value: 'https://gateway.example.com/zavorth' }
     })
 
     await act(async () => {
@@ -435,7 +435,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
       target: { value: 'session-secret' }
     })
     fireEvent.click(screen.getByText('Test connection'))
-    await screen.findByText('Connected to https://gateway.example.com/hermes (0.17.0).')
+    await screen.findByText('Connected to https://gateway.example.com/zavorth (0.17.0).')
 
     const apply = screen.getByText('Apply and reconnect').closest('button') as HTMLButtonElement
     fireEvent.click(apply)
@@ -448,25 +448,25 @@ describe('DesktopInstallOverlay first-run setup', () => {
   it('signs in, tests, and applies a password-style remote gateway', async () => {
     const desktop = installDesktopMock(
       bootstrapState({
-        setupChoice: { platform: 'linux', activeRoot: '/home/me/.hermes/hermes-agent' }
+        setupChoice: { platform: 'linux', activeRoot: '/home/me/.zavorth/zavorth-agent' }
       })
     )
 
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'oauth',
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       error: null,
       providers: [{ displayName: 'Username & Password', name: 'password', supportsPassword: true }],
       reachable: true,
       version: '0.17.0'
     })
     desktop.oauthLoginConnectionConfig.mockResolvedValue({
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       connected: true,
       ok: true
     })
     desktop.testConnectionConfig.mockResolvedValue({
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       ok: true,
       version: null
     })
@@ -476,7 +476,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     fireEvent.click(await screen.findByText('Connect to Remote Gateway'))
     fireEvent.change(await screen.findByPlaceholderText('http://127.0.0.1:3000'), {
-      target: { value: 'https://gateway.example.com/hermes' }
+      target: { value: 'https://gateway.example.com/zavorth' }
     })
 
     await act(async () => {
@@ -487,7 +487,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
     fireEvent.click(await screen.findByText('Sign in'))
 
     await waitFor(() => {
-      expect(desktop.oauthLoginConnectionConfig).toHaveBeenCalledWith('https://gateway.example.com/hermes')
+      expect(desktop.oauthLoginConnectionConfig).toHaveBeenCalledWith('https://gateway.example.com/zavorth')
     })
 
     fireEvent.click(screen.getByText('Test connection'))
@@ -497,7 +497,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
         mode: 'remote',
         remoteAuthMode: 'oauth',
         remoteToken: undefined,
-        remoteUrl: 'https://gateway.example.com/hermes'
+        remoteUrl: 'https://gateway.example.com/zavorth'
       })
     })
 
@@ -511,7 +511,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
         mode: 'remote',
         remoteAuthMode: 'oauth',
         remoteToken: undefined,
-        remoteUrl: 'https://gateway.example.com/hermes'
+        remoteUrl: 'https://gateway.example.com/zavorth'
       })
     })
   })
@@ -521,7 +521,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
       bootstrapState({
         unsupportedPlatform: {
           platform: 'darwin',
-          activeRoot: '/Users/me/.hermes/hermes-agent',
+          activeRoot: '/Users/me/.zavorth/zavorth-agent',
           installCommand: 'curl -fsSL https://example.invalid/install.sh | sh',
           docsUrl: 'https://example.invalid/docs'
         }
@@ -538,14 +538,14 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'token',
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       error: null,
       providers: [],
       reachable: true,
       version: '0.17.0'
     })
     desktop.testConnectionConfig.mockResolvedValue({
-      baseUrl: 'https://gateway.example.com/hermes',
+      baseUrl: 'https://gateway.example.com/zavorth',
       ok: true,
       version: '0.17.0'
     })
@@ -556,7 +556,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
     })
 
     fireEvent.change(screen.getByPlaceholderText('http://127.0.0.1:3000'), {
-      target: { value: 'https://gateway.example.com/hermes' }
+      target: { value: 'https://gateway.example.com/zavorth' }
     })
 
     await act(async () => {
@@ -567,7 +567,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
       target: { value: 'session-secret' }
     })
     fireEvent.click(screen.getByText('Test connection'))
-    await screen.findByText('Connected to https://gateway.example.com/hermes (0.17.0).')
+    await screen.findByText('Connected to https://gateway.example.com/zavorth (0.17.0).')
     fireEvent.click(screen.getByText('Apply and reconnect'))
 
     await waitFor(() => expect(screen.queryByText('Gateway URL')).toBeNull())

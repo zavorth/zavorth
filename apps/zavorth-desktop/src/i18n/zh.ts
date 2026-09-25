@@ -202,9 +202,9 @@ export const zh = defineLocale({
         `先退出已保存的远程浏览器会话，然后打开${signInLabel}。也可以使用本地网关切换到随应用提供的后端。`,
       signOutAndSignIn: '退出并重新登录',
       remoteFailureHint: '在“网关设置”中检查网关 URL 和登录，或切换到本地网关。',
-      cloudDownTitle: 'Nous Cloud 代理已宕机',
+      cloudDownTitle: 'Zavorth Cloud 代理已宕机',
       cloudDownDescription:
-        '此网关连接的 Nous 托管云代理正在返回服务器错误。无法在此处重启——请检查其状态、切换到本地网关或获取支持。',
+        '此网关连接的 Zavorth 托管云代理正在返回服务器错误。无法在此处重启——请检查其状态、切换到本地网关或获取支持。',
       cloudDownHint: '使用下方按钮打开 Zavorth Portal（查看实例状态与操作）或加入 Discord 获取支持。',
       cloudDownCheckPortal: '查看 Portal 状态',
       cloudDownDiscord: '在 Discord 获取帮助',
@@ -307,7 +307,7 @@ export const zh = defineLocale({
   },
 
   billingBlock: {
-    titleNous: 'Nous 额度已用尽',
+    titleNous: 'Zavorth 额度已用尽',
     titleProvider: provider => `额度已用尽 — ${provider}`,
     fallbackMessage: '您的账户额度已用尽。请充值以继续使用。',
     openBilling: '打开账单',
@@ -316,9 +316,9 @@ export const zh = defineLocale({
   },
 
   sendDiagnostics: {
-    title: '向 Nous 发送诊断信息',
+    title: '向 Zavorth 发送诊断信息',
     privacyNotice:
-      '这会将调试包上传到 Nous 内部存储（并非公开粘贴板）。内容包括系统信息（操作系统、版本、服务商、已配置的 API 密钥种类 — 绝不包含密钥本身）以及完整的 agent、gateway 和桌面端日志（每个最多 512 KB，很可能包含对话内容、工具输出与文件路径）。上传前会先脱敏。仅 Nous 员工与获准的 Discord 版主可查看，14 天后自动删除。',
+      '这会将调试包上传到 Zavorth 内部存储（并非公开粘贴板）。内容包括系统信息（操作系统、版本、服务商、已配置的 API 密钥种类 — 绝不包含密钥本身）以及完整的 agent、gateway 和桌面端日志（每个最多 512 KB，很可能包含对话内容、工具输出与文件路径）。上传前会先脱敏。仅 Nous 员工与获准的 Discord 版主可查看，14 天后自动删除。',
     upload: '上传',
     uploading: '上传中…',
     cancel: '取消',
@@ -1361,7 +1361,7 @@ export const zh = defineLocale({
       cloudLoadingAgents: '正在加载你的智能体…',
       cloudNoAgents: {
         before: '此账户下未找到智能体。请在',
-        linkText: 'Nous 门户',
+        linkText: 'Zavorth 门户',
         after: '中创建一个，然后刷新。'
       },
       cloudRefresh: '刷新',
@@ -1805,7 +1805,7 @@ export const zh = defineLocale({
       activeBackend: '当前后端',
       activeBackendHint: '这是你当前使用的后端',
       useBackend: '使用此后端',
-      nousIncluded: '包含在 Nous 订阅中；登录 Zavorth Portal 即可激活。',
+      nousIncluded: '包含在 Zavorth 订阅中；登录 Zavorth Portal 即可激活。',
       nousAuthNeededTitle: '登录 Zavorth Portal',
       nousAuthNeededMessage: provider => `已保存 ${provider}，但在登录 Zavorth Portal 之前不会激活。`,
       nousAuthSignIn: '登录',
@@ -3623,21 +3623,21 @@ export const zh = defineLocale({
   // Not yet translated — English fallbacks so the free-tier surfaces stay
   // readable until a zh pass lands.
   freeTier: {
-    providerRowTitle: 'Nous · 免费层',
-    providerRowPitch: '登录 Nous 账户以解锁更多模型和工具。',
+    providerRowTitle: 'Zavorth · 免费层',
+    providerRowPitch: '登录 Zavorth 账户以解锁更多模型和工具。',
     readyTitle: 'Zavorth 已就绪。',
     readyCaption: '免费 · 含连接器',
     begin: '开始',
-    signInInstead: '改为登录 Nous 账户',
+    signInInstead: '改为登录 Zavorth 账户',
     otherProviders: '其他提供方',
     stripTitle: '免费的 Nous 推理和连接器现已可用。',
-    stripBody: '打开模型选择器试用，或登录 Nous 账户。',
+    stripBody: '打开模型选择器试用，或登录 Zavorth 账户。',
     openModelPicker: '打开模型选择器',
     dismiss: '关闭',
     providerName: 'Zavorth',
-    statusLabel: model => `Nous · ${model}`,
+    statusLabel: model => `Zavorth · ${model}`,
     signIn: '登录',
-    signInHeading: '登录 Nous 账户以解锁更多模型和工具。',
+    signInHeading: '登录 Zavorth 账户以解锁更多模型和工具。',
     settingUp: '正在设置免费推理…',
     codeBody: '在浏览器中输入此代码以完成登录。',
     copyLink: '复制链接',
@@ -3662,7 +3662,7 @@ export const zh = defineLocale({
     retiredBody: '此免费层身份已被使用或已过期；下次启动时会重新设置。',
     errorBody: '登录未完成；请重试。',
     alreadySignedInHeading: '已登录。',
-    alreadySignedInBody: '此 Zavorth 已登录 Nous 账户。'
+    alreadySignedInBody: '此 Zavorth 已登录 Zavorth 账户。'
   },
 
   modelPicker: {
@@ -3678,7 +3678,7 @@ export const zh = defineLocale({
     localDownloadsHeading: '本地',
     noAuthenticatedProviders: '没有已认证的提供方。',
     pro: 'Pro',
-    proNeedsSubscription: 'Pro 模型需要付费 Nous 订阅。',
+    proNeedsSubscription: 'Pro 模型需要付费 Zavorth 订阅。',
     free: '免费',
     freeTier: '免费层',
     priceTitle: '每百万 token 的输入/输出价格',

@@ -49,11 +49,11 @@ test('redactSecrets scrubs ?token= and ?ticket= URL params', () => {
   assert.ok(!redactSecrets('?token=supersecret').includes('supersecret'))
 })
 
-test('redactSecrets scrubs Authorization and X-Hermes-Session-Token headers', () => {
+test('redactSecrets scrubs Authorization and X-Zavorth-Session-Token headers', () => {
   assert.match(redactSecrets('Authorization: Bearer tok_9999'), /Authorization: Bearer <redacted>/)
   assert.ok(!redactSecrets('Authorization: Bearer tok_9999').includes('tok_9999'))
-  assert.match(redactSecrets('X-Hermes-Session-Token: hdr_888'), /X-Hermes-Session-Token: ?<redacted>/)
-  assert.ok(!redactSecrets('X-Hermes-Session-Token: hdr_888').includes('hdr_888'))
+  assert.match(redactSecrets('X-Zavorth-Session-Token: hdr_888'), /X-Zavorth-Session-Token: ?<redacted>/)
+  assert.ok(!redactSecrets('X-Zavorth-Session-Token: hdr_888').includes('hdr_888'))
 })
 
 test('redactSecrets handles null/undefined and non-secret text untouched', () => {
@@ -137,8 +137,8 @@ test('target builds user@host or bare host', () => {
 
 test('buildExecArgs ends with host then the remote command', () => {
   const conn = { user: 'me', host: 'box', port: 22, keyPath: '', controlPath: '/tmp/x.sock' }
-  const args = buildExecArgs(conn, 'command -v hermes', 15000)
-  assert.equal(args[args.length - 1], 'command -v hermes')
+  const args = buildExecArgs(conn, 'command -v zavorth', 15000)
+  assert.equal(args[args.length - 1], 'command -v zavorth')
   assert.equal(args[args.length - 2], 'me@box')
   assert.ok(args.includes('BatchMode=yes'))
 })

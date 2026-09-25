@@ -126,7 +126,7 @@ class RecoveryBackend {
   }
 }
 
-describe('hermes-ws-recovery-v1 silent blackhole', () => {
+describe('zavorth-ws-recovery-v1 silent blackhole', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()

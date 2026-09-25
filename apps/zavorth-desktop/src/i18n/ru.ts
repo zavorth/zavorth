@@ -290,7 +290,7 @@ export const ru = defineLocale({
   },
 
   billingBlock: {
-    titleNous: 'Кредиты Nous закончились',
+    titleNous: 'Кредиты Zavorth закончились',
     titleProvider: provider => `Кредиты закончились — ${provider}`,
     fallbackMessage: 'В вашем аккаунте закончились кредиты. Пополните баланс, чтобы продолжить.',
     openBilling: 'Открыть биллинг',
@@ -1190,7 +1190,7 @@ export const ru = defineLocale({
       cloudLoadingAgents: 'Загрузка ваших агентов…',
       cloudNoAgents: {
         before: 'Агенты на этом аккаунте не найдены. Создайте агента в',
-        linkText: 'портале Nous',
+        linkText: 'портале Zavorth',
         after: ', затем обновите страницу.'
       },
       cloudRefresh: 'Обновить',
@@ -1530,7 +1530,7 @@ export const ru = defineLocale({
       activeBackend: 'Активен',
       activeBackendHint: 'Это ваш активный бэкенд',
       useBackend: 'Использовать этот бэкенд',
-      nousIncluded: 'Входит в подписку Nous — войдите в Zavorth Portal, чтобы активировать.',
+      nousIncluded: 'Входит в подписку Zavorth — войдите в Zavorth Portal, чтобы активировать.',
       nousAuthNeededTitle: 'Войдите в Zavorth Portal',
       nousAuthNeededMessage: provider => `${provider} сохранён, но не активируется, пока вы не войдёте в Zavorth Portal.`,
       nousAuthSignIn: 'Войти',
@@ -3267,7 +3267,7 @@ export const ru = defineLocale({
     loadFailed: 'Не удалось загрузить модели',
     noAuthenticatedProviders: 'Нет провайдеров с аутентификацией.',
     pro: 'Pro',
-    proNeedsSubscription: 'Модели Pro требуют платной подписки Nous.',
+    proNeedsSubscription: 'Модели Pro требуют платной подписки Zavorth.',
     free: 'Free',
     freeTier: 'Бесплатный тариф',
     priceTitle: 'Цена вход / выход за миллион токенов',

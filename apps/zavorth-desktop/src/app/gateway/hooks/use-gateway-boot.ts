@@ -160,7 +160,7 @@ interface GatewayBootOptions {
     connection: Awaited<ReturnType<NonNullable<typeof window.zavorthDesktop>['getConnection']>> | null
   ) => void
   onGatewayReady: (gateway: ZavorthGateway | null) => void
-  refreshHermesConfig: (force?: boolean, shouldPublish?: () => boolean) => Promise<void>
+  refreshZavorthConfig: (force?: boolean, shouldPublish?: () => boolean) => Promise<void>
   refreshSessions: (shouldPublish?: () => boolean) => Promise<void>
 }
 
@@ -170,7 +170,7 @@ export function useGatewayBoot({
   handleServerRequest,
   onConnectionReady,
   onGatewayReady,
-  refreshHermesConfig,
+  refreshZavorthConfig,
   refreshSessions
 }: GatewayBootOptions) {
   useDefaultProfilePreference()
@@ -181,7 +181,7 @@ export function useGatewayBoot({
     handleServerRequest,
     onConnectionReady,
     onGatewayReady,
-    refreshHermesConfig,
+    refreshZavorthConfig,
     refreshSessions
   })
 
@@ -191,7 +191,7 @@ export function useGatewayBoot({
     handleServerRequest,
     onConnectionReady,
     onGatewayReady,
-    refreshHermesConfig,
+    refreshZavorthConfig,
     refreshSessions
   }
 
@@ -426,7 +426,7 @@ export function useGatewayBoot({
         // A manual retry may finish after the user has moved to another route.
         if (!manual || (isActivePrimary() && gatewayActivationEpoch() === manual.activationEpoch)) {
           reconcileBusyStatesOnReconnect()
-          await callbacksRef.current.refreshHermesConfig().catch(() => undefined)
+          await callbacksRef.current.refreshZavorthConfig().catch(() => undefined)
           await callbacksRef.current.refreshSessions().catch(() => undefined)
         }
       } catch (err) {
@@ -741,7 +741,7 @@ export function useGatewayBoot({
 
         await Promise.all([
           seedDefaultCwd(ownsSwitch),
-          callbacksRef.current.refreshHermesConfig(false, ownsSwitch).catch(() => undefined),
+          callbacksRef.current.refreshZavorthConfig(false, ownsSwitch).catch(() => undefined),
           callbacksRef.current.refreshSessions(ownsSwitch).catch(() => undefined)
         ])
 
@@ -1236,7 +1236,7 @@ export function useGatewayBoot({
           // post-connect pass covers the remote backend default. Non-fatal: a
           // failed sync must not abort boot (the remembered cwd remains).
           seedDefaultCwd().catch(err => console.warn('Failed to sync default workspace cwd post-connect', err)),
-          callbacksRef.current.refreshHermesConfig(),
+          callbacksRef.current.refreshZavorthConfig(),
           // Session-list population is never boot-fatal. The gateway WS is
           // already open by this point — a failed sidebar fetch (transient
           // blip, or an endpoint the fallback couldn't cover) must leave the
@@ -1315,7 +1315,7 @@ export function useGatewayBoot({
       // input doesn't sit disabled after the swap.
       reportPrimaryGatewayState(gateway.connectionState)
 
-      await callbacksRef.current.refreshHermesConfig().catch(() => undefined)
+      await callbacksRef.current.refreshZavorthConfig().catch(() => undefined)
 
       if (cancelled) {
         return

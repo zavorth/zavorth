@@ -264,8 +264,8 @@ test('POSIX managed launcher is detached, correlation-scoped, and never publishe
     {
       ssh: { exec: async () => '' },
       platform: 'Linux',
-      zavorthPath: '~/.local/bin/hermes',
-      zavorthHome: '~/.hermes'
+      zavorthPath: '~/.local/bin/zavorth',
+      zavorthHome: '~/.zavorth'
     },
     CORRELATION
   )
@@ -319,7 +319,7 @@ test('Windows managed launcher starts a hidden child and leaves exit 75 to the e
       ssh: { exec: async () => '' },
       platform: 'Windows',
       zavorthPath: 'C:\\Zavorth\\zavorth.exe',
-      zavorthHome: 'C:\\Users\\alice\\.hermes',
+      zavorthHome: 'C:\\Users\\alice\\.zavorth',
       pythonPath: 'C:\\Zavorth\\python.exe'
     },
     CORRELATION
@@ -382,7 +382,7 @@ test('POSIX observer reads the exact correlation receipt and terminal marker fro
       {
         ssh: { exec: async () => '' },
         platform: 'Linux',
-        zavorthPath: '/opt/hermes/hermes',
+        zavorthPath: '/opt/zavorth/zavorth',
         zavorthHome: home
       },
       CORRELATION
@@ -407,13 +407,13 @@ test('managed observer unwraps a named profile home for the install-wide marker'
 
   try {
     await mkdir(profileHome, { recursive: true })
-    await writeFile(path.join(root, '.hermes-update-in-progress'), `${process.pid}\n1\n`)
+    await writeFile(path.join(root, '.zavorth-update-in-progress'), `${process.pid}\n1\n`)
 
     const command = buildRemoteUpdateObservationCommand(
       {
         ssh: { exec: async () => '' },
         platform: 'Linux',
-        zavorthPath: '/opt/hermes/hermes',
+        zavorthPath: '/opt/zavorth/zavorth',
         zavorthHome: profileHome
       },
       CORRELATION
@@ -454,7 +454,7 @@ test('Windows coordinator handoff is pending until its marker clears and correla
   const target = {
     platform: 'Windows' as const,
     zavorthPath: 'C:\\Zavorth\\zavorth.exe',
-    zavorthHome: 'C:\\Users\\alice\\.hermes',
+    zavorthHome: 'C:\\Users\\alice\\.zavorth',
     pythonPath: 'C:\\Zavorth\\python.exe',
     ssh: {
       exec: async () => {
@@ -481,8 +481,8 @@ test('terminal status without its durable receipt fails instead of claiming succ
 
   const target = {
     platform: 'Linux' as const,
-    zavorthPath: '~/.local/bin/hermes',
-    zavorthHome: '~/.hermes',
+    zavorthPath: '~/.local/bin/zavorth',
+    zavorthHome: '~/.zavorth',
     ssh: { exec: async () => observation({ marker: 'absent', exitCode: 0 }) }
   }
 
@@ -504,8 +504,8 @@ test('live or malformed remote markers fail actionably at bounded update and rec
 
     const target = {
       platform: 'Linux' as const,
-      zavorthPath: '~/.local/bin/hermes',
-      zavorthHome: '~/.hermes',
+      zavorthPath: '~/.local/bin/zavorth',
+      zavorthHome: '~/.zavorth',
       ssh: { exec: async () => observation({ marker, ...(marker === 'live' ? { markerPid: 44 } : {}) }) }
     }
 
@@ -529,8 +529,8 @@ test('a journaled launch requires correlated terminal proof or an observed live-
 
   const target = {
     platform: 'Linux' as const,
-    zavorthPath: '~/.local/bin/hermes',
-    zavorthHome: '~/.hermes',
+    zavorthPath: '~/.local/bin/zavorth',
+    zavorthHome: '~/.zavorth',
     ssh: { exec: async () => observation({ marker: 'absent' }) }
   }
 
@@ -563,8 +563,8 @@ test('remote launch intent fences crash recovery even before the local journal r
 
   const target = {
     platform: 'Linux' as const,
-    zavorthPath: '~/.local/bin/hermes',
-    zavorthHome: '~/.hermes',
+    zavorthPath: '~/.local/bin/zavorth',
+    zavorthHome: '~/.zavorth',
     ssh: { exec: async () => observation({ marker: 'absent', launchIntent: 'present' }) }
   }
 

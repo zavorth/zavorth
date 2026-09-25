@@ -65,7 +65,7 @@ const BOT_ATTENTION_CLASSES: ReadonlySet<string> = new Set<AttentionClass>([
 export const BOT_ATTENTION_HINTS: Record<string, string> = {
   provider_auth_or_access: 'Sign in again for this profile',
   provider_quota_limit: 'Quota or balance exhausted',
-  missing_config: 'Provider not configured — run hermes model',
+  missing_config: 'Provider not configured — run zavorth model',
   agent_blocked: 'Bot is blocked — see its last message'
 }
 
@@ -959,7 +959,7 @@ export function botHandle(name: string, bot?: Partial<RosterRow> | null): string
     return bot.handle
   }
 
-  return (name || '').trim().toLowerCase() === 'default' ? 'hermes' : name
+  return (name || '').trim().toLowerCase() === 'default' ? 'zavorth' : name
 }
 
 /** Taggable @-forms derived from a bot's friendly names — the core profile
@@ -967,7 +967,7 @@ export function botHandle(name: string, bot?: Partial<RosterRow> | null): string
  *  reduces to the mention charset two ways: slugified ("Research Buddy" →
  *  research-buddy, the form autocomplete inserts) and collapsed
  *  (researchbuddy). Reserved tokens are dropped so a bot renamed "Zavorth"
- *  can never hijack the primary profile's @hermes alias. */
+ *  can never hijack the primary profile's @zavorth alias. */
 export function mentionNameForms(value: null | string | undefined): string[] {
   const name = String(value || '')
     .trim()
@@ -981,7 +981,7 @@ export function mentionNameForms(value: null | string | undefined): string[] {
   const collapsed = name.replace(/[^a-z0-9_-]+/g, '')
 
   return [...new Set([slug, collapsed])].filter(
-    form => /^[a-z0-9][a-z0-9_-]*$/.test(form) && !['all', 'everyone', 'user', 'default', 'hermes'].includes(form)
+    form => /^[a-z0-9][a-z0-9_-]*$/.test(form) && !['all', 'everyone', 'user', 'default', 'zavorth'].includes(form)
   )
 }
 
@@ -1169,8 +1169,8 @@ export function resolveRosterMentions(
   for (const match of prose.matchAll(/(^|\s)@([a-z0-9][a-z0-9_-]*)/gi)) {
     let token = match[2].toLowerCase()
 
-    if (token === 'hermes') {
-      token = byForm.has('hermes') ? 'hermes' : token
+    if (token === 'zavorth') {
+      token = byForm.has('zavorth') ? 'zavorth' : token
     }
 
     const bot = byForm.get(token)

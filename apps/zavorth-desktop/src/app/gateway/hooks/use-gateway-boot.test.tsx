@@ -261,11 +261,11 @@ function fakeDesktop() {
 
 function Harness({
   beforeConnectionSwitch = () => undefined,
-  refreshHermesConfig = async () => undefined,
+  refreshZavorthConfig = async () => undefined,
   refreshSessions
 }: {
   beforeConnectionSwitch?: () => void
-  refreshHermesConfig?: (force?: boolean, shouldPublish?: () => boolean) => Promise<void>
+  refreshZavorthConfig?: (force?: boolean, shouldPublish?: () => boolean) => Promise<void>
   refreshSessions?: (shouldPublish?: () => boolean) => Promise<void>
 } = {}) {
   useGatewayBoot({
@@ -274,7 +274,7 @@ function Harness({
     handleServerRequest: () => false,
     onConnectionReady: () => undefined,
     onGatewayReady: () => undefined,
-    refreshHermesConfig,
+    refreshZavorthConfig,
     refreshSessions: refreshSessions ?? (async () => undefined)
   })
 
@@ -1114,7 +1114,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
 
     ;(window as { zavorthDesktop?: unknown }).zavorthDesktop = desktop
 
-    const refreshHermesConfig = async (_force = false, shouldPublish?: () => boolean) => {
+    const refreshZavorthConfig = async (_force = false, shouldPublish?: () => boolean) => {
       if (!shouldPublish) {
         return
       }
@@ -1131,7 +1131,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
       }
     }
 
-    render(<Harness refreshHermesConfig={refreshHermesConfig} />)
+    render(<Harness refreshZavorthConfig={refreshZavorthConfig} />)
     await flushAsync()
     expect($gatewayState.get()).toBe('open')
 
@@ -1820,8 +1820,8 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     desktop.settings = {
       getDefaultProjectDir: vi.fn(async () => ({
         defaultLabel: 'C:\\Users\\sonny',
-        dir: 'C:\\Hermes',
-        resolvedCwd: 'C:\\Hermes'
+        dir: 'C:\\Zavorth',
+        resolvedCwd: 'C:\\Zavorth'
       })),
       pickDefaultProjectDir: vi.fn(async () => undefined),
       setDefaultProjectDir: vi.fn(async () => undefined)
@@ -1847,8 +1847,8 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     render(<Harness />)
     await flushAsync()
 
-    expect(cwdAtConnect).toBe('C:\\Hermes')
-    expect($currentCwd.get()).toBe('C:\\Hermes')
+    expect(cwdAtConnect).toBe('C:\\Zavorth')
+    expect($currentCwd.get()).toBe('C:\\Zavorth')
   })
 
   it('FIX: primary sleep/wake reconnect dials the window backend, not the active secondary profile', async () => {
@@ -2014,15 +2014,15 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     }))
     ;(window as { zavorthDesktop?: unknown }).zavorthDesktop = desktop
 
-    const refreshHermesConfig = vi.fn(async () => {
+    const refreshZavorthConfig = vi.fn(async () => {
       FakeWebSocket.instances[0]?.drop()
       throw new Error('post-connect initialization failed')
     })
 
-    render(<Harness refreshHermesConfig={refreshHermesConfig} />)
+    render(<Harness refreshZavorthConfig={refreshZavorthConfig} />)
     await flushAsync()
 
-    expect(refreshHermesConfig).toHaveBeenCalledTimes(1)
+    expect(refreshZavorthConfig).toHaveBeenCalledTimes(1)
     expect($desktopBoot.get().error).toBeTruthy()
     expect(desktop.getConnection).toHaveBeenCalledTimes(1)
     await advanceBackoff()

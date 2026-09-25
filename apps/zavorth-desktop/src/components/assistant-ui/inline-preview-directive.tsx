@@ -66,8 +66,8 @@ export function directiveFrameHeight(raw: string | undefined): number | null {
   return Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, parsed))
 }
 
-const SIZE_MESSAGE_TYPE = 'hermes-inline-preview-size'
-const INTENT_MESSAGE_TYPE = 'hermes-inline-preview-intent'
+const SIZE_MESSAGE_TYPE = 'zavorth-inline-preview-size'
+const INTENT_MESSAGE_TYPE = 'zavorth-inline-preview-intent'
 
 /** Prompt length cap for a widget intent — a sentence, not a payload dump. */
 const MAX_INTENT_LENGTH = 500
@@ -90,10 +90,10 @@ export function intentScript(token: string): string {
     ',token:t,prompt:p.slice(0,' +
     String(MAX_INTENT_LENGTH) +
     ')},"*");return true}' +
-    'window.hermes={send:send};' +
+    'window.zavorth={send:send};window.zavorth=window.zavorth;' +
     'addEventListener("click",function(e){var el=e.target&&e.target.closest?' +
-    'e.target.closest("[data-hermes-send]"):null;' +
-    'if(el)send(el.getAttribute("data-hermes-send")||"")},true)})()</script>'
+    'e.target.closest("[data-zavorth-send]"):null;' +
+    'if(el)send(el.getAttribute("data-zavorth-send")||"")},true)})()</script>'
   )
 }
 
@@ -257,7 +257,7 @@ export function InlinePreviewDirective({
   // nothing to frame. (Remote gateways used to bail here too — that predates
   // the mode-aware fs bridge; the frame now reads through readDesktopFileText,
   // which fetches over the authenticated /api/fs bridge in remote mode, so a
-  // URL connection — including a same-machine `hermes serve` — renders live.)
+  // URL connection — including a same-machine `zavorth serve` — renders live.)
   if (!file || !HTML_FILE_RE.test(file)) {
     return file ? <PreviewAttachment source="explicit-link" target={file} /> : null
   }

@@ -2512,7 +2512,7 @@
     "refreshQuota": "Aggiorna quota",
     "today": "Oggi",
     "tomorrow": "Domani",
-    "dayTimeFormat": "{day}, {time}",
+    "dayTimeFormat": "{day} · {time}",
     "inDuration": "in {duration}",
     "notApplicable": "N / A",
     "rawPlanWithValue": "Piano grezzo: {plan}",

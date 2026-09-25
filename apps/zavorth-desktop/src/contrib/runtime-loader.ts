@@ -148,7 +148,7 @@ export async function loadRuntimePlugin(
     }
 
     // A disk/runtime copy of a plugin that now ships BUNDLED (e.g. a
-    // standalone install of hermes-bots predating its adoption in-tree) must
+    // standalone install of zavorth-agents predating its adoption in-tree) must
     // not register a second time: contributions would double up and the two
     // copies would fight over storage. The bundled copy wins; the disk copy
     // is skipped — but VISIBLY: a silent skip left the stale folder
@@ -258,7 +258,8 @@ async function diskRoots(): Promise<DiskRoot[]> {
  *  until allowlisted — GHSA-mcfc-hp25-cjv7 — so the desktop half matches), and
  *  the record carries the package name so the Plugins page pairs it with the
  *  agent row. */
-const PACKAGE_MARKER = '.hermes-package.json'
+const PACKAGE_MARKER = '.zavorth-package.json'
+const LEGACY_PACKAGE_MARKER = '.hermes-package.json'
 
 interface PackageMarker {
   origin?: { catalogName?: string; repo?: string; sha?: string }
@@ -268,7 +269,9 @@ interface PackageMarker {
 async function readPackageMarker(desktop: Window['zavorthDesktop'], folder: string): Promise<null | PackageMarker> {
   try {
     const { entries } = await desktop.readDir(folder)
-    const marker = entries.find(entry => entry.name === PACKAGE_MARKER && !entry.isDirectory)
+    const marker = entries.find(
+      entry => (entry.name === PACKAGE_MARKER || entry.name === LEGACY_PACKAGE_MARKER) && !entry.isDirectory
+    )
 
     if (!marker) {
       return null

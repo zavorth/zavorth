@@ -28,7 +28,6 @@
     "src/i18n/",
     "src/ai-gateway/i18n/",
     "apps/zavorth-desktop/src/i18n/",
-    "apps/zavorth-desktop-legacy/src/i18n/",
     "apps/zavorth-control-vite-shell/src/shell/locales/",
     "packages/code/ui/src/i18n/",
     "scripts/i18n-safety-check.mjs"

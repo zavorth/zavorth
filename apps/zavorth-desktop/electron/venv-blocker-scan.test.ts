@@ -29,7 +29,7 @@ import {
 
 describe('resolveVenvPython', () => {
   it('returns a real path when a temp venv python file exists', () => {
-    const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-vt-'))
+    const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-vt-'))
 
     try {
       const scriptsDir = process.platform === 'win32' ? 'Scripts' : 'bin'
@@ -153,7 +153,7 @@ describe('parseVenvBlockerScanOutput', () => {
           {
             pid: 47484,
             name: 'python.exe',
-            cmdline: 'C:\\Hermes\\venv\\Scripts\\python.exe -m http.server 8766 --directory C',
+            cmdline: 'C:\\Zavorth\\venv\\Scripts\\python.exe -m http.server 8766 --directory C',
             kind: 'local-preview',
             safeToStop: true,
             label: 'Example Preview',
@@ -173,7 +173,7 @@ describe('parseVenvBlockerScanOutput', () => {
     assert.deepEqual(o.result.processes[0], {
       pid: 47484,
       name: 'python.exe',
-      cmdline: 'C:\\Hermes\\venv\\Scripts\\python.exe -m http.server 8766 --directory C',
+      cmdline: 'C:\\Zavorth\\venv\\Scripts\\python.exe -m http.server 8766 --directory C',
       kind: 'local-preview',
       safeToStop: true,
       label: 'Example Preview',
@@ -393,12 +393,12 @@ describe('stopSafeVenvBlockers', () => {
         ]
       },
       exec,
-      () => 'C:\\Hermes\\venv\\Scripts\\python.exe'
+      () => 'C:\\Zavorth\\venv\\Scripts\\python.exe'
     )
 
     assert.deepEqual(calls, [
       {
-        command: 'C:\\Hermes\\venv\\Scripts\\python.exe',
+        command: 'C:\\Zavorth\\venv\\Scripts\\python.exe',
         args: ['-m', 'hermes_cli._scan_venv_blockers', '--terminate-safe', '47484', '1722798000.25']
       }
     ])

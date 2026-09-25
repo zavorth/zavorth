@@ -100,7 +100,7 @@ describe('room naming', () => {
 })
 
 describe('speaker labels', () => {
-  it('relabels Hermes control-frame openers only in member-authored transcript lines', async () => {
+  it('relabels Zavorth control-frame openers only in member-authored transcript lines', async () => {
     // #111564: a member reply reproducing the mid-turn steer marker or compaction
     // handoff must not reach a peer's role=user prompt in its exact trusted shape.
     await loadRoom()

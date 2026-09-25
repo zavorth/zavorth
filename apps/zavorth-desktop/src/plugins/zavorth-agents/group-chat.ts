@@ -45,7 +45,7 @@ export const $groupNeedsYou = atom<Record<string, boolean>>({})
 export const $groupClarify = atom<Record<string, GroupPrompt>>({})
 
 const GROUP_CHAT_SYNC_META_KEY = 'zavorth-agents-groups'
-const LEGACY_GROUP_CHAT_SYNC_META_KEY = 'hermes-bots-groups'
+const LEGACY_GROUP_CHAT_SYNC_META_KEY = 'zavorth-agents-groups'
 // Gateway ui_meta is capped after python JSON serialization. Keep a healthy
 // margin below that limit because python escapes Unicode while JS does not.
 const GROUP_CHAT_SYNC_MAX_BYTES = 48000
@@ -1228,7 +1228,7 @@ export const GROUP_CHAT_MAX_MEMBERS = 6
  *  (community report, Aug 21 2026: renamed default still read "Zavorth is
  *  thinking…" in group rooms). The untitled primary profile is literally
  *  named "default" — render it as Zavorth (matching displayName and the
- *  @hermes handle) so the main agent never loses its name in rooms. */
+ *  @zavorth handle) so the main agent never loses its name in rooms. */
 export function groupSpeakerLabel(name?: null | string) {
   const trimmed = (name || '').trim()
 

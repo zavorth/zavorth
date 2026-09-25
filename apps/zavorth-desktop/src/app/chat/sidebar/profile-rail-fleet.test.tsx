@@ -153,7 +153,7 @@ const roster: DesktopAgentRoster = {
       connectionKind: 'remote',
       connectionLabel: 'Gateway A',
       profile: 'default',
-      handle: 'hermes-gateway-a'
+      handle: 'zavorth-gateway-a'
     },
     {
       connectionId: 'gateway-a',
@@ -167,7 +167,7 @@ const roster: DesktopAgentRoster = {
       connectionKind: 'local',
       connectionLabel: 'This device',
       profile: 'default',
-      handle: 'hermes'
+      handle: 'zavorth'
     },
     {
       connectionId: 'local',

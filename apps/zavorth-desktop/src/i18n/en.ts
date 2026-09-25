@@ -1684,7 +1684,7 @@ export const en: Translations = {
       nousAuthSignIn: 'Sign in',
       nousAuthDoneTitle: 'Zavorth account connected',
       nousAuthDoneMessage: 'Your subscription backends are now active.',
-      nousAuthFailed: 'Nous sign-in did not complete',
+      nousAuthFailed: 'Zavorth sign-in did not complete',
       nousAuthFailedMessage: 'Try again.',
       nousAuthTryAgain: 'Try again',
       noApiKeyRequired: 'No API key required.',
@@ -3581,7 +3581,7 @@ export const en: Translations = {
     openModelPicker: 'Open model picker',
     dismiss: 'Dismiss',
     providerName: 'Zavorth',
-    statusLabel: model => `Nous · ${model}`,
+    statusLabel: model => `Zavorth · ${model}`,
     signIn: 'Sign in',
     signInHeading: 'Sign in with a Zavorth account to unlock more models and tools.',
     settingUp: 'Setting up free inference…',
@@ -3629,7 +3629,7 @@ export const en: Translations = {
         "The Zavorth gateway asked for a proof of work, but that isn't implemented in your Agent yet. Sign in or create a free Zavorth account to continue.",
       locked: "This session can't continue without signing in. Sign in or create a free Zavorth account to keep going.",
       generic: "Zavorth couldn't set up free access without signing in. Signing in is free, or connect another provider.",
-      signInBelow: 'Signing in is free. Pick Nous below.',
+      signInBelow: 'Signing in is free. Pick Zavorth below.',
       tryAgain: 'Try again',
       retrying: 'Trying again…'
     }

@@ -30,10 +30,10 @@ export interface CatalogEntry {
   search: string
 }
 
-const DOCS_ORIGIN = 'https://hermes-agent.nousresearch.com'
+const DOCS_ORIGIN = 'https://docs.zavorth.com'
 // The public domain redirects here without CORS headers on the redirect.
 // Use the docs' actual static host, not GitHub's API or repository endpoints.
-const CATALOG_BASE = 'https://nousresearch.github.io/hermes-agent/docs/api'
+const CATALOG_BASE = 'https://docs.zavorth.com/api'
 const text = (value: unknown): string => typeof value === 'string' ? value : ''
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter(v => typeof v === 'string') : []
 

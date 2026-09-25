@@ -23,7 +23,7 @@ import {
   releaseRealProfilePrompt
 } from '@/store/real-profile-consent'
 
-import { zavorthConfigCacheWriter, useHermesConfigRecord } from '../../hooks/use-config-record'
+import { zavorthConfigCacheWriter, useZavorthConfigRecord } from '../../hooks/use-config-record'
 
 interface RealProfileConsentDialogProps {
   /** The Browser tab this pane renders — used only to claim the prompt so
@@ -50,7 +50,7 @@ export function RealProfileConsentDialog({ tabId }: RealProfileConsentDialogProp
   const dismissed = useStore($realProfilePromptDismissed)
   const muted = useStore($realProfilePromptMuted)
   const claim = useStore($realProfilePromptClaim)
-  const { data: config } = useHermesConfigRecord()
+  const { data: config } = useZavorthConfigRecord()
   const setConfig = zavorthConfigCacheWriter()
   const [busy, setBusy] = useState(false)
 

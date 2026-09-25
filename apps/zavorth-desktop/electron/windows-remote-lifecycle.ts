@@ -37,32 +37,32 @@ async function probeWindowsRemote(ssh, explicitHermesPath = '') {
     `$explicit=${explicit}`,
     'if($explicit){Assert-NoReparse $explicit $false;$explicitPython=[IO.Path]::Combine([IO.Path]::GetDirectoryName($explicit), "python.exe");Assert-NoReparse $explicitPython $false}',
     '$zavorthHome=$env:ZAVORTH_HOME',
-    'if(-not $zavorthHome){$zavorthHome=Join-Path $env:LOCALAPPDATA "hermes"}',
+    'if(-not $zavorthHome){$zavorthHome=Join-Path $env:LOCALAPPDATA "zavorth"}',
     'Assert-NoReparse $zavorthHome $true',
-    '$candidate=[IO.Path]::Combine($zavorthHome, "hermes-agent\\venv\\Scripts\\hermes.exe")',
+    '$candidate=[IO.Path]::Combine($zavorthHome, "zavorth-agent\\venv\\Scripts\\zavorth.exe")',
     '$candidatePython=[IO.Path]::Combine([IO.Path]::GetDirectoryName($candidate), "python.exe")',
     'Assert-NoReparse $candidate $true',
     'Assert-NoReparse $candidatePython $true',
-    '$profileCandidate=[IO.Path]::Combine($HOME, "hermes-agent\\.venv\\Scripts\\hermes.exe")',
+    '$profileCandidate=[IO.Path]::Combine($HOME, "zavorth-agent\\.venv\\Scripts\\zavorth.exe")',
     '$profileCandidatePython=[IO.Path]::Combine([IO.Path]::GetDirectoryName($profileCandidate), "python.exe")',
     'Assert-NoReparse $profileCandidate $true',
     'Assert-NoReparse $profileCandidatePython $true',
-    '$fallbackHomeCandidate=Join-Path $zavorthHome "hermes-agent\\venv\\Scripts\\hermes.exe"',
-    '$fallbackProfileCandidate=Join-Path $HOME "hermes-agent\\.venv\\Scripts\\hermes.exe"',
+    '$fallbackHomeCandidate=Join-Path $zavorthHome "zavorth-agent\\venv\\Scripts\\zavorth.exe"',
+    '$fallbackProfileCandidate=Join-Path $HOME "zavorth-agent\\.venv\\Scripts\\zavorth.exe"',
     '$candidates=@()',
     'if($explicit){$candidates+=$explicit}',
-    '$cmd=Get-Command hermes.exe -ErrorAction SilentlyContinue',
+    '$cmd=Get-Command zavorth.exe -ErrorAction SilentlyContinue',
     'if($cmd){Assert-NoReparse $cmd.Source $true;$cmdPython=[IO.Path]::Combine([IO.Path]::GetDirectoryName($cmd.Source), "python.exe");Assert-NoReparse $cmdPython $true;$candidates+=$cmd.Source}',
     '$candidates+=$fallbackHomeCandidate',
     '$candidates+=$fallbackProfileCandidate',
-    '$hermes=$null',
-    'foreach($candidate in $candidates){Assert-NoReparse $candidate $true;$candidatePython=[IO.Path]::Combine([IO.Path]::GetDirectoryName($candidate), "python.exe");Assert-NoReparse $candidatePython $true;try{$item=Get-Item -LiteralPath $candidate -Force -ErrorAction Stop;if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -and -not $item.PSIsContainer){$hermes=$item.FullName;break}}catch [Management.Automation.ItemNotFoundException]{continue}}',
-    'if(-not $hermes){throw "Zavorth is not installed on the remote Windows host."}',
-    'Assert-NoReparse $hermes $false',
-    'if($explicit -and $hermes -ne $explicit){throw "The configured Zavorth path is not an executable file."}',
-    '$python=[IO.Path]::Combine([IO.Path]::GetDirectoryName($hermes), "python.exe")',
+    '$zavorth=$null',
+    'foreach($candidate in $candidates){Assert-NoReparse $candidate $true;$candidatePython=[IO.Path]::Combine([IO.Path]::GetDirectoryName($candidate), "python.exe");Assert-NoReparse $candidatePython $true;try{$item=Get-Item -LiteralPath $candidate -Force -ErrorAction Stop;if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -and -not $item.PSIsContainer){$zavorth=$item.FullName;break}}catch [Management.Automation.ItemNotFoundException]{continue}}',
+    'if(-not $zavorth){throw "Zavorth is not installed on the remote Windows host."}',
+    'Assert-NoReparse $zavorth $false',
+    'if($explicit -and $zavorth -ne $explicit){throw "The configured Zavorth path is not an executable file."}',
+    '$python=[IO.Path]::Combine([IO.Path]::GetDirectoryName($zavorth), "python.exe")',
     'Assert-NoReparse $python $false',
-    '[ordered]@{os="Windows";arch=$env:PROCESSOR_ARCHITECTURE;zavorthHome=$zavorthHome;zavorthPath=$hermes;python=$python}|ConvertTo-Json -Compress'
+    '[ordered]@{os="Windows";arch=$env:PROCESSOR_ARCHITECTURE;zavorthHome=$zavorthHome;zavorthPath=$zavorth;python=$python}|ConvertTo-Json -Compress'
   ].join(';')
 
   return JSON.parse((await ssh.exec(powerShellCommand(script))).trim())
@@ -101,7 +101,7 @@ public static class ZavorthMarkerNoFollow {
     '$installRoot=$home',
     '$parent=Split-Path -Parent $home',
     'if((Split-Path -Leaf $parent) -ieq "profiles"){$installRoot=Split-Path -Parent $parent}',
-    '$marker=Join-Path $installRoot ".hermes-update-in-progress"',
+    '$marker=Join-Path $installRoot ".zavorth-update-in-progress"',
     '$result="UNCERTAIN"',
     '$stream=$null;$memory=$null',
     'try{',
@@ -256,7 +256,7 @@ function atomicWindowsSpawnCommand(runtime, reservation: any = {}) {
     '$installRoot=$home',
     '$parent=Split-Path -Parent $home',
     'if((Split-Path -Leaf $parent) -ieq "profiles"){$installRoot=Split-Path -Parent $parent}',
-    '$marker=Join-Path $installRoot ".hermes-update-in-progress"',
+    '$marker=Join-Path $installRoot ".zavorth-update-in-progress"',
     '$mutexPath=$marker+".mutex"',
     '$mutex=[IO.File]::Open($mutexPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::ReadWrite)',
     'try{',
@@ -576,7 +576,7 @@ async function connectWindowsRemote(deps) {
   runtime.zavorthPath = inspection.path
   const zavorthVersion = inspection.version || ''
   rememberLog(`[ssh-lifecycle] remote platform Windows/${runtime.arch}`)
-  rememberLog(`[ssh-lifecycle] located hermes at ${runtime.zavorthPath}`)
+  rememberLog(`[ssh-lifecycle] located zavorth at ${runtime.zavorthPath}`)
 
   await assertWindowsRemoteInstallUpdateClear(ssh, runtime.zavorthHome)
   const lock = await helper(ssh, runtime, 'read-lock', [ownershipId])

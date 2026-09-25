@@ -87,8 +87,8 @@ const gatewayAtom = gw.$gateway
 const git = await import('@/lib/desktop-git')
 const desktopGit = vi.mocked(git.desktopGit)
 
-const hermes = await import('@/zavorth')
-const getZavorthConfig = vi.mocked(hermes.getZavorthConfig)
+const zavorth = await import('@/zavorth')
+const getZavorthConfig = vi.mocked(zavorth.getZavorthConfig)
 const notifications = await import('@/store/notifications')
 const notify = vi.mocked(notifications.notify)
 
@@ -355,7 +355,7 @@ describe('startWorkInRepo remote capability gate (#81724)', () => {
     desktopGit.mockReturnValue({
       worktreeAdd: vi.fn(async () => {
         throw new Error(
-          'Expected JSON from https://vps/api/git/worktree/add but got HTML (status 404). The endpoint is likely missing on the Hermes backend.'
+          'Expected JSON from https://vps/api/git/worktree/add but got HTML (status 404). The endpoint is likely missing on the Zavorth backend.'
         )
       })
     } as never)
@@ -432,7 +432,7 @@ describe('createProject', () => {
     const tree = { id: created.id, label: created.name, path: created.primary_path, repos: [], sessionCount: 0 }
     const request = vi.fn().mockResolvedValue({ project: created })
     activeGateway.mockReturnValue({ connectionState: 'open', request } as never)
-    vi.mocked(hermes.zavorthApi).mockResolvedValue({ projects: [tree], active_id: created.id })
+    vi.mocked(zavorth.zavorthApi).mockResolvedValue({ projects: [tree], active_id: created.id })
     $activeGatewayProfile.set(profile)
     setShowAllProfiles(true)
 
@@ -443,7 +443,7 @@ describe('createProject', () => {
     expect($projects.get()).toContainEqual(created)
     expect($projectTree.get()).toEqual(expect.arrayContaining([expect.objectContaining({ id: created.id })]))
     expect($activeProjectId.get()).toBe(created.id)
-    expect(hermes.zavorthApi).toHaveBeenCalledWith(
+    expect(zavorth.zavorthApi).toHaveBeenCalledWith(
       expect.objectContaining({ path: '/api/profiles/projects/tree?preview_limit=3' })
     )
   })
@@ -457,7 +457,7 @@ describe('createProject', () => {
     setShowAllProfiles(true)
 
     const pending = createProject({ folders: ['/srv/zavorth'], name: 'Zavorth Agent' })
-    const rejection = expect(pending).rejects.toThrow('Active Hermes profile changed while connecting')
+    const rejection = expect(pending).rejects.toThrow('Active Zavorth profile changed while connecting')
     const otherGateway = { connectionState: 'open', request }
     $activeGatewayProfile.set('other')
     activeGateway.mockReturnValue(otherGateway as never)

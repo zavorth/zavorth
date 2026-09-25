@@ -2591,7 +2591,7 @@ export const gateway_id: GatewayCatalogSection = {
     "usageByAccount": "Penggunaan berdasarkan Akun",
     "failedToLoad": "Gagal memuat statistik penggunaan.",
     "tokenHealth": "Token Kesehatan",
-    "totalOAuth": "Total OAuth",
+    "totalOAuth": "Jumlahnya OAuth",
     "healthy": "Sehat",
     "warning": "Peringatan",
     "errored": "Salah",

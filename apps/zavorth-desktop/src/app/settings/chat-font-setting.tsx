@@ -8,7 +8,7 @@ import { notifyError } from '@/store/notifications'
 import { CHAT_FONT_SUGGESTIONS, normalizeChatFontFamily, setChatFontFamilyFromConfig } from '@/themes/chat-font'
 import type { ZavorthConfigRecord } from '@/types/zavorth'
 
-import { setHermesConfigCache, useHermesConfigRecord } from '../hooks/use-config-record'
+import { setZavorthConfigCache, useZavorthConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
 import { useProfileSwitchLatch } from '../hooks/use-profile-switch-latch'
 
@@ -30,7 +30,7 @@ function fontFamilyFromConfig(config: ZavorthConfigRecord): string {
 export function ChatFontSetting() {
   const { t } = useI18n()
   const copy = t.settings.appearance
-  const { data: loadedConfig, dataUpdatedAt } = useHermesConfigRecord()
+  const { data: loadedConfig, dataUpdatedAt } = useZavorthConfigRecord()
   const [draft, setDraft] = useState<string | null>(null)
   // The seed effect refuses to reseed while the query still carries the
   // previous profile's stamp. A structurally-shared refetch keeps the object
@@ -90,7 +90,7 @@ export function ChatFontSetting() {
             return
           }
 
-          setHermesConfigCache(next)
+          setZavorthConfigCache(next)
         })
         .catch(error => {
           if (saveVersionRef.current !== version) {
@@ -126,7 +126,7 @@ export function ChatFontSetting() {
               aria-label={copy.chatFontTitle}
               className="flex-1"
               disabled={draft === null}
-              list="hermes-chat-font-families"
+              list="zavorth-chat-font-families"
               onChange={event => update(event.target.value)}
               placeholder={copy.chatFontPlaceholder}
               value={value}
@@ -135,7 +135,7 @@ export function ChatFontSetting() {
               {copy.chatFontReset}
             </Button>
           </div>
-          <datalist id="hermes-chat-font-families">
+          <datalist id="zavorth-chat-font-families">
             {CHAT_FONT_SUGGESTIONS.map(font => (
               <option key={font} value={font} />
             ))}

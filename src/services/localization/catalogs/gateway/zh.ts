@@ -2758,7 +2758,7 @@ export const gateway_zh: GatewayCatalogSection = {
     "mitLicense": "MIT 许可证",
     "footerTagline": "AI 生成的统一端点。轻松连接、路由和管理您的 AI 提供商。",
     "copyright": "© {year} Zavorth。保留所有权利。",
-    "flowToolClaudeCode": "Claude Code",
+    "flowToolClaudeCode": "克劳德·科德",
     "flowToolOpenAICodex": "OpenAI 法典",
     "flowToolCline": "Cline",
     "flowToolCursor": "Cursor",
@@ -3181,7 +3181,7 @@ export const gateway_zh: GatewayCatalogSection = {
     "networkAccessDesc": "允许发起出站网络请求"
   },
   "app": {
-    "title": "Zavorth Desktop"
+    "title": "Zavorth 台式机"
   },
   "connections": {
     "apiKeyPrompt": "要连接 **{target}**，请提供您的 {label}:\n`/connect {id} <your_key>`",

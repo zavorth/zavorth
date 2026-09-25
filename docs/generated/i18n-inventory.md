@@ -29,7 +29,6 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | `cli-locales` | `src/cli/locales` | declarer | 0 | 0 | - | 36 |
 | `code-cli-tui` | `packages/code/cli/src/cli/cmd/tui/i18n` | vendored-bundle | 8 | 8 | - | 30 |
 | `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | surface-bundle | 6 | 5 | zh/zh-hant | 31 |
-| `desktop-legacy` | `apps/zavorth-desktop-legacy/src/i18n` | vendored-bundle | 0 | 0 | - | 36 |
 | `control-shell` | `apps/zavorth-control-vite-shell/src/shell/locales` | declarer | 0 | 0 | - | 36 |
 | `code-ui` | `packages/code/ui/src/i18n` | vendored-bundle | 17 | 17 | - | 22 |
 
@@ -39,7 +38,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | --- | --- | --- | --- |
 | INV-01 | high | The registry declares the same base language with more than one tag. | zh: zh, zh-hant |
 | INV-02 | high | A catalog set stores the same base language in more than one file. | catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant | desktop-bundled: zh/zh-hant |
-| INV-05 | medium | Catalog text lives outside the canonical catalog directory. | 31 files in: cli-locales, code-cli-tui, desktop-bundled, desktop-legacy, control-shell, code-ui |
+| INV-05 | medium | Catalog text lives outside the canonical catalog directory. | 31 files in: cli-locales, code-cli-tui, desktop-bundled, control-shell, code-ui |
 
 ## Metrics frozen by the i18n ratchet
 
@@ -56,5 +55,5 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 
 - Languages present somewhere but absent from the registry: -
 - Distinct base languages found in the repository: 36
-- Catalog files outside the canonical directory: 31 (cli-locales, code-cli-tui, desktop-bundled, desktop-legacy, control-shell, code-ui)
+- Catalog files outside the canonical directory: 31 (cli-locales, code-cli-tui, desktop-bundled, control-shell, code-ui)
 

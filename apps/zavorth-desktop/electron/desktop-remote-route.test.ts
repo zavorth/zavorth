@@ -378,8 +378,8 @@ test('falls back to a CLOUD registry primary when the v1 mode is local', () => {
       {
         id: 'cloud-1',
         kind: 'cloud',
-        label: 'Hermes Cloud',
-        url: 'https://agent.hermes.cloud',
+        label: 'Zavorth Cloud',
+        url: 'https://agent.zavorth.cloud',
         authMode: 'oauth',
         org: 'nous'
       }

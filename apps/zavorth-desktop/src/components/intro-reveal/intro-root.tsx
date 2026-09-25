@@ -1,4 +1,4 @@
-import '@nous-research/ui/styles/fonts.css'
+import '@/styles.css'
 
 import { createRoot } from 'react-dom/client'
 

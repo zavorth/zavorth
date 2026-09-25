@@ -116,7 +116,7 @@ export function registerTerminalIpc({
   // Resolve the interactive shell for the embedded terminal: an explicit user
   // override wins, otherwise auto-detect the best one installed for the platform.
   function terminalShellCommand() {
-    // HERMES_DESKTOP_SHELL is the cross-platform escape hatch (a path or a bare
+    // ZAVORTH_DESKTOP_SHELL is the cross-platform escape hatch (a path or a bare
     // name on PATH); $SHELL is honored on POSIX, where it's the user's canonical
     // choice, but ignored on Windows, where it's usually a stray MSYS/Git path
     // node-pty can't spawn natively.
@@ -177,7 +177,7 @@ export function registerTerminalIpc({
     env.TERM_PROGRAM_VERSION = app.getVersion()
 
     // Let a zavorth/--tui launched in this pane know it's embedded in the desktop
-    // GUI (build_environment_hints surfaces this). Distinct from HERMES_DESKTOP,
+    // GUI (build_environment_hints surfaces this). Distinct from ZAVORTH_DESKTOP,
     // which marks the agent *backend* and gates cron/gateway behavior.
     env.ZAVORTH_DESKTOP_TERMINAL = '1'
 

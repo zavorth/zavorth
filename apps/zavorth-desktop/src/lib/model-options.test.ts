@@ -5,7 +5,7 @@ import { getGlobalModelOptions } from '@/zavorth'
 
 import { catalogProviderMatches, modelOptionsQueryKey, requestModelOptions } from './model-options'
 
-const globalOptions = { model: 'hermes-4', provider: 'nous', providers: [] }
+const globalOptions = { model: 'zavorth-4', provider: 'nous', providers: [] }
 
 vi.mock('@/zavorth', () => ({
   getGlobalModelOptions: vi.fn(() => Promise.resolve(globalOptions))

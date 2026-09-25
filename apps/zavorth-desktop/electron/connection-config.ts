@@ -472,7 +472,7 @@ function normalizeSshConfig(entry) {
 
   // Legacy registries (pre-rename saves) carry the path under the pre-rename key;
   // read it once and re-persist under the new key on the next save.
-  const remoteZavorthPath = String(entry.remoteZavorthPath || entry.remoteHermesPath || '').trim()
+  const remoteZavorthPath = String(entry.remoteZavorthPath || entry.remoteZavorthPath || '').trim()
 
   if (remoteZavorthPath) {
     out.remoteZavorthPath = remoteZavorthPath

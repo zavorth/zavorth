@@ -215,14 +215,6 @@ function buildSourceSpecs() {
       classification: 'surface-bundle',
     },
     {
-      id: 'desktop-legacy',
-      label: 'Legacy desktop locales',
-      kind: 'catalog-ts',
-      path: 'apps/zavorth-desktop-legacy/src/i18n',
-      exclude: DESKTOP_I18N_INFRA,
-      classification: 'vendored-bundle',
-    },
-    {
       id: 'control-shell',
       label: 'Control shell locales',
       kind: 'catalog-ts',

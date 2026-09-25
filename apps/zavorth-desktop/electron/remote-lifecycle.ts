@@ -177,7 +177,7 @@ async function locateZavorth(ssh, remoteZavorthPath) {
     //   - version checking: `<python> --version` printed "python x.y.z" instead of
     //     the Zavorth version, and
     //   - capability probing: `<python> serve --help` failed entirely.
-    // See https://github.com/NousResearch/zavorth-agent/issues/74411
+    // See https://github.com/Zavorth/zavorth-agent/issues/74411
     return candidate
   }
 
@@ -223,6 +223,7 @@ async function locateZavorth(ssh, remoteZavorthPath) {
   candidates.push('~/.local/bin/zavorth')
   candidates.push('/usr/local/bin/zavorth')
   candidates.push('~/.zavorth/bin/zavorth')
+  candidates.push('~/.zavorth/zavorth-agent/venv/bin/zavorth')
 
   for (const candidate of candidates) {
     if (!candidate) {

@@ -239,7 +239,7 @@ describe('@-mention completions', () => {
     expect(provide('').map(item => item.insert)).toContain('@default-vera')
   })
 
-  it('surfaces default as @hermes and prefix-filters on the handle', async () => {
+  it('surfaces default as @zavorth and prefix-filters on the handle', async () => {
     const { provide } = await contributions({
       focused: 'researcher',
       profiles: [
@@ -249,7 +249,7 @@ describe('@-mention completions', () => {
       ]
     })
 
-    expect(provide('').map(item => item.insert)).toEqual(expect.arrayContaining(['@hermes', '@writer-homelab']))
+    expect(provide('').map(item => item.insert)).toEqual(expect.arrayContaining(['@zavorth', '@writer-homelab']))
     expect(provide('wri').map(item => item.insert)).toEqual(['@writer-homelab'])
   })
 
@@ -299,7 +299,7 @@ describe('the mention middleware', () => {
     expect(result.text).toMatch(/@default-vera/)
     // No CLI handoff is composed and the renderer performs NO delivery — the
     // agent owns messaging via its message_agent tool.
-    expect(result.text).not.toMatch(/hermes -p '?default/)
+    expect(result.text).not.toMatch(/zavorth -p '?default/)
     expect(hostMock.requestProfile).not.toHaveBeenCalled()
   })
 
@@ -330,7 +330,7 @@ describe('the mention middleware', () => {
     const result = await handler({ text: 'ping @default-this-device' })
 
     expect(result.text).toMatch(/@default-this-device = agent profile "default"/)
-    expect(result.text).toMatch(/message_agent target: "hermes"/)
+    expect(result.text).toMatch(/message_agent target: "zavorth"/)
     expect(result.text).not.toMatch(/message_agent target: "default-this-device/)
   })
 

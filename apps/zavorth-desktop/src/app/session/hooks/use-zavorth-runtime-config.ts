@@ -57,7 +57,7 @@ export function useZavorthRuntimeConfig({ activeSessionIdRef }: ZavorthConfigOpt
   const [sttEnabled, setSttEnabled] = useState(true)
   const profileRefreshEpochRef = useRef(0)
 
-  const refreshHermesConfig = useCallback(
+  const refreshZavorthConfig = useCallback(
     async (force = false, shouldPublish: () => boolean = () => true) => {
       if (force) {
         profileRefreshEpochRef.current += 1
@@ -159,5 +159,5 @@ export function useZavorthRuntimeConfig({ activeSessionIdRef }: ZavorthConfigOpt
     [activeSessionIdRef]
   )
 
-  return { refreshHermesConfig, sttEnabled, voiceMaxRecordingSeconds }
+  return { refreshZavorthConfig, sttEnabled, voiceMaxRecordingSeconds }
 }

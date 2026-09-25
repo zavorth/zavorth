@@ -18,13 +18,13 @@ Pins, station, and volume use plugin-scoped local storage.
 
 ## Plugin boundary
 
-`plugin.js` imports only `@hermes/plugin-sdk`, `react`, and
+`plugin.js` imports only `@zavorth/plugin-sdk`, `react`, and
 `react/jsx-runtime`. Existing bundled discovery finds it automatically;
 `defaultEnabled: false` uses the ordinary live enable toggle. No shell,
 SDK, backend, dependency, or registry changes are needed.
 
 The same plain-ESM file can be loaded through the runtime plugin door at
-`$HERMES_HOME/desktop-plugins/radio/plugin.js` for development. Do not install
+`$ZAVORTH_HOME/desktop-plugins/radio/plugin.js` for development. Do not install
 that duplicate alongside the bundled version. Layout styles use Zavorth theme
 tokens and are removed on disable. Playback, timers, and audio nodes are also
 released. Closing the window stops playback; there is no background audio

@@ -45,7 +45,7 @@ import { notify, notifyError } from '@/store/notifications'
 import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
 import { $activeSessionId } from '@/store/session'
 
-import { zavorthConfigCacheWriter, useHermesConfigRecord } from '../hooks/use-config-record'
+import { zavorthConfigCacheWriter, useZavorthConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
 import { useProfileSwitchLatch } from '../hooks/use-profile-switch-latch'
 import { DetailPane, ICON_BUTTON, MASTER_DETAIL_WIDE_COLS } from '../master-detail'
@@ -372,7 +372,7 @@ export function McpTab({ gateway, profile }: { gateway: ZavorthGateway | null; p
     refetch: refetchConfig,
     dataUpdatedAt: configUpdatedAt,
     errorUpdatedAt: configErroredAt
-  } = useHermesConfigRecord(profile)
+  } = useZavorthConfigRecord(profile)
 
   const setConfig = zavorthConfigCacheWriter(profile)
 

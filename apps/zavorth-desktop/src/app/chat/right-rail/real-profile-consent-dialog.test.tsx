@@ -24,7 +24,7 @@ vi.mock('@/zavorth', () => ({
 
 const promptCopy = {
   title: 'Stay signed in to your sites',
-  body: 'Let Hermes browse with a snapshot of your default browser profile.',
+  body: 'Let Zavorth browse with a snapshot of your default browser profile.',
   bulletSnapshot: 'Cookies and logins are copied into a managed snapshot.',
   bulletLiveProfile: 'Your live browser profile is never opened directly.',
   bulletLocal: 'Nothing leaves this computer.',
@@ -58,7 +58,7 @@ vi.mock('@/store/notifications', () => ({
 
 vi.mock('../../hooks/use-config-record', () => ({
   zavorthConfigCacheWriter: () => (config: Record<string, unknown>) => mocks.cache(config),
-  useHermesConfigRecord: () => ({ data: mocks.loadedConfig })
+  useZavorthConfigRecord: () => ({ data: mocks.loadedConfig })
 }))
 
 describe('RealProfileConsentDialog', () => {

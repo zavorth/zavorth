@@ -7,10 +7,10 @@ import {
   isAuthRejectionError,
   isGatedMissingHealthError,
   isMissingHealthEndpointError,
-  isNousCloudAgentUrl,
+  isZavorthCloudAgentUrl,
   isReauthRequiredError,
   isServerSideHttpError,
-  makeNousCloudBackendDownError,
+  makeZavorthCloudBackendDownError,
   makeUnsignedOauthError,
   waitForZavorthReady
 } from './backend-health'
@@ -393,17 +393,17 @@ test('isServerSideHttpError detects 502/503/504', () => {
   assert.equal(isServerSideHttpError('503: something'), null) // not an Error
 })
 
-test('isNousCloudAgentUrl detects cloud agent hosts', () => {
+test('isZavorthCloudAgentUrl detects cloud agent hosts', () => {
   // Positive cases
-  assert.equal(isNousCloudAgentUrl('https://ares-3009.agents.nousresearch.com'), true)
-  assert.equal(isNousCloudAgentUrl('https://ares-3009.agents.nousresearch.com/api/health'), true)
-  assert.equal(isNousCloudAgentUrl('http://test.agents.nousresearch.com'), true)
+  assert.equal(isZavorthCloudAgentUrl('https://ares-3009.agents.zavorth.com'), true)
+  assert.equal(isZavorthCloudAgentUrl('https://ares-3009.agents.zavorth.com/api/health'), true)
+  assert.equal(isZavorthCloudAgentUrl('http://test.agents.zavorth.com'), true)
 
   // Negative cases
-  assert.equal(isNousCloudAgentUrl('http://127.0.0.1:9000'), false)
-  assert.equal(isNousCloudAgentUrl('https://gateway.example.com'), false)
-  assert.equal(isNousCloudAgentUrl('https://nousresearch.com'), false)
-  assert.equal(isNousCloudAgentUrl('not-a-url'), false)
+  assert.equal(isZavorthCloudAgentUrl('http://127.0.0.1:9000'), false)
+  assert.equal(isZavorthCloudAgentUrl('https://gateway.example.com'), false)
+  assert.equal(isZavorthCloudAgentUrl('https://zavorth.com'), false)
+  assert.equal(isZavorthCloudAgentUrl('not-a-url'), false)
 })
 
 test('waitForZavorthReady surfaces actionable error for cloud agent 503', async () => {
@@ -411,7 +411,7 @@ test('waitForZavorthReady surfaces actionable error for cloud agent 503', async 
   const currentTime = { value: 0 }
 
   try {
-    await waitForZavorthReady('https://ares-3009.agents.nousresearch.com', {
+    await waitForZavorthReady('https://ares-3009.agents.zavorth.com', {
       fetchPublicJson: async () => {
         attempts++
         // Always return 503
@@ -434,10 +434,10 @@ test('waitForZavorthReady surfaces actionable error for cloud agent 503', async 
     })
     assert.fail('should have thrown')
   } catch (error: any) {
-    assert.ok(error.message.includes('Nous Cloud agent'), `unexpected message: ${error.message}`)
+    assert.ok(error.message.includes('Zavorth Cloud agent'), `unexpected message: ${error.message}`)
     assert.ok(error.message.includes('503'), `should mention status code: ${error.message}`)
-    assert.ok(error.message.includes('portal.nousresearch.com'), `should mention portal: ${error.message}`)
-    assert.ok(error.message.includes('discord.gg/NousResearch'), `should mention Discord: ${error.message}`)
+    assert.ok(error.message.includes('portal.zavorth.com'), `should mention portal: ${error.message}`)
+    assert.ok(error.message.includes('discord.gg/zavorth'), `should mention Discord: ${error.message}`)
     assert.equal(error.isCloudBackendDown, true)
     assert.equal(error.statusCode, 503)
     assert.ok(attempts > 1, 'should have retried before failing')
@@ -508,33 +508,33 @@ test('isServerSideHttpError structured path excludes 500/401/403/404/429 even wh
   }
 })
 
-test('makeNousCloudBackendDownError produces the Cloud shape and preserves cause', () => {
+test('makeZavorthCloudBackendDownError produces the Cloud shape and preserves cause', () => {
   const err = new Error('upstream unavailable') as any
   err.statusCode = 503
-  const result = makeNousCloudBackendDownError('https://ares-3009.agents.nousresearch.com', err)
+  const result = makeZavorthCloudBackendDownError('https://ares-3009.agents.zavorth.com', err)
   assert.ok(result)
   assert.equal((result as any).isCloudBackendDown, true)
   assert.equal((result as any).statusCode, 503)
   assert.equal((result as any).cause, err)
-  assert.ok(result?.message.includes('Nous Cloud agent ares-3009.agents.nousresearch.com is down'))
+  assert.ok(result?.message.includes('Zavorth Cloud agent ares-3009.agents.zavorth.com is down'))
 })
 
-test('makeNousCloudBackendDownError returns null for a Cloud 401 (routes to reauth)', () => {
+test('makeZavorthCloudBackendDownError returns null for a Cloud 401 (routes to reauth)', () => {
   const err = new Error('Unauthorized') as any
   err.statusCode = 401
-  assert.equal(makeNousCloudBackendDownError('https://ares-3009.agents.nousresearch.com', err), null)
+  assert.equal(makeZavorthCloudBackendDownError('https://ares-3009.agents.zavorth.com', err), null)
 })
 
-test('makeNousCloudBackendDownError returns null for a non-Cloud 503 (generic remote failure)', () => {
+test('makeZavorthCloudBackendDownError returns null for a non-Cloud 503 (generic remote failure)', () => {
   const err = new Error('Service Unavailable') as any
   err.statusCode = 503
-  assert.equal(makeNousCloudBackendDownError('https://gateway.example.com', err), null)
-  assert.equal(makeNousCloudBackendDownError('http://127.0.0.1:9000', err), null)
+  assert.equal(makeZavorthCloudBackendDownError('https://gateway.example.com', err), null)
+  assert.equal(makeZavorthCloudBackendDownError('http://127.0.0.1:9000', err), null)
 })
 
-test('makeNousCloudBackendDownError preserves legacy string-prefix compatibility', () => {
-  const result = makeNousCloudBackendDownError(
-    'https://ares-3009.agents.nousresearch.com',
+test('makeZavorthCloudBackendDownError preserves legacy string-prefix compatibility', () => {
+  const result = makeZavorthCloudBackendDownError(
+    'https://ares-3009.agents.zavorth.com',
     new Error('503: Service Unavailable')
   )
 

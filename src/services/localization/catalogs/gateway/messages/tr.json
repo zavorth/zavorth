@@ -101,7 +101,7 @@
     "range": "Aralık",
     "component": "Bileşen",
     "redirect_uri": "Yönlendirme URI'si",
-    "idempotency-key": "Idempotency Key",
+    "idempotency-key": "Kimlik Anahtarı",
     "error_description": "Hata Açıklaması",
     "code": "Kod",
     "compatible": "Uyumlu",
@@ -654,7 +654,7 @@
       "opencode": "OpenCode AI kodlama ajanı (Terminal)",
       "kiro": "Amazon Kiro - AI destekli IDE",
       "windsurf": "Windsurf AI Kod Düzenleyici",
-      "copilot": "GitHub Copilot AI Assistant",
+      "copilot": "GitHub Copilot Yapay Zeka Asistanı",
       "external-executor": "Harici kodlama yürütücü köprüsü"
     },
     "guides": {
@@ -2729,7 +2729,7 @@
     "footerTagline": "AI üretimi için birleşik uç nokta. AI sağlayıcılarınızı kolayca bağlayın, yönlendirin ve yönetin.",
     "copyright": "© {year} Zavorth. Her hakkı saklıdır.",
     "flowToolClaudeCode": "Claude Kodu",
-    "flowToolOpenAICodex": "OpenAI Codex",
+    "flowToolOpenAICodex": "OpenAI Kodeksi",
     "flowToolCline": "Cline",
     "flowToolCursor": "Cursor",
     "flowProviderOpenAI": "OpenAI",

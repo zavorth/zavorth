@@ -83,7 +83,7 @@ describe('Install from Git entry flow', () => {
         screen.getByText(
           mode === 'remote'
             ? 'Installs into the connected default backend'
-            : 'Installs into the default backend (~/.hermes/plugins/)'
+            : 'Installs into the default backend (~/.zavorth/plugins/)'
         )
       ).toBeTruthy()
       // Local backend: the desktop half is copied out of the installed package

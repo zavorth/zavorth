@@ -30,7 +30,7 @@ import path from 'path'
 export const UPDATE_MARKER_MAX_AGE_MS = 20 * 60 * 1000
 
 export function markerPath(zavorthHome) {
-  return path.join(zavorthHome, '.hermes-update-in-progress')
+  return path.join(zavorthHome, '.zavorth-update-in-progress')
 }
 
 // True only if a host process with this pid is currently alive. Signal 0 does

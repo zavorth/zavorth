@@ -110,7 +110,7 @@ describe('onboarding Picker', () => {
     fireEvent.click(skip)
 
     expect($desktopOnboarding.get().firstRunSkipped).toBe(true)
-    expect(window.localStorage.getItem('hermes-onboarding-skipped-v1')).toBe('1')
+    expect(window.localStorage.getItem('zavorth.onboarding.skipped.v1')).toBe('1')
   })
 
   it('hides "choose later" in manual (add-provider) mode', () => {

@@ -36,7 +36,7 @@ export interface GatewayEventDeps {
     runtimeSessionId?: string | null
   ) => Promise<void>
   queryClient: QueryClient
-  refreshHermesConfig: () => Promise<void>
+  refreshZavorthConfig: () => Promise<void>
   scheduleSessionsRefresh: () => void
   sessionInterrupted: (sessionId: string) => boolean
   sessionStateByRuntimeIdRef: MutableRefObject<Map<string, ClientSessionState>>
@@ -70,7 +70,7 @@ export interface GatewayEventContext {
   occurredAt: number
   /** The event came from the active (connection, profile) source. */
   fromActiveSource: () => boolean
-  /** Coalesced trailing refreshHermesConfig (one per session.info burst). */
+  /** Coalesced trailing refreshZavorthConfig (one per session.info burst). */
   scheduleConfigRefresh: () => void
 }
 

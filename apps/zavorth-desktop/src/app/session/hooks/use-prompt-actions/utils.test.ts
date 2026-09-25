@@ -508,15 +508,15 @@ describe('renderRpcResult', () => {
 
   describe('session.save', () => {
     it('echoes the saved file path', () => {
-      expect(renderRpcResult({ file: '/home/user/.hermes/sessions/saved/x.json' }, 'save')).toBe(
-        'Saved transcript to /home/user/.hermes/sessions/saved/x.json'
+      expect(renderRpcResult({ file: '/home/user/.zavorth/sessions/saved/x.json' }, 'save')).toBe(
+        'Saved transcript to /home/user/.zavorth/sessions/saved/x.json'
       )
     })
   })
 
   describe('session.status', () => {
     it('passes through the multi-line plain-text output verbatim', () => {
-      const output = 'Hermes TUI Status\n\nSession ID: s-1\nModel: nous-hermes-3 (unknown)'
+      const output = 'Zavorth TUI Status\n\nSession ID: s-1\nModel: zavorth-3 (unknown)'
       expect(renderRpcResult({ output }, 'status')).toBe(output)
     })
   })

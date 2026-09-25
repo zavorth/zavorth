@@ -102,7 +102,7 @@ describe('routing', () => {
     expect(parsed.mentioned.size).toBe(1)
   })
 
-  it('resolves @hermes to the default member', async () => {
+  it('resolves @zavorth to the default member', async () => {
     const { rounds } = await loadRoom()
 
     const members: GroupMember[] = [
@@ -110,7 +110,7 @@ describe('routing', () => {
       { name: 'builder', title: '' }
     ]
 
-    const parsed = rounds.parseGroupChatMentions('@hermes take a look', members)
+    const parsed = rounds.parseGroupChatMentions('@zavorth take a look', members)
 
     expect(parsed.mentioned.has('default')).toBe(true)
     expect(parsed.mentioned.size).toBe(1)
@@ -530,7 +530,7 @@ describe('threads', () => {
 })
 
 describe('turn prompt', () => {
-  it('addresses the default profile as @hermes', async () => {
+  it('addresses the default profile as @zavorth', async () => {
     const { rounds } = await loadRoom()
     const { buildGroupChatTurnPrompt } = await import('./group-round-prompt')
 
@@ -546,7 +546,7 @@ describe('turn prompt', () => {
       viewer: { name: 'default', title: '' }
     })
 
-    expect(own).toMatch(/You are @hermes,/)
+    expect(own).toMatch(/You are @zavorth,/)
     expect(own).not.toMatch(/@default\b/)
 
     const peer = buildGroupChatTurnPrompt({
@@ -556,7 +556,7 @@ describe('turn prompt', () => {
       viewer: { name: 'builder', title: '' }
     })
 
-    expect(peer).toMatch(/group chat with @hermes/)
+    expect(peer).toMatch(/group chat with @zavorth/)
   })
 
   it('asks for full-quality results and short chatter, not short results', async () => {

@@ -136,6 +136,7 @@ export function configureCanonicalPublicApi(
       auth_required: false,
       ready: true,
       data: runtimeStatus,
+      error: null,
       traceId: createTraceId(),
     });
   }, { access: 'public' });
@@ -148,6 +149,7 @@ export function configureCanonicalPublicApi(
       status: 'ok',
       uptime: Math.floor(process.uptime()),
       data: healthData,
+      error: null,
       traceId: createTraceId(),
     });
   }, { access: 'public' });

@@ -2591,7 +2591,7 @@
     "refreshQuota": "Atualizar cota",
     "today": "Hoje",
     "tomorrow": "Amanhã",
-    "dayTimeFormat": "{day}, {time}",
+    "dayTimeFormat": "{day} · {time}",
     "inDuration": "em {duration}",
     "notApplicable": "N/D",
     "rawPlanWithValue": "Plano bruto: {plan}",
@@ -3181,13 +3181,5 @@
     "savedCalls": "Chamadas API Poupadas",
     "totalProcessed": "Total Processado",
     "peakCached": "Pico em cache"
-  },
-  "app": {
-    "title": "Zavorth Desktop"
-  },
-  "approval": {
-    "prompt": {
-      "entry": "{ordinal}[{risk}] {label} — referência {ref}"
-    }
   }
 }

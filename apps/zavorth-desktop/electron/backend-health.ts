@@ -123,7 +123,7 @@ export function makeZavorthCloudBackendDownError(baseUrl: string, error: unknown
   const isNousHost = hostname.includes('nousresearch.com')
   const brand = isNousHost ? 'Nous' : 'Zavorth'
   const portal = isNousHost ? 'https://portal.nousresearch.com' : 'https://portal.zavorth.com'
-  const discord = isNousHost ? 'discord.gg/NousResearch' : 'discord.gg/zavorth'
+  const discord = isNousHost ? 'discord.gg/Zavorth' : 'discord.gg/zavorth'
 
   const err = new Error(
     `${brand} Cloud agent ${hostname} is down ` +
@@ -306,7 +306,7 @@ export async function waitForZavorthReady(baseUrl: string, options: ZavorthReady
   // Surface an actionable error instead (#85335). This is the SAME factory
   // buildRemoteConnection uses at the OAuth WS-ticket-mint boundary, so both
   // startup paths produce the identical Cloud-down shape.
-  const cloudError = makeNousCloudBackendDownError(baseUrl, lastError)
+  const cloudError = makeZavorthCloudBackendDownError(baseUrl, lastError)
 
   if (cloudError !== null) {
     throw cloudError

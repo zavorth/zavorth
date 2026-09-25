@@ -104,7 +104,7 @@ export interface RosterRow {
   /** Nullable: the gateway sends `null` for a profile with no configured role,
    *  and the create form threads its own optional title through the same shape. */
   title?: null | string
-  ui_meta?: Record<string, unknown> & { 'zavorth-agents'?: BotMeta; 'hermes-bots'?: BotMeta }
+  ui_meta?: Record<string, unknown> & { 'zavorth-agents'?: BotMeta }
   /** Compare-and-swap revisions, per ui_meta key. */
   ui_meta_revisions?: Record<string, number>
   worker_session?: { last_active?: number } | null

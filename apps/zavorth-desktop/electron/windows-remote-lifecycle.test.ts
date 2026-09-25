@@ -23,13 +23,13 @@ const ownershipId = '0123456789abcdef0123456789abcdef'
 
 test('Windows spawn holds the update mutex across marker check and helper spawn', () => {
   const command = atomicWindowsSpawnCommand({
-    zavorthHome: 'C:\\Users\\andre\\.hermes',
-    python: 'C:\\Users\\andre\\.hermes\\python.exe'
+    zavorthHome: 'C:\\Users\\andre\\.zavorth',
+    python: 'C:\\Users\\andre\\.zavorth\\python.exe'
   })
 
   const encoded = command.match(/-EncodedCommand\s+([^\s]+)$/)?.[1]
   const script = encoded ? Buffer.from(encoded, 'base64').toString('utf16le') : ''
-  assert.match(script, /\.hermes-update-in-progress/)
+  assert.match(script, /\.zavorth-update-in-progress/)
   assert.match(script, /\$mutexPath=\$marker\+"\.mutex"/)
   assert.match(script, /\.Lock\(0,1\)/)
   assert.match(script, /windows_ssh_runtime.*spawn/)
@@ -39,15 +39,15 @@ test('Windows spawn holds the update mutex across marker check and helper spawn'
 test('Windows spawn publishes the initial ownership record before releasing the mutex', () => {
   const command = atomicWindowsSpawnCommand(
     {
-      zavorthHome: 'C:\\Users\\andre\\.hermes',
-      python: 'C:\\Users\\andre\\.hermes\\python.exe'
+      zavorthHome: 'C:\\Users\\andre\\.zavorth',
+      python: 'C:\\Users\\andre\\.zavorth\\python.exe'
     },
     {
       ownershipId,
       spawnNonce: '0123456789abcdef',
       profile: 'default',
-      zavorthPath: 'C:\\Hermes\\hermes.exe',
-      zavorthHome: 'C:\\Users\\andre\\.hermes',
+      zavorthPath: 'C:\\Zavorth\\zavorth.exe',
+      zavorthHome: 'C:\\Users\\andre\\.zavorth',
       tokenFingerprint: 'a'.repeat(32),
       startedAt: '2026-07-14T00:00:00.000Z'
     }
@@ -79,17 +79,17 @@ test('Windows relaunch gate refuses live and uncertain markers before executing 
       const script = Buffer.from(command.split(' ').at(-1) || '', 'base64').toString('utf16le')
       scripts.push(script)
 
-      if (script.includes('Get-Command hermes.exe')) {
+      if (script.includes('Get-Command zavorth.exe')) {
         return JSON.stringify({
           os: 'Windows',
           arch: 'AMD64',
-          zavorthHome: 'C:\\Users\\alice\\.hermes',
-          zavorthPath: 'C:\\Hermes\\hermes.exe',
-          python: 'C:\\Hermes\\python.exe'
+          zavorthHome: 'C:\\Users\\alice\\.zavorth',
+          zavorthPath: 'C:\\Zavorth\\zavorth.exe',
+          python: 'C:\\Zavorth\\python.exe'
         })
       }
 
-      if (script.includes('.hermes-update-in-progress')) {
+      if (script.includes('.zavorth-update-in-progress')) {
         return observation
       }
 
@@ -125,8 +125,8 @@ test('Windows relaunch gate uses strict install-wide marker parsing and fail-clo
     return 'CLEAR'
   })
 
-  await assertWindowsRemoteInstallUpdateClear(ssh, 'C:\\Users\\alice\\.hermes\\profiles\\research')
-  assert.match(script, /\.hermes-update-in-progress/)
+  await assertWindowsRemoteInstallUpdateClear(ssh, 'C:\\Users\\alice\\.zavorth\\profiles\\research')
+  assert.match(script, /\.zavorth-update-in-progress/)
   assert.match(script, /Split-Path -Leaf \$parent.*profiles/)
   assert.match(script, /UTF8Encoding.*true/)
   assert.match(script, /\\A\(\[1-9\]/)
@@ -134,7 +134,7 @@ test('Windows relaunch gate uses strict install-wide marker parsing and fail-clo
   assert.doesNotMatch(script, /ErrorAction SilentlyContinue/)
 })
 
-test('Windows probe validates Hermes and Python topology before selection', async () => {
+test('Windows probe validates Zavorth and Python topology before selection', async () => {
   let script = ''
   await probeWindowsRemote(
     sshWith(async command => {
@@ -144,11 +144,11 @@ test('Windows probe validates Hermes and Python topology before selection', asyn
         os: 'Windows',
         arch: 'AMD64',
         zavorthHome: 'C:\\\\h',
-        zavorthPath: 'C:\\\\h\\\\hermes.exe',
+        zavorthPath: 'C:\\\\h\\\\zavorth.exe',
         python: 'C:\\\\h\\\\python.exe'
       })
     }),
-    'C:\\\\h\\\\hermes.exe'
+    'C:\\\\h\\\\zavorth.exe'
   )
 
   const explicitCheck = script.indexOf('if($explicit){Assert-NoReparse $explicit $false;')
@@ -186,7 +186,7 @@ test('platform detection preserves POSIX and falls back to Windows PowerShell', 
         os: 'Windows',
         arch: 'ARM64',
         zavorthHome: 'C:\\h',
-        zavorthPath: 'C:\\h\\hermes.exe',
+        zavorthPath: 'C:\\h\\zavorth.exe',
         python: 'C:\\h\\python.exe'
       })
     })
@@ -227,14 +227,14 @@ test('platform detection surfaces transport failures as themselves, not unsuppor
 
 test('helper command uses the fixed remote Python entry point and quotes path data', () => {
   const command = helperCommand({ python: "C:\\Program Files\\Zavorth's\\python.exe" }, 'inspect', [
-    'C:\\x y\\hermes.exe'
+    'C:\\x y\\zavorth.exe'
   ])
 
   const encoded = command.split(' ').pop()!
   const script = Buffer.from(encoded, 'base64').toString('utf16le')
   assert.match(script, /-m' 'hermes_cli\.windows_ssh_runtime' 'inspect'/)
   assert.match(script, /Zavorth''s/)
-  assert.match(script, /C:\\x y\\hermes\.exe/)
+  assert.match(script, /C:\\x y\\zavorth\.exe/)
 })
 
 test('Windows lock validation is scoped and exact', () => {
@@ -247,7 +247,7 @@ test('Windows lock validation is scoped and exact', () => {
     creationTimeNs: '1784219690452757504',
     port: 1234,
     tokenFingerprint: 'a'.repeat(32),
-    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthPath: 'C:\\h\\zavorth.exe',
     zavorthHome: 'C:\\h'
   }
 
@@ -273,7 +273,7 @@ test('Windows SSH reuse requires the requested remote profile to match the lock'
     port: 1234,
     profile: 'default',
     tokenFingerprint: crypto.createHash('sha256').update(token).digest('hex').slice(0, 32),
-    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthPath: 'C:\\h\\zavorth.exe',
     zavorthHome: 'C:\\h'
   }
 
@@ -303,7 +303,7 @@ test('managed update drain preserves a Windows owner when creation time does not
     port: 1234,
     profile: 'default',
     tokenFingerprint: 'a'.repeat(32),
-    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthPath: 'C:\\h\\zavorth.exe',
     zavorthHome: 'C:\\h'
   }
 
@@ -345,7 +345,7 @@ test('managed update drain rechecks Windows PID/create-time ownership before exa
     port: 1234,
     profile: 'default',
     tokenFingerprint: 'a'.repeat(32),
-    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthPath: 'C:\\h\\zavorth.exe',
     zavorthHome: 'C:\\h'
   }
 

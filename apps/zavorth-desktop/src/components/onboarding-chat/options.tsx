@@ -45,13 +45,14 @@ export function orderConnectorPicks<T extends { connector: string; enabled?: boo
 // Each swatch sets the accent override, which `retintTheme` uses to repaint
 // the active skin as soon as the swatch is clicked. Nous blue is the default
 // and sets no override. Mono is black in light mode and white in dark mode.
-export const NOUS_ACCENT = '#0053fd'
+export const ZAVORTH_ACCENT = '#0053fd'
+export const NOUS_ACCENT = ZAVORTH_ACCENT
 
 export const accentsFor = (dark: boolean): Array<{ hex: string; name: string }> => [
   { hex: dark ? '#ffffff' : '#000000', name: 'Mono' },
   { hex: '#2ea043', name: 'GitHub green' },
   { hex: '#00d5ff', name: 'Cyber cyan' },
-  { hex: NOUS_ACCENT, name: 'Nous blue' },
+  { hex: ZAVORTH_ACCENT, name: 'Zavorth blue' },
   { hex: '#8a2be2', name: 'Ultraviolet' },
   { hex: '#e0218a', name: 'Barbie pink' },
   { hex: '#ff073a', name: 'Electric red' },

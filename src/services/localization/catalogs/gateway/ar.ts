@@ -723,7 +723,7 @@ export const gateway_ar: GatewayCatalogSection = {
           },
           "3": {
             "title": "تعيين عنوان URL الأساسي",
-            "desc": "opencode config set baseUrl {{baseUrl}}"
+            "desc": "تعيين التكوين opencode baseUrl {{baseUrl}}"
           },
           "4": {
             "title": "اختيار النموذج"
@@ -3153,5 +3153,17 @@ export const gateway_ar: GatewayCatalogSection = {
     "timeoutDesc": "أقصى مدة انتظار للحصول على الاستجابة",
     "networkAccess": "الوصول إلى الشبكة",
     "networkAccessDesc": "السماح بطلبات الشبكة الصادرة"
+  },
+  "app": {
+    "title": "سطح المكتب Zavorth"
+  },
+  "connections": {
+    "apiKeyPrompt": "للاتصال **{target}**، قم بتوفير {label} الخاص بك:\n`/ الاتصال {id} <your_key>`",
+    "noActiveConnections": "لم يتم العثور على اتصالات نشطة.\n\n• توصيل التكامل: `/connect <target>`\n• عرض الكتالوج المتاح: `/كتالوج الاتصالات`",
+    "usageConnect": "**استخدام أمر الاتصال:**\n`/ توصيل <target> [بيانات الاعتماد]`\n\n**أمثلة:**\n• `/الاتصال جيثب`\n• `/شريط الاتصال sk_live_...`\n• `/ربط سبج /المسار/إلى/قبو`\n\nاستخدم \"/ كتالوج الاتصالات\" لعرض كافة الأهداف المتاحة.",
+    "usageDisconnect": "الاستخدام: `/ قطع اتصال <target>`\nمثال: `/قطع الشريط`",
+    "reconnectHint": "• لإعادة الاتصال أو ترقية بيانات الاعتماد: `/connect {target} <new_credentials>`",
+    "catalogConnectHint": "لتوصيل أي هدف، اكتب: `/connect <target>`",
+    "disconnectServiceHint": "• قطع الخدمة: `/ قطع اتصال <target>`"
   }
 };

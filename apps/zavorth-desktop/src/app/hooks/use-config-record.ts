@@ -11,7 +11,7 @@ import type { ZavorthConfigRecord } from '@/types/zavorth'
 //
 // Distinct from session/hooks/use-zavorth-runtime-config.ts, which is side-effecting —
 // it pushes personality/cwd/voice/… into the session stores for live chat.
-export const HERMES_CONFIG_KEY = ['hermes-config-record'] as const
+export const ZAVORTH_CONFIG_KEY = ['zavorth-config-record'] as const
 
 // Per-scope cache key. The base key (no suffix) is the app-wide active
 // profile, unchanged for every caller that passes nothing. An explicit scope —
@@ -22,12 +22,12 @@ export const HERMES_CONFIG_KEY = ['hermes-config-record'] as const
 // connection id into the suffix, so two gateways' same-named profiles never
 // share a cache row.
 export const zavorthConfigKey = (profile?: ProfileScope) =>
-  profile == null ? HERMES_CONFIG_KEY : ([...HERMES_CONFIG_KEY, profileScopeKey(profile)] as const)
+  profile == null ? ZAVORTH_CONFIG_KEY : ([...ZAVORTH_CONFIG_KEY, profileScopeKey(profile)] as const)
 
 // staleTime 0 → serve cache instantly, background-revalidate on every mount.
 // `profile` scopes both the query key and the fetch; omitting it preserves the
 // exact app-wide behavior (base key, `profileScoped(undefined)` fallback).
-export const useHermesConfigRecord = (profile?: ProfileScope) =>
+export const useZavorthConfigRecord = (profile?: ProfileScope) =>
   useQuery({
     queryKey: zavorthConfigKey(profile),
     // null/undefined both mean "no override" → fetch with undefined so
@@ -37,12 +37,12 @@ export const useHermesConfigRecord = (profile?: ProfileScope) =>
     staleTime: 0
   })
 
-// setHermesConfigCache writes the app-wide (base-key) record. Pass a profile to
+// setZavorthConfigCache writes the app-wide (base-key) record. Pass a profile to
 // write the suffixed per-profile cache instead — keeps the selector's optimistic
 // write-through landing on the same key its query reads.
-export const setHermesConfigCache = writeCache<ZavorthConfigRecord>(HERMES_CONFIG_KEY)
+export const setZavorthConfigCache = writeCache<ZavorthConfigRecord>(ZAVORTH_CONFIG_KEY)
 export const zavorthConfigCacheWriter = (profile?: ProfileScope) =>
   writeCache<ZavorthConfigRecord>(zavorthConfigKey(profile))
 
-export const invalidateHermesConfig = (profile?: ProfileScope) =>
+export const invalidateZavorthConfig = (profile?: ProfileScope) =>
   queryClient.invalidateQueries({ queryKey: zavorthConfigKey(profile) })

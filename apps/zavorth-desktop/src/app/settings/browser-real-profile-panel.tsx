@@ -4,7 +4,7 @@ import { type ProfileScope, saveZavorthConfigRecord } from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { notify, notifyError } from '@/store/notifications'
 
-import { zavorthConfigCacheWriter, useHermesConfigRecord } from '../hooks/use-config-record'
+import { zavorthConfigCacheWriter, useZavorthConfigRecord } from '../hooks/use-config-record'
 
 import { ToggleRow } from './primitives'
 
@@ -42,7 +42,7 @@ export function readUseRealProfile(record: Record<string, unknown> | undefined):
 export function BrowserRealProfilePanel({ profile }: BrowserRealProfilePanelProps) {
   const { t } = useI18n()
   const copy = t.settings.toolsets.browserRealProfile
-  const { data: config } = useHermesConfigRecord(profile)
+  const { data: config } = useZavorthConfigRecord(profile)
   const setConfig = zavorthConfigCacheWriter(profile)
   const [busy, setBusy] = useState(false)
 

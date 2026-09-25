@@ -20,8 +20,8 @@ import { isLegacyDelegatedRoutine, normalizedProfileName, routineInputError, rou
 /** Run the delegation command under a `zavorth` stub that prints its argv, so
  *  the assertion is what the SHELL passed — not what the string looks like. */
 function argvOf(prompt: string): string[] {
-  const command = prompt.slice(prompt.indexOf('hermes '), prompt.lastIndexOf('\n\nIf the command'))
-  const result = spawnSync('sh', ['-c', `hermes() { printf '%s\\037' "$@"; }\n${command}`], { encoding: 'utf8' })
+  const command = prompt.slice(prompt.indexOf('zavorth '), prompt.lastIndexOf('\n\nIf the command'))
+  const result = spawnSync('sh', ['-c', `zavorth() { printf '%s\\037' "$@"; }\n${command}`], { encoding: 'utf8' })
 
   expect(result.status, result.stderr).toBe(0)
 
@@ -37,7 +37,7 @@ describe('direct vs delegated execution', () => {
   it('keeps the delegation wrapper for a different active profile', () => {
     const prompt = routinePrompt('research', 'Digest', 'Summarize findings', 'default')
 
-    expect(prompt).toMatch(/hermes -p 'research' chat/)
+    expect(prompt).toMatch(/zavorth -p 'research' chat/)
     expect(prompt).toMatch(/\[Scheduled routine\] Summarize findings/)
   })
 

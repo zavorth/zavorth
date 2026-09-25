@@ -161,7 +161,6 @@ export function checkZavorthUpdate(force = false): Promise<BackendUpdateCheckRes
   })
 }
 
-export const checkHermesUpdate = checkZavorthUpdate
 
 export function getActionStatus(name: string, lines = 200, profile?: ProfileScope): Promise<ActionStatusResponse> {
   return window.zavorthDesktop.api<ActionStatusResponse>({

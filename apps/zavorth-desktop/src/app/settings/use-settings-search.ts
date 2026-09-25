@@ -11,7 +11,7 @@ import { $agentPlugins, isDesktopRelevantPlugin, loadAgentPlugins } from '@/stor
 import { $gatewayState } from '@/store/session'
 import { TRANSLUCENCY_SUPPORTED } from '@/store/translucency'
 
-import { useHermesConfigRecord } from '../hooks/use-config-record'
+import { useZavorthConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
 
 import {
@@ -40,10 +40,10 @@ export interface PluginSearchEntry {
  */
 export function useSettingsSearchCatalog(enabled: boolean) {
   const { t } = useI18n()
-  const configQuery = useHermesConfigRecord()
+  const configQuery = useZavorthConfigRecord()
 
   const schemaQuery = useQuery({
-    queryKey: ['hermes-config-schema'],
+    queryKey: ['zavorth-config-schema'],
     queryFn: () => getZavorthConfigSchema(),
     enabled,
     staleTime: 5 * 60 * 1000

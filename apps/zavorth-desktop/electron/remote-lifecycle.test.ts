@@ -95,7 +95,7 @@ function fakeSsh(rules: any[] = []) {
       // Existing lifecycle fixtures predate the install-wide relaunch gate.
       // Their default remote has no update marker; focused marker tests below
       // use explicit SSH doubles to exercise live/uncertain transitions.
-      if (cmd.includes('.hermes-update-in-progress') && !cmd.includes('marker_clear()') && !/setsid|nohup/.test(cmd)) {
+      if (cmd.includes('.zavorth-update-in-progress') && !cmd.includes('marker_clear()') && !/setsid|nohup/.test(cmd)) {
         return 'CLEAR'
       }
 
@@ -145,10 +145,10 @@ test('POSIX relaunch gate refuses live and uncertain install markers without exe
         }
 
         if (command.includes('ZAVORTH_HOME')) {
-          return '/home/alice/.hermes\n'
+          return '/home/alice/.zavorth\n'
         }
 
-        if (command.includes('.hermes-update-in-progress')) {
+        if (command.includes('.zavorth-update-in-progress')) {
           return observation
         }
 
@@ -178,10 +178,10 @@ test('POSIX relaunch gate permits absent/dead markers and normalizes named-profi
     }
   }
 
-  await assertRemoteInstallUpdateClear(ssh, '/home/alice/.hermes/profiles/research')
+  await assertRemoteInstallUpdateClear(ssh, '/home/alice/.zavorth/profiles/research')
   assert.match(commands[0], /home\.parent\.name/)
   assert.match(commands[0], /profiles/)
-  assert.match(commands[0], /\.hermes-update-in-progress/)
+  assert.match(commands[0], /\.zavorth-update-in-progress/)
 })
 
 test('POSIX relaunch gate rechecks after token upload immediately before process creation', async () => {
@@ -197,10 +197,10 @@ test('POSIX relaunch gate rechecks after token upload immediately before process
       }
 
       if (command.includes('ZAVORTH_HOME')) {
-        return '/home/alice/.hermes\n'
+        return '/home/alice/.zavorth\n'
       }
 
-      if (command.includes('.hermes-update-in-progress')) {
+      if (command.includes('.zavorth-update-in-progress')) {
         markerChecks += 1
 
         return markerChecks >= 3 ? 'LIVE:4242' : 'CLEAR'
@@ -239,7 +239,7 @@ test('POSIX relaunch gate rechecks after token upload immediately before process
 
 test('listRemoteZavorthProfiles inventories Mini-style profile dirs without spawning a dashboard', async () => {
   const ssh = fakeSsh([
-    [/ZAVORTH_HOME/, '/Users/zillajr/.hermes\n'],
+    [/ZAVORTH_HOME/, '/Users/zillajr/.zavorth\n'],
     [/ls -1/, 'bob\ndixie\ngoose\nrambo\nbob.rollback-old\n']
   ])
 
@@ -268,23 +268,23 @@ test('listRemoteZavorthProfiles rejects a hostile ZAVORTH_HOME', async () => {
 })
 
 test('locateZavorth prefers the explicit profile path when executable', async () => {
-  const ssh = fakeSsh([[/\[ -x .*\/opt\/hermes/, 'OK']])
-  assert.equal(await locateZavorth(ssh, '/opt/hermes'), '/opt/hermes')
+  const ssh = fakeSsh([[/\[ -x .*\/opt\/zavorth/, 'OK']])
+  assert.equal(await locateZavorth(ssh, '/opt/zavorth'), '/opt/zavorth')
 })
 
 test('locateZavorth throws (no silent fallback) when an EXPLICIT path is not executable', async () => {
   // command -v WOULD find a different install, but an explicit path must not
   // silently fall back to it — that is the "connected to the wrong backend" bug.
   const ssh = fakeSsh([
-    [/command -v hermes/, '/home/u/.local/bin/hermes\n'],
-    [/\[ -x .*\.local\/bin\/hermes/, 'OK']
+    [/command -v zavorth/, '/home/u/.local/bin/zavorth\n'],
+    [/\[ -x .*\.local\/bin.*zavorth/, 'OK']
   ])
 
   await assert.rejects(
-    () => locateZavorth(ssh, '/bad/path/hermes'),
+    () => locateZavorth(ssh, '/bad/path/zavorth'),
     (err: any) => {
       assert.equal(err.kind, 'runtime-not-installed')
-      assert.match(err.message, /\/bad\/path\/hermes/)
+      assert.match(err.message, /\/bad\/path\/zavorth/)
 
       return true
     }
@@ -293,28 +293,28 @@ test('locateZavorth throws (no silent fallback) when an EXPLICIT path is not exe
 
 test('locateZavorth falls back to the login-shell command -v probe', async () => {
   const ssh = fakeSsh([
-    [/command -v hermes/, '/home/u/.local/bin/hermes\n'],
-    [/\[ -x .*\.local\/bin\/hermes/, 'OK']
+    [/command -v zavorth/, '/home/u/.local/bin/zavorth\n'],
+    [/\[ -x .*\.local\/bin.*zavorth/, 'OK']
   ])
 
-  assert.equal(await locateZavorth(ssh, ''), '/home/u/.local/bin/hermes')
+  assert.equal(await locateZavorth(ssh, ''), '/home/u/.local/bin/zavorth')
 })
 
 test('locateZavorth preserves an installer wrapper instead of resolving its interpreter', async () => {
-  // install.sh venv mode writes: exec "$HERMES_BIN" "$HERMES_ENTRYPOINT" "$@",
-  // where $HERMES_BIN is the venv python. The old canonicalization returned
+  // install.sh venv mode writes: exec "$ZAVORTH_BIN" "$ZAVORTH_ENTRYPOINT" "$@",
+  // where $ZAVORTH_BIN is the venv python. The old canonicalization returned
   // that interpreter, so `<python> --version` printed "Python x.y.z" and
   // `<python> serve --help` failed outright (#74411). The wrapper itself is
   // executable and forwards args correctly — return it untouched.
   const ssh = fakeSsh([
-    [/command -v hermes/, '/home/u/.local/bin/hermes\n'],
-    [/\[ -x .*\.local\/bin\/hermes/, 'OK'],
+    [/command -v zavorth/, '/home/u/.local/bin/zavorth\n'],
+    [/\[ -x .*\.local\/bin.*zavorth/, 'OK'],
     // If the removed python3 wrapper-parser were ever reintroduced, this rule
     // would reward it with an interpreter path and the assertions below fail.
-    [/python3 -c/, '/home/u/.hermes/hermes-agent/venv/bin/python\n']
+    [/python3 -c/, '/home/u/.zavorth/zavorth-agent/venv/bin/python\n']
   ])
 
-  assert.equal(await locateZavorth(ssh, ''), '/home/u/.local/bin/hermes')
+  assert.equal(await locateZavorth(ssh, ''), '/home/u/.local/bin/zavorth')
   assert.ok(
     !ssh.calls.some(cmd => cmd.includes('python3 -c')),
     'locateZavorth must not shell out to a python3 parser to rewrite the launcher'
@@ -326,27 +326,27 @@ test('locateZavorth returns an explicit remoteZavorthPath unchanged', async () =
   // wrapper was also canonicalized to its interpreter, so overriding to
   // the local-bin shim changed nothing for affected users.
   const ssh = fakeSsh([
-    [/\[ -x .*\.local\/bin\/hermes/, 'OK'],
-    [/python3 -c/, '/home/u/.hermes/hermes-agent/venv/bin/python\n']
+    [/\[ -x .*\.local\/bin.*zavorth/, 'OK'],
+    [/python3 -c/, '/home/u/.zavorth/zavorth-agent/venv/bin/python\n']
   ])
 
-  assert.equal(await locateZavorth(ssh, '~/.local/bin/hermes'), '~/.local/bin/hermes')
+  assert.equal(await locateZavorth(ssh, '~/.local/bin/zavorth'), '~/.local/bin/zavorth')
   assert.ok(!ssh.calls.some(cmd => cmd.includes('python3 -c')), 'an explicit remoteZavorthPath must never be rewritten')
 })
 
-test('locateZavorth falls back to ~/.local/bin/hermes when the login-shell probe misses', async () => {
+test('locateZavorth falls back to ~/.local/bin/zavorth when the login-shell probe misses', async () => {
   // ~/.local/bin is the non-root installer's command location (scripts/install.sh).
   const ssh = fakeSsh([
-    [/command -v hermes/, ''],
-    [/\[ -x .*\.local\/bin\/hermes/, 'OK']
+    [/command -v zavorth/, ''],
+    [/\[ -x .*\.local\/bin.*zavorth/, 'OK']
   ])
 
-  assert.equal(await locateZavorth(ssh, ''), '~/.local/bin/hermes')
+  assert.equal(await locateZavorth(ssh, ''), '~/.local/bin/zavorth')
 })
 
 test('locateZavorth tries the conventional venv path last', async () => {
-  const ssh = fakeSsh([[/\[ -x .*venv\/bin\/hermes/, 'OK']])
-  assert.equal(await locateZavorth(ssh, ''), '~/.hermes/hermes-agent/venv/bin/hermes')
+  const ssh = fakeSsh([[/\[ -x .*venv\/bin.*zavorth/, 'OK']])
+  assert.equal(await locateZavorth(ssh, ''), '~/.zavorth/zavorth-agent/venv/bin/zavorth')
 })
 
 test('locateZavorth throws a runtime-not-installed error with an install hint', async () => {
@@ -364,7 +364,7 @@ test('locateZavorth throws a runtime-not-installed error with an install hint', 
 
 test('locateZavorth uses a login shell for the command -v probe', async () => {
   const ssh = fakeSsh([
-    [/command -v hermes/, '/x/hermes'],
+    [/command -v zavorth/, '/x/zavorth'],
     [/\[ -x/, 'OK']
   ])
 
@@ -531,24 +531,24 @@ test('metadata and process proof transport failures remain indeterminate', async
     (error: any) => error.kind === 'transient-transport-error'
   )
   await assert.rejects(
-    () => pidIsOurDashboard(fakeSsh([[/print\("OWNED"/, failure]]), 5, SPAWN_NONCE, '/x/hermes'),
+    () => pidIsOurDashboard(fakeSsh([[/print\("OWNED"/, failure]]), 5, SPAWN_NONCE, '/x/zavorth'),
     (error: any) => error.kind === 'transient-transport-error'
   )
 })
 
 test('pidIsOurDashboard requires the exact serve ownership nonce', async () => {
-  const ours = `/x/hermes serve --isolated --ssh-owner-nonce ${SPAWN_NONCE}`
-  assert.equal(await pidIsOurDashboard(fakeSsh([[/print\("OWNED"/, 'OWNED\n']]), 5, SPAWN_NONCE, '/x/hermes'), true)
+  const ours = `/x/zavorth serve --isolated --ssh-owner-nonce ${SPAWN_NONCE}`
+  assert.equal(await pidIsOurDashboard(fakeSsh([[/print\("OWNED"/, 'OWNED\n']]), 5, SPAWN_NONCE, '/x/zavorth'), true)
   assert.equal(
     await pidIsOurDashboard(
       fakeSsh([[/print\("OWNED"/, command => (command.includes('fedcba9876543210') ? 'FOREIGN\n' : 'OWNED\n')]]),
       5,
       'fedcba9876543210',
-      '/x/hermes'
+      '/x/zavorth'
     ),
     false
   )
-  assert.equal(await pidIsOurDashboard(fakeSsh([[/print\("OWNED"/, 'FOREIGN\n']]), 5, SPAWN_NONCE, '/x/hermes'), false)
+  assert.equal(await pidIsOurDashboard(fakeSsh([[/print\("OWNED"/, 'FOREIGN\n']]), 5, SPAWN_NONCE, '/x/zavorth'), false)
 })
 
 test('pidIsOurDashboard accepts the venv entrypoint an installer wrapper execs into', async () => {
@@ -566,10 +566,10 @@ test('pidIsOurDashboard accepts the venv entrypoint an installer wrapper execs i
   ])
 
   assert.equal(
-    await pidIsOurDashboard(ssh, 5, SPAWN_NONCE, '~/.local/bin/hermes', '/Users/cd9c/.hermes', OWNERSHIP_ID, 'ops'),
+    await pidIsOurDashboard(ssh, 5, SPAWN_NONCE, '~/.local/bin/zavorth', '/Users/cd9c/.zavorth', OWNERSHIP_ID, 'ops'),
     true
   )
-  assert.match(ownershipProbe, /hermes-agent.*venv.*bin.*hermes/)
+  assert.match(ownershipProbe, /expected=os\.path\.expanduser\('\\''~\/\.local\/bin\/zavorth'\\''\)/)
   assert.match(ownershipProbe, /desktop-ssh.*0123456789abcdef\.token/)
   assert.match(ownershipProbe, /expected_profile=.*ops/)
 })
@@ -577,12 +577,12 @@ test('pidIsOurDashboard accepts the venv entrypoint an installer wrapper execs i
 test.skipIf(process.platform === 'win32')(
   'pidIsOurDashboard recognizes an installer wrapper after it execs python + entrypoint',
   async () => {
-    const temp = await mkdtemp(path.join(os.tmpdir(), 'hermes wrapper ownership '))
+    const temp = await mkdtemp(path.join(os.tmpdir(), 'zavorth wrapper ownership '))
     const installDir = path.join(temp, 'install dir')
     const venvBin = path.join(installDir, 'venv', 'bin')
     const pythonLink = path.join(venvBin, 'python')
-    const entrypoint = path.join(installDir, 'hermes')
-    const launcher = path.join(temp, 'hermes launcher')
+    const entrypoint = path.join(installDir, 'zavorth')
+    const launcher = path.join(temp, 'zavorth launcher')
     const python = (await exec('command -v python3')).stdout.trim()
     const tokenPath = path.join(os.homedir(), spawnTokenPath(OWNERSHIP_ID, SPAWN_NONCE).replace(/^~\//, ''))
 
@@ -636,7 +636,7 @@ test.skipIf(process.platform === 'win32')(
     try {
       assert.equal(await waitForEntrypoint(child), true, 'wrapper must exec into the fake installer entrypoint')
       assert.equal(
-        await pidIsOurDashboard(ssh, child.pid, SPAWN_NONCE, launcher, '/unrelated/hermes-home', OWNERSHIP_ID, 'ops'),
+        await pidIsOurDashboard(ssh, child.pid, SPAWN_NONCE, launcher, '/unrelated/zavorth-home', OWNERSHIP_ID, 'ops'),
         true
       )
       assert.equal(
@@ -645,7 +645,7 @@ test.skipIf(process.platform === 'win32')(
           child.pid,
           SPAWN_NONCE,
           launcher,
-          '/unrelated/hermes-home',
+          '/unrelated/zavorth-home',
           'fedcba9876543210fedcba9876543210',
           'ops'
         ),
@@ -657,7 +657,7 @@ test.skipIf(process.platform === 'win32')(
           child.pid,
           SPAWN_NONCE,
           launcher,
-          '/unrelated/hermes-home',
+          '/unrelated/zavorth-home',
           OWNERSHIP_ID,
           'wrong-profile'
         ),
@@ -673,7 +673,7 @@ test.skipIf(process.platform === 'win32')(
           misplacedIsolated.pid,
           SPAWN_NONCE,
           launcher,
-          '/unrelated/hermes-home',
+          '/unrelated/zavorth-home',
           OWNERSHIP_ID,
           'ops'
         ),
@@ -698,7 +698,7 @@ test.skipIf(process.platform === 'win32')(
           conflictingProfile.pid,
           SPAWN_NONCE,
           launcher,
-          '/unrelated/hermes-home',
+          '/unrelated/zavorth-home',
           OWNERSHIP_ID,
           'ops'
         ),
@@ -743,7 +743,7 @@ test('cleanupStale kills ONLY a provably-ours pid, always drops the lockfile', a
   await cleanupStale(notOurs, OWNERSHIP_ID, {
     pid: 5,
     spawnNonce: SPAWN_NONCE,
-    zavorthPath: '/x/hermes',
+    zavorthPath: '/x/zavorth',
     logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE)
   })
   assert.ok(
@@ -760,7 +760,7 @@ test('cleanupStale kills ONLY a provably-ours pid, always drops the lockfile', a
   await cleanupStale(ours, OWNERSHIP_ID, {
     pid: 9,
     spawnNonce: SPAWN_NONCE,
-    zavorthPath: '/x/hermes',
+    zavorthPath: '/x/zavorth',
     logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE)
   })
   assert.ok(ours.calls.some(c => /kill 9\b/.test(c)))
@@ -768,7 +768,7 @@ test('cleanupStale kills ONLY a provably-ours pid, always drops the lockfile', a
 })
 
 test('buildSpawnCommand is headless serve, detached, token not in argv', () => {
-  const cmd = buildSpawnCommand('/x/hermes', 'work', { logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE) })
+  const cmd = buildSpawnCommand('/x/zavorth', 'work', { logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE) })
   assert.match(cmd, /serve --isolated/)
   assert.match(cmd, /--host 127\.0\.0\.1 --port 0/)
   assert.doesNotMatch(cmd, /--skip-build|--no-open/)
@@ -783,7 +783,7 @@ test('buildSpawnCommand is headless serve, detached, token not in argv', () => {
 })
 
 test('buildSpawnCommand always uses serve (legacy dashboard path removed)', () => {
-  const cmd = buildSpawnCommand('/x/hermes', 'work', { logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE) })
+  const cmd = buildSpawnCommand('/x/zavorth', 'work', { logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE) })
   assert.match(cmd, /serve --isolated/)
   assert.match(cmd, /--host 127\.0\.0\.1 --port 0/)
   assert.doesNotMatch(cmd, /dashboard/)
@@ -792,8 +792,8 @@ test('buildSpawnCommand always uses serve (legacy dashboard path removed)', () =
 })
 
 test('buildSpawnCommand atomically reserves the ownership slot through spawn and lock publication', () => {
-  const cmd = buildSpawnCommand('/x/hermes', 'work', {
-    zavorthHome: '~/.hermes',
+  const cmd = buildSpawnCommand('/x/zavorth', 'work', {
+    zavorthHome: '~/.zavorth',
     logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE),
     ownershipId: OWNERSHIP_ID,
     reservationNonce: SPAWN_NONCE,
@@ -804,8 +804,8 @@ test('buildSpawnCommand atomically reserves the ownership slot through spawn and
       spawnNonce: SPAWN_NONCE,
       port: 0,
       profile: 'work',
-      zavorthPath: '/x/hermes',
-      zavorthHome: '~/.hermes',
+      zavorthPath: '/x/zavorth',
+      zavorthHome: '~/.zavorth',
       logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE),
       tokenFingerprint: fingerprintToken('stored-token'),
       protocolVersion: PROTOCOL_VERSION,
@@ -814,15 +814,15 @@ test('buildSpawnCommand atomically reserves the ownership slot through spawn and
   })
 
   assert.ok(cmd.includes('.connect.lock'))
-  assert.ok(cmd.includes('.hermes-update-in-progress.mutex'))
+  assert.ok(cmd.includes('.zavorth-update-in-progress.mutex'))
   assert.match(cmd, /fcntl\.flock\(fd,fcntl\.LOCK_EX\)/)
   assert.match(cmd, /os\.O_CLOEXEC/)
   assert.match(
     cmd,
-    /subprocess\.run\(\["sh","-c",payload,"hermes-update-mutex",str\(fd\)\],pass_fds=\(fd,\),check=False\)/
+    /subprocess\.run\(\["sh","-c",payload,"zavorth-update-mutex",str\(fd\)\],pass_fds=\(fd,\),check=False\)/
   )
   assert.doesNotMatch(cmd, /os\.set_inheritable\(fd,True\)/)
-  assert.match(cmd, /hermes-update-child "\$1"/)
+  assert.match(cmd, /zavorth-update-child "\$1"/)
   assert.match(cmd, /eval "exec \$1>&-"/)
   assert.ok(cmd.includes('backend.lock.json'))
   assert.match(cmd, /lock_json/)
@@ -831,8 +831,8 @@ test('buildSpawnCommand atomically reserves the ownership slot through spawn and
 })
 
 test.skipIf(process.platform === 'win32')('detached backend does not inherit the update mutex descriptor', async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'hermes-update-mutex-'))
-  const zavorthPath = path.join(directory, 'hermes')
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'zavorth-update-mutex-'))
+  const zavorthPath = path.join(directory, 'zavorth')
   const reportPath = path.join(directory, 'descriptor-report')
   const logPath = path.join(directory, 'spawn.log')
 

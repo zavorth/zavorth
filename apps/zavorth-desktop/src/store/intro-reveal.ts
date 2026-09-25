@@ -13,7 +13,7 @@ import { isOnboardingEnabled } from '@/lib/onboarding-enabled'
 import { readKey, writeKey } from '@/lib/storage'
 import { setOnboardingSurfaceActive } from '@/store/onboarding-presence'
 
-const SEEN_KEY = 'hermes-intro-reveal-seen-v1'
+const SEEN_KEY = 'zavorth-intro-reveal-seen-v1'
 
 export type IntroRevealPhase = 'hidden' | 'playing' | 'leaving'
 

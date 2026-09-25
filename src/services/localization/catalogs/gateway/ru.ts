@@ -723,7 +723,7 @@ export const gateway_ru: GatewayCatalogSection = {
           },
           "3": {
             "title": "Задайте базовый URL",
-            "desc": "opencode config set baseUrl {{baseUrl}}"
+            "desc": "набор конфигурации открытого кода baseUrl {{baseUrl}}"
           },
           "4": {
             "title": "Выберите модель"
@@ -1705,7 +1705,7 @@ export const gateway_ru: GatewayCatalogSection = {
     "compatProtocolLabel": "Протокол запроса клиента",
     "compatProtocolHint": "Эти параметры применяются, когда ZavorthGateway обнаруживает такую форму запроса (OpenAI Chat, Responses API или Anthropic Messages).",
     "compatProtocolOpenAI": "Завершения чата OpenAI",
-    "compatProtocolOpenAIResponses": "OpenAI Responses API",
+    "compatProtocolOpenAIResponses": "API ответов OpenAI",
     "compatProtocolClaude": "Антропные сообщения",
     "compatUpstreamHeadersLabel": "Дополнительные заголовки upstream",
     "compatUpstreamHeadersHint": "Настройка с высоким уровнем доверия - тот же уровень, что и редактирование API-учётных данных провайдера; использовать только доверенным администраторам. Применяется после того, как ZavorthGateway добавит авторизацию из API-ключа провайдера. Если пользовательский заголовок совпадает по имени с уже существующим (например, Authorization), ваше значение полностью заменяет автоматически созданный заголовок (включая Bearer token) - upstream увидит только введённое вами значение, а не ключ из настроек. Ошибка настройки может привести к 401 или поломке upstream-аутентификации. По одной строке на заголовок (например, дополнительный Authentication для некоторых шлюзов). Наведите курсор или сфокусируйте поле, чтобы увидеть предпросмотр. Сохраняется при потере фокуса, клике вне поля или закрытии панели.",
@@ -2820,7 +2820,7 @@ export const gateway_ru: GatewayCatalogSection = {
     "featureCombosText": "Создавайте комбинации моделей с резервными цепочками и стратегиями балансировки: циклическим, приоритетным, случайным, наименее используемым и оптимизированным по затратам.",
     "featureUsageTitle": "Отслеживание использования и затрат",
     "featureUsageText": "Подсчет токенов в реальном времени, расчет стоимости для каждого поставщика/модели и подробная разбивка использования по ключам API и учетным записям.",
-    "featureAnalyticsTitle": "Analytics ZavorthControl",
+    "featureAnalyticsTitle": "Аналитика ZavorthControl",
     "featureAnalyticsText": "Визуальная аналитика с диаграммами запросов, токенов, ошибок, задержек, затрат и популярности модели с течением времени.",
     "featureHealthTitle": "Мониторинг здоровья",
     "featureHealthText": "Проверки работоспособности в реальном времени, статус поставщика услуг, состояния автоматических выключателей и автоматическое определение ограничения скорости с экспоненциальным замедлением.",
@@ -2854,7 +2854,7 @@ export const gateway_ru: GatewayCatalogSection = {
     "clientCursorBullet1": "Использование",
     "clientCursorBullet1Suffix": "префикс для моделей Cursor.",
     "clientCursorBullet2": "Соединение OAuth — вход со страницы «Провайдеры».",
-    "clientClaudeTitle": "Claude Code / ZavorthBridge",
+    "clientClaudeTitle": "Код Клода / ZavorthBridge",
     "clientClaudeBullet1Prefix": "Использование",
     "clientClaudeBullet1Middle": "(Клод) или",
     "clientClaudeBullet1Suffix": "(ZavorthBridge) префикс.",
@@ -2865,7 +2865,7 @@ export const gateway_ru: GatewayCatalogSection = {
     "protocolMcpStep1": "Запустите MCP-транспорт через `zavorth --mcp`.",
     "protocolMcpStep2": "Укажите MCP-клиенту stdio-транспорт.",
     "protocolMcpStep3": "Вызывайте `ZavorthGateway_get_health` и `ZavorthGateway_list_combos`, чтобы проверить подключение.",
-    "protocolA2aTitle": "A2A (Agent2Agent)",
+    "protocolA2aTitle": "A2A (Агент2Агент)",
     "protocolA2aDesc": "Используйте A2A JSON-RPC для отправки задач синхронно или через SSE-поток.",
     "protocolA2aStep1": "Прочитайте `/.well-known/agent.json` для обнаружения агента.",
     "protocolA2aStep2": "Отправляйте `message/send` или `message/stream` запросы на `POST /a2a`.",
@@ -3184,7 +3184,7 @@ export const gateway_ru: GatewayCatalogSection = {
     "totalProcessed": "Всего запросов обработано"
   },
   "app": {
-    "title": "Zavorth Desktop"
+    "title": "Zavorth Рабочий стол"
   },
   "connections": {
     "apiKeyPrompt": "Чтобы подключить **{target}**, укажите свой {label}:\n`/connect {id} <your_key>`",

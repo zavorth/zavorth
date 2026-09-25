@@ -31,14 +31,14 @@ describe('deleteSession profile scoping', () => {
     // never deleted and came back on refresh. The URL must carry ?profile=.
     zavorthClient.mockResolvedValue({ ok: true } as never)
     // Mirrors the real capabilityScoped for an object owner (remote-stamped row).
-    vi.mocked(client.capabilityScoped).mockReturnValue({ profile: 'tommy', connectionId: 'hermes-pi' })
+    vi.mocked(client.capabilityScoped).mockReturnValue({ profile: 'tommy', connectionId: 'zavorth-pi' })
 
-    await deleteSession('sess-1', { connectionId: 'hermes-pi', profile: 'tommy' })
+    await deleteSession('sess-1', { connectionId: 'zavorth-pi', profile: 'tommy' })
 
     expect(zavorthClient.mock.calls[0][0]).toMatchObject({
       method: 'DELETE',
       path: '/api/sessions/sess-1?profile=tommy',
-      connectionId: 'hermes-pi',
+      connectionId: 'zavorth-pi',
       profile: 'tommy'
     })
   })

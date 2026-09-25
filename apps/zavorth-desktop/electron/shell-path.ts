@@ -26,8 +26,8 @@ import { appendUniquePathEntries, delimiterForPlatform, pathEnvKey } from './bac
 
 const PATH_START = '__ZAVORTH_LOGIN_PATH_START__'
 const PATH_END = '__ZAVORTH_LOGIN_PATH_END__'
-const LEGACY_PATH_START = '__HERMES_LOGIN_PATH_START__'
-const LEGACY_PATH_END = '__HERMES_LOGIN_PATH_END__'
+const LEGACY_PATH_START = '__ZAVORTH_LOGIN_PATH_START__'
+const LEGACY_PATH_END = '__ZAVORTH_LOGIN_PATH_END__'
 const PROBE_COMMAND = "printf '%s' \"" + PATH_START + '${PATH}' + PATH_END + '"'
 const ATTEMPT_TIMEOUT_MS = 5000
 

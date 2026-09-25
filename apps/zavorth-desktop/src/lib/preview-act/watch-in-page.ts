@@ -296,13 +296,13 @@ export function watchInPage(doc: Document, holder: WatchHolder, stage: WatchStag
   const build = () => {
     // A host from an earlier build of this function may still be on the page.
     // Clear it out rather than stacking a second.
-    const stale = doc.querySelectorAll('hermes-watch')
+    const stale = doc.querySelectorAll('zavorth-watch')
 
     for (let i = 0; i < stale.length; i++) {
       stale[i].remove()
     }
 
-    const host = doc.createElement('hermes-watch')
+    const host = doc.createElement('zavorth-watch')
 
     host.setAttribute('aria-hidden', 'true')
     host.setAttribute('popover', 'manual')
@@ -836,7 +836,7 @@ export function watchInPage(doc: Document, holder: WatchHolder, stage: WatchStag
   // the previous version and are still sitting on the page. Same failure across
   // an app upgrade under a long-lived tab; it just looks like "HMR isn't picking
   // this up" in dev.
-  const stamp = (win as unknown as { __hermesWatchTag?: number }).__hermesWatchTag
+  const stamp = (win as unknown as { __zavorthWatchTag?: number }).__zavorthWatchTag
 
   if (state.tag !== stamp) {
     state.tag = stamp

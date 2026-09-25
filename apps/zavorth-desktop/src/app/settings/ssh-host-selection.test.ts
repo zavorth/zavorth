@@ -8,7 +8,7 @@ const state = {
   sshUser: 'operator',
   sshPort: 2222,
   sshKeyPath: '/keys/linux',
-  sshRemoteZavorthPath: '/opt/hermes'
+  sshRemoteZavorthPath: '/opt/zavorth'
 }
 
 describe('selectSshHost', () => {
@@ -33,11 +33,11 @@ describe('selectSshHost', () => {
       enrichSelectedSshHost(selected, 'mac-box', {
         identityFile: '~/.ssh/id_ed25519',
         port: 22,
-        user: 'hermes'
+        user: 'zavorth'
       })
     ).toMatchObject({
       sshHost: 'mac-box',
-      sshUser: 'hermes',
+      sshUser: 'zavorth',
       sshPort: null,
       sshKeyPath: '~/.ssh/id_ed25519'
     })
