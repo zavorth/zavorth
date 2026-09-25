@@ -719,7 +719,7 @@
           },
           "3": {
             "title": "Définir l'URL de base",
-            "desc": "opencode config set baseUrl {{baseUrl}}"
+            "desc": "ensemble de configuration opencode baseUrl {{baseUrl}}"
           },
           "4": {
             "title": "Sélectionner le modèle"
@@ -1083,7 +1083,7 @@
     "cloudWorkerUnreachable": "Impossible d'atteindre le travailleur cloud. Assurez-vous que le service cloud est en cours d'exécution (npm run dev dans /cloud).",
     "connectionFailed": "La connexion a échoué",
     "syncFailed": "Échec de la synchronisation des données cloud",
-    "cloudflaredTitle": "Cloudflare Quick Tunnel",
+    "cloudflaredTitle": "Tunnel rapide Cloudflare",
     "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
     "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
     "cloudflaredEnable": "Activer le tunnel",
@@ -1666,9 +1666,9 @@
     "compatBadgeNoPreserve": "Sans conservation",
     "compatProtocolLabel": "Protocole de requête client",
     "compatProtocolHint": "Ces options s'appliquent lorsque ZavorthGateway détecte cette forme de requête (OpenAI Chat, Responses API ou Anthropic Messages).",
-    "compatProtocolOpenAI": "OpenAI Chat Completions",
-    "compatProtocolOpenAIResponses": "OpenAI Responses API",
-    "compatProtocolClaude": "Anthropic Messages",
+    "compatProtocolOpenAI": "Achèvements de discussion OpenAI",
+    "compatProtocolOpenAIResponses": "API OpenAI Responses",
+    "compatProtocolClaude": "Messages anthropiques",
     "compatUpstreamHeadersLabel": "En-têtes amont supplémentaires",
     "compatUpstreamHeadersHint": "Paramètre à privilèges élevés — même niveau de confiance que la modification des identifiants API du fournisseur ; à réserver aux administrateurs de confiance. Fusionné après l'ajout de l'authentification par ZavorthGateway à partir de la clé API du fournisseur. Si un en-tête personnalisé porte le même nom qu'un en-tête existant (ex. Authorization), votre valeur remplace intégralement l'en-tête généré automatiquement (y compris le jeton Bearer) — l'amont ne voit que ce que vous avez saisi, pas la clé issue des paramètres. Une mauvaise configuration peut entraîner des erreurs 401 ou une authentification amont défaillante. Une ligne par en-tête (ex. un en-tête Authentication supplémentaire pour certaines passerelles). Survolez la valeur ou placez le focus dessus pour obtenir un aperçu. L'enregistrement se fait à la perte de focus, au clic en dehors ou à la fermeture de ce panneau.",
     "compatUpstreamHeaderName": "Nom de l'en-tête",
@@ -1775,7 +1775,7 @@
     "cacheSettings": "Paramètres du cache",
     "semanticCache": "Cache sémantique",
     "maxEntries": "Nombre maximal d'entrées",
-    "ttlMinutes": "TTL (minutes)",
+    "ttlMinutes": "Durée de vie (minutes)",
     "promptCache": "Cache d'invite",
     "strategy": "Strategy",
     "preserveClientCache": "Conserver le cache client",
@@ -2821,7 +2821,7 @@
     "clientCursorBullet1": "Utiliser",
     "clientCursorBullet1Suffix": "préfixe pour les modèles Cursor.",
     "clientCursorBullet2": "Connexion OAuth - connectez-vous à partir de la page Fournisseurs.",
-    "clientClaudeTitle": "Claude Code / ZavorthBridge",
+    "clientClaudeTitle": "Code Claude / ZavorthBridge",
     "clientClaudeBullet1Prefix": "Utiliser",
     "clientClaudeBullet1Middle": "(Claude) ou",
     "clientClaudeBullet1Suffix": "Préfixe (ZavorthBridge).",
@@ -3149,5 +3149,8 @@
     "timeoutDesc": "Temps d'attente maximal de la réponse",
     "networkAccess": "Accès réseau",
     "networkAccessDesc": "Autoriser les requêtes réseau sortantes"
+  },
+  "app": {
+    "title": "Bureau Zavorth"
   }
 }

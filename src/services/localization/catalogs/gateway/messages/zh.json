@@ -96,7 +96,7 @@
     "blacklist": "黑名单",
     "resolve": "解析",
     "force": "强制",
-    "base64url": "Base64 URL",
+    "base64url": "Base64 网址",
     "hex": "Hex",
     "range": "范围",
     "component": "组件",
@@ -122,7 +122,7 @@
     "keytar": "keytar",
     "better-sqlite3": "better-sqlite3",
     "undici": "undici",
-    "builder-id": "Builder ID",
+    "builder-id": "建造者ID",
     "musicDesc": "音乐描述",
     "musicGeneration": "音乐生成",
     "idc": "IDC",
@@ -233,7 +233,7 @@
     "media": "媒体",
     "mediaDescription": "生成图像、视频和音乐",
     "themes": "主题",
-    "themesDescription": "Choose a color theme for the whole zavorthControl panel"
+    "themesDescription": "为整个zavorth控制面板选择颜色主题"
   },
   "home": {
     "quickStart": "快速入门",
@@ -578,7 +578,7 @@
     "hide": "隐藏",
     "howToInstall": "如何安装",
     "installationGuide": "安装指南",
-    "platforms": "macOS / Linux / Windows:",
+    "platforms": "macOS / Linux / Windows：",
     "afterInstallationRun": "安装后，运行",
     "toVerify": "来验证。",
     "current": "当前",
@@ -640,7 +640,7 @@
       "kiro": "在集成 Kiro 并从 ZavorthGateway 集中控制模型路由时使用。",
       "zavorthBridge": "当必须通过 MITM 拦截 ZavorthBridge/Kiro 流量并将其路由到 ZavorthGateway 时使用。",
       "copilot": "当您想要 Copilot 聊天风格的 UX 同时强制执行 ZavorthGateway 键和路由规则时使用。",
-      "external-executor": "Use when you want a governed local or WSL coding executor routed through ZavorthGateway policies."
+      "external-executor": "当您希望通过 ZavorthGateway 策略路由受管本地或 WSL 编码执行器时使用。"
     },
     "toolDescriptions": {
       "zavorthBridge": "带 MITM 的 Google ZavorthBridge IDE",
@@ -653,9 +653,9 @@
       "continue": "继续AI助手",
       "opencode": "OpenCode AI 编码智能体（终端）",
       "kiro": "Amazon Kiro - AI 驱动 IDE",
-      "windsurf": "Windsurf AI Code Editor",
-      "copilot": "GitHub Copilot AI Assistant",
-      "external-executor": "External coding executor bridge"
+      "windsurf": "Windsurf AI 代码编辑器",
+      "copilot": "GitHub Copilot 人工智能助手",
+      "external-executor": "外部编码执行器桥"
     },
     "guides": {
       "cursor": {
@@ -673,7 +673,7 @@
             "desc": "开启 “OpenAI API key” 选项"
           },
           "3": {
-            "title": "Base URL"
+            "title": "基本网址"
           },
           "4": {
             "title": "API密钥"
@@ -719,14 +719,14 @@
           },
           "3": {
             "title": "设置 Base URL",
-            "desc": "opencode config set baseUrl {{baseUrl}}"
+            "desc": "opencode 配置集 baseUrl {{baseUrl}}"
           },
           "4": {
             "title": "选择模型"
           },
           "5": {
-            "title": "Use Thinking Variant",
-            "desc": "For thinking models, run with --variant high/low/max (example command below)."
+            "title": "使用思维变体",
+            "desc": "对于思维模型，请使用 --variant high/low/max 运行（下面的示例命令）。"
           }
         },
         "notes": {
@@ -741,7 +741,7 @@
             "desc": "前往 Settings → AI Provider"
           },
           "2": {
-            "title": "Base URL",
+            "title": "基本网址",
             "desc": "粘贴你的 ZavorthGateway 端点 URL"
           },
           "3": {
@@ -758,29 +758,29 @@
       "windsurf": {
         "steps": {
           "1": {
-            "title": "Open AI Settings",
-            "desc": "Click the AI Settings icon in Windsurf or go to Settings"
+            "title": "打开人工智能设置",
+            "desc": "单击 Windsurf 中的 AI 设置图标或转至“设置”"
           },
           "2": {
-            "title": "Add Custom Provider",
-            "desc": "Select \"Add custom provider\" (OpenAI-compatible)"
+            "title": "添加自定义提供商",
+            "desc": "选择“添加自定义提供商”（兼容 OpenAI）"
           },
           "3": {
-            "title": "Base URL",
+            "title": "基本网址",
             "desc": "http://127.0.0.1:20128/v1"
           },
           "4": {
-            "title": "API Key",
-            "desc": "Select your ZavorthGateway API key"
+            "title": "API密钥",
+            "desc": "选择您的 ZavorthGateway API 密钥"
           },
           "5": {
-            "title": "Select Model",
-            "desc": "Choose a model from the dropdown"
+            "title": "选择型号",
+            "desc": "从下拉列表中选择型号"
           }
         }
       }
     },
-    "externalExecutorManualConfiguration": "External Executor - Manual Configuration"
+    "externalExecutorManualConfiguration": "外部执行器 - 手动配置"
   },
   "combos": {
     "title": "组合",
@@ -1162,7 +1162,7 @@
     "featureAuth": "每个端点的API密钥和OAuth范围管理"
   },
   "mcpZavorthControl": {
-    "loading": "Loading MCP zavorthControl...",
+    "loading": "正在加载 MCP zavorthControl...",
     "activate": "启用",
     "deactivate": "停用",
     "confirmSwitchCombo": "确定要将组合“{combo}”设为{action}吗？",
@@ -1230,7 +1230,7 @@
     "next": "下一页"
   },
   "a2aZavorthControl": {
-    "loading": "Loading A2A zavorthControl...",
+    "loading": "正在加载A2A zavorthControl...",
     "confirmCancelTask": "确定要取消任务 {taskId} 吗？",
     "cancelTaskFailed": "取消任务失败。",
     "cancelTaskSuccess": "任务 {taskId} 已取消。",
@@ -1331,7 +1331,7 @@
     "issuesLabel": "检测到的问题",
     "operational": "运行中",
     "providers": "提供商",
-    "configuredProvidersLabel": "Configured in zavorthControl",
+    "configuredProvidersLabel": "在zavorthControl中配置",
     "configuredProvidersHint": "指已在 /zavorthControl/providers 中配置凭证的提供商，无论当前运行时状态如何。",
     "activeProviders": "{count} 个活跃",
     "activeProvidersHint": "指当前已启用并可参与请求路由的已配置提供商。",
@@ -1418,7 +1418,7 @@
     "multiProvider": "多提供商",
     "usageTracking": "使用情况追踪",
     "apiKeyMgmt": "API密钥管理",
-    "securityDesc": "Set a password to protect your zavorthControl, or skip for now.",
+    "securityDesc": "设置一个密码来保护您的 zavorthControl，或者暂时跳过。",
     "providerDesc": "连接你的第一个 AI 提供商。你之后还可以继续添加。",
     "apiKeyRequired": "API 密钥（必填）",
     "customUrlOptional": "自定义 URL（可选）",
@@ -1426,9 +1426,9 @@
     "runTest": "运行连接测试",
     "testingConnection": "测试连接...",
     "connectionSuccessful": "连接成功！您的提供商已准备就绪。",
-    "noProviderFound": "No provider found. You can add one from the zavorthControl later.",
+    "noProviderFound": "未找到提供商。您可以稍后从 zavorthControl 添加一个。",
     "testFailed": "测试失败，但您可以稍后配置。",
-    "couldNotTest": "Could not test right now. You can test from the zavorthControl.",
+    "couldNotTest": "现在无法测试。您可以从 zavorthControl 进行测试。",
     "doneDesc": "你都准备好了！您的 ZavorthGateway 实例已配置并准备好代理 AI 请求。",
     "yourEndpoint": "您的端点：",
     "continue": "继续",
@@ -1555,8 +1555,8 @@
     "deleteCompatibleNodeConfirm": "删除此 {type} 兼容节点？",
     "anthropicCompatibleDetails": "Anthropic 兼容详情",
     "openaiCompatibleDetails": "OpenAI 兼容详情",
-    "messagesApi": "Messages API",
-    "responsesApi": "Responses API",
+    "messagesApi": "消息API",
+    "responsesApi": "响应API",
     "chatCompletions": "聊天完成",
     "importingModels": "正在导入...",
     "importFromModels": "从 /models 导入",
@@ -1684,9 +1684,9 @@
     "compatBadgeNoPreserve": "不保留",
     "compatProtocolLabel": "客户端请求协议",
     "compatProtocolHint": "以下选项在 ZavorthGateway 识别到该请求形态（OpenAI Chat、Responses API 或 Anthropic Messages）时生效。",
-    "compatProtocolOpenAI": "OpenAI Chat Completions",
-    "compatProtocolOpenAIResponses": "OpenAI Responses API",
-    "compatProtocolClaude": "Anthropic Messages",
+    "compatProtocolOpenAI": "OpenAI 聊天完成",
+    "compatProtocolOpenAIResponses": "OpenAI 响应 API",
+    "compatProtocolClaude": "人择信息",
     "compatUpstreamHeadersLabel": "上游额外请求头",
     "compatUpstreamHeadersHint": "与修改厂商连接/API 配置同属高权限能力，仅可信管理员应使用。这些头会在 ZavorthGateway 按厂商 API Key 自动加好鉴权头之后再合并。若「名称」与系统已加的头相同（例如都叫 Authorization），则以你填的值为准，会整段替换自动那条（含 Bearer 令牌），上游请求里不再使用面板里保存的密钥来生成 Authorization。填错可能导致 401，请谨慎。每个请求头单独一行；部分网关需要额外 Authentication 等可在此加。鼠标移入或聚焦「值」可暂时看明文。点空白处、关闭本面板或切走焦点即保存。",
     "compatUpstreamHeaderName": "请求头名称",
@@ -1953,7 +1953,7 @@
     "baseEffortLevel": "基本努力水平",
     "adaptiveHint": "自适应模式根据消息计数、工具使用情况和提示长度从此基本级别进行扩展。",
     "requireLogin": "需要登录",
-    "requireLoginDesc": "When ON, zavorthControl requires password. When OFF, access without login.",
+    "requireLoginDesc": "当打开时，zavorthControl 需要密码。当关闭时，无需登录即可访问。",
     "currentPassword": "当前密码",
     "enterCurrentPassword": "输入当前密码",
     "newPassword": "新密码",
@@ -2063,7 +2063,7 @@
     "modelName": "模型名称",
     "modelNamePlaceholder": "claude-sonnet-4-20250514",
     "providersCommaSeparated": "提供商（用逗号分隔，按优先级排序）",
-    "providersCommaSeparatedPlaceholder": "anthropic, openai, gemini",
+    "providersCommaSeparatedPlaceholder": "人类、openai、双子座",
     "createChain": "创建链",
     "noFallbackChains": "无后备链",
     "noFallbackChainsDesc": "创建一条链路，用于定义某个模型的提供商回退顺序。",
@@ -2637,7 +2637,7 @@
     "runOnboardingWizard": "运行入门向导来设置您的密码并连接您的第一个 AI 提供商。",
     "startOnboarding": "开始引导",
     "secureYourInstance": "保护您的实例",
-    "setPasswordDescription": "Set a password to protect your zavorthControl and secure your API endpoints from unauthorized access.",
+    "setPasswordDescription": "设置密码以保护您的 zavorthControl 并保护您的 API 端点免遭未经授权的访问。",
     "configurePassword": "配置密码",
     "continue": "继续",
     "windowWillClose": "该窗口将自动关闭...",
@@ -2652,7 +2652,7 @@
     "featureUsageTrackingTitle": "使用情况追踪",
     "featureUsageTrackingDesc": "监控成本和 Tokens",
     "resetPassword": "重置密码",
-    "resetDescription": "Choose a method to recover access to your zavorthControl",
+    "resetDescription": "选择一种方法来恢复对 zavorthControl 的访问",
     "stopServer": "停止 ZavorthGateway 服务器",
     "processing": "处理中...",
     "pleaseWait": "我们正在完成授权，请稍候。",
@@ -2696,7 +2696,7 @@
     "versionLive": "v1.0 现已上线",
     "oneEndpoint": "一个端点",
     "allProviders": "所有 AI 提供商",
-    "heroDescription": "AI endpoint proxy with web zavorthControl - A JavaScript port of CLIProxyAPI. Works seamlessly with Claude Code, OpenAI Codex, Cline, RooCode, and other CLI tools.",
+    "heroDescription": "具有 Web zavorthControl 的 AI 端点代理 - CLIProxyAPI 的 JavaScript 端口。与 Claude Code、OpenAI Codex、Cline、RooCode 和其他 CLI 工具无缝协作。",
     "getStarted": "开始使用",
     "viewOnGithub": "在 GitHub 上查看",
     "powerfulFeatures": "强大的功能",
@@ -2716,7 +2716,7 @@
     "featureCliSupportTitle": "CLI 支持",
     "featureCliSupportDesc": "适用于 Claude Code、Codex、Cline、Cursor 等工具。",
     "featureZavorthControlTitle": "ZavorthControl",
-    "featureZavorthControlDesc": "Visual zavorthControl for real-time traffic analysis.",
+    "featureZavorthControlDesc": "用于实时流量分析的可视化 zavorthControl。",
     "howItWorks": "Zavorth 工作原理",
     "howItWorksDescription": "数据从您的应用程序通过我们的智能路由层无缝流向最适合该工作的提供商。",
     "howItWorksStep1Title": "1. CLI 和 SDK",
@@ -2726,7 +2726,7 @@
     "howItWorksStep3Title": "3. AI 提供商",
     "howItWorksStep3Description": "请求会被立即转发给 OpenAI、Anthropic、Gemini 或其他提供商完成处理。",
     "getStartedIn30Seconds": "30 秒内开始",
-    "getStartedDescription": "Install Zavorth, configure your providers via web zavorthControl, and start routing AI requests.",
+    "getStartedDescription": "安装 Zavorth，通过 Web zavorthControl 配置您的提供商，并开始路由 AI 请求。",
     "installZavorthGateway": "安装 Zavorth",
     "installStepDescription": "运行 npx 命令立即启动服务器",
     "openZavorthControl": "打开ZavorthControl",
@@ -2740,7 +2740,7 @@
     "serverRunningOnLabel": "服务器运行于",
     "zavorthControlLabel": "ZavorthControl",
     "readyToRoute": "已准备好开始路由！ ✓",
-    "configureProvidersNote": "📝 Configure providers in zavorthControl or use environment variables",
+    "configureProvidersNote": "📝 在 zavorthControl 中配置提供程序或使用环境变量",
     "dataLocation": "数据位置：",
     "dataLocationMacLinux": " macOS/Linux：",
     "dataLocationWindows": " Windows:",
@@ -2754,14 +2754,14 @@
     "mitLicense": "MIT 许可证",
     "footerTagline": "AI 生成的统一端点。轻松连接、路由和管理您的 AI 提供商。",
     "copyright": "© {year} Zavorth。保留所有权利。",
-    "flowToolClaudeCode": "Claude Code",
-    "flowToolOpenAICodex": "OpenAI Codex",
+    "flowToolClaudeCode": "克劳德·科德",
+    "flowToolOpenAICodex": "OpenAI 法典",
     "flowToolCline": "Cline",
     "flowToolCursor": "Cursor",
     "flowProviderOpenAI": "OpenAI",
     "flowProviderAnthropic": "Anthropic",
     "flowProviderGemini": "Gemini",
-    "flowProviderGithubCopilot": "GitHub Copilot",
+    "flowProviderGithubCopilot": "GitHub 副驾驶",
     "interactiveDiagram": "可交互流程图",
     "ctaTitle": "准备好简化你的 AI 基础设施了吗？",
     "ctaDescription": "加入更多开发者，一起用 Zavorth 简化 AI 集成流程。开源且可免费开始使用。",
@@ -2818,7 +2818,7 @@
     "featureHealthTitle": "健康监测",
     "featureHealthText": "实时健康检查、提供商状态、断路器状态以及具有指数退避功能的自动速率限制检测。",
     "featureCliTitle": "CLI工具",
-    "featureCliText": "Manage IDE configurations, export/import backups, discover codex profiles, and configure settings from the zavorthControl.",
+    "featureCliText": "管理 IDE 配置、导出/导入备份、发现 Codex 配置文件以及从 zavorthControl 配置设置。",
     "featureSecurityTitle": "安全与策略",
     "featureSecurityText": "API 密钥身份验证、IP 过滤、提示注入防护、域策略、会话管理和审核日志记录。",
     "featureCloudSyncTitle": "云同步",
@@ -2843,11 +2843,11 @@
     "clientCodexBullet1": "使用模型 ID",
     "clientCodexBullet2": "Codex 系列模型会自动路由到",
     "clientCodexBullet3": "非法典模型继续",
-    "clientCursorTitle": "Cursor IDE",
+    "clientCursorTitle": "光标集成开发环境",
     "clientCursorBullet1": "使用",
     "clientCursorBullet1Suffix": "Cursor 模型前缀。",
     "clientCursorBullet2": "OAuth 连接方式：在 Providers 页面中登录。",
-    "clientClaudeTitle": "Claude Code / ZavorthBridge",
+    "clientClaudeTitle": "Claude Code/ZavorthBridge",
     "clientClaudeBullet1Prefix": "使用",
     "clientClaudeBullet1Middle": "（Claude）或",
     "clientClaudeBullet1Suffix": "（ZavorthBridge）前缀。",
@@ -2934,10 +2934,10 @@
     "privacySection5Title": "5. 云同步（可选）",
     "privacySection5Text": "如果您启用可选的云同步功能，提供商配置和 API 密钥可能会传输到配置的云端点。此功能默认处于禁用状态，需要明确选择加入。",
     "privacySection6Title": "6. 日志记录",
-    "privacyLoggingIntro": "Request logs can be configured through the zavorthControl settings. You can:",
+    "privacyLoggingIntro": "可以通过 zavorthControl 设置来配置请求日志。您可以：",
     "privacySection7Title": "7. 您的权利",
     "privacySection7TextStart": "由于所有数据都存储在本地，因此您拥有完全的控制权。您可以随时删除您的数据，方法是删除",
-    "privacySection7TextEnd": "directory or using the database backup and restore features in the zavorthControl.",
+    "privacySection7TextEnd": "目录或使用 zavorthControl 中的数据库备份和恢复功能。",
     "termsSection1Title": "1. 概述",
     "termsSection1Text": "Zavorth 是一款本地优先的 AI API 代理路由器，完全运行在你的设备上。它通过负载均衡、故障回退和用量跟踪，将请求路由到多个 AI 提供商。",
     "termsSection2Title": "2. 用户的责任",
@@ -3175,5 +3175,17 @@
     "timeoutDesc": "等待响应的最长时间",
     "networkAccess": "网络访问",
     "networkAccessDesc": "允许发起出站网络请求"
+  },
+  "app": {
+    "title": "Zavorth 台式机"
+  },
+  "connections": {
+    "apiKeyPrompt": "要连接 **{target}**，请提供您的 {label}:\n`/connect {id} <your_key>`",
+    "noActiveConnections": "未找到活动连接。\n\n• 连接集成：`/connect <target>`\n• 查看可用目录：`/connections Catalog`",
+    "usageConnect": "**连接命令用法：**\n`/connect <target> [凭据]`\n\n**示例：**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n使用 `/connectionscatalog` 查看所有可用目标。",
+    "usageDisconnect": "用法：`/disconnect <target>`\n示例：`/disconnect stripe`",
+    "reconnectHint": "• 要重新连接或升级凭据：`/connect {target} <new_credentials>`",
+    "catalogConnectHint": "要连接任何目标，请键入：`/connect <target>`",
+    "disconnectServiceHint": "• 断开服务连接：`/disconnect <target>`"
   }
 }

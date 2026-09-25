@@ -4,7 +4,7 @@ import * as pathMod from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { asErrorLike } from '../utils/errorLike';
 import { AcpApprovalQueue } from './AcpApprovalQueue.js';
-import { getUnifiedApprovalHarness } from '../services/approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../services/approval/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from '../services/approvals/SurfaceDecisionContract.js';
 import { ZAVORTH_ACP_SERVER_CONTRACT_VERSION, buildDefaultManifest } from './AcpServerManifest.js';
 
@@ -186,14 +186,13 @@ export class ZavorthAcpServer {
     const actionName = context.toolName ? `tool:${context.toolName}` : `acp:${type}`;
     const auto = harness.evaluateAutoApproval({
       actionName,
+      sessionId: context.sessionId,
       actorContext: {
         actorId: 'acp-client',
         actorType: 'agent',
         channel: 'acp',
-        sessionId: context.sessionId,
       },
       riskLevel: 'medium',
-      sessionScoped: Boolean(context.sessionId),
     });
     if (auto.autoApproved) {
       return true;

@@ -719,7 +719,7 @@
           },
           "3": {
             "title": "Basis-URL festlegen",
-            "desc": "opencode config set baseUrl {{baseUrl}}"
+            "desc": "Opencode-Konfigurationssatz baseUrl {{baseUrl}}"
           },
           "4": {
             "title": "Modell auswählen"
@@ -1083,7 +1083,7 @@
     "cloudWorkerUnreachable": "Der Cloud-Worker konnte nicht erreicht werden. Stellen Sie sicher, dass der Cloud-Dienst ausgeführt wird (npm run dev in /cloud).",
     "connectionFailed": "Verbindung fehlgeschlagen",
     "syncFailed": "Cloud-Daten konnten nicht synchronisiert werden",
-    "cloudflaredTitle": "Cloudflare Quick Tunnel",
+    "cloudflaredTitle": "Cloudflare-Schnelltunnel",
     "cloudflaredDescription": "Create a Cloudflare Quick Tunnel for this endpoint to make it accessible from the internet without configuring DNS.",
     "cloudflaredUrlNotice": "Creates a temporary Cloudflare Quick Tunnel. URLs change after restart.",
     "cloudflaredEnable": "Tunnel aktivieren",
@@ -1135,7 +1135,7 @@
     "a2aQuickStartStep1": "Entdecken Sie die Agentenkarte unter `/.well-known/agent.json`.",
     "a2aQuickStartStep2": "Senden Sie JSON-RPC-Anfragen an `POST /a2a` mit `message/send` oder `message/stream`.",
     "a2aQuickStartStep3": "Verfolgen und steuern Sie Aufgaben mit `tasks/get` und `tasks/cancel`.",
-    "completionsLegacy": "Completions (Legacy)",
+    "completionsLegacy": "Abschlüsse (Legacy)",
     "completionsLegacyDesc": "Legacy-OpenAI-Text-Completions — akzeptiert sowohl das Prompt-String-Format als auch das Messages-Array-Format"
   },
   "endpoints": {
@@ -1225,7 +1225,7 @@
     "cancelTaskSuccess": "Aufgabe {taskId} abgebrochen.",
     "smokeSendFailed": "message/send-Smoke-Test fehlgeschlagen.",
     "smokeSendSuccessWithTask": "message/send ok (Aufgabe {taskId}).",
-    "smokeSendSuccess": "message/send ok.",
+    "smokeSendSuccess": "Nachricht/Senden ok.",
     "smokeStreamFailed": "message/stream-Smoke-Test fehlgeschlagen.",
     "smokeStreamSuccessWithTask": "message/stream ok (Aufgabe {taskId}{stateSuffix}).",
     "smokeStreamNoTaskId": "message/stream wurde ohne Aufgaben-ID abgeschlossen.",
@@ -1666,9 +1666,9 @@
     "compatBadgeNoPreserve": "Nicht beibehalten",
     "compatProtocolLabel": "Anfrageprotokoll des Clients",
     "compatProtocolHint": "Diese Optionen gelten, wenn ZavorthGateway diese Anfrageform erkennt (OpenAI Chat, Responses API oder Anthropic Messages).",
-    "compatProtocolOpenAI": "OpenAI Chat Completions",
-    "compatProtocolOpenAIResponses": "OpenAI Responses API",
-    "compatProtocolClaude": "Anthropic Messages",
+    "compatProtocolOpenAI": "OpenAI-Chat-Abschlüsse",
+    "compatProtocolOpenAIResponses": "OpenAI Responses-API",
+    "compatProtocolClaude": "Anthropische Botschaften",
     "compatUpstreamHeadersLabel": "Zusätzliche Upstream-Header",
     "compatUpstreamHeadersHint": "Einstellung mit hohen Berechtigungen — gleiches Vertrauensniveau wie das Bearbeiten der API-Zugangsdaten des Providers; nur vertrauenswürdige Administratoren sollten sie verwenden. Wird zusammengeführt, nachdem ZavorthGateway die Authentifizierung aus dem Provider-API-Schlüssel hinzugefügt hat. Verwendet ein benutzerdefinierter Header denselben Namen wie ein vorhandener (z. B. Authorization), ersetzt Ihr Wert den automatisch generierten Header vollständig (einschließlich des Bearer-Tokens) — der Upstream sieht nur, was Sie eingegeben haben, nicht den Schlüssel aus den Einstellungen. Eine Fehlkonfiguration kann 401-Fehler oder eine fehlerhafte Upstream-Authentifizierung verursachen. Eine Zeile pro Header (z. B. zusätzliche Authentication für manche Gateways). Bewegen Sie den Mauszeiger über den Wert oder fokussieren Sie ihn, um eine Vorschau anzuzeigen. Wird gespeichert bei Blur, Klick außerhalb oder beim Schließen dieses Panels.",
     "compatUpstreamHeaderName": "Headername",
@@ -2827,7 +2827,7 @@
     "clientClaudeBullet1Suffix": "(ZavorthBridge) Präfix.",
     "protocolsTitle": "Protokolle: MCP und A2A",
     "protocolsDescription": "Zavorth stellt zusätzlich zu OpenAI-kompatiblen APIs zwei Betriebsprotokolle zur Verfügung: MCP für die Tool-Ausführung und A2A für Agent-zu-Agent-Workflows.",
-    "protocolMcpTitle": "MCP (Model Context Protocol)",
+    "protocolMcpTitle": "MCP (Modellkontextprotokoll)",
     "protocolMcpDesc": "Verwenden Sie MCP über Standard, damit Kunden Zavorth-Tools mit Audit-Transparenz entdecken und aufrufen können.",
     "protocolMcpStep1": "Starten Sie den MCP-Transport mit `zavorth --mcp`.",
     "protocolMcpStep2": "Weisen Sie Ihren MCP-Client auf stdio transport hin.",
@@ -3149,5 +3149,8 @@
     "timeoutDesc": "Maximale Wartezeit auf Antwort",
     "networkAccess": "Netzwerkzugriff",
     "networkAccessDesc": "Ausgehende Netzwerkanfragen zulassen"
+  },
+  "app": {
+    "title": "Zavorth Desktop"
   }
 }

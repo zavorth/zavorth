@@ -5,10 +5,7 @@ import type {
   SelfConfigSubsystem,
 } from '../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import type { SubsystemRegistry } from '../services/selfconfig/SubsystemRegistry.js';
-import {
-  defaultOrderedApprovalQueueService,
-  OrderedApprovalQueueService,
-} from '../application/governance/OrderedApprovalQueueService.js';
+import type { OrderedApprovalQueueService } from '../application/governance/OrderedApprovalQueueService.js';
 import type { ApprovalPostureRiskLevel } from '../domain/governance/posture/ApprovalPostureContract.js';
 import { ConfigSensitivityGate } from '../config/configSensitivity.js';
 import type {
@@ -732,7 +729,7 @@ export class SystemConfigTool extends BaseTool {
   }
 
   private queue(): OrderedApprovalQueueService {
-    return this.runtime.approvalQueue || defaultOrderedApprovalQueueService;
+    return this.runtime.approvalQueue || this.harness().getQueueService();
   }
 
   private harness(): UnifiedApprovalHarnessService {

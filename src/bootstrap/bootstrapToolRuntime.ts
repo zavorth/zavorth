@@ -54,6 +54,7 @@ import { ConfigureLlmProfileTool } from '../tools/ConfigureLlmProfileTool.js';
 import { ZavorthActionTool } from '../tools/ZavorthActionTool.js';
 import { AutoSkillCreatorTool } from '../tools/AutoSkillCreatorTool.js';
 import { UseLearnedSkillTool } from '../tools/UseLearnedSkillTool.js';
+import { wireSelfConfigToolRuntime } from './selfConfigWiring.js';
 import { ConversationRecallTool } from '../tools/ConversationRecallTool.js';
 import { KnowledgeRecallTool } from '../tools/KnowledgeRecallTool.js';
 import { RememberFactTool } from '../tools/RememberFactTool.js';
@@ -314,6 +315,9 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new ZavorthActionTool());
   toolRegistry.register(new AutoSkillCreatorTool());
   toolRegistry.register(new UseLearnedSkillTool());
+  wireSelfConfigToolRuntime(toolRegistry, {
+    projectRoot: runtimeConfig.projectRoot || process.cwd(),
+  });
   {
     const projectRoot = runtimeConfig.projectRoot || process.cwd();
     const runtimeDir = runtimeConfig.runtimeDir || path.join(projectRoot, 'data', 'runtime');

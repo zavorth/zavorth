@@ -38,7 +38,7 @@ import { ChannelWakeOnDemandService } from './ChannelWakeOnDemandService.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../security/sentinel/SentinelHarnessComposition.js';
 import { PersonaRoutineScheduler } from '../../services/automation/PersonaRoutineScheduler.js';
 import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
-import { getUnifiedApprovalHarness } from '../../services/approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../../services/approval/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from '../../services/approvals/SurfaceDecisionContract.js';
 
 export interface CentralAgentOrchestratorPort {
@@ -1064,7 +1064,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
             ? ('medium' as const)
             : ('low' as const);
 
-    let auto: { autoApproved: boolean; reason: string; receipt?: { resolvedBy?: string } } = {
+    let auto: { autoApproved: boolean; reason?: string; receipt?: { resolvedBy?: string } } = {
       autoApproved: false,
       reason: '',
     };
@@ -1111,16 +1111,11 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         this.actorRegistry.getActorById(intent.requestedBy.actorId);
       if (actor?.kind === 'owner') {
         const consult = harness.consultTrustedOperator({
-          declaredPolicy: {
+          policy: {
             approved: intent.riskLevel < 5,
             reason: intent.riskLevel < 5 ? `Auto-approved for owner: ${actor.displayName}` : 'Critical risk blocked for auto-approval',
           },
-          actionName,
-          actorContext: {
-            actorId: actor.actorId,
-            actorType: 'human',
-            channel: intent.requestedBy.surface || 'central',
-          },
+          actionName: intent.actionName,
           riskLevel: mappedRisk,
         });
         if (consult.autoApproved) {

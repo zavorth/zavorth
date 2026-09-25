@@ -27,7 +27,7 @@ export const tr: LocalizationCatalog = {
     none: 'Yok',
   },
   app: {
-    title: 'Zavorth Desktop',
+    title: 'Zavorth Masaüstü',
     tagline: 'Otonom Yapay Zeka Geliştirme Ortamı',
     chat: 'Sohbet',
     files: 'Dosyalar',

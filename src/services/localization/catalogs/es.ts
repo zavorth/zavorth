@@ -28,7 +28,7 @@ export const es: LocalizationCatalog = {
     none: 'Ninguno',
   },
   app: {
-    title: 'Zavorth Desktop',
+    title: 'Zavorth Escritorio',
     tagline: 'Suite Autónoma de Ingeniería de IA',
     chat: 'Chat',
     files: 'Archivos',

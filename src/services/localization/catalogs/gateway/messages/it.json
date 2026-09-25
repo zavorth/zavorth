@@ -3149,5 +3149,8 @@
     "timeoutDesc": "Tempo massimo di attesa per la risposta",
     "networkAccess": "Accesso alla rete",
     "networkAccessDesc": "Consenti richieste di rete in uscita"
+  },
+  "app": {
+    "title": "Zavorth Desktop"
   }
 }

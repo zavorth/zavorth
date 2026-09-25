@@ -3149,5 +3149,17 @@
     "timeoutDesc": "応答までの最大待ち時間",
     "networkAccess": "ネットワークアクセス",
     "networkAccessDesc": "アウトバウンドネットワークリクエストを許可する"
+  },
+  "app": {
+    "title": "Zavorth デスクトップ"
+  },
+  "connections": {
+    "apiKeyPrompt": "**{target}** に接続するには、{label} を指定してください:\n`/connect {id} <your_key>`",
+    "noActiveConnections": "アクティブな接続が見つかりません。\n\n• 統合を接続します: `/connect <target>`\n• 利用可能なカタログを表示します: `/connections category`",
+    "usageConnect": "**Connect コマンド使用法:**\n`/connect <target> [credential]`\n\n**例:**\n• `/connect github`\n• `/connect Stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n使用可能なすべてのターゲットを表示するには、`/connections category` を使用します。",
+    "usageDisconnect": "使用法: `/disconnect <target>`\n例: `/disconnect ストライプ`",
+    "reconnectHint": "• 資格情報を再接続またはアップグレードするには: `/connect {target} <new_credentials>`",
+    "catalogConnectHint": "ターゲットに接続するには、次のように入力します: `/connect <target>`",
+    "disconnectServiceHint": "• サービスを切断: `/disconnect <target>`"
   }
 }

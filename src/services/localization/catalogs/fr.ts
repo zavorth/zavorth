@@ -27,7 +27,7 @@ export const fr: LocalizationCatalog = {
     none: 'Aucun',
   },
   app: {
-    title: 'Zavorth Desktop',
+    title: 'Bureau Zavorth',
     tagline: 'Suite Autonome d’Ingénierie IA',
     chat: 'Discussion',
     files: 'Fichiers',

@@ -61,7 +61,7 @@ export class DesktopApprovalBridgeService {
     if (this.permissionService) {
       try {
         if (isApproval) {
-          const scope = input.decision === 'session' ? 'session' : input.decision === 'always' ? 'always' : 'once';
+          const scope = input.decision === 'session' ? 'session' : input.decision === 'always' ? 'persistent' : 'once';
           await this.permissionService.approveRequest(cleanId, 'desktop-user', {
             scope,
             decision_note: input.note || `Approved via desktop UI (${input.decision})`,

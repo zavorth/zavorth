@@ -82,7 +82,7 @@ export interface UnifiedStandingGrant {
 
 export interface EvaluateApprovalInput {
   readonly actionName: string;
-  readonly sessionId: string;
+  readonly sessionId?: string;
   readonly riskLevel?: ApprovalPostureRiskLevel;
   readonly actorContext?: ActorContext;
 }

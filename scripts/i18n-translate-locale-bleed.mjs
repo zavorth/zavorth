@@ -152,8 +152,11 @@ if (process.env.I18N_BULK_ENGINE === 'google') {
           out[item.key] = restoreSensitiveTokens(await translateText(item.masked.text), item.masked.tokens);
           return;
         }
-        const payload = JSON.stringify(prepared.map((item) => item.masked.text));
-        if (payload.length > 5500) {
+        const payload = Object.fromEntries(
+          prepared.map((item, index) => ['x' + index, item.masked.text]),
+        );
+        const payloadText = JSON.stringify(payload);
+        if (payloadText.length > 5500) {
           const middle = Math.ceil(prepared.length / 2);
           await translateGroup(prepared.slice(0, middle));
           await translateGroup(prepared.slice(middle));
@@ -161,7 +164,7 @@ if (process.env.I18N_BULK_ENGINE === 'google') {
         }
         let translatedValues;
         try {
-          translatedValues = JSON.parse(await translateText(payload));
+          translatedValues = JSON.parse(await translateText(payloadText));
         } catch (err) {
           if (prepared.length === 1) throw err;
           const middle = Math.ceil(prepared.length / 2);
@@ -169,17 +172,36 @@ if (process.env.I18N_BULK_ENGINE === 'google') {
           await translateGroup(prepared.slice(middle));
           return;
         }
-        if (!Array.isArray(translatedValues) || translatedValues.length !== prepared.length) {
+        if (
+          !translatedValues ||
+          typeof translatedValues !== 'object' ||
+          Array.isArray(translatedValues) ||
+          Object.keys(translatedValues).length !== prepared.length
+        ) {
           const middle = Math.ceil(prepared.length / 2);
           await translateGroup(prepared.slice(0, middle));
           await translateGroup(prepared.slice(middle));
           return;
         }
         for (let index = 0; index < prepared.length; index += 1) {
-          if (typeof translatedValues[index] !== 'string') {
+          const item = prepared[index];
+          const translatedValue = translatedValues['x' + index];
+          if (typeof translatedValue !== 'string') {
             throw new Error('google bridge returned a non-string value');
           }
-          out[prepared[index].key] = restoreSensitiveTokens(translatedValues[index], prepared[index].masked.tokens);
+          let candidate = translatedValue;
+          if (candidate === item.masked.text) {
+            try {
+              candidate = await translateText(item.masked.text);
+              await sleep(250);
+            } catch (err) {
+              appendLive(
+                '[google-single-fallback] ' + locale + '/' + item.key + ': ' +
+                  String(err && err.message ? err.message : err).slice(0, 120),
+              );
+            }
+          }
+          out[item.key] = restoreSensitiveTokens(candidate, item.masked.tokens);
         }
       };
       const preparedItems = items.map(([key, value]) => ({ key, masked: maskSensitiveTokens(value) }));

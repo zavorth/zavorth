@@ -27,7 +27,7 @@ export const ga: LocalizationCatalog = {
     none: 'Dada',
   },
   app: {
-    title: 'Zavorth Desktop',
+    title: 'Zavorth Deasc',
     tagline: 'Sraith Forbartha Saorga Neamhspleách',
     chat: 'Comhrá',
     files: 'Comhaid',

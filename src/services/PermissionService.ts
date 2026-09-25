@@ -183,7 +183,7 @@ export class PermissionService {
 
     try {
       const harness = getUnifiedApprovalHarness();
-      const scopeChoice = approved.scope === 'session' ? 'session' : approved.scope === 'always' ? 'always' : 'once';
+      const scopeChoice = approved.scope === 'session' ? 'session' : approved.scope === 'persistent' ? 'always' : 'once';
       const unified = surfaceChoiceToUnified(scopeChoice);
       harness.recordDecisionReceipt({
         approvalId: approved.permission_id,

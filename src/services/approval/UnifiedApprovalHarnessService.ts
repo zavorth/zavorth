@@ -1,4 +1,5 @@
 import { v4 as randomUUID } from 'uuid';
+import { logger } from '../../logger.js';
 import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
 import type {
   ActorContext,
@@ -106,6 +107,34 @@ export function matchesRevokePrefix(prefix: string, grantNamespace: string): boo
     return normGrant.startsWith(normPrefix);
   }
   return normGrant.startsWith(normPrefix);
+}
+
+export type ApprovalReceiptSink = (receipt: ApprovalReceipt) => void;
+
+const registeredReceiptSinks: ApprovalReceiptSink[] = [];
+
+export function registerApprovalReceiptSink(sink: ApprovalReceiptSink): () => void {
+  registeredReceiptSinks.push(sink);
+  return () => {
+    const index = registeredReceiptSinks.indexOf(sink);
+    if (index >= 0) {
+      registeredReceiptSinks.splice(index, 1);
+    }
+  };
+}
+
+export function clearApprovalReceiptSinks(): void {
+  registeredReceiptSinks.length = 0;
+}
+
+function emitApprovalReceipt(receipt: ApprovalReceipt): void {
+  for (const sink of [...registeredReceiptSinks]) {
+    try {
+      sink(receipt);
+    } catch (error: unknown) {
+      logger.warn('[UnifiedApprovalHarness] Receipt sink failure isolated from decision flow:', error);
+    }
+  }
 }
 
 export class UnifiedApprovalHarnessService {
@@ -282,6 +311,7 @@ export class UnifiedApprovalHarnessService {
     };
 
     this.receipts.set(receipt.approvalId, receipt);
+    emitApprovalReceipt(receipt);
 
     return {
       autoApproved: true,
@@ -368,6 +398,7 @@ export class UnifiedApprovalHarnessService {
     };
 
     this.receipts.set(params.approvalId, receipt);
+    emitApprovalReceipt(receipt);
     return receipt;
   }
 

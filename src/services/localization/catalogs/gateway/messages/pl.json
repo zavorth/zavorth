@@ -143,7 +143,7 @@
     "zavorthControl": "ZavorthControl",
     "providers": "Dostawcy",
     "combos": "Kombinacje",
-    "autoCombo": "Auto Combo",
+    "autoCombo": "Kombinacja automatyczna",
     "usage": "Użycie",
     "analytics": "Analityka",
     "costs": "Koszty",
@@ -653,8 +653,8 @@
       "continue": "Kontynuuj Asystenta AI",
       "opencode": "Agent kodujący OpenCode AI (Terminal)",
       "kiro": "Amazon Kiro — IDE oparte na AI",
-      "windsurf": "Windsurf AI Code Editor",
-      "copilot": "GitHub Copilot AI Assistant",
+      "windsurf": "Edytor kodu AI Windsurfingu",
+      "copilot": "Asystent AI GitHub Copilot",
       "external-executor": "Zewnętrzny mostek wykonujący kodowanie"
     },
     "guides": {
@@ -1139,7 +1139,7 @@
     "completionsLegacyDesc": "Uzupełnienia tekstu starszej wersji OpenAI — akceptują zarówno ciąg znaków podpowiedzi, jak i format tablicy komunikatów"
   },
   "endpoints": {
-    "tabProxy": "Endpoint Proxy",
+    "tabProxy": "Serwer proxy punktu końcowego",
     "tabApiEndpoints": "Punkty końcowe API",
     "apiEndpointsTitle": "Punkty końcowe interfejsu API",
     "apiEndpointsDescription": "Punkty końcowe interfejsu API zaplecza, które mogą być wykorzystywane przez inne aplikacje i usługi. W tej sekcji znajdują się wszystkie dostępne interfejsy API REST wraz z dokumentacją i możliwościami testowania.",
@@ -1916,7 +1916,7 @@
     "providersBlocked": "{count} dostawcy zablokowani w /models",
     "blockProviderTitle": "Zablokuj {provider}",
     "unblockProviderTitle": "Odblokuj {provider}",
-    "cliFingerprint": "CLI Fingerprint Matching",
+    "cliFingerprint": "Dopasowanie odcisków palców CLI",
     "cliFingerprintDesc": "Dopasuj natywne podpisy binarne CLI podczas żądania proxy. Zmienia kolejność nagłówków i pól treści, aby wyglądały identycznie z oficjalnymi narzędziami CLI. Twój adres IP proxy zostaje zachowany.",
     "cliFingerprintEnabled": "{count} provider(s) with CLI fingerprint active",
     "enableFingerprintTitle": "Włącz odcisk palca dla {provider}",
@@ -2821,7 +2821,7 @@
     "clientCursorBullet1": "Użyj",
     "clientCursorBullet1Suffix": "przedrostek dla modeli kursora.",
     "clientCursorBullet2": "Połączenie OAuth - zaloguj się ze strony Dostawcy.",
-    "clientClaudeTitle": "Claude Code / ZavorthBridge",
+    "clientClaudeTitle": "Kod Claude / ZavorthBridge",
     "clientClaudeBullet1Prefix": "Użyj",
     "clientClaudeBullet1Middle": "(Claude) lub",
     "clientClaudeBullet1Suffix": "Prefiks (ZavorthBridge).",
