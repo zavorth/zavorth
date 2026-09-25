@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { resolveZavorthLocalStateFile } from '../../config/localStatePaths.js';
-import type { NodeMeshCapabilityId } from '../../contracts/NodeMeshContract.js';export type CapabilityId = NodeMeshCapabilityId;
+import type { NodeMeshCapabilityId } from '../../contracts/NodeMeshContract.js';
+import { getUnifiedApprovalHarness } from '../../services/approval/UnifiedApprovalHarnessService.js';export type CapabilityId = NodeMeshCapabilityId;
 export type DevicePolicyRiskLevel = 'low' | 'medium' | 'high';
 export type DevicePolicySource = 'manual' | 'pairing-credentials';
 
@@ -102,10 +103,20 @@ export class DeviceCapabilityPolicy {
     }
 
     const policy = this.readPolicy(nodeId);
-    if (!policy) {
-      return false;
-    }
-    return policy.allowedCapabilities.includes(normalizedCapability);
+    const approved = policy ? policy.allowedCapabilities.includes(normalizedCapability) : false;
+    const consult = getUnifiedApprovalHarness().consultDeviceCapability({
+      nodeId,
+      capabilityId: normalizedCapability,
+      policy: {
+        approved,
+        reason: approved
+          ? `Capability "${normalizedCapability}" allowed by node capability policy.`
+          : policy
+            ? `Capability "${normalizedCapability}" not allowed for node "${nodeId}".`
+            : `No device capability policy registered for node "${nodeId}".`,
+      },
+    });
+    return consult.autoApproved;
   }
 
   public setPolicy(nodeId: string, policy: DevicePolicyInput): DevicePolicy {

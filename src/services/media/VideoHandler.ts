@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { Context } from 'grammy';
 import { config, getModelForProvider } from '../../config/index.js';
+import { GEMINI_PROVIDER_ID } from '../../providers/ids.js';
 import { InlineData } from '../../providers/ILlmProvider.js';
 import { AudioChunker } from './AudioChunker.js';
 import { GeminiVideoService } from '../../providers/GeminiVideoService.js';
@@ -63,7 +64,7 @@ export class VideoHandler {
     this.geminiVideoService = new GeminiVideoService();
     this.geminiTranscriptionFallbackService = new GeminiVideoService({
       apiKey: config.geminiTranscriptionApiKey,
-      model: config.geminiTranscriptionModel || getModelForProvider('gemini', 'transcription'),
+      model: config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription'),
     });
     this.storageMaintenance = new StorageMaintenance();
     this.ytDlpFallback = new YtDlpFallback();

@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import type { TrustedOperatorModeState } from '../../contracts/UniversalPowerFabricContract.js';
 import { capabilityTierFromLane, type CapabilityTier } from '../../contracts/runtime/CapabilityTierPresentation.js';
+import { getUnifiedApprovalHarness } from '../approval/UnifiedApprovalHarnessService.js';
 
 export type TrustedOperatorDecision = {
   autoApprove: boolean;
@@ -95,6 +96,29 @@ export class TrustedOperatorModeService {
     trustedFolder?: boolean;
     securityPolicyChange?: boolean;
   }): TrustedOperatorDecision {
+    const verdict = this.resolvePolicy(input);
+    const consult = getUnifiedApprovalHarness().consultTrustedOperator({
+      actionName: `trusted-operator:${verdict.lane}`,
+      riskLevel: input.risk || 'medium',
+      policy: { approved: verdict.autoApproved, reason: verdict.reason },
+      veto: verdict.lane === 'red',
+    });
+    return {
+      autoApprove: consult.autoApproved,
+      reason: consult.reason,
+      lane: verdict.lane,
+      tier: verdict.tier,
+      receiptsRequired: true,
+    };
+  }
+
+  private resolvePolicy(input: {
+    description?: string;
+    risk?: 'low' | 'medium' | 'high' | 'critical';
+    mutation?: boolean;
+    trustedFolder?: boolean;
+    securityPolicyChange?: boolean;
+  }): { autoApproved: boolean; reason: string; lane: 'green' | 'yellow' | 'red'; tier: CapabilityTier } {
     void input.description;
     const risk = input.risk || 'medium';
     const mutation = input.mutation === true;
@@ -102,61 +126,54 @@ export class TrustedOperatorModeService {
 
     if (input.securityPolicyChange || risk === 'critical' || risk === 'high') {
       return {
-        autoApprove: false,
+        autoApproved: false,
         reason: 'Red-lane / high-risk action never auto-approves under Trusted Operator Mode.',
         lane: 'red',
         tier: capabilityTierFromLane('red'),
-        receiptsRequired: true,
       };
     }
 
     if (!this.state.enabled) {
       return {
-        autoApprove: false,
+        autoApproved: false,
         reason: 'Trusted Operator Mode is disabled.',
         lane: mutation ? 'yellow' : 'green',
         tier: capabilityTierFromLane(mutation ? 'yellow' : 'green'),
-        receiptsRequired: true,
       };
     }
 
     if (!trustedFolder && mutation) {
       return {
-        autoApprove: false,
+        autoApproved: false,
         reason: 'Mutations outside trusted folders still require explicit approval.',
         lane: 'yellow',
         tier: capabilityTierFromLane('yellow'),
-        receiptsRequired: true,
       };
     }
 
     if (risk === 'low' && !mutation && !this.autoApproveReadOnly) {
       return {
-        autoApprove: false,
+        autoApproved: false,
         reason: 'Read-only auto-approval is disabled by configuration (agent.autoApproveReadOnly=false).',
         lane: 'green',
         tier: capabilityTierFromLane('green'),
-        receiptsRequired: true,
       };
     }
 
     if (risk === 'low' && !mutation) {
       return {
-        autoApprove: true,
+        autoApproved: true,
         reason: 'Green/read-only action auto-approved with receipts while Trusted Operator Mode is on.',
         lane: 'green',
         tier: capabilityTierFromLane('green'),
-        receiptsRequired: true,
       };
     }
 
-    // medium trusted-folder small mutation still needs approval (Velocity-style) unless risk is low
     return {
-      autoApprove: false,
+      autoApproved: false,
       reason: 'Yellow/medium action requires explicit approval even in Trusted Operator Mode.',
       lane: 'yellow',
       tier: capabilityTierFromLane('yellow'),
-      receiptsRequired: true,
     };
   }
 

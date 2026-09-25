@@ -8,6 +8,7 @@ import type {
   NodeMeshRegistryEntry,
 } from '../contracts/NodeMeshContract.js';
 import { DeviceCapabilityPolicy } from '../nodes/policy/DeviceCapabilityPolicy.js';
+import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
 
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { NodeInvocationStoreService } from './NodeInvocationStoreService.js';
@@ -254,6 +255,21 @@ export class NodeInvokeService {
         : devicePolicy ? 'device-capability-policy'
           : 'declared-capabilities-fallback';
 
+    const declaredCapabilityAllowed = allowedCapabilityIds.includes(capabilityId);
+    const capabilityAllowed =
+      source === 'device-capability-policy'
+        ? getUnifiedApprovalHarness().consultDeviceCapability({
+            nodeId: node.id,
+            capabilityId,
+            policy: {
+              approved: declaredCapabilityAllowed,
+              reason: declaredCapabilityAllowed
+                ? `Capability "${capabilityId}" allowed by device capability policy.`
+                : `Capability "${capabilityId}" not allowed by device capability policy.`,
+            },
+          }).autoApproved
+        : declaredCapabilityAllowed;
+
     return {
       source,
       nodeId: node.id,
@@ -261,7 +277,7 @@ export class NodeInvokeService {
       declaredCapabilityIds,
       allowedCapabilityIds,
       capabilityDeclared: declaredCapabilityIds.includes(capabilityId),
-      capabilityAllowed: allowedCapabilityIds.includes(capabilityId),
+      capabilityAllowed,
       policyRequired: source !== 'declared-capabilities-fallback',
       bypassed: false,
     };

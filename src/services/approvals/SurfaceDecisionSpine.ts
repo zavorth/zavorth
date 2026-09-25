@@ -48,7 +48,7 @@ type SurfaceDecisionSpineOptions = {
    * resolve(): callers MAY invoke advisePending() before deciding.
    */
   smartAdvisor?: Pick<SmartDecisionAdvisor, 'advise'>;
-  harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt'>;
+  harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt' | 'concedeGrant' | 'evaluateAutoApproval'>;
 };
 
 export type SurfaceDecisionResolveInput =
@@ -82,7 +82,7 @@ export class SurfaceDecisionSpine {
   private readonly scopeMemory: SurfaceDecisionSpineOptions['scopeMemory'];
   private readonly accessGate: SurfaceDecisionSpineOptions['accessGate'];
   private readonly smartAdvisor: SurfaceDecisionSpineOptions['smartAdvisor'];
-  private readonly harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt'>;
+  private readonly harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt' | 'concedeGrant' | 'evaluateAutoApproval'>;
 
   constructor(options: SurfaceDecisionSpineOptions) {
     this.coordinator = options.coordinator;
@@ -252,6 +252,15 @@ export class SurfaceDecisionSpine {
           resolvedBy: input.userId ?? input.surface ?? 'surface_decision_spine',
           reason: input.reason ?? input.title ?? undefined,
         });
+        if (unified.choice === 'allow' && (unified.scope === 'session' || unified.scope === 'always')) {
+          harness.concedeGrant({
+            namespace: `${input.decisionType}:${ref}`,
+            scope: unified.scope,
+            sessionId: input.sessionId ?? undefined,
+            grantedBy: input.userId ?? input.surface ?? 'surface_decision_spine',
+            riskLevel: 'medium',
+          });
+        }
       });
     }
 

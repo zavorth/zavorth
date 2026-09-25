@@ -2,6 +2,7 @@ import { logger } from '../logger.js';
 import { Plan } from '../contracts/PlanContract.js';
 import { Task } from '../contracts/TaskContract.js';
 import { config, getModelForProvider } from '../config/index.js';
+import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import { asErrorLike } from '../utils/errorLike.js';
@@ -16,7 +17,7 @@ export class ZavorthBridgeAdapter {
   }
 
   public async generatePlan(task: Task): Promise<Plan> {
-    const modelName = config.geminiModel || getModelForProvider('gemini');
+    const modelName = config.geminiModel || getModelForProvider(GEMINI_PROVIDER_ID);
     const prompt = this.buildPrompt(task);
 
     try {

@@ -18,6 +18,7 @@ import {
   DesktopUsageActivityBridgeService,
   DesktopCommandBridgeService,
 } from '../../services/desktop-bridge/index.js';
+import { TelemetryLedgerService } from '../../services/telemetry/TelemetryLedgerService.js';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
   return new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);

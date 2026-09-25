@@ -4,6 +4,8 @@ import * as pathMod from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { asErrorLike } from '../utils/errorLike';
 import { AcpApprovalQueue } from './AcpApprovalQueue.js';
+import { getUnifiedApprovalHarness } from '../services/approval/UnifiedApprovalHarnessService.js';
+import { surfaceChoiceToUnified } from '../services/approvals/SurfaceDecisionContract.js';
 import { ZAVORTH_ACP_SERVER_CONTRACT_VERSION, buildDefaultManifest } from './AcpServerManifest.js';
 
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
@@ -56,6 +58,7 @@ type ZavorthAcpServerOptions = {
   onToolCall?: (name: string, args: Record<string, unknown>) => Promise<string>;
   toolRegistry?: Pick<ToolRegistry, 'getTool' | 'getAllTools' | 'getToolSecurityDefinition'>;
   toolExecutor?: Pick<ToolExecutor, 'executeTool'>;
+  harness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval' | 'recordDecisionReceipt' | 'concedeGrant'> | null;
 };
 
 const JSONRPC_PARSE_ERROR = -32700;
@@ -73,7 +76,9 @@ export class ZavorthAcpServer {
   private readonly now: () => Date;
   private readonly onToolCall?: (name: string, args: Record<string, unknown>) => Promise<string>;
   private readonly toolRegistry?: Pick<ToolRegistry, 'getTool' | 'getAllTools' | 'getToolSecurityDefinition'>;
-  private readonly toolExecutor?: Pick<ToolExecutor, 'executeTool'>;  private readonly sessions: Map<string, AcpServerSession> = new Map();
+  private readonly toolExecutor?: Pick<ToolExecutor, 'executeTool'>;
+  private readonly harness: ZavorthAcpServerOptions['harness'];
+  private readonly sessions: Map<string, AcpServerSession> = new Map();
   private readonly tools: Map<string, AcpServerToolDef> = new Map();
   private readonly pendingRequests = new Map<
     string | number,
@@ -97,6 +102,7 @@ export class ZavorthAcpServer {
     this.onToolCall = options.onToolCall;
     this.toolRegistry = options.toolRegistry;
     this.toolExecutor = options.toolExecutor;
+    this.harness = options.harness || null;
     this.approvalQueue = new AcpApprovalQueue({ now: this.now });
 
     for (const entry of this.manifest.entries) {
@@ -176,6 +182,23 @@ export class ZavorthAcpServer {
     metadata: Record<string, unknown>,
     context: { sessionId?: string; toolName?: string } = {},
   ): Promise<boolean> {
+    const harness = this.harness ?? getUnifiedApprovalHarness();
+    const actionName = context.toolName ? `tool:${context.toolName}` : `acp:${type}`;
+    const auto = harness.evaluateAutoApproval({
+      actionName,
+      actorContext: {
+        actorId: 'acp-client',
+        actorType: 'agent',
+        channel: 'acp',
+        sessionId: context.sessionId,
+      },
+      riskLevel: 'medium',
+      sessionScoped: Boolean(context.sessionId),
+    });
+    if (auto.autoApproved) {
+      return true;
+    }
+
     const approval = this.approvalQueue.request({
       sessionId: context.sessionId ?? '',
       type,
@@ -192,6 +215,15 @@ export class ZavorthAcpServer {
       });
       const approved = Boolean(response && typeof response === 'object' && 'approved' in response && (response as Record<string, unknown>).approved === true);
       this.approvalQueue.decide(approval.id, approved);
+      const unified = surfaceChoiceToUnified(approved ? 'once' : 'deny');
+      harness.recordDecisionReceipt({
+        approvalId: approval.id,
+        actionName,
+        choice: unified.choice,
+        scope: unified.scope,
+        resolvedBy: 'acp-client',
+        reason: message,
+      });
       return approved;
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -298,6 +330,12 @@ export class ZavorthAcpServer {
         break;
       case 'tools/call':
         await this.handleToolsCall(id, params);
+        break;
+      case 'approval/decide':
+        this.handleApprovalDecide(id, params);
+        break;
+      case 'approval/list':
+        this.handleApprovalList(id, params);
         break;
       case 'ping':
         this.sendResult(id, { pong: true });
@@ -417,6 +455,49 @@ export class ZavorthAcpServer {
     });
     // Periodic heartbeat event to keep the client informed about session liveness.
     this.sendEvent('session/heartbeat', { sessionId, seenAt, idleMs: Math.max(0, seenAt - lastSeen) });
+  }
+
+  private handleApprovalList(id: string | number, params?: Record<string, unknown>): void {
+    const sessionId = typeof params?.sessionId === 'string' ? params.sessionId : undefined;
+    const approvals = sessionId ? this.approvalQueue.pendingForSession(sessionId) : [];
+    this.sendResult(id, { approvals });
+  }
+
+  private handleApprovalDecide(id: string | number, params?: Record<string, unknown>): void {
+    const approvalId = String(params?.approvalId || '');
+    const choice = (params?.choice as 'once' | 'session' | 'always' | 'deny') || (params?.approved === false ? 'deny' : 'once');
+    const reason = typeof params?.reason === 'string' ? params.reason : undefined;
+    const resolvedBy = typeof params?.resolvedBy === 'string' ? params.resolvedBy : 'acp-client';
+
+    const isAllow = choice !== 'deny';
+    this.approvalQueue.decide(approvalId, isAllow);
+
+    const unified = surfaceChoiceToUnified(choice);
+    const harness = this.harness ?? getUnifiedApprovalHarness();
+    harness.recordDecisionReceipt({
+      approvalId,
+      actionName: `acp:${approvalId}`,
+      choice: unified.choice,
+      scope: unified.scope,
+      resolvedBy,
+      reason,
+    });
+    if (unified.choice === 'allow' && (unified.scope === 'session' || unified.scope === 'always')) {
+      harness.concedeGrant({
+        namespace: `acp:${approvalId}`,
+        scope: unified.scope,
+        sessionId: typeof params?.sessionId === 'string' ? params.sessionId : undefined,
+        grantedBy: resolvedBy,
+        riskLevel: 'medium',
+      });
+    }
+
+    this.sendResult(id, {
+      approvalId,
+      status: isAllow ? 'approved' : 'denied',
+      choice: unified.choice,
+      scope: unified.scope,
+    });
   }
 
   private async handleMessageSend(id: string | number, params?: Record<string, unknown>): Promise<void> {

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { SecurityAuditLogger } from './SecurityAuditLogger.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
 
 export interface WorkspaceTaskMandate {
   mandateId: string;
@@ -244,6 +245,22 @@ export class WorkspaceTaskMandateService {
     cwd: string,
     riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
   ): { allowed: boolean; reason: string; blockFallback: boolean } {
+    const policy = this.resolveCommandApprovalPolicy(workspaceId, workspaceRoot, command, cwd, riskLevel);
+    const consult = getUnifiedApprovalHarness().consultWorkspaceTaskMandate({
+      workspaceId,
+      operation: 'command.run',
+      policy: { approved: policy.allowed, reason: policy.reason },
+    });
+    return { allowed: consult.autoApproved, reason: consult.reason, blockFallback: policy.blockFallback };
+  }
+
+  private resolveCommandApprovalPolicy(
+    workspaceId: string,
+    workspaceRoot: string,
+    command: string,
+    cwd: string,
+    riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+  ): { allowed: boolean; reason: string; blockFallback: boolean } {
     const activeMandate = this.getActiveMandate(workspaceId);
     if (!activeMandate) {
       return { allowed: false, reason: 'No active mandate', blockFallback: false };
@@ -324,6 +341,21 @@ export class WorkspaceTaskMandateService {
   }
 
   public checkWriteApproval(
+    workspaceId: string,
+    workspaceRoot: string,
+    absolutePath: string,
+    operation: 'filesystem.write' | 'filesystem.mkdir' | 'filesystem.move'
+  ): { allowed: boolean; reason: string; blockFallback: boolean } {
+    const policy = this.resolveWriteApprovalPolicy(workspaceId, workspaceRoot, absolutePath, operation);
+    const consult = getUnifiedApprovalHarness().consultWorkspaceTaskMandate({
+      workspaceId,
+      operation,
+      policy: { approved: policy.allowed, reason: policy.reason },
+    });
+    return { allowed: consult.autoApproved, reason: consult.reason, blockFallback: policy.blockFallback };
+  }
+
+  private resolveWriteApprovalPolicy(
     workspaceId: string,
     workspaceRoot: string,
     absolutePath: string,

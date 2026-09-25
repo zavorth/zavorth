@@ -1,4 +1,5 @@
 import { config, getModelForProvider } from '../config/index.js';
+import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
@@ -271,7 +272,7 @@ export async function initializeBootstrapFoundation(
       config.openaiModel ||
       config.AIGatewayModel ||
       config.openRouterModel ||
-      getModelForProvider(config.llmProvider || 'gemini') ||
+      getModelForProvider(config.llmProvider || GEMINI_PROVIDER_ID) ||
       'current model',
     modelPickerContractService: new ModelPickerContractService(),
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),

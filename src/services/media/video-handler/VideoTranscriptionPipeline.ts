@@ -1,5 +1,6 @@
 import { logger } from '../../../logger.js';
 import { config, getModelForProvider } from '../../../config/index.js';
+import { GEMINI_PROVIDER_ID } from '../../../providers/ids.js';
 import { AudioChunker, type PreparedAudioChunk } from '../AudioChunker.js';
 import { GeminiVideoService, type GeminiVideoAnalysis } from '../../../providers/GeminiVideoService.js';
 import { VideoHandlerUrlSupport } from './VideoHandlerUrlSupport.js';
@@ -207,14 +208,14 @@ export class VideoTranscriptionPipeline {
       if (transcripts.length === 0) {
         return {
           transcript: '',
-          source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider('gemini', 'transcription')})`,
+          source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
           warnings,
         };
       }
 
       return {
         transcript: transcripts.join('\n\n'),
-        source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider('gemini', 'transcription')})`,
+        source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
         warnings,
       };
     } catch (error: unknown) {
@@ -222,7 +223,7 @@ export class VideoTranscriptionPipeline {
       const errorMessage = error instanceof Error ? err.message : String(error);
       return {
         transcript: '',
-        source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider('gemini', 'transcription')})`,
+        source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
         warnings: [`The final plain transcription fallback via Gemini failed: ${errorMessage}`],
       };
     } finally {

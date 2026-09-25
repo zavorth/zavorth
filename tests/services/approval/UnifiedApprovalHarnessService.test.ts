@@ -496,23 +496,35 @@ describe('UnifiedApprovalHarnessService', () => {
       it('prohibits auto-approval for critical risk level', () => {
         const result = harness.consultSkillAutoApproval({
           skillId: 'remote-shell',
-          sourceUrl: 'https://skills.example/shell',
           riskLevel: 'critical',
+          policy: { approved: true, reason: 'Declared policy would allow.' },
         });
         expect(result.autoApproved).toBe(false);
         expect(result.reason).toContain('critical');
       });
 
-      it('denies auto-approval when no grant exists', () => {
+      it('denies when declared policy denies and no standing grant matches', () => {
         const result = harness.consultSkillAutoApproval({
           skillId: 'web-search',
-          sourceUrl: 'https://skills.example/search',
           riskLevel: 'low',
+          policy: { approved: false, reason: 'No matching trusted source found. Manual approval required.' },
         });
         expect(result.autoApproved).toBe(false);
+        expect(result.reason).toBe('No matching trusted source found. Manual approval required.');
       });
 
-      it('auto-approves when standing grant is active in harness', () => {
+      it('auto-approves when the declared policy approves', () => {
+        const result = harness.consultSkillAutoApproval({
+          skillId: 'web-search',
+          riskLevel: 'low',
+          policy: { approved: true, reason: 'Auto-approved: matches trusted source "Example"' },
+        });
+        expect(result.autoApproved).toBe(true);
+        expect(result.receipt?.choice).toBe('allow');
+        expect(result.receipt?.resolvedBy).toBe('skill_auto_approval_policy');
+      });
+
+      it('auto-approves when a standing grant covers the skill namespace', () => {
         harness.concedeGrant({
           namespace: 'skill:install:web-search',
           scope: 'session',
@@ -523,8 +535,8 @@ describe('UnifiedApprovalHarnessService', () => {
 
         const result = harness.consultSkillAutoApproval({
           skillId: 'web-search',
-          sourceUrl: 'https://skills.example/search',
           riskLevel: 'low',
+          policy: { approved: false, reason: 'No matching trusted source found. Manual approval required.' },
         });
         expect(result.autoApproved).toBe(true);
         expect(result.receipt?.choice).toBe('allow');
@@ -536,87 +548,88 @@ describe('UnifiedApprovalHarnessService', () => {
         const result = harness.consultTrustedOperator({
           actionName: 'db:drop',
           riskLevel: 'critical',
-          operatorModeEnabled: true,
+          policy: { approved: true, reason: 'Declared policy would allow.' },
         });
         expect(result.autoApproved).toBe(false);
         expect(result.reason).toContain('critical');
       });
 
-      it('requires explicit confirmation for mutations under high risk', () => {
+      it('keeps a red-lane veto even when the declared policy approves', () => {
         const result = harness.consultTrustedOperator({
-          actionName: 'git:push-force',
+          actionName: 'db:drop',
           riskLevel: 'high',
-          mutation: true,
-          operatorModeEnabled: true,
+          policy: { approved: true, reason: 'Green/read-only action auto-approved with receipts while Trusted Operator Mode is on.' },
+          veto: true,
         });
         expect(result.autoApproved).toBe(false);
       });
 
-      it('auto-approves read-only actions when operator mode is enabled', () => {
+      it('denies when the declared policy denies', () => {
+        const result = harness.consultTrustedOperator({
+          actionName: 'git:push-force',
+          riskLevel: 'high',
+          policy: { approved: false, reason: 'Mutations under high risk require explicit manual approval.' },
+        });
+        expect(result.autoApproved).toBe(false);
+      });
+
+      it('auto-approves when the declared policy approves', () => {
         const result = harness.consultTrustedOperator({
           actionName: 'git:status',
           riskLevel: 'low',
-          mutation: false,
-          operatorModeEnabled: true,
+          policy: { approved: true, reason: 'Green/read-only action auto-approved with receipts while Trusted Operator Mode is on.' },
         });
         expect(result.autoApproved).toBe(true);
-        expect(result.receipt?.resolvedBy).toBe('trusted_operator');
+        expect(result.receipt?.resolvedBy).toBe('trusted_operator_policy');
         expect(result.receipt?.choice).toBe('allow');
       });
     });
 
     describe('consultWorkspaceTaskMandate', () => {
-      it('denies when active mandate is absent or expired', () => {
-        const noMandate = harness.consultWorkspaceTaskMandate({
-          workspaceId: 'ws-1',
-          operation: 'build',
-          targetPath: '/code/src',
-          activeMandate: null,
-        });
-        expect(noMandate.autoApproved).toBe(false);
-
-        const expired = harness.consultWorkspaceTaskMandate({
-          workspaceId: 'ws-1',
-          operation: 'build',
-          targetPath: '/code/src',
-          activeMandate: {
-            allowedOperations: ['build'],
-            targetDirectories: ['/code/src'],
-            expiresAt: '2020-01-01T00:00:00.000Z',
-          },
-        });
-        expect(expired.autoApproved).toBe(false);
-        expect(expired.reason).toContain('expired');
-      });
-
-      it('denies when operation is not allowed by active mandate', () => {
+      it('denies when the declared policy reports no mandate', () => {
         const result = harness.consultWorkspaceTaskMandate({
           workspaceId: 'ws-1',
-          operation: 'delete',
-          targetPath: '/code/src',
-          activeMandate: {
-            allowedOperations: ['build', 'test'],
-            targetDirectories: ['/code/src'],
-            expiresAt: '2099-01-01T00:00:00.000Z',
-          },
+          operation: 'command.run',
+          policy: { approved: false, reason: 'No active mandate' },
+        });
+        expect(result.autoApproved).toBe(false);
+        expect(result.reason).toBe('No active mandate');
+      });
+
+      it('denies when the operation is not permitted by the mandate', () => {
+        const result = harness.consultWorkspaceTaskMandate({
+          workspaceId: 'ws-1',
+          operation: 'filesystem.write',
+          policy: { approved: false, reason: 'filesystem.write not permitted by mandate' },
         });
         expect(result.autoApproved).toBe(false);
         expect(result.reason).toContain('not permitted');
       });
 
-      it('auto-approves when operation is covered by active mandate', () => {
+      it('auto-approves when the mandate policy approves', () => {
         const result = harness.consultWorkspaceTaskMandate({
           workspaceId: 'ws-1',
           operation: 'build',
-          targetPath: '/code/src',
-          activeMandate: {
-            allowedOperations: ['build', 'test'],
-            targetDirectories: ['/code/src'],
-            expiresAt: '2099-01-01T00:00:00.000Z',
-          },
+          policy: { approved: true, reason: 'Auto-approved by active task mandate' },
         });
         expect(result.autoApproved).toBe(true);
         expect(result.receipt?.resolvedBy).toBe('workspace_task_mandate');
+      });
+
+      it('never lets a standing grant override a mandate denial', () => {
+        harness.concedeGrant({
+          namespace: 'workspace:ws-1:build',
+          scope: 'session',
+          sessionId: 'system',
+          grantedBy: 'admin',
+          riskLevel: 'low',
+        });
+        const result = harness.consultWorkspaceTaskMandate({
+          workspaceId: 'ws-1',
+          operation: 'build',
+          policy: { approved: false, reason: 'Command parsing failed' },
+        });
+        expect(result.autoApproved).toBe(false);
       });
     });
 
@@ -626,30 +639,47 @@ describe('UnifiedApprovalHarnessService', () => {
           nodeId: 'node-remote',
           capabilityId: 'kernel:reboot',
           riskLevel: 'critical',
-          policyAllowedCapabilities: ['kernel:reboot'],
+          policy: { approved: true, reason: 'Allowed by declared policy.' },
         });
         expect(result.autoApproved).toBe(false);
         expect(result.reason).toContain('critical');
       });
 
-      it('denies capability not permitted in node policy', () => {
+      it('denies when the declared policy denies the capability', () => {
         const result = harness.consultDeviceCapability({
           nodeId: 'node-worker',
           capabilityId: 'camera:record',
-          policyAllowedCapabilities: ['sensors:read'],
+          policy: { approved: false, reason: 'Capability "camera:record" not allowed for node "node-worker".' },
         });
         expect(result.autoApproved).toBe(false);
         expect(result.reason).toContain('not allowed');
       });
 
-      it('auto-approves allowed capability for the node', () => {
+      it('auto-approves when the declared policy allows the capability', () => {
         const result = harness.consultDeviceCapability({
           nodeId: 'node-worker',
           capabilityId: 'sensors:read',
-          policyAllowedCapabilities: ['sensors:read', 'telemetry:send'],
+          policy: { approved: true, reason: 'Capability "sensors:read" allowed by node capability policy.' },
         });
         expect(result.autoApproved).toBe(true);
         expect(result.receipt?.resolvedBy).toBe('device_policy:node-worker');
+      });
+
+      it('auto-approves when a standing grant covers the node capability', () => {
+        harness.concedeGrant({
+          namespace: 'node:node-worker:sensors:read',
+          scope: 'session',
+          sessionId: 'system',
+          grantedBy: 'admin',
+          riskLevel: 'low',
+        });
+        const result = harness.consultDeviceCapability({
+          nodeId: 'node-worker',
+          capabilityId: 'sensors:read',
+          policy: { approved: false, reason: 'Node capability registry did not list the capability.' },
+        });
+        expect(result.autoApproved).toBe(true);
+        expect(result.receipt?.choice).toBe('allow');
       });
     });
   });

@@ -5,6 +5,7 @@ import path from 'path';
 import type { Duplex } from 'stream';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { config, getModelForProvider } from '../config/index.js';
+import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
 import { logger } from '../logger.js';
 import { safeFetch } from '../security/SafeFetchService.js';
 
@@ -604,7 +605,7 @@ export class AIGatewayProxyService {
     if (configured && configured.startsWith('gemini-')) {
       return `google-ai-studio/${configured}`;
     }
-    return `google-ai-studio/${config.geminiModel || getModelForProvider('gemini')}`;
+    return `google-ai-studio/${config.geminiModel || getModelForProvider(GEMINI_PROVIDER_ID)}`;
   }
 
   private resolveUpstreamHealthUrl(): string {

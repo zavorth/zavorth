@@ -4,6 +4,7 @@ import {
   type CapabilityAutopilotSnapshot,
   type UniversalAgentRun,
 } from '../runtime/agent/index.js';
+import { OPENAI_PROVIDER_ID } from '../providers/ids.js';
 
 export function resolveCapabilityAutopilotCliText(args: string): string {
   return String(args || '')
@@ -59,12 +60,12 @@ export function buildCapabilityAutopilotCliSnapshot(input: {
           hasProviderEvidence: true,
           fallbackUsed: true,
           readyCandidateCount: 1,
-          recommendedProviderLabel: 'openai',
+          recommendedProviderLabel: OPENAI_PROVIDER_ID,
           recommendedModelLabel: 'gpt-test',
           decisionSource: 'observed',
         },
         selected: {
-          providerLabel: 'openai',
+          providerLabel: OPENAI_PROVIDER_ID,
           modelLabel: 'gpt-test',
         },
         candidates: [

@@ -332,6 +332,10 @@ export class UnifiedApprovalHarnessService {
     return undefined;
   }
 
+  public listReceipts(): readonly ApprovalReceipt[] {
+    return Array.from(this.receipts.values());
+  }
+
   public recordDecisionReceipt(params: {
     readonly approvalId: string;
     readonly actionName: string;
@@ -787,105 +791,106 @@ export class UnifiedApprovalHarnessService {
 
   public consultSkillAutoApproval(input: {
     readonly skillId: string;
-    readonly sourceUrl: string;
     readonly riskLevel?: ApprovalPostureRiskLevel;
-    readonly publisher?: string;
+    readonly policy: { readonly approved: boolean; readonly reason: string };
   }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
-    const risk = input.riskLevel ?? 'low';
+    const risk = input.riskLevel ?? 'medium';
     if (risk === 'critical') {
       return { autoApproved: false, reason: 'Skill auto-approval prohibited for critical risk.' };
     }
-    const actionName = `skill:install:${input.skillId}`;
-    const auto = this.evaluateAutoApproval({ actionName, sessionId: 'system', riskLevel: risk });
-    if (auto.autoApproved && auto.receipt) {
-      return { autoApproved: true, reason: auto.reason ?? 'Covered by standing grant in harness.', receipt: auto.receipt };
-    }
-    return { autoApproved: false, reason: 'No matching active grant in harness.' };
+    return this.resolveConsultDecision({
+      actionName: `skill:install:${input.skillId}`,
+      resolvedBy: 'skill_auto_approval_policy',
+      risk,
+      policy: input.policy,
+    });
   }
 
   public consultTrustedOperator(input: {
     readonly actionName: string;
     readonly riskLevel?: ApprovalPostureRiskLevel;
-    readonly mutation?: boolean;
-    readonly operatorModeEnabled: boolean;
-    readonly autoApproveReadOnly?: boolean;
-    readonly sessionId?: string;
+    readonly policy: { readonly approved: boolean; readonly reason: string };
+    readonly veto?: boolean;
   }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
     const risk = input.riskLevel ?? 'medium';
     if (risk === 'critical') {
       return { autoApproved: false, reason: 'Trusted Operator mode never auto-approves critical actions.' };
     }
-    if (input.mutation && (risk === 'high' || !input.operatorModeEnabled)) {
-      return { autoApproved: false, reason: 'Mutations under high risk require explicit manual approval.' };
-    }
-    if (!input.mutation && input.autoApproveReadOnly !== false && input.operatorModeEnabled) {
-      const receipt = this.recordDecisionReceipt({
-        approvalId: `trusted-op-${randomUUID()}`,
-        actionName: input.actionName,
-        choice: 'allow',
-        scope: 'once',
-        resolvedBy: 'trusted_operator',
-        reason: 'Auto-approved: read-only action in Trusted Operator mode.',
-      });
-      return { autoApproved: true, reason: receipt.reason!, receipt };
-    }
-    return { autoApproved: false, reason: 'Explicit confirmation required.' };
+    return this.resolveConsultDecision({
+      actionName: input.actionName,
+      resolvedBy: 'trusted_operator_policy',
+      risk,
+      policy: input.policy,
+      veto: input.veto,
+    });
   }
 
   public consultWorkspaceTaskMandate(input: {
     readonly workspaceId: string;
     readonly operation: string;
-    readonly targetPath: string;
-    readonly activeMandate?: {
-      readonly allowedOperations: readonly string[];
-      readonly targetDirectories: readonly string[];
-      readonly expiresAt: string;
-    } | null;
+    readonly policy: { readonly approved: boolean; readonly reason: string };
   }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
-    if (!input.activeMandate) {
-      return { autoApproved: false, reason: 'No active workspace mandate.' };
-    }
-    const nowIso = new Date().toISOString();
-    if (input.activeMandate.expiresAt <= nowIso) {
-      return { autoApproved: false, reason: 'Workspace mandate expired.' };
-    }
-    if (!input.activeMandate.allowedOperations.includes(input.operation)) {
-      return { autoApproved: false, reason: `Operation "${input.operation}" not permitted by active mandate.` };
-    }
-    const receipt = this.recordDecisionReceipt({
-      approvalId: `mandate-${randomUUID()}`,
+    return this.resolveConsultDecision({
       actionName: `workspace:${input.workspaceId}:${input.operation}`,
-      choice: 'allow',
-      scope: 'duration',
       resolvedBy: 'workspace_task_mandate',
-      reason: `Authorized by active mandate for workspace ${input.workspaceId}.`,
+      risk: 'medium',
+      policy: input.policy,
+      skipGrantLookup: true,
     });
-    return { autoApproved: true, reason: receipt.reason!, receipt };
   }
 
   public consultDeviceCapability(input: {
     readonly nodeId: string;
     readonly capabilityId: string;
     readonly riskLevel?: ApprovalPostureRiskLevel;
-    readonly policyAllowedCapabilities?: readonly string[];
-    readonly policyAutoApproveRiskLevel?: 'low' | 'medium' | 'high';
+    readonly policy: { readonly approved: boolean; readonly reason: string };
   }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
     const risk = input.riskLevel ?? 'medium';
     if (risk === 'critical') {
       return { autoApproved: false, reason: 'Device capability auto-approval prohibited for critical risk.' };
     }
-    if (!input.policyAllowedCapabilities?.includes(input.capabilityId)) {
-      return { autoApproved: false, reason: `Capability "${input.capabilityId}" not allowed for node "${input.nodeId}".` };
-    }
-    const receipt = this.recordDecisionReceipt({
-      approvalId: `device-${randomUUID()}`,
+    return this.resolveConsultDecision({
       actionName: `node:${input.nodeId}:${input.capabilityId}`,
-      choice: 'allow',
-      scope: 'once',
       resolvedBy: `device_policy:${input.nodeId}`,
-      reason: `Auto-approved by node capability policy for ${input.capabilityId}.`,
+      risk,
+      policy: input.policy,
     });
-    return { autoApproved: true, reason: receipt.reason!, receipt };
+  }
+
+  private resolveConsultDecision(input: {
+    readonly actionName: string;
+    readonly resolvedBy: string;
+    readonly risk: ApprovalPostureRiskLevel;
+    readonly policy: { readonly approved: boolean; readonly reason: string };
+    readonly veto?: boolean;
+    readonly skipGrantLookup?: boolean;
+  }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
+    if (input.veto) {
+      return { autoApproved: false, reason: input.policy.reason };
+    }
+    if (input.policy.approved) {
+      const receipt = this.recordDecisionReceipt({
+        approvalId: `consult-${randomUUID()}`,
+        actionName: input.actionName,
+        choice: 'allow',
+        scope: 'once',
+        resolvedBy: input.resolvedBy,
+        reason: input.policy.reason,
+      });
+      return { autoApproved: true, reason: input.policy.reason, receipt };
+    }
+    if (input.skipGrantLookup) {
+      return { autoApproved: false, reason: input.policy.reason };
+    }
+    const grant = this.evaluateAutoApproval({
+      actionName: input.actionName,
+      sessionId: 'system',
+      riskLevel: input.risk,
+    });
+    if (grant.autoApproved && grant.receipt) {
+      return { autoApproved: true, reason: grant.reason ?? input.policy.reason, receipt: grant.receipt };
+    }
+    return { autoApproved: false, reason: input.policy.reason };
   }
 
   private legacyChoiceToUnified(legacy: LegacyApprovalChoice): {

@@ -38,6 +38,8 @@ import { ChannelWakeOnDemandService } from './ChannelWakeOnDemandService.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../security/sentinel/SentinelHarnessComposition.js';
 import { PersonaRoutineScheduler } from '../../services/automation/PersonaRoutineScheduler.js';
 import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
+import { getUnifiedApprovalHarness } from '../../services/approval/UnifiedApprovalHarnessService.js';
+import { surfaceChoiceToUnified } from '../../services/approvals/SurfaceDecisionContract.js';
 
 export interface CentralAgentOrchestratorPort {
   processMessage(context: {
@@ -75,6 +77,7 @@ export interface CentralChannelRuntimeOptions {
   readonly personaRegistry?: PersonaRegistryService | null;
   readonly personaRunner?: PersonaTaskRunner | null;
   readonly pipelineExecutor?: PersonaPipelineExecutor | null;
+  readonly harness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval' | 'consultTrustedOperator' | 'recordDecisionReceipt'> | null;
 }
 
 export class CentralChannelRuntimeService implements CentralChannelRuntimeContract {
@@ -89,6 +92,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly personaRegistry: PersonaRegistryService | null;
   private readonly personaRunner: PersonaTaskRunner | null;
   private readonly pipelineExecutor: PersonaPipelineExecutor | null;
+  private readonly harness: CentralChannelRuntimeOptions['harness'];
   private readonly wakeService: ChannelWakeOnDemandService;
   private readonly sentinelHarness: SentinelHarnessComposition;
   private personaRoutineScheduler: PersonaRoutineScheduler | null = null;
@@ -116,6 +120,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.personaRegistry = options.personaRegistry || null;
     this.personaRunner = options.personaRunner || null;
     this.pipelineExecutor = options.pipelineExecutor || null;
+    this.harness = options.harness || null;
     // Sentinel harness is composed on this runtime spine (F13.8): it owns the daemon
     // and IPC lifecycle; the wake service shares its on-demand-resume contract (F14.2).
     this.sentinelHarness = getSentinelHarness();
@@ -1045,29 +1050,99 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       };
     }
 
+    const harness = this.harness ?? getUnifiedApprovalHarness();
+    const candidateActions = [
+      intent.actionName,
+      `channel:${intent.requestedBy.surface || 'central'}:${intent.actionName}`,
+    ];
+    const mappedRisk =
+      intent.riskLevel >= 5
+        ? ('critical' as const)
+        : intent.riskLevel >= 4
+          ? ('high' as const)
+          : intent.riskLevel >= 3
+            ? ('medium' as const)
+            : ('low' as const);
+
+    let auto: { autoApproved: boolean; reason: string; receipt?: { resolvedBy?: string } } = {
+      autoApproved: false,
+      reason: '',
+    };
+    for (const act of candidateActions) {
+      const res = harness.evaluateAutoApproval({
+        actionName: act,
+        sessionId: intent.profileId || undefined,
+        actorContext: {
+          actorId: intent.requestedBy.actorId,
+          actorType: 'human',
+          channel: intent.requestedBy.surface || 'central',
+        },
+        riskLevel: mappedRisk,
+      });
+      if (res.autoApproved) {
+        auto = res;
+        break;
+      }
+    }
+    if (auto.autoApproved) {
+      defaultChannelDeliveryLedgerService.record({
+        id: intent.intentId,
+        messageId: intent.intentId,
+        channel: intent.requestedBy.surface || 'central',
+        profileId,
+        target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
+        status: 'sent',
+        reason: auto.reason || 'Auto-approved by unified approval harness',
+        transport: 'local-outbox',
+        confirmedDelivery: true,
+        timestamp,
+      });
+      return {
+        approved: true,
+        reason: auto.reason || 'Auto-approved by unified approval harness',
+        resolvedBy: auto.receipt?.resolvedBy || 'unified-harness',
+        resolvedAt: timestamp,
+      };
+    }
+
     if (this.actorRegistry) {
       const actor =
         this.actorRegistry.getActorByPlatformRef(intent.requestedBy.surface, intent.requestedBy.channelUserId) ||
         this.actorRegistry.getActorById(intent.requestedBy.actorId);
-      if (actor?.kind === 'owner' && intent.riskLevel < 5) {
-        defaultChannelDeliveryLedgerService.record({
-          id: intent.intentId,
-          messageId: intent.intentId,
-          channel: intent.requestedBy.surface || 'central',
-          profileId,
-          target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
-          status: 'sent',
-          reason: `Auto-approved for owner (${actor.displayName})`,
-          transport: 'local-outbox',
-          confirmedDelivery: true,
-          timestamp,
+      if (actor?.kind === 'owner') {
+        const consult = harness.consultTrustedOperator({
+          declaredPolicy: {
+            approved: intent.riskLevel < 5,
+            reason: intent.riskLevel < 5 ? `Auto-approved for owner: ${actor.displayName}` : 'Critical risk blocked for auto-approval',
+          },
+          actionName,
+          actorContext: {
+            actorId: actor.actorId,
+            actorType: 'human',
+            channel: intent.requestedBy.surface || 'central',
+          },
+          riskLevel: mappedRisk,
         });
-        return {
-          approved: true,
-          reason: `Auto-approved for owner: ${actor.displayName}`,
-          resolvedBy: actor.actorId,
-          resolvedAt: timestamp,
-        };
+        if (consult.autoApproved) {
+          defaultChannelDeliveryLedgerService.record({
+            id: intent.intentId,
+            messageId: intent.intentId,
+            channel: intent.requestedBy.surface || 'central',
+            profileId,
+            target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
+            status: 'sent',
+            reason: consult.reason || `Auto-approved for owner (${actor.displayName})`,
+            transport: 'local-outbox',
+            confirmedDelivery: true,
+            timestamp,
+          });
+          return {
+            approved: true,
+            reason: consult.reason || `Auto-approved for owner: ${actor.displayName}`,
+            resolvedBy: actor.actorId,
+            resolvedAt: timestamp,
+          };
+        }
       }
     }
 
@@ -1147,6 +1222,17 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     const timestamp = new Date().toISOString();
     const resolvedReason =
       decision.reason || (decision.approved ? 'Approved cross-surface' : 'Denied cross-surface');
+
+    const harness = this.harness ?? getUnifiedApprovalHarness();
+    const unified = surfaceChoiceToUnified(decision.approved ? 'once' : 'deny');
+    harness.recordDecisionReceipt({
+      approvalId: intentId,
+      actionName: `channel:${intent.requestedBy.surface || 'central'}:${intent.actionName}`,
+      choice: unified.choice,
+      scope: unified.scope,
+      resolvedBy: decision.resolvedBy || 'cross-surface-operator',
+      reason: resolvedReason,
+    });
 
     defaultChannelDeliveryLedgerService.updateStatus(intentId, decision.approved ? 'sent' : 'failed', {
       reason: resolvedReason,

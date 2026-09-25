@@ -7,6 +7,15 @@ import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { getModelForProvider } from '../config/index.js';
+import {
+  GEMINI_DISPLAY_NAME,
+  GEMINI_PROVIDER_ID,
+  OPENAI_PROVIDER_ID,
+  VOICE_STT_BACKENDS,
+  VOICE_TTS_BACKENDS,
+  type VoiceSttBackend,
+  type VoiceTtsBackend,
+} from '../providers/ids.js';
 
 const MAX_GEMINI_AUDIO_BASE64_BYTES = 4 * 1024 * 1024;
 
@@ -15,8 +24,8 @@ interface VoiceSession {
   status: 'idle' | 'listening' | 'processing' | 'speaking';
   mode: 'push_to_talk' | 'wake_word' | 'continuous' | 'manual';
   language: string;
-  tts_backend: 'local' | 'azure' | 'elevenlabs' | 'mlx' | 'gemini';
-  stt_backend: 'whisper' | 'azure' | 'deepgram' | 'gemini' | 'local';
+  tts_backend: VoiceTtsBackend;
+  stt_backend: VoiceSttBackend;
   wake_word: string | null;
   voice_id: string | null;
   started_at: string;
@@ -59,11 +68,11 @@ export class ZavorthVoiceModeTool extends BaseTool {
       },
       tts_backend: {
         type: 'string',
-        description: "Backend TTS: 'local', 'azure', 'elevenlabs', 'mlx', 'gemini'. Default: 'local'.",
+        description: `Backend TTS: ${VOICE_TTS_BACKENDS.map(id => `'${id}'`).join(', ')}. Default: 'local'.`,
       },
       stt_backend: {
         type: 'string',
-        description: "Backend STT: 'whisper', 'azure', 'deepgram', 'gemini', 'local'. Default: 'whisper'.",
+        description: `Backend STT: ${VOICE_STT_BACKENDS.map(id => `'${id}'`).join(', ')}. Default: 'whisper'.`,
       },
       wake_word: {
         type: 'string',
@@ -385,7 +394,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
     const backends = [
       { id: 'whisper', name: 'Whisper (OpenAI)', type: 'STT', envKey: 'OPENAI_API_KEY' },
       { id: 'deepgram', name: 'Deepgram Nova', type: 'STT', envKey: 'DEEPGRAM_API_KEY' },
-      { id: 'gemini', name: 'Gemini', type: 'STT+TTS', envKey: 'GEMINI_API_KEY' },
+      { id: GEMINI_PROVIDER_ID, name: GEMINI_DISPLAY_NAME, type: 'STT+TTS', envKey: 'GEMINI_API_KEY' },
       { id: 'azure', name: 'Azure Speech', type: 'STT+TTS', envKey: 'AZURE_SPEECH_KEY' },
       { id: 'local', name: 'local (native OS)', type: 'TTS', envKey: '' },
       { id: 'elevenlabs', name: 'ElevenLabs', type: 'TTS', envKey: 'ELEVENLABS_API_KEY' },
@@ -492,7 +501,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
           'https://api.openai.com/v1/audio/transcriptions',
           '-H', `Authorization: Bearer ${apiKey}`,
           '-F', `file=@${audioPath}`,
-          '-F', `model=${process.env.OPENAI_TRANSCRIPTION_MODEL || getModelForProvider('openai', 'transcription')}`,
+          '-F', `model=${process.env.OPENAI_TRANSCRIPTION_MODEL || getModelForProvider(OPENAI_PROVIDER_ID, 'transcription')}`,
           '-F', `language=${options.language.split('-')[0]}`,
         ], { timeout: 60000 }).toString();
         try {
@@ -515,7 +524,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
           return parsed.results?.channels?.[0]?.alternatives?.[0]?.transcript || result;
         } catch (error: unknown) {logger.warn('[Zavorth Voice Mode] JSON parse failed', error); return result; }
       }
-      case 'gemini': {
+      case GEMINI_PROVIDER_ID: {
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) throw new Error('GEMINI_API_KEY not configured.');
         const audioBase64 = fs.readFileSync(audioPath).toString('base64');
@@ -536,7 +545,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         try {
           const result = execFileSync('curl', [
             '-s', '-X', 'POST',
-            `https://generativelanguage.googleapis.com/v1beta/models/${getModelForProvider('gemini', 'transcription')}:generateContent?key=${apiKey}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')}:generateContent?key=${apiKey}`,
             '-H', 'Content-Type: application/json',
             '-d', `@${tmpPayload}`,
           ], { timeout: 60000 }).toString();

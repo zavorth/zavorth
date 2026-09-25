@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../../logger.js';
+import { getUnifiedApprovalHarness } from '../../services/approval/UnifiedApprovalHarnessService.js';
 
 // Types
 
@@ -165,61 +166,63 @@ export class SkillAutoApproval {
     publisher?: string;
     riskLevel?: string;
   }): ApprovalDecision {
-    const { id, sourceUrl, publisher, riskLevel } = skillInfo;
+    const { id, sourceUrl, riskLevel } = skillInfo;
     const skillRisk = (riskLevel as 'low' | 'medium' | 'high') || 'medium';
+    const policy = this.resolveApprovalPolicy(skillInfo, skillRisk);
+    const consult = getUnifiedApprovalHarness().consultSkillAutoApproval({
+      skillId: id,
+      riskLevel: skillRisk,
+      policy: { approved: policy.approved, reason: policy.reason },
+    });
 
-    // Check against trusted sources
+    const decision: ApprovalDecision = {
+      approved: consult.autoApproved,
+      reason: consult.reason,
+      matchedSource: policy.matchedSource,
+      riskLevel: skillRisk,
+      autoApproved: consult.autoApproved,
+      requiresManualApproval: !consult.autoApproved,
+    };
+
+    this.recordAudit(id, sourceUrl, decision);
+    return decision;
+  }
+
+  private resolveApprovalPolicy(
+    skillInfo: { sourceUrl: string; publisher?: string },
+    skillRisk: 'low' | 'medium' | 'high',
+  ): { approved: boolean; reason: string; matchedSource?: TrustedSource } {
     for (const source of this.trustedSources.values()) {
       if (this.matchesSource(skillInfo, source)) {
-        // Check if auto-approval is enabled for this risk level
         if (source.autoApprove && RISK_ORDER[skillRisk] <= RISK_ORDER[source.maxAutoApproveRisk]) {
-          const decision: ApprovalDecision = {
+          return {
             approved: true,
             reason: `Auto-approved: matches trusted source "${source.name}"`,
             matchedSource: source,
-            riskLevel: skillRisk,
-            autoApproved: true,
-            requiresManualApproval: false,
           };
-
-          this.recordAudit(id, sourceUrl, decision);
-          return decision;
         }
       }
     }
 
-    // Check if publisher is in trusted list
+    const publisher = skillInfo.publisher;
     if (publisher) {
       for (const source of this.trustedSources.values()) {
         if (source.type === 'publisher' && publisher.includes(source.pattern)) {
           if (source.autoApprove && RISK_ORDER[skillRisk] <= RISK_ORDER[source.maxAutoApproveRisk]) {
-            const decision: ApprovalDecision = {
+            return {
               approved: true,
               reason: `Auto-approved: publisher "${publisher}" matches trusted source "${source.name}"`,
               matchedSource: source,
-              riskLevel: skillRisk,
-              autoApproved: true,
-              requiresManualApproval: false,
             };
-
-            this.recordAudit(id, sourceUrl, decision);
-            return decision;
           }
         }
       }
     }
 
-    // No trusted source matched - requires manual approval
-    const decision: ApprovalDecision = {
+    return {
       approved: false,
       reason: 'No matching trusted source found. Manual approval required.',
-      riskLevel: skillRisk,
-      autoApproved: false,
-      requiresManualApproval: true,
     };
-
-    this.recordAudit(id, sourceUrl, decision);
-    return decision;
   }
 
   /**

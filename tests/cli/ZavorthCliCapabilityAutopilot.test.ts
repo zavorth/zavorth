@@ -32,14 +32,14 @@ describe('Zavorth CLI Personal Ops Autopilot', () => {
     expect(resolveCapabilityAutopilotCliText('preview "provider e budget"')).toBe('provider e budget');
   });
 
-  it('renders personal-ops JSON through the registry command', async () => {
+  it('renders capability autopilot JSON through the registry command', async () => {
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
       runtime: asPartial({}),
       effectiveFlags: createFlags(true),
-      commandName: 'personal-ops',
-      normalized: 'personal-ops',
+      commandName: 'capabilities',
+      normalized: 'capabilities',
       args: 'preview "provider e budget"',
       writer: {
         line: (text) => writes.push(text),
@@ -53,7 +53,7 @@ describe('Zavorth CLI Personal Ops Autopilot', () => {
     }));
     const payload = JSON.parse(writes[0] || '{}');
     expect(payload).toEqual(expect.objectContaining({
-      contractVersion: '2026-05-03.personal-ops',
+      contractVersion: '2026-05-03.capability',
       source: 'CapabilityAutopilotService',
       summary: expect.objectContaining({
         suggestionCount: expect.any(Number),
@@ -66,7 +66,7 @@ describe('Zavorth CLI Personal Ops Autopilot', () => {
         previewBeforeAutorepair: true,
       }),
     }));
-    expect(payload.surface.cliCommand).toContain('zavorth personal-ops');
+    expect(payload.surface.cliCommand).toContain('zavorth capability run');
   });
 
   it('formats a compact human summary', () => {
@@ -79,8 +79,8 @@ describe('Zavorth CLI Personal Ops Autopilot', () => {
     const text = formatCapabilityAutopilotSnapshot(snapshot);
 
     expect(text).toContain('Personal Ops Autopilot - Personal Ops Autopilot');
-expect(text).toContain('Suggestions');
-expect(text).toContain('no mutable action was executed');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=overview');
+    expect(text).toContain('Suggestions');
+    expect(text).toContain('no mutable action was executed');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=overview');
   });
 });

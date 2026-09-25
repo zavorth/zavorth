@@ -222,7 +222,13 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     }
     const redactor = (value: string): string => redactProviderSecrets(value, this.collectSecretCandidates(this.config));
     if (typeof error.message === 'string') {
-      error.message = redactor(error.message);
+      try {
+        error.message = redactor(error.message);
+      } catch {
+        // Getter-only message (standard in SDK/fetch error classes): skip
+        // redaction instead of crashing the error path and masking the
+        // original provider error behind a TypeError.
+      }
     }
     const details = this.resolveAdapter().classifyError?.(error);
     return withProviderErrorDetails(error, details ?? {});

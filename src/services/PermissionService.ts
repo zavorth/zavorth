@@ -12,6 +12,8 @@ import { PermissionRepository } from '../storage/PermissionRepository.js';
 import { TelemetryRuntimeService } from './telemetry/TelemetryRuntimeService.js';
 import { logger } from '../logger.js';
 import { HighRiskConfirmationService } from './HighRiskConfirmationService.js';
+import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
+import { surfaceChoiceToUnified } from './approvals/SurfaceDecisionContract.js';
 
 export type PermissionMetadataValue = string | number | boolean | null | Record<string, unknown> | unknown[];
 
@@ -178,6 +180,31 @@ export class PermissionService {
     this.repo.save(approved);
     void this.configVersioning.snapshot(`permission-approve:${approved.executor}:${approved.kind}`);
     await this.recordPermissionEvent(approved, 'permission.approved', 'approved');
+
+    try {
+      const harness = getUnifiedApprovalHarness();
+      const scopeChoice = approved.scope === 'session' ? 'session' : approved.scope === 'always' ? 'always' : 'once';
+      const unified = surfaceChoiceToUnified(scopeChoice);
+      harness.recordDecisionReceipt({
+        approvalId: approved.permission_id,
+        actionName: `${approved.executor}:${approved.kind}`,
+        choice: unified.choice,
+        scope: unified.scope,
+        resolvedBy: decidedBy || 'operator',
+        reason: approved.decision_note || undefined,
+      });
+      if (unified.choice === 'allow' && (unified.scope === 'session' || unified.scope === 'always')) {
+        harness.concedeGrant({
+          namespace: `${approved.executor}:${approved.kind}`,
+          scope: unified.scope,
+          grantedBy: decidedBy || 'operator',
+          riskLevel: 'medium',
+        });
+      }
+    } catch {
+      // Best-effort receipt persistence
+    }
+
     return approved;
   }
 
@@ -199,6 +226,22 @@ export class PermissionService {
     this.repo.save(rejected);
     void this.configVersioning.snapshot(`permission-reject:${rejected.executor}:${rejected.kind}`);
     await this.recordPermissionEvent(rejected, 'permission.rejected', 'rejected');
+
+    try {
+      const harness = getUnifiedApprovalHarness();
+      const unified = surfaceChoiceToUnified('deny');
+      harness.recordDecisionReceipt({
+        approvalId: rejected.permission_id,
+        actionName: `${rejected.executor}:${rejected.kind}`,
+        choice: unified.choice,
+        scope: unified.scope,
+        resolvedBy: decidedBy || 'operator',
+        reason: rejected.decision_note || undefined,
+      });
+    } catch {
+      // Best-effort receipt persistence
+    }
+
     return rejected;
   }
 

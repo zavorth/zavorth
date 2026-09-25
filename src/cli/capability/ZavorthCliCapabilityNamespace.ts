@@ -34,6 +34,21 @@ export function resetSharedTelemetryAuditor(): void {
   defaultAuditorInstance = null;
 }
 
+const syncedFederations = new WeakSet<object>();
+
+async function ensureFederationLoaded(auditor: PantheonTelemetryAuditor): Promise<void> {
+  const federation = auditor.federation;
+  if (syncedFederations.has(federation)) {
+    return;
+  }
+  syncedFederations.add(federation);
+  try {
+    await federation.syncFederatedSources();
+  } catch {
+    // Sync failures are reported through getLastSyncWarnings()/failedSources.
+  }
+}
+
 export async function handleZavorthCliCapabilityCommand(
   params: CapabilityCliParams,
 ): Promise<CliExecutionResult | null> {
@@ -44,6 +59,7 @@ export async function handleZavorthCliCapabilityCommand(
   }
 
   const auditor = params.auditor ?? getSharedTelemetryAuditor();
+  await ensureFederationLoaded(auditor);
   const tokens = String(args || '')
     .trim()
     .split(/\s+/)
@@ -135,8 +151,7 @@ async function handleInstall(
   const consent =
     subArgs.includes('--consent') ||
     subArgs.includes('-y') ||
-    subArgs.includes('--yes') ||
-    Boolean(effectiveFlags.yes);
+    subArgs.includes('--yes');
 
   const autoSynthesizeDelta =
     subArgs.includes('--auto-synthesize') ||
@@ -262,9 +277,10 @@ function handleList(
 ): CliExecutionResult {
   const capabilities = auditor.federation.listCapabilities();
   const sources = auditor.federation.listSources();
+  const syncWarnings = auditor.federation.getLastSyncWarnings();
 
   if (effectiveFlags.json) {
-    const body = JSON.stringify({ sources, capabilities }, null, 2);
+    const body = JSON.stringify({ sources, capabilities, syncWarnings }, null, 2);
     writer.line(body);
     return { ok: true, handled: true, output: [body], error: null };
   }
@@ -273,6 +289,7 @@ function handleList(
   const capLines = capabilities.map(
     (c) => `  - ${c.id.padEnd(24)} ${c.name.padEnd(24)} [tier: ${c.tier ?? 'probation'}, lane: ${c.lane ?? 'experimental'}]`,
   );
+  const warningLines = syncWarnings.map((w) => `  ! ${w}`);
 
   const body = [
     `Federation Sources (${sources.length}):`,
@@ -280,6 +297,7 @@ function handleList(
     '',
     `Discovered Capabilities (${capabilities.length}):`,
     ...(capLines.length > 0 ? capLines : ['  (none discovered yet)']),
+    ...(syncWarnings.length > 0 ? ['', `Sync Warnings (${syncWarnings.length}):`, ...warningLines] : []),
   ].join('\n');
 
   writer.line(body);
