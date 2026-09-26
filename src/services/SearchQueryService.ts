@@ -287,8 +287,8 @@ export class SearchQueryService {
     intent: SemanticIntent,
   ): Promise<AdapterSearchOutput> {
     const requestedProvider = this.requestedProviderId(request);
-    if (requestedProvider === 'google' || requestedProvider === 'gemini') {
-      const groundingAdapter = this.findAdapterForMode('grounded', 'gemini-grounding')
+    if (requestedProvider || mode === 'grounded') {
+      const groundingAdapter = (requestedProvider ? this.findAdapterForMode('grounded', requestedProvider) : null)
         || this.findAdapterForMode('grounded');
       if (groundingAdapter) {
         return this.invokeAdapter(groundingAdapter, request, intent);
@@ -422,14 +422,19 @@ export class SearchQueryService {
 
   private findAdapterForMode(mode: SearchQueryMode, providerId: string | null = null): ISearchQueryAdapter | ISearchAdapter | null {
     if (providerId) {
+      const normalized = providerId.toLowerCase().trim();
       const direct = this.adapters.get(providerId);
-      if (direct?.adapterId === NEWS_RSS_ADAPTER_ID) return null;
-      if (direct?.supportedModes.includes(mode)) {
+      if (direct?.adapterId !== NEWS_RSS_ADAPTER_ID && direct?.supportedModes.includes(mode)) {
         return direct;
       }
       for (const adapter of this.adapters.values()) {
         if (adapter.adapterId === NEWS_RSS_ADAPTER_ID) continue;
-        if (adapter.adapterId.toLowerCase() === providerId.toLowerCase() && adapter.supportedModes.includes(mode)) {
+        const aid = adapter.adapterId.toLowerCase();
+        const matches = aid === normalized
+          || aid.startsWith(normalized)
+          || aid.includes(normalized)
+          || (normalized === 'google' && aid.includes('gemini'));
+        if (matches && adapter.supportedModes.includes(mode)) {
           return adapter;
         }
       }

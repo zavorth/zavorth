@@ -188,7 +188,7 @@ export class RuntimeBootstrapService {
       PLATFORM_KEYS.filter((key) => key !== 'telegram'),
     );
     const optionalChannels = input.platforms.filter(
-      (entry) => OPTIONAL_CHANNELS.has(String(entry.platform).toLowerCase()) && entry.configured,
+      (entry) => OPTIONAL_CHANNELS.has(String(entry.platform).toLowerCase()),
     );
     const preparedChannels = optionalChannels.filter((entry) => entry.configured || entry.readiness === 'ready');
     const partialChannels = optionalChannels.filter((entry) => entry.configured && entry.readiness !== 'ready');
@@ -308,8 +308,11 @@ export class RuntimeBootstrapService {
       });
     }
 
-    const optionalTargets = optionalChannels.map((entry) => entry.platform.charAt(0).toUpperCase() + entry.platform.slice(1));
-    if (preparedChannels.length === 0) {
+    const telegramReady = telegram?.configured && telegram.readiness === 'ready';
+    const optionalTargets = optionalChannels.length > 0
+      ? optionalChannels.map((entry) => entry.platform.charAt(0).toUpperCase() + entry.platform.slice(1))
+      : PLATFORM_KEYS.filter((key) => key !== 'telegram').slice(0, 4).map((key) => key.charAt(0).toUpperCase() + key.slice(1));
+    if (!telegramReady && preparedChannels.length === 0) {
       actions.push({
         id: 'prepare-operator-channels',
         title: 'Prepare optional channels',
@@ -470,13 +473,13 @@ export class RuntimeBootstrapService {
       }
     }
 
-    if (this.llmProvider === 'gemini' && !input.supervisedRuntime.accessReadiness.remote.ready) {
+    if ((this.llmProvider === 'gemini' || this.llmProvider === 'gemma' || process.env.ZAVORTH_ORACLE_CLOUDFLARE_ROLLOUT === 'true') && !input.supervisedRuntime.accessReadiness.remote.ready) {
       actions.push({
         id: 'oracle-cloudflare-rollout',
         title: 'Plan Oracle + Cloudflare rollout',
         command: 'npm run ops:oracle-cloudflare',
         reason:
-          'To expose Zavorth with Gemini/Gemma in a more robust remote architecture, finish the Oracle + Cloudflare rollout.',
+          `To expose Zavorth with ${this.llmProvider || 'the configured provider'} in a more robust remote architecture, finish the Oracle + Cloudflare rollout.`,
         blocking: false,
         autoFixCommand: null,
       });
@@ -537,7 +540,7 @@ export class RuntimeBootstrapService {
       case 'qwen':
         return 'Missing valid credential for qwen provider: set QWEN_API_KEY or PUTER_AUTH_TOKEN.';
       case 'aigateway':
-        return 'Missing valid credential for AIGateway provider: set AIGATEWAY_API_KEY or a model credential that AIGateway can use.';
+        return 'Missing valid credential for aigateway provider.';
       default:
         return `Missing valid credential for ${provider} provider.`;
     }

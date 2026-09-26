@@ -50,6 +50,7 @@ export type SessionContinuitySnapshot = {
   latestWebTask: SessionContinuityTask | null;
   latestDiscordTask: SessionContinuityTask | null;
   latestWhatsAppTask: SessionContinuityTask | null;
+  latestTasksByChannel?: Record<string, SessionContinuityTask | null>;
   focusTask: SessionContinuityTask | null;
   recentTasks: SessionContinuityTask[];
   surfaces: {
@@ -107,46 +108,37 @@ export class SessionContinuityService {
     const activeTask = this.serializeTask(
       recentUserTasks.find((task) => this.isActiveTask(task)) || null,
     );
-    const latestTelegramTask = this.serializeTask(
-      recentUserTasks.find((task) => String(task.source || '').trim() === 'telegram') || null,
-    );
-    const latestWebTask = this.serializeTask(
-      recentUserTasks.find((task) => String(task.source || '').trim() === 'web') || null,
-    );
-    const latestDiscordTask = this.serializeTask(
-      recentUserTasks.find((task) => String(task.source || '').trim() === 'discord') || null,
-    );
-    const latestWhatsAppTask = this.serializeTask(
-      recentUserTasks.find((task) => String(task.source || '').trim() === 'whatsapp') || null,
-    );
+    const latestTasksByChannel: Record<string, SessionContinuityTask | null> = {};
+    const surfaceBreakdown: Record<string, number> = {};
+
+    for (const task of recentUserTasks) {
+      const source = String(task.source || '').trim().toLowerCase() || 'unknown';
+      surfaceBreakdown[source] = (surfaceBreakdown[source] || 0) + 1;
+      if (!latestTasksByChannel[source]) {
+        latestTasksByChannel[source] = this.serializeTask(task);
+      }
+    }
+
+    const latestTelegramTask = latestTasksByChannel['telegram'] || null;
+    const latestWebTask = latestTasksByChannel['web'] || null;
+    const latestDiscordTask = latestTasksByChannel['discord'] || null;
+    const latestWhatsAppTask = latestTasksByChannel['whatsapp'] || null;
+
     const focusTask =
-      currentSurfaceTask || activeTask || latestTelegramTask || latestWebTask || latestDiscordTask || latestWhatsAppTask;
+      currentSurfaceTask || activeTask || Object.values(latestTasksByChannel).find(Boolean) || null;
     const workspaceContext = this.buildWorkspaceContext([
       currentSurfaceTasks[0] || null,
       recentUserTasks.find((task) => this.isActiveTask(task)) || null,
-      recentUserTasks.find((task) => String(task.source || '').trim() === 'web') || null,
-      recentUserTasks.find((task) => String(task.source || '').trim() === 'telegram') || null,
       ...recentUserTasks,
     ]);
-    const surfaces = recentUserTasks.reduce(
-      (summary, task) => {
-        const source = String(task.source || '').trim();
-        if (source === 'telegram') {
-          summary.telegram += 1;
-        } else if (source === 'web') {
-          summary.web += 1;
-        } else {
-          summary.other += 1;
-        }
-        return summary;
-      },
-      { telegram: 0, web: 0, other: 0 },
-    );
-    const surfaceBreakdown = recentUserTasks.reduce((summary, task) => {
-      const source = String(task.source || '').trim() || 'unknown';
-      summary[source] = (summary[source] || 0) + 1;
-      return summary;
-    }, {} as Record<string, number>);
+    const surfaces = {
+      telegram: surfaceBreakdown['telegram'] || 0,
+      web: surfaceBreakdown['web'] || 0,
+      other: Object.entries(surfaceBreakdown).reduce(
+        (sum, [key, count]) => (key !== 'telegram' && key !== 'web' ? sum + count : sum),
+        0,
+      ),
+    };
 
     return {
       generatedAt: this.now().toISOString(),
@@ -162,6 +154,7 @@ export class SessionContinuityService {
       latestWebTask,
       latestDiscordTask,
       latestWhatsAppTask,
+      latestTasksByChannel,
       focusTask,
       recentTasks: recentUserTasks.slice(0, 6).map((task) => this.serializeTask(task)!),
       surfaces,

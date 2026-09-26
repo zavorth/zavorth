@@ -42,7 +42,7 @@ export async function resolveGatewayWsUrl(deps: ResolveGatewayWsUrlDeps, conn: G
 
   if (conn.authMode === 'oauth') {
     if (!mint) {
-      throw new Error('This Desktop build cannot refresh OAuth WebSocket tickets. Update Hermes Desktop and try again.')
+      throw new Error('This Desktop build cannot refresh OAuth WebSocket tickets. Update Zavorth Desktop and try again.')
     }
 
     try {
@@ -95,7 +95,7 @@ export async function resolveGatewayWsUrl(deps: ResolveGatewayWsUrlDeps, conn: G
 
 export type WebSocketAuthParam = readonly [name: string, value: string]
 
-export interface HermesWebSocketUrlOptions {
+export interface ZavorthWebSocketUrlOptions {
   /** Dashboard or gateway-relative endpoint path, e.g. "/api/ws". */
   path: string
   /** Optional URL prefix when the backend is reverse-proxied below a subpath. */
@@ -132,7 +132,7 @@ function normalizeEndpointPath(path: string): string {
   return path.startsWith('/') ? path : `/${path}`
 }
 
-export function buildHermesWebSocketUrl(options: HermesWebSocketUrlOptions): string {
+export function buildZavorthWebSocketUrl(options: ZavorthWebSocketUrlOptions): string {
   const loc = readWindowLocation()
   const protocol = options.protocol ?? loc.protocol
   const host = options.host ?? loc.host
@@ -149,3 +149,6 @@ export function buildHermesWebSocketUrl(options: HermesWebSocketUrlOptions): str
 
   return `${wsScheme}//${host}${normalizeBasePath(options.basePath)}${normalizeEndpointPath(options.path)}${suffix}`
 }
+
+export type HermesWebSocketUrlOptions = ZavorthWebSocketUrlOptions;
+export const buildHermesWebSocketUrl = buildZavorthWebSocketUrl;

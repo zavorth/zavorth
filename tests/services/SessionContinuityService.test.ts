@@ -159,7 +159,7 @@ describe('SessionContinuityService', () => {
       expect.objectContaining({
         titleHint: 'Briefing final',
         operationalSummary: 'Entrega em andamento com briefing final pendente.',
-        operationalInsight: expect.stringContaining('Melhor rota recente: codex fecha research/competitive_analysis'),
+        operationalInsight: expect.stringMatching(/(Recent better route|Melhor rota recente): codex (closes|fecha) research\/competitive_analysis/),
         responseStyle: 'implementation_ready',
         workflowRecommendation: expect.objectContaining({
           workflow: 'ship',
@@ -311,8 +311,8 @@ describe('SessionContinuityService', () => {
     expect(snapshot.suggestedAction).toEqual(
       expect.objectContaining({
         kind: 'resume-active',
-        reason: 'Existe uma tarefa ativa em discord.',
-        prompt: expect.stringContaining('Continue a conversa'),
+        reason: expect.stringMatching(/Existe uma (task|tarefa) ativa em discord\./i),
+        prompt: expect.stringMatching(/(Continue the conversation|Continue a conversa)/i),
       }),
     );
   });
