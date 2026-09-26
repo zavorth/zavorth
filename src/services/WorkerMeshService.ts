@@ -746,8 +746,6 @@ export class WorkerMeshService {
   }
 }
 
-/** True when a registry label looks like third-party product marketing (sanitize to neutral). */
-
 function mapIsolation(
   kind: string | null | undefined,
 ): WorkerProfile['policy']['isolation'] {
