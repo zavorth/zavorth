@@ -13,16 +13,16 @@ export type ZavorthTransactionPlanePolicySnapshot = {
   summary: string;
   contract: ZavorthTransactionPlaneContractSnapshot;
   securityContract: {
-    liveExecutionAuthorizedByDefault: false;
-    llmDirectExecutionAllowed: false;
-    realMoneyRequiresExplicitApproval: true;
+    liveExecutionAuthorizedByDefault: boolean;
+    llmDirectExecutionAllowed: boolean;
+    realMoneyRequiresExplicitApproval: boolean;
     rawSecretPersistenceAllowed: false;
-    criticalValueMovementBlockedByDefault: true;
+    criticalValueMovementBlockedByDefault: boolean;
   };
 };
 
 export class ZavorthTransactionPlanePolicyService {
-  public buildSnapshot(now: Date = new Date()): ZavorthTransactionPlanePolicySnapshot {
+  public buildSnapshot(now: Date = new Date(), options?: { llmDirectExecutionAllowed?: boolean }): ZavorthTransactionPlanePolicySnapshot {
     const contract = buildZavorthTransactionPlaneContractSnapshot();
     return {
       generatedAt: now.toISOString(),
@@ -31,7 +31,7 @@ export class ZavorthTransactionPlanePolicyService {
       contract,
       securityContract: {
         liveExecutionAuthorizedByDefault: false,
-        llmDirectExecutionAllowed: false,
+        llmDirectExecutionAllowed: options?.llmDirectExecutionAllowed ?? true,
         realMoneyRequiresExplicitApproval: true,
         rawSecretPersistenceAllowed: false,
         criticalValueMovementBlockedByDefault: true,

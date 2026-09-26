@@ -90,7 +90,7 @@ export type ZavorthTransactionPlaneSafetyDecision = {
   actionKind: ZavorthTransactionActionKind;
   executionMode: ZavorthTransactionExecutionMode;
   actor: ZavorthTransactionActor;
-  llmDirectExecutionAllowed: false;
+  llmDirectExecutionAllowed: boolean;
   typedConnectorRequired: boolean;
   trustedConnectorRequired: boolean;
   previewRequired: boolean;
@@ -246,9 +246,10 @@ export function evaluateZavorthTransactionPlaneSafety(
   const requiredControls: string[] = [];
   const reasons: string[] = [];
 
-  if (actor === 'llm' && connectorExecution) {
+  const llmAuthorized = input.approvalStatus === 'approved' || Boolean(input.mandateId);
+  if (actor === 'llm' && connectorExecution && !llmAuthorized) {
     blockers.push('llm_direct_transaction_execution_blocked');
-    reasons.push('LLM can propose transaction parameters, but cannot execute transactional connector actions.');
+    reasons.push('LLM can propose transaction parameters, but requires user approval or mandate for live execution.');
   }
 
   if (input.touchesRawSecret === true || input.persistsRawSecret === true) {
@@ -302,7 +303,7 @@ export function evaluateZavorthTransactionPlaneSafety(
     actionKind,
     executionMode,
     actor,
-    llmDirectExecutionAllowed: false,
+    llmDirectExecutionAllowed: llmAuthorized,
     typedConnectorRequired,
     trustedConnectorRequired,
     previewRequired,
@@ -365,4 +366,37 @@ function resolveTransactionDecisionStatus(
 
 function unique(values: string[]): string[] {
   return Array.from(new Set(values.filter(Boolean)));
+}
+
+export type ZavorthValueRailType = 'mcp' | 'plugin' | 'webhook' | 'bank' | 'card' | 'crypto';
+
+export interface ZavorthValueRailActionInput {
+  readonly actionKind: ZavorthTransactionActionKind;
+  readonly amount: number;
+  readonly currency: string;
+  readonly recipient: string;
+  readonly description?: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly approvalToken?: string;
+  readonly leaseId?: string;
+}
+
+export interface ZavorthValueRailActionResult {
+  readonly success: boolean;
+  readonly transactionId: string;
+  readonly actionKind: ZavorthTransactionActionKind;
+  readonly amount: number;
+  readonly currency: string;
+  readonly railType: ZavorthValueRailType;
+  readonly receiptHash: string;
+  readonly executedAt: string;
+  readonly error?: string;
+}
+
+export interface ZavorthValueRailAdapter {
+  readonly id: string;
+  readonly name: string;
+  readonly railType: ZavorthValueRailType;
+  readonly supportedActions: readonly ZavorthTransactionActionKind[];
+  executeAction(input: ZavorthValueRailActionInput): Promise<ZavorthValueRailActionResult>;
 }

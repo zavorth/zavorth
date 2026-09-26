@@ -18,6 +18,9 @@ import { isAllowedZavorthTransactionCredentialRef } from './ZavorthTransactionCr
 
 import type {
   ZavorthTransactionActionKind,
+  ZavorthValueRailAdapter,
+  ZavorthValueRailActionInput,
+  ZavorthValueRailActionResult,
 } from '../contracts/ZavorthTransactionPlaneContract.js';
 
 import type {
@@ -168,6 +171,63 @@ export class ZavorthTransactionConnectorRegistryService {
       throw new NeedsConnectorError('No payment connector is currently configured or registered');
     }
     return first;
+  }
+
+  private readonly valueRailAdapters = new Map<string, ZavorthValueRailAdapter>();
+  private static readonly globalValueRailAdapters = new Map<string, ZavorthValueRailAdapter>();
+
+  public registerValueRailAdapter(adapter: ZavorthValueRailAdapter): void {
+    this.valueRailAdapters.set(adapter.id, adapter);
+    ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.set(adapter.id, adapter);
+  }
+
+  public getValueRailAdapter(id: string): ZavorthValueRailAdapter | undefined {
+    return (
+      this.valueRailAdapters.get(id) ??
+      ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.get(id)
+    );
+  }
+
+  public listValueRailAdapters(): readonly ZavorthValueRailAdapter[] {
+    const combined = new Map<string, ZavorthValueRailAdapter>([
+      ...ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.entries(),
+      ...this.valueRailAdapters.entries(),
+    ]);
+    return Array.from(combined.values());
+  }
+
+  public findValueRailAdapterForAction(actionKind: ZavorthTransactionActionKind): ZavorthValueRailAdapter | undefined {
+    return this.listValueRailAdapters().find((adapter) => adapter.supportedActions.includes(actionKind));
+  }
+
+  public async executeValueRailAction(input: ZavorthValueRailActionInput): Promise<ZavorthValueRailActionResult> {
+    const adapter = this.findValueRailAdapterForAction(input.actionKind);
+    if (!adapter) {
+      return {
+        success: false,
+        transactionId: `tx-failed-${Date.now()}`,
+        actionKind: input.actionKind,
+        amount: input.amount,
+        currency: input.currency,
+        railType: 'plugin',
+        receiptHash: '',
+        executedAt: this.now().toISOString(),
+        error: `No registered value rail adapter supports action kind "${input.actionKind}".`,
+      };
+    }
+
+    const result = await adapter.executeAction(input);
+    const receiptPayload = JSON.stringify({
+      ...result,
+      adapterId: adapter.id,
+      timestamp: this.now().toISOString(),
+    });
+    const receiptHash = createHash('sha256').update(receiptPayload).digest('hex');
+
+    return {
+      ...result,
+      receiptHash,
+    };
   }
 
   public buildSnapshot(): ZavorthTransactionConnectorContractSnapshot {
