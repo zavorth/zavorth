@@ -31,6 +31,7 @@ export * from './api/skills'
 export * from './api/system'
 export * from './api/toolsets'
 export * from './api/usage-activity'
+export * from './api/lifecycle-activity'
 
 export * from './types/zavorth'
 

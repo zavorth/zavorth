@@ -670,6 +670,17 @@ export interface Translations {
       completionSoundDesc: string
       completionSoundPreview: string
     }
+    lifecycleActivity: {
+      title: string
+      subtitle: string
+      connecting: string
+      neverRefreshed: string
+      refreshedAgo: (seconds: number) => string
+      eventsTitle: string
+      empty: string
+      grantsTitle: string
+      grantsEmpty: string
+    }
     usageActivity: {
       title: string
       subtitle: string

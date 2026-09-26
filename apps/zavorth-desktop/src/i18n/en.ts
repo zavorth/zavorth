@@ -756,6 +756,17 @@ export const en: Translations = {
       completionSoundDesc: 'Plays when an agent turn finishes. Pick a preset and preview it here.',
       completionSoundPreview: 'Preview'
     },
+    lifecycleActivity: {
+      title: 'System lifecycle',
+      subtitle: 'Configuration, permission, and trust changes as they happen',
+      connecting: 'Waiting for runtime…',
+      neverRefreshed: 'Not refreshed yet',
+      refreshedAgo: (seconds: number) => `Updated ${seconds}s ago`,
+      eventsTitle: 'Recent events',
+      empty: 'No lifecycle events recorded yet',
+      grantsTitle: 'Active standing grants',
+      grantsEmpty: 'No active standing grants'
+    },
     usageActivity: {
       title: 'Usage & Activity',
       subtitle: 'Token consumption history, conversations, and most used tools',

@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import path from 'node:path';
 import { CanonicalPublicApiService } from './CanonicalPublicApiService.js';
 import { PublicApiRouter } from './PublicApiRouter.js';
 import { InvalidRequestError } from '../../contracts/public/errors.js';
@@ -16,9 +17,11 @@ import {
   DesktopVoiceBridgeService,
   DesktopBillingBridgeService,
   DesktopUsageActivityBridgeService,
+  DesktopLifecycleActivityBridgeService,
   DesktopCommandBridgeService,
 } from '../../services/desktop-bridge/index.js';
 import { TelemetryLedgerService } from '../../services/telemetry/TelemetryLedgerService.js';
+import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
   return new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -121,6 +124,15 @@ export function configureCanonicalPublicApi(
   const billingBridge = new DesktopBillingBridgeService();
   const usageActivityLedger = new TelemetryLedgerService();
   const usageActivityBridge = new DesktopUsageActivityBridgeService(usageActivityLedger);
+  const lifecycleActivityBridge = new DesktopLifecycleActivityBridgeService({
+    vault: GrantVaultSqliteStore.getDefaultStore(),
+    journalPath: path.join(
+      process.env.ZAVORTH_PROJECT_ROOT || process.cwd(),
+      '.zavorth',
+      'activity',
+      'system-lifecycle.jsonl',
+    ),
+  });
   const commandBridge = new DesktopCommandBridgeService();
 
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
@@ -744,6 +756,15 @@ export function configureCanonicalPublicApi(
   router.register('GET', /^\/(?:api\/v1\/analytics\/usage-activity|api\/analytics\/usage-activity)$/, async (_req, res) => {
     try {
       const payload = await usageActivityBridge.getDashboardPayload();
+      PublicApiRouter.sendJson(res, 200, { ok: true, data: payload });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'public' });
+
+  router.register('GET', /^\/(?:api\/v1\/lifecycle\/activity|api\/lifecycle\/activity)$/, async (_req, res) => {
+    try {
+      const payload = lifecycleActivityBridge.getLifecycleActivity();
       PublicApiRouter.sendJson(res, 200, { ok: true, data: payload });
     } catch (err: unknown) {
       PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
