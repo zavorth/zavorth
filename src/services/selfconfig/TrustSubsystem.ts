@@ -3,6 +3,7 @@ import type {
   SelfConfigSubsystem,
   SelfConfigValidation,
 } from '../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../approval/GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../trust/TrustLedgerService.js';
 import {
@@ -15,7 +16,7 @@ import {
 } from '../lifecycle/SystemLifecycleBus.js';
 
 export interface TrustSubsystemOptions {
-  readonly grantStore?: GrantVaultSqliteStore;
+  readonly grantStore?: IGrantVaultStore;
   readonly trustLedger?: TrustLedgerService;
   readonly harness?: UnifiedApprovalHarnessService;
   readonly lifecycleBus?: SystemLifecycleBus;
@@ -25,7 +26,7 @@ export class TrustSubsystem implements SelfConfigSubsystem {
   public readonly id = 'trust';
   public readonly sensitivity = 'sensitive' as const;
 
-  private readonly grantStore: GrantVaultSqliteStore;
+  private readonly grantStore: IGrantVaultStore;
   private readonly trustLedger: TrustLedgerService;
   private readonly harness: UnifiedApprovalHarnessService;
   private readonly lifecycleBus: SystemLifecycleBus;
@@ -151,7 +152,8 @@ export class TrustSubsystem implements SelfConfigSubsystem {
   public apply(change: Record<string, unknown>): Record<string, unknown> {
     const validation = this.validate(change);
     if (!validation.ok) {
-      throw new Error(`TrustSubsystem validation failed: ${validation.errors.join('; ')}`);
+      const errorMsg = 'errors' in validation ? validation.errors.join('; ') : 'Validation failed';
+      throw new Error(`TrustSubsystem validation failed: ${errorMsg}`);
     }
 
     const operation = String(change.operation).trim();

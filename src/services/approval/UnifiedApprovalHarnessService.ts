@@ -37,6 +37,7 @@ import {
   type PendingApprovalRegistration,
   type ApprovalPresenterDismissal,
 } from '../approvals/ApprovalCoordinator.js';
+import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from './GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../trust/TrustLedgerService.js';
 
@@ -54,7 +55,7 @@ export interface UnifiedApprovalHarnessOptions {
   readonly queueService?: OrderedApprovalQueueService;
   readonly leaseService?: ApprovalLeaseService;
   readonly coordinator?: ApprovalCoordinator;
-  readonly grantStore?: GrantVaultSqliteStore;
+  readonly grantStore?: IGrantVaultStore;
   readonly trustLedger?: TrustLedgerService;
 }
 
@@ -172,7 +173,7 @@ function isHarnessPendingApprovalRecordEntry(value: unknown): value is HarnessPe
 
 export class UnifiedApprovalHarnessService {
   private readonly lifecycleBus: SystemLifecycleBus;
-  private readonly grantStore: GrantVaultSqliteStore;
+  private readonly grantStore: IGrantVaultStore;
   private readonly queueService: OrderedApprovalQueueService;
   private readonly leaseService: ApprovalLeaseService;
   private readonly coordinator: ApprovalCoordinator;
@@ -199,7 +200,7 @@ export class UnifiedApprovalHarnessService {
     this.trustLedger = options.trustLedger ?? TrustLedgerService.getDefaultService();
   }
 
-  public getGrantStore(): GrantVaultSqliteStore {
+  public getGrantStore(): IGrantVaultStore {
     return this.grantStore;
   }
 

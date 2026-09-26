@@ -1,6 +1,7 @@
 import { v4 as randomUUID } from 'uuid';
 import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
 import type { ApprovalSnapshotStore } from '../../contracts/approval/ApprovalPersistenceContract.js';
+import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 
 export type ApprovalChoice = 'once' | 'session' | 'always' | 'deny';
@@ -124,17 +125,17 @@ function isItemReceiptEntry(value: unknown): value is ApprovalItemReceipt {
 export class OrderedApprovalQueueService {
   private readonly items = new Map<string, OrderedApprovalItem>();
   private readonly queueOrder: string[] = [];
-  private readonly grantStore: GrantVaultSqliteStore;
+  private readonly grantStore: IGrantVaultStore;
   private readonly receipts = new Map<string, ApprovalItemReceipt>();
   private readonly defaultMaxDepth: number;
   private stateStore: ApprovalSnapshotStore<QueueSnapshotMap> | null = null;
 
-  constructor(options: { defaultMaxDepth?: number; grantStore?: GrantVaultSqliteStore } = {}) {
+  constructor(options: { defaultMaxDepth?: number; grantStore?: IGrantVaultStore } = {}) {
     this.defaultMaxDepth = options.defaultMaxDepth ?? 3;
     this.grantStore = options.grantStore ?? GrantVaultSqliteStore.getDefaultStore();
   }
 
-  public getGrantStore(): GrantVaultSqliteStore {
+  public getGrantStore(): IGrantVaultStore {
     return this.grantStore;
   }
 
@@ -405,7 +406,7 @@ export class OrderedApprovalQueueService {
     this.items.clear();
     this.queueOrder.length = 0;
     this.receipts.clear();
-    if (process.env.NODE_ENV === 'test') {
+    if (process.env.NODE_ENV === 'test' && typeof this.grantStore.clearForTests === 'function') {
       this.grantStore.clearForTests();
     }
   }
@@ -489,5 +490,22 @@ export class OrderedApprovalQueueService {
   }
 }
 
-export const defaultOrderedApprovalQueueService = new OrderedApprovalQueueService();
+let defaultQueueServiceInstance: OrderedApprovalQueueService | null = null;
+
+export function getDefaultOrderedApprovalQueueService(): OrderedApprovalQueueService {
+  if (!defaultQueueServiceInstance) {
+    defaultQueueServiceInstance = new OrderedApprovalQueueService();
+  }
+  return defaultQueueServiceInstance;
+}
+
+export function resetDefaultOrderedApprovalQueueService(): void {
+  defaultQueueServiceInstance = null;
+}
+
+export const defaultOrderedApprovalQueueService = new Proxy({} as OrderedApprovalQueueService, {
+  get(_target, prop, receiver) {
+    return Reflect.get(getDefaultOrderedApprovalQueueService(), prop, receiver);
+  },
+});
 

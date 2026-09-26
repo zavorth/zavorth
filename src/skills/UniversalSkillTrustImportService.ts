@@ -24,6 +24,7 @@ import type {
 } from './SkillCatalogContract.js';
 import { LicensePolicyService } from './LicensePolicyService.js';
 import { UniversalSkillIntakeService } from './UniversalSkillIntakeService.js';
+import type { IGrantVaultStore } from '../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../services/approval/GrantVaultSqliteStore.js';
 import {
   UnifiedApprovalHarnessService,
@@ -38,7 +39,7 @@ type Runtime = {
   intakeService?: Pick<UniversalSkillIntakeService, 'previewSource'>;
   licensePolicyService?: Pick<LicensePolicyService, 'evaluateClassification'>;
   harness?: UnifiedApprovalHarnessService;
-  grantStore?: GrantVaultSqliteStore;
+  grantStore?: IGrantVaultStore;
   tieredAutonomyService?: ProfileTieredAutonomyService;
   existsSync?: typeof fs.existsSync;
   mkdirSync?: typeof fs.mkdirSync;
@@ -92,7 +93,7 @@ export class UniversalSkillTrustImportService {
   private readonly intakeService: Pick<UniversalSkillIntakeService, 'previewSource'>;
   private readonly licensePolicyService: Pick<LicensePolicyService, 'evaluateClassification'>;
   private readonly harness: UnifiedApprovalHarnessService;
-  private readonly grantStore: GrantVaultSqliteStore;
+  private readonly grantStore: IGrantVaultStore;
   private readonly tieredAutonomyService: ProfileTieredAutonomyService;
   private readonly existsSyncImpl: typeof fs.existsSync;
   private readonly mkdirSyncImpl: typeof fs.mkdirSync;

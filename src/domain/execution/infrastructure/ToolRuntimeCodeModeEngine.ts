@@ -2,6 +2,7 @@ import * as vm from 'node:vm';
 import { z } from 'zod';
 import { ToolRegistry } from '../../../tools/ToolRegistry.js';
 import { BaseTool } from '../../../tools/BaseTool.js';
+import type { IGrantVaultStore } from '../../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../../../services/approval/GrantVaultSqliteStore.js';
 import {
   type UnifiedApprovalHarnessService,
@@ -26,7 +27,7 @@ export interface IApprovalLeaseGate {
 }
 
 export interface GovernedApprovalLeaseGateOptions {
-  readonly grantStore?: GrantVaultSqliteStore;
+  readonly grantStore?: IGrantVaultStore;
   readonly harness?: UnifiedApprovalHarnessService;
   readonly subjectId?: string;
   readonly workspaceId?: string;

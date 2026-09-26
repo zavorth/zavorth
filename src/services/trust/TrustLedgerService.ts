@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import { Database } from '../../storage/Database.js';
+import { logger } from '../../logger.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
@@ -100,15 +101,41 @@ export class TrustLedgerService {
     `);
   }
 
+  public static isTestEnvironment(): boolean {
+    return process.env.NODE_ENV === 'test';
+  }
+
   public static getDefaultService(): TrustLedgerService {
     if (!TrustLedgerService.defaultService) {
-      TrustLedgerService.defaultService = new TrustLedgerService();
+      if (TrustLedgerService.isTestEnvironment()) {
+        TrustLedgerService.defaultService = new TrustLedgerService({ dbPath: ':memory:' });
+      } else {
+        TrustLedgerService.defaultService = new TrustLedgerService();
+      }
     }
     return TrustLedgerService.defaultService;
   }
 
   public static setDefaultService(service: TrustLedgerService | null): void {
     TrustLedgerService.defaultService = service;
+  }
+
+  public static resetDefaultService(): void {
+    if (TrustLedgerService.defaultService) {
+      if (TrustLedgerService.defaultService.ownsDb) {
+        try {
+          TrustLedgerService.defaultService.close();
+        } catch (error: unknown) {
+          const err = error instanceof Error ? error : new Error(String(error));
+          logger.warn('Failed to close default trust ledger service during reset', { error: err.message });
+        }
+      }
+      TrustLedgerService.defaultService = null;
+    }
+  }
+
+  public static createIsolatedTestService(): TrustLedgerService {
+    return new TrustLedgerService({ dbPath: ':memory:' });
   }
 
   public static clearForTests(): void {
@@ -441,7 +468,12 @@ export class TrustLedgerService {
       if (Array.isArray(raw)) {
         parsedEvidence = raw.map((item) => String(item));
       }
-    } catch {
+    } catch (error: unknown) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      logger.warn('Failed to parse evidence_receipt_ids_json for trust ledger row', {
+        entityId: row.entity_id,
+        error: err.message,
+      });
       parsedEvidence = [];
     }
 
@@ -451,7 +483,12 @@ export class TrustLedgerService {
       if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
         parsedMetadata = raw as Record<string, unknown>;
       }
-    } catch {
+    } catch (error: unknown) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      logger.warn('Failed to parse metadata_json for trust ledger row', {
+        entityId: row.entity_id,
+        error: err.message,
+      });
       parsedMetadata = {};
     }
 

@@ -36,6 +36,7 @@ import { logger } from '../logger.js';
  */
 
 import { validateNoSecrets } from './ApprovalLeaseAudit.js';
+import type { IGrantVaultStore } from '../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeasePolicy, type ApprovalLeasePolicyConfig } from './ApprovalLeasePolicy.js';
 import { validateGateReceipt } from './ApprovalLeaseIntegrationPolicy.js';
@@ -73,7 +74,7 @@ export type ApprovalLeaseDecisionAdapterAuditSink = {
 type AdapterRuntime = {
   now?: () => Date;
   policyConfig?: ApprovalLeasePolicyConfig;
-  grantStore?: GrantVaultSqliteStore;
+  grantStore?: IGrantVaultStore;
 };
 
 const INELIGIBLE_RISK_CLASSES = new Set(['critical', 'unknown']);
@@ -100,7 +101,7 @@ export class ApprovalLeaseDecisionAdapter {
   private readonly now: () => Date;
   private readonly policy: ApprovalLeasePolicy;
   private readonly auditSink: ApprovalLeaseDecisionAdapterAuditSink;
-  private readonly store: GrantVaultSqliteStore;
+  private readonly store: IGrantVaultStore;
 
   constructor(
     auditSink: ApprovalLeaseDecisionAdapterAuditSink,

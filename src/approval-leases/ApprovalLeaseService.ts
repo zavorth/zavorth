@@ -1,4 +1,5 @@
 import type { ApprovalLease, ApprovalLeaseRiskClass } from './ApprovalLeaseTypes.js';
+import type { IGrantVaultStore } from '../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeasePolicy, type ApprovalLeaseQuery, type ApprovalLeasePolicyConfig } from './ApprovalLeasePolicy.js';
 import { type ApprovalLeaseAuditSink, validateNoSecrets } from './ApprovalLeaseAudit.js';
@@ -13,11 +14,11 @@ export class ApprovalLeaseService {
   private readonly auditSink: ApprovalLeaseAuditSink;
   private readonly policy: ApprovalLeasePolicy;
   private readonly policyConfig: ApprovalLeasePolicyConfig;
-  private readonly store: GrantVaultSqliteStore;
+  private readonly store: IGrantVaultStore;
 
   constructor(
     auditSink: ApprovalLeaseAuditSink,
-    policyConfig?: ApprovalLeasePolicyConfig & { grantStore?: GrantVaultSqliteStore },
+    policyConfig?: ApprovalLeasePolicyConfig & { grantStore?: IGrantVaultStore },
   ) {
     if (!auditSink) {
       throw new Error('Audit sink is required for ApprovalLeaseService.');

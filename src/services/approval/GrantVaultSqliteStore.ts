@@ -3,72 +3,26 @@ import path from 'path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import { v4 as randomUUID } from 'uuid';
 import { Database } from '../../storage/Database.js';
+import { logger } from '../../logger.js';
 import type { ApprovalChoice, GrantScope } from '../../contracts/approval/UnifiedApprovalContract.js';
 import type { ApprovalLease, ApprovalLeaseRiskClass } from '../../approval-leases/ApprovalLeaseTypes.js';
+import type {
+  PersistedGrantRecord,
+  SaveGrantInput,
+  FindActiveGrantQuery,
+  ListGrantsFilter,
+  RevokeNamespaceResult,
+  IGrantVaultStore,
+} from '../../contracts/approval/GrantVaultContract.js';
 
-export interface PersistedGrantRecord {
-  readonly grantId: string;
-  readonly namespace: string;
-  readonly actionName: string;
-  readonly scope: GrantScope;
-  readonly choice: ApprovalChoice;
-  readonly sessionId: string | null;
-  readonly profileId: string;
-  readonly workspaceId: string | null;
-  readonly subjectId: string | null;
-  readonly sourceId: string | null;
-  readonly riskTier: string | null;
-  readonly grantedBy: string;
-  readonly grantedAt: string;
-  readonly expiresAt: string | null;
-  readonly revokedAt: string | null;
-  readonly revokeReason: string | null;
-  readonly receiptId: string | null;
-  readonly metadata: Readonly<Record<string, unknown>>;
-}
-
-export interface SaveGrantInput {
-  readonly grantId?: string;
-  readonly namespace?: string;
-  readonly actionName: string;
-  readonly scope: GrantScope;
-  readonly choice?: ApprovalChoice;
-  readonly sessionId?: string | null;
-  readonly profileId?: string;
-  readonly workspaceId?: string | null;
-  readonly subjectId?: string | null;
-  readonly sourceId?: string | null;
-  readonly riskTier?: string | null;
-  readonly grantedBy: string;
-  readonly grantedAt?: string;
-  readonly expiresAt?: string | null;
-  readonly receiptId?: string | null;
-  readonly metadata?: Readonly<Record<string, unknown>>;
-}
-
-export interface FindActiveGrantQuery {
-  readonly actionName: string;
-  readonly sessionId?: string | null;
-  readonly profileId?: string;
-  readonly requireSessionMatch?: boolean;
-  readonly strictProfileMatch?: boolean;
-  readonly nowIso?: string;
-}
-
-export interface ListGrantsFilter {
-  readonly namespacePrefix?: string;
-  readonly sessionId?: string;
-  readonly profileId?: string;
-  readonly nowIso?: string;
-}
-
-export interface RevokeNamespaceResult {
-  readonly namespacePattern: string;
-  readonly revokedGrantIds: readonly string[];
-  readonly revokedLeaseIds: readonly string[];
-  readonly totalRevoked: number;
-  readonly revokedAtIso: string;
-}
+export type {
+  PersistedGrantRecord,
+  SaveGrantInput,
+  FindActiveGrantQuery,
+  ListGrantsFilter,
+  RevokeNamespaceResult,
+  IGrantVaultStore,
+};
 
 export interface GrantVaultSqliteStoreOptions {
   readonly db?: SQLiteDatabase;
@@ -115,7 +69,7 @@ interface LeaseRow {
   audit_correlation_id: string;
 }
 
-export class GrantVaultSqliteStore {
+export class GrantVaultSqliteStore implements IGrantVaultStore {
   private static defaultStore: GrantVaultSqliteStore | null = null;
   private readonly db: SQLiteDatabase;
   private readonly ownsDb: boolean;
@@ -191,15 +145,41 @@ export class GrantVaultSqliteStore {
     `);
   }
 
+  public static isTestEnvironment(): boolean {
+    return process.env.NODE_ENV === 'test';
+  }
+
   public static getDefaultStore(): GrantVaultSqliteStore {
     if (!GrantVaultSqliteStore.defaultStore) {
-      GrantVaultSqliteStore.defaultStore = new GrantVaultSqliteStore();
+      if (GrantVaultSqliteStore.isTestEnvironment()) {
+        GrantVaultSqliteStore.defaultStore = new GrantVaultSqliteStore({ dbPath: ':memory:' });
+      } else {
+        GrantVaultSqliteStore.defaultStore = new GrantVaultSqliteStore();
+      }
     }
     return GrantVaultSqliteStore.defaultStore;
   }
 
   public static setDefaultStore(store: GrantVaultSqliteStore | null): void {
     GrantVaultSqliteStore.defaultStore = store;
+  }
+
+  public static resetDefaultStore(): void {
+    if (GrantVaultSqliteStore.defaultStore) {
+      if (GrantVaultSqliteStore.defaultStore.ownsDb) {
+        try {
+          GrantVaultSqliteStore.defaultStore.close();
+        } catch (error: unknown) {
+          const err = error instanceof Error ? error : new Error(String(error));
+          logger.warn('Failed to close default store during reset', { error: err.message });
+        }
+      }
+      GrantVaultSqliteStore.defaultStore = null;
+    }
+  }
+
+  public static createIsolatedTestStore(): GrantVaultSqliteStore {
+    return new GrantVaultSqliteStore({ dbPath: ':memory:' });
   }
 
   public static createLease(lease: ApprovalLease): void {
@@ -591,7 +571,12 @@ export class GrantVaultSqliteStore {
       if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
         parsedMetadata = raw as Record<string, unknown>;
       }
-    } catch {
+    } catch (error: unknown) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      logger.warn('Failed to parse metadata_json for grant row', {
+        grantId: row.grant_id,
+        error: err.message,
+      });
       parsedMetadata = {};
     }
 
@@ -624,7 +609,12 @@ export class GrantVaultSqliteStore {
       if (Array.isArray(raw)) {
         parsedOps = raw.map((item) => String(item));
       }
-    } catch {
+    } catch (error: unknown) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      logger.warn('Failed to parse allowed_operations_json for lease row', {
+        leaseId: row.lease_id,
+        error: err.message,
+      });
       parsedOps = [];
     }
 

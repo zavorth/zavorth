@@ -2,6 +2,7 @@ import type {
   ApprovalPostureActiveLease,
   ApprovalPostureRiskLevel,
 } from '../../domain/governance/posture/ApprovalPostureContract.js';
+import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../approval-leases/ApprovalLeaseService.js';
 import type { ApprovalLeaseAuditSink } from '../../approval-leases/ApprovalLeaseAudit.js';
@@ -23,9 +24,9 @@ const defaultAuditSink: ApprovalLeaseAuditSink = {
 
 export class SessionApprovalLeaseCoordinator {
   private readonly leaseService: ApprovalLeaseService;
-  private readonly store: GrantVaultSqliteStore;
+  private readonly store: IGrantVaultStore;
 
-  constructor(auditSink: ApprovalLeaseAuditSink = defaultAuditSink, grantStore?: GrantVaultSqliteStore) {
+  constructor(auditSink: ApprovalLeaseAuditSink = defaultAuditSink, grantStore?: IGrantVaultStore) {
     this.store = grantStore ?? GrantVaultSqliteStore.getDefaultStore();
     this.leaseService = new ApprovalLeaseService(auditSink, { highRiskAllowed: true, grantStore: this.store });
   }
