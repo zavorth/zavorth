@@ -8,9 +8,7 @@
  * @module web/zavorthControl/controlRequestSupport
  */
 
-import { SUPPORTED_LOCALES } from "../../../../../services/localization/localeContracts";
-
-const SUPPORTED_LANGUAGES = new Set<string>(SUPPORTED_LOCALES);
+import { resolveLocaleTag } from "../../../../../services/localization/localeContracts";
 
 const FALLBACK_LANGUAGE = "en";
 
@@ -36,8 +34,11 @@ export interface BoundedBodyResult<T = unknown> {
  */
 export function resolveControlLanguage(request: Request): string {
   const explicit = request.headers.get("x-locale")?.trim();
-  if (explicit && SUPPORTED_LANGUAGES.has(explicit)) {
-    return explicit;
+  if (explicit) {
+    const resolved = resolveLocaleTag(explicit);
+    if (resolved) {
+      return resolved;
+    }
   }
 
   const acceptLanguage = request.headers.get("accept-language");
@@ -48,8 +49,9 @@ export function resolveControlLanguage(request: Request): string {
   const candidates = parseAcceptLanguage(acceptLanguage);
   for (const { locale, quality } of candidates) {
     if (quality <= 0) continue;
-    if (SUPPORTED_LANGUAGES.has(locale)) {
-      return locale;
+    const resolved = resolveLocaleTag(locale);
+    if (resolved) {
+      return resolved;
     }
   }
 

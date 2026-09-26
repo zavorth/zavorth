@@ -15,14 +15,14 @@ function request(body: string, headers: Record<string, string> = {}): Request {
 
 describe('Zavorth Control request boundary', () => {
   it('uses the preferred supported device language and falls back to English', () => {
-    expect(resolveControlLanguage(request('{}', { 'accept-language': 'en;q=0.8, pt-BR;q=1' }))).toBe('pt-BR');
+    expect(resolveControlLanguage(request('{}', { 'accept-language': 'en;q=0.8, pt-BR;q=1' }))).toBe('pt');
     expect(resolveControlLanguage(request('{}', { 'accept-language': 'pt-BR;q=0, en-US;q=1' }))).toBe('en');
     expect(resolveControlLanguage(request('{}', { 'accept-language': 'xx-ZZ' }))).toBe('en');
   });
 
   it('lets the explicit device locale override the language header', () => {
     const localized = request('{}', { 'x-locale': 'pt-BR', 'accept-language': 'en-US' });
-    expect(resolveControlLanguage(localized)).toBe('pt-BR');
+    expect(resolveControlLanguage(localized)).toBe('pt');
     expect(controlMessage(localized, 'missingMessage')).toContain('required');
   });
 
