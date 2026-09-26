@@ -53,6 +53,9 @@ describe('SelfConfig bootstrap wiring', () => {
     const pending = harness.getQueueService().getPendingItems();
     expect(pending.some((item) => item.approvalId === result.approvalId)).toBe(true);
 
+    expect(fs.existsSync(path.join(wiring.stateDirectory, 'queue-items.json'))).toBe(true);
+    expect(fs.existsSync(path.join(wiring.stateDirectory, 'harness-pending.json'))).toBe(true);
+
     wiring.dispose();
   });
 

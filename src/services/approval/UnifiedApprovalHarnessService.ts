@@ -11,6 +11,7 @@ import type {
   GrantScope,
   UnifiedStandingGrant,
 } from '../../contracts/approval/UnifiedApprovalContract.js';
+import type { ApprovalSnapshotStore } from '../../contracts/approval/ApprovalPersistenceContract.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
@@ -141,6 +142,34 @@ function emitApprovalReceipt(receipt: ApprovalReceipt): void {
   }
 }
 
+export interface HarnessPendingApprovalRecord {
+  readonly approvalId: string;
+  readonly actionName: string;
+  readonly sessionId: string;
+  readonly riskLevel: ApprovalPostureRiskLevel;
+  readonly createdAt: string;
+  readonly actorContext?: ActorContext;
+}
+
+export type HarnessSnapshotMap = {
+  'harness-pending': HarnessPendingApprovalRecord[];
+};
+
+function isHarnessPendingApprovalRecordEntry(value: unknown): value is HarnessPendingApprovalRecord {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.approvalId === 'string' &&
+    typeof record.actionName === 'string' &&
+    typeof record.sessionId === 'string' &&
+    typeof record.createdAt === 'string' &&
+    typeof record.riskLevel === 'string' &&
+    Object.prototype.hasOwnProperty.call(RISK_MAX_DURATION_MINUTES, record.riskLevel)
+  );
+}
+
 export class UnifiedApprovalHarnessService {
   private readonly lifecycleBus: SystemLifecycleBus;
   private readonly grantStore: GrantVaultSqliteStore;
@@ -149,17 +178,8 @@ export class UnifiedApprovalHarnessService {
   private readonly coordinator: ApprovalCoordinator;
   private readonly trustLedger?: TrustLedgerService;
   private readonly receipts = new Map<string, ApprovalReceipt>();
-  private readonly pendingApprovals = new Map<
-    string,
-    {
-      readonly approvalId: string;
-      readonly actionName: string;
-      readonly sessionId: string;
-      readonly riskLevel: ApprovalPostureRiskLevel;
-      readonly createdAt: string;
-      readonly actorContext?: ActorContext;
-    }
-  >();
+  private readonly pendingApprovals = new Map<string, HarnessPendingApprovalRecord>();
+  private stateStore: ApprovalSnapshotStore<HarnessSnapshotMap> | null = null;
 
   constructor(options: UnifiedApprovalHarnessOptions = {}) {
     this.lifecycleBus = options.lifecycleBus ?? getSystemLifecycleBus();
@@ -197,6 +217,21 @@ export class UnifiedApprovalHarnessService {
 
   public getLifecycleBus(): SystemLifecycleBus {
     return this.lifecycleBus;
+  }
+
+  public attachStateStore(store: ApprovalSnapshotStore<HarnessSnapshotMap>): void {
+    this.stateStore = store;
+
+    const persistedPending = store.loadSnapshot('harness-pending');
+    for (const record of Array.isArray(persistedPending) ? persistedPending : []) {
+      if (isHarnessPendingApprovalRecordEntry(record)) {
+        this.pendingApprovals.set(record.approvalId, record);
+      }
+    }
+  }
+
+  private persistPendingApprovals(): void {
+    this.stateStore?.saveSnapshot('harness-pending', Array.from(this.pendingApprovals.values()));
   }
 
   public getTrustLedger(): TrustLedgerService | undefined {
@@ -397,6 +432,7 @@ export class UnifiedApprovalHarnessService {
       createdAt: new Date().toISOString(),
       actorContext: params.actorContext,
     });
+    this.persistPendingApprovals();
   }
 
   public getReceipt(approvalId: string): ApprovalReceipt | undefined {
@@ -535,6 +571,7 @@ export class UnifiedApprovalHarnessService {
     });
 
     this.pendingApprovals.delete(input.approvalId);
+    this.persistPendingApprovals();
 
     return {
       resolved: true,

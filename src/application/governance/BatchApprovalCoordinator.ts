@@ -1,6 +1,7 @@
 import type {
   ApprovalPostureRiskLevel,
 } from '../../domain/governance/posture/ApprovalPostureContract.js';
+import type { ApprovalSnapshotStore } from '../../contracts/approval/ApprovalPersistenceContract.js';
 
 export type BatchApprovalItem = {
   id: string;
@@ -23,8 +24,44 @@ export type BatchApprovalGroup = {
   items: BatchApprovalItem[];
 };
 
+export type BatchSnapshotMap = {
+  'batch-groups': BatchApprovalGroup[];
+};
+
+const BATCH_STATUSES: ReadonlySet<string> = new Set(['pending', 'approved', 'rejected']);
+
+function isBatchGroupEntry(value: unknown): value is BatchApprovalGroup {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const group = value as Record<string, unknown>;
+  return (
+    typeof group.batchId === 'string' &&
+    typeof group.sessionId === 'string' &&
+    typeof group.status === 'string' &&
+    BATCH_STATUSES.has(group.status) &&
+    Array.isArray(group.items)
+  );
+}
+
 export class BatchApprovalCoordinator {
   private readonly batches = new Map<string, BatchApprovalGroup>();
+  private readonly stateStore: ApprovalSnapshotStore<BatchSnapshotMap> | null;
+
+  public constructor(options: { readonly stateStore?: ApprovalSnapshotStore<BatchSnapshotMap> } = {}) {
+    this.stateStore = options.stateStore ?? null;
+
+    const persisted = this.stateStore?.loadSnapshot('batch-groups');
+    for (const group of Array.isArray(persisted) ? persisted : []) {
+      if (isBatchGroupEntry(group)) {
+        this.batches.set(group.batchId, group);
+      }
+    }
+  }
+
+  private persist(): void {
+    this.stateStore?.saveSnapshot('batch-groups', Array.from(this.batches.values()));
+  }
 
   public createBatch(input: {
     sessionId: string;
@@ -59,6 +96,7 @@ export class BatchApprovalCoordinator {
     };
 
     this.batches.set(batchId, group);
+    this.persist();
     return group;
   }
 
@@ -85,6 +123,7 @@ export class BatchApprovalCoordinator {
       item.approved = approved;
       item.childReceiptId = `receipt-batch-child-${parentReceiptId}-${index + 1}`;
     }
+    this.persist();
 
     return group;
   }

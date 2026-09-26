@@ -1,5 +1,6 @@
 import { v4 as randomUUID } from 'uuid';
 import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
+import type { ApprovalSnapshotStore } from '../../contracts/approval/ApprovalPersistenceContract.js';
 import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 
 export type ApprovalChoice = 'once' | 'session' | 'always' | 'deny';
@@ -72,12 +73,61 @@ export interface VisibleStackResult {
   readonly focusedItem: OrderedApprovalItem | null;
 }
 
+export type QueueSnapshotMap = {
+  'queue-items': { items: OrderedApprovalItem[]; order: string[] };
+  'queue-receipts': ApprovalItemReceipt[];
+};
+
+const QUEUE_ITEM_STATUSES: ReadonlySet<string> = new Set(['pending', 'approved', 'denied', 'auto_approved']);
+
+function isOrderedApprovalItemEntry(value: unknown): value is OrderedApprovalItem {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.approvalId === 'string' &&
+    typeof item.actionName === 'string' &&
+    typeof item.sessionId === 'string' &&
+    typeof item.status === 'string' &&
+    QUEUE_ITEM_STATUSES.has(item.status)
+  );
+}
+
+function isQueueItemsSnapshot(value: unknown): value is QueueSnapshotMap['queue-items'] {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const snapshot = value as { items?: unknown; order?: unknown };
+  if (!Array.isArray(snapshot.items) || !Array.isArray(snapshot.order)) {
+    return false;
+  }
+  if (!snapshot.items.every(isOrderedApprovalItemEntry)) {
+    return false;
+  }
+  return snapshot.order.every((id): id is string => typeof id === 'string');
+}
+
+function isItemReceiptEntry(value: unknown): value is ApprovalItemReceipt {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const receipt = value as Record<string, unknown>;
+  return (
+    typeof receipt.receiptId === 'string' &&
+    typeof receipt.approvalId === 'string' &&
+    typeof receipt.resolvedAt === 'string' &&
+    (receipt.status === 'approved' || receipt.status === 'denied')
+  );
+}
+
 export class OrderedApprovalQueueService {
   private readonly items = new Map<string, OrderedApprovalItem>();
   private readonly queueOrder: string[] = [];
   private readonly grantStore: GrantVaultSqliteStore;
   private readonly receipts = new Map<string, ApprovalItemReceipt>();
   private readonly defaultMaxDepth: number;
+  private stateStore: ApprovalSnapshotStore<QueueSnapshotMap> | null = null;
 
   constructor(options: { defaultMaxDepth?: number; grantStore?: GrantVaultSqliteStore } = {}) {
     this.defaultMaxDepth = options.defaultMaxDepth ?? 3;
@@ -86,6 +136,54 @@ export class OrderedApprovalQueueService {
 
   public getGrantStore(): GrantVaultSqliteStore {
     return this.grantStore;
+  }
+
+  public attachStateStore(store: ApprovalSnapshotStore<QueueSnapshotMap>): void {
+    this.stateStore = store;
+
+    const persistedItems = store.loadSnapshot('queue-items');
+    if (isQueueItemsSnapshot(persistedItems)) {
+      const pendingIds = new Set<string>();
+      for (const item of persistedItems.items) {
+        this.items.set(item.approvalId, item);
+        if (item.status === 'pending') {
+          pendingIds.add(item.approvalId);
+        }
+      }
+      for (const id of persistedItems.order) {
+        if (pendingIds.has(id) && !this.queueOrder.includes(id)) {
+          this.queueOrder.push(id);
+        }
+      }
+      for (const id of pendingIds) {
+        if (!this.queueOrder.includes(id)) {
+          this.queueOrder.push(id);
+        }
+      }
+    }
+
+    const persistedReceipts = store.loadSnapshot('queue-receipts');
+    for (const receipt of Array.isArray(persistedReceipts) ? persistedReceipts : []) {
+      if (isItemReceiptEntry(receipt)) {
+        this.receipts.set(receipt.approvalId, receipt);
+        this.receipts.set(receipt.receiptId, receipt);
+      }
+    }
+  }
+
+  private persistItems(): void {
+    this.stateStore?.saveSnapshot('queue-items', {
+      items: Array.from(this.items.values()).filter((item) => item.status === 'pending'),
+      order: [...this.queueOrder],
+    });
+  }
+
+  private persistReceipts(): void {
+    const unique = new Map<string, ApprovalItemReceipt>();
+    for (const receipt of this.receipts.values()) {
+      unique.set(receipt.receiptId, receipt);
+    }
+    this.stateStore?.saveSnapshot('queue-receipts', Array.from(unique.values()));
   }
 
   public enqueue(input: EnqueueApprovalInput): OrderedApprovalItem {
@@ -131,6 +229,8 @@ export class OrderedApprovalQueueService {
 
       this.receipts.set(approvalId, receipt);
       this.receipts.set(receipt.receiptId, receipt);
+      this.persistItems();
+      this.persistReceipts();
 
       return autoApprovedItem;
     }
@@ -152,6 +252,7 @@ export class OrderedApprovalQueueService {
 
     this.items.set(approvalId, item);
     this.queueOrder.push(approvalId);
+    this.persistItems();
 
     return item;
   }
@@ -244,6 +345,8 @@ export class OrderedApprovalQueueService {
     if (createdGrantId) {
       this.autoAdvanceQueueMatchingGrant(createdGrantId);
     }
+    this.persistItems();
+    this.persistReceipts();
 
     return receipt;
   }
