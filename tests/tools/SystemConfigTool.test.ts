@@ -11,6 +11,7 @@ import { ConfigSensitivityGate } from '../../src/config/configSensitivity';
 import type { SelfConfigSubsystem } from '../../src/contracts/selfconfig/SelfConfigSubsystemContract';
 import { SystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus';
 import { UnifiedApprovalHarnessService } from '../../src/services/approval/UnifiedApprovalHarnessService';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore';
 
 const SCOPE = 'user:system-config-test';
 
@@ -73,10 +74,12 @@ describe('SystemConfigTool', () => {
   let ctx: TestContext;
 
   beforeEach(() => {
+    GrantVaultSqliteStore.setDefaultStore(new GrantVaultSqliteStore({ dbPath: ':memory:' }));
     ctx = createContext();
   });
 
   afterEach(() => {
+    GrantVaultSqliteStore.setDefaultStore(null);
     fs.rmSync(ctx.tmp, { recursive: true, force: true });
   });
 

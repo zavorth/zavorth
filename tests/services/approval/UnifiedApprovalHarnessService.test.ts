@@ -4,6 +4,7 @@ import {
   matchesNamespacePattern,
   matchesRevokePrefix,
 } from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
+import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
 import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
 import { OrderedApprovalQueueService } from '../../../src/application/governance/OrderedApprovalQueueService.js';
 import { ApprovalCoordinator } from '../../../src/services/approvals/ApprovalCoordinator.js';
@@ -14,9 +15,14 @@ describe('UnifiedApprovalHarnessService', () => {
   let harness: UnifiedApprovalHarnessService;
 
   beforeEach(() => {
+    GrantVaultSqliteStore.setDefaultStore(new GrantVaultSqliteStore({ dbPath: ':memory:' }));
     bus = new SystemLifecycleBus();
     queue = new OrderedApprovalQueueService();
     harness = new UnifiedApprovalHarnessService({ lifecycleBus: bus, queueService: queue });
+  });
+
+  afterAll(() => {
+    GrantVaultSqliteStore.setDefaultStore(null);
   });
 
   describe('Namespace pattern and revocation matching', () => {
