@@ -37,6 +37,7 @@ import {
   type ApprovalPresenterDismissal,
 } from '../approvals/ApprovalCoordinator.js';
 import { GrantVaultSqliteStore } from './GrantVaultSqliteStore.js';
+import { TrustLedgerService } from '../trust/TrustLedgerService.js';
 
 export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
   safe: 1440,
@@ -53,6 +54,7 @@ export interface UnifiedApprovalHarnessOptions {
   readonly leaseService?: ApprovalLeaseService;
   readonly coordinator?: ApprovalCoordinator;
   readonly grantStore?: GrantVaultSqliteStore;
+  readonly trustLedger?: TrustLedgerService;
 }
 
 export interface ParsedOtherResult {
@@ -145,6 +147,7 @@ export class UnifiedApprovalHarnessService {
   private readonly queueService: OrderedApprovalQueueService;
   private readonly leaseService: ApprovalLeaseService;
   private readonly coordinator: ApprovalCoordinator;
+  private readonly trustLedger?: TrustLedgerService;
   private readonly receipts = new Map<string, ApprovalReceipt>();
   private readonly pendingApprovals = new Map<
     string,
@@ -173,6 +176,7 @@ export class UnifiedApprovalHarnessService {
         reject: async () => {},
         listRuns: () => [],
       });
+    this.trustLedger = options.trustLedger ?? TrustLedgerService.getDefaultService();
   }
 
   public getGrantStore(): GrantVaultSqliteStore {
@@ -193,6 +197,10 @@ export class UnifiedApprovalHarnessService {
 
   public getLifecycleBus(): SystemLifecycleBus {
     return this.lifecycleBus;
+  }
+
+  public getTrustLedger(): TrustLedgerService | undefined {
+    return this.trustLedger;
   }
 
   public concedeGrant(grantInput: {
@@ -305,34 +313,73 @@ export class UnifiedApprovalHarnessService {
     }
 
     const grant = this.findActiveGrant(input.actionName, input.sessionId);
-    if (!grant) {
-      return { autoApproved: false };
+    if (grant) {
+      const nowIso = new Date().toISOString();
+      const receipt: ApprovalReceipt = {
+        receiptId: `receipt-auto-${randomUUID()}`,
+        approvalId: `appr-auto-${randomUUID()}`,
+        target: input.actionName,
+        choice: 'allow',
+        scope: grant.scope,
+        resolvedBy: `standing_grant:${grant.grantId}`,
+        resolvedAt: nowIso,
+        expiresAt: grant.expiresAt,
+        reason: `Auto-approved by standing grant on namespace "${grant.namespace}".`,
+        actorContext: input.actorContext,
+        grantId: grant.grantId,
+      };
+
+      this.receipts.set(receipt.approvalId, receipt);
+      emitApprovalReceipt(receipt);
+
+      return {
+        autoApproved: true,
+        receipt,
+        activeGrant: grant,
+        reason: receipt.reason,
+      };
     }
 
-    const nowIso = new Date().toISOString();
-    const receipt: ApprovalReceipt = {
-      receiptId: `receipt-auto-${randomUUID()}`,
-      approvalId: `appr-auto-${randomUUID()}`,
-      target: input.actionName,
-      choice: 'allow',
-      scope: grant.scope,
-      resolvedBy: `standing_grant:${grant.grantId}`,
-      resolvedAt: nowIso,
-      expiresAt: grant.expiresAt,
-      reason: `Auto-approved by standing grant on namespace "${grant.namespace}".`,
-      actorContext: input.actorContext,
-      grantId: grant.grantId,
-    };
+    if (this.trustLedger) {
+      const postureProfileId =
+        input.actorContext?.sessionProfile ||
+        ((input as unknown as { profileId?: string }).profileId);
+      const trustEval = this.trustLedger.evaluateTrust({
+        entityId: input.actionName,
+        riskLevel: risk,
+        postureProfileId,
+      });
 
-    this.receipts.set(receipt.approvalId, receipt);
-    emitApprovalReceipt(receipt);
+      if (trustEval.eligible) {
+        const nowIso = new Date().toISOString();
+        const receipt: ApprovalReceipt = {
+          receiptId: `receipt-auto-${randomUUID()}`,
+          approvalId: `appr-auto-${randomUUID()}`,
+          target: input.actionName,
+          choice: 'allow',
+          scope: 'once',
+          resolvedBy: `trust_ledger:${trustEval.effectiveTier}`,
+          resolvedAt: nowIso,
+          reason: trustEval.reason,
+          actorContext: input.actorContext,
+        };
 
-    return {
-      autoApproved: true,
-      receipt,
-      activeGrant: grant,
-      reason: receipt.reason,
-    };
+        this.receipts.set(receipt.approvalId, receipt);
+        emitApprovalReceipt(receipt);
+
+        return {
+          autoApproved: true,
+          receipt,
+          reason: receipt.reason,
+        };
+      }
+    }
+
+    return { autoApproved: false };
+  }
+
+  public decide(input: EvaluateApprovalInput): EvaluateApprovalResult {
+    return this.evaluateAutoApproval(input);
   }
 
   public registerPendingApproval(params: {
@@ -416,6 +463,13 @@ export class UnifiedApprovalHarnessService {
 
     this.receipts.set(params.approvalId, receipt);
     emitApprovalReceipt(receipt);
+    if (this.trustLedger) {
+      try {
+        this.trustLedger.recordReceipt(receipt);
+      } catch (error: unknown) {
+        logger.warn('[UnifiedApprovalHarness] Failed to record receipt in trust ledger:', error);
+      }
+    }
     return receipt;
   }
 

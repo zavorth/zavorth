@@ -38,6 +38,24 @@ export type SystemLifecycleEvents = {
     readonly reason?: string;
     readonly count?: number;
   };
+  'trust:graduated': {
+    readonly entityId: string;
+    readonly namespace: string;
+    readonly previousTier: string;
+    readonly newTier: string;
+    readonly evidenceIds: readonly string[];
+    readonly graduatedAt: string;
+    readonly reason?: string;
+  };
+  'trust:demoted': {
+    readonly entityId: string;
+    readonly namespace: string;
+    readonly previousTier: string;
+    readonly newTier: string;
+    readonly faultEventId?: string;
+    readonly demotedAt: string;
+    readonly reason: string;
+  };
 };
 
 export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;

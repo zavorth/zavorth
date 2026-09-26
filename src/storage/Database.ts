@@ -636,6 +636,33 @@ export class Database {
     this.run(`CREATE INDEX IF NOT EXISTS idx_leases_lookup ON leases(subject_id, tool_qualified_name, workspace_id)`);
     this.run(`CREATE INDEX IF NOT EXISTS idx_leases_namespace ON leases(namespace)`);
 
+    this.run(`
+      CREATE TABLE IF NOT EXISTS trust_ledger (
+        entity_id TEXT PRIMARY KEY,
+        namespace TEXT NOT NULL,
+        current_tier TEXT NOT NULL DEFAULT 'base',
+        clean_receipt_count INTEGER NOT NULL DEFAULT 0,
+        failure_count INTEGER NOT NULL DEFAULT 0,
+        evidence_receipt_ids_json TEXT NOT NULL DEFAULT '[]',
+        last_graduated_at TEXT,
+        last_demoted_at TEXT,
+        last_evaluated_at TEXT NOT NULL,
+        metadata_json TEXT NOT NULL DEFAULT '{}'
+      )
+    `);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_trust_ledger_namespace ON trust_ledger(namespace)`);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_trust_ledger_tier ON trust_ledger(current_tier)`);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS trust_ledger_receipts (
+        receipt_id TEXT PRIMARY KEY,
+        entity_id TEXT NOT NULL,
+        choice TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+      )
+    `);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_trust_ledger_receipts_entity ON trust_ledger_receipts(entity_id)`);
+
       if (!isInsideTransaction) {
         this.db.exec('COMMIT;');
       }

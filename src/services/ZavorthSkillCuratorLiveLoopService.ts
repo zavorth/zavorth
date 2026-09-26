@@ -6,6 +6,7 @@ import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryEntry } from './SkillSourceRegistryService.js';
 import { ZavorthPersistentApprovalPolicyService } from './ZavorthPersistentApprovalPolicyService.js';
+import { TrustLedgerService } from './trust/TrustLedgerService.js';
 
 export const ZAVORTH_SKILL_CURATOR_LIVE_LOOP_CONTRACT_VERSION = 'zavorth-skill-curator-live-loop/1' as const;
 const MAX_SKILL_FILE_BYTES = 256 * 1024;
@@ -173,6 +174,7 @@ export type ZavorthSkillCuratorRuntime = {
   sourceRegistry?: Pick<SkillSourceRegistryService, 'listSearchSources'>;
   usageRoots?: string[];
   persistentApprovals?: Pick<ZavorthPersistentApprovalPolicyService, 'resolve'>;
+  trustLedger?: TrustLedgerService;
 };
 
 type SkillPair = {
@@ -189,6 +191,7 @@ export class ZavorthSkillCuratorLiveLoopService {
   private readonly sourceRegistry: Pick<SkillSourceRegistryService, 'listSearchSources'>;
   private readonly usageRoots: string[];
   private readonly persistentApprovals: Pick<ZavorthPersistentApprovalPolicyService, 'resolve'>;
+  private readonly trustLedger?: TrustLedgerService;
 
   public constructor(runtime: ZavorthSkillCuratorRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -200,12 +203,29 @@ export class ZavorthSkillCuratorLiveLoopService {
       path.join(this.projectRoot, 'data'),
       path.join(this.projectRoot, '.zavorth'),
     ];
+    this.trustLedger = runtime.trustLedger ?? TrustLedgerService.getDefaultService();
   }
 
   public buildSnapshot(input: ZavorthSkillCuratorLiveLoopInput = {}): ZavorthSkillCuratorSnapshot {
     const sources = this.resolveSources(input);
     const rawSkills = this.scanSkills(sources).slice(0, input.maxSkills || 500);
     const usageIndex = this.buildUsageIndex(rawSkills);
+    if (this.trustLedger) {
+      for (const [skillId, signal] of usageIndex.entries()) {
+        if (signal.successes > 0 || signal.failures > 0) {
+          try {
+            this.trustLedger.recordUsageSignal({
+              entityId: skillId,
+              namespace: `skill:${skillId}`,
+              successes: signal.successes,
+              failures: signal.failures,
+            });
+          } catch {
+            // Signal recording isolation
+          }
+        }
+      }
+    }
     const skills = this.scoreSkills(rawSkills, usageIndex);
     const allProposals = this.buildProposals(skills);
     const requestedProposalIds = uniqueStrings(input.proposalIds || []);
