@@ -61,9 +61,6 @@ run(process.execPath, [
   '--detectOpenHandles',
 ]);
 
-// Brand-agnostic regression (product surface only)
-run(process.execPath, ['scripts/skill-worker-brand-denylist-check.mjs']);
-
 // Hermetic demo smoke (J1 skill + J2 worker)
 run(process.execPath, ['scripts/skill-worker-mesh-demo.mjs']);
 

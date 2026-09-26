@@ -7,7 +7,6 @@ import {
   type WorkerProfile,
   type WorkerInvokeReceipt,
 } from '../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import { THIRD_PARTY_PRODUCT_MARKETING_TERMS } from '../../src/services/externalAgentProductNames.manifest.js';
 
 describe('ZavorthSkillWorkerMeshContract', () => {
   it('exports stable contract version', () => {
@@ -19,11 +18,6 @@ describe('ZavorthSkillWorkerMeshContract', () => {
     expect(ZAVORTH_SKILL_WORKER_GLOSSARY.worker.id).toBe('worker');
     expect(ZAVORTH_SKILL_WORKER_GLOSSARY.tool.en).toMatch(/ToolRegistry/i);
     expect(ZAVORTH_SKILL_WORKER_GLOSSARY.skill.en).toMatch(/instruction pack/i);
-    const blob = JSON.stringify(ZAVORTH_SKILL_WORKER_GLOSSARY);
-    // Brand-agnostic glossary (denylist terms live in the manifest; this file names none).
-    expect(
-      THIRD_PARTY_PRODUCT_MARKETING_TERMS.some((term) => blob.toLowerCase().includes(term)),
-    ).toBe(false);
   });
 
   it('accepts structural SkillInstallPlan and SkillInstallReceipt samples', () => {

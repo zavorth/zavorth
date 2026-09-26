@@ -10,7 +10,6 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { safeFetch } from '../security/SafeFetchService.js';
-import { looksLikeThirdPartyProductLabel } from './externalAgentProductNames.manifest.js';
 import {
   ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION,
   type WorkerInvokeReceipt,
@@ -401,16 +400,7 @@ export class WorkerMeshService {
         ? p.allowedCapabilities.map(String)
         : defaultCapabilitiesForAdapter(p.adapter);
 
-    let label = String(p.label || p.id);
-    // Neutralize third-party product marketing labels if they slipped into the registry.
-    if (looksLikeThirdPartyProductLabel(label)) {
-      label =
-        p.adapter === 'cli'
-          ? 'CLI worker'
-          : p.adapter === 'http'
-            ? 'HTTP worker'
-            : 'External worker';
-    }
+    const label = String(p.label || p.id);
 
     return {
       contractVersion: ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION,

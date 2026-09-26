@@ -1,7 +1,6 @@
 import path from 'node:path';
 
 import { ZAVORTH_SKILL_IR_CONTRACT_VERSION } from '../../src/contracts/skill/ZavorthSkillIrContract.js';
-import { THIRD_PARTY_PRODUCT_MARKETING_TERMS } from '../../src/services/externalAgentProductNames.manifest.js';
 import { SkillIrNormalizerService } from '../../src/skills/SkillIrNormalizerService.js';
 
 
@@ -28,13 +27,6 @@ describe('SkillIrNormalizerService', () => {
     );
     expect(result.skillIr.guidanceOnly).toBe(false);
     expect(result.skillIr.procedureMarkdown.length).toBeGreaterThan(0);
-    // Brand-agnostic: no third-party product names required in IR
-    // (denylist terms live in the manifest; this file names none).
-    expect(
-      THIRD_PARTY_PRODUCT_MARKETING_TERMS.some((term) =>
-        JSON.stringify(result.skillIr).toLowerCase().includes(term),
-      ),
-    ).toBe(false);
   });
 
   it('yields opaque-guidance-v1 without SKILL.md', () => {

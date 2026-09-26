@@ -545,10 +545,6 @@
       "script": "scripts/skill-mcp-quarantine-check.mjs",
       "description": "QA verification for skill mcp quarantine"
     },
-    "skill-worker-brand-denylist": {
-      "script": "scripts/skill-worker-brand-denylist-check.mjs",
-      "description": "QA verification for skill worker brand denylist"
-    },
     "source-agent-runtime-bridge": {
       "script": "scripts/source-agent-runtime-bridge-check.mjs",
       "description": "QA verification for source agent runtime bridge"
