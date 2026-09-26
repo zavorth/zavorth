@@ -186,10 +186,20 @@ describe('FeatureIntegration — Cross-module integration tests', () => {
   describe('Session Clone + Checkpoint', () => {
     let cloner: SessionCloner;
     let checkpoint: SessionCheckpoint;
+    let checkpointDir: string;
 
     beforeEach(() => {
+      checkpointDir = makeTempDir();
       cloner = new SessionCloner();
-      checkpoint = new SessionCheckpoint({ maxCheckpointsPerSession: 100 });
+      checkpoint = new SessionCheckpoint({ basePath: checkpointDir, maxCheckpointsPerSession: 100 });
+    });
+
+    afterEach(() => {
+      try {
+        fs.rmSync(checkpointDir, { recursive: true, force: true });
+      } catch {
+        // teardown
+      }
     });
 
     it('should clone a session and then checkpoint the clone independently', () => {

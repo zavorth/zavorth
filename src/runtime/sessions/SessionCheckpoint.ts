@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { logger } from '../../logger.js';
 
@@ -32,9 +33,9 @@ export class SessionCheckpoint {
     }>;
   }>;
 
-  constructor(options: SessionCheckpointOptions) {
-    this.basePath = path.resolve(options.basePath || process.cwd());
-    this.maxCheckpointsPerSession = options.maxCheckpointsPerSession || 100;
+  constructor(options?: Partial<SessionCheckpointOptions>) {
+    this.basePath = path.resolve(options?.basePath || path.join(os.tmpdir(), 'zavorth-session-checkpoints'));
+    this.maxCheckpointsPerSession = options?.maxCheckpointsPerSession || 100;
     this.sessionRegistry = new Map();
     fs.mkdirSync(this.basePath, { recursive: true });
   }
@@ -101,7 +102,8 @@ export class SessionCheckpoint {
           if (data.checkpointId === checkpointId || data.id === checkpointId) {
             return data;
           }
-        } catch {
+        } catch (error: unknown) {
+          logger.warn('[SessionCheckpoint] Failed to parse checkpoint file', { error, file });
           continue;
         }
       }
