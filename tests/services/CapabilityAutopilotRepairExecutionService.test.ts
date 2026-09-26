@@ -167,7 +167,7 @@ describe('CapabilityAutopilotRepairExecutionService', () => {
       permissionStatus: 'pending',
       validationRuns: [],
       metadata: {
-        stage: 'capability-autopilot-validation-resume',
+        gate: 'capability-autopilot-validation-resume',
       },
     });
     expect(result.steps[0]).toMatchObject({

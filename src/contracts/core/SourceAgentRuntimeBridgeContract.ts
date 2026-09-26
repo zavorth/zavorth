@@ -5,6 +5,36 @@ export type SourceAgentRuntimeToolPolicyMode =
   | 'read-only'
   | 'configured';
 
+export type SourceAgentRuntimePackageName = string;
+
+export type SourceAgentRuntimeBridgeStatus =
+  | 'ready'
+  | 'disabled'
+  | 'missing'
+  | 'owner_decision_required'
+  | 'blocked';
+
+export type SourceAgentRuntimeUsageKind =
+  | 'direct-provider-sdk'
+  | 'direct-vertex-sdk'
+  | 'claude-agent-sdk-runtime'
+  | 'transitive-acp-runtime'
+  | 'claude-code-cli-backend'
+  | 'acp-bridge'
+  | 'lockfile-only'
+  | 'unknown';
+
+export type SourceAgentRuntimeDirectness =
+  | 'direct'
+  | 'indirect'
+  | 'lockfile-only'
+  | 'not-present';
+
+export type SourceAgentRuntimeBridgePackSnapshot = {
+  contractVersion: string;
+  status: 'passed' | 'failed';
+};
+
 export type SourceAgentRuntimeToolRisk =
   | 'safe'
   | 'attention'

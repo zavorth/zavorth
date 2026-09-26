@@ -111,7 +111,7 @@ describe('CapabilityAutopilotFallbackSelectionService', () => {
       capabilityId: 'executor-gemini-cli',
       repairPlanId: 'repair-fallback',
       metadata: {
-        stage: 'capability-autopilot-provider-expansion',
+        gate: 'capability-autopilot-provider-expansion',
         explicitSelectionRequired: true,
         autoFallbackExecuted: false,
       },

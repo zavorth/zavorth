@@ -18,4 +18,3 @@ export * from './ZavorthNativeIntegrationContract.js';
 export * from './ZavorthNativeIntelligencePackContract.js';
 export * from './ZavorthNativeLearningLoopContract.js';
 export * from './ZavorthNativeReplacementDecommissionContract.js';
-export * from './ZavorthOwnerGatedLiveActivationContract.js';

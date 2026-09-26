@@ -141,12 +141,15 @@ export class ZavorthReadyToGoService {
     const failed = providerLanes.filter((lane) => lane.status === 'blocked' || lane.summary.toLowerCase().includes('failed'));
     const missingConfiguredProof = providerLanes.filter((lane) => lane.status === 'attention' && !lane.liveReady);
     const telegramReady = readiness.checks.find((check) => check.id === 'telegram')?.status === 'ready';
+    const remoteChannelReady = telegramReady || readiness.checks.some(
+      (check) => ['telegram', 'discord', 'slack', 'whatsapp', 'signal', 'remote-channel'].includes(check.id) && check.status === 'ready',
+    );
     const zavorthControlReady = readiness.checks.find((check) => check.id === 'zavorthControl' || (check.id as unknown as string) === 'dashboard')?.status === 'ready';
     const approvalsReady = readiness.checks.find((check) => check.id === 'approvals')?.status !== 'blocked';
     const providerReady = provider.summary.defaultRouteAllowed > 0;
     const runtimeReady = readiness.status !== 'blocked' && readiness.dailyUseReady === true;
     const localReady = runtimeReady && providerReady && zavorthControlReady && approvalsReady;
-    const remoteReady = localReady && telegramReady;
+    const remoteReady = localReady && remoteChannelReady;
     const status = readiness.status === 'blocked' || !localReady ? 'blocked'
       : remoteReady ? 'ready'
         : 'attention';

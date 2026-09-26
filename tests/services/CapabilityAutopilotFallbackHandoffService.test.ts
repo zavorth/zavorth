@@ -197,7 +197,7 @@ describe('CapabilityAutopilotFallbackHandoffService', () => {
       selectedFallback: null,
       validationResult: null,
       permissionRequestResult: null,
-      summary: 'Nenhum fallback foi escolhido explicitamente.',
+      summary: 'No fallback was explicitly selected.',
       metadata: {
         autoFallbackExecuted: false,
         explicitSelectionRequired: true,
@@ -226,7 +226,7 @@ describe('CapabilityAutopilotFallbackHandoffService', () => {
       },
       permissionPlan: null,
       permissionRequestResult: null,
-      summary: "Fallback 'Tentar ExternalExecutor' esta pronto para retomar o pedido original.",
+      summary: "Fallback 'Tentar ExternalExecutor' is ready to resume the original request.",
     });
     expect(validateForResume).toHaveBeenCalledWith(expect.objectContaining({
       capabilityId: 'executor-external-executor',

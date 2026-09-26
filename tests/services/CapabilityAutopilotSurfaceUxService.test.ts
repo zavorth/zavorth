@@ -125,8 +125,8 @@ describe('CapabilityAutopilotSurfaceUxService', () => {
       surface: 'cli',
       stage: 'permission',
       tone: 'attention',
-      permissionSummary: '1 permissao(oes) pendente(s) com escopo explicito.',
-      fallbackSummary: '2 fallback(s) disponivel(is), nenhum automatico.',
+      permissionSummary: '1 pending permission(s) with explicit scope.',
+      fallbackSummary: '2 fallback(s) available, none automatic.',
       metadata: {
         gate: 'capability-autopilot-cross-surface-ux',
         permissionCount: 1,

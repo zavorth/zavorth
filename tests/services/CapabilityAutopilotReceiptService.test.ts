@@ -214,10 +214,10 @@ describe('CapabilityAutopilotReceiptService', () => {
         gate: 'capability-autopilot-receipt',
       },
     });
-    expect(receipt.headline).toBe('Gemini CLI precisa da sua permissao antes de eu mexer nisso.');
-    expect(receipt.userSummary).toContain('preciso de 1 permissao');
-    expect(receipt.userSummary).toContain('nenhuma sera usada escondida');
-    expect(receipt.userSummary).toContain('retomar exatamente o pedido original');
+    expect(receipt.headline).toBe('Gemini CLI needs your permission before I change this.');
+    expect(receipt.userSummary).toContain('1 permission');
+    expect(receipt.userSummary).toContain('none will be used silently');
+    expect(receipt.userSummary).toContain('resume the original request exactly');
     expect(receipt.timeline.map((entry) => entry.stage)).toEqual([
       'intent',
       'preflight',
@@ -285,7 +285,7 @@ describe('CapabilityAutopilotReceiptService', () => {
       stage: 'resume',
       trustLevel: 'protected',
     });
-    expect(receipt.headline).toBe('Gemini CLI esta pronto; posso retomar o pedido original.');
-    expect(receipt.userSummary).toContain('ja esta pronto');
+    expect(receipt.headline).toBe('Gemini CLI is ready; I can resume the original request.');
+    expect(receipt.userSummary).toContain('is ready to continue');
   });
 });

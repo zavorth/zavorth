@@ -172,9 +172,9 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
 
     expect(result).toMatchObject({
       success: true,
-      summary: 'ExecutionGateway executou o repair com sucesso.',
+      summary: 'ExecutionGateway executed the repair successfully.',
       metadata: {
-        stage: 'capability-autopilot-provider-expansion',
+        gate: 'capability-autopilot-provider-expansion',
         gatewayRunner: true,
         gatewayAllowed: true,
         executionId: 'execution-1',
@@ -196,7 +196,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
       requires_approval: false,
       workspace: 'C:/workspace',
       metadata: expect.objectContaining({
-        stage: 'capability-autopilot-provider-expansion',
+        gate: 'capability-autopilot-provider-expansion',
         extra_allowed_commands: ['gemini --version'],
         extra_allowed_command_policies: [
           expect.objectContaining({ command: 'gemini --version', match_type: 'exact', scope: 'once' }),
@@ -220,7 +220,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
 
   it('honors command-level dry run before the gateway executes anything mutating', async () => {
     const submit = jest.fn(async () => createDecision({
-      reason: 'Dry run - plano validado com sucesso.',
+      reason: 'Dry run - plan validated successfully.',
       execution_result: createExecutionResult({
         executor: 'dry_run',
         success: true,
@@ -250,7 +250,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
 
     expect(result).toMatchObject({
       success: true,
-      summary: 'ExecutionGateway validou o repair em dry-run.',
+      summary: 'ExecutionGateway validated the repair in dry-run.',
       metadata: {
         dryRun: true,
       },
@@ -261,7 +261,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
   it('maps a blocked gateway decision into a failed repair step without hiding the reason', async () => {
     const submit = jest.fn(async () => createDecision({
       allowed: false,
-      reason: 'Bloqueado pela politica de seguranca.',
+      reason: 'Blocked by security policy.',
       execution_result: null,
       policy_evaluation: {
         allowed: false,
@@ -269,7 +269,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
           {
             rule: 'BLOCKED_COMMAND',
             severity: 'BLOCK',
-            detail: 'Comando bloqueado.',
+            detail: 'Command blocked.',
           },
         ],
         warnings: [],
@@ -289,7 +289,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
 
     expect(result).toMatchObject({
       success: false,
-      summary: 'ExecutionGateway bloqueou o repair: Bloqueado pela politica de seguranca.',
+      summary: 'ExecutionGateway blocked the repair: Blocked by security policy.',
       metadata: {
         gatewayAllowed: false,
         executionId: null,
@@ -312,7 +312,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
       ...commandStep,
       kind: 'switch_executor',
       id: 'fallback-codex',
-      title: 'Trocar para Codex',
+      title: 'Switch to Codex',
     };
 
     const result = await service.run({
@@ -324,7 +324,7 @@ describe('CapabilityAutopilotExecutionGatewayRunnerService', () => {
 
     expect(result).toMatchObject({
       success: false,
-      summary: 'Fallback automatico bloqueado antes do gateway.',
+      summary: 'Automatic fallback blocked before the gateway.',
     });
     expect(submit).not.toHaveBeenCalled();
   });

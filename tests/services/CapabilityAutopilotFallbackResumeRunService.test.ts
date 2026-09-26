@@ -232,7 +232,7 @@ describe('CapabilityAutopilotFallbackResumeRunService', () => {
       status: 'blocked',
       task: null,
       plan: null,
-      summary: 'Fallback ainda precisa de reparo antes da retomada.',
+      summary: 'Fallback still needs repair before resuming.',
       metadata: {
         handoffStatus: 'needs_repair',
       },
@@ -242,7 +242,7 @@ describe('CapabilityAutopilotFallbackResumeRunService', () => {
 
   it('submits the preserved original intent through the fallback executor in dry-run by default', async () => {
     const submit = jest.fn(async () => createDecision({
-      reason: 'Dry run - plano validado com sucesso.',
+      reason: 'Dry run - plan validated successfully.',
       execution_result: createExecutionResult({
         executor: 'dry_run',
         success: true,
@@ -261,9 +261,9 @@ describe('CapabilityAutopilotFallbackResumeRunService', () => {
     expect(result).toMatchObject({
       status: 'dry_run',
       dryRun: true,
-      summary: "Retomada via 'Tentar ExternalExecutor' validada em dry-run.",
+      summary: "Resumesda via 'Tentar ExternalExecutor' validada em dry-run.",
       metadata: {
-        stage: 'capability-autopilot-fallback-handoff',
+        gate: 'capability-autopilot-fallback-handoff',
         autoFallbackExecuted: false,
         fallbackId: 'fallback-external-executor',
         executorName: 'external_executor',
@@ -362,7 +362,7 @@ describe('CapabilityAutopilotFallbackResumeRunService', () => {
 
     expect(result).toMatchObject({
       status: 'blocked',
-      summary: "Retomada via 'Tentar ExternalExecutor' bloqueada: Bloqueado pela politica de seguranca.",
+      summary: "Resumesda via 'Tentar ExternalExecutor' blocked: Bloqueado pela politica de seguranca.",
       executionResult: null,
     });
     expect(result.receipt?.timeline.at(-1)).toMatchObject({

@@ -142,7 +142,7 @@ describe('CapabilityAutopilotApprovedRepairRunnerService', () => {
       validationRequired: false,
       steps: [],
       metadata: {
-        stage: 'capability-autopilot-repair-runner',
+        gate: 'capability-autopilot-repair-runner',
       },
     });
     expect(executor).not.toHaveBeenCalled();

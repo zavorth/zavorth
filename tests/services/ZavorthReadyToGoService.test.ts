@@ -124,6 +124,31 @@ describe('ZavorthReadyToGoService', () => {
       id: 'fix-telegram',
     }));
   });
+
+  it('satisfies remoteReady when an alternative remote channel like Discord is ready', async () => {
+    const service = new ZavorthReadyToGoService({
+      runtimeReadiness: {
+        buildSnapshot: jest.fn(async () => {
+          const base = readinessSnapshot('attention');
+          base.checks.push(check('discord' as unknown as ZavorthRuntimeReadinessCheckId, 'Discord', 'ready', false));
+          return base;
+        }),
+      },
+      providerReadiness: {
+        buildSnapshot: jest.fn(() => providerSnapshot()),
+        buildLiveSnapshot: jest.fn(async () => providerSnapshot()),
+      },
+      guidedFixes: {
+        buildSnapshot: jest.fn(() => ({ fixes: [] })),
+      },
+    });
+
+    const snapshot = await service.buildSnapshot({ refreshProviders: false });
+
+    expect(snapshot.localReady).toBe(true);
+    expect(snapshot.remoteReady).toBe(true);
+    expect(snapshot.status).toBe('ready');
+  });
 });
 
 function readinessSnapshot(status: 'ready' | 'attention'): ZavorthRuntimeReadinessSnapshot {

@@ -33,7 +33,7 @@ describe('CapabilityAutopilotReleaseDecisionService', () => {
         baseline: 'v1.0.0',
       },
     });
-    expect(snapshot.passedCheckpoints).toEqual([
+    expect(snapshot.passedGates).toEqual([
       'capability-autopilot-preflight-diagnosis',
       'capability-autopilot-repair-runner',
       'capability-autopilot-validation-resume',
@@ -41,8 +41,8 @@ describe('CapabilityAutopilotReleaseDecisionService', () => {
       'capability-autopilot-memory-replay',
       'capability-autopilot-provider-expansion',
     ]);
-    expect(snapshot.missingCheckpoints).toEqual([]);
-    expect(snapshot.failedCheckpoints).toEqual([]);
+    expect(snapshot.missingGates).toEqual([]);
+    expect(snapshot.failedGates).toEqual([]);
     expect(snapshot.guardrails).toEqual(expect.arrayContaining([
       'Fallback requires explicit user selection and permission when sensitive.',
       'Memory/replay stores hashes and redacted lessons, not raw intent or workspace.',
@@ -58,7 +58,7 @@ describe('CapabilityAutopilotReleaseDecisionService', () => {
     expect(snapshot).toMatchObject({
       decision: 'needs_more_evidence',
       releaseChannel: 'backlog',
-      missingCheckpoints: ['capability-autopilot-memory-replay'],
+      missingGates: ['capability-autopilot-memory-replay'],
       featureFlag: {
         defaultEnabled: false,
       },
@@ -80,7 +80,7 @@ describe('CapabilityAutopilotReleaseDecisionService', () => {
       decision: 'hold_backlog',
       riskPosture: 'high',
       releaseChannel: 'backlog',
-      failedCheckpoints: ['capability-autopilot-provider-expansion'],
+      failedGates: ['capability-autopilot-provider-expansion'],
       featureFlag: {
         defaultEnabled: false,
       },

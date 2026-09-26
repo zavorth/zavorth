@@ -101,7 +101,6 @@ export * from '../contracts/core/ZavorthSemanticQaSecurityReleaseCertificationCo
 export * from '../contracts/core/ZavorthSemanticSkillEcosystemCertificationContract.js';
 export * from '../contracts/core/ZavorthSemanticFunctionalClosureCertificationContract.js';
 export * from '../contracts/core/ZavorthSemanticClosureConsolidationContract.js';
-export * from '../contracts/native/ZavorthOwnerGatedLiveActivationContract.js';
 export * from '../contracts/core/SourceAgentRuntimeBridgeContract.js';
 export * from '../contracts/channel/SourceChannelMeshExpansionContract.js';
 export * from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';

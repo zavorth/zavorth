@@ -129,7 +129,7 @@ describe('CapabilityAutopilotDiagnosisService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           audience: 'everyday_user',
-          headline: 'Gemini CLI not installed or not found yet.',
+          headline: 'Gemini CLI is not installed yet or was not found.',
         }),
         expect.objectContaining({
           audience: 'technical_operator',
