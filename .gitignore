@@ -118,6 +118,9 @@ site/build-*/
 site/.env.vercel.production
 src/**/*.js
 !src/satellite/*.js
+
+# Deepwork session state
+.slim/deepwork/
 tests/**/*.js
 
 .vercel

@@ -1112,7 +1112,7 @@ export const gateway_tr: GatewayCatalogSection = {
     "embedding": "Embedding",
     "image": "Görsel",
     "custom": "Özel",
-    "modelsCount": "{count, plural, bir {# model} diğer {# model}}",
+    "modelsCount": "{count, plural, one {# model} other {# model}}",
     "sectionTitle": "Entegrasyon Yüzeyi",
     "sectionDescription": "OpenAI uyumlu API'ler ve operasyonel protokol uç noktaları",
     "tabApis": "OpenAI uyumlu API'ler",

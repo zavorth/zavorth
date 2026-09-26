@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Strategic Decision
 
-During Phase 17 architectural alignment against external benchmarks (Hermes, OpenClaw v2026.9.4), the viability of a native Rust execution runtime (sidecar, embedded node, or shared client library) was evaluated.
+During Phase 17 architectural alignment against external agent runtime benchmarks (incl. OpenClaw v2026.9.4), the viability of a native Rust execution runtime (sidecar, embedded node, or shared client library) was evaluated.
 
 **Strategic Decision:** **Consciously Deferred (❌ Reject for v2.0 / P2 Post-Audit).**
 

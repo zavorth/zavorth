@@ -131,18 +131,18 @@ test('oauthGuardMayHardFail keeps the strict guard when the list is unusable', (
   assert.equal(oauthGuardMayHardFail([]), true)
   assert.equal(oauthGuardMayHardFail(null), true)
   assert.equal(oauthGuardMayHardFail(undefined), true)
-  assert.equal(oauthGuardMayHardFail('nonsense' as any), true)
+  assert.equal(oauthGuardMayHardFail('nonsense'), true)
   assert.equal(oauthGuardMayHardFail([{ supportsPassword: true }]), true)
 })
 
 test('oauthGuardMayHardFail treats status-shaped string basic as password-only', () => {
-  assert.equal(oauthGuardMayHardFail(['basic'] as any), false)
-  assert.equal(oauthGuardMayHardFail([' basic '] as any), false)
+  assert.equal(oauthGuardMayHardFail(['basic']), false)
+  assert.equal(oauthGuardMayHardFail([' basic ']), false)
 })
 
 test('oauthGuardMayHardFail keeps the strict guard for string oauth providers', () => {
-  assert.equal(oauthGuardMayHardFail(['zavorth'] as any), true)
-  assert.equal(oauthGuardMayHardFail(['zavorth', 'basic'] as any), true)
+  assert.equal(oauthGuardMayHardFail(['zavorth']), true)
+  assert.equal(oauthGuardMayHardFail(['zavorth', 'basic']), true)
 })
 
 test('normalizeAdvertisedAuthProviders maps snake_case supports_password', () => {

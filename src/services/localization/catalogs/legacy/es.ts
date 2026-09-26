@@ -77,7 +77,7 @@ export const legacy_es: LegacyCatalogSection = {
       title: 'Perfiles de Instancia de Zavorth',
       unknown_action: 'Acción de instancia desconocida: {action}. Use list, current, create o delete.',
       usage: 'Uso: zavorth instance [comando]',
-      use_hint: 'Use: ZAVORTH_INSTANCE={name} zavorth start',
+      use_hint: 'Uso: ZAVORTH_INSTANCE={name} zavorth start',
     },
     setup: {
       api_key_prompt: 'Ingrese su clave API para {provider}:',

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /**
  * Unified translation glossary.
  *
@@ -58,6 +60,13 @@ export interface GlossaryViolation {
 /** All neverTranslate terms, in declaration order. */
 export function getNeverTranslateTerms(): readonly string[] {
   return GLOSSARY.filter((entry) => entry.neverTranslate).map((entry) => entry.term);
+}
+
+/** Stable version for invalidating translation memory when terminology changes. */
+export function getGlossaryVersion(): string {
+  return createHash('sha256')
+    .update(getNeverTranslateTerms().join('\u0000'))
+    .digest('hex');
 }
 
 /** Prompt invariant sentence listing every sacred term. */

@@ -20,9 +20,20 @@ import {
   collectGlossaryViolations,
   diffGlossaryTerms,
   formatGlossaryInvariant,
+  getGlossaryVersion,
   type GlossaryViolation,
 } from './glossary.js';
-import type { TranslationMemory } from './translation-memory.js';
+import {
+  createTranslationUnit,
+  isInvariantUnit,
+  maskTranslationUnit,
+  maskedAliasesPreserved,
+  protectedSegmentsPreserved,
+  restoreTranslationUnit,
+  TRANSLATION_UNIT_POLICY_VERSION,
+  type TranslationUnit,
+} from './translation-unit.js';
+import type { TranslationMemory, TranslationMemoryMetadata } from './translation-memory.js';
 import type { TranslationCoverageCollector } from './coverage-metrics.js';
 
 export interface TranslationProviderBridge {
@@ -116,6 +127,14 @@ export class ZavorthOnDemandTranslationService {
       );
     }
   }
+
+  private translationMemoryMetadata(): Omit<TranslationMemoryMetadata, 'sourceFingerprint' | 'unitKind'> {
+    return {
+      policyVersion: TRANSLATION_UNIT_POLICY_VERSION,
+      glossaryVersion: getGlossaryVersion(),
+    };
+  }
+
 
   public async getOrSynthesizeCatalog(targetLocale: string): Promise<LocalizationCatalog> {
     const normalized = targetLocale.toLowerCase().trim();
@@ -409,26 +428,27 @@ ${payload}`;
   }
 
   public async translateDynamicText(text: string, targetLocale: string): Promise<string> {
-    const cacheKey = `${targetLocale}:${text}`;
+    const normalized = targetLocale.toLowerCase().trim();
+    const unit = createTranslationUnit(text, { key: 'dynamic' });
+    const cacheKey = `${normalized}:${unit.fingerprint}`;
     if (this.dynamicStringCache.has(cacheKey)) {
       return this.dynamicStringCache.get(cacheKey)!;
+    }
+
+    const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
+    this.noteBestEffortTranslation(normalized, tierPolicy);
+
+    if (isInvariantUnit(unit)) {
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'invariant-served', 'dynamic');
+      this.dynamicStringCache.set(cacheKey, text);
+      return text;
     }
 
     if (!this.providerBridge) {
       return text;
     }
 
-    const normalized = targetLocale.toLowerCase().trim();
-    const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
-    // Dynamic text is ephemeral runtime copy that cannot be pre-reviewed by
-    // humans; every tier translates it through the validated AI path and the
-    // tier is recorded for confidence metrics only.
-    this.noteBestEffortTranslation(normalized, tierPolicy);
-
-    // Translation memory before the provider: repeated phrases are translated
-    // once and reused. Every hit is re-validated against the current
-    // placeholder and glossary rules before it is served.
-    const memoryMatch = this.translationMemory?.lookup(normalized, text) ?? null;
+    const memoryMatch = this.translationMemory?.lookupUnit(normalized, unit) ?? null;
     if (memoryMatch) {
       const placeholderDiff = diffPlaceholders(text, memoryMatch.translated);
       const glossaryDiff = diffGlossaryTerms(text, memoryMatch.translated);
@@ -447,10 +467,23 @@ ${payload}`;
       });
     }
 
+    const masked = maskTranslationUnit(unit);
     try {
-      const prompt = `Translate the following user interface text into the language with ISO code "${targetLocale}". ${formatGlossaryInvariant()} Output ONLY the translated text without commentary or quotation marks:\n${text}`;
-      const response = await this.providerBridge.completePrompt(prompt);
-      const translated = response.trim();
+      const prompt = `Translate the following user interface text into the language with ISO code "${targetLocale}". ${formatGlossaryInvariant()} Preserve every ZXUNIT token exactly. Output ONLY the translated text without commentary or quotation marks:\n${masked.text}`;
+      const rawResponse = await this.providerBridge.completePrompt(prompt);
+      const response = rawResponse.trim();
+      const translated = maskedAliasesPreserved(response, masked)
+        ? restoreTranslationUnit(response, masked)
+        : protectedSegmentsPreserved(response, unit)
+          ? response
+          : null;
+      if (translated === null) {
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english', 'dynamic');
+        logger.warn('[OnDemandTranslation] dynamic translation removed a protected token; returning original', {
+          locale: targetLocale,
+        });
+        return text;
+      }
       const placeholderDiff = diffPlaceholders(text, translated);
       const glossaryDiff = diffGlossaryTerms(text, translated);
       if (!placeholderDiff.ok || !glossaryDiff.ok) {
@@ -464,7 +497,7 @@ ${payload}`;
         return text;
       }
       this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated', 'dynamic');
-      this.translationMemory?.store(normalized, text, translated);
+      this.translationMemory?.storeUnit(normalized, unit, translated, this.translationMemoryMetadata());
       this.dynamicStringCache.set(cacheKey, translated);
       return translated;
     } catch (error: unknown) {
@@ -571,13 +604,21 @@ ${payload}`;
       return {};
     }
 
-    // Translation memory first: entries with a validated remembered
-    // translation never reach the provider, so repeated phrases are
-    // machine-translated once and reused everywhere.
     const resolved: Record<string, string> = {};
     const aiPending: Record<string, string> = {};
+    const unitsByKey = new Map<string, TranslationUnit>();
+    const maskedByKey = new Map<string, ReturnType<typeof maskTranslationUnit>>();
+
     for (const [key, source] of Object.entries(sourceEntries)) {
-      const match = this.translationMemory?.lookup(normalized, source) ?? null;
+      const unit = createTranslationUnit(source, { key });
+      unitsByKey.set(key, unit);
+      if (isInvariantUnit(unit)) {
+        resolved[key] = source;
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'invariant-served');
+        continue;
+      }
+
+      const match = this.translationMemory?.lookupUnit(normalized, unit) ?? null;
       if (match) {
         const placeholderDiff = diffPlaceholders(source, match.translated);
         const glossaryDiff = diffGlossaryTerms(source, match.translated);
@@ -592,16 +633,20 @@ ${payload}`;
         });
       }
       aiPending[key] = source;
+      maskedByKey.set(key, maskTranslationUnit(unit));
     }
 
     if (Object.keys(aiPending).length === 0 || !this.providerBridge) {
       return resolved;
     }
-    const payload = JSON.stringify(aiPending, null, 2);
+    const providerEntries = Object.fromEntries(
+      Object.keys(aiPending).map((key) => [key, maskedByKey.get(key)?.text ?? aiPending[key]]),
+    );
+    const payload = JSON.stringify(providerEntries, null, 2);
     const prompt = `Translate every value of the following JSON object into the language with ISO code "${normalized}".
 IMPORTANT INVARIANTS:
 1. Keep every JSON key exactly unchanged; keys are stable identifiers, not prose.
-2. Translate values naturally as user-interface text.
+2. Translate only natural-language prose; keep protected ZXUNIT tokens exactly as provided.
 3. Preserve placeholders such as {count} verbatim.
 4. ${formatGlossaryInvariant()}
 5. Output ONLY the resulting JSON object without markdown fences or commentary.
@@ -623,6 +668,7 @@ ${payload}`;
         missing?: readonly string[];
         added?: readonly string[];
         missingTerms?: readonly string[];
+        protectedAliasLost?: boolean;
       }> = [];
       const unknownKeys: string[] = [];
       for (const [key, value] of Object.entries(clean)) {
@@ -630,11 +676,29 @@ ${payload}`;
           unknownKeys.push(key);
           continue;
         }
-        const placeholderDiff = diffPlaceholders(aiPending[key], value);
-        const glossaryDiff = diffGlossaryTerms(aiPending[key], value);
+        const source = aiPending[key];
+        const masked = maskedByKey.get(key);
+        const unit = unitsByKey.get(key);
+        const translated = !masked || !unit
+          ? null
+          : maskedAliasesPreserved(value, masked)
+            ? restoreTranslationUnit(value, masked)
+            : protectedSegmentsPreserved(value, unit)
+              ? value
+              : null;
+        if (translated === null) {
+          dropped.push({ key, protectedAliasLost: true });
+          this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+          continue;
+        }
+        const placeholderDiff = diffPlaceholders(source, translated);
+        const glossaryDiff = diffGlossaryTerms(source, translated);
         if (placeholderDiff.ok && glossaryDiff.ok) {
-          valid[key] = value;
-          this.translationMemory?.store(normalized, aiPending[key], value);
+          valid[key] = translated;
+          const unit = unitsByKey.get(key);
+          if (unit) {
+            this.translationMemory?.storeUnit(normalized, unit, translated, this.translationMemoryMetadata());
+          }
           this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
         } else {
           dropped.push({
@@ -655,7 +719,7 @@ ${payload}`;
       }
       if (dropped.length > 0) {
         logger.warn(
-          '[OnDemandTranslation] dropped translation(s) failing placeholder or glossary validation; falling back to English per key',
+          '[OnDemandTranslation] dropped translation(s) failing protected-token, placeholder or glossary validation; falling back to English per key',
           {
             locale: normalized,
             droppedCount: dropped.length,

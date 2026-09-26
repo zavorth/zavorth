@@ -38,7 +38,6 @@ Optional advanced: **File index** (MCP vault) under Knowledge → Advanced.
 
 | Avoid in product UI | Prefer |
 | --------------------- | -------------------------------------------------------- |
-| Hermes / Honcho | (never on product surface) |
 | Dual Mnemos confusion | **Knowledge** (wiki) vs **File index** (MCP) |
 | Two chat search tools | One agent tool: `conversation_recall` |
 | Scattered CLIs only | Parent CLI: `zavorth knowledge …` _or_ hub under Control |

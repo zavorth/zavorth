@@ -1927,7 +1927,7 @@ export const gateway_es: GatewayCatalogSection = {
     "unblockProviderTitle": "Desbloquear {provider}",
     "cliFingerprint": "Coincidencia de huella digital de la CLI",
     "cliFingerprintDesc": "Hace coincidir las firmas de los binarios nativos de la CLI al enviar solicitudes a través del proxy. Reordena los encabezados y los campos del cuerpo para que parezcan idénticos a las herramientas oficiales de la CLI. Se conserva tu IP del proxy.",
-    "cliFingerprintEnabled": "{count} provider(s) with CLI fingerprint active",
+    "cliFingerprintEnabled": "{count} proveedor(es) con huella CLI activa",
     "enableFingerprintTitle": "Habilitar huella digital para {provider}",
     "disableFingerprintTitle": "Deshabilitar huella digital para {provider}",
     "routingStrategy": "Estrategia de enrutamiento",
@@ -2944,7 +2944,7 @@ export const gateway_es: GatewayCatalogSection = {
     "refresh": "Refresh",
     "installed": "Installed",
     "notFound": "No encontrado",
-    "builtIn": "Built-in",
+    "builtIn": "Integrado",
     "custom": "Custom",
     "remove": "Remove",
     "addCustomAgent": "Añadir agente personalizado",
@@ -2998,7 +2998,7 @@ export const gateway_es: GatewayCatalogSection = {
     "system-prompt": "Prompt del Sistema",
     "thinking": "Thinking",
     "tool-calling": "Llamada de Herramientas",
-    "multi-turn": "Multi-turn"
+    "multi-turn": "Varias turnos"
   },
   "templateDescriptions": {
     "simple-chat": "Basic chat template",

@@ -35,6 +35,7 @@ const OUTCOME_KINDS: readonly TranslationOutcomeKind[] = [
   'curated-served',
   'ai-validated',
   'tm-served',
+  'invariant-served',
   'fallback-english',
   'refused',
 ];
@@ -57,6 +58,7 @@ export interface LocaleCoverageSnapshot {
   readonly curatedPercent: number;
   readonly tmPercent: number;
   readonly aiPercent: number;
+  readonly invariantPercent: number;
   readonly fallbackPercent: number;
   readonly curatedPlusTmPercent: number;
 }
@@ -139,6 +141,7 @@ export class TranslationCoverageCollector {
         curatedPercent: percent(record.catalog['curated-served']),
         tmPercent: percent(record.catalog['tm-served']),
         aiPercent: percent(record.catalog['ai-validated']),
+        invariantPercent: percent(record.catalog['invariant-served']),
         fallbackPercent: percent(record.catalog['fallback-english']),
         curatedPlusTmPercent: percent(record.catalog['curated-served'] + record.catalog['tm-served']),
       };

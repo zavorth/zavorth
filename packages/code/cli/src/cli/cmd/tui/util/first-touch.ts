@@ -1,4 +1,4 @@
-/** One-time contextual tips (Hermes-style). Tracked in KV under "first_touch". */
+/** One-time contextual tips. Tracked in KV under "first_touch". */
 
 export type FirstTouchKey =
   | "busy_interrupt"

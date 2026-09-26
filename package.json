@@ -325,6 +325,8 @@
     "i18n:placeholder-check": "node scripts/i18n-placeholder-check.mjs",
     "i18n:safety-check": "node scripts/i18n-safety-check.mjs",
     "i18n:glossary-check": "node scripts/i18n-glossary-check.mjs",
+    "i18n:english-bleed-check": "node scripts/i18n-english-bleed-check.mjs",
+    "i18n:icu-check": "node scripts/i18n-icu-check.mjs",
     "i18n:tm-check": "node scripts/i18n-tm-check.mjs",
     "i18n:coverage": "node scripts/i18n-coverage.mjs",
     "i18n:session-locale-test": "node scripts/i18n-session-locale-test.mjs",

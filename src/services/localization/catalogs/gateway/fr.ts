@@ -1922,7 +1922,7 @@ export const gateway_fr: GatewayCatalogSection = {
     "unblockProviderTitle": "Débloquer {provider}",
     "cliFingerprint": "Correspondance des empreintes CLI",
     "cliFingerprintDesc": "Fait correspondre les signatures des binaires CLI natifs lors de l'acheminement des requêtes via le proxy. Réorganise les en-têtes et les champs du corps pour apparaître identiques aux outils CLI officiels. Votre IP de proxy est conservée.",
-    "cliFingerprintEnabled": "{count} provider(s) with CLI fingerprint active",
+    "cliFingerprintEnabled": "{count} fournisseur(s) avec empreinte CLI active",
     "enableFingerprintTitle": "Activer l'empreinte pour {provider}",
     "disableFingerprintTitle": "Désactiver l'empreinte pour {provider}",
     "routingStrategy": "Stratégie de routage",
@@ -2939,7 +2939,7 @@ export const gateway_fr: GatewayCatalogSection = {
     "refresh": "Refresh",
     "installed": "Installed",
     "notFound": "Introuvable",
-    "builtIn": "Built-in",
+    "builtIn": "Intégré",
     "custom": "Custom",
     "remove": "Remove",
     "addCustomAgent": "Ajouter un agent personnalisé",
@@ -2993,7 +2993,7 @@ export const gateway_fr: GatewayCatalogSection = {
     "system-prompt": "Prompt système",
     "thinking": "Thinking",
     "tool-calling": "Appel d'outils",
-    "multi-turn": "Multi-turn"
+    "multi-turn": "Plusieurs tours"
   },
   "templateDescriptions": {
     "simple-chat": "Basic chat template",

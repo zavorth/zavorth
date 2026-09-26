@@ -120,7 +120,7 @@ export function ModelPicker({ bot = null, value, onChange, placeholderModel = 'g
   const { data, isLoading, error } = useModelOptions(bot)
 
   // Hooks are ALWAYS declared up front, before any conditional return.
-  // Declaring them after a return trips React error #310.
+  // Declaring them after a return violates React's rules of hooks.
   const NONE = '__default__'
   const CUSTOM = '__custom__'
   const providers = (data?.providers || []).filter(p => p && p.slug)

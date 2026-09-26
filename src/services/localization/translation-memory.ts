@@ -21,6 +21,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { logger } from '../../logger.js';
 import { diffGlossaryTerms } from './glossary.js';
+import type { TranslationUnit, TranslationUnitKind } from './translation-unit.js';
 
 /** How a translation-memory lookup matched. */
 export type TranslationMemoryMatchType = 'exact' | 'normalized' | 'fuzzy';
@@ -31,6 +32,7 @@ export interface TranslationMemoryMatch {
   readonly similarity: number;
   readonly matchType: TranslationMemoryMatchType;
   readonly useCount: number;
+  readonly sourceFingerprint?: string;
 }
 
 /** One stored source→translation pair with usage metadata. */
@@ -40,6 +42,17 @@ export interface TranslationMemoryEntry {
   readonly createdAt: number;
   readonly lastUsedAt: number;
   readonly useCount: number;
+  readonly sourceFingerprint?: string;
+  readonly policyVersion?: number;
+  readonly glossaryVersion?: string;
+  readonly unitKind?: TranslationUnitKind;
+}
+
+export interface TranslationMemoryMetadata {
+  readonly sourceFingerprint?: string;
+  readonly policyVersion?: number;
+  readonly glossaryVersion?: string;
+  readonly unitKind?: TranslationUnitKind;
 }
 
 export interface TranslationMemoryOptions {
@@ -76,6 +89,10 @@ interface MutableEntry {
   createdAt: number;
   lastUsedAt: number;
   useCount: number;
+  sourceFingerprint?: string;
+  policyVersion?: number;
+  glossaryVersion?: string;
+  unitKind?: TranslationUnitKind;
 }
 
 interface LocaleStore {
@@ -150,7 +167,12 @@ export class TranslationMemory {
   }
 
   /** Remember a validated translation for a source text (overwrites in place, keeps usage stats). */
-  public store(locale: string, source: string, translated: string): void {
+  public store(
+    locale: string,
+    source: string,
+    translated: string,
+    metadata: TranslationMemoryMetadata = {},
+  ): void {
     const store = this.ensureStore(locale);
     const existing = store.entries.get(source);
     const entry: MutableEntry = {
@@ -159,6 +181,10 @@ export class TranslationMemory {
       createdAt: existing?.createdAt ?? this.now(),
       lastUsedAt: existing?.lastUsedAt ?? this.now(),
       useCount: existing?.useCount ?? 0,
+      sourceFingerprint: metadata.sourceFingerprint ?? existing?.sourceFingerprint,
+      policyVersion: metadata.policyVersion ?? existing?.policyVersion,
+      glossaryVersion: metadata.glossaryVersion ?? existing?.glossaryVersion,
+      unitKind: metadata.unitKind ?? existing?.unitKind,
     };
     store.entries.set(source, entry);
     const normalizedKey = normalizeText(source);
@@ -167,6 +193,32 @@ export class TranslationMemory {
     }
     this.stats.stored += 1;
     this.persistLocale(locale, store);
+  }
+
+  /** Store a validated translation together with its unit fingerprint. */
+  public storeUnit(
+    locale: string,
+    unit: TranslationUnit,
+    translated: string,
+    metadata: Omit<TranslationMemoryMetadata, 'sourceFingerprint' | 'unitKind'> = {},
+  ): void {
+    this.store(locale, unit.source, translated, {
+      ...metadata,
+      sourceFingerprint: unit.fingerprint,
+      unitKind: unit.kind,
+    });
+  }
+
+  /** Prefer a fingerprint-validated hit; fall back to legacy text lookup. */
+  public lookupUnit(locale: string, unit: TranslationUnit): TranslationMemoryMatch | null {
+    const store = this.ensureStore(locale);
+    for (const entry of store.entries.values()) {
+      if (entry.sourceFingerprint !== unit.fingerprint) continue;
+      this.recordHit(locale, store, entry);
+      this.stats.exactHits += 1;
+      return this.toMatch(entry, 1, 'exact');
+    }
+    return this.lookup(locale, unit.source);
   }
 
   /** Whether any entry exists for a locale (drives the Tier 2 probe). */
@@ -304,6 +356,13 @@ export class TranslationMemory {
           createdAt: typeof record.createdAt === 'number' ? record.createdAt : this.now(),
           lastUsedAt: typeof record.lastUsedAt === 'number' ? record.lastUsedAt : this.now(),
           useCount: typeof record.useCount === 'number' ? record.useCount : 0,
+          sourceFingerprint: typeof record.sourceFingerprint === 'string' ? record.sourceFingerprint : undefined,
+          policyVersion: typeof record.policyVersion === 'number' ? record.policyVersion : undefined,
+          glossaryVersion: typeof record.glossaryVersion === 'string' ? record.glossaryVersion : undefined,
+          unitKind:
+            record.unitKind === 'invariant' || record.unitKind === 'mixed' || record.unitKind === 'prose'
+              ? record.unitKind
+              : undefined,
         });
       }
       this.rebuildStore(store, loaded);
@@ -356,7 +415,13 @@ export class TranslationMemory {
     similarity: number,
     matchType: TranslationMemoryMatchType,
   ): TranslationMemoryMatch {
-    return { translated: entry.translated, similarity, matchType, useCount: entry.useCount };
+    return {
+      translated: entry.translated,
+      similarity,
+      matchType,
+      useCount: entry.useCount,
+      sourceFingerprint: entry.sourceFingerprint,
+    };
   }
 
   private localePath(locale: string): string {

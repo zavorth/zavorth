@@ -114,7 +114,7 @@ export const gateway_cs: GatewayCatalogSection = {
     "auth_token": "Auth token",
     "crypto": "Kryptografie",
     "hours": "Hodiny",
-    "selfsigned": "Self-signed",
+    "selfsigned": "Samopodepsaný",
     "proxy_id": "ID proxy",
     "proxyId": "ID proxy",
     "connectionId": "ID připojení",

@@ -6,15 +6,7 @@ import type {
   SystemLifecycleEventKey,
   SystemLifecycleEvents,
 } from './SystemLifecycleBus.js';
-
-const JOURNALED_EVENTS: readonly SystemLifecycleEventKey[] = [
-  'subsystem:registered',
-  'config:proposed',
-  'config:applied',
-  'config:rolled_back',
-  'grant:conceded',
-  'grant:revoked',
-];
+import { SYSTEM_LIFECYCLE_EVENT_KEYS } from './SystemLifecycleBus.js';
 
 export type LifecycleJournalEntry = {
   readonly recordedAt: string;
@@ -47,7 +39,7 @@ export function attachSystemLifecycleJournal(
     }
   };
 
-  const disposers = JOURNALED_EVENTS.map((event) => bus.on(event, (payload) => append(event, payload)));
+  const disposers = SYSTEM_LIFECYCLE_EVENT_KEYS.map((event) => bus.on(event, (payload) => append(event, payload)));
 
   return {
     filePath,

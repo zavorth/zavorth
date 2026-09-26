@@ -78,12 +78,12 @@ export default [
         {
           // {contribution.render()} anywhere inside JSX — calling a render
           // callback inline makes its hooks belong to the HOST component, so
-          // loading/replacing a plugin changes the host's hook count → React
-          // #310 (, crashed every Windows user with a desktop plugin).
+          // loading/replacing a plugin changes the host's hook count — this
+          // once crashed every Windows user with a desktop plugin.
           // Mount it as a child instead: <ContribRender render={c.render} />.
           selector: 'JSXExpressionContainer CallExpression[callee.property.name="render"]',
           message:
-            'Do not call render() callbacks inline in JSX — the callback\u2019s hooks become the host\u2019s and plugin load/replace changes the host hook count (React #310). Mount it as a component: <ContribRender render={...} /> from @/contrib/react/boundary.'
+            'Do not call render() callbacks inline in JSX — the callback\u2019s hooks become the host\u2019s and plugin load/replace changes the host hook count. Mount it as a component: <ContribRender render={...} /> from @/contrib/react/boundary.'
         }
       ]
     }

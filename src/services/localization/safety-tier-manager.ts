@@ -33,6 +33,7 @@ export type TranslationOutcomeKind =
   | 'curated-served'
   | 'ai-validated'
   | 'tm-served'
+  | 'invariant-served'
   | 'fallback-english'
   | 'refused';
 
@@ -69,6 +70,7 @@ export interface TierConfidenceCounters {
   curatedServed: number;
   aiValidated: number;
   tmServed: number;
+  invariantServed: number;
   fallbackEnglish: number;
   refused: number;
 }
@@ -223,6 +225,7 @@ export class SafetyTierManager {
       curatedServed: 0,
       aiValidated: 0,
       tmServed: 0,
+      invariantServed: 0,
       fallbackEnglish: 0,
       refused: 0,
     };
@@ -235,6 +238,9 @@ export class SafetyTierManager {
         break;
       case 'tm-served':
         existing.tmServed += 1;
+        break;
+      case 'invariant-served':
+        existing.invariantServed += 1;
         break;
       case 'fallback-english':
         existing.fallbackEnglish += 1;

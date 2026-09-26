@@ -388,8 +388,9 @@ test('falls back to a CLOUD registry primary when the v1 mode is local', () => {
 
   assert.equal(route?.kind, 'cloud')
   assert.equal(route?.source, 'registry')
-  assert.equal((route as any)?.authMode, 'oauth')
-  assert.equal((route as any)?.org, 'zavorth')
+  const cloudRoute = route?.kind === 'cloud' ? route : null
+  assert.equal(cloudRoute?.authMode, 'oauth')
+  assert.equal(cloudRoute?.org, 'zavorth')
 })
 
 test('falls back to an SSH registry primary when the v1 mode is local', () => {
