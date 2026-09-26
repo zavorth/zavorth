@@ -1,18 +1,12 @@
-import { resolveUserProviderSelection, type UserProviderSelection } from '../UserSelectionResolver.js';
+import { resolveUserProviderSelection } from '../UserSelectionResolver.js';
 import { providerCatalogRegistry } from '../providers/catalog/ProviderCatalogRegistry.js';
 import { getLiveProviderDefaults } from '../../config/index.js';
+import type {
+  LiveProviderFamily,
+  ResolvedLiveCredentials,
+} from '../../domain/providers/domain/LiveProviderProbePort.js';
 
-export type LiveProviderFamily = string;
-
-export type ResolvedLiveCredentials = {
-  family: LiveProviderFamily | null;
-  providerId: string;
-  modelId: string;
-  apiKey: string;
-  selection: UserProviderSelection;
-  credentialSource: 'selection' | 'single-key-infer' | 'none';
-  reason?: string;
-};
+export type { LiveProviderFamily, ResolvedLiveCredentials };
 
 const GEMINI_FAMILY_IDS = new Set(['gemma', 'google', 'google-ai-studio', 'google-genai', 'gemini-interactions']);
 const OPENAI_FAMILY_IDS = new Set(['oa', 'openai-compatible']);

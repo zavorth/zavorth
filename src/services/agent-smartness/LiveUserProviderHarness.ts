@@ -23,11 +23,8 @@ import {
   LIVE_PROBE_TOKEN,
   LIVE_MULTI_STEP_TOKEN,
   looksLikeRateLimit,
-  looksLikeModelNotFound,
   parseRetryAfterMs,
   redact,
-  exactProbeToken,
-  multiStepNoToolNotes,
 } from '../../providers/adapters/LiveProviderProbeAdapters.js';
 import type {
   LiveProbeRequestContext,

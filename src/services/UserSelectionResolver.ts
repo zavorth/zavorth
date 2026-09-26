@@ -6,16 +6,9 @@ import path from 'node:path';
  * Never invents gemini, telegram, or aigateway when the user has not chosen.
  */
 
-export type UserProviderSelection = {
-  providerId: string | null;
-  modelId: string | null;
-  routeId: string | null;
-  familyId: string | null;
-  secondaryModelId: string | null;
-  fallbackProviderIds: string[];
-  source: 'request' | 'env' | 'preference' | 'none';
-  configured: boolean;
-};
+import type { UserProviderSelection } from '../domain/providers/domain/LiveProviderProbePort.js';
+
+export type { UserProviderSelection };
 
 export type UserChannelSelection = {
   channelId: string | null;
