@@ -1,7 +1,7 @@
 import { config, getModelForProvider } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import { ProviderFactory } from '../../providers/ProviderFactory.js';
-import { safeFetch } from '../../security/SafeFetchService.js';
+import { defaultModelDiscoveryRegistry } from '../../providers/adapters/ProviderModelDiscoveryAdapters.js';
 import { DynamicModelCatalogService } from '../providers/catalog/DynamicModelCatalogService.js';
 
 export type CatalogModel = {
@@ -71,203 +71,17 @@ export class LlmRoleCatalogService {
 
   public hasProviderCredential(provider: string): boolean {
     const p = String(provider || '').toLowerCase();
-    const env = process.env;
-    switch (p) {
-      case 'gemini':
-      case 'google':
-        return Boolean(String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || '').trim());
-      case 'openai':
-        return Boolean(String(env.OPENAI_API_KEY || '').trim());
-      case 'anthropic':
-        return Boolean(String(env.ANTHROPIC_API_KEY || '').trim());
-      case 'deepseek':
-        return Boolean(String(env.DEEPSEEK_API_KEY || '').trim());
-      case 'openrouter':
-        return Boolean(String(env.OPENROUTER_API_KEY || '').trim());
-      case 'xai':
-        return Boolean(String(env.XAI_API_KEY || env.GROK_API_KEY || '').trim());
-      case 'aigateway':
-        return true;
-      default:
-        return true;
+    if (p === 'openrouter') {
+      return Boolean(String(process.env.OPENROUTER_API_KEY || '').trim());
     }
+    if (p === 'aigateway') {
+      return true;
+    }
+    return defaultModelDiscoveryRegistry.hasCredentials(p);
   }
 
   public async refreshLiveModels(isProviderUsable: (name: string) => boolean): Promise<number> {
-    const discovered: CatalogModel[] = [];
-    if (isProviderUsable('gemini') || isProviderUsable('google')) {
-      const key = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
-      if (key) {
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models...key=${encodeURIComponent(key)}`;
-          const res = await safeFetch(url, {}, { serviceName: 'LLM role model catalog' });
-          if (res.ok) {
-            const data = (await res.json()) as {
-              models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
-            };
-            for (const model of data.models || []) {
-              const methods = model.supportedGenerationMethods || [];
-              if (!methods.includes('generateContent')) continue;
-              const rawId = String(model.name || '').trim();
-              const id = rawId.startsWith('models/') ? rawId.slice('models/'.length).trim() : rawId;
-              if (!id) continue;
-              const tier: CatalogModel['tier'] = modelHasAnyToken(id, ['pro', 'ultra', 'exp']) ? 'strong'
-                : modelHasAnyToken(id, ['flash', 'lite', 'mini']) ? 'fast'
-                  : 'balanced';
-              discovered.push({
-                provider: 'gemini',
-                model: id,
-                family: 'gemini',
-                tier,
-                aliases: [id.toLowerCase()],
-              });
-            }
-          }
-        } catch {
-          // keep static catalog
-        }
-      }
-    }
-
-    if (isProviderUsable('openai')) {
-      const key = String(process.env.OPENAI_API_KEY || '').trim();
-      if (key) {
-        try {
-          const res = await safeFetch(
-            'https://api.openai.com/v1/models',
-            {
-              headers: { Authorization: `Bearer ${key}` },
-            },
-            { serviceName: 'LLM role OpenAI model catalog' },
-          );
-          if (res.ok) {
-            const data = (await res.json()) as { data?: Array<{ id?: string }> };
-            for (const model of data.data || []) {
-              const id = String(model.id || '').trim();
-              if (!id.startsWith('gpt-')) continue;
-              const tier: CatalogModel['tier'] = modelHasAnyToken(id, ['mini', 'nano']) ? 'fast'
-                : modelHasAnyToken(id, ['4o', '4.1', 'o1', 'o3']) ? 'strong'
-                  : 'balanced';
-              discovered.push({
-                provider: 'openai',
-                model: id,
-                family: 'gpt',
-                tier,
-                aliases: [id.toLowerCase()],
-              });
-            }
-          }
-        } catch {
-          // keep static catalog
-        }
-      }
-    }
-
-    if (isProviderUsable('anthropic')) {
-      const key = String(process.env.ANTHROPIC_API_KEY || '').trim();
-      if (key) {
-        try {
-          const res = await safeFetch(
-            'https://api.anthropic.com/v1/models',
-            {
-              headers: {
-                'x-api-key': key,
-                'anthropic-version': '2023-06-01',
-              },
-            },
-            { serviceName: 'LLM role Anthropic model catalog' },
-          );
-          if (res.ok) {
-            const data = (await res.json()) as { data?: Array<{ id?: string }> };
-            for (const model of data.data || []) {
-              const id = String(model.id || '').trim();
-              if (!id) continue;
-              const tier: CatalogModel['tier'] = modelHasAnyToken(id, ['haiku', 'fast']) ? 'fast'
-                : modelHasAnyToken(id, ['opus', 'sonnet']) ? 'strong'
-                  : 'balanced';
-              discovered.push({
-                provider: 'anthropic',
-                model: id,
-                family: 'claude',
-                tier,
-                aliases: [id.toLowerCase()],
-              });
-            }
-          }
-        } catch {
-          // keep static catalog
-        }
-      }
-    }
-
-    if (isProviderUsable('xai')) {
-      const key = String(process.env.XAI_API_KEY || process.env.GROK_API_KEY || '').trim();
-      if (key) {
-        try {
-          const res = await safeFetch(
-            'https://api.x.ai/v1/models',
-            {
-              headers: { Authorization: `Bearer ${key}` },
-            },
-            { serviceName: 'LLM role xAI model catalog' },
-          );
-          if (res.ok) {
-            const data = (await res.json()) as { data?: Array<{ id?: string }> };
-            for (const model of data.data || []) {
-              const id = String(model.id || '').trim();
-              if (!id) continue;
-              const tier: CatalogModel['tier'] = modelHasAnyToken(id, ['mini', 'fast']) ? 'fast'
-                : modelHasAnyToken(id, ['grok', 'reason']) ? 'strong'
-                  : 'balanced';
-              discovered.push({
-                provider: 'xai',
-                model: id,
-                family: 'xai',
-                tier,
-                aliases: [id.toLowerCase()],
-              });
-            }
-          }
-        } catch {
-          // keep static catalog
-        }
-      }
-    }
-
-    if (isProviderUsable('deepseek')) {
-      const key = String(process.env.DEEPSEEK_API_KEY || '').trim();
-      if (key) {
-        try {
-          const res = await safeFetch(
-            'https://api.deepseek.com/models',
-            {
-              headers: { Authorization: `Bearer ${key}` },
-            },
-            { serviceName: 'LLM role DeepSeek model catalog' },
-          );
-          if (res.ok) {
-            const data = (await res.json()) as { data?: Array<{ id?: string }> };
-            for (const model of data.data || []) {
-              const id = String(model.id || '').trim();
-              if (!id) continue;
-              const tier: CatalogModel['tier'] = modelHasAnyToken(id, ['reasoner', 'r1']) ? 'strong'
-                : modelHasAnyToken(id, ['chat', 'coder']) ? 'balanced'
-                  : 'fast';
-              discovered.push({
-                provider: 'deepseek',
-                model: id,
-                family: 'deepseek',
-                tier,
-                aliases: [id.toLowerCase()],
-              });
-            }
-          }
-        } catch {
-          // keep static catalog
-        }
-      }
-    }
-
+    const discovered = await defaultModelDiscoveryRegistry.discoverAll(isProviderUsable);
     this.liveExtras = discovered;
     return discovered.length;
   }

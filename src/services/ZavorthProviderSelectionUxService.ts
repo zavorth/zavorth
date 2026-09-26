@@ -170,6 +170,16 @@ function toCandidate(entry: ZavorthProviderReadinessEntry, score: number): Zavor
   };
 }
 
+const INTENT_PROVIDER_AFFINITIES: Record<Exclude<ZavorthProviderSelectionIntent, 'explicit'>, readonly string[]> = {
+  fast: ['gemini', 'groq', 'deepseek', 'openrouter', 'qwen'],
+  smart: ['openai', 'anthropic', 'gemini', 'openrouter'],
+  local: ['ollama', 'lmstudio', 'vllm', 'aigateway'],
+  'openai-compatible': ['openai', 'openrouter', 'aigateway', 'custom-openai-compatible', 'litellm', 'ollama'],
+  coding: ['openai', 'aigateway', 'anthropic', 'openrouter', 'gemini'],
+  research: ['openrouter', 'openai', 'gemini', 'anthropic'],
+  budget: ['gemini', 'gemma', 'qwen', 'deepseek', 'groq'],
+};
+
 function scoreEntry(entry: ZavorthProviderReadinessEntry, intent: ZavorthProviderSelectionIntent, target: string): number {
   let score = 0;
   const keys = new Set([entry.id, entry.providerId, entry.providerName, ...entry.familyIds].map(normalizeId));
@@ -180,13 +190,18 @@ function scoreEntry(entry: ZavorthProviderReadinessEntry, intent: ZavorthProvide
   if (entry.probe.status === 'ready_to_probe') score += 30;
   if (entry.status === 'missing_auth' || entry.status === 'missing_base_url') score -= 60;
   if (entry.status === 'blocked' || entry.status === 'unsupported') score -= 100;
-  if (intent === 'fast' && ['gemini', 'groq', 'deepseek', 'openrouter', 'qwen'].some((key) => keys.has(key))) score += 40;
-  if (intent === 'smart' && ['openai', 'anthropic', 'gemini', 'openrouter'].some((key) => keys.has(key))) score += 40;
-  if (intent === 'local' && (entry.routeClass === 'local' || ['ollama', 'lmstudio', 'vllm', 'aigateway'].some((key) => keys.has(key)))) score += 80;
-  if (intent === 'openai-compatible' && ['openai', 'openrouter', 'aigateway', 'custom-openai-compatible', 'litellm', 'ollama'].some((key) => keys.has(key))) score += 60;
-  if (intent === 'coding' && ['openai', 'aigateway', 'anthropic', 'openrouter', 'gemini'].some((key) => keys.has(key))) score += 55;
-  if (intent === 'research' && ['openrouter', 'openai', 'gemini', 'anthropic'].some((key) => keys.has(key))) score += 55;
-  if (intent === 'budget' && ['gemini', 'gemma', 'qwen', 'deepseek', 'groq'].some((key) => keys.has(key))) score += 55;
+
+  if (intent !== 'explicit' && intent in INTENT_PROVIDER_AFFINITIES) {
+    const affinityKeys = INTENT_PROVIDER_AFFINITIES[intent];
+    const matchesAffinity = affinityKeys.some((k) => keys.has(k));
+    if (intent === 'fast' && matchesAffinity) score += 40;
+    if (intent === 'smart' && (matchesAffinity || entry.capabilities?.includes('reasoning'))) score += 40;
+    if (intent === 'local' && (entry.routeClass === 'local' || matchesAffinity)) score += 80;
+    if (intent === 'openai-compatible' && (entry.routeClass === 'custom_compatible' || matchesAffinity)) score += 60;
+    if (intent === 'coding' && (matchesAffinity || entry.capabilities?.includes('coding'))) score += 55;
+    if (intent === 'research' && (matchesAffinity || entry.capabilities?.includes('research'))) score += 55;
+    if (intent === 'budget' && (matchesAffinity || entry.capabilities?.includes('budget'))) score += 55;
+  }
   return score;
 }
 

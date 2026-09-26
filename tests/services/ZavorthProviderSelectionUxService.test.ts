@@ -4,6 +4,7 @@ import type {
   ModelPickerReadiness,
 } from '../../src/contracts/ModelPickerContract.js';
 import { ZavorthProviderSelectionUxService } from '../../src/services/ZavorthProviderSelectionUxService.js';
+import { ZAVORTH_PROVIDER_SELECTION_UX_CONTRACT_VERSION } from '../../src/contracts/ZavorthProviderSelectionUxContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -27,7 +28,7 @@ describe('ZavorthProviderSelectionUxService', () => {
       requireLiveEvidence: true,
     });
 
-    expect(snapshot.contractVersion).toBe('2026-05-13.checkpoint-11');
+    expect(snapshot.contractVersion).toBe(ZAVORTH_PROVIDER_SELECTION_UX_CONTRACT_VERSION);
     expect(snapshot.decision).toBe('test_first');
     expect(snapshot.selected?.providerId).toBe('openai');
     expect(snapshot.safety).toEqual(expect.objectContaining({
@@ -35,7 +36,7 @@ describe('ZavorthProviderSelectionUxService', () => {
       selectionDoesNotWriteConfig: true,
       liveProbeRequiresExplicitCommand: true,
       rawSecretsSerialized: false,
-      dashboardExecutionAuthority: false,
+      zavorthControlExecutionAuthority: false,
     }));
     expect(snapshot.commands).toEqual(expect.arrayContaining([
       expect.objectContaining({

@@ -190,7 +190,8 @@ export class VideoTranscriptionPipeline {
     filePath: string,
     titleHint?: string,
   ): Promise<VideoTranscriptResult | null> {
-    if (!this.deps.geminiTranscriptionFallbackService.isEnabled()) {
+    const fallback = this.fallbackService;
+    if (!fallback?.isEnabled()) {
       return null;
     }
 
@@ -474,19 +475,20 @@ export class VideoTranscriptionPipeline {
     sections: Array<{ label: string; text: string }>,
     titleHint?: string,
   ): Promise<GeminiVideoAnalysis | null> {
-    if (!this.deps.geminiVideoService.isEnabled() || sections.length === 0) {
+    const service = this.analysisService;
+    if (!service?.isEnabled() || typeof service.summarizeTextSections !== 'function' || sections.length === 0) {
       return null;
     }
 
     try {
-      return await this.deps.geminiVideoService.summarizeTextSections(sections, titleHint);
+      return await service.summarizeTextSections(sections, titleHint);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const errorMessage = error instanceof Error ? err.message : String(error);
-      logger.warn(`[VideoHandler] Gemini section summary failed: ${errorMessage}`);
+      logger.warn(`[VideoHandler] Section summary failed: ${errorMessage}`);
       return {
         analysisText: '',
-        source: 'Gemini unavailable',
+        source: 'Analysis service unavailable',
         warnings: [`The final section synthesis failed: ${errorMessage}`],
       };
     }

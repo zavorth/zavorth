@@ -151,7 +151,7 @@ function readinessSnapshot(status: 'ready' | 'attention'): ZavorthRuntimeReadine
     },
     checks: [
       check('provider-mesh', 'Provider Mesh', 'ready', false),
-      check('dashboard', 'Dashboard', 'ready', true),
+      check('zavorthControl', 'Zavorth Control', 'ready', true),
       check('telegram', 'Telegram', telegramStatus, false),
       check('approvals', 'Approvals', 'ready', true),
     ],
