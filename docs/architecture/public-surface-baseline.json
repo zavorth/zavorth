@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-24T05:19:56.168Z",
+  "generatedAt": "2026-09-26T20:56:16.840Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -16,14 +16,10 @@
       "buildDefaultManifest"
     ],
     "src/adapters/claude/index.ts": [
-      "AcpxBridgeRuntimeAdapter",
-      "AcpxBridgeRuntimeAdapterOptions",
       "ClaudeAgentSdkCredentialRoute",
       "ClaudeAgentSdkRuntimeAdapter",
       "ClaudeAgentSdkRuntimeAdapterOptions",
       "ClaudeAgentSdkToolPolicyMode",
-      "ClaudeCodeCliBridgeAdapter",
-      "ClaudeCodeCliBridgeAdapterOptions",
       "createClaudeAgentSdkRuntimeFromEnv"
     ],
     "src/adapters/codex/index.ts": [
@@ -415,6 +411,9 @@
       "SkillManifest",
       "SkillScanner"
     ],
+    "src/contracts/approval/ApprovalPersistenceContract.ts": [
+      "ApprovalSnapshotStore"
+    ],
     "src/contracts/approval/ApprovalPresentationContract.ts": [
       "APPROVAL_DECISION_ACTIONS",
       "APPROVAL_LIFECYCLE_STAGES",
@@ -428,6 +427,30 @@
       "ApprovalPresentationRiskLevel",
       "ApprovalPresentationScope",
       "ApprovalPresentationSnapshot"
+    ],
+    "src/contracts/approval/GrantVaultContract.ts": [
+      "FindActiveGrantQuery",
+      "IGrantVaultStore",
+      "ListGrantsFilter",
+      "PersistedGrantRecord",
+      "RevokeNamespaceResult",
+      "SaveGrantInput"
+    ],
+    "src/contracts/approval/UnifiedApprovalContract.ts": [
+      "ActorContext",
+      "ActorType",
+      "AdvanceUnifiedApprovalInput",
+      "ApprovalChoice",
+      "ApprovalReceipt",
+      "BatchConfigChangeProposal",
+      "BatchConfigStep",
+      "ConfigChangeProposal",
+      "ConfigProposalStatus",
+      "ConfigSemanticDiff",
+      "EvaluateApprovalInput",
+      "EvaluateApprovalResult",
+      "GrantScope",
+      "UnifiedStandingGrant"
     ],
     "src/contracts/capability/AbsorbRiskReportContract.ts": [
       "ABSORB_RISK_DIMENSIONS",
@@ -829,7 +852,9 @@
       "ChannelCapabilityNativeMode",
       "ChannelCapabilityProfile",
       "ChannelCapabilitySnapshot",
-      "ChannelCapabilitySupport"
+      "ChannelCapabilitySupport",
+      "SensoryMeshCapability",
+      "SensoryModality"
     ],
     "src/contracts/channel/ChannelConnectionContract.ts": [
       "ChannelConnectionInstance",
@@ -2006,22 +2031,11 @@
       "SelfmodRuntimeRiskReport"
     ],
     "src/contracts/core/SourceAgentRuntimeBridgeContract.ts": [
-      "SOURCE_AGENT_RUNTIME_PACKAGES",
-      "SourceAgentRuntimeAdapterGuardSnapshot",
-      "SourceAgentRuntimeBridgePackSnapshot",
-      "SourceAgentRuntimeBridgeReadiness",
-      "SourceAgentRuntimeBridgeSnapshotStatus",
-      "SourceAgentRuntimeBridgeStatus",
-      "SourceAgentRuntimeDecision",
-      "SourceAgentRuntimeDirectness",
-      "SourceAgentRuntimePackageEvidence",
-      "SourceAgentRuntimePackageName",
       "SourceAgentRuntimeToolDecision",
       "SourceAgentRuntimeToolPolicyDecisionReceipt",
       "SourceAgentRuntimeToolPolicyDoctorSnapshot",
       "SourceAgentRuntimeToolPolicyMode",
       "SourceAgentRuntimeToolRisk",
-      "SourceAgentRuntimeUsageKind",
       "ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE_CONTRACT_VERSION"
     ],
     "src/contracts/core/SourceMemoryDocumentTerminalPackContract.ts": [
@@ -2474,6 +2488,11 @@
       "ZavorthSubagentSkillCompletionStatus",
       "ZavorthSubagentSkillLiveCompletionSnapshot",
       "ZavorthSubagentSkillReadinessProof"
+    ],
+    "src/contracts/desktop-bridge/DesktopLifecycleActivityContract.ts": [
+      "LifecycleActivityEvent",
+      "LifecycleActivityGrantSummary",
+      "LifecycleActivitySnapshot"
     ],
     "src/contracts/evolution/SelfRefiningExecutionLoopContract.ts": [
       "RefinementCycleResult",
@@ -3351,21 +3370,6 @@
       "ZavorthNativeReplacementRisk",
       "ZavorthNativeReplacementZavorthControlProjection",
       "ZavorthSourceAssumptionDecommissionReceipt"
-    ],
-    "src/contracts/native/ZavorthOwnerGatedLiveActivationContract.ts": [
-      "ZAVORTH_OWNER_GATED_LIVE_ACTIVATION_CONTRACT_VERSION",
-      "ZavorthOwnerGatedLiveActivationCommand",
-      "ZavorthOwnerGatedLiveActivationEntry",
-      "ZavorthOwnerGatedLiveActivationFamily",
-      "ZavorthOwnerGatedLiveActivationGroupId",
-      "ZavorthOwnerGatedLiveActivationMode",
-      "ZavorthOwnerGatedLiveActivationPhase",
-      "ZavorthOwnerGatedLiveActivationPriority",
-      "ZavorthOwnerGatedLiveActivationReceipt",
-      "ZavorthOwnerGatedLiveActivationRouteStatus",
-      "ZavorthOwnerGatedLiveActivationSnapshot",
-      "ZavorthOwnerGatedLiveActivationStatus",
-      "ZavorthOwnerGatedLiveIoStatus"
     ],
     "src/contracts/OperationalReadinessToolingContract.ts": [
       "OperationalReadinessPublicAuditVocabulary",
@@ -5389,6 +5393,12 @@
       "SemanticSourceAuthority",
       "SemanticTopic"
     ],
+    "src/contracts/selfconfig/SelfConfigSubsystemContract.ts": [
+      "SelfConfigDescription",
+      "SelfConfigSensitivity",
+      "SelfConfigSubsystem",
+      "SelfConfigValidation"
+    ],
     "src/contracts/skill/ZavorthSkillAbsorptionMaterializationContract.ts": [
       "ZAVORTH_SKILL_ABSORPTION_MATERIALIZATION_CONTRACT_VERSION",
       "ZavorthSkillAbsorptionMaterializationBatchDecision",
@@ -5670,6 +5680,15 @@
       "SystemOverlordRiskLevel",
       "SystemOverlordRuntimeTarget"
     ],
+    "src/contracts/telemetry/TelemetryLedgerContract.ts": [
+      "ActivityInsights",
+      "ConsolidatedTelemetryMetrics",
+      "HeatmapDayCell",
+      "HeatmapGridResponse",
+      "TelemetryLedgerRecord",
+      "ToolUsageStat",
+      "UsageActivityDashboardPayload"
+    ],
     "src/contracts/transaction/UniversalAssetSettlementContract.ts": [
       "CardLifecycleMode",
       "CardPolicyRule",
@@ -5855,6 +5874,10 @@
       "ZavorthTransactionPlaneSafetyInput",
       "ZavorthTransactionRiskLevel",
       "ZavorthTransactionRiskTaxonomyEntry",
+      "ZavorthValueRailActionInput",
+      "ZavorthValueRailActionResult",
+      "ZavorthValueRailAdapter",
+      "ZavorthValueRailType",
       "buildZavorthTransactionPlaneContractSnapshot",
       "classifyZavorthTransactionRisk",
       "evaluateZavorthTransactionPlaneSafety"
@@ -5946,6 +5969,17 @@
       "ZavorthTransactionZavorthControlTimelineStatus",
       "ZavorthTransactionZavorthControlTone",
       "buildZavorthTransactionZavorthControlContractSnapshot"
+    ],
+    "src/contracts/trust/TrustLedgerContract.ts": [
+      "DEFAULT_TRUST_LEDGER_POLICY",
+      "TRUST_LEDGER_CONTRACT_VERSION",
+      "TrustDemotionRule",
+      "TrustEvaluationResult",
+      "TrustGraduationTier",
+      "TrustLedgerPolicy",
+      "TrustPromotionRule",
+      "TrustReputationRecord",
+      "TrustUsageSignal"
     ],
     "src/contracts/ui/FeedbackTelemetryContract.ts": [
       "FEEDBACK_TELEMETRY_FORBIDDEN_CLAIMS",
