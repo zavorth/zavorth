@@ -14,6 +14,7 @@ import { CrossSurfaceSatelliteBridgeService } from '../surface/infrastructure/Cr
 import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../cli/commands/ZavorthCliPostureCommand.js';
 import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../cli/commands/ZavorthCliAgentOnboardingCommand.js';
 import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';
+import { defaultResourceBudgetCommandDescriptor } from './builtin/ResourceBudgetCommandDescriptor.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -722,6 +723,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
       },
     },
     defaultRedeemCommandDescriptor,
+    defaultResourceBudgetCommandDescriptor,
   ];
 }
 
