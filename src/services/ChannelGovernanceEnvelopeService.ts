@@ -211,7 +211,7 @@ export class ChannelGovernanceEnvelopeService {
 
   private lookupActionCandidates(text: string): NonNullable<ChannelIntentEnvelope['normalizedIntent']['actionCandidates']> {
     return this.actionCatalog.lookup({ query: text, limit: 3 })
-      .filter((candidate) => candidate.score > 0)
+      .filter((candidate) => candidate.score >= 10)
       .map((candidate) => ({
         actionId: candidate.actionId,
         risk: candidate.risk,

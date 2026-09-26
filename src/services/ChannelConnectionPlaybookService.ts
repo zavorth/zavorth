@@ -138,9 +138,9 @@ export class ChannelConnectionPlaybookService {
     if (!selected) {
       lines.push(
         '',
-        'Canais:',
+        'Channels:',
         ...snapshot.playbooks.map((entry) =>
-          `- ${entry.label}: ${entry.status}; next passo: ${entry.nextAction}`),
+          `- ${entry.label}: ${entry.status}; next step: ${entry.nextAction}`),
         '',
         'Use --channel <channel> to view the complete playbook.',
       );
@@ -151,13 +151,13 @@ export class ChannelConnectionPlaybookService {
       '',
       `${selected.label} (${selected.channelId})`,
       selected.summary,
-      `Modo: ${selected.mode || 'not selected'}.`,
+      `Mode: ${selected.mode || 'not selected'}.`,
       `Live: ${selected.readiness.liveReady ? 'yes' : 'not'} (${selected.readiness.readinessProof}).`,
       selected.readiness.defaultRouteAllowed ? 'Default route: allowed.'
         : `Default route: blocked ? ${selected.readiness.defaultBlockReason || 'needs live proof.'}`,
       `Next step: ${selected.nextAction}`,
       '',
-      'Passos:',
+      'Steps:',
       ...selected.steps.map((step) =>
         `- [${step.status}] ${step.label}${step.command ? `: ${step.command}` : ''}`),
       '',
@@ -166,16 +166,16 @@ export class ChannelConnectionPlaybookService {
     );
 
     if (selected.webhookUrl) {
-      lines.push(`Webhook esperado: ${selected.webhookUrl}`);
+      lines.push(`Expected webhook: ${selected.webhookUrl}`);
     }
 
     lines.push(
       '',
       'Commands:',
-      `- Inspecionar: ${selected.commands.inspect}`,
+      `- Inspect: ${selected.commands.inspect}`,
       `- Prepare scaffold: ${selected.commands.apply}`,
-      `- run doctor: ${selected.commands.doctor}`,
-      `- Provar live: ${selected.commands.liveProof}`,
+      `- Run doctor: ${selected.commands.doctor}`,
+      `- Prove live: ${selected.commands.liveProof}`,
       `- Safe test: ${selected.commands.sendTest}`,
     );
 
@@ -232,7 +232,7 @@ export class ChannelConnectionPlaybookService {
     selected: ChannelSetupAssistantOption,
     meshEntry: ChannelMeshSnapshotEntry | null,
   ): ChannelConnectionPlaybookReadiness {
-    const outboxOnlyMode = selected.setupMode === 'local' || selected.setupMode === 'local-outbox';
+    const outboxOnlyMode = selected.setupMode === 'stub' || selected.setupMode === 'local' || selected.setupMode === 'local-outbox';
     const liveReady = outboxOnlyMode ? false : meshEntry?.liveReady === true;
     const defaultRouteAllowed = outboxOnlyMode ? false : meshEntry?.defaultRouteAllowed === true;
     return {
@@ -243,7 +243,7 @@ export class ChannelConnectionPlaybookService {
         : meshEntry?.readinessProof || (selected.configured ? 'configuration' : 'none'),
       defaultBlockReason: defaultRouteAllowed
         ? null
-        : outboxOnlyMode ? 'Local/outbox mode prepares and records messages, but it is not the default live route.'
+        : outboxOnlyMode ? 'stub/local-outbox mode prepares and records messages, but it is not the default live route.'
           : meshEntry?.defaultBlockReason
             || (selected.configured ? 'Channel is configured, but still needs a doctor result, bridge, or recent event to become live.'
               : 'Known channel, but scaffold or credentials are still missing.'),
@@ -296,7 +296,7 @@ export class ChannelConnectionPlaybookService {
 
     return [
       this.step('choose-channel', 'Choose channel and mode', 'done', null, [
-        `${selected.label} selecionado em modo ${selected.setupMode}.`,
+        `${selected.label} selected in ${selected.setupMode} mode.`,
       ]),
       this.step('prepare-scaffold', 'Prepare safe scaffold', hasScaffold ? 'done' : 'next', commands.apply, [
         'Creates empty .env entries and local directories when needed.',
@@ -319,7 +319,7 @@ export class ChannelConnectionPlaybookService {
       ]),
       this.step('prove-live', 'Prove live connection', readiness.liveReady ? 'done' : hasSecrets ? 'next' : 'blocked', commands.liveProof, [
         'Live mode requires health, a recent event, or a connected bridge.',
-        'catalog, scaffold, QR pending ou outbox do not count as live.',
+        'catalog, scaffold, QR pending or outbox do not count as live.',
       ]),
       this.step('send-test', 'Run safe send test', readiness.defaultRouteAllowed ? 'done' : readiness.liveReady ? 'next' : 'blocked', commands.sendTest, [
         'Real sending only after live proof and default route release.',

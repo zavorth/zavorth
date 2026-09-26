@@ -7,9 +7,7 @@ import { pt } from './catalogs/pt.js';
 import { logger } from '../../logger.js';
 import { ZavorthJsonSchemaRepairService } from '../llm/repair/ZavorthJsonSchemaRepairService.js';
 import {
-  collectPlaceholderViolations,
   diffPlaceholders,
-  type PlaceholderViolation,
 } from './placeholder-validator.js';
 import {
   SafetyTierManager,
@@ -17,12 +15,21 @@ import {
   type TranslationConfidenceStats,
 } from './safety-tier-manager.js';
 import {
-  collectGlossaryViolations,
   diffGlossaryTerms,
   formatGlossaryInvariant,
   getGlossaryVersion,
-  type GlossaryViolation,
 } from './glossary.js';
+import {
+  computeLeafFingerprints,
+  decodePersistedSection,
+  diffSectionLeaves,
+  encodePersistedSection,
+  flattenSectionLeaves,
+  restoreSectionFromLeaves,
+  type PersistedSectionEnvelope,
+  type SectionDelta,
+  type SectionLeaves,
+} from './TranslationSectionStore.js';
 import {
   createTranslationUnit,
   isInvariantUnit,
@@ -38,6 +45,29 @@ import type { TranslationCoverageCollector } from './coverage-metrics.js';
 
 export interface TranslationProviderBridge {
   completePrompt(prompt: string): Promise<string>;
+}
+
+const AI_CHUNK_SIZE = 30;
+
+interface DroppedTranslation {
+  key: string;
+  reason: string;
+  missing?: readonly string[];
+  added?: readonly string[];
+  missingTerms?: readonly string[];
+}
+
+function describeDropReason(drop: DroppedTranslation): string {
+  switch (drop.reason) {
+    case 'missing-from-output':
+      return 'key missing from the translation output';
+    case 'protected-token-lost':
+      return 'a protected token was removed or rewritten';
+    case 'glossary-term-translated':
+      return `a glossary term must stay untranslated${drop.missingTerms?.length ? ` (missing: ${drop.missingTerms.join(', ')})` : ''}`;
+    default:
+      return `placeholder drift${drop.missing?.length ? ` (missing: ${drop.missing.join(', ')})` : ''}${drop.added?.length ? ` (added: ${drop.added.join(', ')})` : ''}`;
+  }
 }
 
 export interface OnDemandTranslationOptions {
@@ -59,7 +89,6 @@ export class ZavorthOnDemandTranslationService {
   private readonly dynamicStringCache: Map<string, string>;
   private readonly stringsMemoryCache: Map<string, Map<string, string>>;
   private readonly sectionMemoryCache: Map<string, GatewayCatalogSection>;
-  private readonly rejectedDiskCaches: Set<string>;
   private readonly safetyTierManager: SafetyTierManager;
   private readonly translationMemory: TranslationMemory | null;
   private readonly coverageCollector: TranslationCoverageCollector | null;
@@ -73,7 +102,6 @@ export class ZavorthOnDemandTranslationService {
     this.dynamicStringCache = new Map();
     this.stringsMemoryCache = new Map();
     this.sectionMemoryCache = new Map();
-    this.rejectedDiskCaches = new Set();
     this.translationMemory = options.translationMemory ?? null;
     this.coverageCollector = options.coverageCollector ?? null;
     this.safetyTierManager =
@@ -162,75 +190,37 @@ export class ZavorthOnDemandTranslationService {
       return en;
     }
 
-    // 1. Check in-memory cache
+    // 1. Check in-memory cache of the composed catalog.
     if (this.memoryCache.has(normalized)) {
       return this.memoryCache.get(normalized)!;
     }
 
-    // 2. Check local disk cache (~/.zavorth/locales/<lang>.json); cached
-    // catalogs are re-validated so a placeholder-corrupting legacy cache can
-    // never surface broken text, it is re-synthesized (or replaced by English).
-    const diskPath = path.join(this.storageDir, `${normalized}.json`);
-    const rejectedKey = `catalog:${normalized}`;
-    if (fs.existsSync(diskPath) && !this.rejectedDiskCaches.has(rejectedKey)) {
-      try {
-        const raw = fs.readFileSync(diskPath, 'utf8');
-        const parsed: unknown = JSON.parse(raw);
-        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          logger.debug('[OnDemandTranslation] cached catalog is not an object; re-synthesizing', {
-            path: diskPath,
-          });
-        } else {
-          const placeholderViolations = collectPlaceholderViolations(
-            en as unknown as Readonly<Record<string, unknown>>,
-            parsed,
-          );
-          const glossaryViolations = collectGlossaryViolations(
-            en as unknown as Readonly<Record<string, unknown>>,
-            parsed,
-          );
-          if (placeholderViolations.length > 0 || glossaryViolations.length > 0) {
-            this.rejectedDiskCaches.add(rejectedKey);
-            logger.warn('[OnDemandTranslation] cached catalog fails translation validation; re-synthesizing', {
-              path: diskPath,
-              placeholderViolationCount: placeholderViolations.length,
-              glossaryViolationCount: glossaryViolations.length,
-              violations: [
-                ...placeholderViolations.slice(0, 5).map(summarizeViolation),
-                ...glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
-              ].slice(0, 5),
-            });
-          } else {
-            const catalog = parsed as LocalizationCatalog;
-            this.memoryCache.set(normalized, catalog);
-            return catalog;
-          }
-        }
-      } catch (error: unknown) {
-        // Corrupted files are re-synthesized (or replaced by the English fallback).
-        logger.debug('[OnDemandTranslation] corrupted catalog cache; re-synthesizing', {
-          path: diskPath,
-          error: error instanceof Error ? error.message : String(error),
-        });
+    // 2. Compose the catalog section by section: each section resolves
+    // through curated content, per-section disk cache, translation memory,
+    // and chunked AI synthesis with per-leaf degradation. A section that
+    // cannot be translated at all keeps its English source, so a single
+    // bad section can no longer discard the whole catalog.
+    const composed: Record<string, unknown> = { ...(en as unknown as Record<string, unknown>) };
+    let translatedSections = 0;
+    for (const [sectionName, rawSection] of Object.entries(en as unknown as Record<string, unknown>)) {
+      if (!isLocalizedMessageTree(rawSection)) {
+        continue;
+      }
+      const section = await this.getOrTranslateSection(normalized, sectionName, rawSection);
+      if (section) {
+        composed[sectionName] = section;
+        translatedSections += 1;
       }
     }
 
-    // 3. Fallback AI Synthesis (only if provider bridge is available)
-    if (this.providerBridge) {
-      const synthesized = await this.synthesizeCatalogViaProvider(normalized);
-      if (synthesized) {
-        this.memoryCache.set(normalized, synthesized);
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
-        try {
-          fs.writeFileSync(diskPath, JSON.stringify(synthesized, null, 2), 'utf8');
-        } catch (error: unknown) { const err = error instanceof Error ? error : new Error(String(error)); logger.debug('[OnDemandTranslation] Failed to persist synthesized translation', { path: diskPath, error: err.message }); }
-        return synthesized;
-      }
+    if (translatedSections === 0) {
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+      return en;
     }
 
-    // Default fallback to base English catalog
-    this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
-    return en;
+    const catalog = composed as unknown as LocalizationCatalog;
+    this.memoryCache.set(normalized, catalog);
+    return catalog;
   }
 
   public async getOrTranslateCatalog(targetLocale: string): Promise<LocalizationCatalog> {
@@ -290,10 +280,41 @@ export class ZavorthOnDemandTranslationService {
     const cached = this.sectionMemoryCache.get(cacheKey);
     if (cached) return cached;
 
-    const persisted = this.readPersistedSection(normalized, sectionName, sourceSection);
-    if (persisted) {
-      this.sectionMemoryCache.set(cacheKey, persisted);
-      return persisted;
+    const delta = this.readPersistedSectionDelta(normalized, sectionName, sourceSection);
+    if (delta) {
+      const reusableCount = Object.keys(delta.reusable).length;
+      const pendingCount = Object.keys(delta.pending).length;
+
+      if (pendingCount === 0) {
+        if (reusableCount === 0) {
+          return null;
+        }
+        const section = restoreSectionFromLeaves(sourceSection, delta.reusable);
+        this.sectionMemoryCache.set(cacheKey, section);
+        return section;
+      }
+
+      if (reusableCount > 0 || this.providerBridge) {
+        const { resolved, providerFailed } = this.providerBridge
+          ? await this.translateLeaves(normalized, delta.pending)
+          : { resolved: {} as Record<string, string>, providerFailed: false };
+        if (providerFailed && reusableCount === 0) {
+          return null;
+        }
+        const leaves: SectionLeaves = { ...delta.reusable, ...resolved };
+        if (Object.keys(leaves).length === 0) {
+          return null;
+        }
+        const section = restoreSectionFromLeaves(sourceSection, leaves);
+        this.sectionMemoryCache.set(cacheKey, section);
+        this.persistSection(normalized, sectionName, section, sourceSection);
+        if (!providerFailed) {
+          this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+        }
+        return section;
+      }
+
+      return null;
     }
 
     const synthesized = await this.synthesizeSectionViaProvider(normalized, sourceSection);
@@ -304,7 +325,7 @@ export class ZavorthOnDemandTranslationService {
 
     this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
     this.sectionMemoryCache.set(cacheKey, synthesized);
-    this.persistSection(normalized, sectionName, synthesized);
+    this.persistSection(normalized, sectionName, synthesized, sourceSection);
     return synthesized;
   }
 
@@ -312,34 +333,32 @@ export class ZavorthOnDemandTranslationService {
     return path.join(this.storageDir, `${normalized}.${sectionName}.json`);
   }
 
-  private readPersistedSection(
+  private readPersistedSectionDelta(
     normalized: string,
     sectionName: string,
     sourceSection: GatewayCatalogSection,
-  ): GatewayCatalogSection | null {
+  ): SectionDelta | null {
     const diskPath = this.sectionDiskPath(normalized, sectionName);
-    const rejectedKey = `section:${sectionName}:${normalized}`;
-    if (this.rejectedDiskCaches.has(rejectedKey)) return null;
     try {
       if (!fs.existsSync(diskPath)) return null;
       const parsed: unknown = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
-      if (!isLocalizedMessageTree(parsed)) return null;
-      const placeholderViolations = collectPlaceholderViolations(sourceSection, parsed);
-      const glossaryViolations = collectGlossaryViolations(sourceSection, parsed);
-      if (placeholderViolations.length > 0 || glossaryViolations.length > 0) {
-        this.rejectedDiskCaches.add(rejectedKey);
-        logger.warn('[OnDemandTranslation] cached section fails translation validation; re-synthesizing', {
-          path: diskPath,
-          placeholderViolationCount: placeholderViolations.length,
-          glossaryViolationCount: glossaryViolations.length,
-          violations: [
-            ...placeholderViolations.slice(0, 5).map(summarizeViolation),
-            ...glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
-          ].slice(0, 5),
-        });
-        return null;
+      const { envelope, legacySection } = decodePersistedSection(parsed);
+      const sourceLeaves = flattenSectionLeaves(sourceSection);
+      if (envelope) {
+        return diffSectionLeaves(sourceLeaves, envelope);
       }
-      return parsed;
+      if (legacySection && isLocalizedMessageTree(legacySection)) {
+        const syntheticEnvelope: PersistedSectionEnvelope = {
+          schema: 2,
+          fingerprints: computeLeafFingerprints(sourceLeaves),
+          section: legacySection,
+        };
+        return diffSectionLeaves(sourceLeaves, syntheticEnvelope);
+      }
+      logger.debug('[OnDemandTranslation] persisted section has an unreadable format; re-synthesizing', {
+        path: diskPath,
+      });
+      return null;
     } catch (error: unknown) {
       // Corrupted section files are re-synthesized on the next call.
       logger.debug('[OnDemandTranslation] unreadable persisted section; re-synthesizing', {
@@ -354,12 +373,13 @@ export class ZavorthOnDemandTranslationService {
     normalized: string,
     sectionName: string,
     section: GatewayCatalogSection,
+    sourceSection: GatewayCatalogSection,
   ): void {
     try {
       fs.mkdirSync(this.storageDir, { recursive: true });
       fs.writeFileSync(
         this.sectionDiskPath(normalized, sectionName),
-        JSON.stringify(section, null, 2),
+        encodePersistedSection(section, flattenSectionLeaves(sourceSection)),
         'utf8',
       );
     } catch (error: unknown) {
@@ -377,54 +397,21 @@ export class ZavorthOnDemandTranslationService {
   ): Promise<GatewayCatalogSection | null> {
     if (!this.providerBridge) return null;
 
-    const payload = JSON.stringify(sourceSection, null, 2);
-    const prompt = `Translate all UI string values in the following JSON message catalog into language code "${normalized}".
-IMPORTANT INVARIANTS:
-1. Preserve all JSON keys exactly as they are; keys are stable identifiers, not prose.
-2. Translate string values naturally as user-interface text.
-3. Preserve placeholders such as {count} and tags such as <endpoint> verbatim.
-4. ${formatGlossaryInvariant()}
-5. Output ONLY the valid JSON object without markdown code fences or conversational text.
-
-SOURCE JSON:
-${payload}`;
-
-    try {
-      const rawOutput = await this.providerBridge.completePrompt(prompt);
-      const repaired = this.jsonRepairService.repairJsonString(rawOutput);
-      const parsed: unknown = JSON.parse(repaired);
-      if (!isLocalizedMessageTree(parsed)) {
-        logger.warn('[OnDemandTranslation] provider output failed message-tree validation; falling back', {
-          locale: normalized,
-        });
-        return null;
-      }
-      const placeholderViolations = collectPlaceholderViolations(sourceSection, parsed);
-      if (placeholderViolations.length > 0) {
-        logger.warn('[OnDemandTranslation] provider output corrupts placeholders; falling back', {
-          locale: normalized,
-          violationCount: placeholderViolations.length,
-          violations: placeholderViolations.slice(0, 5).map(summarizeViolation),
-        });
-        return null;
-      }
-      const glossaryViolations = collectGlossaryViolations(sourceSection, parsed);
-      if (glossaryViolations.length > 0) {
-        logger.warn('[OnDemandTranslation] provider output translates glossary term(s); falling back', {
-          locale: normalized,
-          violationCount: glossaryViolations.length,
-          violations: glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
-        });
-        return null;
-      }
-      return parsed;
-    } catch (error: unknown) {
+    const sourceLeaves = flattenSectionLeaves(sourceSection);
+    const { resolved, providerFailed } = await this.translateLeaves(normalized, sourceLeaves);
+    if (providerFailed) {
       logger.warn('[OnDemandTranslation] section synthesis failed; falling back', {
         locale: normalized,
-        error: error instanceof Error ? error.message : String(error),
       });
       return null;
     }
+    if (Object.keys(resolved).length === 0) {
+      logger.warn('[OnDemandTranslation] section synthesis produced no validated translations; falling back', {
+        locale: normalized,
+      });
+      return null;
+    }
+    return restoreSectionFromLeaves(sourceSection, resolved);
   }
 
   public async translateDynamicText(text: string, targetLocale: string): Promise<string> {
@@ -600,8 +587,21 @@ ${payload}`;
     normalized: string,
     sourceEntries: Record<string, string>,
   ): Promise<Record<string, string>> {
+    const { resolved, providerFailed } = await this.translateLeaves(normalized, sourceEntries);
+    if (providerFailed) {
+      logger.warn('[OnDemandTranslation] entry batch translation failed; returning translated-so-far', {
+        locale: normalized,
+      });
+    }
+    return resolved;
+  }
+
+  private async translateLeaves(
+    normalized: string,
+    sourceEntries: Record<string, string>,
+  ): Promise<{ resolved: Record<string, string>; providerFailed: boolean }> {
     if (Object.keys(sourceEntries).length === 0) {
-      return {};
+      return { resolved: {}, providerFailed: false };
     }
 
     const resolved: Record<string, string> = {};
@@ -637,12 +637,74 @@ ${payload}`;
     }
 
     if (Object.keys(aiPending).length === 0 || !this.providerBridge) {
-      return resolved;
+      return { resolved, providerFailed: false };
     }
-    const providerEntries = Object.fromEntries(
-      Object.keys(aiPending).map((key) => [key, maskedByKey.get(key)?.text ?? aiPending[key]]),
-    );
-    const payload = JSON.stringify(providerEntries, null, 2);
+
+    const pendingKeys = Object.keys(aiPending);
+    const dropped: Array<{
+      key: string;
+      reason: string;
+      missing?: readonly string[];
+      added?: readonly string[];
+      missingTerms?: readonly string[];
+    }> = [];
+
+    for (let index = 0; index < pendingKeys.length; index += AI_CHUNK_SIZE) {
+      const chunkKeys = pendingKeys.slice(index, index + AI_CHUNK_SIZE);
+      try {
+        const chunkDropped = await this.requestProviderTranslations(
+          normalized,
+          chunkKeys,
+          aiPending,
+          maskedByKey,
+          unitsByKey,
+          resolved,
+        );
+        dropped.push(...chunkDropped);
+      } catch (error: unknown) {
+        logger.warn('[OnDemandTranslation] provider chunk failed; keeping validated translations', {
+          locale: normalized,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return { resolved, providerFailed: true };
+      }
+    }
+
+    if (dropped.length > 0 && this.providerBridge) {
+      const recovered = await this.retryDroppedTranslations(
+        normalized,
+        dropped,
+        aiPending,
+        maskedByKey,
+        unitsByKey,
+      );
+      for (const [key, value] of Object.entries(recovered)) {
+        resolved[key] = value;
+      }
+    }
+
+    return { resolved, providerFailed: false };
+  }
+
+  private async requestProviderTranslations(
+    normalized: string,
+    chunkKeys: readonly string[],
+    aiPending: Record<string, string>,
+    maskedByKey: Map<string, ReturnType<typeof maskTranslationUnit>>,
+    unitsByKey: Map<string, TranslationUnit>,
+    resolvedOut: Record<string, string>,
+  ): Promise<Array<{
+    key: string;
+    reason: string;
+    missing?: readonly string[];
+    added?: readonly string[];
+    missingTerms?: readonly string[];
+  }>> {
+    const requested: Record<string, string> = {};
+    for (const key of chunkKeys) {
+      requested[key] = maskedByKey.get(key)?.text ?? aiPending[key];
+    }
+    const payload = JSON.stringify(requested, null, 2);
     const prompt = `Translate every value of the following JSON object into the language with ISO code "${normalized}".
 IMPORTANT INVARIANTS:
 1. Keep every JSON key exactly unchanged; keys are stable identifiers, not prose.
@@ -653,29 +715,119 @@ IMPORTANT INVARIANTS:
 
 SOURCE JSON:
 ${payload}`;
+
+    const rawOutput = await this.providerBridge!.completePrompt(prompt);
+    const repaired = this.jsonRepairService.repairJsonString(rawOutput);
+    const parsed = JSON.parse(repaired) as Record<string, unknown>;
+    const clean: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string' && value.trim()) clean[key] = value.trim();
+    }
+
+    const dropped: Array<{
+      key: string;
+      reason: string;
+      missing?: readonly string[];
+      added?: readonly string[];
+      missingTerms?: readonly string[];
+    }> = [];
+    const unknownKeys: string[] = [];
+
+    for (const [key, value] of Object.entries(clean)) {
+      if (!(key in aiPending)) {
+        unknownKeys.push(key);
+        continue;
+      }
+      const source = aiPending[key];
+      const masked = maskedByKey.get(key);
+      const unit = unitsByKey.get(key);
+      const translated = !masked || !unit
+        ? null
+        : maskedAliasesPreserved(value, masked)
+          ? restoreTranslationUnit(value, masked)
+          : protectedSegmentsPreserved(value, unit)
+            ? value
+            : null;
+      if (translated === null) {
+        dropped.push({ key, reason: 'protected-token-lost' });
+        continue;
+      }
+      const placeholderDiff = diffPlaceholders(source, translated);
+      const glossaryDiff = diffGlossaryTerms(source, translated);
+      if (placeholderDiff.ok && glossaryDiff.ok) {
+        resolvedOut[key] = translated;
+        if (unit) {
+          this.translationMemory?.storeUnit(normalized, unit, translated, this.translationMemoryMetadata());
+        }
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+      } else {
+        dropped.push({
+          key,
+          reason: placeholderDiff.ok ? 'glossary-term-translated' : 'placeholder-drift',
+          missing: placeholderDiff.missing,
+          added: placeholderDiff.added,
+          missingTerms: glossaryDiff.missingTerms,
+        });
+      }
+    }
+
+    for (const key of chunkKeys) {
+      if (!(key in clean) && !(key in resolvedOut)) {
+        dropped.push({ key, reason: 'missing-from-output' });
+      }
+    }
+
+    if (unknownKeys.length > 0) {
+      logger.warn('[OnDemandTranslation] dropped provider-invented key(s); keys are stable identifiers', {
+        locale: normalized,
+        unknownCount: unknownKeys.length,
+        unknownKeys: unknownKeys.slice(0, 5),
+      });
+    }
+
+    return dropped;
+  }
+
+  private async retryDroppedTranslations(
+    normalized: string,
+    dropped: ReadonlyArray<{
+      key: string;
+      reason: string;
+      missing?: readonly string[];
+      added?: readonly string[];
+      missingTerms?: readonly string[];
+    }>,
+    aiPending: Record<string, string>,
+    maskedByKey: Map<string, ReturnType<typeof maskTranslationUnit>>,
+    unitsByKey: Map<string, TranslationUnit>,
+  ): Promise<Record<string, string>> {
+    const recovered: Record<string, string> = {};
+    const requested: Record<string, string> = {};
+    const reasons: Record<string, string> = {};
+    for (const drop of dropped) {
+      const key = drop.key;
+      if (!(key in aiPending)) continue;
+      requested[key] = maskedByKey.get(key)?.text ?? aiPending[key];
+      reasons[key] = describeDropReason(drop);
+    }
+    if (Object.keys(requested).length === 0 || !this.providerBridge) return recovered;
+
+    const prompt = `The following translations failed validation and must be corrected.
+For each key the failure reason is listed. ${formatGlossaryInvariant()} Preserve placeholders such as {count} and every protected ZXUNIT token exactly.
+Return ONLY a valid JSON object mapping each key to the corrected translation.
+
+FAILURES:
+${JSON.stringify(reasons, null, 2)}
+
+SOURCE JSON:
+${JSON.stringify(requested, null, 2)}`;
+
     try {
       const rawOutput = await this.providerBridge.completePrompt(prompt);
       const repaired = this.jsonRepairService.repairJsonString(rawOutput);
       const parsed = JSON.parse(repaired) as Record<string, unknown>;
-      const clean: Record<string, string> = {};
       for (const [key, value] of Object.entries(parsed)) {
-        if (typeof value === 'string' && value.trim()) clean[key] = value.trim();
-      }
-
-      const valid: Record<string, string> = {};
-      const dropped: Array<{
-        key: string;
-        missing?: readonly string[];
-        added?: readonly string[];
-        missingTerms?: readonly string[];
-        protectedAliasLost?: boolean;
-      }> = [];
-      const unknownKeys: string[] = [];
-      for (const [key, value] of Object.entries(clean)) {
-        if (!(key in aiPending)) {
-          unknownKeys.push(key);
-          continue;
-        }
+        if (!(key in aiPending) || typeof value !== 'string' || !value.trim()) continue;
         const source = aiPending[key];
         const masked = maskedByKey.get(key);
         const unit = unitsByKey.get(key);
@@ -686,112 +838,41 @@ ${payload}`;
             : protectedSegmentsPreserved(value, unit)
               ? value
               : null;
-        if (translated === null) {
-          dropped.push({ key, protectedAliasLost: true });
-          this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
-          continue;
-        }
+        if (translated === null) continue;
         const placeholderDiff = diffPlaceholders(source, translated);
         const glossaryDiff = diffGlossaryTerms(source, translated);
-        if (placeholderDiff.ok && glossaryDiff.ok) {
-          valid[key] = translated;
-          const unit = unitsByKey.get(key);
-          if (unit) {
-            this.translationMemory?.storeUnit(normalized, unit, translated, this.translationMemoryMetadata());
-          }
-          this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
-        } else {
-          dropped.push({
-            key,
-            missing: placeholderDiff.missing,
-            added: placeholderDiff.added,
-            missingTerms: glossaryDiff.missingTerms,
-          });
-          this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+        if (!placeholderDiff.ok || !glossaryDiff.ok) continue;
+        recovered[key] = translated;
+        if (unit) {
+          this.translationMemory?.storeUnit(normalized, unit, translated, this.translationMemoryMetadata());
         }
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
       }
-      if (unknownKeys.length > 0) {
-        logger.warn('[OnDemandTranslation] dropped provider-invented key(s); keys are stable identifiers', {
-          locale: normalized,
-          unknownCount: unknownKeys.length,
-          unknownKeys: unknownKeys.slice(0, 5),
-        });
-      }
-      if (dropped.length > 0) {
-        logger.warn(
-          '[OnDemandTranslation] dropped translation(s) failing protected-token, placeholder or glossary validation; falling back to English per key',
-          {
-            locale: normalized,
-            droppedCount: dropped.length,
-            dropped: dropped.slice(0, 5),
-          },
-        );
-      }
-      return { ...resolved, ...valid };
     } catch (error: unknown) {
-      logger.warn('[OnDemandTranslation] entry batch translation failed; returning untranslated', {
+      logger.warn('[OnDemandTranslation] violation retry failed; falling back to English per key', {
         locale: normalized,
         error: error instanceof Error ? error.message : String(error),
       });
-      return resolved;
     }
-  }
 
-  private async synthesizeCatalogViaProvider(targetLocale: string): Promise<LocalizationCatalog | null> {
-    if (!this.providerBridge) return null;
-
-    const baseJsonString = JSON.stringify(en, null, 2);
-    const prompt = `Translate all UI string values in the following JSON catalog into language code "${targetLocale}".
-IMPORTANT INVARIANTS:
-1. Preserve all JSON keys exactly as they are.
-2. ${formatGlossaryInvariant()}
-3. Output ONLY the valid JSON object without markdown code fences or conversational text.
-
-SOURCE JSON:
-${baseJsonString}`;
-
-    try {
-      const rawOutput = await this.providerBridge.completePrompt(prompt);
-      const repaired = this.jsonRepairService.repairJsonString(rawOutput);
-      const parsed: unknown = JSON.parse(repaired);
-      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        logger.warn('[OnDemandTranslation] provider output is not a catalog object; falling back', {
-          locale: targetLocale,
-        });
-        return null;
+    const stillDropped: string[] = [];
+    for (const drop of dropped) {
+      if (!(drop.key in recovered)) {
+        stillDropped.push(drop.key);
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
       }
-      const placeholderViolations = collectPlaceholderViolations(
-        en as unknown as Readonly<Record<string, unknown>>,
-        parsed,
-      );
-      if (placeholderViolations.length > 0) {
-        logger.warn('[OnDemandTranslation] provider output corrupts placeholders; falling back', {
-          locale: targetLocale,
-          violationCount: placeholderViolations.length,
-          violations: placeholderViolations.slice(0, 5).map(summarizeViolation),
-        });
-        return null;
-      }
-      const glossaryViolations = collectGlossaryViolations(
-        en as unknown as Readonly<Record<string, unknown>>,
-        parsed,
-      );
-      if (glossaryViolations.length > 0) {
-        logger.warn('[OnDemandTranslation] provider output translates glossary term(s); falling back', {
-          locale: targetLocale,
-          violationCount: glossaryViolations.length,
-          violations: glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
-        });
-        return null;
-      }
-      return parsed as LocalizationCatalog;
-    } catch (error: unknown) {
-      logger.warn('[OnDemandTranslation] catalog synthesis failed; falling back', {
-        locale: targetLocale,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      return null;
     }
+    if (stillDropped.length > 0) {
+      logger.warn(
+        '[OnDemandTranslation] dropped translation(s) failing protected-token, placeholder or glossary validation; falling back to English per key',
+        {
+          locale: normalized,
+          droppedCount: stillDropped.length,
+          dropped: stillDropped.slice(0, 5),
+        },
+      );
+    }
+    return recovered;
   }
 }
 
@@ -806,31 +887,15 @@ function isLocalizedMessageTreeNode(value: unknown): boolean {
   return Object.values(value).every(isLocalizedMessageTreeNode);
 }
 
+const CURATED_SECTION_CATALOGS: Readonly<Partial<Record<SupportedLocale, LocalizationCatalog>>> = {
+  en,
+  pt,
+};
+
 function lookupCuratedSection(locale: SupportedLocale | null, sectionName: string): GatewayCatalogSection | null {
-  if (locale !== 'pt') return null;
-  const section = (pt as unknown as Readonly<Record<string, unknown>>)[sectionName];
+  if (!locale) return null;
+  const catalog = CURATED_SECTION_CATALOGS[locale];
+  if (!catalog) return null;
+  const section = (catalog as unknown as Readonly<Record<string, unknown>>)[sectionName];
   return isLocalizedMessageTree(section) ? section : null;
-}
-
-function summarizeViolation(violation: PlaceholderViolation): Record<string, unknown> {
-  return {
-    key: violation.key,
-    missing: violation.missing,
-    added: violation.added,
-    source: excerpt(violation.source),
-    translated: excerpt(violation.translated),
-  };
-}
-
-function excerpt(text: string): string {
-  return text.length > 120 ? `${text.slice(0, 117)}...` : text;
-}
-
-function summarizeGlossaryViolation(violation: GlossaryViolation): Record<string, unknown> {
-  return {
-    key: violation.key,
-    missingTerms: violation.missingTerms,
-    source: excerpt(violation.source),
-    translated: excerpt(violation.translated),
-  };
 }

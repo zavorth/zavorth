@@ -35,7 +35,8 @@ export type ChannelProviderDoctorItem = {
     | 'graph-bot'
     | 'smtp-imap'
     | 'unknown'
-    | 'factory-partial';
+    | 'factory-partial'
+    | 'stub';
   enabled: boolean;
   configured: boolean;
   status: 'passed' | 'failed' | 'skipped' | 'partial';

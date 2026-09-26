@@ -144,7 +144,7 @@ describe('ChannelConnectionPlaybookService', () => {
       'WHATSAPP_ALLOWED_CHAT_IDS',
     ]));
     expect(snapshot.selected?.readiness.defaultRouteAllowed).toBe(false);
-    expect(snapshot.selected?.steps.find((step) => step.id === 'prove-live')?.details.join(' ')).toContain('outbox nao contam como live');
+    expect(snapshot.selected?.steps.find((step) => step.id === 'prove-live')?.details.join(' ')).toContain('do not count as live');
   });
 
   it('marks a live and default-route-ready channel only when the mesh proves it', () => {

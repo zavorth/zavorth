@@ -117,7 +117,7 @@ describe('ChannelMeshConsistencyService Credential vault', () => {
       sourceChannels: ['whatsapp'],
     }).buildEntry('whatsapp');
 
-    expect(entry.simulation).toEqual(
+    expect(entry.dryRun).toEqual(
       expect.objectContaining({
         inbound: expect.objectContaining({
           channelId: 'whatsapp',

@@ -27,8 +27,8 @@ describe('ChannelProgressSurfaceService', () => {
       channel: 'telegram',
       chatId: 'chat-1',
       stage: 'accepted',
-      title: 'Pedido recebido',
-      detail: 'Preparando o run.',
+      title: 'Request accepted',
+      detail: 'Preparing the run.',
     });
     now = new Date('2026-06-01T10:00:02.000Z');
     const second = await service.publish({
@@ -37,7 +37,7 @@ describe('ChannelProgressSurfaceService', () => {
       chatId: 'chat-1',
       stage: 'tool_started',
       toolName: 'composio.gmail',
-      detail: 'Invocando ferramenta externa.',
+      detail: 'Invoking external tool.',
     });
 
     expect(first.status).toBe('sent');
@@ -45,7 +45,7 @@ describe('ChannelProgressSurfaceService', () => {
     expect(sends).toHaveLength(1);
     expect(edits).toHaveLength(1);
     expect(edits[0].messageId).toBe(42);
-    expect(edits[0].text).toContain('Usando ferramenta');
+    expect(edits[0].text).toContain('Using tool');
   });
 
   it('falls back to send-only progress for channels without edit support', async () => {
@@ -65,14 +65,14 @@ describe('ChannelProgressSurfaceService', () => {
       channel: 'whatsapp',
       chatId: 'chat-2',
       stage: 'accepted',
-      detail: 'Recebido.',
+      detail: 'Received.',
     });
     const second = await service.publish({
       runId: 'run-2',
       channel: 'whatsapp',
       chatId: 'chat-2',
       stage: 'tool_progress',
-      detail: 'Trabalhando.',
+      detail: 'Working.',
     });
 
     expect(first.transport).toBe('send');

@@ -92,7 +92,7 @@ export function buildChannelConfig(projectRoot: string) {
     whatsappBotToken: getEnv('WHATSAPP_BOT_TOKEN'),
     whatsappProvider: (() => {
       const normalized = getEnv('WHATSAPP_PROVIDER').trim().toLowerCase();
-      if (normalized === 'cloud-api' || normalized === 'baileys') {
+      if (normalized === 'cloud-api' || normalized === 'baileys' || normalized === 'stub') {
         return normalized;
       }
       return 'local';
@@ -109,7 +109,7 @@ export function buildChannelConfig(projectRoot: string) {
     instagramEnabled: getEnvBool('INSTAGRAM_ENABLED'),
     instagramProvider: (() => {
       const normalized = getEnv('INSTAGRAM_PROVIDER').trim().toLowerCase();
-      if (normalized === 'meta-messaging') {
+      if (normalized === 'meta-messaging' || normalized === 'stub') {
         return normalized;
       }
       return 'local';
@@ -128,7 +128,7 @@ export function buildChannelConfig(projectRoot: string) {
     slackSigningSecret: getEnv('SLACK_SIGNING_SECRET'),
     slackTransport: (() => {
       const normalized = getEnv('SLACK_TRANSPORT', 'auto').trim().toLowerCase();
-      if (normalized === 'native' || normalized === 'local') {
+      if (normalized === 'native' || normalized === 'local' || normalized === 'stub') {
         return normalized;
       }
       return 'auto';

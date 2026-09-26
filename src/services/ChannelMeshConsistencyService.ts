@@ -193,13 +193,28 @@ export class ChannelMeshConsistencyService {
     gatewayStatus: ChannelAdapterStatus | null,
   ): ChannelPlan {
     const existingFeatures = gatewayStatus?.features;
+    const isBridge =
+      BRIDGE_CHANNELS.has(sourceName) ||
+      BRIDGE_CHANNELS.has(canonicalChannelId) ||
+      TRANSPORT_FALLBACK_BRIDGES.has(sourceName) ||
+      TRANSPORT_FALLBACK_BRIDGES.has(canonicalChannelId);
+    const isWebhook =
+      WEBHOOK_CHANNELS.has(sourceName) ||
+      WEBHOOK_CHANNELS.has(canonicalChannelId) ||
+      TRANSPORT_FALLBACK_WEBHOOKS.has(sourceName) ||
+      TRANSPORT_FALLBACK_WEBHOOKS.has(canonicalChannelId);
+    const isBotApi =
+      BOT_API_CHANNELS.has(sourceName) ||
+      BOT_API_CHANNELS.has(canonicalChannelId);
+
     const transportStrategy = gatewayStatus
       ? this.resolveGatewayStrategy(gatewayStatus)
-      : BRIDGE_CHANNELS.has(sourceName) || TRANSPORT_FALLBACK_BRIDGES.has(sourceName)
+      : isBridge
         ? 'local-bridge'
-        : WEBHOOK_CHANNELS.has(sourceName) || TRANSPORT_FALLBACK_WEBHOOKS.has(sourceName)
-          ? sourceName === 'webhooks' ? 'generic-webhook-template' : 'webhook-runtime'
-          : BOT_API_CHANNELS.has(sourceName) ? 'bot-api-template'
+        : isWebhook
+          ? sourceName === 'webhooks' || canonicalChannelId === 'webhook' ? 'generic-webhook-template' : 'webhook-runtime'
+          : isBotApi
+            ? 'bot-api-template'
             : 'template-required';
     const authKind = this.resolveAuthKind(sourceName, transportStrategy);
     return {

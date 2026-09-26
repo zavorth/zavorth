@@ -36,8 +36,8 @@ describe('ChannelLongTailActivationService Approval gate', () => {
       now: () => new Date('2026-05-04T20:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-3');
-    expect(snapshot.gate).toBe('Approval gate - Channel Live Activation Long Tail');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-3');
+    expect(snapshot.gate).toBe('channel-live-activation-long-tail');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -111,8 +111,8 @@ describe('ChannelLongTailActivationService Approval gate', () => {
         'family-adapter',
         'config-schema',
         'configured-doctor',
-        'inbound-mock',
-        'outbound-mock',
+        'inbound-local',
+        'outbound-local',
         'staging-live-smoke',
         'allowlist-policy',
         'redacted-receipt',

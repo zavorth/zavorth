@@ -26,8 +26,8 @@ describe('ChannelLiveActivationService Preview engine', () => {
       now: () => new Date('2026-05-04T19:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-2');
-    expect(snapshot.phase).toBe('Preview engine - Channel Live Activation P0');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-2');
+    expect(snapshot.gate).toBe('channel-live-activation-priority');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -39,17 +39,17 @@ describe('ChannelLiveActivationService Preview engine', () => {
         signalAndTeamsOutboxOnly: false,
         configSchemas: 6,
         setupDoctors: 6,
-        inboundMockTests: 6,
-        outboundMockTests: 6,
+        localInboundEnvelopeTests: 6,
+        localOutboundDeliveryTests: 6,
         stagingLiveSmokeCommands: 6,
         redactedReceipts: 6,
-        liveIoRequiredByStage2Check: false,
+        liveIoRequiredByCertificationCheck: false,
         secretValuesSerialized: false,
       }),
     );
     expect(snapshot.policy).toEqual(
       expect.objectContaining({
-        noLiveIoDuringStage2Check: true,
+        noLiveIoDuringCertificationCheck: true,
         stagingLiveRequiresExplicitOperatorCommand: true,
         outboxAllowedOnlyAsFallback: true,
         signalUsesJsonRpcOrSignalCli: true,
@@ -72,8 +72,8 @@ describe('ChannelLiveActivationService Preview engine', () => {
       expect(entry?.gates.map((gate) => gate.kind)).toEqual([
         'config-schema',
         'setup-doctor',
-        'inbound-mock',
-        'outbound-mock',
+        'local-inbound-envelope',
+        'local-outbound-delivery',
         'real-send-path',
         'inbound-validation',
         'fallback-policy',

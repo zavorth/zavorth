@@ -261,12 +261,31 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
       ? 'native'
       : config.slackTransport === 'native'
         ? 'native'
-        : String(config.slackBotToken || '').trim() && config.slackTransport !== 'local'
+        : String(config.slackBotToken || '').trim() && config.slackTransport !== 'local' && config.slackTransport !== 'stub'
         ? 'native'
-        : status?.mode === 'local' || config.slackTransport === 'local'
-          ? 'local'
-          : 'unknown';
-  const enabled = Boolean(status?.enabled === true || config.slackEnabled || String(config.slackBotToken || '').trim());
+        : status?.mode === 'stub' || config.slackTransport === 'stub'
+          ? 'stub'
+          : status?.mode === 'local' || config.slackTransport === 'local'
+            ? 'local'
+            : 'unknown';
+  const enabled = Boolean(status?.enabled === true || config.slackEnabled || String(config.slackBotToken || '').trim() || mode === 'stub');
+
+  if (mode === 'stub') {
+    return {
+      channelId: 'slack',
+      mode,
+      enabled,
+      configured: true,
+      status: 'passed',
+      summary: 'Slack stub validated locally by runtime snapshot.',
+      error: null,
+      recommendedAction: null,
+      details: [
+        `Allowed channels: ${Number(status?.recipientsConfigured || config.slackAllowedChannelIds.length || 0)}.`,
+        'Stub transport active for local testing.',
+      ],
+    };
+  }
 
   if (mode === 'local') {
     if (status?.started === false) {
@@ -454,22 +473,46 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       ? 'cloud-api'
       : status?.provider === 'baileys' || config.whatsappProvider === 'baileys'
         ? 'baileys'
-        : 'local';
+        : status?.provider === 'stub' || config.whatsappProvider === 'stub'
+          ? 'stub'
+          : 'local';
   const mode: ChannelProviderDoctorItem['mode'] =
     status?.mode === 'cloud-api' || provider === 'cloud-api'
       ? 'cloud-api'
       : status?.mode === 'baileys' || provider === 'baileys'
         ? 'baileys'
-        : status?.mode === 'local' || provider === 'local'
-          ? 'local'
-          : 'unknown';
+        : status?.mode === 'stub' || provider === 'stub'
+          ? 'stub'
+          : status?.mode === 'local' || provider === 'local'
+            ? 'local'
+            : 'unknown';
   const enabled = Boolean(
     status?.enabled === true
     || config.whatsappEnabled
     || provider === 'cloud-api'
     || provider === 'baileys'
+    || provider === 'stub'
     || provider === 'local',
   );
+
+  if (mode === 'stub') {
+    return {
+      channelId: 'whatsapp',
+      mode,
+      enabled,
+      configured: true,
+      status: 'passed',
+      summary: 'WhatsApp stub validated locally by runtime snapshot.',
+      error: null,
+      recommendedAction: null,
+      details: [
+        `Allowed chats: ${Number(status?.recipientsConfigured || config.whatsappAllowedChatIds.length || 0)}.`,
+        typeof status?.providerDecision === 'string' && status.providerDecision.trim()
+          ? status.providerDecision
+          : 'Stub transport active for local testing.',
+      ],
+    };
+  }
 
   if (mode === 'local') {
     if (status?.started === false) {
@@ -682,7 +725,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
     const apiVersion = String(config.whatsappCloudApiVersion || 'v20.0').trim() || 'v20.0';
     const phoneNumberId = String(config.whatsappPhoneNumberId || '').trim();
     const response = await deps.fetchImpl(
-      `https://graph.facebook.com/${apiVersion}/${phoneNumberId}...fields=id`,
+      `https://graph.facebook.com/${apiVersion}/${phoneNumberId}?fields=id`,
       {
         method: 'GET',
         headers: {

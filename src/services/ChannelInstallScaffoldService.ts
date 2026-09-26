@@ -14,6 +14,7 @@ export type ChannelInstallMode =
   | 'native'
   | 'bridge'
   | 'local'
+  | 'stub'
   | 'cloud-api'
   | 'baileys'
   | 'signal-cli'
@@ -258,7 +259,10 @@ export class ChannelInstallScaffoldService {
       if (transport === 'native' || String(envMap.SLACK_BOT_TOKEN || '').trim()) {
         return 'native';
       }
-      if (String(envMap.SLACK_ENABLED || '').trim().toLowerCase() === 'true' || transport === 'local' || transport === 'local') {
+      if (transport === 'stub') {
+        return 'stub';
+      }
+      if (String(envMap.SLACK_ENABLED || '').trim().toLowerCase() === 'true' || transport === 'local') {
         return 'local';
       }
       return null;
@@ -278,11 +282,14 @@ export class ChannelInstallScaffoldService {
       if (provider === 'meta-messaging') {
         return 'meta-messaging';
       }
+      if (provider === 'stub') {
+        return 'stub';
+      }
       if (
         String(envMap.INSTAGRAM_ENABLED || '').trim().toLowerCase() === 'true'
         || String(envMap.INSTAGRAM_BUSINESS_ACCOUNT_ID || '').trim()
         || String(envMap.INSTAGRAM_ALLOWED_RECIPIENT_IDS || '').trim()
-        || provider === 'local' || provider === 'local'
+        || provider === 'local'
       ) {
         return 'local';
       }
@@ -327,7 +334,10 @@ export class ChannelInstallScaffoldService {
     if (provider === 'baileys') {
       return 'baileys';
     }
-    if (String(envMap.WHATSAPP_ENABLED || '').trim().toLowerCase() === 'true' || provider === 'local' || provider === 'local') {
+    if (provider === 'stub') {
+      return 'stub';
+    }
+    if (String(envMap.WHATSAPP_ENABLED || '').trim().toLowerCase() === 'true' || provider === 'local') {
       return 'local';
     }
     return null;
@@ -341,13 +351,13 @@ export class ChannelInstallScaffoldService {
       return ['native', 'bridge'];
     }
     if (channelId === 'slack') {
-      return ['local', 'native'];
+      return ['stub', 'local', 'native'];
     }
     if (channelId === 'signal') {
       return ['signal-cli'];
     }
     if (channelId === 'instagram') {
-      return ['local', 'meta-messaging'];
+      return ['stub', 'local', 'meta-messaging'];
     }
     if (channelId === 'imessage') {
       return ['mac-bridge'];
@@ -358,7 +368,7 @@ export class ChannelInstallScaffoldService {
     if (channelId === 'email') {
       return ['local-outbox', 'smtp-imap'];
     }
-    return ['local', 'cloud-api', 'baileys'];
+    return ['stub', 'local', 'cloud-api', 'baileys'];
   }
 
   private getRecommendedMode(channelId: PlatformKey): ChannelInstallMode {
@@ -604,6 +614,7 @@ export class ChannelInstallScaffoldService {
     }
 
     if (channelId === 'instagram') {
+      const isStub = mode === 'stub';
       return {
         requiredEnvKeys: ['INSTAGRAM_ENABLED', 'INSTAGRAM_ALLOWED_RECIPIENT_IDS'],
         recommendedMode: 'local',
@@ -611,7 +622,7 @@ export class ChannelInstallScaffoldService {
         summary: 'Instagram local transport keeps the channel visible, governed, and testable without sending real DMs before the Meta Messaging API is connected.',
         scaffoldEntries: (root) => [
           { key: 'INSTAGRAM_ENABLED', value: 'true', overwrite: true },
-          { key: 'INSTAGRAM_PROVIDER', value: 'local', overwrite: true },
+          { key: 'INSTAGRAM_PROVIDER', value: isStub ? 'stub' : 'local', overwrite: true },
           { key: 'INSTAGRAM_ALLOWED_RECIPIENT_IDS', value: '' },
           { key: 'INSTAGRAM_OUTBOX_DIR', value: path.join(root, 'data', 'instagram-bridge', 'outbox') },
           { key: 'INSTAGRAM_STATUS_FILE', value: path.join(root, 'data', 'runtime', 'instagram-status.json') },

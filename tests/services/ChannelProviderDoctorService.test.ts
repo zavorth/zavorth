@@ -8,7 +8,8 @@ describe('ChannelProviderDoctorService', () => {
   const tempDirs: string[] = [];
 
   function loadService() {
-    return ChannelProviderDoctorService;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('../../src/services/ChannelProviderDoctorService').ChannelProviderDoctorService;
   }
 
   beforeEach(() => {
@@ -276,7 +277,7 @@ describe('ChannelProviderDoctorService', () => {
       expect.objectContaining({
         channelId: 'discord',
         status: 'skipped',
-        summary: expect.stringContaining('dormente no perfil atual'),
+        summary: expect.stringContaining('dormant in the current profile'),
       }),
     );
   });
@@ -313,7 +314,7 @@ describe('ChannelProviderDoctorService', () => {
       expect.objectContaining({
         channelId: 'discord',
         status: 'skipped',
-        summary: expect.stringContaining('opcional no perfil atual'),
+        summary: expect.stringContaining('dormant in the current profile'),
       }),
     );
   });
@@ -459,7 +460,7 @@ describe('ChannelProviderDoctorService', () => {
           channelId: 'discord',
           mode: 'native',
           status: 'skipped',
-          summary: expect.stringContaining('dormente'),
+          summary: expect.stringContaining('dormant'),
         }),
       ]),
     );

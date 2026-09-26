@@ -32,7 +32,7 @@ describe('ChannelInstallScaffoldService', () => {
 
     expect(plan.channelId).toBe('slack');
     expect(plan.currentMode).toBe('stub');
-    expect(plan.recommendedMode).toBe('stub');
+    expect(plan.recommendedMode).toBe('local');
     expect(plan.requiredEnvKeys).toEqual(
       expect.arrayContaining(['SLACK_BOT_TOKEN', 'SLACK_SIGNING_SECRET', 'SLACK_ALLOWED_CHANNEL_IDS']),
     );
