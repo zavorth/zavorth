@@ -13,6 +13,9 @@ import { Database } from '../storage/Database.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 
 import * as schemas from '../domain/validation/controlSchemas.js';
+import { GrantVaultSqliteStore } from './approval/GrantVaultSqliteStore.js';
+import { TrustLedgerService } from './trust/TrustLedgerService.js';
+import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 
@@ -703,6 +706,70 @@ export async function handleControlWorkspaceTrustRoutes(
     return true;
   }
 
+  if ((pathname === '/api/v2/trust/showcase' || pathname === '/api/v2/workspace/trust/showcase') && req.method === 'GET') {
+    if (deps.authService && !deps.authService.resolveAuthenticatedIdentity(req)) {
+      deps.writeJson(res, { ok: false, error: 'Unauthorized' }, 401);
+      return true;
+    }
+    try {
+      const grants = GrantVaultSqliteStore.getDefaultStore().listActiveGrants();
+      const leases = GrantVaultSqliteStore.getDefaultStore().listActiveLeases();
+      const reputations = TrustLedgerService.getDefaultService().listAllReputations();
+      const policy = TrustLedgerService.getDefaultService().getPolicy();
+
+      deps.writeJson(res, {
+        ok: true,
+        data: {
+          grants,
+          leases,
+          reputations,
+          policy,
+        },
+      });
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      deps.writeJson(res, { ok: false, error: (err as Error).message }, 500);
+    }
+    return true;
+  }
+
+  if ((pathname === '/api/v2/trust/revoke-all' || pathname === '/api/v2/workspace/trust/revoke-all') && req.method === 'POST') {
+    if (deps.authService && !deps.authService.resolveAuthenticatedIdentity(req)) {
+      deps.writeJson(res, { ok: false, error: 'Unauthorized' }, 401);
+      return true;
+    }
+    try {
+      let pattern = 'trust:*';
+      let reason = '1-click cascade revocation via Zavorth Control showcase';
+      try {
+        const body = (await deps.readJsonBody(req)) as Record<string, unknown> | null;
+        if (body && typeof body === 'object') {
+          if (typeof body.namespacePattern === 'string' && body.namespacePattern.trim()) {
+            pattern = body.namespacePattern.trim();
+          }
+          if (typeof body.reason === 'string' && body.reason.trim()) {
+            reason = body.reason.trim();
+          }
+        }
+      } catch {
+        // Empty body fallback to defaults
+      }
+
+      const totalRevoked = getUnifiedApprovalHarness().revokeNamespace(pattern);
+      deps.writeJson(res, {
+        ok: true,
+        data: {
+          pattern,
+          reason,
+          totalRevoked,
+        },
+      });
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      deps.writeJson(res, { ok: false, error: (err as Error).message }, 500);
+    }
+    return true;
+  }
 
   return null;
 }
