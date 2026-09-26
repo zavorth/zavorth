@@ -141,7 +141,7 @@ describe('CapabilityAutopilotPreflightDispatchReceiptService', () => {
     });
 
     expect(result).toMatchObject({
-      stage: '70',
+      gate: 'capability-autopilot-preflight-dispatch-receipt',
       status: 'ready',
       summary: {
         ok: true,
@@ -243,7 +243,7 @@ describe('CapabilityAutopilotPreflightDispatchReceiptService', () => {
       .toMatchObject({
         status: 'fail',
       });
-    expect(receiptService.renderReport(blocked)).toContain('Gate capability-autopilot-preflight-dispatch-receipt - Preflight Handler Execution Receipts');
-    expect(receiptService.renderReport(blocked)).toContain('proximo passo recomendada: 71 - Preflight Dispatch Adapter Integration');
+    expect(receiptService.renderReport(blocked)).toContain('[capability-autopilot-preflight-dispatch] Preflight Handler Execution Receipts');
+    expect(receiptService.renderReport(blocked)).toContain('next recommended step: capability-autopilot-preflight-dispatch-adapter - Preflight Dispatch Adapter Integration');
   });
 });

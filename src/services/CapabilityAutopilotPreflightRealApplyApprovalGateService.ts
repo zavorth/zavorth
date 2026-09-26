@@ -269,7 +269,7 @@ export class CapabilityAutopilotPreflightRealApplyApprovalGateService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -425,7 +425,7 @@ export class CapabilityAutopilotPreflightRealApplyApprovalGateService {
       ),
       this.check(
         'capability-autopilot-preflight-real-apply:scope',
-        'approved scope por surface',
+        'approved scope by surface',
         decisions.every((decision) =>
           decision.scopeApproved &&
           decision.scope.sourceSurfaceAllowed
@@ -437,7 +437,7 @@ export class CapabilityAutopilotPreflightRealApplyApprovalGateService {
       ),
       this.check(
         'capability-autopilot-preflight-real-apply:source-dry-run',
-        'source dry-run valida',
+        'valid source dry-run',
         decisions.every((decision) =>
           decision.sourceDryRunStatus === 'dry_run_passed' &&
           decision.sourceDryRunPassed
@@ -449,7 +449,7 @@ export class CapabilityAutopilotPreflightRealApplyApprovalGateService {
       ),
       this.check(
         'capability-autopilot-preflight-real-apply:no-raw-payload',
-        'without payload cru serializado',
+        'no raw serialized payload',
         !serialized.includes('rawText') && !serialized.includes('normalizedText') ? 'pass' : 'fail',
         'Public approval snapshots cannot reintroduce raw intent.',
         [
@@ -527,9 +527,9 @@ export class CapabilityAutopilotPreflightRealApplyApprovalGateService {
     status: CapabilityPreflightRealApplyApprovalStatus,
   ): string {
     if (status === 'blocked') {
-      return `Apply real blocked para ${execution.sourceAction?.kind || '<without-action>'}; nenhum alvo real foi invocado.`;
+      return `Real apply blocked for ${execution.sourceAction?.kind || '<no-action>'}; no real target was invoked.`;
     }
-    return `Real apply authorized for ${execution.sourceAction?.kind || '<without-action>'}; waiting for controlled executor, without real invocation in this stage.`;
+    return `Real apply authorized for ${execution.sourceAction?.kind || '<no-action>'}; waiting for controlled executor, without real invocation in this stage.`;
   }
 
   private check(

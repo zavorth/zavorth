@@ -160,7 +160,7 @@ describe('CapabilityAutopilotPreflightSideEffectGateService', () => {
     });
 
     expect(gate).toMatchObject({
-      stage: '72',
+      gate: 'capability-autopilot-preflight-side-effect-gate',
       status: 'ready',
       summary: {
         ok: true,
@@ -238,7 +238,7 @@ describe('CapabilityAutopilotPreflightSideEffectGateService', () => {
 
     expect(gate.status).toBe('blocked');
     expect(gate.decisions.some((decision) => decision.blockers.includes('receipt_confirmation_missing'))).toBe(true);
-    expect(service.renderReport(gate)).toContain('Gate capability-autopilot-preflight-side-effect-gate - Preflight Dispatch Side-Effect Gate');
-    expect(service.renderReport(gate)).toContain('proximo passo recomendada: 73 - Preflight Dispatch Apply Adapter');
+    expect(service.renderReport(gate)).toContain('[capability-autopilot-preflight-side-effect] Preflight Dispatch Side-Effect Gate');
+    expect(service.renderReport(gate)).toContain('next recommended step: capability-autopilot-preflight-apply-adapter - Preflight Dispatch Apply Adapter');
   });
 });

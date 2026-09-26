@@ -263,7 +263,7 @@ describe('CapabilityAutopilotPreflightPostRunRollbackLedgerService', () => {
     });
 
     expect(postRun).toMatchObject({
-      stage: '77',
+      gate: 'capability-autopilot-preflight-post-run-rollback',
       status: 'ready',
       summary: {
         ok: true,
@@ -392,7 +392,7 @@ describe('CapabilityAutopilotPreflightPostRunRollbackLedgerService', () => {
         auditReceiptId: 'resume-audit',
       },
     });
-    expect(service.renderReport(postRun)).toContain('Gate capability-autopilot-preflight-post-run-rollback - Real Apply Post-Run Verification And Rollback Ledger');
-    expect(service.renderReport(postRun)).toContain('proximo passo recomendada: 78 - Capability Autopilot v1.1 Beta Readiness Gate');
+    expect(service.renderReport(postRun)).toContain('[capability-autopilot-preflight-post-run] Real Apply Post-Run Verification And Rollback Ledger');
+    expect(service.renderReport(postRun)).toContain('next recommended step: capability-autopilot-beta-readiness - Capability Autopilot v1.1 Beta Readiness Gate');
   });
 });

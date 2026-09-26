@@ -183,7 +183,7 @@ describe('CapabilityAutopilotPreflightApplyDryRunExecutorService', () => {
     });
 
     expect(dryRun).toMatchObject({
-      stage: '74',
+      gate: 'capability-autopilot-preflight-apply-dry-run',
       status: 'ready',
       summary: {
         ok: true,
@@ -279,7 +279,7 @@ describe('CapabilityAutopilotPreflightApplyDryRunExecutorService', () => {
       sideEffectInvoked: false,
     });
     expect(apiResume?.evidence).toContain('targetShape=api-operation');
-    expect(service.renderReport(dryRun)).toContain('Gate capability-autopilot-preflight-apply-dry-run - Preflight Apply Dry-Run Executor');
-    expect(service.renderReport(dryRun)).toContain('proximo passo recomendada: 75 - Preflight Real Apply Approval Gate');
+    expect(service.renderReport(dryRun)).toContain('[capability-autopilot-preflight-dry-run] Preflight Apply Dry-Run Executor');
+    expect(service.renderReport(dryRun)).toContain('next recommended step: capability-autopilot-preflight-real-apply-approval - Preflight Real Apply Approval Gate');
   });
 });

@@ -146,7 +146,7 @@ describe('CapabilityAutopilotPreflightDispatchAdapterService', () => {
     const adapters = adapterService.buildAdapterSnapshot(receipts);
 
     expect(adapters).toMatchObject({
-      stage: '71',
+      gate: 'capability-autopilot-preflight-dispatch-adapter',
       status: 'ready',
       summary: {
         ok: true,
@@ -273,7 +273,7 @@ describe('CapabilityAutopilotPreflightDispatchAdapterService', () => {
       dispatchExecuted: false,
       sideEffectLevel: 'none',
     });
-    expect(adapterService.renderReport(adapters)).toContain('Gate capability-autopilot-preflight-dispatch-adapter - Preflight Dispatch Adapter Integration');
-    expect(adapterService.renderReport(adapters)).toContain('proximo passo recomendada: 72 - Preflight Dispatch Side-Effect Gate');
+    expect(adapterService.renderReport(adapters)).toContain('[capability-autopilot-preflight-adapters] Preflight Dispatch Adapter Integration');
+    expect(adapterService.renderReport(adapters)).toContain('next recommended step: capability-autopilot-preflight-side-effect-gate - Preflight Dispatch Side-Effect Gate');
   });
 });

@@ -199,7 +199,7 @@ describe('CapabilityAutopilotPreflightRealApplyApprovalGateService', () => {
     });
 
     expect(approval).toMatchObject({
-      stage: '75',
+      gate: 'capability-autopilot-preflight-real-apply-approval',
       status: 'ready',
       summary: {
         ok: true,
@@ -328,7 +328,7 @@ describe('CapabilityAutopilotPreflightRealApplyApprovalGateService', () => {
         scopeReceiptId: 'resume-scope',
       },
     });
-    expect(service.renderReport(approval)).toContain('Gate capability-autopilot-preflight-real-apply-approval - Preflight Real Apply Approval Gate');
-    expect(service.renderReport(approval)).toContain('proximo passo recomendada: 76 - Preflight Controlled Real Apply Executor');
+    expect(service.renderReport(approval)).toContain('[capability-autopilot-preflight-real-apply] Preflight Real Apply Approval Gate');
+    expect(service.renderReport(approval)).toContain('next recommended step: capability-autopilot-preflight-controlled-real-apply - Preflight Controlled Real Apply Executor');
   });
 });

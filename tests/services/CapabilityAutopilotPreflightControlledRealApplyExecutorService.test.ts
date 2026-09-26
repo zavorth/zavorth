@@ -382,7 +382,7 @@ describe('CapabilityAutopilotPreflightControlledRealApplyExecutorService', () =>
       },
     });
     expect(apiResume?.adapterResult?.rollbackToken).toBe('rollback-api-resume_after_check');
-    expect(service.renderReport(result)).toContain('Gate capability-autopilot-preflight-controlled-real-apply - Preflight Controlled Real Apply Executor');
-    expect(service.renderReport(result)).toContain('proximo passo recomendada: 77 - Real Apply Post-Run Verification And Rollback Ledger');
+    expect(service.renderReport(result)).toContain('[capability-autopilot-preflight-controlled-apply] Preflight Controlled Real Apply Executor');
+    expect(service.renderReport(result)).toContain('next recommended step: capability-autopilot-preflight-post-run-rollback - Real Apply Post-Run Verification And Rollback Ledger');
   });
 });
