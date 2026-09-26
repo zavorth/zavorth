@@ -6,7 +6,16 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { GraphNode, GraphEdge, KnowledgeGraphData, GraphNodeCategory, GraphRelationType } from './types.js';
+import type {
+  GraphNode,
+  GraphEdge,
+  KnowledgeGraphData,
+  GraphNodeCategory,
+  GraphRelationType,
+  GraphFactScope,
+  GraphFactStatus,
+  GraphSearchQuery,
+} from './types.js';
 import { logger } from '../../logger.js';
 
 export class KnowledgeGraphStore {
@@ -76,6 +85,12 @@ export class KnowledgeGraphStore {
     properties: Record<string, string | number | boolean> = {},
     description?: string,
     weightDelta = 1,
+    metadata: {
+      actorId?: string;
+      scope?: GraphFactScope;
+      status?: GraphFactStatus;
+      validFrom?: string;
+    } = {},
   ): { node: GraphNode; isNew: boolean } {
     this.ensureLoaded();
 
@@ -87,6 +102,9 @@ export class KnowledgeGraphStore {
       existing.category = category;
       existing.properties = { ...existing.properties, ...properties };
       if (description) existing.description = description;
+      if (metadata.actorId) existing.actorId = metadata.actorId;
+      if (metadata.scope) existing.scope = metadata.scope;
+      if (metadata.status) existing.status = metadata.status;
       existing.weight += weightDelta;
       existing.updatedAt = now;
       this.saveToDisk();
@@ -102,11 +120,61 @@ export class KnowledgeGraphStore {
       weight: Math.max(1, weightDelta),
       createdAt: now,
       updatedAt: now,
+      actorId: metadata.actorId,
+      scope: metadata.scope ?? 'shared',
+      status: metadata.status ?? 'active',
+      validFrom: metadata.validFrom ?? now,
     };
 
     this.nodesMap.set(id, newNode);
     this.saveToDisk();
     return { node: newNode, isNew: true };
+  }
+
+  public supersedeNode(
+    oldNodeId: string,
+    newNodeId: string,
+    reason = 'Superseded by updated fact',
+  ): boolean {
+    this.ensureLoaded();
+    const oldNode = this.nodesMap.get(oldNodeId);
+    if (!oldNode) return false;
+
+    const now = new Date().toISOString();
+    oldNode.status = 'superseded';
+    oldNode.validUntil = now;
+    oldNode.supersededBy = newNodeId;
+    oldNode.updatedAt = now;
+
+    this.upsertEdge(newNodeId, oldNodeId, 'supersedes', { reason });
+    this.saveToDisk();
+    return true;
+  }
+
+  public queryNodes(query: GraphSearchQuery = {}): GraphNode[] {
+    this.ensureLoaded();
+    const desiredStatus = query.status ?? 'active';
+
+    return Array.from(this.nodesMap.values())
+      .filter((node) => {
+        if (desiredStatus !== 'all' && (node.status ?? 'active') !== desiredStatus) {
+          return false;
+        }
+        if (query.actorId && node.actorId && node.actorId !== query.actorId && node.scope !== 'global') {
+          return false;
+        }
+        if (query.category && node.category !== query.category) {
+          return false;
+        }
+        if (query.keyword) {
+          const kw = query.keyword.toLowerCase();
+          const matchesLabel = node.label.toLowerCase().includes(kw);
+          const matchesDesc = (node.description || '').toLowerCase().includes(kw);
+          if (!matchesLabel && !matchesDesc) return false;
+        }
+        return true;
+      })
+      .slice(0, query.limit ?? 100);
   }
 
   public upsertEdge(

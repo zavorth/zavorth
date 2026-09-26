@@ -27,7 +27,12 @@ export type GraphRelationType =
   | 'solved_by'
   | 'invalidates'
   | 'precedes'
-  | 'derived_from';
+  | 'derived_from'
+  | 'supersedes'
+  | 'contradicts';
+
+export type GraphFactStatus = 'active' | 'superseded' | 'invalidated';
+export type GraphFactScope = 'private' | 'shared' | 'global';
 
 export interface GraphNode {
   id: string;
@@ -38,6 +43,12 @@ export interface GraphNode {
   weight: number;
   createdAt: string;
   updatedAt: string;
+  actorId?: string;
+  scope?: GraphFactScope;
+  status?: GraphFactStatus;
+  validFrom?: string;
+  validUntil?: string | null;
+  supersededBy?: string | null;
 }
 
 export interface GraphEdge {
@@ -67,6 +78,9 @@ export interface GraphSearchQuery {
   keyword?: string;
   category?: GraphNodeCategory;
   nodeId?: string;
+  actorId?: string;
+  status?: GraphFactStatus | 'all';
+  scope?: GraphFactScope | 'all';
   depth?: number;
   limit?: number;
   matcher?: (node: GraphNode, query: GraphSearchQuery) => { matched: boolean; score?: number };

@@ -21,6 +21,7 @@ export interface ConsolidationReport {
   readonly totalMessagesAnalyzed: number;
   readonly factsExtracted: readonly ConsolidatedFact[];
   readonly newRulesPersisted: number;
+  readonly factsSuperseded: number;
   readonly memoryFilePath: string;
 }
 
@@ -60,6 +61,7 @@ export class AutonomousMemoryConsolidationService {
 
     const consolidatedFacts: ConsolidatedFact[] = [];
     let newRulesPersisted = 0;
+    let factsSuperseded = 0;
 
     for (const [ruleText, meta] of candidateFacts.entries()) {
       const confidence = Math.min(1.0, 0.5 + meta.count * 0.15);
@@ -81,6 +83,14 @@ export class AutonomousMemoryConsolidationService {
         const alreadyExists = existingRules.some((r) => r.rule.toLowerCase() === ruleText.toLowerCase());
 
         if (!alreadyExists) {
+          // Detect and supersede contradictory older rules in the same category
+          for (const existing of existingRules) {
+            if (existing.category === meta.category && this.detectContradiction(existing.rule, ruleText)) {
+              ProjectEvolutionMemoryService.deleteRule(existing.id);
+              factsSuperseded++;
+            }
+          }
+
           ProjectEvolutionMemoryService.addRule(meta.category, ruleText);
           newRulesPersisted++;
         }
@@ -95,8 +105,49 @@ export class AutonomousMemoryConsolidationService {
       totalMessagesAnalyzed,
       factsExtracted: consolidatedFacts,
       newRulesPersisted,
+      factsSuperseded,
       memoryFilePath,
     };
+  }
+
+  private detectContradiction(existingRuleText: string, newFactText: string): boolean {
+    const existing = existingRuleText.toLowerCase();
+    const candidate = newFactText.toLowerCase();
+
+    // 1. Direct polarity flip on shared topic tokens
+    const negationKeywords = ['do not', 'never', 'avoid', 'prohibit', 'forbidden'];
+    const existingIsNegative = negationKeywords.some((w) => existing.includes(w));
+    const candidateIsNegative = negationKeywords.some((w) => candidate.includes(w));
+
+    const stopWords = new Set([
+      'always', 'never', 'avoid', 'prohibit', 'forbidden', 'enforce', 'require',
+      'strictly', 'use', 'using', 'project', 'with', 'from', 'this', 'that', 'should', 'must'
+    ]);
+    const existingTokens = existing.split(/\W+/).filter((t) => t.length > 3 && !stopWords.has(t));
+    const candidateTokens = candidate.split(/\W+/).filter((t) => t.length > 3 && !stopWords.has(t));
+    const commonTokens = existingTokens.filter((t) => candidateTokens.includes(t));
+
+    if (commonTokens.length >= 2 && existingIsNegative !== candidateIsNegative) {
+      return true;
+    }
+
+    // 2. Mutually exclusive technological / architectural paradigms
+    const mutuallyExclusivePairs: Array<[string, string]> = [
+      ['jest', 'vitest'],
+      ['npm', 'pnpm'],
+      ['yarn', 'pnpm'],
+      ['sqlite', 'postgres'],
+      ['redux', 'zustand'],
+      ['javascript', 'typescript'],
+    ];
+
+    for (const [a, b] of mutuallyExclusivePairs) {
+      if ((existing.includes(a) && candidate.includes(b)) || (existing.includes(b) && candidate.includes(a))) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   private extractEngineeringFactsFromText(

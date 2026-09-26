@@ -94,6 +94,20 @@ export class ProjectEvolutionMemoryService {
   }
 
   /**
+   * Deletes a rule by its identifier.
+   */
+  static deleteRule(id: string): boolean {
+    this.init();
+    const initialLen = this.rules.length;
+    this.rules = this.rules.filter((r) => r.id !== id);
+    if (this.rules.length !== initialLen) {
+      this.saveToDisk();
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * Generates formatted prompt context with all active learned rules.
    */
   static getSystemPromptMemoryContext(): string {

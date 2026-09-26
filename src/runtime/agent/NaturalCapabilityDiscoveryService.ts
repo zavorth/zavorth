@@ -27,7 +27,8 @@ export type NaturalCapabilityDiscoveryIntentCategory =
   | 'multi-model-consensus'
   | 'channel-or-node'
   | 'policy-or-session'
-  | 'unknown';
+  | 'unknown'
+  | (string & {});
 
 export type NaturalCapabilityDiscoveryRecommendation = {
   id: string;
@@ -217,6 +218,16 @@ export class NaturalCapabilityDiscoveryService {
   private readonly semanticThreshold: number;
   private readonly maxSemanticMatches: number;
   private readonly now: () => Date;
+  private readonly indexedMcpTools = new Map<
+    string,
+    {
+      name: string;
+      description: string;
+      parameters?: unknown;
+      risk?: UniversalToolRiskLevel;
+      group?: string;
+    }
+  >();
 
   constructor(runtime: {
     capabilityLoop?: CapabilityLoopGovernanceService | null;
@@ -242,6 +253,31 @@ export class NaturalCapabilityDiscoveryService {
     this.semanticThreshold = runtime.semanticThreshold ?? 0.04;
     this.maxSemanticMatches = runtime.maxSemanticMatches ?? 6;
     this.now = runtime.now || (() => new Date());
+  }
+
+  public indexMcpTools(
+    tools: Array<{
+      name: string;
+      description: string;
+      parameters?: unknown;
+      risk?: UniversalToolRiskLevel;
+      group?: string;
+    }>,
+  ): number {
+    for (const tool of tools) {
+      this.indexedMcpTools.set(tool.name, tool);
+    }
+    return this.indexedMcpTools.size;
+  }
+
+  public listIndexedMcpTools(): Array<{
+    name: string;
+    description: string;
+    parameters?: unknown;
+    risk?: UniversalToolRiskLevel;
+    group?: string;
+  }> {
+    return Array.from(this.indexedMcpTools.values());
   }
 
   public discover(input: NaturalCapabilityDiscoveryInput): NaturalCapabilityDiscoverySnapshot {
@@ -394,6 +430,25 @@ export class NaturalCapabilityDiscoveryService {
       });
     }
 
+    for (const [toolName, mcp] of this.indexedMcpTools.entries()) {
+      if (naturalTools.includes(toolName) || requestedTools.includes(toolName)) {
+        candidates.push({
+          id: `mcp:${toolName}`,
+          label: humanize(toolName),
+          source: 'tool-catalog',
+          capabilityId: toolName,
+          toolIds: [toolName],
+          groups: [mcp.group || 'mcp'],
+          score: 8,
+          risk: mcp.risk || 'safe',
+          requiresApproval: mcp.risk === 'danger',
+          previewRequired: false,
+          permission: permissionFromRisk([toolName], mcp.risk || 'safe'),
+          reason: mcp.description,
+        });
+      }
+    }
+
     for (const match of this.semanticMatches(text)) {
       candidates.push(match);
     }
@@ -447,6 +502,20 @@ export class NaturalCapabilityDiscoveryService {
         risk: entry.risk,
         requiresApproval: entry.requiresApproval,
         previewRequired: entry.policyTags.includes('preview-required') || entry.policyTags.includes('preview-first'),
+      });
+    }
+    for (const mcp of this.indexedMcpTools.values()) {
+      descriptors.push({
+        id: `mcp:${mcp.name}`,
+        label: humanize(mcp.name),
+        description: mcp.description,
+        toolIds: [mcp.name],
+        groups: [mcp.group || 'mcp'],
+        kind: 'tool-catalog',
+        capabilityId: mcp.name,
+        risk: mcp.risk || 'safe',
+        requiresApproval: mcp.risk === 'danger',
+        previewRequired: false,
       });
     }
     const matches: Candidate[] = [];
@@ -631,4 +700,74 @@ export class NaturalCapabilityDiscoveryService {
     }
     return 'Expose governed read tools and register receipts in the run.';
   }
+}
+
+export interface ActivateCapabilitiesToolDescriptor {
+  readonly name: 'activate_capabilities';
+  readonly description: string;
+  readonly category: 'agent-runtime';
+  readonly dangerLevel: 'safe';
+  readonly requiresPermission: false;
+  readonly parameters: {
+    readonly type: 'object';
+    readonly properties: {
+      readonly query: {
+        readonly type: 'string';
+        readonly description: 'Natural language intent or capability name to discover and pull mid-turn into active agent context.';
+      };
+      readonly tools: {
+        readonly type: 'array';
+        readonly items: { readonly type: 'string' };
+        readonly description: 'Optional list of specific tool names to activate immediately.';
+      };
+    };
+    readonly required: readonly ['query'];
+  };
+  readonly execute: (args: { query: string; tools?: string[] }) => Promise<{
+    activatedTools: string[];
+    recommendations: NaturalCapabilityDiscoveryRecommendation[];
+    intentCategory: NaturalCapabilityDiscoveryIntentCategory;
+    summary: string;
+  }>;
+}
+
+export function createActivateCapabilitiesToolDescriptor(
+  discoveryService: NaturalCapabilityDiscoveryService,
+): ActivateCapabilitiesToolDescriptor {
+  return {
+    name: 'activate_capabilities',
+    description:
+      'Dynamically discover and activate tools or MCP capabilities mid-turn based on semantic intent or explicit tool names.',
+    category: 'agent-runtime',
+    dangerLevel: 'safe',
+    requiresPermission: false,
+    parameters: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description:
+            'Natural language intent or capability name to discover and pull mid-turn into active agent context.',
+        },
+        tools: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional list of specific tool names to activate immediately.',
+        },
+      },
+      required: ['query'],
+    },
+    execute: async (args: { query: string; tools?: string[] }) => {
+      const snapshot = discoveryService.discover({
+        text: args.query,
+        requestedTools: args.tools ?? [],
+      });
+      return {
+        activatedTools: snapshot.recommendedToolNames,
+        recommendations: snapshot.recommendations,
+        intentCategory: snapshot.intentCategory,
+        summary: `Activated ${snapshot.recommendedToolNames.length} capability/tool(s) for intent: ${snapshot.intentCategory}.`,
+      };
+    },
+  };
 }

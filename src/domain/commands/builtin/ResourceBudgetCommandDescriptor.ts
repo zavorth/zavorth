@@ -29,7 +29,7 @@ export function createResourceBudgetCommandDescriptor(
     name: 'Resource Budget & Approval Posture Coordinator',
     description: 'Conversational governance of approval posture, autonomous leases, and open budget dimensions.',
     toolName: 'manage_resource_budget',
-    slashAliases: ['/budget', '/posture', '/lease', 'budget', 'posture', 'lease'],
+    slashAliases: ['/budget', '/risk_budget', '/lease', 'budget', 'risk_budget', 'lease'],
     group: 'general',
     riskLevel: 'safe_mutation',
     requiresApproval: false,

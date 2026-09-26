@@ -48,6 +48,22 @@ export type ChannelCapabilityLimits = {
   maxButtons: number;
 };
 
+export type SensoryModality =
+  | 'streaming_text'
+  | 'voice_duplex'
+  | 'interactive_cards'
+  | 'headless_signals'
+  | 'file_transfer'
+  | 'rich_canvas';
+
+export type SensoryMeshCapability = {
+  readonly supportedModalities: readonly SensoryModality[];
+  readonly streamingEnabled: boolean;
+  readonly duplexAudioCapable: boolean;
+  readonly canvasRenderingCapable: boolean;
+  readonly binaryPayloadLimitBytes?: number;
+};
+
 export type ChannelCapabilityProfile = {
   channel: ChannelCapabilityChannel;
   label: string;
@@ -58,6 +74,7 @@ export type ChannelCapabilityProfile = {
   limits: ChannelCapabilityLimits;
   fallbackStrategy: string;
   commandSurface: string[];
+  sensoryMesh?: SensoryMeshCapability;
   safety: {
     mentionsSafe: boolean;
     mutatingActionsRequireApproval: boolean;
