@@ -158,7 +158,7 @@ describe('CapabilityAutopilotCanaryMonitoringPromotionGateService', () => {
     const snapshot = service.buildCanaryPromotionSnapshot(createSource(), readyOptions);
 
     expect(snapshot).toMatchObject({
-      stage: '83',
+      gate: 'capability-autopilot-canary-monitoring-promotion',
       status: 'canary_promotion_ready',
       recommendation: 'promote_canary_to_next_cohort',
       summary: {
@@ -322,7 +322,7 @@ describe('CapabilityAutopilotCanaryMonitoringPromotionGateService', () => {
     const service = createService();
     const snapshot = service.buildCanaryPromotionSnapshot(createSource(), readyOptions);
 
-    expect(service.renderReport(snapshot)).toContain('Gate capability-autopilot-canary-monitoring-promotion - Capability Autopilot v1.1 Canary Monitoring And Promotion Gate');
+    expect(service.renderReport(snapshot)).toContain('[capability-autopilot-canary-promotion] Capability Autopilot v1.1 Canary Monitoring And Promotion Gate');
     expect(service.renderReport(snapshot)).toContain('next stage recommended: consolidation - Capability Autopilot Release Readiness Consolidation');
   });
 });

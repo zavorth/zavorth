@@ -56,7 +56,7 @@ function createSource(
   overrides: Partial<CapabilityAutopilotReleaseRolloutPlanSnapshot> = {},
 ): CapabilityAutopilotReleaseRolloutPlanSnapshot {
   return {
-    stage: '81',
+    gate: 'capability-autopilot-release-rollout-plan',
     rolloutPlanId: 'executor-gemini-cli-release-rollout-1',
     generatedAt: FIXED_NOW.toISOString(),
     surface: 'capability-autopilot-release-rollout-plan',
@@ -69,7 +69,7 @@ function createSource(
       warnings: 0,
       failed: 0,
     },
-    sourceSnapshotStage: '80',
+    sourceSnapshotGate: 'capability-autopilot-release-candidate-gate',
     sourceStatus: 'release_candidate_ready',
     sourceRecommendation: 'promote_to_release_candidate',
     rolloutPlanApproved: true,
@@ -127,7 +127,7 @@ function createSource(
       rolloutPlanReceiptId: 'rollout-plan-1',
     },
     nextRecommendedGate: {
-      stage: '82',
+      gate: 'capability-autopilot-release-execution',
       title: 'Capability Autopilot v1.1 Release Execution Gate',
       reason: 'Execute manually.',
     },
@@ -151,7 +151,7 @@ describe('CapabilityAutopilotReleaseExecutionGateService', () => {
     const snapshot = service.buildExecutionSnapshot(createSource(), readyOptions);
 
     expect(snapshot).toMatchObject({
-      stage: '82',
+      gate: 'capability-autopilot-release-execution',
       status: 'release_execution_ready',
       recommendation: 'execute_manual_v1_1_release',
       summary: {
@@ -308,7 +308,7 @@ describe('CapabilityAutopilotReleaseExecutionGateService', () => {
     const service = createService();
     const snapshot = service.buildExecutionSnapshot(createSource(), readyOptions);
 
-    expect(service.renderReport(snapshot)).toContain('Gate capability-autopilot-release-execution - Capability Autopilot v1.1 Release Execution Gate');
-    expect(service.renderReport(snapshot)).toContain('proximo passo recomendada: 83 - Capability Autopilot v1.1 Canary Monitoring And Promotion Gate');
+    expect(service.renderReport(snapshot)).toContain('[capability-autopilot-release-execution] Capability Autopilot v1.1 Release Execution Gate');
+    expect(service.renderReport(snapshot)).toContain('next recommended step: capability-autopilot-canary-monitoring-promotion - Capability Autopilot v1.1 Canary Monitoring And Promotion Gate');
   });
 });

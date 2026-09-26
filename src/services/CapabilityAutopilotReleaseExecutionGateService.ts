@@ -50,6 +50,7 @@ export type CapabilityAutopilotReleaseExecutionOptions = {
   rollbackCheckpointId?: string | null;
   rollbackDryRunReceiptId?: string | null;
   observabilityZavorthControlId?: string | null;
+  observabilityDashboardId?: string | null;
   incidentCommanderId?: string | null;
   supportBridgeId?: string | null;
   auditReceiptId?: string | null;
@@ -113,6 +114,7 @@ export type CapabilityAutopilotReleaseExecutionSnapshot = {
     rollbackDryRunReceiptId: string | null;
     observabilityLive: boolean;
     observabilityZavorthControlId: string | null;
+    observabilityDashboardId?: string | null;
     incidentCommanderAssigned: boolean;
     incidentCommanderId: string | null;
     supportBridgeReady: boolean;
@@ -257,7 +259,8 @@ export class CapabilityAutopilotReleaseExecutionGateService {
         rollbackDryRunPassed: resolved.rollbackDryRunPassed,
         rollbackDryRunReceiptId: options.rollbackDryRunReceiptId || null,
         observabilityLive: resolved.observabilityLive,
-        observabilityZavorthControlId: options.observabilityZavorthControlId || null,
+        observabilityZavorthControlId: options.observabilityZavorthControlId || options.observabilityDashboardId || null,
+        observabilityDashboardId: options.observabilityDashboardId || options.observabilityZavorthControlId || null,
         incidentCommanderAssigned: resolved.incidentCommanderAssigned,
         incidentCommanderId: options.incidentCommanderId || null,
         supportBridgeReady: resolved.supportBridgeReady,
@@ -512,7 +515,7 @@ export class CapabilityAutopilotReleaseExecutionGateService {
       ),
       this.check(
         'capability-autopilot-release-execution:tag-publish-gate',
-        'tag e publish explicitmente approved',
+        'tag and publish explicitly approved',
         options.tagCreationApproved &&
           options.publishApproved &&
           options.releaseBundleVerified &&
@@ -534,7 +537,7 @@ export class CapabilityAutopilotReleaseExecutionGateService {
       ),
       this.check(
         'capability-autopilot-release-execution:canary',
-        'canary inicial seguro',
+        'safe initial canary',
         options.canaryLaunchApproved &&
           this.isInitialCanarySafe(options, source) &&
           options.canaryCohortReady &&
@@ -552,7 +555,7 @@ export class CapabilityAutopilotReleaseExecutionGateService {
       ),
       this.check(
         'capability-autopilot-release-execution:rollback-observability',
-        'rollback e observabilidade ready',
+        'rollback and observability ready',
         options.rollbackCheckpointReady &&
           options.rollbackDryRunPassed &&
           options.observabilityLive &&
@@ -590,7 +593,7 @@ export class CapabilityAutopilotReleaseExecutionGateService {
       ),
       this.check(
         'capability-autopilot-release-execution:no-raw-payload',
-        'without payload cru serializado',
+        'no raw serialized payload',
         !serialized.includes('rawText') && !serialized.includes('normalizedText') ? 'pass' : 'fail',
         'Public execution snapshot must not reintroduce raw intent.',
         [

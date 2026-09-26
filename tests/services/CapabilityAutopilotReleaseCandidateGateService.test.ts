@@ -253,7 +253,7 @@ describe('CapabilityAutopilotReleaseCandidateGateService', () => {
     const service = createService();
     const snapshot = service.buildReleaseCandidateSnapshot(createSource(), readyOptions);
 
-    expect(service.renderReport(snapshot)).toContain('Gate capability-autopilot-release-candidate - Capability Autopilot Release Candidate Gate');
-    expect(service.renderReport(snapshot)).toContain('proximo passo recomendada: 81 - Capability Autopilot v1.1 Release Rollout Plan');
+    expect(service.renderReport(snapshot)).toContain('[capability-autopilot-release-candidate] Capability Autopilot Release Candidate Gate');
+    expect(service.renderReport(snapshot)).toContain('next recommended step: capability-autopilot-release-rollout-plan - Capability Autopilot v1.1 Release Rollout Plan');
   });
 });

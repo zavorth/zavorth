@@ -133,7 +133,7 @@ describe('CapabilityAutopilotPreflightActionHandlerService', () => {
     const wiring = service.buildWiringSnapshot(snapshot);
 
     expect(wiring).toMatchObject({
-      stage: '69',
+      gate: 'capability-autopilot-preflight-action-handler',
       status: 'ready',
       summary: {
         ok: true,

@@ -173,7 +173,7 @@ describe('CapabilityAutopilotPreflightApplyAdapterService', () => {
     });
 
     expect(apply).toMatchObject({
-      stage: '73',
+      gate: 'capability-autopilot-preflight-apply-adapter',
       status: 'ready',
       summary: {
         ok: true,
@@ -262,7 +262,7 @@ describe('CapabilityAutopilotPreflightApplyAdapterService', () => {
         dryRun: true,
       },
     });
-    expect(service.renderReport(apply)).toContain('Gate capability-autopilot-preflight-apply-adapter - Preflight Dispatch Apply Adapter');
-    expect(service.renderReport(apply)).toContain('proximo passo recomendada: 74 - Preflight Apply Dry-Run Executor');
+    expect(service.renderReport(apply)).toContain('[capability-autopilot-preflight-apply] Preflight Dispatch Apply Adapter');
+    expect(service.renderReport(apply)).toContain('next recommended step: capability-autopilot-preflight-apply-dry-run - Preflight Apply Dry-Run Executor');
   });
 });

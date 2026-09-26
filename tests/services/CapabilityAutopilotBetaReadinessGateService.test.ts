@@ -156,7 +156,7 @@ describe('CapabilityAutopilotBetaReadinessGateService', () => {
     const snapshot = service.buildReadinessSnapshot(source, readyOptions);
 
     expect(snapshot).toMatchObject({
-      stage: '78',
+      gate: 'capability-autopilot-beta-readiness',
       status: 'beta_candidate_ready',
       recommendation: 'promote_to_beta_candidate',
       summary: {
@@ -270,7 +270,7 @@ describe('CapabilityAutopilotBetaReadinessGateService', () => {
     const service = createService();
     const snapshot = service.buildReadinessSnapshot(createSource(), readyOptions);
 
-    expect(service.renderReport(snapshot)).toContain('Gate capability-autopilot-beta-readiness - Capability Autopilot v1.1 Beta Readiness Gate');
-    expect(service.renderReport(snapshot)).toContain('proximo passo recomendada: 79 - Capability Autopilot Beta Field Trial Loop');
+    expect(service.renderReport(snapshot)).toContain('[capability-autopilot-beta-readiness] Capability Autopilot v1.1 Beta Readiness Gate');
+    expect(service.renderReport(snapshot)).toContain('next recommended step: capability-autopilot-beta-field-trial - Capability Autopilot Beta Field Trial Loop');
   });
 });

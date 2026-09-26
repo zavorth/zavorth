@@ -242,7 +242,7 @@ export class CapabilityAutopilotReleaseCandidateGateService {
         gate: 'capability-autopilot-release-rollout-plan',
         title: 'Capability Autopilot v1.1 Release Rollout Plan',
         reason:
-          'after do release candidate, o next passo e preparar rollout gradual de v1.1 com cohorts, rollback, changelog e promotion manual.',
+          'After release candidate, the next step is to prepare gradual rollout of v1.1 with cohorts, rollback, changelog and manual promotion.',
       },
       metadata: {
         gate: 'capability-autopilot-release-candidate',
@@ -280,7 +280,7 @@ export class CapabilityAutopilotReleaseCandidateGateService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }

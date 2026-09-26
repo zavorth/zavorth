@@ -30,7 +30,7 @@ export type CapabilityAutopilotCanaryPromotionOptions = {
   rollbackTriggered?: boolean;
   rollbackRecommended?: boolean;
   supportLoadOk?: boolean;
-  denytiveFeedbackPercent?: number;
+  negativeFeedbackPercent?: number;
   maxNegativeFeedbackPercent?: number;
   canaryCohortStable?: boolean;
   promotionApproved?: boolean;
@@ -102,7 +102,7 @@ export type CapabilityAutopilotCanaryPromotionSnapshot = {
   };
   feedback: {
     supportLoadOk: boolean;
-    denytiveFeedbackPercent: number;
+    negativeFeedbackPercent: number;
     maxNegativeFeedbackPercent: number;
     feedbackSummaryId: string | null;
   };
@@ -166,7 +166,7 @@ type ResolvedOptions = {
   rollbackTriggered: boolean;
   rollbackRecommended: boolean;
   supportLoadOk: boolean;
-  denytiveFeedbackPercent: number;
+  negativeFeedbackPercent: number;
   maxNegativeFeedbackPercent: number;
   canaryCohortStable: boolean;
   promotionApproved: boolean;
@@ -251,7 +251,7 @@ export class CapabilityAutopilotCanaryMonitoringPromotionGateService {
       },
       feedback: {
         supportLoadOk: resolved.supportLoadOk,
-        denytiveFeedbackPercent: resolved.denytiveFeedbackPercent,
+        negativeFeedbackPercent: resolved.negativeFeedbackPercent,
         maxNegativeFeedbackPercent: resolved.maxNegativeFeedbackPercent,
         feedbackSummaryId: options.feedbackSummaryId || null,
       },
@@ -354,7 +354,7 @@ export class CapabilityAutopilotCanaryMonitoringPromotionGateService {
       rollbackTriggered: options.rollbackTriggered === true,
       rollbackRecommended: options.rollbackRecommended === true,
       supportLoadOk: options.supportLoadOk === true,
-      denytiveFeedbackPercent: this.resolveNumber(options.denytiveFeedbackPercent, 0),
+      negativeFeedbackPercent: this.resolveNumber(options.negativeFeedbackPercent, 0),
       maxNegativeFeedbackPercent: this.resolveNumber(options.maxNegativeFeedbackPercent, 0),
       canaryCohortStable: options.canaryCohortStable === true,
       promotionApproved: options.promotionApproved === true,
@@ -424,8 +424,8 @@ export class CapabilityAutopilotCanaryMonitoringPromotionGateService {
     if (!options.supportLoadOk) {
       blockers.push('support_load_not_ok');
     }
-    if (options.denytiveFeedbackPercent > options.maxNegativeFeedbackPercent) {
-      blockers.push('denytive_feedback_budget_exceeded');
+    if (options.negativeFeedbackPercent > options.maxNegativeFeedbackPercent) {
+      blockers.push('negative_feedback_budget_exceeded');
     }
     if (!options.canaryCohortStable) {
       blockers.push('canary_cohort_not_stable');
@@ -521,9 +521,9 @@ export class CapabilityAutopilotCanaryMonitoringPromotionGateService {
           !options.rollbackTriggered &&
           !options.rollbackRecommended &&
           options.supportLoadOk &&
-          options.denytiveFeedbackPercent <= options.maxNegativeFeedbackPercent ? 'pass'
+          options.negativeFeedbackPercent <= options.maxNegativeFeedbackPercent ? 'pass'
           : 'fail',
-        'Canary does not advance with severe incidents, recommended rollback, overloaded support, or denytive feedback above budget.',
+        'Canary does not advance with severe incidents, recommended rollback, overloaded support, or negative feedback above budget.',
         [
           `p0IncidentCount=${options.p0IncidentCount}`,
           `p1IncidentCount=${options.p1IncidentCount}`,
@@ -531,7 +531,7 @@ export class CapabilityAutopilotCanaryMonitoringPromotionGateService {
           `rollbackTriggered=${options.rollbackTriggered}`,
           `rollbackRecommended=${options.rollbackRecommended}`,
           `supportLoadOk=${options.supportLoadOk}`,
-          `denytiveFeedbackPercent=${options.denytiveFeedbackPercent}`,
+          `negativeFeedbackPercent=${options.negativeFeedbackPercent}`,
           `maxNegativeFeedbackPercent=${options.maxNegativeFeedbackPercent}`,
         ],
       ),

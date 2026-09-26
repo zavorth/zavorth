@@ -27,6 +27,7 @@ export type CapabilityAutopilotReleaseRolloutPlanOptions = {
   supportCommsReady?: boolean;
   statusPageDraftReady?: boolean;
   telemetryZavorthControlsReady?: boolean;
+  telemetryDashboardsReady?: boolean;
   releaseOwnerAssigned?: boolean;
   releaseTrainSlotReserved?: boolean;
   artifactRetentionReady?: boolean;
@@ -46,6 +47,7 @@ export type CapabilityAutopilotReleaseRolloutPlanOptions = {
   docsPublicationId?: string | null;
   commsPlanId?: string | null;
   telemetryZavorthControlId?: string | null;
+  telemetryDashboardId?: string | null;
   releaseOwnerId?: string | null;
   releaseTrainSlotId?: string | null;
   artifactRetentionPolicyId?: string | null;
@@ -100,6 +102,8 @@ export type CapabilityAutopilotReleaseRolloutPlanSnapshot = {
     statusPageDraftReady: boolean;
     telemetryZavorthControlsReady: boolean;
     telemetryZavorthControlId: string | null;
+    telemetryDashboardsReady?: boolean;
+    telemetryDashboardId?: string | null;
     releaseOwnerAssigned: boolean;
     releaseOwnerId: string | null;
     releaseTrainSlotReserved: boolean;
@@ -234,7 +238,9 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
         commsPlanId: options.commsPlanId || null,
         statusPageDraftReady: resolved.statusPageDraftReady,
         telemetryZavorthControlsReady: resolved.telemetryZavorthControlsReady,
-        telemetryZavorthControlId: options.telemetryZavorthControlId || null,
+        telemetryZavorthControlId: options.telemetryZavorthControlId || options.telemetryDashboardId || null,
+        telemetryDashboardsReady: resolved.telemetryZavorthControlsReady,
+        telemetryDashboardId: options.telemetryDashboardId || options.telemetryZavorthControlId || null,
         releaseOwnerAssigned: resolved.releaseOwnerAssigned,
         releaseOwnerId: options.releaseOwnerId || null,
         releaseTrainSlotReserved: resolved.releaseTrainSlotReserved,
@@ -262,7 +268,7 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
         gate: 'capability-autopilot-release-execution',
         title: 'Capability Autopilot v1.1 Release Execution Gate',
         reason:
-          'after do rollout plan, o next passo e run a release manualmente com tag/publish gated, canary inicial, rollback e observabilidade.',
+          'After completing the rollout plan, the next step is to execute the release manually with gated tag/publish, initial canary, rollback and observability.',
       },
       metadata: {
         gate: 'capability-autopilot-release-rollout-plan',
@@ -324,7 +330,8 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
       docsPublicationReady: options.docsPublicationReady === true,
       supportCommsReady: options.supportCommsReady === true,
       statusPageDraftReady: options.statusPageDraftReady === true,
-      telemetryZavorthControlsReady: options.telemetryZavorthControlsReady === true,
+      telemetryZavorthControlsReady:
+        options.telemetryZavorthControlsReady === true || options.telemetryDashboardsReady === true,
       releaseOwnerAssigned: options.releaseOwnerAssigned === true,
       releaseTrainSlotReserved: options.releaseTrainSlotReserved === true,
       artifactRetentionReady: options.artifactRetentionReady === true,
@@ -394,6 +401,7 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
       blockers.push('status_page_draft_required');
     }
     if (!options.telemetryZavorthControlsReady) {
+      blockers.push('telemetry_dashboards_required');
       blockers.push('telemetry_zavorthControls_required');
     }
     if (!options.releaseOwnerAssigned) {
@@ -444,7 +452,7 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
       ),
       this.check(
         'capability-autopilot-release-rollout:staged-canary',
-        'canary e cohorts staged definidos',
+        'canary and staged cohorts defined',
         options.rolloutPlanApproved &&
           options.stagedCohortsDefined &&
           this.isLimitedCanary(options) &&
@@ -462,7 +470,7 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
       ),
       this.check(
         'capability-autopilot-release-rollout:release-assets',
-        'assets de release ready',
+        'release assets ready',
         options.changelogReady &&
           options.releaseBundleReady &&
           options.installerSmokePassed &&
@@ -478,7 +486,7 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
       ),
       this.check(
         'capability-autopilot-release-rollout:operations',
-        'release operation ready',
+        'release operations ready',
         options.rollbackWindowHours >= options.minRollbackWindowHours &&
           options.rollbackRunbookReady &&
           options.supportCommsReady &&
@@ -503,7 +511,7 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
       ),
       this.check(
         'capability-autopilot-release-rollout:safeguards',
-        'salvaguardas de rollout manuais',
+        'manual rollout safeguards',
         options.manualPromotionRequired &&
           options.rcFlagDefaultOff &&
           !options.publishTagEnabled &&
@@ -521,14 +529,14 @@ export class CapabilityAutopilotReleaseRolloutPlanService {
       ),
       this.check(
         'capability-autopilot-release-rollout:no-blockers',
-        'without blockers de rollout plan',
+        'no rollout plan blockers',
         blockers.length === 0 ? 'pass' : 'fail',
         'There can be no aggregate blocker to prepare rollout v1.1.',
         blockers.length > 0 ? blockers : ['blockers=0'],
       ),
       this.check(
         'capability-autopilot-release-rollout:no-raw-payload',
-        'without payload cru serializado',
+        'no raw serialized payload',
         !serialized.includes('rawText') && !serialized.includes('normalizedText') ? 'pass' : 'fail',
         'Public rollout snapshot cannot reintroduce raw intent.',
         [

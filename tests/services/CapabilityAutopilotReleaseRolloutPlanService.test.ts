@@ -52,7 +52,7 @@ function createSource(
   overrides: Partial<CapabilityAutopilotReleaseCandidateSnapshot> = {},
 ): CapabilityAutopilotReleaseCandidateSnapshot {
   return {
-    stage: '80',
+    gate: 'capability-autopilot-release-candidate-gate',
     releaseCandidateGateId: 'executor-gemini-cli-release-candidate-1',
     generatedAt: FIXED_NOW.toISOString(),
     surface: 'capability-autopilot-release-candidate-gate',
@@ -65,7 +65,7 @@ function createSource(
       warnings: 0,
       failed: 0,
     },
-    sourceSnapshotStage: '79',
+    sourceSnapshotGate: 'capability-autopilot-beta-field-trial',
     sourceStatus: 'field_trial_ready',
     sourceRecommendation: 'start_limited_beta_field_trial',
     releaseCandidateApproved: true,
@@ -116,7 +116,7 @@ function createSource(
       releaseCandidateReceiptId: 'release-candidate-1',
     },
     nextRecommendedGate: {
-      stage: '81',
+      gate: 'capability-autopilot-release-rollout-plan',
       title: 'Capability Autopilot v1.1 Release Rollout Plan',
       reason: 'Prepare rollout plan.',
     },
@@ -140,7 +140,7 @@ describe('CapabilityAutopilotReleaseRolloutPlanService', () => {
     const snapshot = service.buildRolloutPlanSnapshot(createSource(), readyOptions);
 
     expect(snapshot).toMatchObject({
-      stage: '81',
+      gate: 'capability-autopilot-release-rollout-plan',
       status: 'rollout_plan_ready',
       recommendation: 'prepare_manual_v1_1_rollout',
       summary: {
@@ -268,7 +268,7 @@ describe('CapabilityAutopilotReleaseRolloutPlanService', () => {
     const service = createService();
     const snapshot = service.buildRolloutPlanSnapshot(createSource(), readyOptions);
 
-    expect(service.renderReport(snapshot)).toContain('Gate capability-autopilot-release-rollout-plan - Capability Autopilot v1.1 Release Rollout Plan');
-    expect(service.renderReport(snapshot)).toContain('proximo passo recomendada: 82 - Capability Autopilot v1.1 Release Execution Gate');
+    expect(service.renderReport(snapshot)).toContain('[capability-autopilot-release-rollout] Capability Autopilot v1.1 Release Rollout Plan');
+    expect(service.renderReport(snapshot)).toContain('next recommended step: capability-autopilot-release-execution - Capability Autopilot v1.1 Release Execution Gate');
   });
 });

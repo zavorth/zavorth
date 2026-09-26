@@ -170,7 +170,7 @@ describe('CapabilityAutopilotPreflightHintService', () => {
         rawWorkspaceStored: false,
       },
     });
-    expect(result.userSummary).toContain('nao vou trocar de executor sem voce escolher');
+    expect(result.userSummary).toContain('I will not switch executor unless you choose it');
     expect(serialized).not.toContain(RAW_INTENT);
     expect(serialized).not.toContain(RAW_WORKSPACE);
   });
@@ -201,7 +201,7 @@ describe('CapabilityAutopilotPreflightHintService', () => {
       requiresExplicitUserChoice: false,
       shouldRunAutomatically: false,
     });
-    expect(result.headline).toBe('Ja vi um caso parecido que terminou pronto para retomar.');
+    expect(result.headline).toBe('I have seen a similar case that ended ready to resume.');
   });
 
   it('falls back to normal diagnosis when there is no useful memory', async () => {
@@ -222,7 +222,7 @@ describe('CapabilityAutopilotPreflightHintService', () => {
       requiresExplicitUserChoice: false,
       shouldRunAutomatically: false,
     });
-    expect(result.headline).toBe('Vou seguir pelo diagnostico normal desta capability.');
+    expect(result.headline).toBe('I will use the normal diagnostic path for this capability.');
   });
 
   it('reports insufficient signal without inventing a hint', async () => {
