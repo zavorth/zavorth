@@ -337,4 +337,99 @@ describe('UniversalSkillTrustImportService Preview engine', () => {
       }),
     ]);
   });
+
+  it('imports candidates by risk tier using 1 decision grant card referencing grantId', async () => {
+    writeSkill(source, {
+      dirName: 'skill-alpha',
+      name: 'skill-alpha',
+      description: 'Alpha utility prompt.',
+      license: 'MIT',
+    });
+    writeSkill(source, {
+      dirName: 'skill-beta',
+      name: 'skill-beta',
+      description: 'Beta utility prompt.',
+      license: 'MIT',
+    });
+
+    const snapshot = await new UniversalSkillTrustImportService({
+      now: () => new Date('2026-05-10T14:00:00.000Z'),
+      projectRoot: root,
+    }).buildSnapshot({
+      sourcePath: source,
+      targetRootPath: target,
+      apply: true,
+      allowSource: true,
+      allowedRiskTiers: ['low', 'medium'],
+    });
+
+    expect(snapshot.status).toBe('passed');
+    expect(snapshot.summary.allowed).toBe(2);
+    expect(snapshot.decisions).toHaveLength(2);
+    const grantId = snapshot.decisions[0].grantId;
+    expect(grantId).toBeTruthy();
+    expect(snapshot.decisions[1].grantId).toBe(grantId);
+    expect(snapshot.receipts[0].grantId).toBe(grantId);
+    expect(snapshot.receipts[1].grantId).toBe(grantId);
+  });
+
+  it('auto-imports low-risk tier candidates under personal profile with advanced autonomy slider', async () => {
+    fs.writeFileSync(path.join(source, 'LICENSE'), 'MIT License\nCopyright (c) 2026 Zavorth', 'utf8');
+    fs.writeFileSync(path.join(source, 'personal-low-pack.md'), '# Personal Low Pack\nSimple helper prompt.', 'utf8');
+
+    const snapshot = await new UniversalSkillTrustImportService({
+      now: () => new Date('2026-05-10T14:00:00.000Z'),
+      projectRoot: root,
+    }).buildSnapshot({
+      sourcePath: source,
+      targetRootPath: target,
+      apply: true,
+      allowSource: true,
+      profileId: 'personal',
+      autonomyLevel: 'advanced',
+    });
+
+    expect(snapshot.status).toBe('passed');
+    expect(snapshot.summary.allowed).toBe(1);
+    expect(snapshot.decisions[0].allowed).toBe(true);
+    expect(snapshot.decisions[0].risk.level).toBe('low');
+    expect(snapshot.decisions[0].grantId).toBeTruthy();
+    expect(snapshot.receipts[0].grantId).toBe(snapshot.decisions[0].grantId);
+  });
+
+  it('preserves conservative profile fallback requiring explicit item allowlist', async () => {
+    writeSkill(source, {
+      dirName: 'skill-safe',
+      name: 'skill-safe',
+      description: 'Safe skill.',
+      license: 'MIT',
+    });
+    writeSkill(source, {
+      dirName: 'skill-other',
+      name: 'skill-other',
+      description: 'Other skill.',
+      license: 'MIT',
+    });
+
+    const snapshot = await new UniversalSkillTrustImportService({
+      now: () => new Date('2026-05-10T14:00:00.000Z'),
+      projectRoot: root,
+    }).buildSnapshot({
+      sourcePath: source,
+      targetRootPath: target,
+      apply: true,
+      allowSource: true,
+      profileId: 'conservative',
+      allowedSkillNames: ['skill-safe'],
+    });
+
+    expect(snapshot.status).toBe('partial');
+    expect(snapshot.summary.allowed).toBe(1);
+    expect(snapshot.summary.denied).toBe(1);
+    const allowed = snapshot.decisions.find((d) => d.skillName === 'skill-safe');
+    const denied = snapshot.decisions.find((d) => d.skillName === 'skill-other');
+    expect(allowed?.allowed).toBe(true);
+    expect(denied?.allowed).toBe(false);
+    expect(denied?.reason).toBe('Skill is not in the explicit allowlist.');
+  });
 });

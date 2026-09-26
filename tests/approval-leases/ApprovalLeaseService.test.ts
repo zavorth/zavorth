@@ -1,5 +1,5 @@
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import type { ApprovalLeaseAuditSink, SafeApprovalLeaseAuditEvent } from '../../src/approval-leases/ApprovalLeaseAudit.js';
 
 type AnyAsPartial = {
@@ -23,7 +23,7 @@ describe('ApprovalLeaseService Tests', () => {
   beforeEach(() => {
     mockAudit = new MockAuditSink();
     service = new ApprovalLeaseService(mockAudit);
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
   });
 
   test('grant lease enforces TTL caps and stores lease and logs event', () => {
@@ -44,7 +44,7 @@ describe('ApprovalLeaseService Tests', () => {
     expect(lease.leaseId).toBeDefined();
 
     // Verify stored
-    const retrieved = InMemoryApprovalLeaseStore.getLease(lease.leaseId);
+    const retrieved = GrantVaultSqliteStore.getLease(lease.leaseId);
     expect(retrieved).toBeDefined();
     expect(retrieved?.subjectId).toBe('user-alice');
 
@@ -174,7 +174,7 @@ describe('ApprovalLeaseService Tests', () => {
 
     service.revokeLease(lease.leaseId, 'manual revocation');
 
-    const retrieved = InMemoryApprovalLeaseStore.getLease(lease.leaseId);
+    const retrieved = GrantVaultSqliteStore.getLease(lease.leaseId);
     expect(retrieved?.revokedAt).toBeDefined();
 
     expect(mockAudit.loggedEvents.length).toBe(2);

@@ -5,7 +5,7 @@ import {
   ToolRegistryPort,
   ToolManifestEntry,
   IApprovalLeaseGate,
-  NoopApprovalLeaseGate,
+  GovernedApprovalLeaseGate,
 } from '../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
 import { ToolRegistry } from '../../../src/tools/ToolRegistry.js';
 import { BaseTool } from '../../../src/tools/BaseTool.js';
@@ -126,7 +126,7 @@ describe('ToolRuntimeCodeModeEngine & Governed Tool Proxy', () => {
     });
 
     it('throws error when accessing a tool not included in allowedTools', async () => {
-      const leaseGate = new NoopApprovalLeaseGate();
+      const leaseGate = new GovernedApprovalLeaseGate();
       const proxy = createGovernedToolProxy(mockPort, new Set(['other_tool']), leaseGate);
 
       expect(() => proxy['multiply']({ x: 1, y: 2 })).toThrow(
@@ -135,7 +135,7 @@ describe('ToolRuntimeCodeModeEngine & Governed Tool Proxy', () => {
     });
 
     it('throws error when tool is in allowedTools but missing from registry', async () => {
-      const leaseGate = new NoopApprovalLeaseGate();
+      const leaseGate = new GovernedApprovalLeaseGate();
       const proxy = createGovernedToolProxy(mockPort, new Set(['ghost_tool']), leaseGate);
 
       await expect(proxy['ghost_tool']({})).rejects.toThrow(
@@ -144,10 +144,9 @@ describe('ToolRuntimeCodeModeEngine & Governed Tool Proxy', () => {
     });
 
     it('validates arguments strictly against Zod schema', async () => {
-      const leaseGate = new NoopApprovalLeaseGate();
+      const leaseGate = new GovernedApprovalLeaseGate();
       const proxy = createGovernedToolProxy(mockPort, new Set(['multiply']), leaseGate);
 
-      // Passing string instead of number should fail Zod validation
       await expect(proxy['multiply']({ x: 'invalid', y: 10 })).rejects.toThrow(z.ZodError);
     });
 

@@ -6,7 +6,7 @@
  */
 
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService';
 import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult';
 import type { ApprovalLeaseIntegrationAuditEvent } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';
@@ -88,7 +88,7 @@ describe('ApprovalLeaseIntegrationAudit', () => {
   let svc: ApprovalLeaseService;
 
   beforeEach(() => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
     svc = new ApprovalLeaseService(makeLeaseSink());
   });
 

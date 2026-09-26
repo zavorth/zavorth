@@ -36,7 +36,7 @@ import { logger } from '../logger.js';
  */
 
 import { validateNoSecrets } from './ApprovalLeaseAudit.js';
-import { InMemoryApprovalLeaseStore } from './InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeasePolicy, type ApprovalLeasePolicyConfig } from './ApprovalLeasePolicy.js';
 import { validateGateReceipt } from './ApprovalLeaseIntegrationPolicy.js';
 import type {
@@ -73,14 +73,11 @@ export type ApprovalLeaseDecisionAdapterAuditSink = {
 type AdapterRuntime = {
   now?: () => Date;
   policyConfig?: ApprovalLeasePolicyConfig;
+  grantStore?: GrantVaultSqliteStore;
 };
 
 const INELIGIBLE_RISK_CLASSES = new Set(['critical', 'unknown']);
 
-/**
- * Builds a fail_closed result directly, bypassing audit emission.
- * Used only for the audit-failure path where emitting would recurse.
- */
 function buildFailClosedResult(
   reason: string,
   context: ApprovalLeaseDecisionContext,
@@ -103,6 +100,7 @@ export class ApprovalLeaseDecisionAdapter {
   private readonly now: () => Date;
   private readonly policy: ApprovalLeasePolicy;
   private readonly auditSink: ApprovalLeaseDecisionAdapterAuditSink;
+  private readonly store: GrantVaultSqliteStore;
 
   constructor(
     auditSink: ApprovalLeaseDecisionAdapterAuditSink,
@@ -114,12 +112,12 @@ export class ApprovalLeaseDecisionAdapter {
     this.auditSink = auditSink;
     this.now = runtime.now ?? (() => new Date());
     this.policy = new ApprovalLeasePolicy(runtime.policyConfig);
+    this.store = runtime.grantStore ?? GrantVaultSqliteStore.getDefaultStore();
   }
 
   public evaluate(context: ApprovalLeaseDecisionContext): ApprovalLeaseDecisionResult {
     const evaluatedAt = this.now().toISOString();
 
-    // Step 1: Validate context does not carry secrets
     try {
       validateNoSecrets(context as unknown as Record<string, unknown>);
     } catch (error: unknown) {
@@ -129,30 +127,24 @@ export class ApprovalLeaseDecisionAdapter {
       return this.emitAndResult({ eventType: 'lease_fail_closed', context, status: 'fail_closed', reason, evaluatedAt, leaseConsidered: false, upstreamGatesConfirmed: false });
     }
 
-    // Step 2: Validate required context fields
     const missing = this.validateRequiredFields(context);
     if (missing) {
       const reason = 'Missing required field: ' + missing;
       return this.emitAndResult({ eventType: 'lease_fail_closed', context, status: 'fail_closed', reason, evaluatedAt, leaseConsidered: false, upstreamGatesConfirmed: false });
     }
 
-    // Step 3: Validate gate receipt — must be a structurally complete ApprovalLeaseGateReceipt
-    //   with riskClassResolved and toolFingerprintVerified matching the current context.
-    //   Boolean(existingGateResult) alone is NOT sufficient.
     const gateReceiptCheck = this.validateUpstreamGates(context);
     if (!gateReceiptCheck.valid) {
       const reason = 'Gate receipt invalid: ' + gateReceiptCheck.reason;
       return this.emitAndResult({ eventType: 'lease_fail_closed', context, status: 'fail_closed', reason, evaluatedAt, leaseConsidered: false, upstreamGatesConfirmed: false });
     }
 
-    // Step 4: Ineligible risk classes (critical / unknown)
     if (INELIGIBLE_RISK_CLASSES.has(context.riskClass)) {
       const reason = 'Risk class ' + JSON.stringify(context.riskClass) + ' is not eligible for lease satisfaction.';
       return this.emitAndResult({ eventType: 'lease_not_applicable', context, status: 'not_applicable', reason, evaluatedAt, leaseConsidered: false, upstreamGatesConfirmed: true });
     }
 
-    // Step 5: Lookup matching leases from the static in-memory store
-    const candidates = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const candidates = this.store.findLeaseForSubjectToolWorkspace(
       context.subjectId,
       context.toolQualifiedName,
       context.workspaceId,

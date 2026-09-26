@@ -114,7 +114,7 @@ export class Database {
 
   private constructor() {}
 
-  private async init(): Promise<void> {
+  private initSync(): void {
     const dataDir = path.dirname(config.dbPath);
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
@@ -140,7 +140,6 @@ export class Database {
         const DatabaseConstructor = sqlite.constructorRef;
         dbInstance = new DatabaseConstructor(config.dbPath);
         applySqlCipherPragmas(dbInstance, key);
-        // Test query to verify key is correct and DB can be read
         dbInstance.prepare("PRAGMA user_version").get();
         openedWithKey = true;
       } catch (error: unknown) {
@@ -157,15 +156,13 @@ export class Database {
           try {
             const DatabaseConstructor = sqlite.constructorRef;
             const plainDb = new DatabaseConstructor(config.dbPath);
-            plainDb.prepare("PRAGMA user_version").get(); // Verify plaintext open works
+            plainDb.prepare("PRAGMA user_version").get();
 
-            // Rekey to encrypt the database (disable WAL first since rekeying is not supported in WAL mode)
             plainDb.pragma('journal_mode = DELETE');
             const hex = key.toString('hex');
             plainDb.exec(`PRAGMA rekey = "x'${hex}'";`);
             plainDb.close();
 
-            // Re-open with key
             dbInstance = new DatabaseConstructor(config.dbPath);
             applySqlCipherPragmas(dbInstance, key);
             dbInstance.prepare("PRAGMA user_version").get();
@@ -194,13 +191,27 @@ export class Database {
 
     this.db = dbInstance;
 
-    // Native SQLite performance settings
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('synchronous = NORMAL');
     this.db.pragma('temp_store = MEMORY');
 
     this.createTables();
     logger.warn(`[V3] SQLite database initialized with \`${sqlite.driverPackage || 'better-sqlite3'}\` at: ${config.dbPath}. Encryption: ${openedWithKey ? 'active' : 'off'}`);
+  }
+
+  private async init(): Promise<void> {
+    this.initSync();
+  }
+
+  public static getInstanceSync(): Database {
+    if (Database.instance) {
+      return Database.instance;
+    }
+    const db = new Database();
+    db.initSync();
+    Database.instance = db;
+    Database.initPromise = Promise.resolve(db);
+    return db;
   }
 
   public static async getInstance(): Promise<Database> {
@@ -576,8 +587,54 @@ export class Database {
         expires_at INTEGER
       )
     `);
-    // Legacy DBs created the table without TTL support; CREATE IF NOT EXISTS will not alter them.
     this.ensureColumn('git_file_locks', 'expires_at', 'INTEGER');
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS grants (
+        grant_id TEXT PRIMARY KEY,
+        namespace TEXT NOT NULL,
+        action_name TEXT NOT NULL,
+        scope TEXT NOT NULL,
+        choice TEXT NOT NULL,
+        session_id TEXT,
+        profile_id TEXT NOT NULL DEFAULT 'default',
+        workspace_id TEXT,
+        subject_id TEXT,
+        source_id TEXT,
+        risk_tier TEXT,
+        granted_by TEXT NOT NULL,
+        granted_at TEXT NOT NULL,
+        expires_at TEXT,
+        revoked_at TEXT,
+        revoke_reason TEXT,
+        receipt_id TEXT,
+        metadata_json TEXT NOT NULL DEFAULT '{}'
+      )
+    `);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_grants_namespace ON grants(namespace)`);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_grants_action_scope ON grants(action_name, scope, revoked_at)`);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS leases (
+        lease_id TEXT PRIMARY KEY,
+        namespace TEXT NOT NULL,
+        subject_id TEXT NOT NULL,
+        workspace_id TEXT NOT NULL,
+        channel_id TEXT,
+        tool_qualified_name TEXT NOT NULL,
+        tool_fingerprint TEXT NOT NULL,
+        risk_class_at_grant TEXT NOT NULL,
+        allowed_operations_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        revoked_at TEXT,
+        grant_reason TEXT NOT NULL,
+        grant_source TEXT NOT NULL,
+        audit_correlation_id TEXT NOT NULL
+      )
+    `);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_leases_lookup ON leases(subject_id, tool_qualified_name, workspace_id)`);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_leases_namespace ON leases(namespace)`);
 
       if (!isInsideTransaction) {
         this.db.exec('COMMIT;');

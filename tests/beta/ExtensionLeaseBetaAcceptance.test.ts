@@ -17,7 +17,7 @@ import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import type { CustomToolDescriptor } from '../../src/sdk/CustomToolDescriptor.js';
 import type { ApprovalLeaseGateReceipt } from '../../src/approval-leases/ApprovalLeaseIntegrationPolicy.js';
 import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult.js';
@@ -35,7 +35,7 @@ describe('ExtensionLeaseBetaAcceptance', () => {
   beforeEach(() => {
     ServiceRegistry.resetForTests();
     ZavorthExtensionFacade.resetForTests();
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
 
     mockAuditLogger = { logMcpRuntimeEvent: jest.fn() };
     ServiceRegistry.register(ServiceTokens.SecurityAuditLogger, mockAuditLogger);
@@ -52,7 +52,7 @@ describe('ExtensionLeaseBetaAcceptance', () => {
   afterEach(() => {
     ServiceRegistry.resetForTests();
     ZavorthExtensionFacade.resetForTests();
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
   });
 
   // Safe local fixtures (No filesystem writes, network calls, secrets, shell commands, etc.)

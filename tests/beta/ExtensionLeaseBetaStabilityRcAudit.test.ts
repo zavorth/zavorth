@@ -6,7 +6,7 @@
  */
 
 import { ApprovalLeaseBetaStabilityRc } from '../../src/approval-leases/ApprovalLeaseBetaStabilityRc.js';
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 
@@ -15,14 +15,14 @@ describe('ExtensionLeaseBetaStabilityRcAudit', () => {
   let mockDecisionSink: unknown;
 
   beforeEach(() => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
     mockLeaseAuditSink = { logApprovalLeaseEvent: jest.fn() };
     leaseService = new ApprovalLeaseService(mockLeaseAuditSink);
     mockDecisionSink = { logIntegrationEvent: jest.fn() };
   });
 
   afterEach(() => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
   });
 
   test('audit summary excludes raw prompts, provider responses, Authorization/Bearer, secretRef/rawKey/ciphertext/authTag, handler source', () => {
@@ -42,7 +42,7 @@ describe('ExtensionLeaseBetaStabilityRcAudit', () => {
   });
 
   test('rollback/disable path and normal approval fallback remain available', () => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
 
     const adapter = new ApprovalLeaseDecisionAdapter(mockDecisionSink, { now: () => new Date('2026-06-15T12:00:00.000Z') });
     const result = adapter.evaluate({

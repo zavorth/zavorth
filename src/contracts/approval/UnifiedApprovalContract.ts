@@ -68,6 +68,7 @@ export interface ApprovalReceipt {
   readonly expiresAt?: string;
   readonly reason?: string;
   readonly actorContext?: ActorContext;
+  readonly grantId?: string | null;
 }
 
 export interface UnifiedStandingGrant {

@@ -57,7 +57,7 @@ import type { GovernanceMetricsLedger } from '../observability/governanceMetrics
 
 import { logger } from '../logger.js';
 import { ApprovalPostureResolver } from '../domain/governance/posture/ApprovalPostureResolver.js';
-import { InMemoryApprovalLeaseStore } from '../approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../services/approval/GrantVaultSqliteStore.js';
 import type { UserModelMnemosProceduralBridgeService } from '../services/user-model/UserModelMnemosProceduralBridgeService.js';
 
 type ToolExecutorRuntime = {
@@ -343,7 +343,7 @@ export class ToolExecutor {
       ].join(' '));
     }
 
-    const activeLeases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const activeLeases = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
       String(metadata?.userId || 'current-user'),
       toolName,
       workspace || process.cwd(),

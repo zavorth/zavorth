@@ -4,7 +4,7 @@ import type {
   ApprovalPostureEvaluationResult,
   ApprovalPostureProfilePolicy,
 } from '../../domain/governance/posture/ApprovalPostureContract.js';
-import { InMemoryApprovalLeaseStore } from '../../approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 import {
   paintCliBadge,
   paintCliTone,
@@ -54,7 +54,7 @@ export class ZavorthCliPostureCommand {
     };
 
     const results: ApprovalPostureEvaluationResult[] = toolsToInspect.map((tool) => {
-      const activeLeases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+      const activeLeases = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
         'current-user',
         tool,
         options.workspace || process.cwd(),

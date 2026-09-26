@@ -2,6 +2,12 @@ import * as vm from 'node:vm';
 import { z } from 'zod';
 import { ToolRegistry } from '../../../tools/ToolRegistry.js';
 import { BaseTool } from '../../../tools/BaseTool.js';
+import { GrantVaultSqliteStore } from '../../../services/approval/GrantVaultSqliteStore.js';
+import {
+  type UnifiedApprovalHarnessService,
+  getUnifiedApprovalHarness,
+  matchesNamespacePattern,
+} from '../../../services/approval/UnifiedApprovalHarnessService.js';
 
 export interface ToolManifestEntry<TInput = unknown, TOutput = unknown> {
   readonly name: string;
@@ -19,9 +25,71 @@ export interface IApprovalLeaseGate {
   assertLeaseValid(toolName: string, args: unknown): Promise<void>;
 }
 
-export class NoopApprovalLeaseGate implements IApprovalLeaseGate {
-  public async assertLeaseValid(_toolName: string, _args: unknown): Promise<void> {
-    // Default pass-through for unconstrained or pre-authorized execution
+export interface GovernedApprovalLeaseGateOptions {
+  readonly grantStore?: GrantVaultSqliteStore;
+  readonly harness?: UnifiedApprovalHarnessService;
+  readonly subjectId?: string;
+  readonly workspaceId?: string;
+  readonly sessionId?: string;
+  readonly requireExplicitGrantOrLease?: boolean;
+  readonly now?: () => Date;
+}
+
+export class GovernedApprovalLeaseGate implements IApprovalLeaseGate {
+  private readonly options: GovernedApprovalLeaseGateOptions;
+
+  constructor(options: GovernedApprovalLeaseGateOptions = {}) {
+    this.options = options;
+  }
+
+  public async assertLeaseValid(toolName: string, _args: unknown): Promise<void> {
+    const normalizedTool = String(toolName || '').trim();
+    if (!normalizedTool) {
+      throw new Error('Tool name is required for approval lease verification');
+    }
+
+    const store =
+      this.options.grantStore ??
+      this.options.harness?.getGrantStore() ??
+      GrantVaultSqliteStore.getDefaultStore();
+    const harness = this.options.harness ?? getUnifiedApprovalHarness();
+    const nowIso = (this.options.now ? this.options.now() : new Date()).toISOString();
+
+    const activeGrant =
+      harness.findActiveGrant(normalizedTool, this.options.sessionId) ??
+      store.findActiveGrant({
+        actionName: normalizedTool,
+        sessionId: this.options.sessionId,
+        nowIso,
+      });
+
+    if (activeGrant) {
+      return;
+    }
+
+    const matchingLeases = store.findLeasesForTool(normalizedTool);
+    const activeLease = matchingLeases.find(
+      (lease) => !lease.revokedAt && (!lease.expiresAt || lease.expiresAt > nowIso),
+    );
+    if (activeLease) {
+      return;
+    }
+
+    const allGrantsForTool = store
+      .listAllGrants()
+      .filter(
+        (grant) =>
+          grant.actionName.toLowerCase() === normalizedTool.toLowerCase() ||
+          matchesNamespacePattern(grant.namespace, normalizedTool),
+      );
+
+    if (matchingLeases.length > 0 || allGrantsForTool.length > 0) {
+      throw new Error(`Approval lease or grant for tool '${normalizedTool}' is expired or revoked`);
+    }
+
+    if (this.options.requireExplicitGrantOrLease) {
+      throw new Error(`No active approval lease or standing grant found for tool '${normalizedTool}'`);
+    }
   }
 }
 
@@ -62,7 +130,7 @@ function adaptBaseToolToManifestEntry(tool: BaseTool): ToolManifestEntry<Record<
 export function createGovernedToolProxy(
   registry: ToolRegistryPort,
   allowedTools: Set<string>,
-  leaseGate: IApprovalLeaseGate = new NoopApprovalLeaseGate(),
+  leaseGate: IApprovalLeaseGate = new GovernedApprovalLeaseGate(),
 ): Record<string, (args: unknown) => Promise<unknown>> {
   return new Proxy({}, {
     get: (_target: object, prop: string | symbol) => {
@@ -145,7 +213,7 @@ export class ToolRuntimeCodeModeEngine {
       : this.defaultToolRegistry;
 
     const timeoutMs = input.timeoutMs || 15000;
-    const leaseGate = input.leaseGate ?? new NoopApprovalLeaseGate();
+    const leaseGate = input.leaseGate ?? new GovernedApprovalLeaseGate();
 
     let allowedToolsSet: Set<string>;
     if (input.allowedTools) {

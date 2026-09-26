@@ -36,6 +36,7 @@ import {
   type PendingApprovalRegistration,
   type ApprovalPresenterDismissal,
 } from '../approvals/ApprovalCoordinator.js';
+import { GrantVaultSqliteStore } from './GrantVaultSqliteStore.js';
 
 export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
   safe: 1440,
@@ -51,6 +52,7 @@ export interface UnifiedApprovalHarnessOptions {
   readonly queueService?: OrderedApprovalQueueService;
   readonly leaseService?: ApprovalLeaseService;
   readonly coordinator?: ApprovalCoordinator;
+  readonly grantStore?: GrantVaultSqliteStore;
 }
 
 export interface ParsedOtherResult {
@@ -139,10 +141,10 @@ function emitApprovalReceipt(receipt: ApprovalReceipt): void {
 
 export class UnifiedApprovalHarnessService {
   private readonly lifecycleBus: SystemLifecycleBus;
+  private readonly grantStore: GrantVaultSqliteStore;
   private readonly queueService: OrderedApprovalQueueService;
   private readonly leaseService: ApprovalLeaseService;
   private readonly coordinator: ApprovalCoordinator;
-  private readonly grants = new Map<string, UnifiedStandingGrant>();
   private readonly receipts = new Map<string, ApprovalReceipt>();
   private readonly pendingApprovals = new Map<
     string,
@@ -158,7 +160,8 @@ export class UnifiedApprovalHarnessService {
 
   constructor(options: UnifiedApprovalHarnessOptions = {}) {
     this.lifecycleBus = options.lifecycleBus ?? getSystemLifecycleBus();
-    this.queueService = options.queueService ?? new OrderedApprovalQueueService();
+    this.grantStore = options.grantStore ?? GrantVaultSqliteStore.getDefaultStore();
+    this.queueService = options.queueService ?? new OrderedApprovalQueueService({ grantStore: this.grantStore });
     this.leaseService =
       options.leaseService ??
       new ApprovalLeaseService({ logApprovalLeaseEvent: () => {} }, { highRiskAllowed: true });
@@ -170,6 +173,10 @@ export class UnifiedApprovalHarnessService {
         reject: async () => {},
         listRuns: () => [],
       });
+  }
+
+  public getGrantStore(): GrantVaultSqliteStore {
+    return this.grantStore;
   }
 
   public getQueueService(): OrderedApprovalQueueService {
@@ -207,17 +214,33 @@ export class UnifiedApprovalHarnessService {
       expiresAt = new Date(now.getTime() + minutes * 60 * 1000).toISOString();
     }
 
-    const grant: UnifiedStandingGrant = {
-      grantId: `grant-${randomUUID()}`,
-      namespace: String(grantInput.namespace).trim().toLowerCase(),
+    const grantId = `grant-${randomUUID()}`;
+    const namespace = String(grantInput.namespace).trim().toLowerCase();
+    const grantedAt = now.toISOString();
+
+    this.grantStore.saveGrant({
+      grantId,
+      namespace,
+      actionName: namespace,
       scope: grantInput.scope,
-      grantedAt: now.toISOString(),
+      choice: 'allow',
+      grantedAt,
+      grantedBy: grantInput.grantedBy,
+      expiresAt: expiresAt ?? null,
+      sessionId: grantInput.sessionId ?? null,
+      riskTier: risk,
+    });
+
+    const grant: UnifiedStandingGrant = {
+      grantId,
+      namespace,
+      scope: grantInput.scope,
+      grantedAt,
       grantedBy: grantInput.grantedBy,
       expiresAt,
       sessionId: grantInput.sessionId,
     };
 
-    this.grants.set(grant.grantId, grant);
     this.lifecycleBus.publish('grant:conceded', {
       grantId: grant.grantId,
       namespace: grant.namespace,
@@ -229,48 +252,38 @@ export class UnifiedApprovalHarnessService {
   }
 
   public revokeNamespace(prefix: string): number {
-    let count = 0;
-    const toDelete: UnifiedStandingGrant[] = [];
+    const activeGrants = this.listActiveGrants();
+    const matchingGrants = activeGrants.filter((grant) => matchesRevokePrefix(prefix, grant.namespace));
+    const reason = `Revoked by namespace cascade prefix "${prefix}"`;
+    const cascadeResult = this.grantStore.revokeNamespace(prefix, reason);
 
-    for (const grant of Array.from(this.grants.values())) {
-      if (matchesRevokePrefix(prefix, grant.namespace)) {
-        toDelete.push(grant);
-      }
-    }
-
-    for (const grant of toDelete) {
-      this.grants.delete(grant.grantId);
-      count += 1;
+    for (const grant of matchingGrants) {
       this.lifecycleBus.publish('grant:revoked', {
         grantId: grant.grantId,
         namespace: grant.namespace,
-        reason: `Revoked by namespace cascade prefix "${prefix}"`,
+        reason,
       });
     }
 
-    return count;
+    return cascadeResult.totalRevoked;
   }
 
   public listActiveGrants(): readonly UnifiedStandingGrant[] {
     const nowIso = new Date().toISOString();
-    const active: UnifiedStandingGrant[] = [];
-
-    for (const grant of Array.from(this.grants.values())) {
-      if (grant.expiresAt && grant.expiresAt <= nowIso) {
-        continue;
-      }
-      active.push(grant);
-    }
-    return active;
+    const records = this.grantStore.listActiveGrants({ nowIso });
+    return records.map((record) => ({
+      grantId: record.grantId,
+      namespace: record.namespace,
+      scope: record.scope,
+      grantedAt: record.grantedAt,
+      grantedBy: record.grantedBy,
+      expiresAt: record.expiresAt ?? undefined,
+      sessionId: record.sessionId ?? undefined,
+    }));
   }
 
   public findActiveGrant(actionName: string, sessionId?: string): UnifiedStandingGrant | null {
-    const nowIso = new Date().toISOString();
-
-    for (const grant of Array.from(this.grants.values())) {
-      if (grant.expiresAt && grant.expiresAt <= nowIso) {
-        continue;
-      }
+    for (const grant of this.listActiveGrants()) {
       if (grant.scope === 'session' && grant.sessionId && sessionId && grant.sessionId !== sessionId) {
         continue;
       }
@@ -308,6 +321,7 @@ export class UnifiedApprovalHarnessService {
       expiresAt: grant.expiresAt,
       reason: `Auto-approved by standing grant on namespace "${grant.namespace}".`,
       actorContext: input.actorContext,
+      grantId: grant.grantId,
     };
 
     this.receipts.set(receipt.approvalId, receipt);
@@ -355,6 +369,7 @@ export class UnifiedApprovalHarnessService {
         resolvedBy: legacy.resolvedBy,
         resolvedAt: legacy.resolvedAt,
         reason: legacy.reason ?? undefined,
+        grantId: legacy.standingGrantId ?? legacy.grantId ?? null,
       };
       this.receipts.set(approvalId, unified);
       return unified;
@@ -375,6 +390,7 @@ export class UnifiedApprovalHarnessService {
     readonly resolvedBy: string;
     readonly reason?: string;
     readonly actorContext?: ActorContext;
+    readonly grantId?: string | null;
   }): ApprovalReceipt {
     const nowIso = new Date().toISOString();
     let expiresAt: string | undefined;
@@ -395,6 +411,7 @@ export class UnifiedApprovalHarnessService {
       expiresAt,
       reason: params.reason,
       actorContext: params.actorContext,
+      grantId: params.grantId ?? null,
     };
 
     this.receipts.set(params.approvalId, receipt);
@@ -436,29 +453,34 @@ export class UnifiedApprovalHarnessService {
       this.assertScopeAllowedByPosture(risk, resolvedScope, resolvedDurationMinutes);
     }
 
+    const resolvedBy = input.actorContext?.actorId ?? 'operator';
+    let createdGrantId: string | null = null;
+
+    if (resolvedChoice === 'allow' && (resolvedScope === 'session' || resolvedScope === 'duration' || resolvedScope === 'always')) {
+      const createdGrant = this.concedeGrant({
+        namespace: actionName,
+        scope: resolvedScope,
+        durationMinutes: resolvedDurationMinutes,
+        sessionId: pending?.sessionId ?? input.actorContext?.sessionProfile,
+        grantedBy: resolvedBy,
+        riskLevel: risk,
+      });
+      createdGrantId = createdGrant.grantId;
+    }
+
     const receipt = this.recordDecisionReceipt({
       approvalId: input.approvalId,
       actionName,
       choice: resolvedChoice,
       scope: resolvedScope,
       durationMinutes: resolvedDurationMinutes,
-      resolvedBy: input.actorContext?.actorId ?? 'operator',
+      resolvedBy,
       reason: resolvedReason,
       actorContext: input.actorContext,
+      grantId: createdGrantId,
     });
 
     this.pendingApprovals.delete(input.approvalId);
-
-    if (resolvedChoice === 'allow' && (resolvedScope === 'session' || resolvedScope === 'duration' || resolvedScope === 'always')) {
-      this.concedeGrant({
-        namespace: actionName,
-        scope: resolvedScope,
-        durationMinutes: resolvedDurationMinutes,
-        sessionId: pending?.sessionId ?? input.actorContext?.sessionProfile,
-        grantedBy: receipt.resolvedBy,
-        riskLevel: risk,
-      });
-    }
 
     return {
       resolved: true,
@@ -646,6 +668,7 @@ export class UnifiedApprovalHarnessService {
           resolvedBy: legacyReceipt.resolvedBy,
           resolvedAt: legacyReceipt.resolvedAt,
           reason: legacyReceipt.reason ?? undefined,
+          grantId: legacyReceipt.standingGrantId ?? legacyReceipt.grantId ?? null,
         });
       }
     } else {
@@ -695,6 +718,7 @@ export class UnifiedApprovalHarnessService {
         resolvedBy,
         resolvedAt: new Date().toISOString(),
         reason,
+        grantId: null,
       }
     );
   }
@@ -978,5 +1002,8 @@ export function getUnifiedApprovalHarness(): UnifiedApprovalHarnessService {
 }
 
 export function resetUnifiedApprovalHarness(): void {
+  if (process.env.NODE_ENV === 'test') {
+    GrantVaultSqliteStore.clearForTests();
+  }
   defaultUnifiedApprovalHarness = null;
 }

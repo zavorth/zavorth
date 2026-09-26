@@ -26,6 +26,10 @@ export type ZavorthUniversalSkillImportTrustPolicy = {
   allowedSkillNames: string[];
   allowAllCandidates: boolean;
   denyByDefault: true;
+  profileId?: string;
+  autonomyLevel?: string;
+  allowedRiskTiers?: readonly string[];
+  tierGrants?: Readonly<Record<string, string>>;
 };
 
 export type ZavorthUniversalSkillImportDecision = {
@@ -42,6 +46,7 @@ export type ZavorthUniversalSkillImportDecision = {
   risk: SkillRiskAssessment;
   licensePolicy: SkillLicensePolicyDecision;
   audit: SkillImportAuditReference;
+  grantId?: string | null;
 };
 
 export type ZavorthUniversalSkillImportReceipt = {
@@ -60,6 +65,7 @@ export type ZavorthUniversalSkillImportReceipt = {
   noExecutionPerformed: true;
   noDirectUpstreamRuntimeUse: true;
   reason: string;
+  grantId?: string | null;
 };
 
 export type ZavorthUniversalSkillImportMaterializedFile = {

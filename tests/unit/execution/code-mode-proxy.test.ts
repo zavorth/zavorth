@@ -4,7 +4,7 @@ import {
   ToolRegistryPort,
   ToolManifestEntry,
   IApprovalLeaseGate,
-  NoopApprovalLeaseGate,
+  GovernedApprovalLeaseGate,
 } from '../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
 
 describe('Unit Test: Governed Tool Proxy (Zero Any & Anti-TOCTOU)', () => {
@@ -26,7 +26,7 @@ describe('Unit Test: Governed Tool Proxy (Zero Any & Anti-TOCTOU)', () => {
   };
 
   it('allows execution when tool is present in allowedTools and arguments match Zod schema', async () => {
-    const leaseGate = new NoopApprovalLeaseGate();
+    const leaseGate = new GovernedApprovalLeaseGate();
     const proxy = createGovernedToolProxy(registry, new Set(['write_file']), leaseGate);
 
     const result = await proxy['write_file']({ path: '/tmp/test.txt', content: 'hello world' });
@@ -35,7 +35,7 @@ describe('Unit Test: Governed Tool Proxy (Zero Any & Anti-TOCTOU)', () => {
   });
 
   it('rejects with descriptive error when tool is not in allowedTools', () => {
-    const leaseGate = new NoopApprovalLeaseGate();
+    const leaseGate = new GovernedApprovalLeaseGate();
     const proxy = createGovernedToolProxy(registry, new Set(['other_tool']), leaseGate);
 
     expect(() => proxy['write_file']({ path: '/tmp/test.txt' })).toThrow(
@@ -44,12 +44,10 @@ describe('Unit Test: Governed Tool Proxy (Zero Any & Anti-TOCTOU)', () => {
   });
 
   it('validates schema and rejects invalid arguments with ZodError', async () => {
-    const leaseGate = new NoopApprovalLeaseGate();
+    const leaseGate = new GovernedApprovalLeaseGate();
     const proxy = createGovernedToolProxy(registry, new Set(['write_file']), leaseGate);
 
-    // Empty path violates min(1)
     await expect(proxy['write_file']({ path: '' })).rejects.toThrow(z.ZodError);
-    // Invalid type for path
     await expect(proxy['write_file']({ path: 12345 })).rejects.toThrow(z.ZodError);
   });
 

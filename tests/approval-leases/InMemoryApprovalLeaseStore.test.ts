@@ -1,7 +1,7 @@
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import type { ApprovalLease } from '../../src/approval-leases/ApprovalLeaseTypes.js';
 
-describe('InMemoryApprovalLeaseStore Tests', () => {
+describe('GrantVaultSqliteStore Tests', () => {
   const mockLease: ApprovalLease = {
     leaseId: 'lease-test-1',
     subjectId: 'user-alice',
@@ -19,30 +19,30 @@ describe('InMemoryApprovalLeaseStore Tests', () => {
   };
 
   beforeEach(() => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
   });
 
   test('create and get lease', () => {
-    InMemoryApprovalLeaseStore.createLease(mockLease);
-    const retrieved = InMemoryApprovalLeaseStore.getLease('lease-test-1');
+    GrantVaultSqliteStore.createLease(mockLease);
+    const retrieved = GrantVaultSqliteStore.getLease('lease-test-1');
     expect(retrieved).toBeDefined();
     expect(retrieved?.subjectId).toBe('user-alice');
   });
 
   test('revoke lease', () => {
-    InMemoryApprovalLeaseStore.createLease(mockLease);
+    GrantVaultSqliteStore.createLease(mockLease);
     const revokedTime = new Date().toISOString();
-    InMemoryApprovalLeaseStore.revokeLease('lease-test-1', revokedTime);
+    GrantVaultSqliteStore.revokeLease('lease-test-1', revokedTime);
 
-    const retrieved = InMemoryApprovalLeaseStore.getLease('lease-test-1');
+    const retrieved = GrantVaultSqliteStore.getLease('lease-test-1');
     expect(retrieved?.revokedAt).toBe(revokedTime);
   });
 
   test('findLeaseForSubjectToolWorkspace matching behavior', () => {
-    InMemoryApprovalLeaseStore.createLease(mockLease);
+    GrantVaultSqliteStore.createLease(mockLease);
 
     // Exact match
-    const found = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const found = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
       'user-alice',
       'fs:read_file',
       '/home/workspace/a'
@@ -51,7 +51,7 @@ describe('InMemoryApprovalLeaseStore Tests', () => {
     expect(found[0].leaseId).toBe('lease-test-1');
 
     // Mismatched subject ID does not leak
-    const badSubject = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const badSubject = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
       'user-bob',
       'fs:read_file',
       '/home/workspace/a'
@@ -59,7 +59,7 @@ describe('InMemoryApprovalLeaseStore Tests', () => {
     expect(badSubject.length).toBe(0);
 
     // Mismatched workspace ID does not leak
-    const badWorkspace = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const badWorkspace = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
       'user-alice',
       'fs:read_file',
       '/home/workspace/b'
@@ -67,7 +67,7 @@ describe('InMemoryApprovalLeaseStore Tests', () => {
     expect(badWorkspace.length).toBe(0);
 
     // Mismatched tool qualified name does not leak
-    const badTool = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const badTool = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
       'user-alice',
       'fs:write_file',
       '/home/workspace/a'
@@ -79,7 +79,7 @@ describe('InMemoryApprovalLeaseStore Tests', () => {
     const oldEnv = process.env.NODE_ENV;
     try {
       process.env.NODE_ENV = 'production';
-      expect(() => InMemoryApprovalLeaseStore.clearForTests()).toThrow(
+      expect(() => GrantVaultSqliteStore.clearForTests()).toThrow(
         'clearForTests is only allowed in test environment'
       );
     } finally {

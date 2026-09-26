@@ -16,7 +16,7 @@ import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import type { CustomToolDescriptor } from '../../src/sdk/CustomToolDescriptor.js';
 import type { ApprovalLeaseGateReceipt } from '../../src/approval-leases/ApprovalLeaseIntegrationPolicy.js';
 import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult.js';
@@ -32,7 +32,7 @@ describe('ExtensionLeaseBetaRollback', () => {
   beforeEach(() => {
     ServiceRegistry.resetForTests();
     ZavorthExtensionFacade.resetForTests();
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
 
     ServiceRegistry.register(ServiceTokens.SecurityAuditLogger, { logMcpRuntimeEvent: jest.fn() });
     leaseService = new ApprovalLeaseService({ logApprovalLeaseEvent: jest.fn() });
@@ -46,7 +46,7 @@ describe('ExtensionLeaseBetaRollback', () => {
   afterEach(() => {
     ServiceRegistry.resetForTests();
     ZavorthExtensionFacade.resetForTests();
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
   });
 
   function makeDescriptor(overrides?: Partial<CustomToolDescriptor>): CustomToolDescriptor {
@@ -216,13 +216,13 @@ describe('ExtensionLeaseBetaRollback', () => {
     });
 
     // Verify lease exists in store
-    expect(InMemoryApprovalLeaseStore.getLease(lease.leaseId)).toBeDefined();
+    expect(GrantVaultSqliteStore.getLease(lease.leaseId)).toBeDefined();
 
     // Rollback path 2: Clear the in-memory store
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
 
     // Verify all leases are cleared and normal approval is required
-    expect(InMemoryApprovalLeaseStore.getLease(lease.leaseId)).toBeUndefined();
+    expect(GrantVaultSqliteStore.getLease(lease.leaseId)).toBeUndefined();
     const adapter = new ApprovalLeaseDecisionAdapter(mockDecisionSink, { now: () => new Date(NOW) });
     const result = adapter.evaluate(baseDecisionContext(reg.qualifiedName, reg.fingerprint, validReceipt(reg.fingerprint)));
     expect(result.status).toBe('requires_approval');

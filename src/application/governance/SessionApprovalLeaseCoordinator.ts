@@ -2,7 +2,7 @@ import type {
   ApprovalPostureActiveLease,
   ApprovalPostureRiskLevel,
 } from '../../domain/governance/posture/ApprovalPostureContract.js';
-import { InMemoryApprovalLeaseStore } from '../../approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../approval-leases/ApprovalLeaseService.js';
 import type { ApprovalLeaseAuditSink } from '../../approval-leases/ApprovalLeaseAudit.js';
 
@@ -23,9 +23,11 @@ const defaultAuditSink: ApprovalLeaseAuditSink = {
 
 export class SessionApprovalLeaseCoordinator {
   private readonly leaseService: ApprovalLeaseService;
+  private readonly store: GrantVaultSqliteStore;
 
-  constructor(auditSink: ApprovalLeaseAuditSink = defaultAuditSink) {
-    this.leaseService = new ApprovalLeaseService(auditSink, { highRiskAllowed: true });
+  constructor(auditSink: ApprovalLeaseAuditSink = defaultAuditSink, grantStore?: GrantVaultSqliteStore) {
+    this.store = grantStore ?? GrantVaultSqliteStore.getDefaultStore();
+    this.leaseService = new ApprovalLeaseService(auditSink, { highRiskAllowed: true, grantStore: this.store });
   }
 
   public grantSessionLease(input: SessionLeaseGrantInput): ApprovalPostureActiveLease {
@@ -66,7 +68,7 @@ export class SessionApprovalLeaseCoordinator {
     toolName: string,
     currentTimeIso: string = new Date().toISOString(),
   ): ApprovalPostureActiveLease | null {
-    const active = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const active = this.store.findLeaseForSubjectToolWorkspace(
       subjectId,
       toolName,
       workspaceId,
@@ -99,11 +101,11 @@ export class SessionApprovalLeaseCoordinator {
   }
 
   public revokeLease(leaseId: string, _reason: string): boolean {
-    const found = InMemoryApprovalLeaseStore.getLease(leaseId);
+    const found = this.store.getLease(leaseId);
     if (!found) {
       return false;
     }
-    InMemoryApprovalLeaseStore.revokeLease(leaseId, new Date().toISOString());
+    this.store.revokeLease(leaseId, new Date().toISOString());
     return true;
   }
 }

@@ -1,5 +1,6 @@
 import { v4 as randomUUID } from 'uuid';
 import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
+import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 
 export type ApprovalChoice = 'once' | 'session' | 'always' | 'deny';
 export type StandingGrantScope = 'session' | 'always';
@@ -39,6 +40,7 @@ export interface ApprovalItemReceipt {
   readonly resolvedAt: string;
   readonly resolvedBy: string;
   readonly standingGrantId?: string | null;
+  readonly grantId?: string | null;
   readonly reason?: string | null;
 }
 
@@ -70,26 +72,22 @@ export interface VisibleStackResult {
   readonly focusedItem: OrderedApprovalItem | null;
 }
 
-/**
- * Ordered Approval Stack & Queue Service (platform level).
- * Enforces strictly ordered FIFO review, limited visible toast depth,
- * individual verifiable receipts per decision, and standing grants.
- */
 export class OrderedApprovalQueueService {
   private readonly items = new Map<string, OrderedApprovalItem>();
   private readonly queueOrder: string[] = [];
-  private readonly standingGrants = new Map<string, StandingGrant>();
+  private readonly grantStore: GrantVaultSqliteStore;
   private readonly receipts = new Map<string, ApprovalItemReceipt>();
   private readonly defaultMaxDepth: number;
 
-  constructor(options: { defaultMaxDepth?: number } = {}) {
+  constructor(options: { defaultMaxDepth?: number; grantStore?: GrantVaultSqliteStore } = {}) {
     this.defaultMaxDepth = options.defaultMaxDepth ?? 3;
+    this.grantStore = options.grantStore ?? GrantVaultSqliteStore.getDefaultStore();
   }
 
-  /**
-   * Enqueue a new approval request into the ordered stack.
-   * If an active standing grant covers this action, auto-approves immediately with receipt.
-   */
+  public getGrantStore(): GrantVaultSqliteStore {
+    return this.grantStore;
+  }
+
   public enqueue(input: EnqueueApprovalInput): OrderedApprovalItem {
     const approvalId = input.approvalId ? String(input.approvalId).trim() : `appr-${randomUUID()}`;
     const nowIso = new Date().toISOString();
@@ -97,11 +95,9 @@ export class OrderedApprovalQueueService {
     const sessionId = String(input.sessionId || 'default').trim();
     const profileId = input.profileId ? String(input.profileId).trim().toLowerCase() : 'default';
 
-    // Check standing grants (session or always)
     const grant = this.findMatchingStandingGrant(actionName, sessionId, profileId);
 
     if (grant) {
-      // Auto-approved by standing grant
       const autoApprovedItem: OrderedApprovalItem = {
         id: approvalId,
         approvalId,
@@ -129,6 +125,7 @@ export class OrderedApprovalQueueService {
         resolvedAt: nowIso,
         resolvedBy: grant.grantedBy,
         standingGrantId: grant.grantId,
+        grantId: grant.grantId,
         reason: `Auto-approved via active standing grant (${grant.scope})`,
       };
 
@@ -159,9 +156,6 @@ export class OrderedApprovalQueueService {
     return item;
   }
 
-  /**
-   * Retrieve visible stack with limited toast/prompt depth.
-   */
   public getVisibleStack(
     maxDepth = this.defaultMaxDepth,
     filter?: { sessionId?: string; profileId?: string },
@@ -178,11 +172,6 @@ export class OrderedApprovalQueueService {
     };
   }
 
-  /**
-   * Advance / decide an approval request in the stack.
-   * If choice is 'session' or 'always', creates a standing grant and auto-advances
-   * any pending matching requests in the queue.
-   */
   public advance(input: AdvanceApprovalInput): ApprovalItemReceipt | null {
     const pending = this.getPendingItems({
       sessionId: input.sessionId,
@@ -208,19 +197,19 @@ export class OrderedApprovalQueueService {
     const resolvedBy = input.resolvedBy || 'operator';
     let createdGrantId: string | null = null;
 
-    // Handle standing grant creation for session or always
     if (approved && (input.choice === 'session' || input.choice === 'always')) {
       const grantId = `grant-${randomUUID()}`;
-      const grant: StandingGrant = {
+      this.grantStore.saveGrant({
         grantId,
+        namespace: target.actionName.toLowerCase(),
         actionName: target.actionName,
         scope: input.choice,
+        choice: 'allow',
         sessionId: input.choice === 'session' ? target.sessionId : null,
-        profileId: target.profileId,
+        profileId: target.profileId || 'default',
         grantedAt: nowIso,
         grantedBy: resolvedBy,
-      };
-      this.standingGrants.set(grantId, grant);
+      });
       createdGrantId = grantId;
     }
 
@@ -231,7 +220,6 @@ export class OrderedApprovalQueueService {
     };
     this.items.set(target.approvalId, updatedItem);
 
-    // Remove from queue order
     const orderIndex = this.queueOrder.indexOf(target.approvalId);
     if (orderIndex >= 0) {
       this.queueOrder.splice(orderIndex, 1);
@@ -246,13 +234,13 @@ export class OrderedApprovalQueueService {
       resolvedAt: nowIso,
       resolvedBy,
       standingGrantId: createdGrantId,
+      grantId: createdGrantId,
       reason: input.reason ?? (approved ? `Approved via ${input.choice}` : 'Denied by operator'),
     };
 
     this.receipts.set(target.approvalId, receipt);
     this.receipts.set(receipt.receiptId, receipt);
 
-    // Auto-advance subsequent matching items if standing grant was created
     if (createdGrantId) {
       this.autoAdvanceQueueMatchingGrant(createdGrantId);
     }
@@ -260,9 +248,6 @@ export class OrderedApprovalQueueService {
     return receipt;
   }
 
-  /**
-   * Get all pending approval items matching filter.
-   */
   public getPendingItems(filter?: { sessionId?: string; profileId?: string }): OrderedApprovalItem[] {
     const normSession = filter?.sessionId ? String(filter.sessionId).trim() : null;
     const normProfile = filter?.profileId ? String(filter.profileId).trim().toLowerCase() : null;
@@ -278,16 +263,10 @@ export class OrderedApprovalQueueService {
     return result;
   }
 
-  /**
-   * Retrieve receipt by approvalId or receiptId.
-   */
   public getReceipt(id: string): ApprovalItemReceipt | null {
     return this.receipts.get(String(id).trim()) || null;
   }
 
-  /**
-   * List recent receipts.
-   */
   public listReceipts(limit = 50): readonly ApprovalItemReceipt[] {
     const uniqueReceipts = new Map<string, ApprovalItemReceipt>();
     for (const r of this.receipts.values()) {
@@ -296,51 +275,73 @@ export class OrderedApprovalQueueService {
     return Array.from(uniqueReceipts.values()).slice(-Math.max(1, limit)).reverse();
   }
 
-  /**
-   * Retrieve active standing grants.
-   */
   public getStandingGrants(): readonly StandingGrant[] {
-    return Array.from(this.standingGrants.values());
+    return this.grantStore
+      .listActiveGrants()
+      .filter((g) => g.scope === 'session' || g.scope === 'always')
+      .map((g) => ({
+        grantId: g.grantId,
+        actionName: g.actionName,
+        scope: g.scope as StandingGrantScope,
+        sessionId: g.sessionId,
+        profileId: g.profileId,
+        grantedAt: g.grantedAt,
+        grantedBy: g.grantedBy,
+      }));
   }
 
-  /**
-   * Revoke a standing grant.
-   */
   public revokeStandingGrant(grantId: string): boolean {
-    return this.standingGrants.delete(grantId);
+    return this.grantStore.revokeGrant(grantId, 'Revoked via OrderedApprovalQueueService');
   }
 
-  /**
-   * Clear all items, grants, and receipts (for test isolation).
-   */
+  public revokeNamespace(namespacePattern: string, reason?: string): number {
+    return this.grantStore.revokeNamespace(namespacePattern, reason).totalRevoked;
+  }
+
   public clearForTests(): void {
     this.items.clear();
     this.queueOrder.length = 0;
-    this.standingGrants.clear();
     this.receipts.clear();
+    if (process.env.NODE_ENV === 'test') {
+      this.grantStore.clearForTests();
+    }
   }
 
   private findMatchingStandingGrant(actionName: string, sessionId: string, profileId: string): StandingGrant | null {
-    const normAction = actionName.toLowerCase();
-    const normProfile = profileId.toLowerCase();
-
-    for (const grant of this.standingGrants.values()) {
-      if (grant.actionName.toLowerCase() !== normAction) continue;
-      if (grant.profileId && grant.profileId.toLowerCase() !== normProfile) continue;
-
-      if (grant.scope === 'always') {
-        return grant;
-      }
-      if (grant.scope === 'session' && grant.sessionId === sessionId) {
-        return grant;
-      }
+    const persisted = this.grantStore.findActiveGrant({
+      actionName,
+      sessionId,
+      profileId,
+      requireSessionMatch: true,
+      strictProfileMatch: true,
+    });
+    if (!persisted || (persisted.scope !== 'session' && persisted.scope !== 'always')) {
+      return null;
     }
-    return null;
+    return {
+      grantId: persisted.grantId,
+      actionName: persisted.actionName,
+      scope: persisted.scope,
+      sessionId: persisted.sessionId,
+      profileId: persisted.profileId,
+      grantedAt: persisted.grantedAt,
+      grantedBy: persisted.grantedBy,
+    };
   }
 
   private autoAdvanceQueueMatchingGrant(grantId: string): void {
-    const grant = this.standingGrants.get(grantId);
-    if (!grant) return;
+    const persisted = this.grantStore.getGrant(grantId);
+    if (!persisted || (persisted.scope !== 'session' && persisted.scope !== 'always')) return;
+
+    const grant: StandingGrant = {
+      grantId: persisted.grantId,
+      actionName: persisted.actionName,
+      scope: persisted.scope,
+      sessionId: persisted.sessionId,
+      profileId: persisted.profileId,
+      grantedAt: persisted.grantedAt,
+      grantedBy: persisted.grantedBy,
+    };
 
     const pendingIds = [...this.queueOrder];
     for (const id of pendingIds) {
@@ -374,6 +375,7 @@ export class OrderedApprovalQueueService {
           resolvedAt: nowIso,
           resolvedBy: grant.grantedBy,
           standingGrantId: grant.grantId,
+          grantId: grant.grantId,
           reason: `Auto-advanced via active standing grant (${grant.scope})`,
         };
 
@@ -385,3 +387,4 @@ export class OrderedApprovalQueueService {
 }
 
 export const defaultOrderedApprovalQueueService = new OrderedApprovalQueueService();
+

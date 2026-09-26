@@ -1,5 +1,5 @@
 import type { ApprovalLease, ApprovalLeaseRiskClass } from './ApprovalLeaseTypes.js';
-import { InMemoryApprovalLeaseStore } from './InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeasePolicy, type ApprovalLeaseQuery, type ApprovalLeasePolicyConfig } from './ApprovalLeasePolicy.js';
 import { type ApprovalLeaseAuditSink, validateNoSecrets } from './ApprovalLeaseAudit.js';
 
@@ -13,14 +13,19 @@ export class ApprovalLeaseService {
   private readonly auditSink: ApprovalLeaseAuditSink;
   private readonly policy: ApprovalLeasePolicy;
   private readonly policyConfig: ApprovalLeasePolicyConfig;
+  private readonly store: GrantVaultSqliteStore;
 
-  constructor(auditSink: ApprovalLeaseAuditSink, policyConfig?: ApprovalLeasePolicyConfig) {
+  constructor(
+    auditSink: ApprovalLeaseAuditSink,
+    policyConfig?: ApprovalLeasePolicyConfig & { grantStore?: GrantVaultSqliteStore },
+  ) {
     if (!auditSink) {
       throw new Error('Audit sink is required for ApprovalLeaseService.');
     }
     this.auditSink = auditSink;
     this.policyConfig = policyConfig || {};
     this.policy = new ApprovalLeasePolicy(this.policyConfig);
+    this.store = policyConfig?.grantStore ?? GrantVaultSqliteStore.getDefaultStore();
   }
 
   public grantLease(params: {
@@ -37,7 +42,6 @@ export class ApprovalLeaseService {
     auditCorrelationId: string;
     currentTime?: string;
   }): ApprovalLease {
-    // 1. Mandatory Parameter Validation
     if (!params.subjectId || params.subjectId.trim() === '') {
       throw new Error('subjectId is required');
     }
@@ -60,21 +64,17 @@ export class ApprovalLeaseService {
       throw new Error('auditCorrelationId is required');
     }
 
-    // 2. Reject Forbidden Secret-Bearing Fields
     validateNoSecrets(params);
 
-    // 3. Risk Class Limit Checks
     const risk = params.riskClass;
     if (risk === 'critical' || risk === 'unknown') {
       throw new Error(`Lease activation is prohibited for "${risk}" risk class.`);
     }
 
-    // High risk checks
     if (risk === 'high' && !this.policyConfig.highRiskAllowed) {
       throw new Error('Lease activation is prohibited for "high" risk class under current policy.');
     }
 
-    // 4. TTL Caps Validation
     const durationMs = params.durationMs;
     const maxSafeLowMs = 24 * 60 * 60 * 1000;
     const maxMediumMs = 2 * 60 * 60 * 1000;
@@ -94,7 +94,6 @@ export class ApprovalLeaseService {
       }
     }
 
-    // 5. Build Lease Object
     const nowIso = params.currentTime ? new Date(params.currentTime).toISOString() : new Date().toISOString();
     const expiresIso = new Date(new Date(nowIso).getTime() + durationMs).toISOString();
     const leaseId = `lease-${Math.random().toString(36).substring(2, 11)}`;
@@ -115,10 +114,8 @@ export class ApprovalLeaseService {
       auditCorrelationId: params.auditCorrelationId,
     };
 
-    // 6. Save in Memory Store
-    InMemoryApprovalLeaseStore.createLease(lease);
+    this.store.createLease(lease);
 
-    // 7. Log Audit
     this.auditSink.logApprovalLeaseEvent({
       eventType: 'lease_granted',
       leaseId: lease.leaseId,
@@ -139,13 +136,13 @@ export class ApprovalLeaseService {
   }
 
   public revokeLease(leaseId: string, reason: string, currentTime?: string): void {
-    const lease = InMemoryApprovalLeaseStore.getLease(leaseId);
+    const lease = this.store.getLease(leaseId);
     if (!lease) {
       throw new Error(`Lease "${leaseId}" not found for revocation.`);
     }
 
     const nowIso = currentTime ? new Date(currentTime).toISOString() : new Date().toISOString();
-    InMemoryApprovalLeaseStore.revokeLease(leaseId, nowIso);
+    this.store.revokeLease(leaseId, nowIso);
 
     this.auditSink.logApprovalLeaseEvent({
       eventType: 'lease_revoked',
@@ -165,7 +162,7 @@ export class ApprovalLeaseService {
   }
 
   public evaluateLease(query: ApprovalLeaseQuery): ApprovalLeaseEvaluation {
-    const leases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const leases = this.store.findLeaseForSubjectToolWorkspace(
       query.subjectId,
       query.toolQualifiedName,
       query.workspaceId

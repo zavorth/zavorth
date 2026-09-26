@@ -10,7 +10,7 @@ import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import type { CustomToolDescriptor } from '../../src/sdk/CustomToolDescriptor.js';
 
 const NOW = '2026-06-15T12:00:00.000Z';
@@ -26,7 +26,7 @@ describe('ExtensionLeaseBetaContinuationSafety', () => {
   beforeEach(() => {
     ServiceRegistry.resetForTests();
     ZavorthExtensionFacade.resetForTests();
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
 
     mockAuditLogger = { logMcpRuntimeEvent: jest.fn() };
     ServiceRegistry.register(ServiceTokens.SecurityAuditLogger, mockAuditLogger);
@@ -43,7 +43,7 @@ describe('ExtensionLeaseBetaContinuationSafety', () => {
   afterEach(() => {
     ServiceRegistry.resetForTests();
     ZavorthExtensionFacade.resetForTests();
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
   });
 
   function makeDescriptor(overrides?: Partial<CustomToolDescriptor>): CustomToolDescriptor {

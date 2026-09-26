@@ -17,7 +17,7 @@
  */
 
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService';
 import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult';
 import type { ApprovalLeaseIntegrationAuditEvent } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';
@@ -96,7 +96,7 @@ function grantLease(overrides?: Record<string, unknown>) {
 
 describe('ApprovalLeaseDecisionAdapter', () => {
   beforeEach(() => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
   });
 
   test('valid lease with complete gate receipt satisfies repeated approval', () => {

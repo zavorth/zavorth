@@ -11,11 +11,11 @@ import type { TrustSliderPolicyDecision } from '../uni/UniversalIntentContracts.
 
 import {  type UniversalIntentTrustEnforcementSnapshot } from './UniversalIntentTrustEnforcementService.js';
 
-import type {   UniversalAgentRequest, UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../utils/errorLike.js';
-import type {    AgentRunService } from './AgentRunService.js';
+import type { AgentRunService } from './AgentRunService.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
-import { InMemoryApprovalLeaseStore } from '../../approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
 
 export class AgentRunApprovalGovernanceSupport {
   public constructor(private readonly owner: AgentRunService) {}
@@ -215,7 +215,7 @@ export class AgentRunApprovalGovernanceSupport {
     const subjectId = normalizeText(run.userId) || 'default-user';
     const workspaceId = normalizeText(run.workspace) || 'default-workspace';
     const nowIso = approvedAt || new Date().toISOString();
-    const activeLeases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const activeLeases = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
       subjectId,
       '*',
       workspaceId,
@@ -282,7 +282,7 @@ export class AgentRunApprovalGovernanceSupport {
     const workspaceId = normalizeText(run.workspace) || 'default-workspace';
     const toolName = normalizeText(recordOrNull(existing.proposal)?.toolName) || normalizeText(recordOrNull(existing.approval)?.toolName) || '*';
     const nowIso = approvedAt || new Date().toISOString();
-    const activeLeases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+    const activeLeases = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace(
       subjectId,
       toolName,
       workspaceId,

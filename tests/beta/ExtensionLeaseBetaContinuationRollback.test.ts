@@ -4,7 +4,7 @@
  * Verifies the lease rollback and clearing capabilities.
  */
 
-import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
+import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 import { ZavorthExtensionFacade } from '../../src/sdk/ZavorthExtensionFacade.js';
@@ -15,7 +15,7 @@ describe('ExtensionLeaseBetaContinuationRollback', () => {
   let mockDecisionSink: unknown;
 
   beforeEach(() => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
     ZavorthExtensionFacade.resetForTests();
 
     mockLeaseAuditSink = { logApprovalLeaseEvent: jest.fn() };
@@ -24,7 +24,7 @@ describe('ExtensionLeaseBetaContinuationRollback', () => {
   });
 
   afterEach(() => {
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
     ZavorthExtensionFacade.resetForTests();
   });
 
@@ -45,14 +45,14 @@ describe('ExtensionLeaseBetaContinuationRollback', () => {
     });
 
     // Check it exists
-    let leases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace('user-beta', 'local:echo', 'ws-beta');
+    let leases = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace('user-beta', 'local:echo', 'ws-beta');
     expect(leases.filter(l => !l.revokedAt).length).toBe(1);
 
     // 2. Clear store (rollback/disable)
-    InMemoryApprovalLeaseStore.clearForTests();
+    GrantVaultSqliteStore.clearForTests();
 
     // Verify it is gone
-    leases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace('user-beta', 'local:echo', 'ws-beta');
+    leases = GrantVaultSqliteStore.findLeaseForSubjectToolWorkspace('user-beta', 'local:echo', 'ws-beta');
     expect(leases.filter(l => !l.revokedAt).length).toBe(0);
 
     // 3. Normal approval fallback remains available

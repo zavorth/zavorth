@@ -23,12 +23,23 @@ import type {
   SkillRiskAssessment,
 } from './SkillCatalogContract.js';
 import { LicensePolicyService } from './LicensePolicyService.js';
+import { UniversalSkillIntakeService } from './UniversalSkillIntakeService.js';
+import { GrantVaultSqliteStore } from '../services/approval/GrantVaultSqliteStore.js';
+import {
+  UnifiedApprovalHarnessService,
+  getUnifiedApprovalHarness,
+} from '../services/approval/UnifiedApprovalHarnessService.js';
+import { ProfileTieredAutonomyService } from '../services/ProfileTieredAutonomyService.js';
+import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
 
-import { UniversalSkillIntakeService } from './UniversalSkillIntakeService.js';type Runtime = {
+type Runtime = {
   now?: () => Date;
   projectRoot?: string;
   intakeService?: Pick<UniversalSkillIntakeService, 'previewSource'>;
   licensePolicyService?: Pick<LicensePolicyService, 'evaluateClassification'>;
+  harness?: UnifiedApprovalHarnessService;
+  grantStore?: GrantVaultSqliteStore;
+  tieredAutonomyService?: ProfileTieredAutonomyService;
   existsSync?: typeof fs.existsSync;
   mkdirSync?: typeof fs.mkdirSync;
   rmSync?: typeof fs.rmSync;
@@ -51,6 +62,11 @@ export type UniversalSkillTrustImportInput = {
   allowedSkillIds?: string[];
   allowedSkillNames?: string[];
   allowAllCandidates?: boolean;
+  profileId?: ZavorthExperienceProfileId | 'conservative';
+  autonomyLevel?: 'conservative' | 'standard' | 'balanced' | 'advanced' | 'autonomous';
+  allowedRiskTiers?: ('low' | 'medium' | 'high')[];
+  grantId?: string;
+  sessionId?: string;
 };
 
 type SourceFile = {
@@ -75,6 +91,9 @@ export class UniversalSkillTrustImportService {
   private readonly projectRoot: string;
   private readonly intakeService: Pick<UniversalSkillIntakeService, 'previewSource'>;
   private readonly licensePolicyService: Pick<LicensePolicyService, 'evaluateClassification'>;
+  private readonly harness: UnifiedApprovalHarnessService;
+  private readonly grantStore: GrantVaultSqliteStore;
+  private readonly tieredAutonomyService: ProfileTieredAutonomyService;
   private readonly existsSyncImpl: typeof fs.existsSync;
   private readonly mkdirSyncImpl: typeof fs.mkdirSync;
   private readonly rmSyncImpl: typeof fs.rmSync;
@@ -88,6 +107,9 @@ export class UniversalSkillTrustImportService {
     this.projectRoot = runtime.projectRoot || config.projectRoot;
     this.intakeService = runtime.intakeService || new UniversalSkillIntakeService();
     this.licensePolicyService = runtime.licensePolicyService || new LicensePolicyService();
+    this.harness = runtime.harness || getUnifiedApprovalHarness();
+    this.grantStore = runtime.grantStore || GrantVaultSqliteStore.getDefaultStore();
+    this.tieredAutonomyService = runtime.tieredAutonomyService || new ProfileTieredAutonomyService();
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
     this.mkdirSyncImpl = runtime.mkdirSync || fs.mkdirSync.bind(fs);
     this.rmSyncImpl = runtime.rmSync || fs.rmSync.bind(fs);
@@ -115,7 +137,7 @@ export class UniversalSkillTrustImportService {
 
     for (const candidate of preview.candidates) {
       const files = await this.readCandidateFiles(preview, candidate);
-      const license = this.classifyLicense(candidate, files);
+      const license = this.classifyLicense(candidate, files, preview.source.path);
       const licensePolicy = this.licensePolicyService.evaluateClassification(license);
       const risk = this.assessRisk({
         candidate,
@@ -263,6 +285,24 @@ export class UniversalSkillTrustImportService {
       ...(input.allowSource === true ? [sourceId] : []),
     ]).map(normalizeSourceId);
 
+    const profileId = input.profileId;
+    const autonomyLevel = input.autonomyLevel;
+    const isConservative = profileId === 'conservative';
+
+    const allowedRiskTiers: string[] = [];
+    if (!isConservative) {
+      if (input.allowedRiskTiers && input.allowedRiskTiers.length > 0) {
+        allowedRiskTiers.push(...input.allowedRiskTiers);
+      } else if (profileId === 'personal' && autonomyLevel === 'advanced') {
+        allowedRiskTiers.push('low');
+      }
+    }
+
+    const tierGrants: Record<string, string> = {};
+    if (input.grantId) {
+      tierGrants['*'] = input.grantId;
+    }
+
     return {
       sourceId,
       sourceLabel: input.sourceLabel || preview.source.label,
@@ -271,6 +311,10 @@ export class UniversalSkillTrustImportService {
       allowedSkillNames: uniqueStrings(input.allowedSkillNames || []),
       allowAllCandidates: input.allowAllCandidates === true,
       denyByDefault: true,
+      profileId,
+      autonomyLevel,
+      allowedRiskTiers: allowedRiskTiers.length > 0 ? allowedRiskTiers : undefined,
+      tierGrants,
     };
   }
 
@@ -285,7 +329,6 @@ export class UniversalSkillTrustImportService {
     overwrite: boolean;
   }): ZavorthUniversalSkillImportDecision {
     const sourceAllowed = isSourceAllowed(input.trustPolicy, input.sourceId);
-    const skillAllowed = isSkillAllowed(input.trustPolicy, input.candidate);
     const candidateBlocked = input.candidate.status === 'blocked';
     const audit: SkillImportAuditReference = {
       lastEventId: `universal-skill-import-${stableReceiptId(input.candidate.id, this.now().toISOString()).slice(0, 12)}`,
@@ -304,26 +347,82 @@ export class UniversalSkillTrustImportService {
         targetSkillDirPath: input.targetSkillDirPath,
         reason: 'Required preview completed; rerun with --apply and an explicit allowlist to import.',
         sourceAllowed,
-        skillAllowed,
+        skillAllowed: false,
         candidateBlocked,
         risk: input.risk,
         licensePolicy: input.licensePolicy,
         audit,
+        grantId: null,
       };
     }
 
     if (candidateBlocked || input.risk.level === 'blocked') {
       return denied('Candidate blocked by preview, risk, or license.');
     }
-    if (!sourceAllowed) {
-      return denied('Source is not in the explicit allowlist.');
-    }
-    if (!skillAllowed) {
-      return denied('Skill is not in the explicit allowlist.');
-    }
     if (!input.licensePolicy.allowImport) {
       return denied(`License blocks import: ${input.licensePolicy.summary}`);
     }
+    if (!sourceAllowed) {
+      return denied('Source is not in the explicit allowlist.');
+    }
+
+    let tierAuthorized = false;
+    let resolvedGrantId: string | null = null;
+    const candidateRisk = input.risk.level;
+
+    const isConservative = input.trustPolicy.profileId === 'conservative';
+    if (!isConservative) {
+      const inAllowedTiers = input.trustPolicy.allowedRiskTiers?.includes(candidateRisk);
+      let autoByTieredAutonomy = false;
+      if (input.trustPolicy.profileId === 'personal' && input.trustPolicy.autonomyLevel === 'advanced') {
+        if (candidateRisk === 'low') {
+          autoByTieredAutonomy = true;
+        }
+      }
+
+      if (inAllowedTiers || autoByTieredAutonomy) {
+        tierAuthorized = true;
+        const tierKey = candidateRisk;
+        if (input.trustPolicy.tierGrants?.[tierKey]) {
+          resolvedGrantId = input.trustPolicy.tierGrants[tierKey];
+        } else if (input.trustPolicy.tierGrants?.['*']) {
+          resolvedGrantId = input.trustPolicy.tierGrants['*'];
+        } else {
+          const actionName = `skill:import:${input.sourceId}:${tierKey}`;
+          const existingGrant = this.grantStore.findActiveGrant({ actionName });
+          if (existingGrant) {
+            resolvedGrantId = existingGrant.grantId;
+          } else {
+            const newGrant = this.grantStore.saveGrant({
+              actionName,
+              namespace: `skill:import:${input.sourceId}`,
+              scope: 'always',
+              choice: 'allow',
+              riskTier: tierKey,
+              grantedBy: autoByTieredAutonomy ? 'tiered_autonomy:personal:advanced' : 'operator:tier_card',
+              metadata: {
+                sourceId: input.sourceId,
+                riskTier: tierKey,
+                profileId: input.trustPolicy.profileId,
+                autonomyLevel: input.trustPolicy.autonomyLevel,
+              },
+            });
+            resolvedGrantId = newGrant.grantId;
+          }
+          if (input.trustPolicy.tierGrants) {
+            (input.trustPolicy.tierGrants as Record<string, string>)[tierKey] = resolvedGrantId;
+          }
+        }
+      }
+    }
+
+    const nameAllowed = isSkillAllowed(input.trustPolicy, input.candidate);
+    const skillAllowed = tierAuthorized || nameAllowed;
+
+    if (!skillAllowed) {
+      return denied('Skill is not in the explicit allowlist.');
+    }
+
     if (this.existsSyncImpl(input.targetSkillDirPath) && !input.overwrite) {
       return {
         candidateId: input.candidate.id,
@@ -339,8 +438,13 @@ export class UniversalSkillTrustImportService {
         risk: input.risk,
         licensePolicy: input.licensePolicy,
         audit,
+        grantId: resolvedGrantId,
       };
     }
+
+    const reason = tierAuthorized
+      ? `Authorized by risk tier grant "${candidateRisk}" (${resolvedGrantId}); import can be materialized.`
+      : 'Source and skill authorized; import can be materialized in the imported workspace.';
 
     return {
       candidateId: input.candidate.id,
@@ -349,16 +453,17 @@ export class UniversalSkillTrustImportService {
       allowed: true,
       materialized: false,
       targetSkillDirPath: input.targetSkillDirPath,
-      reason: 'Source and skill authorized; import can be materialized in the imported workspace.',
+      reason,
       sourceAllowed,
       skillAllowed,
       candidateBlocked,
       risk: input.risk,
       licensePolicy: input.licensePolicy,
       audit,
+      grantId: resolvedGrantId,
     };
 
-    function denied(reason: string): ZavorthUniversalSkillImportDecision {
+    function denied(deniedReason: string): ZavorthUniversalSkillImportDecision {
       return {
         candidateId: input.candidate.id,
         skillName: input.candidate.manifest.name,
@@ -366,13 +471,14 @@ export class UniversalSkillTrustImportService {
         allowed: false,
         materialized: false,
         targetSkillDirPath: input.targetSkillDirPath,
-        reason,
+        reason: deniedReason,
         sourceAllowed,
-        skillAllowed,
+        skillAllowed: false,
         candidateBlocked,
         risk: input.risk,
         licensePolicy: input.licensePolicy,
         audit,
+        grantId: null,
       };
     }
   }
@@ -406,6 +512,7 @@ export class UniversalSkillTrustImportService {
       noExecutionPerformed: true,
       noDirectUpstreamRuntimeUse: true,
       reason: input.decision.reason,
+      grantId: input.decision.grantId ?? null,
     };
   }
 
@@ -672,6 +779,7 @@ export class UniversalSkillTrustImportService {
   private classifyLicense(
     candidate: ZavorthUniversalSkillCandidate,
     files: SourceFile[],
+    sourceRootPath?: string,
   ): LicenseClassification {
     const skillMd = files.find((file) => path.posix.basename(file.relativePath) === 'SKILL.md');
     if (skillMd) {
@@ -705,6 +813,38 @@ export class UniversalSkillTrustImportService {
       }
     }
 
+    if (sourceRootPath && this.existsSyncImpl(sourceRootPath)) {
+      const searchDir = this.statSyncImpl(sourceRootPath).isDirectory()
+        ? sourceRootPath
+        : path.dirname(sourceRootPath);
+      const rootCandidates = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'license.md', 'license.txt'];
+      for (const name of rootCandidates) {
+        const rootLicensePath = path.join(searchDir, name);
+        if (this.existsSyncImpl(rootLicensePath)) {
+          try {
+            const content = this.readFileSyncImpl(rootLicensePath, 'utf8');
+            const license = detectLicenseFromText(content);
+            if (license) {
+              return {
+                license,
+                confidence: 'high',
+                evidence: [`root-license-file:${name}`],
+              };
+            }
+            if (/all rights reserved|proprietary|no redistribution/i.test(content)) {
+              return {
+                license: 'proprietary',
+                confidence: 'high',
+                evidence: [`root-license-file:${name}`],
+              };
+            }
+          } catch {
+            // Ignore unreadable root license file
+          }
+        }
+      }
+    }
+
     const manifestLicense = normalizeLicenseValue(candidate.manifest.notes.find((entry) => /^license:/i.test(entry))?.split(':').slice(1).join(':'));
     if (manifestLicense) {
       return {
@@ -723,22 +863,14 @@ export class UniversalSkillTrustImportService {
 
   private assessRisk(input: {
     candidate: ZavorthUniversalSkillCandidate;
-    sourceAllowed: boolean;
-    skillAllowed: boolean;
+    sourceAllowed?: boolean;
+    skillAllowed?: boolean;
     licensePolicy: SkillLicensePolicyDecision;
     warnings: number;
   }): SkillRiskAssessment {
     const reasons: string[] = [];
     if (input.candidate.status === 'blocked') {
       reasons.push('Candidate blocked by universal preview.');
-      return blockedRisk(reasons);
-    }
-    if (!input.sourceAllowed) {
-      reasons.push('Source not allowed by allowlist.');
-      return blockedRisk(reasons);
-    }
-    if (!input.skillAllowed) {
-      reasons.push('Skill not allowed by allowlist.');
       return blockedRisk(reasons);
     }
     if (!input.licensePolicy.allowImport) {
