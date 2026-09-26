@@ -272,7 +272,7 @@ describe('AiFirstFinalActivationGateService', () => {
     expect(snapshot.recommendation.readiness).toBe('blocked');
     expect(snapshot.recommendation.action).toBe('reject-activation');
     expect(snapshot.findings.map((finding) => finding.kind)).toContain('runtime-invariant-violation');
-    expect(snapshot.gates.find((gate) => gate.id === 'checkpoint-10-runtime-invariants-preserved')?.status).toBe('blocked');
+    expect(snapshot.gates.find((gate) => gate.id === 'gate-10-runtime-invariants-preserved')?.status).toBe('blocked');
   });
 
   it('holds for historical hold without pretending activation is ready', () => {

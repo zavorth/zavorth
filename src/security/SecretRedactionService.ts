@@ -235,7 +235,23 @@ function normalizeAssignmentKey(key: string): string {
 function isSensitiveAssignmentKey(key: string): boolean {
   const normalized = normalizeAssignmentKey(key);
   if (normalized.length === 0) return false;
-  const keySegments = ['api_key', 'access_token', 'auth_token', 'client_secret', 'credential', 'password', 'private_key', 'refresh_token', 'secret', 'token', 'cookie', 'bot'];
+  const keySegments = [
+    'api_key',
+    'access_token',
+    'auth_token',
+    'client_secret',
+    'credential',
+    'password',
+    'passcode',
+    'senha',
+    'clave',
+    'private_key',
+    'refresh_token',
+    'secret',
+    'token',
+    'cookie',
+    'bot',
+  ];
   return keySegments.some((segment) => normalized.endsWith(segment) || normalized === segment || normalized.endsWith(segment.replace('_', '')));
 }
 
