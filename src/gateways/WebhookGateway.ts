@@ -12,6 +12,7 @@ import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMess
 import { ChannelPolicyManager } from '../channels/policies/ChannelPolicyManager.js';
 import { SecurityAuditLogger } from '../services/SecurityAuditLogger.js';
 import { LogRepository } from '../storage/LogRepository.js';
+import { attachSystemLifecycleGatewayBridge } from './events/lifecycleGatewayBridge.js';
 import type { ChannelAdapterStatus, ChannelFeatureSet } from '../contracts/ChannelMeshContract.js';
 import type {
   MessageChannel,
@@ -128,6 +129,7 @@ export abstract class WebhookGateway implements GatewayChannelAdapter {
     const opts = isOptionsObj ? (options as WebhookGatewayOptions) : null;
 
     this.eventBus = opts?.eventBus || new GatewayEventBus();
+    attachSystemLifecycleGatewayBridge(this.eventBus);
     this.policyManager = opts?.policyManager || new ChannelPolicyManager();
     this.auditLogger = opts?.auditLogger || new SecurityAuditLogger(opts?.logRepo || new LogRepository());
     this.now = opts?.now || (() => new Date());

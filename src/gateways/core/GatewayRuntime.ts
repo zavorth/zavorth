@@ -11,6 +11,7 @@ import {
 } from '../../services/ZavorthChannelCapabilitiesService.js';
 import { GatewaySessionRouter } from '../session-routing/GatewaySessionRouter.js';
 import { GatewayLifecycle } from './GatewayLifecycle.js';
+import { attachSystemLifecycleGatewayBridge } from '../events/lifecycleGatewayBridge.js';
 
 export type GatewayRuntimeOptions = {
   domains?: DomainRegistry;
@@ -45,6 +46,7 @@ export class GatewayRuntime {
 
   constructor(options: GatewayRuntimeOptions = {}) {
     this.events = new GatewayEventBus();
+    attachSystemLifecycleGatewayBridge(this.events);
     this.lifecycle = new GatewayLifecycle(this.events);
     this.router = new GatewaySessionRouter(this.events);
     this.domains = options.domains || new DomainRegistry({

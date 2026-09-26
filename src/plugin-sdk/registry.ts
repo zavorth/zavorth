@@ -7,6 +7,7 @@ import { logger } from '../logger.js';
 import type { BaseTool } from '../tools/BaseTool.js';
 import type { ZavorthPlugin, PluginContext, PluginLifecycleHooks, PluginStorage, PluginLogger, PluginEventBus } from './types.js';
 import { PluginSandbox } from './sandbox.js';
+import { attachSystemLifecycleToPluginEvents } from './lifecycleBridge.js';
 
 export interface InstalledPluginRecord {
   id: string;
@@ -30,6 +31,24 @@ export class PluginSdkRegistry {
       this.instance = new PluginSdkRegistry();
     }
     return this.instance;
+  }
+
+  constructor() {
+    attachSystemLifecycleToPluginEvents((event, payload) => this.dispatchEvent(event, payload));
+  }
+
+  private dispatchEvent(event: string, payload: unknown): void {
+    const handlers = this.eventListeners.get(event);
+    if (!handlers) {
+      return;
+    }
+    for (const handler of handlers) {
+      try {
+        void handler(payload);
+      } catch (err: unknown) {
+        logger.warn(`[PluginRegistry] Event handler error for "${event}": ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
   }
 
   public async registerAndInitialize(plugin: ZavorthPlugin, config: Record<string, unknown> = {}): Promise<InstalledPluginRecord> {
@@ -70,16 +89,7 @@ export class PluginSdkRegistry {
         };
       },
       emit: (event: string, payload: unknown) => {
-        const handlers = this.eventListeners.get(event);
-        if (handlers) {
-          for (const handler of handlers) {
-            try {
-              void handler(payload);
-            } catch (err: unknown) {
-              logger.warn(`[PluginRegistry] Event handler error for "${event}": ${err instanceof Error ? err.message : String(err)}`);
-            }
-          }
-        }
+        this.dispatchEvent(event, payload);
       },
     };
 

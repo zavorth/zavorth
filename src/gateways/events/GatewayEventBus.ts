@@ -1,5 +1,6 @@
 import { PublicSseEvent } from '../../contracts/public/events/sse.js';
 import { PublicWsMessage } from '../../contracts/public/ws/ws.js';
+import type { SystemLifecycleEventKey } from '../../services/lifecycle/SystemLifecycleBus.js';
 
 export type InternalGatewayEvent =
   | { type: 'gateway_starting' }
@@ -19,7 +20,8 @@ export type InternalGatewayEvent =
 export type GatewayEvent =
   | InternalGatewayEvent
   | { type: 'public_sse'; payload: PublicSseEvent }
-  | { type: 'public_ws'; payload: PublicWsMessage };
+  | { type: 'public_ws'; payload: PublicWsMessage }
+  | { type: 'system_lifecycle'; lifecycleEvent: SystemLifecycleEventKey; payload: unknown };
 
 type EventHandler = (event: GatewayEvent) => void | Promise<void>;
 

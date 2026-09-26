@@ -60,6 +60,17 @@ export type SystemLifecycleEvents = {
 
 export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;
 
+export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
+  'subsystem:registered',
+  'config:proposed',
+  'config:applied',
+  'config:rolled_back',
+  'grant:conceded',
+  'grant:revoked',
+  'trust:graduated',
+  'trust:demoted',
+];
+
 export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (
   payload: SystemLifecycleEvents[E]
 ) => void | Promise<void>;
