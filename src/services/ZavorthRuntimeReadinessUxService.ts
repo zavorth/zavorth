@@ -61,6 +61,7 @@ export type ZavorthRuntimeReadinessUxSnapshot = {
   secondaryActions: ZavorthRuntimeReadinessUxAction[];
   cards: ZavorthRuntimeReadinessUxCard[];
   zavorthControlProjection: ZavorthRuntimeReadinessUxZavorthControlProjection;
+  dashboardProjection: ZavorthRuntimeReadinessUxZavorthControlProjection;
   cliProjection: {
     command: 'zavorth readiness';
     jsonCommand: 'zavorth readiness --json';
@@ -70,6 +71,9 @@ export type ZavorthRuntimeReadinessUxSnapshot = {
     executionAuthority: false;
   };
   telegramProjection: {
+    command: '/readiness';
+    showTechnicalDetailsByDefault: false;
+    executionAuthority: false;
     text: string;
     replyMarkup: {
       inline_keyboard: Array<Array<{
@@ -118,6 +122,7 @@ export class ZavorthRuntimeReadinessUxService {
       secondaryActions,
       cards,
       zavorthControlProjection: createRuntimeReadinessProjection(cards),
+      dashboardProjection: createRuntimeReadinessProjection(cards),
       cliProjection: {
         command: 'zavorth readiness',
         jsonCommand: 'zavorth readiness --json',
@@ -141,6 +146,9 @@ export class ZavorthRuntimeReadinessUxService {
     return {
       ...base,
       telegramProjection: {
+        command: '/readiness',
+        showTechnicalDetailsByDefault: false,
+        executionAuthority: false,
         text: this.renderTelegramFromParts(base),
         replyMarkup: {
           inline_keyboard: [
@@ -259,8 +267,8 @@ export class ZavorthRuntimeReadinessUxService {
       id: 'open-zavorthControl',
       label: 'Abrir zavorthControl',
       kind: 'route',
-      route: '/control',
-      callbackData: '/control',
+      route: '/zavorthControl',
+      callbackData: '/zavorthControl',
       primary: false,
       executionAuthority: false,
       summary: 'Abrir a interface de controle do Zavorth.',
@@ -273,7 +281,7 @@ function createRuntimeReadinessProjection(
   cards: ZavorthRuntimeReadinessUxCard[],
 ): ZavorthRuntimeReadinessUxZavorthControlProjection {
   return {
-    route: '/control',
+    route: '/zavorthControl',
     endpoint: '/api/runtime/readiness',
     slot: 'runtime-readiness',
     renderMode: 'operator-cards',

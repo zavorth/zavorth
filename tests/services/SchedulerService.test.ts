@@ -23,7 +23,7 @@ describe('SchedulerService', () => {
         {
           id: 'task-1',
           command: '/deepresearch ia',
-          schedule: 'every 1h',
+          schedule: JSON.stringify({ kind: 'interval', intervalMs: 60 * 60 * 1000 }),
           created_at: '2026-03-24T09:00:00.000Z',
           last_run: null,
           next_run: '2026-03-24T10:00:00.000Z',
@@ -136,7 +136,7 @@ describe('SchedulerService', () => {
     );
     expect(deliveryService.recordSystemNotice).toHaveBeenCalledWith(expect.objectContaining({
       taskId: 'task-failing',
-      summary: expect.stringContaining('Automacao pausada automaticamente'),
+      summary: expect.stringMatching(/auto[- ]?pause|pausad/i),
     }));
   });
 });

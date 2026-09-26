@@ -36,7 +36,7 @@ describe('ZavorthCliTuiPolishService', () => {
       'readiness',
       'approvals',
       'receipts',
-      'dashboard',
+      'zavorthControl',
     ]);
     expect(snapshot.operator).toEqual(expect.objectContaining({
       activeProvider: 'gemini',
@@ -45,7 +45,7 @@ describe('ZavorthCliTuiPolishService', () => {
       remoteReady: true,
     }));
     expect(snapshot.providers.map((provider) => provider.id)).toEqual(['gemini', 'openrouter']);
-    expect(snapshot.channels.map((channel) => channel.id)).toEqual(['dashboard', 'telegram', 'approvals']);
+    expect(snapshot.channels.map((channel) => channel.id)).toEqual(['zavorthControl', 'telegram', 'approvals']);
     expect(snapshot.shortcuts.map((shortcut) => shortcut.key)).toEqual([
       '/ask',
       '/edit',

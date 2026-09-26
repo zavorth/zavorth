@@ -58,6 +58,13 @@ export type ZavorthRuntimeGuidedFixesSnapshot = {
     executionAuthority: false;
     canExecuteLiveProviderProbe: false;
   };
+  dashboardProjection: {
+    route: '/zavorthControl';
+    endpoint: '/api/runtime/readiness/fixes';
+    renderMode: 'guided-fix-cards';
+    executionAuthority: false;
+    canExecuteLiveProviderProbe: false;
+  };
   telegramProjection: {
     command: '/fixes';
     renderMode: 'guided-fix-summary';
@@ -106,6 +113,13 @@ export class ZavorthRuntimeGuidedFixesService {
       fixes: effectiveFixes,
       primaryFix,
       zavorthControlProjection: {
+        route: '/zavorthControl',
+        endpoint: '/api/runtime/readiness/fixes',
+        renderMode: 'guided-fix-cards',
+        executionAuthority: false,
+        canExecuteLiveProviderProbe: false,
+      },
+      dashboardProjection: {
         route: '/zavorthControl',
         endpoint: '/api/runtime/readiness/fixes',
         renderMode: 'guided-fix-cards',
@@ -180,7 +194,7 @@ export class ZavorthRuntimeGuidedFixesService {
         telegramCommand: '/status',
       });
     }
-    if (check.id === 'zavorthControl') {
+    if (check.id === 'zavorthControl' || (check.id as string) === 'dashboard') {
       return fix({
         check,
         id: 'fix-zavorthControl',

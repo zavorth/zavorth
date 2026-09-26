@@ -277,12 +277,6 @@ export function resolveUserProviderSelection(input: {
     };
   }
 
-  if (fromConfig && fromConfig !== 'aigateway' && fromConfig !== 'gemini') {
-    return completeProviderSelection(fromConfig, input.projectRoot, 'env', env);
-  }
-
-  // Allow explicit aigateway/gemini only when set via env (already handled) or config
-  // when preference is absent but config was intentionally set by applySelection.
   if (fromConfig) {
     return completeProviderSelection(fromConfig, input.projectRoot, 'env', env);
   }

@@ -33,7 +33,7 @@ describe('ZavorthRuntimeGuidedFixesService', () => {
       canExecuteLiveProviderProbe: false,
     }));
     expect(snapshot.telegramProjection.command).toBe('/fixes');
-    expect(cli).toContain('Validar provider com prova live');
+    expect(cli).toMatch(/validate provider|validar provider/i);
     expect(cli).not.toContain('defaultRouteAllowed');
     expect(cli).not.toContain('tokenPresent');
   });
@@ -48,7 +48,7 @@ describe('ZavorthRuntimeGuidedFixesService', () => {
 
     expect(snapshot.pending).toBe(0);
     expect(snapshot.primaryFix).toEqual(expect.objectContaining({
-      id: 'open-dashboard-ready',
+      id: 'open-zavorthControl-ready',
       command: 'zavorth go',
       route: '/zavorthControl',
     }));

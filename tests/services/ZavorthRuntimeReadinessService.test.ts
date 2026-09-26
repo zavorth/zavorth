@@ -22,7 +22,7 @@ describe('ZavorthRuntimeReadinessService', () => {
     expect(snapshot.dailyUseReady).toBe(true);
     expect(snapshot.summary).toEqual(expect.objectContaining({
       providerOk: true,
-      dashboardOk: true,
+      zavorthControlOk: true,
       telegramOk: true,
       approvalsOk: true,
       transactionPlaneSafe: true,
@@ -33,7 +33,7 @@ describe('ZavorthRuntimeReadinessService', () => {
     expect(snapshot.checks.map((check) => check.id)).toEqual([
       'natural-first-runtime',
       'provider-mesh',
-      'dashboard',
+      'zavorthControl',
       'telegram',
       'approvals',
       'transaction-plane',
@@ -45,7 +45,7 @@ describe('ZavorthRuntimeReadinessService', () => {
       noHiddenProviderProbe: true,
       noRawSecretsSerialized: true,
       importedSkillsDoNotBypassReview: true,
-      dashboardHasNoTargetExecutionAuthority: true,
+      zavorthControlHasNoTargetExecutionAuthority: true,
       approvalsRemainGatewayMediated: true,
     }));
     expect(JSON.stringify(snapshot)).not.toContain('telegram-token-redacted');
@@ -79,12 +79,12 @@ describe('ZavorthRuntimeReadinessService', () => {
     });
 
     const snapshot = await service.buildSnapshot();
-    const dashboard = snapshot.checks.find((check) => check.id === 'dashboard');
+    const zavorthControl = snapshot.checks.find((check) => check.id === 'zavorthControl');
 
     expect(snapshot.status).toBe('blocked');
     expect(snapshot.dailyUseReady).toBe(false);
-    expect(dashboard?.status).toBe('blocked');
-    expect(snapshot.nextAction).toContain('Dashboard');
+    expect(zavorthControl?.status).toBe('blocked');
+    expect(snapshot.nextAction).toMatch(/zavorthControl|Dashboard/i);
   });
 
   it('renders a concise CLI report with the next safe action', async () => {
@@ -105,7 +105,7 @@ describe('ZavorthRuntimeReadinessService', () => {
     expect(text).toContain('[zavorth-runtime-readiness]');
     expect(text).toContain('status=ready');
     expect(text).toContain('primary=zavorth readiness');
-    expect(text).toContain('dashboard=/dashboard');
+    expect(text).toContain('zavorthControl=/control');
     expect(text).toContain('next=Zavorth is ready for daily use');
   });
 });

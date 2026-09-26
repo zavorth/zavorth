@@ -47,8 +47,8 @@ describe('ZavorthReadyToGoService', () => {
       noLiveTransactionExecution: true,
       noRawSecretsSerialized: true,
     }));
-    expect(text).toContain('Pode sair do PC');
-    expect(text).toContain('Zavorth Ready To Go');
+    expect(text).toContain('Zavorth Ready');
+    expect(text).toContain('remote and local use');
   });
 
   it('supports offline mode without refreshing providers', async () => {

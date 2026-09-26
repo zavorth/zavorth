@@ -61,6 +61,7 @@ export type ZavorthCliTuiPolishSnapshot = {
     activeProvider: string | null;
     activeModel: string | null;
     zavorthControlUrl: string;
+    dashboardUrl?: string;
     remoteReady: boolean;
     localReady: boolean;
   };
@@ -156,6 +157,7 @@ export class ZavorthCliTuiPolishService {
         activeProvider: ready.provider.activeProvider || null,
         activeModel: ready.provider.activeModel || null,
         zavorthControlUrl: ready.actions.zavorthControl || '/zavorthControl',
+        dashboardUrl: ready.actions.zavorthControl || '/zavorthControl',
         remoteReady: ready.remoteReady,
         localReady: ready.localReady,
       },
