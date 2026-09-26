@@ -62,10 +62,6 @@
       "types": "./dist/sdk/native-companion-device-pack.d.ts",
       "default": "./dist/sdk/native-companion-device-pack.js"
     },
-    "./sdk/owner-gated-live-activation": {
-      "types": "./dist/sdk/owner-gated-live-activation.d.ts",
-      "default": "./dist/sdk/owner-gated-live-activation.js"
-    },
     "./sdk/plugin-os": {
       "types": "./dist/sdk/plugin-os.d.ts",
       "default": "./dist/sdk/plugin-os.js"
@@ -102,21 +98,9 @@
       "types": "./dist/sdk/sales-pack.d.ts",
       "default": "./dist/sdk/sales-pack.js"
     },
-    "./sdk/semantic-agent-runtime-certification": {
-      "types": "./dist/sdk/semantic-agent-runtime-certification.d.ts",
-      "default": "./dist/sdk/semantic-agent-runtime-certification.js"
-    },
     "./sdk/semantic-channel-mesh-certification": {
       "types": "./dist/sdk/semantic-channel-mesh-certification.d.ts",
       "default": "./dist/sdk/semantic-channel-mesh-certification.js"
-    },
-    "./sdk/semantic-closure-consolidation": {
-      "types": "./dist/sdk/semantic-closure-consolidation.d.ts",
-      "default": "./dist/sdk/semantic-closure-consolidation.js"
-    },
-    "./sdk/semantic-functional-closure-certification": {
-      "types": "./dist/sdk/semantic-functional-closure-certification.d.ts",
-      "default": "./dist/sdk/semantic-functional-closure-certification.js"
     },
     "./sdk/semantic-memory-document-terminal-certification": {
       "types": "./dist/sdk/semantic-memory-document-terminal-certification.d.ts",

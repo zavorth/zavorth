@@ -325,10 +325,6 @@
       "script": "scripts/operational-readiness-tooling-check.mjs",
       "description": "QA verification for operational readiness tooling"
     },
-    "owner-gated-live-activation": {
-      "script": "scripts/owner-gated-live-activation-check.mjs",
-      "description": "QA verification for owner gated live activation"
-    },
     "capability-autopilot": {
       "script": "scripts/capability-autopilot-check.mjs",
       "description": "QA verification for capability autopilot"
@@ -501,21 +497,9 @@
       "script": "scripts/selfing-dashboard-check.mjs",
       "description": "QA verification for selfing dashboard"
     },
-    "semantic-agent-runtime-certification": {
-      "script": "scripts/semantic-agent-runtime-certification-check.mjs",
-      "description": "QA verification for semantic agent runtime certification"
-    },
     "semantic-channel-mesh-certification": {
       "script": "scripts/semantic-channel-mesh-certification-check.mjs",
       "description": "QA verification for semantic channel mesh certification"
-    },
-    "semantic-closure-consolidation": {
-      "script": "scripts/semantic-closure-consolidation-check.mjs",
-      "description": "QA verification for semantic closure consolidation"
-    },
-    "semantic-functional-closure-certification": {
-      "script": "scripts/semantic-functional-closure-certification-check.mjs",
-      "description": "QA verification for semantic functional closure certification"
     },
     "semantic-memory-document-terminal-certification": {
       "script": "scripts/semantic-memory-document-terminal-certification-check.mjs",
@@ -544,10 +528,6 @@
     "skill-mcp-quarantine": {
       "script": "scripts/skill-mcp-quarantine-check.mjs",
       "description": "QA verification for skill mcp quarantine"
-    },
-    "source-agent-runtime-bridge": {
-      "script": "scripts/source-agent-runtime-bridge-check.mjs",
-      "description": "QA verification for source agent runtime bridge"
     },
     "source-channel-mesh-expansion": {
       "script": "scripts/source-channel-mesh-expansion-check.mjs",
@@ -948,10 +928,6 @@
     "zavorth-external-sidecar-adapter": {
       "script": "scripts/zavorth-external-sidecar-adapter-check.mjs",
       "description": "QA verification for zavorth external sidecar adapter"
-    },
-    "zavorth-functional-closure": {
-      "script": "scripts/zavorth-functional-closure-check.mjs",
-      "description": "QA verification for zavorth functional closure"
     },
     "zavorth-governed-scheduled-tasks": {
       "script": "scripts/zavorth-governed-scheduled-tasks-check.mjs",

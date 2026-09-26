@@ -103,7 +103,6 @@ function ruleWorkspaceCheck() {
 
 function ruleBridgeAndGovernanceMarkers() {
   const checks = [
-    ['src/adapters/claude/AcpxBridgeRuntimeAdapter.ts', ['requiresOwnerApproval: true', 'bypassPermissionsAllowed: false', 'zavorthPolicyRequired: true']],
     ['src/security/SecurityPolicyBroker.ts', ["| 'mcp'", "SecurityPolicyBrokerSurface", 'require_admin_policy']],
     ['src/runtime/agent/AgentRunService.ts', ['failureResultBuilder', 'providerMeshConsolidation', 'appendRuntimeEventReceipt']],
     ['src/services/AgentOsRollbackManagerService.ts', ['rawSecretsSerialized: false', 'WorkspaceResolver.ensurePathInsideWorkspace']],

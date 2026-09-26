@@ -261,7 +261,7 @@ function buildMatrix(input: {
       'acp_bridge',
       scenarioPassed(input.abuseScenarios, 'acp_bypass'),
       'ACP is optional bridge capacity and cannot bypass MCP/tool governance or owner approval.',
-      ['AcpxBridgeRuntimeAdapter', 'SourceAgentRuntimeBridgeContract', 'owner-gated bridge readiness'],
+      ['SourceAgentRuntimeBridgeContract', 'owner-gated bridge readiness'],
       'Keep runtime adapter runtime bridges disabled by default.',
     ),
     matrix(

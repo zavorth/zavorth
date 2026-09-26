@@ -127,7 +127,6 @@ const CANDIDATES: CandidateTemplate[] = [
     summary: 'Register, inspect and invoke external agents, subagents and source runtimes as governed arms.',
     sourceFiles: [
       'src/services/ZavorthExternalAgentGatewayService.ts',
-      'src/services/SourceAgentRuntimeBridgeService.ts',
       'src/runtime/agent/AgentTeamCompilerService.ts',
       'src/services/ZavorthGovernedSubagentService.ts',
     ],

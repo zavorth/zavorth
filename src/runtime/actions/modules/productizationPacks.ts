@@ -382,7 +382,6 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
 function acpCodex(input: ZavorthActionHandlerInput): ZavorthActionResult {
   const acpFiles = [
     'src/gateway/channels/adapters/AcpGenericChannelAdapter.ts',
-    'src/adapters/claude/AcpxBridgeRuntimeAdapter.ts',
     'src/ai-gateway/lib/acp/index.ts',
   ];
   const codexFiles = [
