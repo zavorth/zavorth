@@ -152,7 +152,7 @@ export class TimeToFirstUsefulWorkService {
   ) {}
 
   public structuralCheck(): TtfuStructuralCheck {
-    const root = this.options.codeRoot || process.cwd();
+    const root = this.options.codeRoot || this.options.projectRoot || process.cwd();
     const checks: TtfuStructuralCheck['checks'] = [];
 
     const dailyPe = path.join(root, 'src', 'services', 'ZavorthDailyProductExperienceService.ts');
@@ -163,11 +163,16 @@ export class TimeToFirstUsefulWorkService {
         : 'Missing ZavorthDailyProductExperienceService.',
     });
 
-    const starterAsk = path.join(root, 'apps', 'zavorth-desktop', 'src', 'onboarding', 'desktopOnboarding.ts');
+    const starterAskCandidates = [
+      path.join(root, 'apps', 'zavorth-desktop', 'src', 'onboarding', 'desktopOnboarding.ts'),
+      path.join(root, 'apps', 'zavorth-desktop', 'src', 'store', 'onboarding.ts'),
+      path.join(root, 'apps', 'zavorth-desktop', 'src', 'app', 'contrib', 'onboarding-kickoff.ts'),
+    ];
+    const starterAskPass = starterAskCandidates.some((p) => fs.existsSync(p));
     checks.push({
       id: 'desktop-starter-ask',
-      pass: fs.existsSync(starterAsk),
-      notes: fs.existsSync(starterAsk) ? 'Desktop first-win / starter ask surface present.'
+      pass: starterAskPass,
+      notes: starterAskPass ? 'Desktop first-win / starter ask surface present.'
         : 'Missing desktop onboarding starter ask.',
     });
 
