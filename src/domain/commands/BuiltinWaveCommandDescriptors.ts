@@ -13,6 +13,7 @@ import { PromptCachePrefixOptimizerService } from '../ai-routing/PromptCachePref
 import { CrossSurfaceSatelliteBridgeService } from '../surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
 import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../cli/commands/ZavorthCliPostureCommand.js';
 import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../cli/commands/ZavorthCliAgentOnboardingCommand.js';
+import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -720,6 +721,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         };
       },
     },
+    defaultRedeemCommandDescriptor,
   ];
 }
 

@@ -2,6 +2,7 @@ export * from '../../contracts/commands/UniversalCommandContract.js';
 export * from './UniversalCommandRegistry.js';
 export * from './CommandToToolAdapter.js';
 export * from './BuiltinWaveCommandDescriptors.js';
+export * from './builtin/RedeemCommandDescriptor.js';
 
 import { globalCommandRegistry } from './UniversalCommandRegistry.js';
 import { getBuiltinWaveCommandDescriptors } from './BuiltinWaveCommandDescriptors.js';

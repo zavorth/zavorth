@@ -12,6 +12,7 @@ import { OwnerActorAdminRenderer } from '../../presentation/actors/OwnerActorAdm
 import type { ActorAuditService } from './ActorAuditService.js';
 import type { ActorRegistryService } from './ActorRegistryService.js';
 import type { CouponService } from './CouponService.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/commands/index.js';
 
 import type { CanonicalActorIdentity } from '../../runtime/channel-core/CentralChannelRuntimeContract.js';
 
@@ -66,8 +67,9 @@ export class ActorCommandDispatcher {
       return ActorMenuRenderer.renderActorMenu(actor, bundle);
     }
 
-    // 2. Coupon Redemption Command (/redeem <code>, /claim <code>)
+    // 2. Coupon Redemption Command (/redeem <code>, /claim <code>) via UniversalCommandRegistry
     if (firstToken === '/redeem' || firstToken === 'redeem' || firstToken === '/claim' || firstToken === 'claim') {
+      initializeBuiltinCommands();
       const code = tokens[1];
       if (!code) {
         return {
@@ -88,53 +90,51 @@ export class ActorCommandDispatcher {
         };
       }
 
-      const result = this.coupons.redeemCoupon({
-        code,
-        actorId: actor.actorId,
-        surface: input.surface,
-      });
+      const execResult = await globalCommandRegistry.executeByAlias(
+        firstToken,
+        {
+          code,
+          actorId: actor.actorId,
+          surface: input.surface,
+        },
+        {
+          userId: actor.actorId,
+          channel: input.surface,
+        },
+      );
 
-      if (!result.success) {
+      if (!execResult.success) {
         return {
           version: SURFACE_RESPONSE_CONTRACT_VERSION,
           id: `resp_redeem_fail_${Date.now()}`,
           intent: 'receipt',
           title: 'Redemption Failed',
-          summary: result.reason,
+          summary: execResult.message,
           tone: 'danger',
           blocks: [
             {
               kind: 'text',
               title: 'Error',
-              text: result.reason,
+              text: execResult.message,
               tone: 'danger',
             },
           ],
         };
       }
 
-      if (this.audit) {
-        this.audit.recordEvent({
-          eventType: 'coupon_redeemed',
-          actorId: actor.actorId,
-          surface: input.surface,
-          details: { codeHash: result.bundle?.bundleId },
-        });
-      }
-
-      const updatedBundle = result.bundle || this.resolveActorEffectiveBundle(actor);
+      const updatedBundle = this.resolveActorEffectiveBundle(actor);
       return {
         version: SURFACE_RESPONSE_CONTRACT_VERSION,
         id: `resp_redeem_ok_${Date.now()}`,
         intent: 'receipt',
         title: 'Coupon Successfully Redeemed!',
-        summary: `Activated bundle "${updatedBundle.label}".`,
+        summary: execResult.message,
         tone: 'success',
         blocks: [
           {
             kind: 'text',
             title: 'Permissions Granted',
-            text: `You have successfully claimed the "${updatedBundle.label}" bundle. Your permissions have been updated immediately.`,
+            text: execResult.formattedOutput || execResult.message,
             tone: 'success',
           },
         ],

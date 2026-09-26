@@ -92,6 +92,7 @@ import {
   resolveToolAliases,
 } from './AgentRunNativeToolLoopHelpers.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { ZavorthTokenEconomyPipeline } from '../../application/tokens/ZavorthTokenEconomyPipeline.js';
 
 export type NativeToolLoopStats = {
   requested: number;
@@ -233,6 +234,7 @@ export class AgentRunNativeToolLoopService {
   private readonly toolCatalogByRun = new Map<string, ToolCatalogState>();
   private readonly compactionService = new ContextCompactionService();
   private readonly emulationAdapter: ZavorthUniversalToolCallingAdapterService | null;
+  private readonly tokenEconomyPipeline: ZavorthTokenEconomyPipeline;
   constructor(runtime: Runtime) {
     this.llmRuntime = runtime.llmRuntime;
     this.toolRuntime = runtime.toolRuntime;
@@ -252,6 +254,9 @@ export class AgentRunNativeToolLoopService {
         ? null
         : runtime.terminalBackendsService || new ZavorthTerminalBackendsService();
     this.continuityKernel = runtime.continuityKernel || new OperatorContinuityKernel();
+    this.tokenEconomyPipeline = new ZavorthTokenEconomyPipeline({
+      compactionService: this.compactionService,
+    });
     this.emulationAdapter = runtime.emulationAdapter === null
       ? null
       : runtime.emulationAdapter || new ZavorthUniversalToolCallingAdapterService();
@@ -801,7 +806,8 @@ export class AgentRunNativeToolLoopService {
               durationMs: Math.max(0, Date.now() - toolStartedAt),
             });
             evidenceTexts.push(`${toolCall.name}:\n${clampText(toolResult, 6000)}`);
-            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, toolResult));
+            const sanitizedResult = this.tokenEconomyPipeline.filterToolOutput(toolResult).text;
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, sanitizedResult));
             events.push(
               buildToolEvent(input.run, toolCall.name, toolResult, 'done', {
                 toolCallId: toolCall.id,
@@ -1472,6 +1478,12 @@ export class AgentRunNativeToolLoopService {
       return { compacted: false, truncatedToolMessages: 0 };
     }
     let truncatedToolMessages = 0;
+    const pipelineResult = this.tokenEconomyPipeline.compactTurnMessages(messages, maxChars, {
+      preservedRecentTurns: 4,
+    });
+    if (pipelineResult.compacted) {
+      truncatedToolMessages += pipelineResult.clearedToolOutputs + pipelineResult.compactedOlderMessages;
+    }
 
     const toCompactionMessages = () =>
       messages.map((m, index) => ({
