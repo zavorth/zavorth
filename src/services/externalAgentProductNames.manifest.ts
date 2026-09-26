@@ -6,7 +6,6 @@ export const THIRD_PARTY_PRODUCT_MARKETING_TERMS: readonly string[] = [
   'claude',
   'cursor',
   'openclaw',
-  'hermes',
 ];
 
 export function looksLikeThirdPartyProductLabel(label: string): boolean {

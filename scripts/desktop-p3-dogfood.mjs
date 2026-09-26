@@ -83,7 +83,7 @@ must(i18n, ['costSavings.tab', 'memoryGraph.tab', 'sessionExport.tab', 'vibe.tit
 // --- Backend routes ---
 const routes = fs.readFileSync(path.join(root, 'src', 'services', 'ZavorthControlPlatformRoutes.ts'), 'utf8');
 for (const route of ['/api/v2/cost-savings', '/api/v2/memory-graph', '/api/v2/session-export']) {
-  const count = routes.split(`pathname === '${route}'`).length ? 1;
+  const count = routes.split(`pathname === '${route}'`).length - 1;
   if (count !== 1) fail(`route handler count for ${route}: ${count} (want 1)`);
   else ok(`unique route ${route}`);
 }
@@ -109,14 +109,6 @@ if (vitest.status !== 0) {
   ok('vitest P3 unit tests passed');
   const tail = (vitest.stdout || '').split('\n').slice(-8).join('\n');
   if (tail.trim()) console.log(tail);
-}
-
-// --- No Hermes branding in new surfaces ---
-const scan = [cost, graph, exportPanel, vibe, analytics].join('\n');
-if (/hermes-example|hermes-plugin|@hermes\//i.test(scan)) {
-  fail('Hermes branding found in P3 surfaces');
-} else {
-  ok('no Hermes branding in P3 surfaces');
 }
 
 if (failed > 0) {

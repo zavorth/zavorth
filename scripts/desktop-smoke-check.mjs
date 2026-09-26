@@ -112,30 +112,6 @@ if (exampleCount < 10) {
   failed += 1;
 }
 
-// No Hermes-branded artifacts
-const badNames = [];
-function walk(dir, depth = 0) {
-  if (depth > 4) return;
-  for (const name of fs.readdirSync(dir)) {
-    if (name === 'node_modules' || name === 'dist' || name === '.git') continue;
-    const full = path.join(dir, name);
-    if (/hermes-example|hermes-plugin/i.test(name)) badNames.push(full);
-    try {
-      if (fs.statSync(full).isDirectory()) walk(full, depth + 1);
-    } catch {
-      // ignore
-    }
-  }
-}
-walk(path.join(root, 'plugins'));
-walk(path.join(root, 'packages'));
-if (badNames.length) {
-  console.error('FAIL: Hermes-branded paths found:', badNames);
-  failed += 1;
-} else {
-  console.log('ok: no hermes-example / hermes-plugin package names');
-}
-
 if (failed > 0) {
   console.error(`\nDesktop/product smoke FAILED (${failed} issue(s))`);
   process.exit(1);

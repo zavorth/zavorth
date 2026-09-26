@@ -149,6 +149,3 @@ export function buildZavorthWebSocketUrl(options: ZavorthWebSocketUrlOptions): s
 
   return `${wsScheme}//${host}${normalizeBasePath(options.basePath)}${normalizeEndpointPath(options.path)}${suffix}`
 }
-
-export type HermesWebSocketUrlOptions = ZavorthWebSocketUrlOptions;
-export const buildHermesWebSocketUrl = buildZavorthWebSocketUrl;

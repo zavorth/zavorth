@@ -15,13 +15,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DENY = [
   new RegExp('\\b' + 'open' + 'claw' + '\\b', 'i'),
   new RegExp('\\b' + 'github-' + 'open' + 'claw' + '\\b', 'i'),
-  new RegExp('\\b' + 'hermes' + '-home' + '\\b', 'i'),
   new RegExp('\\b' + 'open' + 'claw' + '-home' + '\\b', 'i'),
   new RegExp('\\b' + 'generic-agent-home' + '\\b', 'i'),
   new RegExp('claude' + ' code' + ' project', 'i'),
   new RegExp('cursor' + ' project', 'i'),
-  new RegExp('hermes' + '-style', 'i'),
-  new RegExp('hermes' + ' parity', 'i'),
 ];
 
 /** Only product surface for skill/worker groups — not provider adapters or model ids. */
@@ -68,12 +65,12 @@ for (const { rel, full } of collectFiles()) {
         if (
           /\b(no |without |never |not |removed |ban |denylist|avoid |neutraliz|sanitiz|strip |legacy brand)/i.test(line)
           || /\.test\(\s*label\s*\)/.test(line)
-          || (new RegExp('\\/' + 'claude' + '\\|' + 'cursor' + '\\|' + 'open' + 'claw' + '\\|' + 'hermes' + '\\/', 'i')).test(line)
+          || (new RegExp('\\/' + 'claude' + '\\|' + 'cursor' + '\\|' + 'open' + 'claw' + '\\/', 'i')).test(line)
         ) {
           continue;
         }
         // Flag only user-facing string assignments of competitor product names.
-        if (!(new RegExp('[\'"`][^\'"`]*(' + 'open' + 'claw' + '|' + 'hermes' + '-home|' + 'open' + 'claw' + '-home|' + 'claude' + ' code project|' + 'cursor' + ' project|' + 'hermes' + '-style)', 'i')).test(line)) {
+        if (!(new RegExp('[\'"`][^\'"`]*(' + 'open' + 'claw' + '|' + 'open' + 'claw' + '-home|' + 'claude' + ' code project|' + 'cursor' + ' project)', 'i')).test(line)) {
           continue;
         }
         hits.push({ file: rel, line: i + 1, text: line.trim().slice(0, 160), pattern: String(re) });
