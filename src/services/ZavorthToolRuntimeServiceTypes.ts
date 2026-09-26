@@ -8,7 +8,7 @@ import type { EchoVoiceTelemetryService } from '../domain/observability/infrastr
 import type { EchoCapabilitySurfaceStateService } from '../domain/platform-ecosystem/application/EchoCapabilitySurfaceStateService.js';
 import type { EchoSpeechSynthesisService } from '../domain/surface/application/EchoSpeechSynthesisService.js';
 import type { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';
-import type { GeminiVoiceService } from '../providers/GeminiVoiceService.js';
+import type { EchoSpeechSynthesisProvider } from '../domain/surface/domain/SpeechSynthesisPorts.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
 import type { ToolCategory } from '../tool-runtime/types/IZavorthTool.js';
 import type { EchoToolCall } from '../tool-runtime/types/EchoTypes.js';
@@ -35,7 +35,8 @@ export type ZavorthEchoRuntime = {
   executionBoundary?: EchoExecutionBoundaryService;
   executionLedger?: EchoExecutionLedgerService;
   voiceTelemetry?: EchoVoiceTelemetryService;
-  geminiVoiceService?: Pick<GeminiVoiceService, 'isConfigured' | 'synthesizeDetailed' | 'cleanup'>;
+  voiceProvider?: EchoSpeechSynthesisProvider;
+  geminiVoiceService?: EchoSpeechSynthesisProvider;
   speechSynthesisService?: Pick<EchoSpeechSynthesisService, 'synthesize'>;
   capabilityRegistry?: CapabilityRegistry;
   capabilitySurfaceState?: EchoCapabilitySurfaceStateService;

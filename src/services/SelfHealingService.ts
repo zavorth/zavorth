@@ -1,13 +1,14 @@
 import { logger } from '../logger.js';
 import { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
+import type { ILlmProvider } from '../providers/ILlmProvider.js';
 import { GeminiProvider } from '../providers/GeminiProvider.js';
 import { DangerousCommandBlocker } from '../security/DangerousCommandBlocker.js';
 
 export class SelfHealingService {
-  private llm: GeminiProvider;
+  private llm: ILlmProvider;
 
-  constructor() {
-    this.llm = new GeminiProvider();
+  constructor(llm?: ILlmProvider) {
+    this.llm = llm ?? new GeminiProvider();
   }
 
   public async analyzeAndProposeFix(
@@ -23,24 +24,24 @@ export class SelfHealingService {
         'unknown error.';
 
       const prompt = [
-        `O Zavorth tentou run um comando no ambiente (${request.executor}) mas failed.`,
-        `Sistema Operacional: ${osPlatform}`,
+        `Zavorth attempted to execute a command in environment (${request.executor}) but failed.`,
+        `Operating System: ${osPlatform}`,
         `Workspace: ${request.workspace}`,
         '',
-        '=== OBJETIVO ORIGINAL ===',
+        '=== ORIGINAL OBJECTIVE ===',
         request.objective,
         '',
-        '=== INSTRUCOES TENTADAS ===',
+        '=== ATTEMPTED INSTRUCTIONS ===',
         request.instructions.join('\n'),
         '',
-        '=== error RETORNADO (STDERR) ===',
+        '=== RETURNED ERROR (STDERR) ===',
         errorLog,
         '',
-        'You e o modulo de Auto-Correcao (Self-Healing) do Zavorth.',
+        'You are the Auto-Correction (Self-Healing) engine of Zavorth.',
         'Your mission: provide ONE terminal command (Bash for Linux/WSL, or PowerShell for Windows) that fixes this environment issue or installs the missing dependency.',
         'If the error cannot be fixed by a simple command, or requires human interaction, answer only with "UNFIXABLE".',
         '',
-        'REGRAS:',
+        'RULES:',
         '1. Respond only with the raw command. No markdown formatting, no backticks, no explanatory text.',
         '2. The command must be safe and non-interactive (use -y or --force if installing).',
         '3. If it cannot be fixed, say UNFIXABLE.',
@@ -94,7 +95,7 @@ export class SelfHealingService {
       return false;
     }
 
-    if (/^(aqui\s+is|segue|comando:|explanation:|note:|observation:)/i.test(line)) {
+    if (/^(here\s+is|following|command:|explanation:|note:|observation:)/i.test(line)) {
       return false;
     }
 

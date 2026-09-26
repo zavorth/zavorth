@@ -5,7 +5,6 @@ import {
   ZavorthWatchModeControlPlaneService,
   type ZavorthWatchModeControlPlaneSnapshot,
 } from './ZavorthWatchModeControlPlaneService.js';
-import { GeminiVoiceService } from '../providers/GeminiVoiceService.js';
 import { logger } from '../logger.js';
 
 import { buildCanonicalRunContext } from '../contracts/ExecutionLifecycleContract.js';
@@ -126,7 +125,7 @@ export class ZavorthEchoService {
     this.voiceTelemetry = runtime.voiceTelemetry || new EchoVoiceTelemetryService();
     this.speechSynthesisService = runtime.speechSynthesisService || new EchoSpeechSynthesisService({
       voiceTelemetry: this.voiceTelemetry,
-      geminiVoiceService: runtime.geminiVoiceService || new GeminiVoiceService(),
+      geminiVoiceService: runtime.geminiVoiceService || runtime.voiceProvider,
       costEstimator: estimateGeminiTtsCostUsd,
     });
     this.capabilityRegistry = runtime.capabilityRegistry || getDefaultCapabilityRegistry();
