@@ -8,13 +8,15 @@ const INLINE_MEDIA_LIMIT_BYTES = 20 * 1024 * 1024;
 const FILE_ACTIVE_POLL_INTERVAL_MS = 5000;
 const FILE_ACTIVE_TIMEOUT_MS = 5 * 60 * 1000;
 
-const DEFAULT_LANGUAGE_INSTRUCTION = 'Respond in Markdown';
+import type {
+  IVideoAnalysisProvider,
+  VideoAnalysisResult,
+  GeminiVideoAnalysis,
+} from '../domain/providers/domain/VideoAnalysisPort.js';
 
-export interface GeminiVideoAnalysis {
-  analysisText: string;
-  source: string;
-  warnings: string[];
-}
+export type { VideoAnalysisResult, GeminiVideoAnalysis };
+
+const DEFAULT_LANGUAGE_INSTRUCTION = 'Respond in Markdown';
 
 export interface TextSectionInput {
   label: string;
@@ -38,7 +40,7 @@ export interface GeminiVideoServiceOptions {
   fetchImpl?: typeof fetch;
 }
 
-export class GeminiVideoService {
+export class GeminiVideoService implements IVideoAnalysisProvider {
   private readonly apiKey: string;
   private readonly apiBaseUrl: string;
   private readonly model: string;

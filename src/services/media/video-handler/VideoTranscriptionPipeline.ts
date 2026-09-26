@@ -2,10 +2,16 @@ import { logger } from '../../../logger.js';
 import { config, getModelForProvider } from '../../../config/index.js';
 import { GEMINI_PROVIDER_ID } from '../../../providers/ids.js';
 import { AudioChunker, type PreparedAudioChunk } from '../AudioChunker.js';
-import { GeminiVideoService, type GeminiVideoAnalysis } from '../../../providers/GeminiVideoService.js';
+import type {
+  IVideoAnalysisProvider,
+  VideoAnalysisResult,
+  GeminiVideoAnalysis,
+} from '../../../domain/providers/domain/VideoAnalysisPort.js';
 import { VideoHandlerUrlSupport } from './VideoHandlerUrlSupport.js';
 import { VideoHandlerFormatSupport } from './VideoHandlerFormatSupport.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+
+export { type VideoAnalysisResult, type GeminiVideoAnalysis };
 
 export const MAX_TRANSCRIPTION_BYTES = 25 * 1024 * 1024;
 const AUDIO_CHUNK_SECONDS = 20 * 60;
@@ -24,77 +30,101 @@ export type MediaTranscriber = {
 export type VideoTranscriptionPipelineDeps = {
   audioHandler: MediaTranscriber;
   audioChunker: AudioChunker;
-  geminiVideoService: GeminiVideoService;
-  geminiTranscriptionFallbackService: GeminiVideoService;
+  videoAnalysisService?: IVideoAnalysisProvider;
+  videoTranscriptionFallbackService?: IVideoAnalysisProvider;
+  geminiVideoService?: IVideoAnalysisProvider;
+  geminiTranscriptionFallbackService?: IVideoAnalysisProvider;
 };
 
 export class VideoTranscriptionPipeline {
   public constructor(private readonly deps: VideoTranscriptionPipelineDeps) {}
 
-  public async tryGeminiYouTube(videoUrl: string, title: string): Promise<GeminiVideoAnalysis | null> {
-    if (!this.deps.geminiVideoService.isEnabled()) {
+  private get analysisService(): IVideoAnalysisProvider | undefined {
+    return this.deps.videoAnalysisService || this.deps.geminiVideoService;
+  }
+
+  private get fallbackService(): IVideoAnalysisProvider | undefined {
+    return this.deps.videoTranscriptionFallbackService
+      || this.deps.geminiTranscriptionFallbackService
+      || this.analysisService;
+  }
+
+  public async tryNativeYouTube(videoUrl: string, title: string): Promise<VideoAnalysisResult | null> {
+    const service = this.analysisService;
+    if (!service?.isEnabled()) {
       return null;
     }
 
     try {
-      return await this.deps.geminiVideoService.analyzeYouTubeUrl(videoUrl, title);
+      return await service.analyzeYouTubeUrl(videoUrl, title);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const errorMessage = error instanceof Error ? err.message : String(error);
-      logger.warn(`[VideoHandler] Gemini YouTube failed: ${errorMessage}`);
+      logger.warn(`[VideoHandler] Native YouTube analysis failed: ${errorMessage}`);
       return {
         analysisText: '',
-        source: 'Gemini unavailable',
-        warnings: [`Gemini native analysis for this link failed: ${errorMessage}`],
+        source: 'Native analysis unavailable',
+        warnings: [`Native analysis for this link failed: ${errorMessage}`],
       };
     }
   }
 
-  public async tryGeminiLocalVideo(
+  public readonly tryGeminiYouTube = (videoUrl: string, title: string) =>
+    this.tryNativeYouTube(videoUrl, title);
+
+  public async tryNativeLocalVideo(
     filePath: string,
     mimeType: string,
     titleHint?: string,
-  ): Promise<GeminiVideoAnalysis | null> {
-    if (!this.deps.geminiVideoService.isEnabled()) {
+  ): Promise<VideoAnalysisResult | null> {
+    const service = this.analysisService;
+    if (!service?.isEnabled()) {
       return null;
     }
 
     try {
-      return await this.deps.geminiVideoService.analyzeLocalVideo(filePath, mimeType, titleHint);
+      return await service.analyzeLocalVideo(filePath, mimeType, titleHint);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const errorMessage = error instanceof Error ? err.message : String(error);
-      logger.warn(`[VideoHandler] Gemini local video failed: ${errorMessage}`);
+      logger.warn(`[VideoHandler] Native local video analysis failed: ${errorMessage}`);
       return {
         analysisText: '',
-        source: 'Gemini unavailable',
+        source: 'Native analysis unavailable',
         warnings: [`The configured native video analysis provider could not process this file: ${errorMessage}`],
       };
     }
   }
 
-  public async tryGeminiLocalAudio(
+  public readonly tryGeminiLocalVideo = (filePath: string, mimeType: string, titleHint?: string) =>
+    this.tryNativeLocalVideo(filePath, mimeType, titleHint);
+
+  public async tryNativeLocalAudio(
     filePath: string,
     mimeType: string,
     titleHint?: string,
-  ): Promise<GeminiVideoAnalysis | null> {
-    if (!this.deps.geminiVideoService.isEnabled()) {
+  ): Promise<VideoAnalysisResult | null> {
+    const service = this.analysisService;
+    if (!service?.isEnabled()) {
       return null;
     }
 
     try {
-      return await this.deps.geminiVideoService.analyzeLocalAudio(filePath, mimeType, titleHint);
+      return await service.analyzeLocalAudio(filePath, mimeType, titleHint);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const errorMessage = error instanceof Error ? err.message : String(error);
-      logger.warn(`[VideoHandler] Gemini local audio failed: ${errorMessage}`);
+      logger.warn(`[VideoHandler] Native local audio analysis failed: ${errorMessage}`);
       return {
         analysisText: '',
-        source: 'Gemini unavailable',
-        warnings: [`The Gemini audio fallback failed: ${errorMessage}`],
+        source: 'Native analysis unavailable',
+        warnings: [`The native audio fallback failed: ${errorMessage}`],
       };
     }
   }
+
+  public readonly tryGeminiLocalAudio = (filePath: string, mimeType: string, titleHint?: string) =>
+    this.tryNativeLocalAudio(filePath, mimeType, titleHint);
 
   public async tryChunkedMediaTranscript(filePath: string, titleHint?: string): Promise<VideoTranscriptResult | null> {
     if (!this.deps.audioChunker.isAvailable()) {
@@ -255,20 +285,27 @@ export class VideoTranscriptionPipeline {
     filePath: string,
     mimeType: string,
     titleHint?: string,
-  ): Promise<GeminiVideoAnalysis | null> {
-    if (!this.deps.geminiTranscriptionFallbackService.isEnabled()) {
+  ): Promise<VideoAnalysisResult | null> {
+    const service = this.fallbackService;
+    if (!service?.isEnabled()) {
       return null;
     }
 
     try {
-      return await this.deps.geminiTranscriptionFallbackService.transcribeLocalAudio(filePath, mimeType, titleHint);
+      const fallbackTarget = service as unknown as {
+        transcribeLocalAudio?: (filePath: string, mimeType: string, titleHint?: string) => Promise<VideoAnalysisResult>;
+      };
+      if (typeof fallbackTarget.transcribeLocalAudio === 'function') {
+        return await fallbackTarget.transcribeLocalAudio(filePath, mimeType, titleHint);
+      }
+      return await service.analyzeLocalAudio(filePath, mimeType, titleHint);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const errorMessage = error instanceof Error ? err.message : String(error);
-      logger.warn(`[VideoHandler] Gemini transcription fallback failed: ${errorMessage}`);
+      logger.warn(`[VideoHandler] Dedicated pure transcription fallback failed: ${errorMessage}`);
       return {
         analysisText: '',
-        source: 'Gemini transcription fallback unavailable',
+        source: 'Transcription fallback unavailable',
         warnings: [`A plain transcription through fallback failed: ${errorMessage}`],
       };
     }
