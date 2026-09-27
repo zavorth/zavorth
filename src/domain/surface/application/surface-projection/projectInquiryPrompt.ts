@@ -8,7 +8,7 @@
  * Zero hardcoded channel checks (rule 18).
  */
 
-import type { InquiryPromptEntity, InquiryQuestion } from '../../../domain/interaction/index.js';
+import type { InquiryPromptEntity, InquiryQuestion } from '../../../interaction/index.js';
 import {
   type SemanticCard,
   type SemanticControl,
@@ -16,7 +16,7 @@ import {
 } from './SemanticControlContract.js';
 import { projectSemanticCard, type ProjectedSurfaceMessage } from './projectSemanticCard.js';
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/SurfaceProfileRegistry.js';
-import type { SurfaceProfile } from '../../../contracts/surface/SurfaceAffordanceContract.js';
+import type { SurfaceProfile } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 
 function questionToOptions(question: InquiryQuestion): SemanticChoiceOption[] {
   const options: SemanticChoiceOption[] = [];

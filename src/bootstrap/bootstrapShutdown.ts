@@ -2,6 +2,7 @@ import path from 'node:path';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { Database } from '../storage/Database.js';
+import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../gateways/channels/managedShutdown.js';
 import type {
   BootstrapFoundation,
   BootstrapRuntimeServices,
@@ -104,7 +105,7 @@ export function registerShutdownHandlers(
       foundation.logRepo.log('warn', 'AIGatewaySidecar', `Failed to shut down sidecar: ${error.message || error}`);
     });
     for (const [gatewayKey, gateway] of Object.entries(surfaceRuntime.gateways)) {
-      if (gatewayKey === 'telegram') {
+      if (EXTERNALLY_MANAGED_CHANNEL_KEYS.has(gatewayKey)) {
         continue;
       }
       await Promise.resolve(gateway.stop?.()).catch((error: unknown) => {
