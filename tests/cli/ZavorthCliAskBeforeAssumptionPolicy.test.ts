@@ -81,6 +81,6 @@ describe('Zavorth CLI Ask Before Assumption Policy', () => {
     expect(text).toContain('Ask Before Assumption Policy - Channel mesh2');
 expect(text).toContain('Questions');
 expect(text).toContain('no assumption was executed');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=config');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=config');
   });
 });

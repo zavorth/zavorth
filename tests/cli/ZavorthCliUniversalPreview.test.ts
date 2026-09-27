@@ -40,7 +40,7 @@ describe('Zavorth CLI Universal Preview Mode', () => {
       effectiveFlags: createFlags(true),
       commandName: 'preview',
       normalized: 'preview',
-      args: 'corrija arquivo e rode testes',
+      args: 'write_file and shell.exec',
       writer: {
         line: (text) => writes.push(text),
         error: (text) => writes.push(text),
@@ -65,7 +65,7 @@ describe('Zavorth CLI Universal Preview Mode', () => {
 
   it('formats a compact human summary', () => {
     const snapshot = buildUniversalPreviewCliSnapshot({
-      text: 'simule aplicar selfmod',
+      text: 'simulate selfmod.preview',
       userId: 'grey',
       sessionId: 'session-cli-preview-human',
     });
@@ -73,7 +73,7 @@ describe('Zavorth CLI Universal Preview Mode', () => {
     const text = formatUniversalPreviewModeSnapshot(snapshot);
 
     expect(text).toContain('Universal Preview Mode - Universal Preview');
-    expect(text).toContain('chamadas reais: 0');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=overview');
+    expect(text).toContain('real calls: 0');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=overview');
   });
 });

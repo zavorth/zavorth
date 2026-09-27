@@ -101,7 +101,7 @@ export function formatRunObservatorySnapshot(
   }
 
   if (snapshot.runs.length > 0) {
-    lines.push('', 'Runs observadas:');
+    lines.push('', 'Observed runs:');
     for (const entry of snapshot.runs.slice(0, 8)) {
       const run = entry.run;
       lines.push(`- ${run.id} [${run.status}] ${normalizeText(run.title, run.summary)}`);
@@ -110,7 +110,7 @@ export function formatRunObservatorySnapshot(
   }
 
   if (snapshot.receipts.length > 0) {
-    lines.push('', 'Receipts recentes:');
+    lines.push('', 'Recent receipts:');
     for (const receipt of snapshot.receipts.slice(0, 8)) {
       lines.push(`- ${receipt.id} [${receipt.kind}/${receipt.status}] ${receipt.title}`);
     }

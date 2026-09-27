@@ -1093,6 +1093,60 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     ], 'info');
   }
 
+  if (command === '/ops/rotate-db-key' || command === 'rotate-db-key') {
+    if (restArgs.includes('--help') || restArgs.includes('-h')) {
+      return printCliPanel('Database Key Rotation', [
+        'Usage: zavorth /ops/rotate-db-key [new_key_path]',
+        '       zavorth ops rotate-db-key [new_key_path]',
+        '',
+        'Rotates the SQLCipher database master encryption key dynamically.',
+        '',
+        'Arguments:',
+        '  new_key_path  (Optional) Path to a file containing the new key.',
+        '                If not provided, a random 32-byte key is generated.',
+      ], 'info');
+    }
+    const { existsSync } = await import('node:fs');
+    const newKeyPath = restArgs[0] || null;
+    let newKey: string;
+    if (newKeyPath) {
+      if (!existsSync(newKeyPath)) {
+        await logCliError(`Key file not found at: ${newKeyPath}`, 'Key Rotation Error');
+        return 1;
+      }
+      try {
+        newKey = readFileSync(newKeyPath, 'utf8').trim();
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        await logCliError(`Failed to read key file: ${message}`, 'Key Rotation Error');
+        return 1;
+      }
+    } else {
+      const crypto = await import('node:crypto');
+      newKey = crypto.randomBytes(32).toString('base64');
+    }
+
+    try {
+      const { Database } = await import('./storage/Database.js');
+      const db = await Database.getInstance();
+      db.rotateKey(newKey);
+
+      const lines = [
+        'Database encryption key rotated successfully!',
+        newKeyPath
+          ? `Read new key from file: ${newKeyPath}`
+          : 'Generated new random 32-byte key.',
+        'Configured dbEncryptionKeyFile updated/written to persist key.',
+      ];
+      await printCliPanel('Database Key Rotation', lines, 'success');
+      return 0;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      await logCliError(`Rekeying failed: ${message}`, 'Key Rotation Error');
+      return 1;
+    }
+  }
+
   if (command === 'offline-gateway') {
     if (restArgs.includes('--help') || restArgs.includes('-h')) {
       const { ChannelGatewayFactory } = await import('./gateways/ChannelGatewayFactory.js');

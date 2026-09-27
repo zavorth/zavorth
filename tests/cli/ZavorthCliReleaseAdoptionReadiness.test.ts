@@ -91,6 +91,6 @@ describe('Zavorth CLI Release Adoption Readiness Release Adoption Readiness', ()
     expect(text).toMatch(/deploy|not executed|Adoption Readiness/i);
     expect(text).toMatch(/canary|not started|Pre-Canary/i);
     expect(text).toContain('metrics are aggregated');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

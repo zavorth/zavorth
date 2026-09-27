@@ -86,7 +86,7 @@ describe('Zavorth CLI productization evidence Channel mesh6', () => {
 
     expect(text).toContain('Productization Evidence & Release Readiness - Channel mesh6');
     expect(text).toContain('noReleasePublished');
-    expect(text).toContain('stable requer release real');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('stable requires real release and rollback');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

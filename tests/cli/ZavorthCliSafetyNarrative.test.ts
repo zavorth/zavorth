@@ -40,7 +40,7 @@ describe('Zavorth CLI Safety Narrative', () => {
       effectiveFlags: createFlags(true),
       commandName: 'safety',
       normalized: 'safety',
-      args: 'corrija arquivo e rode testes',
+      args: 'write_file and shell.exec',
       writer: {
         line: (text) => writes.push(text),
         error: (text) => writes.push(text),
@@ -65,7 +65,7 @@ describe('Zavorth CLI Safety Narrative', () => {
 
   it('formats a compact human summary', () => {
     const snapshot = buildSafetyNarrativeCliSnapshot({
-      text: 'corrija arquivo e rode testes',
+      text: 'write_file and shell.exec',
       userId: 'grey',
       sessionId: 'session-cli-safety-human',
     });
@@ -73,7 +73,7 @@ describe('Zavorth CLI Safety Narrative', () => {
     const text = formatSafetyNarrativeSnapshot(snapshot);
 
     expect(text).toContain('Safety Narrative - Safety Narrative');
-    expect(text).toContain('Alternativas seguras');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=overview');
+    expect(text).toContain('Safe alternatives');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=overview');
   });
 });

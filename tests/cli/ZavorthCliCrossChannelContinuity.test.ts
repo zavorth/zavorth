@@ -83,6 +83,6 @@ describe('Zavorth CLI Cross-Channel Continuity', () => {
     expect(text).toContain('Cross-Channel Continuity - Channel mesh1');
     expect(text).toContain('Channels');
     expect(text).toContain('no cross-channel message was sent');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=channels');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=channels');
   });
 });

@@ -97,7 +97,7 @@ export async function handleZavorthCliRegistryConnectorsCommand(params: Registry
     }
     const result = await service.runDoctor({
       selectedId: parsed.channelId,
-      localOnly: parsed.localOnly,
+      localOnly: parsed.localOnly || !effectiveFlags.live,
     });
     const body = effectiveFlags.json ? JSON.stringify(result, null, 2) : service.renderDoctor(result);
     writer.line(body);

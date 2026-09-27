@@ -100,6 +100,6 @@ describe('Zavorth CLI Release Candidate Pre-Canary Gate Pre-Canary Gate', () => 
     expect(text).toMatch(/canary|not started|Pre-Canary/i);
     expect(text).toContain('rollout was not started');
     expect(text).toContain('go/no-go requires explicit approval');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

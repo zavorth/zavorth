@@ -91,7 +91,7 @@ describe('Zavorth CLI Public Site Docs Demo Sync Channel mesh9', () => {
 
     expect(text).toContain('Public Site / Docs / Demo Sync - Channel mesh9');
     expect(text).toMatch(/build|publico|not executed|Public Site|Docs/i);
-    expect(text).toContain('stable claim nao foi publicado');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('stable claim was not published');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

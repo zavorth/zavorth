@@ -416,6 +416,18 @@ async function executeZavorthCliCommandInner(params: {
     return { ok: code === 0, handled: true, output: [], error: code !== 0 ? 'Locale command failed' : null };
   }
 
+  const connectorsResult = await handleZavorthCliRegistryConnectorsCommand({
+    runtime: undefined as unknown as ZavorthCliRuntime,
+    effectiveFlags,
+    commandName,
+    normalized,
+    args,
+    writer,
+  });
+  if (connectorsResult) {
+    return connectorsResult;
+  }
+
   const experienceResult = await handleZavorthCliRegistryExperienceCommand({
     runtime: await resolveRuntime(),
     effectiveFlags,
@@ -459,18 +471,6 @@ async function executeZavorthCliCommandInner(params: {
   });
   if (zavorthControlResult) {
     return zavorthControlResult;
-  }
-
-  const connectorsResult = await handleZavorthCliRegistryConnectorsCommand({
-    runtime: await resolveRuntime(),
-    effectiveFlags,
-    commandName,
-    normalized,
-    args,
-    writer,
-  });
-  if (connectorsResult) {
-    return connectorsResult;
   }
 
   const dailyUseProjection = formatDailyUseCliProjection(commandName, args);

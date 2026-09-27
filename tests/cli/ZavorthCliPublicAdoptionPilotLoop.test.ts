@@ -69,7 +69,7 @@ describe('Zavorth CLI Public Adoption Pilot Loop Public Adoption Pilot', () => {
         noTelemetryEnabled: true,
         noExternalSubmission: true,
         noWorkspacePayloadStored: true,
-        dashboardAggregatedOnly: true,
+        zavorthControlAggregatedOnly: true,
       }),
     }));
     expect(payload.surface.cliCommand).toContain('zavorth public-adoption-pilot-loop');
@@ -88,6 +88,6 @@ describe('Zavorth CLI Public Adoption Pilot Loop Public Adoption Pilot', () => {
     expect(text).toMatch(/collection|implicit|not enabled|Public Adoption|pilot/i);
     expect(text).toContain('workspace payload was not stored');
     expect(text).toContain('zavorthControl uses only aggregates');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

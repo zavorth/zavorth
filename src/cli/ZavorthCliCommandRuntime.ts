@@ -87,6 +87,8 @@ export const PUBLIC_COMMANDS = [
   'cancel',
   'diagnostics',
   'offline-gateway',
+  'rotate-db-key',
+  '/ops/rotate-db-key',
 ];
 
 export function normalizePublicCommandAliases(rawArgs: string[]): string[] {

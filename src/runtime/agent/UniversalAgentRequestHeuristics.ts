@@ -1,6 +1,6 @@
 /**
- * Structured tool hints only (capability ids / fallback tool from the caller).
- * Free-text is never scanned for keywords — the LLM chooses tools.
+ * Structured tool hints and explicit canonical tool identifiers only.
+ * Free-text natural language is never scanned for keywords — the LLM chooses tools.
  */
 
 export type UniversalAgentToolInferenceInput = {
@@ -9,8 +9,38 @@ export type UniversalAgentToolInferenceInput = {
   fallbackTool?: string | null;
 };
 
+const CANONICAL_TECHNICAL_TOOL_IDS = [
+  'write_file',
+  'read_file',
+  'workspace.read',
+  'filesystem.write',
+  'shell.exec',
+  'network_fetch',
+  'web.search',
+  'pdf.generate',
+  'get_datetime',
+  'memory.read',
+  'swarm.run',
+  'swarm.scale',
+  'agent_consensus_engine',
+  'echo_hands',
+  'watchmode.control',
+  'selfmod.preview',
+  'selfmod.apply',
+  'selfmod.rollback',
+  'zavorth_action',
+  'zavorth_delegate',
+] as const;
+
 export function inferUniversalAgentRequestedTools(input: UniversalAgentToolInferenceInput): string[] {
   const tools = new Set<string>();
+  const normalizedText = String(input.text || '').toLowerCase();
+
+  for (const toolId of CANONICAL_TECHNICAL_TOOL_IDS) {
+    if (normalizedText.includes(toolId)) {
+      tools.add(toolId);
+    }
+  }
 
   for (const capabilityId of input.capabilityIds || []) {
     const id = String(capabilityId || '').trim();
@@ -22,3 +52,4 @@ export function inferUniversalAgentRequestedTools(input: UniversalAgentToolInfer
 
   return Array.from(tools);
 }
+

@@ -88,8 +88,8 @@ describe('Zavorth CLI Feedback Telemetry Product Loop Feedback Telemetry', () =>
 
     expect(text).toContain('Feedback / Telemetry Opt-In / Product Loop - Feedback Telemetry');
     expect(text).toMatch(/telemetry|nao foi ligada|not enabled|Feedback/i);
-    expect(text).toContain('feedback nao foi enviado');
-    expect(text).toContain('payload bruto nao foi serializado');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('feedback was not sent');
+    expect(text).toContain('raw payload was not serialized');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

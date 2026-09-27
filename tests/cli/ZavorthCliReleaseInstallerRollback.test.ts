@@ -92,7 +92,7 @@ describe('Zavorth CLI Release Installer Rollback Channel mesh8', () => {
 
     expect(text).toContain('Release / Installer / Rollback Path - Channel mesh8');
     expect(text).toMatch(/release|nao foi publicado|not published|Installer|Rollback/i);
-    expect(text).toContain('rollback exige comando explicito');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('rollback requires an explicit command');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

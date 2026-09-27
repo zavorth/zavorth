@@ -47,12 +47,12 @@ export function formatSafetyNarrativeSnapshot(
     `- approvals remain required: ${String(snapshot.policy.approvalsRemainRequired)}`,
     `- preview remains required: ${String(snapshot.policy.previewRemainsRequired)}`,
     `- secrets redacted: ${snapshot.redaction.secretCount}`,
-    `- paths redigidos: ${snapshot.redaction.sensitivePathCount}`,
+    `- paths redacted: ${snapshot.redaction.sensitivePathCount}`,
     `- next step: ${snapshot.nextSafeAction}`,
   ];
 
   if (snapshot.reasons.length > 0) {
-    lines.push('', 'Motivos');
+    lines.push('', 'Reasons');
     for (const reason of snapshot.reasons.slice(0, 6)) {
       lines.push(
         `- ${reason.title} [${reason.risk}]`,
@@ -62,7 +62,7 @@ export function formatSafetyNarrativeSnapshot(
   }
 
   if (snapshot.alternatives.length > 0) {
-    lines.push('', 'Alternativas seguras');
+    lines.push('', 'Safe alternatives');
     for (const alternative of snapshot.alternatives.slice(0, 6)) {
       lines.push(
         `- ${alternative.label}`,
@@ -71,7 +71,7 @@ export function formatSafetyNarrativeSnapshot(
     }
   }
 
-  lines.push('', 'Superficies');
+  lines.push('', 'Surfaces');
   lines.push(`- ZavorthControl: ${snapshot.surface.zavorthControlPath}`);
   lines.push(`- CLI: ${snapshot.surface.cliCommand}`);
 

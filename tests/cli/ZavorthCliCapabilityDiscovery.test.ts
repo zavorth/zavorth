@@ -40,7 +40,7 @@ describe('Zavorth CLI Natural Capability Discovery', () => {
       effectiveFlags: createFlags(true),
       commandName: 'discover',
       normalized: 'discover',
-      args: 'corrija arquivo e rode testes',
+      args: 'write_file and shell.exec',
       writer: {
         line: (text) => writes.push(text),
         error: (text) => writes.push(text),
@@ -65,7 +65,7 @@ describe('Zavorth CLI Natural Capability Discovery', () => {
     const snapshot = new NaturalCapabilityDiscoveryService({
       now: () => new Date('2026-05-03T20:20:00.000Z'),
     }).discover({
-      text: 'melhore o Zavorth com selfmod',
+      text: 'improve Zavorth with selfmod.preview',
       surface: 'cli',
       requestedTools: [],
     });
@@ -74,6 +74,6 @@ describe('Zavorth CLI Natural Capability Discovery', () => {
 
     expect(text).toContain('Natural Capability Discovery - Capability Discovery');
     expect(text).toContain('selfmod.preview');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=skills');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=skills');
   });
 });

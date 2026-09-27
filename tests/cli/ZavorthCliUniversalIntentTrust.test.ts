@@ -78,8 +78,8 @@ describe('Zavorth CLI UNI / Trust enforcement', () => {
     const text = formatUniversalIntentTrustSnapshot(snapshot);
 
     expect(text).toContain('UNI / Trust Slider Enforcement - Channel mesh4');
-    expect(text).toContain('Trust Slider e aplicado antes do executor');
-    expect(text).toContain('host inteiro exige Overlord');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=config');
+    expect(text).toContain('Trust Slider is applied before the executor');
+    expect(text).toContain('entire host requires Overlord');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=config');
   });
 });

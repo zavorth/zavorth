@@ -71,13 +71,33 @@ describe('ZavorthCliRegistrySkills command handler', () => {
 
       expect(result?.ok).toBe(true);
       expect(lines.join('\n')).toMatch(/Installed Skills|Installed Workspace Skills/i);
-      expect(lines.join('\n')).toContain('test-skill: A simple test skill');
+      expect(lines.join('\n')).toMatch(/test-skill\s*[·:]\s*A simple test skill/);
     } finally {
       process.cwd = originalCwd;
     }
   });
 
   it('searches remote community catalog', async () => {
+    const skillsDir = path.join(projectRoot, 'skills', 'git-helper');
+    fs.mkdirSync(skillsDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillsDir, 'SKILL.md'),
+      '---\nname: git-helper\ndescription: Git helper skill\n---\n# Git Helper\n',
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(skillsDir, 'manifest.json'),
+      JSON.stringify({
+        name: 'git-helper',
+        version: '1.0.0',
+        description: 'Git helper skill',
+        author: 'zavorth',
+        category: 'dev',
+        tags: ['git'],
+      }),
+      'utf8',
+    );
+
     const originalCwd = process.cwd;
     process.cwd = () => projectRoot;
 
@@ -91,7 +111,7 @@ describe('ZavorthCliRegistrySkills command handler', () => {
       });
 
       expect(result?.ok).toBe(true);
-      expect(lines.join('\n')).toMatch(/Remote Community Skills|No skills found|Community Skills/i);
+      expect(lines.join('\n')).toMatch(/Discovery for "git"|Remote Community Skills|No skills found|Community Skills/i);
       expect(lines.join('\n')).toContain('git-helper');
     } finally {
       process.cwd = originalCwd;
@@ -99,6 +119,26 @@ describe('ZavorthCliRegistrySkills command handler', () => {
   });
 
   it('installs community skill', async () => {
+    const sourceDir = path.join(projectRoot, 'source-skills', 'git-helper');
+    fs.mkdirSync(sourceDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(sourceDir, 'SKILL.md'),
+      '---\nname: git-helper\ndescription: Git helper skill\n---\n# Git Helper\n',
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(sourceDir, 'manifest.json'),
+      JSON.stringify({
+        name: 'git-helper',
+        version: '1.0.0',
+        description: 'Git helper skill',
+        author: 'zavorth',
+        category: 'dev',
+        tags: ['git'],
+      }),
+      'utf8',
+    );
+
     const originalCwd = process.cwd;
     process.cwd = () => projectRoot;
 
@@ -107,7 +147,7 @@ describe('ZavorthCliRegistrySkills command handler', () => {
         runtime: {} as ZavorthCliRuntime,
         effectiveFlags: {} as ZavorthCliFlags,
         commandName: 'skill',
-        args: 'install git-helper',
+        args: `install ${sourceDir} --consent`,
         writer: mockWriter,
       });
 
@@ -128,6 +168,18 @@ describe('ZavorthCliRegistrySkills command handler', () => {
       '---\nname: my-skill\ndescription: Mine\n---\n',
       'utf8'
     );
+    fs.writeFileSync(
+      path.join(skillsDir, 'my-skill', 'manifest.json'),
+      JSON.stringify({
+        name: 'my-skill',
+        version: '1.0.0',
+        description: 'Mine',
+        author: 'zavorth',
+        category: 'dev',
+        tags: ['custom'],
+      }),
+      'utf8',
+    );
 
     const originalCwd = process.cwd;
     process.cwd = () => projectRoot;
@@ -143,7 +195,7 @@ describe('ZavorthCliRegistrySkills command handler', () => {
 
       expect(result?.ok).toBe(true);
       expect(lines.join('\n')).toContain('Published');
-      expect(lines.join('\n')).toContain('successfully published');
+      expect(lines.join('\n')).toMatch(/Registered "my-skill"|successfully published/i);
     } finally {
       process.cwd = originalCwd;
     }

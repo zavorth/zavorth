@@ -78,8 +78,8 @@ describe('Zavorth CLI Capability Negotiation', () => {
     const text = formatCapabilityNegotiationSnapshot(snapshot);
 
     expect(text).toContain('Capability Negotiation - Capability Negotiation');
-    expect(text).toContain('Escopo');
-    expect(text).toContain('negotiation nao executa tools');
-    expect(text).toContain('Dashboard: /zavorthControl?sector=skills');
+    expect(text).toContain('Scope');
+    expect(text).toContain('negotiation does not execute tools');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=skills');
   });
 });

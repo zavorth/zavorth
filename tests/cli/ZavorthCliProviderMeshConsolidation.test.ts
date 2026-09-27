@@ -84,6 +84,6 @@ describe('Zavorth CLI Provider Mesh Consolidation', () => {
     expect(text).toContain('Provider Mesh / Model Picker Consolidation - Channel mesh3');
     expect(text).toContain('P0-extra');
     expect(text).toMatch(/provider|nao|executed|Provider Mesh|Model Picker/i);
-    expect(text).toContain('Dashboard: /zavorthControl?sector=config');
+    expect(text).toContain('ZavorthControl: /zavorthControl...sector=config');
   });
 });

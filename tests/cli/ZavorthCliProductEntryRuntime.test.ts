@@ -87,7 +87,7 @@ describe('Zavorth CLI Product Entry Runtime Channel mesh7', () => {
 
     expect(text).toContain('Product Entry Runtime / First Run - Channel mesh7');
     expect(text).toMatch(/snapshot|profile|Product Entry|First Run/i);
-    expect(text).toContain('first-run e estado compartilhado');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toContain('first-run and state are shared across surfaces');
+    expect(text).toContain('ZavorthControl: /zavorthControl...runId=');
   });
 });

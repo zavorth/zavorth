@@ -83,8 +83,8 @@ describe('Zavorth CLI Blueprint Completion final gate', () => {
 
     expect(text).toContain('Blueprint Completion Gate - Final');
     expect(text).toMatch(/deploy|governado|Blueprint|ungoverned/i);
-    expect(text).toContain('promocao manual obrigatoria');
-    expect(text).toContain('sem auto-execute');
+    expect(text).toContain('manual promotion required');
+    expect(text).toContain('no auto-execute');
     expect(text).toContain('Final gate: npm run qa:blueprint-completion');
   });
 });

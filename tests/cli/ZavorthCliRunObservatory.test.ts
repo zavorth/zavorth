@@ -149,9 +149,9 @@ describe('Zavorth CLI Run Observatory', () => {
 
     expect(text).toContain('Run Observatory - Run Observatory');
     expect(text).toContain('Receipts:');
-    expect(text).toContain('Previas de alteracao:');
-    expect(text).toContain('aplicar rascunho plan-cli-diff-preview');
-    expect(text).toContain('Replay: disponivel');
-    expect(text).toContain('Dashboard: /zavorthControl');
+    expect(text).toContain('Change Previews:');
+    expect(text).toContain('plan-cli-diff-preview');
+    expect(text).toContain('Replay: available');
+    expect(text).toContain('ZavorthControl: /zavorthControl');
   });
 });
