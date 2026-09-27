@@ -63,6 +63,7 @@ export type AskUserResult = {
     durationMinutes: number;
     postureWarning: string | null;
   } | null;
+  writeInText: string | null;
   reason: string;
 };
 
@@ -193,6 +194,7 @@ export class InquireDecisionTool {
         status: 'cancelled',
         answers: [],
         lease: null,
+        writeInText: null,
         reason: openResult.reason,
       };
     }
@@ -222,6 +224,7 @@ export class InquireDecisionTool {
   }
 
   private toResult(decision: InquiryDecisionResult, lease?: InquiryLeaseOutcome | null): AskUserResult {
+    const writeInText = decision.answers.map((a) => a.writeInText).find((t) => t !== undefined) ?? null;
     return {
       promptId: decision.promptId,
       status: decision.status,
@@ -239,14 +242,17 @@ export class InquireDecisionTool {
             },
           }
         : {}),
+      writeInText,
       reason:
-        decision.status === 'resolved'
-          ? 'Operator resolved the inquiry.'
-          : decision.status === 'deferred'
-            ? 'Operator deferred the decision.'
-            : decision.status === 'cancelled'
-              ? 'Operator cancelled the inquiry.'
-              : 'Inquiry timed out.',
+        writeInText !== null
+          ? 'Operator wrote a custom answer. Interpret the write-in text and grant the structured lease.'
+          : decision.status === 'resolved'
+            ? 'Operator resolved the inquiry.'
+            : decision.status === 'deferred'
+              ? 'Operator deferred the decision.'
+              : decision.status === 'cancelled'
+                ? 'Operator cancelled the inquiry.'
+                : 'Inquiry timed out.',
     };
   }
 }

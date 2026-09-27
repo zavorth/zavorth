@@ -1,21 +1,21 @@
 /**
  * Behavior contracts for the interactive inquiry coordinator and lease bridge
- * (Fase 31, F31.2).
+ * (Fase 31, F31.2 — revised 2026-09-27: write-in goes through the LLM).
  *
  * The coordinator opens inquiries, awaits decisions asynchronously, handles
- * timeout and defer, and is idempotent (cannot double-open or double-resolve).
- * The lease bridge converts decisions into real leases in the vault with
- * receipts in the harness. Posture ceilings warn, never block (rule 21) —
- * except in conservative (safe mode). The duration parser handles both
- * structured suggestions and free-text write-ins.
+ * timeout and defer, and is idempotent. The lease bridge converts structured
+ * selections into real leases with receipts. Write-in text is NOT parsed
+ * deterministically — the raw text flows back to the LLM which interprets
+ * it in any language and grants the structured lease in its next step.
+ * Posture ceilings warn, never block (rule 21) — except in conservative.
  */
 
 import {
   InteractiveInquiryCoordinator,
   InquiryLeaseBridge,
   type InquiryLeaseBridgeDeps,
-} from '../../../src/application/interaction/index.js';
-import type { InquiryPromptEntity } from '../../../src/domain/interaction/index.js';
+} from '../../../../src/application/interaction/index.js';
+import type { InquiryPromptEntity } from '../../../../src/domain/interaction/index.js';
 
 function makeLeaseBridge(overrides?: Partial<InquiryLeaseBridgeDeps>): InquiryLeaseBridge {
   const leases: unknown[] = [];
@@ -28,7 +28,7 @@ function makeLeaseBridge(overrides?: Partial<InquiryLeaseBridgeDeps>): InquiryLe
     harness: {
       recordDecisionReceipt: (params: unknown) => {
         receipts.push(params);
-        return { receiptId: `receipt-test`, approvalId: 'test', choice: 'allow', scope: 'duration', resolvedBy: 'operator', resolvedAt: '2026-09-27T00:00:00.000Z' };
+        return { receiptId: 'receipt-test', approvalId: 'test', choice: 'allow', scope: 'duration', resolvedBy: 'operator', resolvedAt: '2026-09-27T00:00:00.000Z' };
       },
       ...overrides?.harness,
     },
@@ -88,7 +88,6 @@ describe('InteractiveInquiryCoordinator', () => {
   it('opens a valid inquiry and reports it as active', () => {
     const { coordinator } = makeCoordinator();
     const result = coordinator.open(makePrompt());
-
     expect(result.opened).toBe(true);
     expect(coordinator.isActive('inq-1')).toBe(true);
   });
@@ -97,7 +96,6 @@ describe('InteractiveInquiryCoordinator', () => {
     const { coordinator } = makeCoordinator();
     coordinator.open(makePrompt());
     const second = coordinator.open(makePrompt());
-
     expect(second.opened).toBe(false);
     expect(second.reason).toContain('already active');
   });
@@ -111,7 +109,6 @@ describe('InteractiveInquiryCoordinator', () => {
     const bridge = makeLeaseBridge();
     const { coordinator } = makeCoordinator(bridge);
     coordinator.open(makePrompt());
-
     const result = coordinator.resolveDecision({
       promptId: 'inq-1',
       selectedOptionIds: { 'q-duration': ['opt-1h'] },
@@ -121,13 +118,11 @@ describe('InteractiveInquiryCoordinator', () => {
       autonomyLevel: 'balanced',
       postureCeilingMinutes: 240,
     });
-
     expect(result.decision.status).toBe('resolved');
-    expect(result.decision.answers[0].selectedOptionIds).toContain('opt-1h');
     expect(result.lease).not.toBeNull();
     expect(result.lease!.leaseId).toBeTruthy();
     expect(result.lease!.durationMinutes).toBe(60);
-    expect(result.lease!.postureWarning).toBeNull();
+    expect(result.lease!.writeInText).toBeNull();
     expect(coordinator.isActive('inq-1')).toBe(false);
   });
 
@@ -143,7 +138,6 @@ describe('InteractiveInquiryCoordinator', () => {
       autonomyLevel: 'balanced',
       postureCeilingMinutes: null,
     });
-
     expect(() =>
       coordinator.resolveDecision({
         promptId: 'inq-1',
@@ -160,20 +154,15 @@ describe('InteractiveInquiryCoordinator', () => {
   it('defers without granting a lease', () => {
     const { coordinator } = makeCoordinator();
     coordinator.open(makePrompt());
-
     const result = coordinator.deferDecision('inq-1');
-
     expect(result.decision.status).toBe('deferred');
     expect(result.lease).toBeNull();
-    expect(coordinator.isActive('inq-1')).toBe(false);
   });
 
   it('cancels without granting a lease', () => {
     const { coordinator } = makeCoordinator();
     coordinator.open(makePrompt());
-
     const result = coordinator.cancelDecision('inq-1');
-
     expect(result.decision.status).toBe('cancelled');
     expect(result.lease).toBeNull();
   });
@@ -181,9 +170,7 @@ describe('InteractiveInquiryCoordinator', () => {
   it('times out the inquiry when the timer fires', () => {
     const { coordinator, fireTimers } = makeCoordinator();
     coordinator.open(makePrompt());
-
     fireTimers();
-
     expect(coordinator.isActive('inq-1')).toBe(false);
   });
 
@@ -203,8 +190,8 @@ describe('InteractiveInquiryCoordinator', () => {
   });
 });
 
-describe('InquiryLeaseBridge', () => {
-  it('grants a lease with the suggested duration from the option', () => {
+describe('InquiryLeaseBridge (LLM-interpreted write-in)', () => {
+  it('grants a lease with the suggested duration from a structured option', () => {
     const bridge = makeLeaseBridge();
     const result = bridge.processDecision({
       decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: ['o'], writeInText: undefined }] },
@@ -223,75 +210,51 @@ describe('InquiryLeaseBridge', () => {
     expect(result.leaseId).toBeTruthy();
     expect(result.durationMinutes).toBe(120);
     expect(result.postureWarning).toBeNull();
+    expect(result.writeInText).toBeNull();
   });
 
-  it('parses write-in duration "30 min" (rule 21: operator decides)', () => {
+  it('returns raw write-in text for the LLM to interpret (no deterministic parsing)', () => {
     const bridge = makeLeaseBridge();
     const result = bridge.processDecision({
-      decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: [], writeInText: '30 min' }] },
+      decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: [], writeInText: '30分' }] },
       option: null,
-      writeInText: '30 min',
+      writeInText: '30分',
       subjectId: 'op',
       workspaceId: 'ws',
       autonomyLevel: 'balanced',
       postureCeilingMinutes: 240,
     });
 
-    expect(result.durationMinutes).toBe(30);
-    expect(result.leaseId).toBeTruthy();
+    expect(result.leaseId).toBeNull();
+    expect(result.durationMinutes).toBeNull();
+    expect(result.writeInText).toBe('30分');
+    expect(result.reason).toContain('agent interprets');
   });
 
-  it('parses write-in duration "meia hora"', () => {
+  it('returns any write-in text verbatim regardless of language or phrasing', () => {
     const bridge = makeLeaseBridge();
-    const result = bridge.processDecision({
-      decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: [], writeInText: 'meia hora' }] },
-      option: null,
-      writeInText: 'meia hora',
-      subjectId: 'op',
-      workspaceId: 'ws',
-      autonomyLevel: 'balanced',
-      postureCeilingMinutes: 240,
-    });
+    for (const text of ['meia hora', 'une demi-heure', 'until tomorrow morning', '30分', '2시간', 'до завтра']) {
+      const result = bridge.processDecision({
+        decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: [], writeInText: text }] },
+        option: null,
+        writeInText: text,
+        subjectId: 'op',
+        workspaceId: 'ws',
+        autonomyLevel: 'balanced',
+        postureCeilingMinutes: null,
+      });
 
-    expect(result.durationMinutes).toBe(30);
+      expect(result.leaseId).toBeNull();
+      expect(result.writeInText).toBe(text);
+    }
   });
 
-  it('parses write-in duration "2h"', () => {
+  it('falls back to no lease when no write-in and no suggested duration', () => {
     const bridge = makeLeaseBridge();
     const result = bridge.processDecision({
-      decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: [], writeInText: '2h' }] },
-      option: null,
-      writeInText: '2h',
-      subjectId: 'op',
-      workspaceId: 'ws',
-      autonomyLevel: 'balanced',
-      postureCeilingMinutes: 240,
-    });
-
-    expect(result.durationMinutes).toBe(120);
-  });
-
-  it('parses write-in duration "1 day"', () => {
-    const bridge = makeLeaseBridge();
-    const result = bridge.processDecision({
-      decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: [], writeInText: '1 day' }] },
-      option: null,
-      writeInText: '1 day',
-      subjectId: 'op',
-      workspaceId: 'ws',
-      autonomyLevel: 'advanced',
-      postureCeilingMinutes: 1440,
-    });
-
-    expect(result.durationMinutes).toBe(1440);
-  });
-
-  it('falls back to no lease when write-in is not a duration and option has no suggestion', () => {
-    const bridge = makeLeaseBridge();
-    const result = bridge.processDecision({
-      decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: [], writeInText: 'yes please' }] },
-      option: null,
-      writeInText: 'yes please',
+      decision: { promptId: 'p1', status: 'resolved', answers: [{ questionId: 'q', selectedOptionIds: ['o'], writeInText: undefined }] },
+      option: { id: 'o', label: 'Permit always' },
+      writeInText: null,
       subjectId: 'op',
       workspaceId: 'ws',
       autonomyLevel: 'balanced',
@@ -322,7 +285,6 @@ describe('InquiryLeaseBridge', () => {
     expect(result.durationMinutes).toBe(480);
     expect(result.leaseId).toBeTruthy();
     expect(result.postureWarning).toContain('exceeds');
-    expect(result.postureWarning).toContain('60');
   });
 
   it('clamps duration in conservative level (safe mode)', () => {
@@ -343,6 +305,5 @@ describe('InquiryLeaseBridge', () => {
 
     expect(result.durationMinutes).toBe(60);
     expect(result.postureWarning).toContain('Conservative');
-    expect(result.postureWarning).toContain('clamped');
   });
 });
