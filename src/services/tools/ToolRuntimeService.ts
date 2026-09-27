@@ -92,7 +92,7 @@ export class ToolRuntimeService {
 
   public async executeTool(toolName: string, args: unknown): Promise<string> {
     if (!this.executor) {
-      throw new Error('Tool runtime without executor configured nesta session.');
+      throw new Error('Tool runtime without executor configured in this session.');
     }
 
     const canCache = this.cacheEnabled

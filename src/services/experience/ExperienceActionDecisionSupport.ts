@@ -372,6 +372,44 @@ export class ExperienceActionDecisionSupport {
     if (intent === 'setup:channel') {
       return 'channel-setup';
     }
+    if (intent === 'setup') {
+      const normalized = normalizeKey(command.text);
+      const providerTargets = [
+        'provider',
+        'model',
+        'gemini',
+        'openai',
+        'anthropic',
+        'claude',
+        'openrouter',
+        'ollama',
+        'groq',
+        'deepseek',
+        'mistral',
+        'together',
+        'cerebras',
+        'cohere',
+        'perplexity',
+      ];
+      if (providerTargets.some((target) => normalized.includes(target))) {
+        return 'provider-setup';
+      }
+      const channelTargets = [
+        'channel',
+        'telegram',
+        'discord',
+        'slack',
+        'whatsapp',
+        'signal',
+        'matrix',
+        'teams',
+        'email',
+        'imessage',
+      ];
+      if (channelTargets.some((target) => normalized.includes(target))) {
+        return 'channel-setup';
+      }
+    }
     return null;
   }
 

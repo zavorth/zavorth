@@ -17,40 +17,40 @@ export function buildWorkspaceStrategyMessage(
   const workspaceOperationalMemory = toGraphRecord(payload.workspaceOperationalMemory);
   const taskKind = executionProfile.taskKind;
   const taskSubtype = executionProfile.taskSubtype;
-  const lines: string[] = ['Heuristicas operacionais do workspace:'];
+  const lines: string[] = ['Workspace operational heuristics:'];
 
   if (workspace) {
-    lines.push(`- Workspace alvo: ${workspace}`);
+    lines.push(`- Target workspace: ${workspace}`);
   }
 
   if (taskKind !== 'unknown') {
-    lines.push(`- Tipo estimado da task current: ${taskKind}.`);
+    lines.push(`- Estimated current task type: ${taskKind}.`);
   }
   if (taskSubtype !== 'unknown' && taskSubtype !== 'general') {
-    lines.push(`- Subtipo estimado da task current: ${taskSubtype}.`);
+    lines.push(`- Estimated current task subtype: ${taskSubtype}.`);
   }
   lines.push(`- Operational route for this execution: ${executionProfile.intentDecision.executionRoute}.`);
   lines.push(
-    `- Provider preferencel desta task: ${executionProfile.providerName}${executionProfile.allowFallback && executionProfile.fallbackOrder.length > 0 ? ` | fallback: ${executionProfile.fallbackOrder.join(', ')}` : ''}.`,
+    `- Preferred provider for this task: ${executionProfile.providerName}${executionProfile.allowFallback && executionProfile.fallbackOrder.length > 0 ? ` | fallback: ${executionProfile.fallbackOrder.join(', ')}` : ''}.`,
   );
   if (executionProfile.modelName) {
-    lines.push(`- Modelo preferencel desta task: ${executionProfile.modelName}.`);
+    lines.push(`- Preferred model for this task: ${executionProfile.modelName}.`);
   }
   lines.push(
-    `- Perfil de profundidade: ${executionProfile.depthProfile}; intensidade de tools: ${executionProfile.toolingProfile}.`,
+    `- Depth profile: ${executionProfile.depthProfile}; tool intensity: ${executionProfile.toolingProfile}.`,
   );
-  lines.push(`- Curadoria de tools: ${executionProfile.toolSelectionProfile}.`);
+  lines.push(`- Tool curation: ${executionProfile.toolSelectionProfile}.`);
   lines.push(`- Expected delivery format: ${executionProfile.deliveryProfile}.`);
   lines.push(`- Final verification rigor: ${executionProfile.verificationProfile}.`);
   if (executionProfile.preferredToolNames.length > 0) {
-    lines.push(`- Tools priorizadas para this task: ${executionProfile.preferredToolNames.join(', ')}.`);
+    lines.push(`- Prioritized tools for this task: ${executionProfile.preferredToolNames.join(', ')}.`);
   }
   if (executionProfile.blockedToolNames.length > 0) {
     lines.push(`- Avoid or do not try to use these tools in this task: ${executionProfile.blockedToolNames.join(', ')}.`);
   }
   if (executionProfile.skillDecision.primarySkill) {
     lines.push(
-      `- Skill sugerida para conduzir a task: @${executionProfile.skillDecision.primarySkill.name} -> ${executionProfile.skillDecision.primarySkill.description}.`,
+      `- Suggested skill to drive the task: @${executionProfile.skillDecision.primarySkill.name} -> ${executionProfile.skillDecision.primarySkill.description}.`,
     );
   }
   if (executionProfile.skillDecision.supportingSkills.length > 0) {
@@ -84,12 +84,12 @@ export function buildWorkspaceStrategyMessage(
   const subtypePreferredExecutor = String(subtypeRecommendation.preferred_executor || '').trim();
   if (subtypePreferredExecutor) {
     lines.push(
-      `- Para o subtipo ${taskSubtype}, priorize ${subtypePreferredExecutor} como melhor afterta (${String(subtypeRecommendation.success_count || 0)} recent success(es)).`,
+      `- For ${taskSubtype} subtype, prioritize ${subtypePreferredExecutor} as best starting point (${String(subtypeRecommendation.success_count || 0)} recent success(es)).`,
     );
   }
   if (subtypeRecommendation.repeated_failure_executor && subtypeRecommendation.repeated_failure_summary) {
     lines.push(
-      `- Para o subtipo ${taskSubtype}, evite repetir ${String(subtypeRecommendation.repeated_failure_executor)} when o contexto lembrar a failure: ${String(subtypeRecommendation.repeated_failure_summary)}.`,
+      `- For ${taskSubtype} subtype, avoid repeating ${String(subtypeRecommendation.repeated_failure_executor)} when the context resembles the failure: ${String(subtypeRecommendation.repeated_failure_summary)}.`,
     );
   }
   const kindRecommendation = toGraphRecord(
@@ -100,7 +100,7 @@ export function buildWorkspaceStrategyMessage(
   const kindPreferredExecutor = String(kindRecommendation.preferred_executor || '').trim();
   if (kindPreferredExecutor && !subtypePreferredExecutor) {
     lines.push(
-      `- Para tarefas do tipo ${taskKind}, priorize ${kindPreferredExecutor} como ponto de partida (${String(kindRecommendation.success_count || 0)} recent success(es)).`,
+      `- For ${taskKind} tasks, prioritize ${kindPreferredExecutor} as starting point (${String(kindRecommendation.success_count || 0)} recent success(es)).`,
     );
   }
   if (
@@ -109,7 +109,7 @@ export function buildWorkspaceStrategyMessage(
     !subtypeRecommendation.repeated_failure_executor
   ) {
     lines.push(
-      `- Para esse tipo de task, evite repetir ${String(kindRecommendation.repeated_failure_executor)} when o contexto estiver parecido com a failure: ${String(kindRecommendation.repeated_failure_summary)}.`,
+      `- For this task type, avoid repeating ${String(kindRecommendation.repeated_failure_executor)} when the context resembles the failure: ${String(kindRecommendation.repeated_failure_summary)}.`,
     );
   }
 
@@ -152,7 +152,7 @@ export function buildWorkspaceStrategyMessage(
     .filter(Boolean)
     .slice(0, 4);
   if (scriptPairs.length > 0) {
-    lines.push(`- Scripts provaveis do projeto: ${scriptPairs.join(' | ')}.`);
+    lines.push(`- Likely project scripts: ${scriptPairs.join(' | ')}.`);
   }
 
   const importantPaths = Array.isArray(workspaceProfile.important_paths)
@@ -162,7 +162,7 @@ export function buildWorkspaceStrategyMessage(
         .slice(0, 4)
     : [];
   if (importantPaths.length > 0) {
-    lines.push(`- Caminhos importantes do projeto: ${importantPaths.join(', ')}.`);
+    lines.push(`- Important project paths: ${importantPaths.join(', ')}.`);
   }
 
   const instructionFile = String(workspaceProfile.instruction_file || '').trim();
@@ -174,13 +174,13 @@ export function buildWorkspaceStrategyMessage(
         .slice(0, 4)
     : [];
   if (instructionFile) {
-    lines.push(`- O workspace possui um ZAVORTH.md active em ${instructionFile}.`);
+    lines.push(`- The workspace has an active ZAVORTH.md at ${instructionFile}.`);
   }
   if (instructionSummary) {
-    lines.push(`- Resumo do ZAVORTH.md: ${instructionSummary}.`);
+    lines.push(`- ZAVORTH.md summary: ${instructionSummary}.`);
   }
   if (instructionNotes.length > 0) {
-    lines.push(`- Regras-chave do ZAVORTH.md: ${instructionNotes.join(' | ')}.`);
+    lines.push(`- ZAVORTH.md key rules: ${instructionNotes.join(' | ')}.`);
   }
 
   const workspaceHooks = Array.isArray(workspaceProfile.workspace_hooks)
@@ -195,8 +195,8 @@ export function buildWorkspaceStrategyMessage(
         .slice(0, 4)
     : [];
   if (workspaceHooks.length > 0) {
-    lines.push(`- Operational hooks declared in the workspace: ${workspaceHooks.join(' | ')}.`);
-    lines.push('- before de concluir tarefas estruturais, considere respeitar os hooks before-complete e before-publish when eles existirem.');
+    lines.push(`- Workspace operational hooks declared: ${workspaceHooks.join(' | ')}.`);
+    lines.push('- Before completing structural tasks, respect the before-complete and before-publish hooks when they exist.');
   }
 
   const workspaceCommands = Array.isArray(workspaceProfile.workspace_commands)
@@ -211,7 +211,7 @@ export function buildWorkspaceStrategyMessage(
         .slice(0, 4)
     : [];
   if (workspaceCommands.length > 0) {
-    lines.push(`- Reusable workspace commands: ${workspaceCommands.join(' | ')}.`);
+    lines.push(`- Workspace reusable commands: ${workspaceCommands.join(' | ')}.`);
     lines.push('- If a reusable workspace command fits the objective well, prefer preserving the intent and format of that shortcut.');
   }
 

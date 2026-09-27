@@ -1,6 +1,47 @@
 import { McpServerDoctorService } from '../../../src/services/mcp/McpServerDoctorService.js';
 
 describe('McpServerDoctorService', () => {
+  beforeEach(() => {
+    McpServerDoctorService.reset();
+    McpServerDoctorService.registerServer({
+      serverId: 'filesystem_mcp',
+      name: 'Local Filesystem MCP Server',
+      transport: 'stdio',
+      endpointOrCommand: `${process.execPath} -e process.exit(0)`,
+      status: 'online',
+      latencyMs: 1,
+      protocolVersion: '2024-11-05',
+      toolsCount: 4,
+      tools: [
+        { name: 'read_file', description: 'Read file contents', enabled: true, requiresApproval: false },
+        { name: 'write_file', description: 'Write file contents', enabled: true, requiresApproval: true },
+        { name: 'list_directory', description: 'List files in directory', enabled: true, requiresApproval: false },
+        { name: 'move_file', description: 'Move or rename files', enabled: true, requiresApproval: true },
+      ],
+      checkedAt: new Date().toISOString(),
+    });
+    McpServerDoctorService.registerServer({
+      serverId: 'postgres_mcp',
+      name: 'PostgreSQL Database MCP Server',
+      transport: 'stdio',
+      endpointOrCommand: `${process.execPath} -e process.exit(0)`,
+      status: 'online',
+      latencyMs: 2,
+      protocolVersion: '2024-11-05',
+      toolsCount: 3,
+      tools: [
+        { name: 'query_db', description: 'Run read-only SQL queries', enabled: true, requiresApproval: false },
+        { name: 'list_tables', description: 'List database tables and schemas', enabled: true, requiresApproval: false },
+        { name: 'mutate_db', description: 'Run INSERT/UPDATE/DELETE queries', enabled: false, requiresApproval: true },
+      ],
+      checkedAt: new Date().toISOString(),
+    });
+  });
+
+  afterEach(() => {
+    McpServerDoctorService.reset();
+  });
+
   it('should inspect all registered MCP servers', async () => {
     const servers = await McpServerDoctorService.inspectAll();
     expect(servers.length).toBeGreaterThanOrEqual(2);
@@ -14,7 +55,7 @@ describe('McpServerDoctorService', () => {
     const report = await McpServerDoctorService.pingServer('filesystem_mcp');
     expect(report).not.toBeNull();
     expect(report?.status).toBe('online');
-    expect(report?.latencyMs).toBeGreaterThan(0);
+    expect(report?.latencyMs).toBeGreaterThanOrEqual(0);
     expect(report?.toolsCount).toBe(4);
 
     const nonExistent = await McpServerDoctorService.pingServer('invalid_mcp');

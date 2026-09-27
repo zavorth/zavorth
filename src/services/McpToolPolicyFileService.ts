@@ -198,7 +198,7 @@ export class McpToolPolicyFileService {
       if (fingerprint && fingerprint !== existing.fingerprint) {
         if (!forceFingerprint) {
           throw new Error(
-            `O fingerprint fornecido (${fingerprint}) e diferente do fingerprint registrado (${existing.fingerprint}). Use --force-fingerprint para forcar.`
+            `Provided fingerprint (${fingerprint}) differs from the registered fingerprint (${existing.fingerprint}). Use --force-fingerprint to force.`
           );
         }
         targetFingerprint = fingerprint;

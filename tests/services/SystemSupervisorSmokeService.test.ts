@@ -319,7 +319,7 @@ describe('SystemSupervisorSmokeService', () => {
             errorMessage: 'wsl not configured',
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('Inspecionar')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('Inspect')) {
           return buildAction({
             actionId: 'docker-inspect',
             capability: 'docker.exec',
@@ -329,7 +329,7 @@ describe('SystemSupervisorSmokeService', () => {
             },
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('Provisionar')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('Provision')) {
           return buildAction({
             actionId: 'docker-run',
             capability: 'docker.exec',
@@ -340,7 +340,7 @@ describe('SystemSupervisorSmokeService', () => {
             stdout: 'zavorth-overlord-smoke-test',
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('diagnostico')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('diagnostic')) {
           return buildAction({
             actionId: 'docker-exec',
             capability: 'docker.exec',
@@ -348,7 +348,7 @@ describe('SystemSupervisorSmokeService', () => {
             stdout: '/workspace',
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('Remover')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('Remove')) {
           return buildAction({
             actionId: 'docker-rm',
             capability: 'docker.exec',
@@ -356,7 +356,7 @@ describe('SystemSupervisorSmokeService', () => {
             stdout: 'zavorth-overlord-smoke-test',
           });
         }
-        throw new Error(`capability inesperada: ${request.capability}`);
+        throw new Error(`unexpected capability: ${request.capability}`);
       }),
       rollbackAction: jest.fn(),
     };
@@ -390,17 +390,17 @@ describe('SystemSupervisorSmokeService', () => {
         expect.objectContaining({
           capability: 'docker.exec',
           status: 'passed',
-          summary: expect.stringContaining('Docker supervisionado executou'),
+          summary: expect.stringContaining('Supervised Docker executed'),
         }),
       ]),
     );
     expect(gateway.execute).toHaveBeenCalledWith(expect.objectContaining({
       capability: 'docker.exec',
-      objective: expect.stringContaining('Provisionar um container temporario'),
+      objective: expect.stringContaining('Provision a temporary container'),
     }));
     expect(gateway.execute).toHaveBeenCalledWith(expect.objectContaining({
       capability: 'docker.exec',
-      objective: expect.stringContaining('Remover o container temporario'),
+      objective: expect.stringContaining('Remove the temporary container'),
     }));
   });
 
@@ -445,7 +445,7 @@ describe('SystemSupervisorSmokeService', () => {
             errorMessage: 'wsl not configured',
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('Inspecionar')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('Inspect')) {
           dockerInspectCalls += 1;
           if (dockerInspectCalls === 1) {
             return buildAction({
@@ -464,7 +464,7 @@ describe('SystemSupervisorSmokeService', () => {
               runtimeTarget: 'container',
               status: 'timed_out',
               errorCode: 'action_timed_out',
-              errorMessage: 'Docker Desktop ainda esta inicializando',
+              errorMessage: 'Docker Desktop is still initializing',
             });
           }
           return buildAction({
@@ -476,7 +476,7 @@ describe('SystemSupervisorSmokeService', () => {
             },
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('Provisionar')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('Provision')) {
           return buildAction({
             actionId: 'docker-run',
             capability: 'docker.exec',
@@ -487,7 +487,7 @@ describe('SystemSupervisorSmokeService', () => {
             stdout: 'zavorth-overlord-smoke-test',
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('diagnostico')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('diagnostic')) {
           return buildAction({
             actionId: 'docker-exec',
             capability: 'docker.exec',
@@ -495,7 +495,7 @@ describe('SystemSupervisorSmokeService', () => {
             stdout: '/workspace',
           });
         }
-        if (request.capability === 'docker.exec' && request.objective.includes('Remover')) {
+        if (request.capability === 'docker.exec' && request.objective.includes('Remove')) {
           return buildAction({
             actionId: 'docker-rm',
             capability: 'docker.exec',
@@ -503,7 +503,7 @@ describe('SystemSupervisorSmokeService', () => {
             stdout: 'zavorth-overlord-smoke-test',
           });
         }
-        throw new Error(`capability inesperada: ${request.capability}`);
+        throw new Error(`unexpected capability: ${request.capability}`);
       }),
       rollbackAction: jest.fn(),
     };

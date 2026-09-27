@@ -125,8 +125,8 @@ describe('McpCapabilityControlPlaneService', () => {
         }),
       ]),
     );
-    expect(snapshot.recommendations[0]).toContain('falhando');
-    expect(snapshot.narrative.operatorSummary).toContain('1/2 servidor(es) MCP conectado(s)');
+    expect(snapshot.recommendations[0]).toContain('failing');
+    expect(snapshot.narrative.operatorSummary).toContain('1/2 MCP server(s) connected');
   });
 
   it('lets a disabled manifest entry override stale failed runtime state', () => {
@@ -190,6 +190,6 @@ describe('McpCapabilityControlPlaneService', () => {
       issue: null,
       toolNames: [],
     }));
-    expect(snapshot.recommendations.join('\n')).not.toContain('falhando');
+    expect(snapshot.recommendations.join('\n')).not.toContain('failing');
   });
 });

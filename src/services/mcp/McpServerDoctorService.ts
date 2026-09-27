@@ -99,9 +99,17 @@ export class McpServerDoctorService {
     tools?: McpServerHealthReport['tools'];
   }> {
     return new Promise((resolve) => {
-      const parts = command.split(/\s+/);
-      const cmd = parts[0];
-      const args = parts.slice(1);
+      const trimmed = command.trim();
+      let cmd: string;
+      let args: string[];
+      if (trimmed.startsWith(process.execPath)) {
+        cmd = process.execPath;
+        args = trimmed.slice(process.execPath.length).trim().split(/\s+/).filter(Boolean);
+      } else {
+        const parts = trimmed.split(/\s+/);
+        cmd = parts[0] || '';
+        args = parts.slice(1);
+      }
       const child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
       const timeout = setTimeout(() => {
         child.kill();

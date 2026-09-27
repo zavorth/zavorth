@@ -294,7 +294,7 @@ export class SystemSupervisorControlService {
     if (input.decision === 'deny' || (input.decision as string) === 'reject') {
       const approval = this.gateway.recordApprovalDecision({
         action: latest,
-        decision: 'deny',
+        decision: (input.decision as string) === 'reject' ? ('reject' as 'deny') : 'deny',
         requestedBy,
         reason,
       });
@@ -304,14 +304,25 @@ export class SystemSupervisorControlService {
       };
     }
 
+    const legacyDecision = (latest as unknown as {
+      decision?: {
+        requiredProfile?: SystemOverlordActionRequest['profile'];
+        requiredAutonomyLevel?: SystemOverlordActionRequest['autonomyLevel'];
+      };
+      request?: {
+        capability?: SystemOverlordCapability;
+        profile?: SystemOverlordActionRequest['profile'];
+        autonomyLevel?: SystemOverlordActionRequest['autonomyLevel'];
+      };
+    });
     const approvedRequest: SystemOverlordActionRequest = {
       actionId: latest.actionId,
       runId: latest.runId,
       requestedBy,
       surface: latest.surface,
-      profile: latest.profile,
-      autonomyLevel: latest.autonomyLevel,
-      capability: latest.capability,
+      profile: legacyDecision.decision?.requiredProfile || latest.profile || legacyDecision.request?.profile,
+      autonomyLevel: legacyDecision.decision?.requiredAutonomyLevel || latest.autonomyLevel || legacyDecision.request?.autonomyLevel,
+      capability: latest.capability || legacyDecision.request?.capability || 'host.shell',
       command: latest.command,
       workspace: latest.workspace,
       objective: latest.objective,
@@ -395,8 +406,8 @@ export class SystemSupervisorControlService {
         label: metadata.label,
         summary: metadata.summary,
         riskLevel: metadata.riskLevel,
-        requiredProfile: 'trusted',
-        requiredAutonomyLevel: 2,
+        requiredProfile: decision.requiredProfile || 'trusted',
+        requiredAutonomyLevel: decision.requiredAutonomyLevel || 2,
         runtimeTarget: decision.target,
         approvalRequired: approvalDecision.requiresApproval,
         operatorNextStep: metadata.operatorNextStep,
@@ -408,33 +419,51 @@ export class SystemSupervisorControlService {
     return actions
       .filter((action) => action.status === 'pending_approval')
       .map((action) => {
-        const metadata = (CAPABILITY_METADATA as any)[action.capability]; // eslint-disable-line @typescript-eslint/no-explicit-any
+        const legacy = action as unknown as {
+          decision?: {
+            requiredProfile?: SystemOverlordActionRecord['profile'];
+            requiredAutonomyLevel?: SystemOverlordActionRecord['autonomyLevel'];
+            runtimeTarget?: SystemOverlordActionRecord['target'];
+            reason?: string;
+            blockedReason?: string | null;
+          };
+          request?: {
+            capability?: SystemOverlordCapability;
+            profile?: SystemOverlordActionRecord['profile'];
+            autonomyLevel?: SystemOverlordActionRecord['autonomyLevel'];
+          };
+          createdAt?: string;
+        };
+        const resolvedCapability = action.capability || legacy.request?.capability || 'host.shell';
+        const metadata = CAPABILITY_METADATA[resolvedCapability];
         const riskLevel = action.riskLevel || metadata?.riskLevel || 'medium';
         const summary = [
-          action.objective || action.capability,
+          action.objective || resolvedCapability,
           action.command ? `Command: ${action.command}` : '',
-          action.target ? `Runtime: ${action.target}` : '',
+          (action.target || legacy.decision?.runtimeTarget) ? `Runtime: ${action.target || legacy.decision?.runtimeTarget}` : '',
         ].filter(Boolean).join(' | ');
+        const requiredProfile = legacy.decision?.requiredProfile || action.profile || legacy.request?.profile || 'safe';
+        const requiredAutonomyLevel = legacy.decision?.requiredAutonomyLevel || action.autonomyLevel || legacy.request?.autonomyLevel || 1;
         return {
           actionId: action.actionId,
-          createdAt: action.startedAt,
+          createdAt: action.startedAt || legacy.createdAt || '',
           requestedBy: action.requestedBy || null,
           surface: action.surface || null,
-          capability: action.capability,
+          capability: resolvedCapability,
           command: action.command || null,
-          reason: action.error || 'Approval required for sensitive action',
-          blockedReason: action.status === 'blocked' ? (action.error || null) : null,
+          reason: action.error || legacy.decision?.reason || 'Approval required for sensitive action',
+          blockedReason: action.status === 'blocked' ? (action.error || null) : (legacy.decision?.blockedReason || null),
           riskLevel,
-          requiredProfile: action.profile,
-          requiredAutonomyLevel: action.autonomyLevel,
-          runtimeTarget: action.target,
+          requiredProfile,
+          requiredAutonomyLevel,
+          runtimeTarget: action.target || legacy.decision?.runtimeTarget || 'host',
           preview: {
             summary,
             objective: action.objective || null,
             workspace: action.workspace || null,
             dryRun: false,
-            approvalWillUpgradeProfile: false,
-            approvalWillUpgradeAutonomy: false,
+            approvalWillUpgradeProfile: Boolean(legacy.decision?.requiredProfile && legacy.request?.profile && legacy.decision.requiredProfile !== legacy.request.profile),
+            approvalWillUpgradeAutonomy: Boolean(legacy.decision?.requiredAutonomyLevel && legacy.request?.autonomyLevel && legacy.decision.requiredAutonomyLevel !== legacy.request.autonomyLevel),
           },
           action,
         };

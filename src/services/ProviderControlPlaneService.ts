@@ -454,12 +454,14 @@ export class ProviderControlPlaneService {
     taskKind: WorkspaceTaskKind,
     taskSubtype: WorkspaceTaskSubtype,
     options: {
+      configuredProviderName?: string;
+      isProviderUsable?: (name: string) => boolean;
       workspaceMemory?: Record<string, unknown> | null | undefined;
     } = {},
   ): ProviderProfileRecommendation {
     const strategy = resolveWorkspaceLlmStrategy(taskKind, taskSubtype, {
-      configuredProviderName: this.getCurrentConversationalProvider(),
-      isProviderUsable: (name) => this.isProviderReady(name),
+      configuredProviderName: options.configuredProviderName ?? this.getCurrentConversationalProvider(),
+      isProviderUsable: options.isProviderUsable ?? ((name) => this.isProviderReady(name)),
       workspaceMemory: options.workspaceMemory,
     });
     const profiles = this.listProfiles();

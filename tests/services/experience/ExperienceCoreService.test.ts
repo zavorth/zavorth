@@ -718,7 +718,7 @@ describe('Experience Core Layer', () => {
 
     const result = await service.executeCommand({
       contractVersion: 'ExperienceCommand/v1',
-      text: 'revise esse repo',
+      text: 'review this repo',
       intent: 'run',
       surface: 'cli',
       userId: 'user-1',
@@ -729,7 +729,7 @@ describe('Experience Core Layer', () => {
     expect(result.plan.shouldExecuteAgent).toBe(true);
     expect(handle).toHaveBeenCalledWith(
       expect.objectContaining({
-text: 'review this repo',
+        text: 'review this repo',
         channel: 'cli',
       }),
     );

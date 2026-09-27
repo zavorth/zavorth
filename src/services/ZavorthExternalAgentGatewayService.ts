@@ -134,6 +134,7 @@ export class ZavorthExternalAgentGatewayService {
   private readonly receiptMapper: UnifiedReceiptMapper;
   private readonly transportPolicy: TransportNegotiationPolicy;
   private readonly projector: ExternalAgentProgressProjector;
+  private readonly preferSyncCli: boolean;
   private sessionStoreInstance: ExternalAgentSessionStore | null = null;
 
   public constructor(runtime: ZavorthExternalAgentGatewayRuntime = {}) {
@@ -149,6 +150,7 @@ export class ZavorthExternalAgentGatewayService {
     this.mkdirSyncImpl = runtime.mkdirSync || fs.mkdirSync.bind(fs);
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
     this.spawnSyncImpl = runtime.spawnSync || spawnCommandSync;
+    this.preferSyncCli = Boolean(runtime.spawnSync && !runtime.cliAsyncService);
     this.fetchImpl = runtime.fetch || globalThis.fetch?.bind(globalThis);
     this.acpSessionService = runtime.acpSessionService || new AcpLiveSessionService({ now: this.now });
     this.cliAsyncService = runtime.cliAsyncService || new CliAsyncInvocationService({
@@ -529,6 +531,7 @@ export class ZavorthExternalAgentGatewayService {
     } else if (receipt.execution.sessionInvalidated === true) {
       sessionStore.clear(profile.id);
     }
+    this.close();
     this.writeReceipt(receipt, input.receiptPath);
     return receipt;
   }
@@ -592,6 +595,9 @@ export class ZavorthExternalAgentGatewayService {
   }
 
   private isAsyncCliEnabled(): boolean {
+    if (this.preferSyncCli) {
+      return false;
+    }
     return process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC !== '0';
   }
 

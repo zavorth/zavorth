@@ -32,7 +32,7 @@ export function domainForAction(input: ZavorthRuntimeStateBusActionInput): Zavor
   if (input.type === 'set-workspace') return 'workspace';
   if (input.type === 'select-model-spec' || input.type === 'route-model' || input.type === 'set-provider-connection') return 'model';
   if (input.type === 'set-workspace-knowledge') return 'context';
-  if (input.type === 'register-capability-connection') return 'context';
+  if (input.type === 'register-capability-connection' || (input.type as string) === 'register-personal-connector') return 'context';
   if (input.type === 'set-mcp-trust') return 'skills';
   if (input.type === 'recover-scheduled-jobs') return 'cron';
   if (input.type === 'resume-stream') return 'session';

@@ -63,11 +63,12 @@ describe('ZavorthExternalAgentGatewayService cli chain degradation for missing e
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  function makeService() {
+  function makeService(overrides: Partial<ConstructorParameters<typeof ZavorthExternalAgentGatewayService>[0]> = {}) {
     return new ZavorthExternalAgentGatewayService({
       projectRoot: tmpDir,
       registryFile,
       now: () => new Date('2026-08-31T00:00:00.000Z'),
+      ...overrides,
     });
   }
 

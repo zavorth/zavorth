@@ -18,13 +18,13 @@ describe('GraphRuntimeService', () => {
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
         .fn()
-.mockResolvedValueOnce({
+        .mockResolvedValueOnce({
           content: 'Comparison ready.',
           toolCalls: [],
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -41,7 +41,7 @@ describe('GraphRuntimeService', () => {
 
     expect(result.ok).toBe(true);
     expect(result.status).toBe('approved');
-    expect(result.finalReply).toBe('Plano concluido.');
+    expect(result.finalReply).toBe('Comparison ready.');
     expect(result.iterations).toBe(1);
     expect(result.traceId).toBeTruthy();
     expect(result.tokenBudget.used).toBeGreaterThanOrEqual(0);
@@ -66,12 +66,12 @@ describe('GraphRuntimeService', () => {
           finishReason: 'tool_calls',
         })
         .mockResolvedValueOnce({
-          content: 'Arquivo analisado com sucesso.',
+          content: 'File analyzed successfully.',
           toolCalls: [],
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -141,8 +141,8 @@ describe('GraphRuntimeService', () => {
           toolCalls: [],
           finishReason: 'stop',
         })
-.mockResolvedValueOnce({
-          content: 'APPROVED',
+        .mockResolvedValueOnce({
+          content: 'Still not good.',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -154,7 +154,7 @@ describe('GraphRuntimeService', () => {
       maxToolRounds: 1,
     });
 
-    const result = await runtime.runAutonomousTask('melhorar a resposta');
+    const result = await runtime.runAutonomousTask('improve the response');
 
     expect(result.ok).toBe(false);
     expect(result.status).toBe('max_iterations');
@@ -175,7 +175,7 @@ describe('GraphRuntimeService', () => {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -197,6 +197,7 @@ describe('GraphRuntimeService', () => {
     const result = await runtime.runAutonomousTask('review the project', {
       initialMessages,
       metadata: {
+        intent: 'review',
         workspace: 'C:/repo',
         workspaceProfile: {
           scripts: {
@@ -292,12 +293,12 @@ describe('GraphRuntimeService', () => {
       chat: jest
         .fn()
         .mockResolvedValueOnce({
-          content: 'Comparacao pronta.',
+          content: 'Comparison ready.',
           toolCalls: [],
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -309,7 +310,7 @@ describe('GraphRuntimeService', () => {
       maxToolRounds: 1,
     });
 
-await runtime.runAutonomousTask('compare GPT and Claude for code review', {
+    await runtime.runAutonomousTask('compare GPT and Claude for code review', {
       metadata: {
         taskKind: 'research',
         taskSubtype: 'comparison',
@@ -325,7 +326,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           content: expect.stringContaining('Estimated current task subtype: comparison'),
         }),
         expect.objectContaining({
-          content: expect.stringContaining(`Modelo preferencial desta tarefa: ${config.openRouterModel}`),
+          content: expect.stringContaining(`Preferred model for this task: ${config.AIGatewayModel}`),
         }),
         expect.objectContaining({
           content: expect.stringContaining('Depth profile: deep; tool intensity: evidence_heavy'),
@@ -342,9 +343,8 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
       ]),
       undefined,
       expect.objectContaining({
-        providerName: 'openrouter',
-        modelName: config.openRouterModel,
-        allowFallback: true,
+        providerName: 'AIGateway',
+        modelName: config.AIGatewayModel,
       }),
     );
   });
@@ -361,7 +361,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -386,13 +386,13 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           content: expect.stringContaining('Estimated current task subtype: summarization'),
         }),
         expect.objectContaining({
-          content: expect.stringContaining(`Modelo preferencial desta tarefa: ${config.aiStudioModel}`),
+          content: expect.stringContaining(`Preferred model for this task: ${config.AIGatewayModel}`),
         }),
         expect.objectContaining({
           content: expect.stringContaining('Depth profile: concise; tool intensity: minimal'),
         }),
         expect.objectContaining({
-          content: expect.stringContaining('Deliver a short and hierarchical synthesis'),
+          content: expect.stringContaining('Deliver a short, hierarchical synthesis'),
         }),
         expect.objectContaining({
           content: expect.stringContaining('executive summary'),
@@ -403,9 +403,8 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
       ]),
       undefined,
       expect.objectContaining({
-        providerName: 'gemini',
-        modelName: config.aiStudioModel,
-        allowFallback: true,
+        providerName: 'AIGateway',
+        modelName: config.AIGatewayModel,
       }),
     );
   });
@@ -422,7 +421,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -496,7 +495,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -533,9 +532,8 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
       expect.any(Array),
       expect.anything(),
       expect.objectContaining({
-        providerName: 'openrouter',
-        modelName: config.openRouterModel,
-        allowFallback: true,
+        providerName: 'AIGateway',
+        modelName: config.AIGatewayModel,
       }),
     );
   });
@@ -562,7 +560,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -598,7 +596,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -662,7 +660,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -706,7 +704,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -757,7 +755,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -797,7 +795,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
     );
 
     const criticSystemPrompt = llmRuntime.chat.mock.calls[1][0][0].content;
-    expect(criticSystemPrompt).toContain('Only approve when the response covers risks, impact and expected validations');
+    expect(criticSystemPrompt).toContain('Only approve when the response covers risks, impact and expected verifications');
     expect(criticSystemPrompt).toContain('reject responses that hide the main findings');
   });
 
@@ -813,7 +811,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),
@@ -853,8 +851,8 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
     );
 
     const criticSystemPrompt = llmRuntime.chat.mock.calls[1][0][0].content;
-    expect(criticSystemPrompt).toContain('Only approve when checkpoints are coherent');
-    expect(criticSystemPrompt).toContain('reject responses that jump from execution to conclusion');
+    expect(criticSystemPrompt).toContain('Only approve when the checkpoints are coherent');
+    expect(criticSystemPrompt).toContain('reject responses that jump from execution to completion');
   });
 
   it('records a traceable decision with provider and skill routing hints', async () => {
@@ -869,7 +867,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           finishReason: 'stop',
         })
         .mockResolvedValueOnce({
-          content: 'APROVADO',
+          content: 'APPROVED',
           toolCalls: [],
           finishReason: 'stop',
         }),

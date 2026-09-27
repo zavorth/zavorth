@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { SpawnSyncReturns } from 'node:child_process';
 import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
+import { ExternalAgentSessionStore } from '../../../src/infrastructure/external-agents/ExternalAgentSessionStore.js';
 
 describe('ZavorthExternalAgentGatewayService session resume (T6)', () => {
   let tmpDir: string;
@@ -16,6 +17,15 @@ describe('ZavorthExternalAgentGatewayService session resume (T6)', () => {
   afterAll(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
+
+  function hasPersistedBinding(profileId: string): boolean {
+    const store = new ExternalAgentSessionStore({ projectRoot: tmpDir });
+    try {
+      return store.load(profileId) !== null;
+    } finally {
+      store.close();
+    }
+  }
 
   function makeService(spawnSyncImpl?: (command: string, args: readonly string[]) => SpawnSyncReturns<string>) {
     return new ZavorthExternalAgentGatewayService({
@@ -59,8 +69,7 @@ describe('ZavorthExternalAgentGatewayService session resume (T6)', () => {
     // First invocation has no binding: no --session injected.
     expect(capturedLines[0]).not.toContain('--session ');
     // A binding was persisted after success.
-    const bindingFile = path.join(tmpDir, 'data', 'runtime', 'external-agent-sessions', 'resumable.json');
-    expect(fs.existsSync(bindingFile)).toBe(true);
+    expect(hasPersistedBinding('resumable')).toBe(true);
 
     await service.invoke({ profileId: 'resumable', prompt: 'second task', approvalGranted: true, timeoutMs: 10_000 });
     const sessionMatch = capturedLines[1].match(/--session (cli-[A-Za-z0-9]+)/u);
@@ -79,12 +88,11 @@ describe('ZavorthExternalAgentGatewayService session resume (T6)', () => {
     registerFlagAgent(service);
 
     await service.invoke({ profileId: 'resumable', prompt: 'ok task', approvalGranted: true, timeoutMs: 10_000 });
-    const bindingFile = path.join(tmpDir, 'data', 'runtime', 'external-agent-sessions', 'resumable.json');
-    expect(fs.existsSync(bindingFile)).toBe(true);
+    expect(hasPersistedBinding('resumable')).toBe(true);
 
     // Transport-level failure (SIGTERM) clears the binding.
     await service.invoke({ profileId: 'resumable', prompt: 'breaking task', approvalGranted: true, timeoutMs: 10_000 });
-    expect(fs.existsSync(bindingFile)).toBe(false);
+    expect(hasPersistedBinding('resumable')).toBe(false);
   }, 30_000);
 
   it('never injects --session when resume mode is none', async () => {

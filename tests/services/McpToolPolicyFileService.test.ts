@@ -37,19 +37,19 @@ describe('McpToolPolicyFileService tool mutations', () => {
   it('approveTool fails if tool is not namespaced', () => {
     const service = new McpToolPolicyFileService();
     const doc: McpToolPolicyDocument = { version: 1, updatedAt: '', profile: 'safe', allowlist: [], tools: {} };
-    expect(() => service.approveTool(doc, 'simple_name')).toThrow('deve ser namespaced');
+    expect(() => service.approveTool(doc, 'simple_name')).toThrow('must be namespaced');
   });
 
   it('approveTool requires fingerprint for new tool', () => {
     const service = new McpToolPolicyFileService();
     const doc: McpToolPolicyDocument = { version: 1, updatedAt: '', profile: 'safe', allowlist: [], tools: {} };
-    expect(() => service.approveTool(doc, 'serverA:new_tool')).toThrow('nunca foi vista pelo runtime');
+    expect(() => service.approveTool(doc, 'serverA:new_tool')).toThrow('never been seen by the runtime');
   });
 
   it('approveTool validates manual fingerprint format', () => {
     const service = new McpToolPolicyFileService();
     const doc: McpToolPolicyDocument = { version: 1, updatedAt: '', profile: 'safe', allowlist: [], tools: {} };
-    expect(() => service.approveTool(doc, 'serverA:new_tool', 'invalid-fp')).toThrow('Fingerprint invalido');
+    expect(() => service.approveTool(doc, 'serverA:new_tool', 'invalid-fp')).toThrow('Invalid fingerprint');
   });
 
   it('approveTool accepts and validates manual fingerprint for new tool', () => {
@@ -84,7 +84,7 @@ describe('McpToolPolicyFileService tool mutations', () => {
       },
     };
 
-    expect(() => service.approveTool(doc, 'serverA:tool', fp2)).toThrow('diferente do fingerprint registrado');
+    expect(() => service.approveTool(doc, 'serverA:tool', fp2)).toThrow('differs from the registered fingerprint');
     
     // With forceFingerprint: true
     service.approveTool(doc, 'serverA:tool', fp2, undefined, true);

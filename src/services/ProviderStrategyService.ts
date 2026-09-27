@@ -58,6 +58,8 @@ export class ProviderStrategyService {
       input.taskKind,
       input.taskSubtype,
       {
+        configuredProviderName,
+        isProviderUsable: input.isProviderUsable,
         workspaceMemory: input.workspaceMemory,
       },
     );
@@ -93,8 +95,8 @@ export class ProviderStrategyService {
     });
 
     return {
-      providerName: selectedModelProfile?.providerName || strategy.providerName,
-      modelName: selectedModelProfile?.modelName || strategy.modelName,
+      providerName: strategy.providerName || selectedModelProfile?.providerName || '',
+      modelName: strategy.modelName ?? (selectedModelProfile?.modelName || undefined),
       allowFallback: strategy.allowFallback,
       fallbackOrder: strategy.fallbackOrder,
       profileId: profile?.id || null,

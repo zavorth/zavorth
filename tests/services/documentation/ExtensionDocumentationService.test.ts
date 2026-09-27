@@ -42,9 +42,9 @@ describe('ExtensionDocumentationService', () => {
     const bad = manifest(); bad.examples[0] = { id: 'bad', command: 'npm', args: ['run\ndoctor'], expectedExitCode: 0 };
     expect(() => new ExtensionDocumentationService().generate([bad])).toThrow(/Unsafe example arguments/);
   });
-  it('rejects invalid runtime status and duplicuntil examples/artifacts', () => {
+  it('rejects invalid runtime status and duplicate examples/artifacts', () => {
     const service = new ExtensionDocumentationService();
-    manifest(); duplicate.examples.push({ ...duplicate.examples[0]! });
+    const duplicate = manifest(); duplicate.examples.push({ ...duplicate.examples[0]! });
     expect(() => service.generate([duplicate])).toThrow(/Duplicate documentation example/);
     expect(() => service.generate([{ ...manifest(), status: 'live' as never }])).toThrow(/Invalid documentation status/);
     const artifacts = service.generate([manifest()]);

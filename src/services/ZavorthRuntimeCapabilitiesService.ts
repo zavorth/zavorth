@@ -61,6 +61,25 @@ export type ZavorthRuntimeCapabilitiesSnapshot = {
       mcpAllowedAsAdapter: true;
     };
   };
+  personalOps: {
+    connectors: Array<ZavorthRuntimeCapabilityConnection & {
+      sendRequiresApproval: true;
+      writeRequiresApproval: true;
+      operations: Array<{
+        id: string;
+        label: string;
+        requiresApproval: true;
+        enabled: boolean;
+      }>;
+      profilePriority: 'primary-for-personal' | 'discreet-by-default';
+    }>;
+    policy: {
+      primaryProfile: 'personal';
+      defaultOutsidePersonal: 'discreet';
+      liveAdaptersRequireCredentialRef: true;
+      mcpAllowedAsAdapter: true;
+    };
+  };
   mcpTrust: {
     servers: ZavorthRuntimeMcpTrustServer[];
     externalServersRequireTrust: true;
@@ -102,6 +121,19 @@ export class ZavorthRuntimeCapabilitiesService {
       projections.dynamicRouting.providerConnections,
       runtime.receipts,
     );
+    const enrichedConnections = projections.capabilityPlane.connections.map((connection) => ({
+      ...connection,
+      sendRequiresApproval: true as const,
+      writeRequiresApproval: true as const,
+      operations: capabilityConnectionOperations(connection),
+      profilePriority: 'primary-for-personal' as const,
+    }));
+    const capabilityPolicy = {
+      primaryProfile: 'personal' as const,
+      defaultOutsidePersonal: 'discreet' as const,
+      liveAdaptersRequireCredentialRef: true as const,
+      mcpAllowedAsAdapter: true as const,
+    };
     return {
       contractVersion: ZAVORTH_RUNTIME_CAPABILITIES_CONTRACT_VERSION,
       generatedAt: this.now().toISOString(),
@@ -131,19 +163,12 @@ export class ZavorthRuntimeCapabilitiesService {
       },
       workspaceKnowledge: projections.workspaceKnowledge,
       capabilityPlane: {
-        connections: projections.capabilityPlane.connections.map((connection) => ({
-          ...connection,
-          sendRequiresApproval: true,
-          writeRequiresApproval: true,
-          operations: capabilityConnectionOperations(connection),
-          profilePriority: 'primary-for-personal',
-        })),
-        policy: {
-          primaryProfile: 'personal',
-          defaultOutsidePersonal: 'discreet',
-          liveAdaptersRequireCredentialRef: true,
-          mcpAllowedAsAdapter: true,
-        },
+        connections: enrichedConnections,
+        policy: capabilityPolicy,
+      },
+      personalOps: {
+        connectors: enrichedConnections,
+        policy: capabilityPolicy,
       },
       mcpTrust: {
         servers: projections.mcpTrust.servers,

@@ -6,7 +6,7 @@ import { SurfaceExperienceProjectionService } from '../../../src/services/Surfac
 
 
 const profileService = () => new ProfileManifestService({
-  profileDir: path.join(__dirname, 'config', 'profile-manifests'),
+  profileDir: path.join(process.cwd(), 'config', 'profile-manifests'),
 });
 
 describe('SurfaceRenderingService', () => {

@@ -95,9 +95,44 @@ export class ZavorthSelfHealingUxService {
     const provider = sanitize(String(input.snapshot?.agent?.providerLabel || '')).toLowerCase();
     const model = sanitize(String(input.snapshot?.agent?.modelLabel || '')).toLowerCase();
     const health = sanitize(String(input.snapshot?.health?.status || '')).toLowerCase();
+    const signal = input.signalText.toLowerCase();
 
     if (input.resultRequiresApproval) {
       return 'approval_required';
+    }
+    if (!input.resultOk) {
+      if (
+        signal.includes('insufficient_quota') ||
+        signal.includes('rate_limit') ||
+        signal.includes('rate limit') ||
+        signal.includes('quota') ||
+        signal.includes('429')
+      ) {
+        return 'provider_quota';
+      }
+      if (
+        signal.includes('invalid_api_key') ||
+        signal.includes('unauthorized') ||
+        signal.includes('authentication') ||
+        signal.includes('401')
+      ) {
+        return 'provider_auth';
+      }
+      if (
+        signal.includes('timed out') ||
+        signal.includes('timeout') ||
+        signal.includes('etimedout')
+      ) {
+        return 'provider_timeout';
+      }
+      if (
+        signal.includes('provider unavailable') ||
+        signal.includes('service unavailable') ||
+        signal.includes('502') ||
+        signal.includes('503')
+      ) {
+        return 'provider_unavailable';
+      }
     }
     if (!provider || provider === 'not configured' || provider === 'missing' || !model || model === 'not configured' || model === 'missing') {
       return 'provider_missing';

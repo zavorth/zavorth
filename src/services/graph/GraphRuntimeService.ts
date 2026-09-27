@@ -221,16 +221,28 @@ export class GraphRuntimeService {
     });
     return {
       ...(baseRuntime as unknown as Record<string, unknown>),
-      chat: async (messages: ChatMessage[], tools?: never, options?: LlmRunOptions) => {
-        return baseRuntime.chat(messages, undefined, pinnedOptions(options));
+      chat: async (messages: ChatMessage[], tools?: ToolDefinition[] | never, options?: LlmRunOptions) => {
+        return baseRuntime.chat(
+          messages,
+          tools === undefined ? undefined : (tools as never),
+          pinnedOptions(options),
+        );
       },
-      chatDetailed: async (
-        messages: ChatMessage[],
-        tools?: ToolDefinition[] | never,
-        options?: LlmRunOptions,
-      ) => {
-        return baseRuntime.chatDetailed(messages, tools === undefined ? undefined : (tools as ToolDefinition[]), pinnedOptions(options));
-      },
+      ...(typeof baseRuntime.chatDetailed === 'function'
+        ? {
+            chatDetailed: async (
+              messages: ChatMessage[],
+              tools?: ToolDefinition[] | never,
+              options?: LlmRunOptions,
+            ) => {
+              return baseRuntime.chatDetailed(
+                messages,
+                tools === undefined ? undefined : (tools as ToolDefinition[]),
+                pinnedOptions(options),
+              );
+            },
+          }
+        : {}),
     } as LlmRuntimeService;
   }
 

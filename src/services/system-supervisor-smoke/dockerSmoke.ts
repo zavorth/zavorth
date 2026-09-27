@@ -93,14 +93,14 @@ export async function runDockerSmoke(input: {
           inspect,
           dockerStartedBySmoke ? 'Supervised Docker tried to wake Docker Desktop, but the daemon was not ready on this host yet.'
             : 'Supervised Docker skipped because the daemon or CLI is not ready on this host yet.',
-          dockerStartedBySmoke ? 'Revise o Docker Desktop e o companion docker-desktop before usar docker.exec supervised.'
-            : 'Instale/inicie o Docker Desktop ou daemon equivalente before usar docker.exec supervised.',
+          dockerStartedBySmoke ? 'Review Docker Desktop and the docker-desktop companion before using supervised docker.exec.'
+            : 'Install/start Docker Desktop or an equivalent daemon before using supervised docker.exec.',
         );
       }
       return failFromSmokeAction(
         'docker.exec',
         inspect,
-        'Docker supervised failed ainda na stage de inspecao do runtime.',
+        'Supervised Docker failed during the runtime inspection stage.',
       );
     }
 
@@ -161,7 +161,7 @@ export async function runDockerSmoke(input: {
           autonomyLevel: 3,
           approved: true,
           timeoutMs: 15_000,
-          objective: `run comando supervised de diagnostic no container ${container}.`,
+          objective: `Run supervised diagnostic command in container ${container}.`,
           command: JSON.stringify({
             action: 'exec',
             container,
@@ -179,10 +179,10 @@ export async function runDockerSmoke(input: {
               status: 'failed',
               actionId: cleanup.actionId,
               runtimeTarget: cleanup.decision?.runtimeTarget ?? null,
-              summary: `Docker supervised executou ${probe.command} no container ${container}, but could not remove the temporary smoke-check container.`,
+              summary: `Supervised Docker executed ${probe.command} in container ${container}, but could not remove the temporary smoke-check container.`,
               detail: cleanup.stderr || cleanup.stdout || null,
               error: cleanup.errorMessage || 'Failure while removing temporary container.',
-              operatorNextStep: `Run "docker rm -f ${container}" e revise o adapter supervised do Docker.`,
+              operatorNextStep: `Run "docker rm -f ${container}" and review the supervised Docker adapter.`,
             };
           }
           containerProvisionedBySmoke = false;
@@ -191,8 +191,8 @@ export async function runDockerSmoke(input: {
             status: 'passed',
             actionId: exec.actionId,
             runtimeTarget: exec.decision?.runtimeTarget ?? null,
-            summary: `Docker supervised executou ${probe.command} no container ${container}.`,
-            detail: String(exec.stdout || '').trim() || `Probe executado com ${probe.command}.`,
+            summary: `Supervised Docker executed ${probe.command} in container ${container}.`,
+            detail: String(exec.stdout || '').trim() || `Probe executed with ${probe.command}.`,
             error: null,
             operatorNextStep: null,
           };
@@ -214,10 +214,10 @@ export async function runDockerSmoke(input: {
       status: 'failed',
       actionId: inspect.actionId,
       runtimeTarget: inspect.decision?.runtimeTarget ?? null,
-      summary: `Docker supervised encontrou o container ${container}, mas nenhum probe basico conseguiu run dentro dele.`,
+      summary: `Supervised Docker found container ${container}, but no basic probe could run inside it.`,
       detail: failures.join(' | ') || null,
-      error: failures[0] || 'No probe supervised conseguiu run no container.',
-      operatorNextStep: 'Revise o container alvo e garanta que ele aceite ao menos um shell/command basico para smoke supervised.',
+      error: failures[0] || 'No supervised probe could run in the container.',
+      operatorNextStep: 'Review the target container and ensure it accepts at least one basic shell/command for supervised smoke.',
     };
   } finally {
     if (dockerStartedBySmoke && input.stopDockerDesktop) {

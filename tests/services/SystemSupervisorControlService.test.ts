@@ -75,7 +75,7 @@ describe('SystemSupervisorControlService', () => {
     const snapshot = service.buildSnapshot(4);
 
     expect(gateway.listActions).toHaveBeenCalledWith(100);
-    expect(snapshot.narrative.headline).toBe('System Overlord supervisionado');
+    expect(snapshot.narrative.headline).toBe('System Overlord supervised');
     expect(snapshot.summary).toEqual(expect.objectContaining({
       adapters: 1,
       recentActions: 4,

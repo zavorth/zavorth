@@ -82,8 +82,8 @@ export class McpCapabilityControlPlaneService {
       recommendations,
       narrative: {
         headline: 'MCP capability control plane',
-        operatorSummary: `${summary.connected}/${summary.enabled} server(es) MCP connected(s), `
-          + `${summary.toolCount} tool(s) exposta(s) e ${summary.capabilityCount} capability(s) catalogada(s).`,
+        operatorSummary: `${summary.connected}/${summary.enabled} MCP server(s) connected, `
+          + `${summary.toolCount} tool(s) exposed, and ${summary.capabilityCount} capability(s) cataloged.`,
       },
     };
   }
@@ -119,16 +119,16 @@ export class McpCapabilityControlPlaneService {
   ): string {
     const capabilityLabel = capability ? `capability ${capability}` : 'capability not declared';
     if (status === 'connected') {
-      return `${capabilityLabel} conectada com ${toolCount} tool(s) registradas.`;
+      return `${capabilityLabel} connected with ${toolCount} registered tool(s).`;
     }
     if (status === 'failed') {
-      return `${capabilityLabel} failed no bootstrap do runtime.`;
+      return `${capabilityLabel} failed during runtime bootstrap.`;
     }
     if (status === 'disabled') {
       return `${capabilityLabel} kept disabled in the manifest.`;
     }
     if (status === 'stopped') {
-      return `${capabilityLabel} foi conectada, mas o runtime MCP already foi encerrado.`;
+      return `${capabilityLabel} was connected, but the MCP runtime has already been stopped.`;
     }
     return `${capabilityLabel} declared in the manifest and waiting for runtime connection.`;
   }
@@ -145,13 +145,13 @@ export class McpCapabilityControlPlaneService {
       recommendations.push('The MCP manifest exists, but no capability is actually connected to ToolRegistry right now.');
     }
     if (entries.some((entry) => entry.status === 'manifest_only')) {
-      recommendations.push('Algumas capabilities MCP ainda so existem no manifest; iniciar o runtime completa a exposure real das tools.');
+      recommendations.push('Some MCP capabilities still exist only in the manifest; starting the runtime completes live tool exposure.');
     }
     if (summary.capabilityCount === 0 && entries.length > 0) {
-      recommendations.push('Declare capability nos servers MCP para melhorar governanca, policy e troubleshooting.');
+      recommendations.push('Declare capabilities on MCP servers to improve governance, policy, and troubleshooting.');
     }
     if (recommendations.length === 0) {
-      recommendations.push('MCP is coerente com o manifest e com o runtime current.');
+      recommendations.push('MCP is aligned with the manifest and the current runtime.');
     }
     return recommendations;
   }

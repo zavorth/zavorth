@@ -39,7 +39,7 @@ type RuntimeRecord = Record<string, unknown>;
 
 const SENSITIVE_WORKSPACE_PATH_PATTERN =
   /(^|[\\/])(\.env(?:\.|$)|\.ssh|\.aws|\.gnupg|secrets.*|credentials.*|private[-_].*key|id_rsa|id_ed25519)([\\/]|$)/i;
-const BROAD_WINDOWS_ROOT_PATTERN = /^[a-z]:[\\/].*$/i;
+const BROAD_WINDOWS_ROOT_PATTERN = /^[a-z]:[\\/]*$/i;
 const SYSTEM_WORKSPACE_PATH_PATTERN =
   /(^[a-z]:[\\/](windows|program files|program files \(x86\)|programdata)([\\/]|$)|^[\\/].*(etc|bin|usr|var|root)([\\/]|$))/i;
 
@@ -447,8 +447,8 @@ export class ZavorthRuntimeStateBusService {
       return { ok: true, pathValidated: false, error: null };
     }
 
-    if (input.type === 'register-capability-connection') {
-      const connector = this.readCapabilityConnection(payload.capabilityConnection, now);
+    if (input.type === 'register-capability-connection' || (input.type as string) === 'register-personal-connector') {
+      const connector = this.readCapabilityConnection(payload.capabilityConnection ?? payload.personalConnector, now);
       if (!connector) {
         return { ok: false, pathValidated: false, error: 'capability_connection_payload_required' };
       }
@@ -673,12 +673,12 @@ export class ZavorthRuntimeStateBusService {
         pathValidated: false,
       };
     }
-    if (input.type === 'register-capability-connection') {
+    if (input.type === 'register-capability-connection' || (input.type as string) === 'register-personal-connector') {
       return {
         mutation: 'register governed capability connection',
         requiresApproval: true,
         reason: 'Capability connections can expose external account data and start disabled.',
-        blockedReason: this.readCapabilityConnection(input.payload?.capabilityConnection, this.now().toISOString())
+        blockedReason: this.readCapabilityConnection(input.payload?.capabilityConnection ?? input.payload?.personalConnector, this.now().toISOString())
           ? null
           : 'capability_connection_payload_required',
         pathValidated: false,
@@ -1259,7 +1259,7 @@ export class ZavorthRuntimeStateBusService {
     const raw = runtimeStateHelpers.record(value);
     if (!raw) return null;
     const configured = raw.configured === true || raw.status === 'configured';
-    const provider = runtimeStateHelpers.safeId(raw.provider) || 'custom';
+    const provider = runtimeStateHelpers.safeId(raw.provider || raw.kind) || 'custom';
     const id = runtimeStateHelpers.safeId(raw.id || `${provider}:primary`);
     if (!id) return null;
     return {
