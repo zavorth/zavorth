@@ -337,14 +337,14 @@ export class MemoryArtifactsRuntimeLiveService {
       ],
     });
     const openShell = this.openShellRuntime.buildCommandPlan({
-      command: 'node -e "logger.info(\'intent-model2\')"',
+      command: 'node -e "process.stdout.write(\'intent-model2\\n\')"',
       localRoot: this.workspaceRoot,
       scopeKey: 'gate-12',
     });
     let stdout: string | null = null;
     let localRuntimeExecuted = false;
     if (input.confirmExecution === true) {
-      const result = await execFileAsync(process.execPath, ['-e', 'logger.info("zavorth-gate-12-runtime")'], {
+      const result = await execFileAsync(process.execPath, ['-e', 'process.stdout.write("zavorth-gate-12-runtime\\n")'], {
         cwd: this.workspaceRoot,
         timeout: 5000,
       });

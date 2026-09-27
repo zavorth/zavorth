@@ -41,15 +41,6 @@ function getLeafAtPath(node: unknown, dottedPath: string): unknown {
   return dottedPath.split('.').reduce<unknown>((acc, segment) => (acc as Record<string, unknown>)?.[segment], node);
 }
 
-function firstTreeSection(catalog: unknown): { name: string; node: Record<string, unknown> } {
-  for (const [name, node] of Object.entries(catalog as Record<string, unknown>)) {
-    if (isRecordNode(node)) {
-      return { name, node };
-    }
-  }
-  throw new Error('test fixture: no tree section found in the catalog');
-}
-
 function countingBridge(calls: { count: number }, response: unknown): TranslationProviderBridge {
   return {
     async completePrompt() {

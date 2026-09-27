@@ -26,8 +26,8 @@ describe('DiagnosticsQaMigrationLivePlaneService Intent model0', () => {
       now: () => new Date('2026-05-05T00:10:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-05.live-checkpoint-10');
-    expect(snapshot.phase).toBe('Intent model0 - Diagnostics, QA And Migration Live Plane');
+    expect(snapshot.contractVersion).toBe('2026-05-05.live-gate-10');
+    expect(snapshot.gate).toBe('diagnostics-qa-migration-live-plane');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({

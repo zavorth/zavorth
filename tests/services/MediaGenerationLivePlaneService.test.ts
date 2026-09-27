@@ -35,8 +35,8 @@ describe('MediaGenerationLivePlaneService Runtime gateway', () => {
       now: () => new Date('2026-05-04T23:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-6');
-    expect(snapshot.gate).toBe('Runtime gateway - Media Generation Live Plane');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-6');
+    expect(snapshot.gate).toBe('media-generation-live-plane');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({

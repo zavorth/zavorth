@@ -34,30 +34,6 @@ function isRecordNode(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function stripFirstGlossaryTerm(node: Record<string, unknown>): boolean {
-  for (const [key, value] of Object.entries(node)) {
-    if (typeof value === 'string') {
-      const term = getNeverTranslateTerms().find((candidate) => value.includes(candidate));
-      if (term) {
-        node[key] = value.replace(term, '');
-        return true;
-      }
-    } else if (isRecordNode(value)) {
-      if (stripFirstGlossaryTerm(value)) return true;
-    }
-  }
-  return false;
-}
-
-/** Deep-clone `en` with its first sacred term removed. */
-function corruptFirstGlossaryTerm(catalog: unknown): Record<string, unknown> {
-  const clone = structuredClone(catalog) as unknown as Record<string, unknown>;
-  if (!stripFirstGlossaryTerm(clone)) {
-    throw new Error('test fixture: no glossary term found in the en catalog');
-  }
-  return clone;
-}
-
 describe('glossary data', () => {
   it('keeps entries well-formed, unique, and non-overlapping', () => {
     const terms = GLOSSARY.map((entry) => entry.term);

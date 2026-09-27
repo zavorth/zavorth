@@ -242,7 +242,9 @@
     "security:audit": "npm audit",
     "security:supply-chain": "npx tsx scripts/supply-chain-check.ts",
     "devtools:setup-demo": "npx tsx devtools/cli/zavorth-setup-demo.ts",
-    "devtools:setup-demo:json": "npx tsx devtools/cli/zavorth-setup-demo.ts --json"
+    "devtools:setup-demo:json": "npx tsx devtools/cli/zavorth-setup-demo.ts --json",
+    "module-sdk-export:check": "node scripts/module-sdk-export-check.mjs",
+    "qa:module-sdk-export": "node scripts/module-sdk-export-check.mjs"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^0.21.1",

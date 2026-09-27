@@ -27,8 +27,8 @@ describe('FileDocumentDiffLivePlaneService Certification matrix', () => {
       now: () => new Date('2026-05-04T23:59:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-9');
-    expect(snapshot.phase).toBe('Certification matrix - File, Document, Diff And Prose Live Plane');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-9');
+    expect(snapshot.gate).toBe('file-document-diff-live-plane');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({

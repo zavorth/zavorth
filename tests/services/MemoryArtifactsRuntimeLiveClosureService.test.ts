@@ -24,8 +24,8 @@ describe('MemoryArtifactsRuntimeLiveClosureService Intent model2', () => {
       now: () => new Date('2026-05-05T00:12:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-05.live-checkpoint-12');
-    expect(snapshot.phase).toBe('Intent model2 - Memory, Artifacts And Runtime Executor Live Closure');
+    expect(snapshot.contractVersion).toBe('2026-05-05.live-gate-12');
+    expect(snapshot.gate).toBe('memory-artifacts-runtime-live-closure');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -116,7 +116,7 @@ describe('MemoryArtifactsRuntimeLiveClosureService Intent model2', () => {
     expect(runtime.codexRunPlan).toBe(true);
     expect(runtime.openShellCommandPlan).toBe(true);
     expect(runtime.localRuntimeExecuted).toBe(true);
-    expect(runtime.stdout).toBe('zavorth-checkpoint-12-runtime');
+    expect(runtime.stdout).toBe('zavorth-gate-12-runtime');
     expect(runtime.approvalRequired).toBe(true);
   });
 

@@ -68,8 +68,8 @@ describe('SpeechVoiceLivePlaneService Surface controls', () => {
       now: () => new Date('2026-05-04T23:30:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-7');
-    expect(snapshot.phase).toBe('Surface controls - Speech, TTS And Voice Live Plane');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-7');
+    expect(snapshot.gate).toBe('speech-voice-live-plane');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({

@@ -75,7 +75,7 @@ describe('ModuleSdkExportClosureService Worker 4', () => {
 
   it('exposes stable package exports for the Module SDK', () => {
     const packageJson = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'),
+      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'),
     ) as {
       exports: Record<string, unknown>;
       scripts: Record<string, string>;

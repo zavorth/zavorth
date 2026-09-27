@@ -46,8 +46,8 @@ describe('WebResearchLivePlaneService Dashboard controls', () => {
       now: () => new Date('2026-05-04T23:45:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-8');
-    expect(snapshot.phase).toBe('Dashboard controls - Research, Web Extraction And Browser Live Plane');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-8');
+    expect(snapshot.gate).toBe('web-research-live-plane');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({

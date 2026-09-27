@@ -10,7 +10,7 @@ describe('LiveReadinessService Intent model', () => {
       now: () => new Date('2026-05-04T18:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-1');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-1');
     expect(snapshot.profile).toBe('dry-audit');
     expect(snapshot.status).toBe('attention');
     expect(snapshot.summary.sourceModules).toBe(132);
@@ -52,7 +52,7 @@ describe('LiveReadinessService Intent model', () => {
       expect.objectContaining({
         primitiveId: 'channel.message',
         status: 'live-ready',
-        recommendedPhase: 'Preview engine - Channel Live Activation P0',
+        recommendedPhase: 'Preview engine - Channel Live Activation',
       }),
     );
     expect(entries.get('discord')?.status).toBe('partial-live');
@@ -82,7 +82,7 @@ describe('LiveReadinessService Intent model', () => {
       expect.objectContaining({
         primitiveId: 'provider.call',
         status: 'partial-live',
-        recommendedPhase: 'Connector registry - Provider Runtime Activation P0',
+        recommendedPhase: 'Connector registry - Provider Runtime Activation',
       }),
     );
     expect(entries.get('anthropic')?.status).toBe('partial-live');
@@ -105,7 +105,7 @@ describe('LiveReadinessService Intent model', () => {
       expect.objectContaining({
         primitiveId: 'search.query',
         status: 'partial-live',
-        recommendedPhase: 'Dashboard controls - Research, Web, and Browser Live Activation',
+        recommendedPhase: 'ZavorthControl controls - Research, Web, and Browser Live Activation',
       }),
     );
     expect(entries.get('deepgram')).toEqual(
@@ -128,7 +128,7 @@ describe('LiveReadinessService Intent model', () => {
     const snapshot = new LiveReadinessService().buildSnapshot();
     const phases = snapshot.gaps.map((gap) => gap.phase);
 
-    expect(phases).toContain('Preview engine - Channel Live Activation P0');
+    expect(phases).toContain('Preview engine - Channel Live Activation');
     expect(phases).not.toContain('Approval gate - Channel Long Tail');
     expect(phases).not.toContain('Credential vault - Provider Long Tail');
     expect(phases).toContain('Credential vault - Provider Runtime Activation Long Tail');
@@ -137,7 +137,7 @@ describe('LiveReadinessService Intent model', () => {
       expect.objectContaining({
         check: 'npm run live-readiness:check --silent',
         typecheck: 'npm run runtime:check --silent',
-        nextStage: 'Preview engine - Channel Live Activation P0',
+        nextAction: 'Preview engine - Channel Live Activation',
       }),
     );
     expect(JSON.stringify(snapshot)).not.toContain('sk-');

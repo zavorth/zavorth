@@ -87,9 +87,10 @@ const BOT_API_CHANNELS = new Set<string>(
 // Convenience handles for the long tail captured outside PLATFORM_KEYS before
 // feature data existed; fresh registrations still go through the profile above.
 const TRANSPORT_FALLBACK_BRIDGES = new Set<string>([
-  'bluebubbles', 'phone-control', 'tlon', 'wechat', 'yuanbao', 'zalouser', 'zalo-user',
+  'bluebubbles', 'phone-control', 'tlon', 'wechat', 'yuanbao',
 ]);
 const TRANSPORT_FALLBACK_WEBHOOKS = new Set<string>(['webhooks']);
+const TRANSPORT_FALLBACK_BOT_APIS = new Set<string>(['zalouser', 'zalo-user']);
 
 export class ChannelMeshConsistencyService {
   private readonly now: () => Date;
@@ -205,7 +206,9 @@ export class ChannelMeshConsistencyService {
       TRANSPORT_FALLBACK_WEBHOOKS.has(canonicalChannelId);
     const isBotApi =
       BOT_API_CHANNELS.has(sourceName) ||
-      BOT_API_CHANNELS.has(canonicalChannelId);
+      BOT_API_CHANNELS.has(canonicalChannelId) ||
+      TRANSPORT_FALLBACK_BOT_APIS.has(sourceName) ||
+      TRANSPORT_FALLBACK_BOT_APIS.has(canonicalChannelId);
 
     const transportStrategy = gatewayStatus
       ? this.resolveGatewayStrategy(gatewayStatus)

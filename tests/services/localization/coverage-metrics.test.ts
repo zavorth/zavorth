@@ -12,7 +12,6 @@ import {
 } from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/services/llm/repair/ZavorthJsonSchemaRepairService.js';
 import { TranslationMemory } from '../../../src/services/localization/translation-memory.js';
-import { en } from '../../../src/services/localization/catalogs/en.js';
 
 const THRESHOLDS: CoverageThresholds = {
   minEventsPerLocale: 50,

@@ -25,7 +25,7 @@ describe('SatelliteDeviceLivePlaneService Intent model1', () => {
     }).buildSnapshot();
 
     expect(snapshot.contractVersion).toBe('2026-05-05.live-checkpoint-11');
-    expect(snapshot.phase).toBe('Intent model1 - Satellite And Device Live Plane');
+    expect(snapshot.gate).toBe('satellite-device-live-plane');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({

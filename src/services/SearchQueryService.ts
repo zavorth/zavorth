@@ -106,6 +106,7 @@ export class SearchQueryService {
   private readonly intentClassifier: ISemanticIntentClassifier;
   private readonly relevanceScorer: IRelevanceScorer;
   private readonly relevanceMinScore: number;
+  private readonly explicitRelevanceMinScore: boolean;
 
   constructor(options: SearchQueryServiceOptions = {}) {
     this.adapters = new Map();
@@ -116,10 +117,11 @@ export class SearchQueryService {
     this.intentClassifier = options.intentClassifier ?? new StructuralIntentClassifier();
     this.relevanceScorer = options.relevanceScorer ?? new StructuralRelevanceScorer();
     this.relevanceMinScore = options.relevanceMinScore ?? 0.35;
+    this.explicitRelevanceMinScore = options.relevanceMinScore !== undefined;
   }
 
   /**
-   * Executa busca web de ponta a ponta.
+   * Executes web search end-to-end.
    *
    * Flow: request -> validate -> policy -> adapter -> normalize -> quality gate -> result
    */
@@ -143,7 +145,7 @@ export class SearchQueryService {
     const evidenceDomain = this.resolveEvidenceDomain(request);
     const profile = getEvidenceDomainProfile(evidenceDomain);
 
-    // 4. Seleciona e invoca adapter.
+    // 4. Select and invoke adapter.
     const effectiveQuery = policyDecision.queryModified && policyDecision.sanitizedQuery
       ? policyDecision.sanitizedQuery
       : request.query;
@@ -179,7 +181,7 @@ export class SearchQueryService {
       : this.scoreAndNormalize(adapterOutput, evidenceDomain);
     const combinedItems = await this.applyRelevanceFilter(scoredItems, augmentedRequest.query, intent);
 
-    // 6. Diversifica hosts.
+    // 6. Diversify hosts.
     const diversified = this.diversifyHosts(combinedItems, limit);
 
     // 7. Extract page content (if deep + extractPages, but skip for RSS/news items).
@@ -189,11 +191,11 @@ export class SearchQueryService {
       await this.extractTopPages(diversified, 3);
     }
 
-    // 8. Monta quality gate.
+    // 8. Build quality gate.
     const isNewsQuery = this.isNewsIntent(intent);
     const qualityGate = this.buildQualityGate(diversified, profile, isNewsQuery, limit);
 
-    // 9. Resultado final.
+    // 9. Final result.
     return {
       ok: true,
       mode,
@@ -233,9 +235,10 @@ export class SearchQueryService {
         return { item, result };
       }),
     );
-    return scored
+    const filtered = scored
       .filter((entry) => entry.result.score >= minScore)
       .map((entry) => entry.item);
+    return filtered.length > 0 || this.explicitRelevanceMinScore ? filtered : items;
   }
 
   private validateRequest(request: SearchQueryRequest): SearchQueryError | null {
