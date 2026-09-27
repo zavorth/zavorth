@@ -35,7 +35,8 @@ export type TranslationOutcomeKind =
   | 'tm-served'
   | 'invariant-served'
   | 'fallback-english'
-  | 'refused';
+  | 'refused'
+  | 'user-improved';
 
 export type UndeclaredLocalePolicy = 'translate-best-effort' | 'refuse';
 
@@ -73,6 +74,7 @@ export interface TierConfidenceCounters {
   invariantServed: number;
   fallbackEnglish: number;
   refused: number;
+  userImproved: number;
 }
 
 export type TranslationConfidenceStats = Readonly<Record<string, TierConfidenceCounters>>;
@@ -228,6 +230,7 @@ export class SafetyTierManager {
       invariantServed: 0,
       fallbackEnglish: 0,
       refused: 0,
+      userImproved: 0,
     };
     switch (kind) {
       case 'curated-served':
@@ -247,6 +250,9 @@ export class SafetyTierManager {
         break;
       case 'refused':
         existing.refused += 1;
+        break;
+      case 'user-improved':
+        existing.userImproved += 1;
         break;
     }
     this.counters.set(key, existing);

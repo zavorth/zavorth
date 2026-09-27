@@ -430,6 +430,61 @@ export class ZavorthOnDemandTranslationService {
     return restoreSectionFromLeaves(sourceSection, resolved);
   }
 
+  /**
+   * Refines one translated leaf with the user's style note. The English
+   * source, the current translation, and the feedback go into a single
+   * provider prompt; the result passes the same placeholder and glossary
+   * gates as batch synthesis. Returns the refined text plus the previous
+   * translation, or null when the provider or the gates reject the change.
+   */
+  public async refineTranslation(params: {
+    readonly locale: string;
+    readonly source: string;
+    readonly current: string;
+    readonly styleNote?: string;
+  }): Promise<{ refined: string; previous: string } | null> {
+    const normalized = params.locale.toLowerCase().trim();
+    const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
+    this.noteBestEffortTranslation(normalized, tierPolicy);
+    if (tierPolicy.curatedLocale || !tierPolicy.allowsAiSynthesis || !this.providerBridge) {
+      return null;
+    }
+
+    const prompt = [
+      `Improve the following ${normalized} UI translation while staying faithful to the English source.`,
+      `English source: ${params.source}`,
+      `Current translation: ${params.current}`,
+      params.styleNote ? `User feedback on the current translation: ${params.styleNote}` : 'User feedback: the current translation reads unnatural; make it fluent.',
+      `Requirements: preserve every placeholder such as {count} and protected tokens verbatim. ${formatGlossaryInvariant()}`,
+      'Return ONLY the improved translation as plain text, without quotes or commentary.',
+    ].join('\n');
+
+    try {
+      const raw = await this.providerBridge.completePrompt(prompt);
+      const refined = raw.trim();
+      if (!refined) {
+        return null;
+      }
+      const placeholderDiff = diffPlaceholders(params.source, refined);
+      const glossaryDiff = diffGlossaryTerms(params.source, refined);
+      if (!placeholderDiff.ok || !glossaryDiff.ok) {
+        logger.warn('[OnDemandTranslation] refined translation fails validation; keeping current', {
+          locale: normalized,
+        });
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+        return null;
+      }
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'user-improved');
+      return { refined, previous: params.current };
+    } catch (error: unknown) {
+      logger.warn('[OnDemandTranslation] translation refinement failed', {
+        locale: normalized,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }
+  }
+
   public async translateDynamicText(text: string, targetLocale: string): Promise<string> {
     const normalized = targetLocale.toLowerCase().trim();
     const unit = createTranslationUnit(text, { key: 'dynamic' });
