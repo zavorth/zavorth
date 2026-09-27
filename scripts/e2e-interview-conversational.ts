@@ -1,0 +1,55 @@
+import http from 'node:http';
+
+async function main(): Promise<void> {
+  process.env.ALLOW_PRIVATE_PROVIDER_TARGETS = 'true';
+
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ result: { text: 'pong from quirky' } }));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as { port: number }).port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  const { ProviderInterviewService } = await import(
+    '../src/services/providers/interview/ProviderInterviewService.js'
+  );
+  const svc = new ProviderInterviewService();
+  const result = await svc.startInterview({
+    providerId: 'quirky-e2e',
+    baseUrl,
+    apiKey: null,
+    defaultModel: 'quirk-model',
+  });
+
+  console.log('=== INTERVIEW START RESULT ===');
+  console.log('isHappyPath:', result.isHappyPath);
+  console.log('observation:', result.probeResult?.observation);
+  console.log('hasQuestions:', Boolean(result.session?.lastQuestion));
+
+  if (!result.isHappyPath && result.session?.lastQuestion) {
+    const q = result.session.lastQuestion;
+    console.log('');
+    console.log('=== NATURAL LANGUAGE QUESTION ===');
+    console.log('title:', q.title || '(none)');
+    console.log('observation:', q.observation);
+    const opts = q.options || [];
+    for (const o of opts) {
+      console.log(`  [${o.actionType}] ${o.label}`);
+    }
+    const delegate = opts.find((o) => o.actionType === 'delegate_authoring');
+    console.log('');
+    console.log('delegate_authoring option:', delegate ? `FOUND ("${delegate.label}")` : 'NOT FOUND');
+  }
+
+  server.close();
+  process.exit(0);
+}
+
+main().catch((e) => {
+  console.error('ERROR:', e);
+  process.exit(1);
+});
