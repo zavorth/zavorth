@@ -13,6 +13,7 @@ import {
   pruneExpiredSessionLocales,
 } from '../../../src/services/localization/session-locale.js';
 import { resolveLocale } from '../../../src/i18n/localeDetector.js';
+import * as controlShellLocales from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
 import { ZavorthUserLocalePreferenceService } from '../../../src/services/localization/ZavorthUserLocalePreferenceService.js';
 
 function makeTempDir(prefix: string): string {
@@ -201,16 +202,14 @@ describe('session locale convenience API and resolution ladders', () => {
   });
 
   it('switches the control-shell locale per session without touching persisted detection', async () => {
-    const shell = await import('../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js');
+    expect(controlShellLocales.detectShellLocaleTag()).toBe('en');
+    controlShellLocales.setShellSessionLocale('xx-not-a-locale');
+    expect(controlShellLocales.detectShellLocaleTag()).toBe('en');
 
-    expect(shell.detectShellLocaleTag()).toBe('en');
-    shell.setShellSessionLocale('xx-not-a-locale');
-    expect(shell.detectShellLocaleTag()).toBe('en');
+    controlShellLocales.setShellSessionLocale('pt');
+    expect(controlShellLocales.detectShellLocaleTag()).toBe('pt');
 
-    shell.setShellSessionLocale('pt');
-    expect(shell.detectShellLocaleTag()).toBe('pt');
-
-    shell.clearShellSessionLocale();
-    expect(shell.detectShellLocaleTag()).toBe('en');
+    controlShellLocales.clearShellSessionLocale();
+    expect(controlShellLocales.detectShellLocaleTag()).toBe('en');
   });
 });

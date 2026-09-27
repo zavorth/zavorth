@@ -11,6 +11,7 @@ import {
   resolveLocaleTag,
 } from '../../../src/services/localization/localeContracts.js';
 import { normalizeLocale } from '../../../src/i18n/localeDetector.js';
+import * as controlShellLocales from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
 import { SafetyTierManager } from '../../../src/services/localization/safety-tier-manager.js';
 import { ZavorthUserLocalePreferenceService } from '../../../src/services/localization/ZavorthUserLocalePreferenceService.js';
 import {
@@ -104,15 +105,13 @@ describe('natural aliases through the language entry points', () => {
 
   it('switches the control shell on natural names', async () => {
     configureSessionLocaleStore(new InMemorySessionLocaleStore({ ttlMs: null }));
-    const shell = await import('../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js');
+    controlShellLocales.setShellSessionLocale('brasileiro');
+    expect(controlShellLocales.detectShellLocaleTag()).toBe('pt');
 
-    shell.setShellSessionLocale('brasileiro');
-    expect(shell.detectShellLocaleTag()).toBe('pt');
+    controlShellLocales.setShellSessionLocale('americano');
+    expect(controlShellLocales.detectShellLocaleTag()).toBe('en');
 
-    shell.setShellSessionLocale('americano');
-    expect(shell.detectShellLocaleTag()).toBe('en');
-
-    shell.clearShellSessionLocale();
+    controlShellLocales.clearShellSessionLocale();
   });
 });
 
