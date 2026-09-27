@@ -4,6 +4,7 @@
  * Implements:
  * - zavorth providers doctor <id> [--resume <token>]
  * - zavorth provider add <id> --base-url <url> [--key <key>] [--model <model>] [--diff-form]
+ * - zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> (agent-authored plugin, Porta 3)
  * - zavorth providers list
  *
  * Provides interactive diagnostic interview on the terminal with cohesive styling,
@@ -11,12 +12,14 @@
  */
 
 import readline from 'node:readline/promises';
+import fs from 'node:fs';
 import { stdin as input, stdout as output } from 'node:process';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 import { ProviderInterviewService } from '../../services/providers/interview/ProviderInterviewService.js';
 import { TerminalInterviewRenderer } from '../../services/providers/interview/TerminalInterviewRenderer.js';
+import { ProviderAuthoringService } from '../../services/providers/authoring/ProviderAuthoringService.js';
+import { LlmRuntimeService } from '../../services/llm/LlmRuntimeService.js';
 import { loadZavorthYaml } from '../../config/zavorthYaml.js';
-import { renderCliSurfaceResponse } from '../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
 
@@ -130,7 +133,92 @@ export async function handleZavorthProvidersCliCommand(params: {
     return { ok: true, handled: true, output: [], error: null };
   }
 
-  // 3. zavorth providers doctor <id> [--resume <token>]
+  // 3. zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> [--model <model>] [--max-iterations <n>]
+  if (subCommand === 'author') {
+    const providerId = (args[1] || '').trim().toLowerCase();
+    if (!providerId) {
+      writer.line(TerminalTheme.colors.error('Error: provider ID is required. Example: zavorth provider author my-api --base-url https://api.example.com --api-key-env MY_API_KEY --docs-file docs.md'));
+      return { ok: false, handled: true, output: [], error: 'Missing provider ID' };
+    }
+
+    let authorBaseUrl = '';
+    let authorApiKeyEnv = '';
+    let authorDocsFile = '';
+    let authorDocsInline = '';
+    let authorModel = '';
+    let authorMaxIterations = 0;
+
+    for (let i = 2; i < args.length; i++) {
+      const arg = args[i];
+      if (arg === '--base-url' && args[i + 1]) {
+        authorBaseUrl = args[i + 1];
+        i++;
+      } else if (arg === '--api-key-env' && args[i + 1]) {
+        authorApiKeyEnv = args[i + 1];
+        i++;
+      } else if (arg === '--docs-file' && args[i + 1]) {
+        authorDocsFile = args[i + 1];
+        i++;
+      } else if (arg === '--docs' && args[i + 1]) {
+        authorDocsInline = args[i + 1];
+        i++;
+      } else if (arg === '--model' && args[i + 1]) {
+        authorModel = args[i + 1];
+        i++;
+      } else if (arg === '--max-iterations' && args[i + 1]) {
+        authorMaxIterations = Number(args[i + 1]);
+        i++;
+      }
+    }
+
+    const authorDocs = authorDocsInline
+      ? authorDocsInline
+      : authorDocsFile
+        ? fs.readFileSync(authorDocsFile, 'utf8')
+        : '';
+    if (!authorBaseUrl || !authorDocs) {
+      writer.line(TerminalTheme.colors.error('Error: --base-url and (--docs or --docs-file) are required.'));
+      return { ok: false, handled: true, output: [], error: 'Missing authoring inputs' };
+    }
+
+    writer.line(TerminalTheme.colors.dim(`Authoring provider "${providerId}" with the agent...`));
+
+    const authoringRuntime = new LlmRuntimeService();
+    const authoringService = new ProviderAuthoringService({
+      llmChat: async (messages) => {
+        const result = await authoringRuntime.chatDetailed(messages, undefined, { allowFallback: false });
+        return result.response.content ?? '';
+      },
+    });
+
+    const outcome = await authoringService.authorProvider({
+      providerId,
+      baseUrl: authorBaseUrl,
+      ...(authorApiKeyEnv ? { apiKeyEnv: authorApiKeyEnv } : {}),
+      defaultModel: authorModel || 'default',
+      ...(authorDocs ? { docs: authorDocs } : {}),
+      ...(authorMaxIterations > 0 ? { maxIterations: authorMaxIterations } : {}),
+    });
+
+    if (flags.json) {
+      writer.line(JSON.stringify(outcome, null, 2));
+      return { ok: outcome.registered, handled: true, output: [], error: outcome.registered ? null : outcome.message };
+    }
+
+    if (outcome.registered) {
+      const successText = TerminalTheme.colors.success(
+        `Provider "${providerId}" authored, harness-verified and registered (${outcome.harnessReport?.passedCount ?? 0} checks passed, ${outcome.message}). Plugin dir: ${outcome.pluginDir}`,
+      );
+      writer.line(successText);
+      return { ok: true, handled: true, output: [successText], error: null };
+    }
+
+    const failureText = TerminalTheme.colors.error(`Provider "${providerId}" was NOT registered. ${outcome.message}`);
+    writer.line(failureText);
+    return { ok: false, handled: true, output: [failureText], error: outcome.message };
+  }
+
+  // 4. zavorth providers doctor <id> [--resume <token>]
   if (subCommand === 'doctor' || subCommand === 'resume') {
     const providerId = (args[1] || '').trim().toLowerCase();
     let resumeToken = '';

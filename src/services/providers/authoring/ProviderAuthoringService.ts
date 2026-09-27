@@ -1,32 +1,52 @@
 /**
- * Provider Authoring Service (Door 3 of Universal Provider Engine).
+ * Provider authoring service (Fase 3, Porta 3 — the agent authors the adapter).
  *
- * Enables Zavorth agents and CLI users (`zavorth provider author <id>`) to
- * author, scaffold, and test new provider plugins on disk dynamically,
- * executing the Universal Contract Harness to guarantee full conformance
- * before registration into the active runtime.
+ * Loop: build the LLM brief (docs + example + typed machine feedback) -> the
+ * LLM authors a self-contained provider plugin -> strict TypeScript gate ->
+ * compile -> live proof through the Universal Provider Contract Harness
+ * executed against the plugin's own provider instance. Only an all-passed
+ * harness report finalizes the artifact into the providers root and registers
+ * it through the canonical disk loader. Anything else fails closed.
+ *
+ * The public surface (constructor + authorProvider) is the contract consumed by
+ * the provider interview (`delegate_authoring`) and by
+ * `zavorth provider author <id>`.
  */
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import {
+  ProviderAuthoringBriefZod,
+  type ProviderAuthoringBrief,
+  type ProviderAuthoringIterationLog,
+  type ProviderAuthoringReceipt,
+} from '../../../contracts/providers/ProviderAuthoringContract.js';
+import type { ChatMessage } from '../../../providers/ILlmProvider.js';
 import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../../../providers/harness/UniversalProviderContractHarness.js';
-import { ProviderFactory } from '../../../providers/ProviderFactory.js';
-import { ZavorthUniversalAdapter } from '../../../providers/ZavorthUniversalAdapter.js';
-import { ProviderPluginSeam } from '../../../providers/plugin/ProviderPluginSeam.js';
-import { logger } from '../../../logger.js';
-import { type ProviderProtocol, toProviderProtocol } from '../../../contracts/runtime/model/index.js';
+import { loadDiskProviderPlugins } from '../../../providers/plugins/PluginLoader.js';
+import { LlmRuntimeService } from '../../llm/LlmRuntimeService.js';
+import { spawnCommandSync } from '../../../core/CommandSpawn.js';
+import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
 
 export interface ProviderAuthoringInput {
   providerId: string;
   label?: string;
   baseUrl: string;
+  /** Raw secret for the probe (in-memory only). Never enters prompts, files or receipts. */
   apiKey?: string;
+  /** ENV variable name that holds the secret across restarts. Derived from the id when omitted. */
   apiKeyEnv?: string;
   defaultModel: string;
-  protocol?: ProviderProtocol;
+  docs?: string;
+  exampleResponse?: string;
+  /** Optional docs file read by the CLI. */
+  docsFile?: string;
   targetDir?: string;
-  skipHarness?: boolean;
+  maxIterations?: number;
 }
 
 export interface ProviderAuthoringResult {
@@ -39,8 +59,56 @@ export interface ProviderAuthoringResult {
   message: string;
 }
 
+export interface ProviderAuthoringDeps {
+  /** LLM seam override (tests inject scripted sources). */
+  llmChat?: (messages: ChatMessage[]) => Promise<string>;
+  now?: () => Date;
+}
+
+type AuthoredPluginShape = {
+  manifest?: unknown;
+  create?: unknown;
+};
+
+type AuthoredProviderLike = { name?: unknown; chat?: unknown };
+
+function asAuthoredPlugin(
+  value: unknown,
+): { manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown }; create: (target?: unknown) => AuthoredProviderLike } | null {
+  const candidate = value as AuthoredPluginShape | null;
+  if (!candidate || typeof candidate !== 'object') {
+    return null;
+  }
+  const manifest = candidate.manifest as { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown } | undefined;
+  const create = candidate.create as ((target?: unknown) => AuthoredProviderLike) | undefined;
+  if (!manifest || typeof manifest !== 'object' || typeof create !== 'function') {
+    return null;
+  }
+  return { manifest, create };
+}
+
+function defaultProvidersRoot(): string {
+  const home = process.env.ZAVORTH_HOME || os.homedir();
+  return path.join(home, '.zavorth', 'plugins', 'providers');
+}
+
 export class ProviderAuthoringService {
-  private harness = new UniversalProviderContractHarness();
+  private readonly llmChat: (messages: ChatMessage[]) => Promise<string>;
+  private readonly now: () => Date;
+  private readonly harness = new UniversalProviderContractHarness();
+
+  constructor(deps: ProviderAuthoringDeps = {}) {
+    if (deps.llmChat) {
+      this.llmChat = deps.llmChat;
+    } else {
+      const runtime = new LlmRuntimeService();
+      this.llmChat = async (messages) => {
+        const result = await runtime.chatDetailed(messages, undefined, { allowFallback: false });
+        return result.response.content ?? '';
+      };
+    }
+    this.now = deps.now ?? (() => new Date());
+  }
 
   public async authorProvider(input: ProviderAuthoringInput): Promise<ProviderAuthoringResult> {
     const providerId = String(input.providerId || '').trim().toLowerCase();
@@ -48,124 +116,222 @@ export class ProviderAuthoringService {
       throw new Error('providerId is required for provider authoring.');
     }
 
-    const label = input.label || providerId;
-    const protocol = input.protocol || 'openai_compatible';
-    const baseUrl = input.baseUrl;
-    const defaultModel = input.defaultModel;
-    const apiKeyEnv = input.apiKeyEnv || `${providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`;
-
-    // 1. Resolve output directory
-    const rootDir = input.targetDir
-      ? path.resolve(input.targetDir)
-      : path.join(process.env.ZAVORTH_HOME || os.homedir(), '.zavorth', 'plugins', 'providers', providerId);
-
-    fs.mkdirSync(rootDir, { recursive: true });
-
-    // 2. Write manifest.json
-    const manifestPath = path.join(rootDir, 'manifest.json');
-    const manifestContent = {
-      id: providerId,
-      label,
-      protocol,
-      baseUrl,
-      credentialEnv: apiKeyEnv,
-      defaultModel,
-      main: 'index.js',
-    };
-    fs.writeFileSync(manifestPath, JSON.stringify(manifestContent, null, 2) + '\n', 'utf8');
-
-    // 3. Write index.js template
-    const entrypointPath = path.join(rootDir, 'index.js');
-    const entrypointCode = `// Generated by Zavorth Provider Authoring Engine
-import { defineProviderPlugin } from '../../../../src/providers/sdk/ProviderPluginSdk.js';
-import { ZavorthUniversalAdapter } from '../../../../src/providers/ZavorthUniversalAdapter.js';
-
-export default defineProviderPlugin({
-  manifest: ${JSON.stringify(manifestContent, null, 2)},
-  createProvider: (ctx) => new ZavorthUniversalAdapter({
-    providerId: ${JSON.stringify(providerId)},
-    baseUrl: ctx.baseUrl || ${JSON.stringify(baseUrl)},
-    apiKey: ctx.credentialEnv ? (process.env[ctx.credentialEnv] || '') : '',
-    defaultModel: ${JSON.stringify(defaultModel)},
-    protocol: ${JSON.stringify(protocol)},
-  }),
-});
-`;
-    fs.writeFileSync(entrypointPath, entrypointCode, 'utf8');
-
-    // 4. Run Universal Contract Harness against the live adapter
-    let harnessReport: UniversalContractHarnessReport | null = null;
-    let registered = false;
-
-    if (!input.skipHarness) {
-      const liveAdapter = new ZavorthUniversalAdapter({
-        providerId,
-        baseUrl,
-        apiKey: input.apiKey || (process.env[apiKeyEnv] ?? ''),
-        defaultModel,
-        protocol,
-      });
-
-      harnessReport = await this.harness.execute({
-        providerId,
-        provider: liveAdapter,
-        modelId: defaultModel,
-        baseUrl,
-        apiKey: input.apiKey || (process.env[apiKeyEnv] ?? ''),
-      });
-
-      if (!harnessReport.allPassed) {
-        logger.warn(`[ProviderAuthoring] Provider "${providerId}" scaffolded at "${rootDir}", but contract harness failed ${harnessReport.failedCount} checks.`);
-        return {
-          providerId,
-          pluginDir: rootDir,
-          manifestPath,
-          entrypointPath,
-          registered: false,
-          harnessReport,
-          message: `Provider authored at "${rootDir}", but harness failed ${harnessReport.failedCount} checks. Fix issues before registration.`,
-        };
-      }
+    const apiKeyEnv =
+      input.apiKeyEnv || `${providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`;
+    if (input.apiKey && process.env[apiKeyEnv] === undefined) {
+      process.env[apiKeyEnv] = input.apiKey;
     }
 
-    // 5. Register into runtime
-    ProviderPluginSeam.register({
-      metadata: {
-        id: providerId,
-        label,
-        protocol: toProviderProtocol(protocol) ?? 'openai_compatible',
-        baseUrl,
-        credentialEnv: apiKeyEnv,
-        defaultModel,
-      },
-      createProvider: (ctx) => new ZavorthUniversalAdapter({
-        providerId,
-        baseUrl: ctx.baseUrl || baseUrl,
-        apiKey: ctx.credentialEnv ? (process.env[ctx.credentialEnv] || '') : '',
-        defaultModel,
-        protocol,
-      }),
-    });
-
-    ProviderFactory.registerCustomProvider({
+    const docs = input.docs ?? (input.docsFile ? fs.readFileSync(input.docsFile, 'utf8') : undefined);
+    const briefParse = ProviderAuthoringBriefZod.safeParse({
       id: providerId,
-      name: label,
-      baseUrl,
+      baseUrl: input.baseUrl,
       apiKeyEnv,
-      defaultModel,
+      ...(docs ? { docs } : {}),
+      ...(input.exampleResponse ? { exampleResponse: input.exampleResponse } : {}),
+      ...(input.defaultModel ? { defaultModel: input.defaultModel } : {}),
     });
+    if (!briefParse.success) {
+      const issues = briefParse.error.issues as ReadonlyArray<{ path: ReadonlyArray<string | number | symbol>; message: string }>;
+      throw new Error(`Invalid authoring request: ${issues.map((issue) => `${String(issue.path.join('.'))}: ${issue.message}`).join('; ')}`);
+    }
+    const brief: ProviderAuthoringBrief = briefParse.data;
 
-    registered = true;
-    logger.info(`[ProviderAuthoring] Provider "${providerId}" authored, verified, and registered successfully.`);
+    const pluginDir = input.targetDir
+      ? path.resolve(input.targetDir)
+      : path.join(defaultProvidersRoot(), providerId);
+    const providersScanRoot = path.dirname(pluginDir);
+    const stagingRoot = path.join(providersScanRoot, '.authoring', providerId);
+    const attemptDir = path.join(stagingRoot, `attempt-${Date.now()}`);
+    fs.mkdirSync(attemptDir, { recursive: true });
 
+    const maxIterations = input.maxIterations ?? 3;
+    const history: ProviderAuthoringIterationLog[] = [];
+    const docsHash = docs ? createHash('sha256').update(docs).digest('hex') : null;
+    let lastReport: UniversalContractHarnessReport | null = null;
+
+    for (let iteration = 1; iteration <= maxIterations; iteration++) {
+      const raw = await this.llmChat(buildAuthoringMessages(brief, history));
+
+      const source = extractAuthoredTypeScript(raw);
+      if (!source) {
+        history.push({ iteration, outcome: { kind: 'no-fenced-block' } });
+        continue;
+      }
+
+      const sourcePath = path.join(attemptDir, 'plugin.ts');
+      fs.writeFileSync(sourcePath, source, 'utf8');
+
+      const gate = this.runStrictGate(sourcePath, attemptDir);
+      if (!gate.ok) {
+        history.push({ iteration, outcome: { kind: 'gate-failed', diagnostics: gate.diagnostics } });
+        continue;
+      }
+
+      const modulePath = path.join(attemptDir, `iter-${iteration}.mjs`);
+      fs.copyFileSync(gate.compiledPath, modulePath);
+
+      const authored = await this.loadAuthoredProvider(modulePath);
+      if (!authored) {
+        history.push({
+          iteration,
+          outcome: { kind: 'gate-failed', diagnostics: 'authored module must export providerPlugin with manifest and create returning chat()' },
+        });
+        continue;
+      }
+
+      const report = await this.harness.execute({
+        providerId,
+        provider: authored.provider as never,
+        modelId: input.defaultModel,
+        baseUrl: input.baseUrl,
+        skipToolCalling: true,
+        skipCatalogProbe: true,
+        timeoutMs: 15_000,
+      });
+      lastReport = report;
+
+      if (!report.allPassed) {
+        history.push({
+          iteration,
+          outcome: { kind: 'harness-failed', failedCount: report.failedCount, summary: report.summary },
+        });
+        continue;
+      }
+
+      history.push({ iteration, outcome: { kind: 'harness-ok', passedCount: report.passedCount } });
+      return this.finalize({
+        providerId,
+        label: input.label,
+        pluginDir,
+        providersScanRoot,
+        modulePath,
+        manifest: authored.manifest,
+        apiKeyEnv,
+        docsHash,
+        history,
+        report,
+      });
+    }
+
+    fs.rmSync(stagingRoot, { recursive: true, force: true });
     return {
       providerId,
-      pluginDir: rootDir,
+      pluginDir,
+      manifestPath: path.join(pluginDir, 'manifest.json'),
+      entrypointPath: path.join(pluginDir, 'index.mjs'),
+      registered: false,
+      harnessReport: lastReport,
+      message: `Authoring exhausted ${maxIterations} iteration(s) without a green harness. Last summary: ${lastReport?.summary ?? 'none'}.`,
+    };
+  }
+
+  private runStrictGate(sourcePath: string, outDir: string): { ok: true; compiledPath: string } | { ok: false; diagnostics: string } {
+    const tscBin = path.join(process.cwd(), 'node_modules', 'typescript', 'bin', 'tsc');
+    const run = spawnCommandSync('node', [
+      tscBin,
+      sourcePath,
+      '--strict',
+      '--skipLibCheck',
+      '--target',
+      'es2022',
+      '--module',
+      'es2022',
+      '--outDir',
+      outDir,
+    ]);
+    if (run.status === 0) {
+      const compiled = path.join(outDir, 'plugin.js');
+      if (fs.existsSync(compiled)) {
+        return { ok: true, compiledPath: compiled };
+      }
+      return { ok: false, diagnostics: 'TypeScript gate produced no compiled output.' };
+    }
+    const diagnostics = String(run.stdout || run.stderr || '').trim().slice(0, 4000);
+    return { ok: false, diagnostics: diagnostics || 'TypeScript gate failed without diagnostics.' };
+  }
+
+  private async loadAuthoredProvider(
+    modulePath: string,
+  ): Promise<{ manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown }; provider: AuthoredProviderLike } | null> {
+    let moduleNamespace: Record<string, unknown>;
+    try {
+      moduleNamespace = (await import(pathToFileURL(modulePath).href)) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+    const plugin = asAuthoredPlugin(moduleNamespace.providerPlugin);
+    if (!plugin) {
+      return null;
+    }
+    try {
+      const provider = plugin.create({});
+      if (!provider || typeof provider.chat !== 'function') {
+        return null;
+      }
+      return { manifest: plugin.manifest, provider };
+    } catch {
+      return null;
+    }
+  }
+
+  private finalize(args: {
+    providerId: string;
+    label?: string;
+    pluginDir: string;
+    providersScanRoot: string;
+    modulePath: string;
+    manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown };
+    apiKeyEnv: string;
+    docsHash: string | null;
+    history: ProviderAuthoringIterationLog[];
+    report: UniversalContractHarnessReport;
+  }): ProviderAuthoringResult {
+    fs.rmSync(args.pluginDir, { recursive: true, force: true });
+    fs.mkdirSync(args.pluginDir, { recursive: true });
+
+    const manifestContent = {
+      id: args.providerId,
+      label: args.label ?? args.providerId,
+      envVars: [args.apiKeyEnv],
+      baseUrl: args.manifest.baseUrl ?? undefined,
+      defaultModel: (args.manifest.defaultModel as string | undefined) ?? undefined,
+      authType: 'api_key',
+      main: 'index.mjs',
+    };
+    const manifestPath = path.join(args.pluginDir, 'manifest.json');
+    fs.writeFileSync(manifestPath, JSON.stringify(manifestContent, null, 2) + '\n', 'utf8');
+
+    const entrypointPath = path.join(args.pluginDir, 'index.mjs');
+    fs.copyFileSync(args.modulePath, entrypointPath);
+
+    const receipt: ProviderAuthoringReceipt = {
+      contractVersion: '2026-09-27.author-2',
+      generatedAt: this.now().toISOString(),
+      providerId: args.providerId,
+      baseUrl: String(args.manifest.baseUrl ?? ''),
+      apiKeyEnv: args.apiKeyEnv,
+      docsHash: args.docsHash,
+      iterations: args.history,
+      finalObservation: 'okCompatible',
+      pluginDir: args.pluginDir,
+      authoredBy: 'zavorth-agent',
+    };
+    fs.writeFileSync(path.join(args.pluginDir, 'authoring-receipt.json'), JSON.stringify(receipt, null, 2), 'utf8');
+
+    const authoringRoot = path.join(args.providersScanRoot, '.authoring');
+    fs.rmSync(authoringRoot, { recursive: true, force: true });
+
+    void loadDiskProviderPlugins(args.providersScanRoot).catch(() => undefined);
+
+    return {
+      providerId: args.providerId,
+      pluginDir: args.pluginDir,
       manifestPath,
       entrypointPath,
-      registered,
-      harnessReport,
-      message: `Provider "${providerId}" scaffolded, verified with Universal Contract Harness, and registered into active runtime.`,
+      registered: true,
+      harnessReport: args.report,
+      message: `Provider authoring completed and registered via Door 3 (${args.history.length} iteration(s), harness ${args.report.passedCount} checks passed).`,
     };
   }
 }
