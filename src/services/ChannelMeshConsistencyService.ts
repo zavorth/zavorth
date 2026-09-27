@@ -87,7 +87,7 @@ const BOT_API_CHANNELS = new Set<string>(
 // Convenience handles for the long tail captured outside PLATFORM_KEYS before
 // feature data existed; fresh registrations still go through the profile above.
 const TRANSPORT_FALLBACK_BRIDGES = new Set<string>([
-  'bluebubbles', 'phone-control', 'tlon', 'wechat', 'yuanbao',
+  'bluebubbles', 'phone-control', 'tlon', 'wechat', 'yuanbao', 'zalouser', 'zalo-user',
 ]);
 const TRANSPORT_FALLBACK_WEBHOOKS = new Set<string>(['webhooks']);
 

@@ -1,3 +1,4 @@
+import { logger } from '../../src/logger.js';
 import { ProviderInvocationService } from '../../src/services/ProviderInvocationService';
 import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
 import { ProviderRuntimeClientFactory } from '../../src/services/ProviderRuntimeClientFactory';
@@ -38,7 +39,7 @@ describe('ProviderRuntimeAuditAttribution', () => {
     (SecurityAuditLogger as jest.Mock).mockImplementation(() => mockLogger);
   });
 
-  it('deve usar o workspaceId correto se fornecido no request', async () => {
+  it('uses the correct workspaceId if provided in request', async () => {
     await service.invoke({
       workspaceId: 'my-active-workspace',
       capability: 'chat',
@@ -52,9 +53,8 @@ describe('ProviderRuntimeAuditAttribution', () => {
     );
   });
 
-  it('deve cair no default system se workspaceId nao for fornecido no request', async () => {
-    // Capturar console.log
-    const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+  it('falls back to default system workspace if workspaceId is omitted', async () => {
+    const logSpy = jest.spyOn(logger, 'info').mockImplementation(() => {});
 
     await service.invoke({
       capability: 'chat',

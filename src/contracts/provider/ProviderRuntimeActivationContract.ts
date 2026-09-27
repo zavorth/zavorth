@@ -106,6 +106,7 @@ export type ProviderRuntimeActivationEntry = {
 export type ProviderRuntimeActivationSnapshot = {
   generatedAt: string;
   contractVersion: typeof ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION;
+  phase?: string;
   gate: 'provider-runtime-activation-p0';
   status: 'closed' | 'attention' | 'blocked';
   summary: {

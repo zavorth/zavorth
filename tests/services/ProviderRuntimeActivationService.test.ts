@@ -23,7 +23,7 @@ describe('ProviderRuntimeActivationService Connector registry', () => {
       now: () => new Date('2026-05-04T21:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.live-checkpoint-4');
+    expect(snapshot.contractVersion).toBe('2026-05-04.live-gate-4');
     expect(snapshot.phase).toBe('Connector registry - Provider Runtime Activation P0');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(

@@ -14,3 +14,4 @@ export * from './ZavorthProviderRouterContract.js';
 export * from './ZavorthProviderSelectionUxContract.js';
 export * from './ModelPickerContract.js';
 export * from './SourceProviderMeshExpansionContract.js';
+export * from './ProviderFabricContract.js';

@@ -17,6 +17,7 @@ import { InternalBetaDiagnosticsService } from './InternalBetaDiagnosticsService
 import { InternalBetaChecklistService } from './InternalBetaChecklistService.js';
 import * as schemas from '../domain/validation/controlSchemas.js';
 
+import { randomUUID } from 'node:crypto';
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 import { handleControlHostPowerRoutes } from './ZavorthControlHostPowerRoutes.js';
 
@@ -27,6 +28,16 @@ export type ZavorthControlRouteInput = {
   pathname: string;
   deps: ZavorthControlCoreRouteDeps;
 };
+
+type CredentialChallenge = {
+  id: string;
+  operation: string;
+  providerId: string;
+  expiresAt: string;
+  expectedProvider?: Record<string, unknown>;
+};
+
+const credentialChallenges = new Map<string, CredentialChallenge>();
 
 export async function handleControlProviderHostRoutes(
   input: ZavorthControlRouteInput,
@@ -40,13 +51,48 @@ export async function handleControlProviderHostRoutes(
     try {
       const providers = await ProviderConfigService.getInstance().getProviders();
       const safeProviders = providers.map(p => {
-        const { secretRef, ...rest } = p as unknown as Record<string, unknown>;
+        const { secretRef, keySuffix, apiKey, rawKey, ciphertext, authTag, ...rest } = p as unknown as Record<string, unknown>;
         return { ...rest, configured: !!secretRef };
       });
       deps.writeJson(res, { ok: true, data: safeProviders });
     } catch (error: unknown) {
       const err = asErrorLike(error);
       deps.writeJson(res, { ok: false, error: (err as Error).message }, 500);
+    }
+    return true;
+  }
+
+  if (pathname === '/api/v2/providers/credential-challenges' && req.method === 'POST') {
+    if (deps.authService && !deps.authService.resolveAuthenticatedIdentity(req)) {
+      deps.writeJson(res, { ok: false, error: 'Unauthorized' }, 401);
+      return true;
+    }
+    try {
+      const body = await deps.readJsonBody(req);
+      const challengeId = `challenge-${randomUUID()}`;
+      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+      const operation = String(body.operation || '');
+      const provider = (body.provider && typeof body.provider === 'object') ? body.provider as Record<string, unknown> : undefined;
+      const providerId = String(body.providerId || provider?.providerId || '');
+
+      credentialChallenges.set(challengeId, {
+        id: challengeId,
+        operation,
+        providerId,
+        expiresAt,
+        expectedProvider: provider,
+      });
+
+      deps.writeJson(res, {
+        ok: true,
+        challenge: {
+          id: challengeId,
+          expiresAt,
+        },
+      }, 200);
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      deps.writeJson(res, { ok: false, error: (err as Error).message }, 400);
     }
     return true;
   }
@@ -64,12 +110,45 @@ export async function handleControlProviderHostRoutes(
         return true;
       }
       const validatedBody = parsed.data;
+
+      if (validatedBody.apiKey) {
+        const challengeHeader = String(req.headers['x-zavorth-mutation-challenge'] || '').trim();
+        if (!challengeHeader) {
+          deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required for this operation.' }, 409);
+          return true;
+        }
+        const challenge = credentialChallenges.get(challengeHeader);
+        if (!challenge || challenge.operation !== 'save-secret') {
+          deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required for this operation.' }, 409);
+          return true;
+        }
+        if (new Date(challenge.expiresAt).getTime() < Date.now()) {
+          credentialChallenges.delete(challengeHeader);
+          deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required (challenge expired).' }, 409);
+          return true;
+        }
+        if (challenge.expectedProvider) {
+          const exp = challenge.expectedProvider;
+          if (
+            exp.displayName !== validatedBody.displayName ||
+            exp.type !== validatedBody.type ||
+            exp.providerId !== validatedBody.providerId ||
+            exp.apiKey !== validatedBody.apiKey
+          ) {
+            deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required (payload mismatch).' }, 409);
+            return true;
+          }
+        }
+        credentialChallenges.delete(challengeHeader);
+      }
+
       const srv = ProviderConfigService.getInstance();
 
       let providerId = validatedBody.providerId;
       let config;
 
-      if (providerId) {
+      const existing = providerId ? await srv.getProvider(providerId) : null;
+      if (existing && providerId) {
         config = await srv.updateProvider(providerId, validatedBody);
       } else {
         config = await srv.createProvider(validatedBody);
@@ -83,10 +162,20 @@ export async function handleControlProviderHostRoutes(
         config.secretRef = saveResult.secretRef;
       }
 
-      const { secretRef, ...safeConfig } = config as unknown as Record<string, unknown>;
+      const { secretRef, keySuffix, apiKey, rawKey, ciphertext, authTag, ...safeConfig } = config as unknown as Record<string, unknown>;
       const finalConfig = { ...safeConfig, configured: !!secretRef };
 
-      deps.writeJson(res, { ok: true, data: finalConfig });
+      const responsePayload: Record<string, unknown> = { ok: true, data: finalConfig };
+      if (validatedBody.apiKey) {
+        responsePayload.receipt = {
+          receiptId: `receipt-${randomUUID()}`,
+          operation: 'save-secret',
+          providerId,
+          timestamp: new Date().toISOString(),
+        };
+      }
+
+      deps.writeJson(res, responsePayload);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       deps.writeJson(res, { ok: false, error: (err as Error).message }, 400);
@@ -128,12 +217,39 @@ export async function handleControlProviderHostRoutes(
         deps.writeJson(res, { ok: false, error: 'providerId is required' }, 400);
         return true;
       }
+
+      const challengeHeader = String(req.headers['x-zavorth-mutation-challenge'] || '').trim();
+      const existing = await ProviderConfigService.getInstance().getProvider(providerId);
+
+      if (challengeHeader || existing?.secretRef) {
+        if (!challengeHeader) {
+          deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required for this operation.' }, 409);
+          return true;
+        }
+        const challenge = credentialChallenges.get(challengeHeader);
+        if (!challenge || challenge.operation !== 'delete-provider' || challenge.providerId !== providerId) {
+          deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required for this operation.' }, 409);
+          return true;
+        }
+        credentialChallenges.delete(challengeHeader);
+      }
+
+      if (existing?.secretRef) {
+        await LocalEncryptedProviderSecretStore.getInstance().deleteSecret(existing.secretRef);
+      }
       await ProviderConfigService.getInstance().deleteProvider(providerId);
 
       const db = await Database.getInstance();
       await db.run('DELETE FROM provider_secret_refs WHERE provider_id = ?', [providerId]);
 
-      deps.writeJson(res, { ok: true });
+      const receipt = {
+        receiptId: `receipt-${randomUUID()}`,
+        operation: 'delete-provider',
+        providerId,
+        timestamp: new Date().toISOString(),
+      };
+
+      deps.writeJson(res, { ok: true, receipt });
     } catch (error: unknown) {
       const err = asErrorLike(error);
       deps.writeJson(res, { ok: false, error: (err as Error).message }, 500);
@@ -149,10 +265,34 @@ export async function handleControlProviderHostRoutes(
     }
     try {
       const providerId = deleteSecretMatch[1];
+      const challengeHeader = String(req.headers['x-zavorth-mutation-challenge'] || '').trim();
+      if (!challengeHeader) {
+        deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required for this operation.' }, 409);
+        return true;
+      }
+      const challenge = credentialChallenges.get(challengeHeader);
+      if (!challenge || challenge.operation !== 'delete-secret' || challenge.providerId !== providerId) {
+        deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required for this operation.' }, 409);
+        return true;
+      }
+      credentialChallenges.delete(challengeHeader);
+
+      const existing = await ProviderConfigService.getInstance().getProvider(providerId);
+      if (existing?.secretRef) {
+        await LocalEncryptedProviderSecretStore.getInstance().deleteSecret(existing.secretRef);
+      }
       await ProviderConfigService.getInstance().setSecretRef(providerId, null);
       const db = await Database.getInstance();
       await db.run('DELETE FROM provider_secret_refs WHERE provider_id = ?', [providerId]);
-      deps.writeJson(res, { ok: true });
+
+      const receipt = {
+        receiptId: `receipt-${randomUUID()}`,
+        operation: 'delete-secret',
+        providerId,
+        timestamp: new Date().toISOString(),
+      };
+
+      deps.writeJson(res, { ok: true, changed: true, receipt });
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const normalized = ErrorNormalizationService.getInstance().normalize(err);

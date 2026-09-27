@@ -24,12 +24,14 @@ const mockFetchResponse = (body: Record<string, unknown>, status = 200) =>
   })) as unknown as typeof fetch;
 
 beforeEach(() => {
+  process.env.ALLOW_PRIVATE_EGRESS_TARGETS = 'true';
   globalThis.fetch = mockFetchResponse({
     choices: [{ message: { content: 'Mock response' }, finish_reason: 'stop' }],
   });
 });
 
 afterEach(() => {
+  delete process.env.ALLOW_PRIVATE_EGRESS_TARGETS;
   globalThis.fetch = originalFetch;
 });
 

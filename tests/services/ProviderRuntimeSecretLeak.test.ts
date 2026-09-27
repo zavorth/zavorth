@@ -26,16 +26,27 @@ jest.mock('../../src/services/ProviderSecretStore.js', () => {
   };
 });
 
+const originalFetch = globalThis.fetch;
+
 describe('ProviderRuntimeSecretLeak Check', () => {
   const LEAK_MARKER = 'sk-zavorth-runtime-DO-NOT-LEAK-21I';
   let loggerSpy: jest.SpyInstance;
 
   beforeEach(() => {
+    process.env.ALLOW_PRIVATE_EGRESS_TARGETS = 'true';
+    globalThis.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ choices: [{ message: { content: 'Safe text' }, finish_reason: 'stop' }] }),
+      text: async () => '',
+    })) as unknown as typeof fetch;
     loggerSpy = jest.spyOn(SecurityAuditLogger.prototype, 'logWorkspaceEvent').mockResolvedValue(undefined);
     jest.clearAllMocks();
   });
 
   afterEach(() => {
+    delete process.env.ALLOW_PRIVATE_EGRESS_TARGETS;
+    globalThis.fetch = originalFetch;
     loggerSpy.mockRestore();
   });
 
@@ -47,6 +58,7 @@ describe('ProviderRuntimeSecretLeak Check', () => {
       displayName: 'Leak Test',
       enabled: true,
       requiresApiKey: true,
+      baseUrl: 'https://api.test/v1',
       secretRef: 'internal-ref-never-leak',
       defaultModel: 'test-model'
     }]);

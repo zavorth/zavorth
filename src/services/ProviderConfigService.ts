@@ -81,11 +81,11 @@ export class ProviderConfigService {
 
     if (isLocal) {
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        throw new Error('local providers must use http:// or https://');
+        throw new Error('Local providers must use http:// or https://');
       }
       const allowedLocals = ['localhost', '127.0.0.1', '[::1]'];
       if (!allowedLocals.includes(parsed.hostname)) {
-        throw new Error('local providers must use localhost, 127.0.0.1, or [::1]');
+        throw new Error('Local providers must use localhost, 127.0.0.1, or [::1]');
       }
     } else {
       if (parsed.protocol !== 'https:') {

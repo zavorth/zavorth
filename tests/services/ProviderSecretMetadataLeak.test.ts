@@ -64,7 +64,7 @@ describe('ProviderSecretMetadataLeak', () => {
     return { responseStatus, responseBody };
   };
 
-  it('GET /api/v2/providers nao deve conter suffix ou secretRef nas respostas publicas/de servico', async () => {
+  it('GET /api/v2/providers must not contain suffix or secretRef in public/service responses', async () => {
     const result = await runRoute('GET', '/api/v2/providers');
     expect(result.responseStatus).toBe(200);
     

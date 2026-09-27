@@ -237,9 +237,16 @@ export class ProviderFactory {
       };
     }
 
-    const match = this.resolver.resolveProviderInput(providerFactoryInputName(input));
+    let inputName = providerFactoryInputName(input);
+    if (inputName.toLowerCase() === 'google' || inputName.toLowerCase().startsWith('google/')) {
+      inputName = inputName.toLowerCase() === 'google' ? 'gemini' : `gemini/${inputName.slice(7)}`;
+    }
+    if (inputName.toLowerCase() === 'anthropic' || inputName.toLowerCase().startsWith('anthropic/')) {
+      inputName = inputName.toLowerCase() === 'anthropic' ? 'anthropic-direct' : `anthropic-direct/${inputName.slice(10)}`;
+    }
+    const match = this.resolver.resolveProviderInput(inputName);
     if (match.matchKind === 'not_found' || !match.provider) {
-      throw new Error(this.formatUnknownProviderMessage(providerFactoryInputName(input), match));
+      throw new Error(this.formatUnknownProviderMessage(inputName, match));
     }
     const provider = match.provider;
 

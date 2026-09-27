@@ -558,10 +558,25 @@ export class WebRemoteAppConsistencyService {
       return runtime.files[key] as string;
     }
     const rootDir = runtime.rootDir || process.cwd();
-    const absolutePath = path.join(rootDir, SOURCE_FILE_NAMES[key]);
-    try {
-      return fs.readFileSync(absolutePath, 'utf8');
-    } catch (error: unknown) {logger.warn('[Satellite App Consistency] filesystem operation failed', error); return ''; }
+    const primaryPath = path.join(rootDir, SOURCE_FILE_NAMES[key]);
+    if (fs.existsSync(primaryPath)) {
+      try {
+        return fs.readFileSync(primaryPath, 'utf8');
+      } catch (error: unknown) {
+        logger.warn('[Satellite App Consistency] filesystem operation failed', error);
+        return '';
+      }
+    }
+    const fallbackPath = path.join(rootDir, 'src', 'web-remote', path.basename(SOURCE_FILE_NAMES[key]));
+    if (fs.existsSync(fallbackPath)) {
+      try {
+        return fs.readFileSync(fallbackPath, 'utf8');
+      } catch (error: unknown) {
+        logger.warn('[Satellite App Consistency] filesystem operation failed', error);
+        return '';
+      }
+    }
+    return '';
   }
 }
 
