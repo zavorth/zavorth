@@ -298,6 +298,7 @@ export class LiveReadinessCertificationService {
       generatedAt,
       contractVersion: ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION,
       gate: 'live-consistency-certification',
+      phase: 'Intent model3 - Live Consistency Certification',
       profile,
       status,
       claim: 'tracked-source-surface-live-consistency-certified',

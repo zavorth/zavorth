@@ -172,7 +172,7 @@ export class OperationalReadinessToolingService {
       `Status: ${snapshot.status}`,
       `Phases: ${snapshot.summary.phases} (passed ${snapshot.summary.passed}, attention ${snapshot.summary.attention}, blocked ${snapshot.summary.blocked})`,
       `Plugin OS manifests: ${snapshot.summary.generatedPluginManifests} / capabilities ${snapshot.summary.pluginCapabilities}`,
-      `Open gaps: ${snapshot.summary.openGaps} (P0 ${snapshot.summary.p0Gaps}, ${snapshot.summary.p1Gaps}, P2 ${snapshot.summary.p2Gaps})`,
+      `Open gaps: ${snapshot.summary.openGaps} (P0 ${snapshot.summary.p0Gaps}, P1 ${snapshot.summary.p1Gaps}, P2 ${snapshot.summary.p2Gaps})`,
       '',
       'Phases:',
       ...snapshot.phases.map((phase) =>

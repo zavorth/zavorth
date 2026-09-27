@@ -41,7 +41,7 @@ export function pushWorkflowActions(
     snapshot: buildActionSnapshot({
       actionId: `resume-workflow:${workflowRunId}:${workflowStageId || 'latest'}`,
       actionType: 'resume-workflow',
-      title: workflowStageLabel ? `Resumesr ${workflowStageLabel}` : 'Resume workflow',
+      title: workflowStageLabel ? `Resume ${workflowStageLabel}` : 'Resume workflow',
       description: workflowReason || `Continue ${workflowName} from the stage interrupted.`,
       category: 'workflow',
       availability: buildActionAvailability(
@@ -53,7 +53,7 @@ export function pushWorkflowActions(
       equivalents: {
         web: {
           mode: 'inline',
-          label: workflowStageLabel ? `Resumesr ${workflowStageLabel}` : 'Resume workflow',
+          label: workflowStageLabel ? `Resume ${workflowStageLabel}` : 'Resume workflow',
           value: workflowRunId,
         },
         telegram: {
@@ -63,7 +63,7 @@ export function pushWorkflowActions(
         },
         discord: {
           mode: 'slash',
-          label: 'Copiar slash do Discord',
+          label: 'Copy Discord slash command',
           value: discordResumeCommand,
         },
       },
@@ -122,7 +122,7 @@ export function pushWorkflowActions(
             },
             discord: {
               mode: 'slash',
-              label: 'Copiar slash do Discord',
+              label: 'Copy Discord slash command',
               value: discordStageCommand,
             },
           },
@@ -142,13 +142,13 @@ export function pushWorkflowActions(
   const workflowStatus = String(resumableWorkflow.status || '').trim().toLowerCase();
   if (workflowStatus === 'blocked' || workflowStatus === 'failed') {
     const closeReason = workflowReason
-      || `Encerrar ${workflowName} para ele deixar de aparecer como resumed.`;
+      || `Close ${workflowName} so it no longer appears as resumable.`;
     actions.push({
       priority: 70,
       snapshot: buildActionSnapshot({
         actionId: `close-blocked-workflow:${workflowRunId}`,
         actionType: 'close-blocked-workflow',
-        title: 'Encerrar workflow',
+        title: 'Close workflow',
         description: closeReason,
         category: 'workflow',
         availability: buildActionAvailability(
@@ -160,7 +160,7 @@ export function pushWorkflowActions(
         equivalents: {
           web: {
             mode: 'inline',
-            label: 'Encerrar workflow',
+            label: 'Close workflow',
             value: workflowRunId,
           },
           telegram: {
@@ -170,7 +170,7 @@ export function pushWorkflowActions(
           },
           discord: {
             mode: 'slash',
-            label: 'Copiar slash do Discord',
+            label: 'Copy Discord slash command',
             value: `/workflow mode:close input:${workflowRunId}`,
           },
         },

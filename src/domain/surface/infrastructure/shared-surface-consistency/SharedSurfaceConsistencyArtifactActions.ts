@@ -40,7 +40,7 @@ export function pushArtifactActions(
       equivalents: {
         web: {
           mode: 'inline',
-          label: 'Abrir no app',
+          label: 'Open in app',
           value: latestArtifact.artifactId,
         },
         telegram: {

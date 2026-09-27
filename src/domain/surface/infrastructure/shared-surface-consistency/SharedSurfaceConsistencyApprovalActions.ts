@@ -70,8 +70,8 @@ export function pushApprovalActions(
     snapshot: buildActionSnapshot({
       actionId: `reject-pending-task:${permissionId}`,
       actionType: 'reject-pending-task',
-      title: 'Recusar a action pending',
-      description: permissionReason || 'Cancela a action pending e preserva o restante do contexto.',
+      title: 'Reject pending action',
+      description: permissionReason || 'Cancels the pending action and preserves the rest of the context.',
       category: 'approval',
       availability: buildActionAvailability(
         { mode: 'inline' },

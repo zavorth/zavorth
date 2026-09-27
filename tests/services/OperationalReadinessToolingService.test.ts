@@ -6,7 +6,7 @@ describe('OperationalReadinessToolingService Dashboard controls', () => {
       now: () => new Date('2026-05-04T18:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-8');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-8');
     expect(snapshot.status).toBe('passed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -40,13 +40,13 @@ describe('OperationalReadinessToolingService Dashboard controls', () => {
     expect(snapshot.summary.pluginCapabilities).toBeGreaterThanOrEqual(98);
     expect(snapshot.phases).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: 'checkpoint-2-plugin-os', status: 'passed', gapCount: 0 }),
-        expect.objectContaining({ id: 'checkpoint-3-capability-normalization', status: 'passed', gapCount: 0 }),
-        expect.objectContaining({ id: 'checkpoint-4-provider-mesh', status: 'passed', gapCount: 0 }),
-        expect.objectContaining({ id: 'checkpoint-5-channel-mesh', status: 'passed', gapCount: 0 }),
-        expect.objectContaining({ id: 'checkpoint-6-satellite-apps', status: 'passed', gapCount: 0 }),
-        expect.objectContaining({ id: 'checkpoint-7-memory-artifacts', status: 'passed', gapCount: 0 }),
-        expect.objectContaining({ id: 'checkpoint-8-operational-tooling', status: 'passed', gapCount: 0 }),
+        expect.objectContaining({ id: 'gate-2-plugin-os', status: 'passed', gapCount: 0 }),
+        expect.objectContaining({ id: 'gate-3-capability-normalization', status: 'passed', gapCount: 0 }),
+        expect.objectContaining({ id: 'gate-4-provider-mesh', status: 'passed', gapCount: 0 }),
+        expect.objectContaining({ id: 'gate-5-channel-mesh', status: 'passed', gapCount: 0 }),
+        expect.objectContaining({ id: 'gate-6-satellite-apps', status: 'passed', gapCount: 0 }),
+        expect.objectContaining({ id: 'gate-7-memory-artifacts', status: 'passed', gapCount: 0 }),
+        expect.objectContaining({ id: 'gate-8-operational-tooling', status: 'passed', gapCount: 0 }),
       ]),
     );
     expect(snapshot.certification).toEqual(
@@ -125,6 +125,6 @@ describe('OperationalReadinessToolingService Dashboard controls', () => {
     expect(report).toContain('Status: passed');
     expect(report).toMatch(/Plugin OS manifests: \d+ \/ capabilities \d+/);
     expect(report).toContain('Open gaps: 0 (P0 0, P1 0, P2 0)');
-    expect(report).toContain('Next: Passo 9 - Certification');
+    expect(report).toContain('Next: Certification');
   });
 });

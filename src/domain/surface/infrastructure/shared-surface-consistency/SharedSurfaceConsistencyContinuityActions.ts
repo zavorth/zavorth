@@ -65,7 +65,7 @@ export function pushContinuityActions(
       equivalents: {
         web: {
           mode: 'prompt',
-          label: 'Trazer para o chat',
+          label: 'Bring to chat',
           value: followupPrompt,
         },
         telegram: {

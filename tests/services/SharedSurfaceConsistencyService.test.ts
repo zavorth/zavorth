@@ -71,7 +71,7 @@ describe('SharedSurfaceConsistencyService', () => {
 
     expect(manifest.surfaces.telegram.ready).toBe(false);
     expect(manifest.counts.telegramReady).toBe(0);
-    expect(manifest.summary).toContain('Telegram pendente');
+    expect(manifest.summary).toContain('Telegram pending');
     expect(manifest.recommended).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -102,8 +102,8 @@ describe('SharedSurfaceConsistencyService', () => {
         access: {
           recommendedPlan: {
             primaryAction: 'remote',
-            primaryLabel: 'Fechar acesso remoto oficial',
-            primarySummary: 'Continue o rollout remoto oficial.',
+            primaryLabel: 'Finish official remote access',
+            primarySummary: 'Continue the official remote rollout.',
             primaryCommand: 'npm run ops:remote:go',
             openTarget: 'https://zavorth.example.com/app',
           },
@@ -116,8 +116,8 @@ describe('SharedSurfaceConsistencyService', () => {
         },
         continuity: {
           suggestedAction: {
-            reason: 'Ha uma pesquisa pronta para virar briefing.',
-            prompt: 'Retome a pesquisa anterior e transforme os achados em briefing final.',
+            reason: 'There is research ready to turn into a briefing.',
+            prompt: 'Resume previous research and turn findings into a final briefing.',
           },
           focusTask: {
             taskId: 'task-001',
@@ -131,7 +131,7 @@ describe('SharedSurfaceConsistencyService', () => {
                 id: 'artifact-001',
                 name: 'briefing-final.md',
                 path: 'artifacts/briefing-final.md',
-                summary: 'Briefing final entregue.',
+                summary: 'Final briefing delivered.',
               },
             ],
           },
@@ -141,7 +141,7 @@ describe('SharedSurfaceConsistencyService', () => {
             permission_id: 'perm-001',
             task_id: 'task-001',
             status: 'pending',
-            reason: 'Gravar o briefing final no workspace.',
+            reason: 'Write final briefing to workspace.',
           },
         ],
         workflowRuns: [
@@ -151,23 +151,23 @@ describe('SharedSurfaceConsistencyService', () => {
             actionable_stages: [
               {
                 id: 'draft',
-                label: 'Rascunho',
+                label: 'Draft',
                 status: 'completed',
-                reason: 'Rascunho inicial entregue.',
+                reason: 'Initial draft delivered.',
                 task_id: 'task-draft-001',
               },
               {
                 id: 'delivery',
-                label: 'Entrega final',
+                label: 'Final delivery',
                 status: 'approval_pending',
-                reason: 'Aguardando retomada apos aprovacao.',
+                reason: 'Waiting to resume after approval.',
                 task_id: 'task-delivery-001',
               },
             ],
             resume_stage: {
               id: 'delivery',
-              label: 'Entrega final',
-              reason: 'Aguardando retomada apos aprovacao.',
+              label: 'Final delivery',
+              reason: 'Waiting to resume after approval.',
             },
           },
         ],
@@ -216,7 +216,7 @@ describe('SharedSurfaceConsistencyService', () => {
         expect.objectContaining({
           actionId: 'resume-workflow-stage:workflow-001:draft',
           actionType: 'restart-workflow-stage',
-          title: 'Reexecutar Rascunho',
+          title: 'Rerun Draft',
           context: expect.objectContaining({
             workflowRunId: 'workflow-001',
             workflowStageId: 'draft',
@@ -246,7 +246,7 @@ describe('SharedSurfaceConsistencyService', () => {
           equivalents: expect.objectContaining({
             telegram: expect.objectContaining({
               mode: 'command',
-              value: '/arquivo artifacts/briefing-final.md',
+              value: '/file artifacts/briefing-final.md',
             }),
           }),
         }),

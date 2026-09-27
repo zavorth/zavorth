@@ -481,7 +481,24 @@ export class MemoryArtifactConsistencyService {
     const rootDir = runtime.rootDir || process.cwd();
     const absolutePath = path.join(rootDir, SOURCE_FILE_NAMES[key]);
     try {
-      return fs.readFileSync(absolutePath, 'utf8');
-    } catch (error: unknown) {logger.warn('[Memory Artifact Consistency] filesystem operation failed', error); return ''; }
+      const content = fs.readFileSync(absolutePath, 'utf8');
+      const reexportPrefix = "export * from '";
+      if (content.trim().startsWith(reexportPrefix)) {
+        const startIndex = content.indexOf(reexportPrefix) + reexportPrefix.length;
+        const endIndex = content.indexOf("'", startIndex);
+        if (endIndex > startIndex) {
+          const rawTarget = content.slice(startIndex, endIndex);
+          const targetRel = rawTarget.endsWith('.js') ? `${rawTarget.slice(0, -3)}.ts` : rawTarget;
+          const targetPath = path.resolve(path.dirname(absolutePath), targetRel);
+          if (fs.existsSync(targetPath)) {
+            return `${content}\n${fs.readFileSync(targetPath, 'utf8')}`;
+          }
+        }
+      }
+      return content;
+    } catch (error: unknown) {
+      logger.warn('[Memory Artifact Consistency] filesystem operation failed', error);
+      return '';
+    }
   }
 }

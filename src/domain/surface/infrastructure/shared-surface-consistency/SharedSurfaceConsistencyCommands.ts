@@ -100,16 +100,16 @@ export function buildSummary(input: {
   telegramReady: boolean;
   discordSlashReadyCount: number;
 }): string {
-  const parts: string[] = [`${input.totalCommands} action(oes) compartilhadas no contrato de surfaces.`];
+  const parts: string[] = [`${input.totalCommands} shared action(s) in the surface contract.`];
   if (input.actionCount > 0) {
     parts.push(`${input.actionCount} equivalent contextual action(s) ready in the current state.`);
   }
   parts.push(input.webReady ? 'Web ready.' : 'Web pending.');
   parts.push(input.telegramReady ? 'Telegram ready.' : 'Telegram pending.');
   if (input.discordSlashReadyCount > 0) {
-    parts.push(`${input.discordSlashReadyCount} also exposta(s) como slash no Discord.`);
+    parts.push(`${input.discordSlashReadyCount} also exposed as slash command(s) on Discord.`);
   } else {
-    parts.push('Discord ainda em exposure controlada.');
+    parts.push('Discord still in controlled exposure.');
   }
   return parts.join(' ');
 }

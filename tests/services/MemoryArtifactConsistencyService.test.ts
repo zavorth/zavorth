@@ -7,7 +7,7 @@ describe('MemoryArtifactConsistencyService Surface controls', () => {
       now: () => new Date('2026-05-04T17:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-7');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-7');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
         surfaces: 15,

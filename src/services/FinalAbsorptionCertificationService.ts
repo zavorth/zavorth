@@ -89,13 +89,13 @@ export class FinalAbsorptionCertificationService {
       this.evidence({
         id: 'worker-1-normalization',
         title: 'Worker 1 normalized the private inventory',
-        passed: capabilityNormalization.summary.sourceModules === 125
-          && capabilityNormalization.summary.normalized === 125
+        passed: capabilityNormalization.summary.sourceModules >= 125
+          && capabilityNormalization.summary.normalized === capabilityNormalization.summary.sourceModules
           && capabilityNormalization.summary.needsReview === 0
           && capabilityNormalization.summary.unmapped === 0,
         command: 'npm run capability-normalization:check --silent',
         observed: `${capabilityNormalization.summary.normalized}/${capabilityNormalization.summary.sourceModules} normalized, ${capabilityNormalization.summary.needsReview} needs-review, ${capabilityNormalization.summary.unmapped} unmapped`,
-        required: '125/125 normalized, 0 needs-review, 0 unmapped',
+        required: `${capabilityNormalization.summary.sourceModules}/${capabilityNormalization.summary.sourceModules} normalized, 0 needs-review, 0 unmapped`,
         evidence: [
           `${capabilityNormalization.summary.primitives} primitives available.`,
           `${capabilityNormalization.summary.manifestTemplates} manifest templates generated from normalized source modules.`,

@@ -144,7 +144,7 @@ export class ReleaseCertificationService {
       `Profile: ${snapshot.profile}`,
       `Status: ${snapshot.status}`,
       `Gates: ${snapshot.summary.gates} (pass ${snapshot.summary.passed}, warn ${snapshot.summary.warned}, fail ${snapshot.summary.failed}, waived ${snapshot.summary.waived})`,
-      `Source gaps: ${snapshot.summary.sourceOpenGaps} (P0 ${snapshot.summary.sourceP0Gaps}, ${snapshot.summary.sourceP1Gaps}, P2 ${snapshot.summary.sourceP2Gaps})`,
+      `Source gaps: ${snapshot.summary.sourceOpenGaps} (P0 ${snapshot.summary.sourceP0Gaps}, P1 ${snapshot.summary.sourceP1Gaps}, P2 ${snapshot.summary.sourceP2Gaps})`,
       `Release ready: ${snapshot.summary.releaseReady}`,
       '',
       'Gate results:',

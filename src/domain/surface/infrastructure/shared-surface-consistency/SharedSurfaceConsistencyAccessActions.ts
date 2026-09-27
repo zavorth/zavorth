@@ -29,7 +29,7 @@ export function pushAccessActions(
       snapshot: buildActionSnapshot({
         actionId: 'continue-official-access:trust',
         actionType: 'continue-official-access',
-        title: accessPrimaryLabel || 'enable este host',
+        title: accessPrimaryLabel || 'Authorize this host',
         description:
           accessPrimarySummary ||
           'Authorize this host before running mutable actions, local writes, or persisted deliveries.',
@@ -38,7 +38,7 @@ export function pushAccessActions(
         equivalents: {
           web: {
             mode: 'inline',
-            label: 'Autorizar no app',
+            label: 'Authorize in app',
             value: accessPrimaryCommand || accessOpenTarget || null,
           },
           telegram: {
@@ -71,7 +71,7 @@ export function pushAccessActions(
       snapshot: buildActionSnapshot({
         actionId: 'continue-official-access:go',
         actionType: 'continue-official-access',
-        title: accessPrimaryLabel || 'Seguir path oficial',
+        title: accessPrimaryLabel || 'Follow official path',
         description:
           accessPrimarySummary ||
           'Use the shortest official path to install, start the runtime, and open the best ready surface.',
@@ -80,7 +80,7 @@ export function pushAccessActions(
         equivalents: {
           web: {
             mode: 'inline',
-            label: 'Continuar no app',
+            label: 'Continue in app',
             value: accessPrimaryCommand || accessOpenTarget || null,
           },
           telegram: {
@@ -90,7 +90,7 @@ export function pushAccessActions(
           },
           discord: {
             mode: 'slash',
-            label: 'Copiar slash do Discord',
+            label: 'Copy Discord slash command',
             value: '/access',
           },
         },
@@ -120,7 +120,7 @@ export function pushAccessActions(
         equivalents: {
           web: {
             mode: 'inline',
-            label: 'Continuar no app',
+            label: 'Continue in app',
             value: accessPrimaryCommand || accessOpenTarget || null,
           },
           telegram: {
@@ -130,7 +130,7 @@ export function pushAccessActions(
           },
           discord: {
             mode: 'slash',
-            label: 'Copiar slash do Discord',
+            label: 'Copy Discord slash command',
             value: '/access',
           },
         },
@@ -153,14 +153,14 @@ export function pushAccessActions(
       snapshot: buildActionSnapshot({
         actionId: 'open-official-app:local',
         actionType: 'open-official-app',
-        title: accessPrimaryLabel || 'Abrir shell web do runtime',
+        title: accessPrimaryLabel || 'Open runtime web shell',
         description: accessPrimarySummary || 'Open the runtime web shell.',
         category: 'access',
         availability: buildActionAvailability({ mode: 'inline' }, { mode: 'command' }, { mode: 'slash' }, readiness),
         equivalents: {
           web: {
             mode: 'inline',
-            label: 'Abrir no app',
+            label: 'Open in app',
             value: accessOpenTarget,
           },
           telegram: {
@@ -170,7 +170,7 @@ export function pushAccessActions(
           },
           discord: {
             mode: 'slash',
-            label: 'Copiar slash do Discord',
+            label: 'Copy Discord slash command',
             value: '/status',
           },
         },

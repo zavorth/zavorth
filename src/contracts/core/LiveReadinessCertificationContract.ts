@@ -96,6 +96,7 @@ export type LiveReadinessCertificationSnapshot = {
   generatedAt: string;
   contractVersion: typeof ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION;
   gate: 'live-consistency-certification';
+  phase?: string;
   profile: LiveReadinessCertificationProfile;
   status: LiveReadinessCertificationStatus;
   claim: 'tracked-source-surface-live-consistency-certified';

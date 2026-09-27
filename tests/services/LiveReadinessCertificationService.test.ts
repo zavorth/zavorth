@@ -80,9 +80,9 @@ describe('LiveReadinessCertificationService', () => {
 
     expect(snapshot.phases).toHaveLength(12);
     expect(snapshot.phases.map((phase) => phase.phaseId)).toEqual(expect.arrayContaining([
-      'checkpoint-3-channel-long-tail',
-      'checkpoint-5-provider-long-tail',
-      'checkpoint-12-memory-artifacts-runtime',
+      'gate-3-channel-long-tail',
+      'gate-5-provider-long-tail',
+      'gate-12-memory-artifacts-runtime',
     ]));
     expect(snapshot.phases.every((phase) => phase.checkCommand.length > 0)).toBe(true);
     expect(snapshot.phases.every((phase) => phase.blocked === 0)).toBe(true);

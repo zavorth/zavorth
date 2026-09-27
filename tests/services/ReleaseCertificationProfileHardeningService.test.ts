@@ -6,7 +6,7 @@ describe('ReleaseCertificationProfileHardeningService Intent model4', () => {
       now: () => new Date('2026-05-04T23:40:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-14');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-14');
     expect(snapshot.status).toBe('certified');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -99,7 +99,7 @@ describe('ReleaseCertificationProfileHardeningService Intent model4', () => {
       expect.objectContaining({
         releaseCandidate: 'npm run release-certify:release-candidate --silent',
         publicLaunch: 'npm run release-certify:public-launch --silent',
-        nextStage: 'Public launch smoke and evidence ledger',
+        nextAction: 'Public launch smoke and evidence ledger',
       }),
     );
     expect(snapshot.policy).toEqual(

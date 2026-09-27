@@ -129,7 +129,7 @@ export class ReleaseCertificationProfileHardeningService {
       `Status: ${snapshot.status}`,
       `Profiles: ${snapshot.summary.certifiedProfiles}/${snapshot.summary.profiles} certified`,
       `Gates: ${snapshot.summary.passedGates}/${snapshot.summary.gates} pass`,
-      `Source gaps: ${snapshot.summary.sourceOpenGaps} (P0 ${snapshot.summary.sourceP0Gaps}, ${snapshot.summary.sourceP1Gaps}, P2 ${snapshot.summary.sourceP2Gaps})`,
+      `Source gaps: ${snapshot.summary.sourceOpenGaps} (P0 ${snapshot.summary.sourceP0Gaps}, P1 ${snapshot.summary.sourceP1Gaps}, P2 ${snapshot.summary.sourceP2Gaps})`,
       `Final receipts: ${snapshot.summary.finalReceipts}`,
       `Release ready: ${snapshot.summary.releaseReady}`,
       '',

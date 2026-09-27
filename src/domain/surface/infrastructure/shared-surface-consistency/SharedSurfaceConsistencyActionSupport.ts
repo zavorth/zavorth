@@ -115,9 +115,9 @@ export function collectActionableWorkflowStages(
 }
 
 export function getWorkflowStageActionVerb(status: string): string {
-  if (status === 'approval_pending') return 'Continuar';
-  if (status === 'blocked') return 'Destravar';
-    if (status === 'failed') return 'Retry';
-  if (status === 'completed') return 'Reexecutar';
-  return 'Resumesr';
+  if (status === 'approval_pending') return 'Continue';
+  if (status === 'blocked') return 'Unblock';
+  if (status === 'failed') return 'Retry';
+  if (status === 'completed') return 'Rerun';
+  return 'Resume';
 }

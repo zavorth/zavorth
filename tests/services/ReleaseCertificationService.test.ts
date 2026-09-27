@@ -6,7 +6,7 @@ describe('ReleaseCertificationService Certification matrix', () => {
       now: () => new Date('2026-05-04T19:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-9');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-9');
     expect(snapshot.profile).toBe('private-absorption');
     expect(snapshot.status).toBe('certified');
     expect(snapshot.summary).toEqual(
