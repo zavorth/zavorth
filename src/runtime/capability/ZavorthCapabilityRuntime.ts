@@ -70,6 +70,11 @@ export type ZavorthCapabilityPreview = {
     hasBody: boolean;
     hasTitle: boolean;
   };
+  /** Estimated impact before execution (F26 restos, item 3). */
+  blastRadius?: {
+    affectedItems: number;
+    description: string;
+  };
 };
 
 export type ZavorthCapabilityReceipt = {
@@ -490,6 +495,7 @@ export class ZavorthCapabilityRuntime {
       requiresApproval: true,
       reason: input.reason,
       payloadSummary: summarizePayload(input.payload),
+      blastRadius: estimateBlastRadius(input.capabilityId, input.payload),
     };
   }
 
@@ -674,4 +680,41 @@ function emailDomain(value: unknown): string | null {
 
 function isSensitiveKey(value: string): boolean {
   return /(?:token|secret|password|credential|private|body|html)$/i.test(value);
+}
+
+export function estimateBlastRadius(
+  capabilityId: string,
+  payload: Record<string, unknown>,
+): { affectedItems: number; description: string } | undefined {
+  const id = capabilityId.toLowerCase();
+
+  if (id.includes('send') || id.includes('email') || id.includes('message')) {
+    const recipients = payload.recipients ?? payload.to ?? payload.cc ?? payload.bcc;
+    const count = Array.isArray(recipients)
+      ? recipients.length
+      : typeof recipients === 'string' && recipients.trim().length > 0
+        ? recipients.split(/[,;\s]+/).filter(Boolean).length
+        : 0;
+    if (count > 0) {
+      return { affectedItems: count, description: `${count} recipient(s) will receive this message` };
+    }
+  }
+
+  if (id.includes('write') || id.includes('file') || id.includes('delete') || id.includes('move') || id.includes('create')) {
+    const paths = payload.paths ?? payload.path ?? payload.files ?? payload.file ?? payload.target;
+    const count = Array.isArray(paths) ? paths.length : typeof paths === 'string' && paths.trim().length > 0 ? 1 : 0;
+    if (count > 0) {
+      return { affectedItems: count, description: count === 1 ? '1 file will be affected' : `${count} files will be affected` };
+    }
+  }
+
+  if (id.includes('batch') || id.includes('bulk')) {
+    const items = payload.items ?? payload.entries ?? payload.records;
+    const count = Array.isArray(items) ? items.length : 0;
+    if (count > 0) {
+      return { affectedItems: count, description: `${count} item(s) in the batch will be processed` };
+    }
+  }
+
+  return undefined;
 }
