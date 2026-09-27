@@ -151,7 +151,6 @@ export const NATURAL_LOCALE_ALIASES: Readonly<Record<string, SupportedLocale>> =
   // registry keeps one canonical 'pt', so both regional forms alias onto it.
   europeu: 'pt',
   ingles: 'en',
-  inglês: 'en',
 };
 
 /**
@@ -165,45 +164,49 @@ export const CURATED_LOCALES = ['en', 'pt'] as const;
 
 export const RTL_LOCALES = new Set<SupportedLocale>(['ar', 'he', 'fa']);
 
-export const LOCALE_ENDONYMS: Record<SupportedLocale, string> = {
-  en: 'English',
-  pt: 'Português',
-  es: 'Español',
+/**
+ * Registry-owned endonym overrides. Codes CLDR does not know (phi) and
+ * native names whose canonical long form is preferred over the CLDR
+ * short display (zh, id, ms) stay declared here; every other endonym
+ * resolves from the runtime's Unicode CLDR data (Intl.DisplayNames).
+ */
+const MANUAL_LOCALE_ENDONYMS: Partial<Record<SupportedLocale, string>> = {
+  phi: 'Filipino',
   zh: '简体中文',
-  'zh-hant': '繁體中文',
-  ja: '日本語',
-  de: 'Deutsch',
-  fr: 'Français',
-  ru: 'Русский',
-  ko: '한국어',
-  it: 'Italiano',
-  ar: 'العربية',
-  tr: 'Türkçe',
-  uk: 'Українська',
-  af: 'Afrikaans',
-  ga: 'Gaeilge',
-  hu: 'Magyar',
-  bg: 'Български',
-  cs: 'Čeština',
-  da: 'Dansk',
-  fi: 'Suomi',
-  he: 'עברית',
-  hi: 'हिन्दी',
   id: 'Bahasa Indonesia',
   ms: 'Bahasa Melayu',
-  nl: 'Nederlands',
-  no: 'Norsk',
-  phi: 'Filipino',
-  pl: 'Polski',
-  ro: 'Română',
-  sk: 'Slovenčina',
-  sv: 'Svenska',
-  th: 'ไทย',
-  vi: 'Tiếng Việt',
-  bn: 'বাংলা',
-  el: 'Ελληνικά',
-  fa: 'فارسی',
 };
+
+function nativeEndonymFromRuntime(locale: SupportedLocale): string | null {
+  try {
+    const displayLocale = locale === 'zh-hant' ? 'zh-Hant' : locale;
+    const display = new Intl.DisplayNames([displayLocale], { type: 'language' }).of(displayLocale);
+    if (!display || display.toLowerCase() === locale) {
+      return null;
+    }
+    return display;
+  } catch {
+    return null;
+  }
+}
+
+function capitalizeEndonym(display: string): string {
+  return display.charAt(0).toLocaleUpperCase() + display.slice(1);
+}
+
+/**
+ * Native language names resolve from the runtime's Unicode CLDR data
+ * (Intl.DisplayNames); the manual table above only fills codes CLDR does
+ * not know, so the registry can never drift from the platform dictionary.
+ */
+export const LOCALE_ENDONYMS: Record<SupportedLocale, string> = Object.fromEntries(
+  SUPPORTED_LOCALES.map((locale) => [
+    locale,
+    capitalizeEndonym(
+      MANUAL_LOCALE_ENDONYMS[locale] ?? nativeEndonymFromRuntime(locale) ?? locale,
+    ),
+  ]),
+) as Record<SupportedLocale, string>;
 
 /**
  * Reverse endonym index (Phase 8): every registry locale resolves by its
