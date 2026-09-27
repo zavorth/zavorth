@@ -154,6 +154,47 @@ export class DomainSpecializationService {
         return { domainId: domain.id, confidence: 'explicit', reason: `Explicit selection: ${domain.id}`, matchedSignals: [] };
       }
     }
+    const intentText = String(input.intent || '').trim().toLowerCase();
+    if (intentText) {
+      const domainSignals: Record<ZavorthDomainId, string[]> = {
+        'software-engineering': ['programming', 'refactoring', 'refactor', 'code', 'coding', 'typescript', 'javascript', 'bug', 'software', 'developer', 'api', 'sdk', 'unit test'],
+        'data-science': ['dataset', 'machine learning', 'ml', 'data science', 'training', 'inference', 'eda', 'notebook'],
+        'devops': ['devops', 'kubernetes', 'terraform', 'container', 'docker', 'monitoring', 'incident', 'sre'],
+        'creative-writing': ['creative writing', 'copywriting', 'narrative', 'story', 'draft', 'tone'],
+        'business-ops': ['kpi', 'okr', 'stakeholder', 'roadmap', 'business ops', 'operations'],
+        'research': ['hypothesis', 'methodology', 'peer-review', 'citation', 'literature review', 'academic'],
+        'education': ['curriculum', 'lesson', 'assessment', 'rubric', 'teaching', 'student'],
+        'healthcare': ['patient', 'diagnosis', 'clinical', 'hipaa', 'healthcare', 'medical'],
+        'legal': ['contract', 'clause', 'jurisdiction', 'liability', 'precedent', 'legal'],
+        'finance': ['revenue', 'expense', 'forecast', 'audit', 'roi', 'financial', 'finance'],
+        'general': [],
+      };
+      let bestDomain: ZavorthDomainProfile | null = null;
+      let bestSignals: string[] = [];
+      for (const domain of DOMAIN_CATALOG) {
+        if (domain.id === 'general') {
+          continue;
+        }
+        const candidates = new Set<string>([
+          ...domain.vocabulary.map((v) => v.toLowerCase()),
+          ...domain.commonWorkflows.map((w) => w.toLowerCase()),
+          ...(domainSignals[domain.id] || []),
+        ]);
+        const matched = Array.from(candidates).filter((signal) => signal && intentText.includes(signal));
+        if (matched.length > bestSignals.length) {
+          bestDomain = domain;
+          bestSignals = matched;
+        }
+      }
+      if (bestDomain && bestSignals.length > 0) {
+        return {
+          domainId: bestDomain.id,
+          confidence: 'high',
+          reason: `Matched intent signals for ${bestDomain.id}: ${bestSignals.join(', ')}`,
+          matchedSignals: bestSignals,
+        };
+      }
+    }
     return { domainId: 'general', confidence: 'fallback', reason: 'No explicit domain selected', matchedSignals: [] };
   }
 

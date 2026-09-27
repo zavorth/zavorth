@@ -14,19 +14,12 @@ import type { ExperienceSnapshot } from './experience/ExperienceContracts.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
+import { redactSecrets } from './secret-redaction.js';
 
 type ProjectionBody = Omit<
   ZavorthSelfHealingProjection,
   'contractVersion' | 'ok' | 'shouldRender' | 'issue' | 'attempted' | 'invariants' | 'debug'
 >;
-
-const SECRET_PATTERNS: RegExp[] = [
-  /\bsk-[A-Za-z0-9_-]{12,}\b/g,
-  /\bsk-proj-[A-Za-z0-9_-]{12,}\b/g,
-  /\b(?:api[_-]?key|token|secret|password)\s*[:=]\s*["']?[^"'\s]+/gi,
-  /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi,
-];
-
 export class ZavorthSelfHealingUxService {
   public buildProjection(input: ZavorthSelfHealingBuildInput = {}): ZavorthSelfHealingProjection {
     const signalText = sanitize(
@@ -474,10 +467,7 @@ function firstSentence(text: string): string {
 }
 
 export function sanitize(value: unknown): string {
-  let text = String(value || '');
-  for (const pattern of SECRET_PATTERNS) {
-    text = text.replace(pattern, '[redacted]');
-  }
+  let text = redactSecrets(String(value || ''), '[redacted]');
   // eslint-disable-next-line no-control-regex
   return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, 4000);
 }

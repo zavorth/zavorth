@@ -44,7 +44,7 @@ describe('DailyReportService', () => {
             permission_id: 'perm-1',
             executor: 'external_executor',
             kind: 'workspace_access',
-            reason: 'Precisa acessar uma pasta especifica.',
+            reason: 'Needs to access a specific folder.',
           },
         ]),
       }),
@@ -83,9 +83,9 @@ describe('DailyReportService', () => {
     );
 
     const report = await service.buildReport(now);
-    expect(report).toContain('Resumo diario do Zavorth');
-    expect(report).toContain('Ultimas 24h: 1 concluidas | 1 com falha | 0 aguardando aprovacao');
-    expect(report).toContain('Permissoes pendentes agora: 1');
+    expect(report).toContain('Zavorth daily summary');
+    expect(report).toContain('Latest 24h: 1 completed | 1 failed | 0 waiting for approval');
+    expect(report).toContain('Pending permissions now: 1');
 
     service.start(broadcast, 60_000);
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -151,7 +151,7 @@ describe('DailyReportService', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-daily-report-'));
     const stateFile = path.join(tempDir, 'daily-report-state.json');
     const reportBuilder = {
-      buildTextReport: jest.fn().mockResolvedValue('Relatorio consolidado customizado'),
+      buildTextReport: jest.fn().mockResolvedValue('Custom consolidated report'),
     };
     const service = new DailyReportService(
       asPartial({
@@ -191,14 +191,14 @@ describe('DailyReportService', () => {
     const report = await service.buildReport(new Date('2026-03-29T12:00:00.000Z'));
 
     expect(reportBuilder.buildTextReport).toHaveBeenCalledWith(new Date('2026-03-29T12:00:00.000Z'));
-    expect(report).toBe('Relatorio consolidado customizado');
+    expect(report).toBe('Custom consolidated report');
   });
 
   it('forwards canonical overview readers to the injected consolidated report builder when configured', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-daily-report-'));
     const stateFile = path.join(tempDir, 'daily-report-state.json');
     const reportBuilder = {
-      buildTextReport: jest.fn().mockResolvedValue('Relatorio consolidado com overviews canonicos'),
+      buildTextReport: jest.fn().mockResolvedValue('Consolidated report with canonical overviews'),
     };
     const overviewReaders = {
       readOperationalOverviewSnapshot: jest.fn(),
@@ -247,6 +247,6 @@ describe('DailyReportService', () => {
       new Date('2026-03-29T18:00:00.000Z'),
       overviewReaders,
     );
-    expect(report).toBe('Relatorio consolidado com overviews canonicos');
+    expect(report).toBe('Consolidated report with canonical overviews');
   });
 });

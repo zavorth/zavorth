@@ -6,7 +6,7 @@ describe('DeterministicQaMatrixService', () => {
     const service = new DeterministicQaMatrixService();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('deterministic-qa');
+    expect(snapshot.gate).toBe('deterministic-qa');
     expect(snapshot.surface).toBe('deterministic-qa-matrix');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
@@ -14,7 +14,7 @@ describe('DeterministicQaMatrixService', () => {
     expect(snapshot.tiers.standard.gates).toEqual(expect.arrayContaining(snapshot.tiers.quick.gates));
     expect(snapshot.tiers.release.gates).toEqual(expect.arrayContaining(snapshot.tiers.standard.gates));
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '45',
+      gate: 'runtime-idle-budget',
       title: 'Runtime Performance And Idle Budget',
     }));
   });
@@ -106,8 +106,8 @@ describe('DeterministicQaMatrixService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Gate deterministic-qa - QA Deterministico');
-    expect(report).toContain('proximo passo recomendada: 45 - Runtime Performance And Idle Budget');
+    expect(report).toContain('[deterministic-qa] Deterministic QA');
+    expect(report).toContain('Recommended next step: runtime-idle-budget - Runtime Performance And Idle Budget');
   });
 });
 

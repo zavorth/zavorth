@@ -14,13 +14,13 @@ describe('DistributionHardeningService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('distribution-hardening');
+    expect(snapshot.gate).toBe('distribution-hardening');
     expect(snapshot.surface).toBe('distribution-hardening');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.release.expectedTag).toBe('v1.0.0');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '56',
+      gate: 'public-docs-recipes',
       title: 'Public Docs, Examples And Recipes Expansion',
     }));
   });
@@ -132,8 +132,8 @@ describe('DistributionHardeningService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 5 - Installer And Distribution Hardening');
-    expect(report).toContain('proximo passo recomendada: 56 - Public Docs, Examples And Recipes Expansion');
+    expect(report).toContain('Readiness item 5 - Installer And Distribution Hardening');
+    expect(report).toContain('Recommended next step: public-docs-recipes - Public Docs, Examples And Recipes Expansion');
   });
 });
 
@@ -170,27 +170,16 @@ function filesFixture(): Record<string, string> {
     }, null, 2),
     'core:README.md': 'Zavorth v1.0.0 public runtime',
     'core:docs/product-direction.md': [
-      'Readiness checkpoint 0 - Editions, Plans And Distribution Policy',
-      'Readiness checkpoint 1 - Release Bundle And Installer Distribution',
-    ].join('\n'),
-    'core:docs/product-direction.md': [
-      'Readiness checkpoint 5 - Installer And Distribution Hardening',
-      'manifest de distribuicao',
+      'Readiness item 0 - Editions, Plans And Distribution Policy',
+      'Readiness item 1 - Release Bundle And Installer Distribution',
+      'Readiness item 5 - Installer And Distribution Hardening: implemented.',
+      'distribution manifest',
       'checksums sha256',
       'installer preview',
       'install smoke',
       'cleanup',
       'qa:distribution-hardening',
-      'qa:distribution-hardening',
-      'Readiness checkpoint 6 - Public Docs, Examples And Recipes Expansion',
-      'qa:public-docs-recipes',
-    ].join('\n'),
-    'core:docs/product-direction.md': [
-      'Readiness checkpoint 5 - Installer And Distribution Hardening: implementada.',
-      'manifest checksum preview install cleanup',
-      'qa:distribution-hardening',
-      'qa:distribution-hardening',
-      'Readiness checkpoint 6 - Public Docs, Examples And Recipes Expansion',
+      'Readiness item 6 - Public Docs, Examples And Recipes Expansion',
       'qa:public-docs-recipes',
     ].join('\n'),
     'core:src/contracts/PublicReleaseBundleContract.ts': 'sha256:faae33f9400fdaf6a75a359a883d887cd5079ceff9f0b1011bc63f9078f74f91',

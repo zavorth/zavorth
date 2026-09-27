@@ -5,8 +5,8 @@ describe('DemoFlowService', () => {
     const service = new DemoFlowService();
     const text = service.formatOverview();
 
-    expect(text).toContain('Roteiro de demo do Zavorth');
-    expect(text).toContain('Modo demo: inativo.');
+    expect(text).toContain('Zavorth demo script');
+    expect(text).toContain('Demo mode: inactive.');
     expect(text).toContain('/demo research');
     expect(text).toContain('/demo files');
     expect(text).toContain('/demo workflow');
@@ -17,22 +17,22 @@ describe('DemoFlowService', () => {
     const service = new DemoFlowService();
     const text = service.formatScenario('workflow');
 
-    expect(text).toContain('Cena de demo: Workflow composto');
+    expect(text).toContain('Demo scene: Composed workflow');
     expect(text).toContain('/workflow research');
-    expect(text).toContain('O que mostrar:');
-    expect(text).toContain('Frase de apoio:');
-    expect(text).toContain('Sinal de sucesso:');
+    expect(text).toContain('What to show:');
+    expect(text).toContain('Support note:');
+    expect(text).toContain('Success signal:');
   });
 
   it('returns null for unknown scenarios', () => {
     const service = new DemoFlowService();
-    expect(service.formatScenario('desconhecido')).toBeNull();
+    expect(service.formatScenario('unknown')).toBeNull();
   });
 
   it('formats a pitch and checklist for demos', () => {
     const service = new DemoFlowService();
 
-    expect(service.formatPitch()).toContain('Pitch curto do Zavorth');
+    expect(service.formatPitch()).toContain('Short Zavorth pitch');
     expect(service.formatChecklist()).toContain('/demo on');
     expect(service.formatChecklist()).toContain('/demo start');
   });
@@ -40,11 +40,11 @@ describe('DemoFlowService', () => {
   it('formats short and guided demo outputs', () => {
     const service = new DemoFlowService();
 
-    expect(service.formatShortPresentation()).toContain('Apresentacao curta do Zavorth');
-    expect(service.formatGuidedStart()).toContain('Sequencia guiada iniciada.');
-    expect(service.formatGuidedCompletion()).toContain('Fechamento sugerido:');
-    expect(service.formatGuidedStep(0)).toContain('Passo 1/4: Pesquisa web');
-    expect(service.formatGuidedStep(1)).toContain('Se aparecer permissao:');
+    expect(service.formatShortPresentation()).toContain('Short Zavorth presentation');
+    expect(service.formatGuidedStart()).toContain('Guided sequence started.');
+    expect(service.formatGuidedCompletion()).toContain('Suggested closing:');
+    expect(service.formatGuidedStep(0)).toContain('Step 1/4: Web search');
+    expect(service.formatGuidedStep(1)).toContain('If permission appears:');
     expect(service.formatGuidedStep(99)).toBeNull();
   });
 });

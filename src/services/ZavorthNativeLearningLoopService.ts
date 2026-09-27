@@ -16,6 +16,7 @@ import { ZavorthSkillEvolutionService, type ZavorthSkillEvolutionSnapshot } from
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
 import { TieredAutonomyClassifier } from './TieredAutonomyService.js';
+import { redactSecrets } from './secret-redaction.js';
 
 type NativeLearningRuntime = {
   now?: () => Date;
@@ -42,11 +43,6 @@ const SECURITY_POLICY_PATTERNS: RegExp[] = [
   /\b(security\s*policy|safety\s*policy|approval\s*policy|allowlist|denylist|sandbox\s*policy|firewall\s*rule|secretref|permission\s*policy|trust\s*slider)\b/i,
   /\b(effect\s*boundary|effect\s*policy|policy\s*broker|intent\s*safety|workspace\s*fs\s*policy)\b/i,
   /\b(always\s+allow|disable\s+approval|bypass\s+policy|skip\s+sandbox|ignore\s+safety)\b/i,
-];
-
-const SECRET_PATTERNS: RegExp[] = [
-  /\b(?:api[_-]?key|token|password|secret)\s*[:=]\s*["']?[^"'\s]+/gi,
-  /\b(?:sk-|hf_|AIza|xoxb-|ghp_)[A-Za-z0-9_-]{8,}\b/g,
 ];
 
 export class ZavorthNativeLearningLoopService {
@@ -660,8 +656,7 @@ export class ZavorthNativeLearningLoopService {
   }
 
   private clean(value: unknown, maxChars = 900): string {
-    return collapseWhitespace(SECRET_PATTERNS
-      .reduce((text, pattern) => text.replace(pattern, '[REDACTED_SECRET]'), String(value || '')))
+    return collapseWhitespace(redactSecrets(String(value || ''), '[REDACTED_SECRET]'))
       .trim()
       .slice(0, maxChars);
   }

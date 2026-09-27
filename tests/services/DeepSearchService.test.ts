@@ -51,7 +51,7 @@ describe('DeepSearchService', () => {
         {
           title: 'ExternalExecutor',
           url: 'https://example.com/external_executor',
-          description: 'Resumo da busca.',
+          description: 'Search summary.',
         },
       ],
     });
@@ -59,7 +59,8 @@ describe('DeepSearchService', () => {
     const service = new DeepSearchService(asPartial({ log: jest.fn() }));
     const result = await service.research('external_executor');
 
-    expect(result).toContain('Resultados brutos para "external_executor"');
+    expect(result).toContain('QUALITY_GATE: evidence_sources_ranked');
+    expect(result).toContain('1. ExternalExecutor');
     expect(result).toContain('https://example.com/external_executor');
   });
 });

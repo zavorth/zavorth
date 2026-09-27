@@ -6,7 +6,7 @@ describe('FinalCanaryReleaseClosureService Preview engine4', () => {
       now: () => new Date('2026-05-05T05:30:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-24');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-24');
     expect(snapshot.status).toBe('closure-ready');
     expect(snapshot.releaseCandidate).toEqual(
       expect.objectContaining({
@@ -21,7 +21,7 @@ describe('FinalCanaryReleaseClosureService Preview engine4', () => {
     expect(snapshot.closure).toEqual(
       expect.objectContaining({
         state: 'closure-ready',
-        stageRange: '20-24',
+        phaseRange: '20-24',
         effectiveDecision: 'hold',
         finalSequenceDecision: 'closed-dry-run',
         canaryDryRunSequenceComplete: true,
@@ -56,7 +56,7 @@ describe('FinalCanaryReleaseClosureService Preview engine4', () => {
         previewEngine1Linked: true,
         previewEngine2Linked: true,
         previewEngine3Linked: true,
-        stageChainComplete: true,
+        phaseChainComplete: true,
         closureEvidenceComplete: true,
         manualHandoffsReady: true,
         finalCanaryReleaseClosureReady: true,
@@ -101,7 +101,7 @@ describe('FinalCanaryReleaseClosureService Preview engine4', () => {
     expect(snapshot.gates).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          id: 'phase-chain-complete',
+          id: 'release-chain-complete',
           status: 'pass',
           observed: true,
         }),
@@ -125,7 +125,7 @@ describe('FinalCanaryReleaseClosureService Preview engine4', () => {
         requireClosureReady: 'npm run final-canary-release-closure --silent -- --require-closure-ready',
         promotionDecisionLedger: 'npm run canary-promotion-decision-ledger --silent -- --require-ledger-ready',
         releaseExecutionHeld: 'npm run capability-autopilot:release-execution --silent -- --no-execution-approval --no-tag-approval --no-publish-approval --no-canary-launch-approval',
-        chainValidation: 'dry-run:validate-canary-chain --phases 20-24 --no-execute',
+        chainValidation: 'dry-run:validate-canary-chain --gates 20-24 --no-execute',
         manualReleaseDecisionHandoff: 'manual:open-release-decision-outside-dry-run-chain --requires-signed-evidence',
         completion: 'Canary dry-run sequence complete at Preview engine4',
       }),
@@ -173,17 +173,17 @@ describe('FinalCanaryReleaseClosureService Preview engine4', () => {
     expect(report).toContain('Status: closure-ready');
     expect(report).toContain('Release candidate: zavorth@1.1.0-rc.1');
     expect(report).toContain('Closure state: closure-ready');
-    expect(report).toContain('Phase range: 20-24');
+    expect(report).toContain('Gate range: 20-24');
     expect(report).toContain('Effective decision: hold');
     expect(report).toContain('Final sequence decision: closed-dry-run');
     expect(report).toContain('Canary dry-run sequence complete: true');
     expect(report).toContain('Ready for separate manual release decision: true');
     expect(report).toContain('Manual release decision recorded: false');
-    expect(report).toContain('No further automated stage: true');
+    expect(report).toContain('No further automated release state: true');
     expect(report).toContain('Sequence closes at Preview engine4: true');
     expect(report).toContain('Items: 2 linked, 8 closure-ready, 3 operator-ready, 3 locked, 0 blocked');
     expect(report).toContain('Promotion decision ledger ready: true');
-    expect(report).toContain('Phase chain complete: true');
+    expect(report).toContain('Gate chain complete: true');
     expect(report).toContain('Final closure ready: true');
     expect(report).toContain('Release executed: false');
     expect(report).toContain('Canary started: false');

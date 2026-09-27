@@ -21,21 +21,13 @@ import {
   type ZavorthCapabilityActivationFlowRuntime,
 } from './ZavorthCapabilityActivationFlowService.js';
 import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
+import { redactSecrets } from './secret-redaction.js';
 
 export type ZavorthCapabilitySetupConversationRuntime =
   ZavorthCapabilityActivationFlowRuntime
   & {
     now?: () => Date;
   };
-
-const SECRET_PATTERNS: RegExp[] = [
-  /\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g,
-  /\bsk-[A-Za-z0-9_-]{12,}\b/g,
-  /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/g,
-  /\bAIza[0-9A-Za-z_-]{12,}\b/g,
-  /\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g,
-  /\b(?:token|api[_ -]?key|secret|password)\s*[:=]\s*([^\s,;]+)/gi,
-];
 
 export class ZavorthCapabilitySetupConversationService {
   private readonly now: () => Date;
@@ -393,15 +385,6 @@ export class ZavorthCapabilitySetupConversationService {
   }
 
   private redact(text: string): string {
-    let redacted = text;
-    for (const pattern of SECRET_PATTERNS) {
-      redacted = redacted.replace(pattern, (match, group) => {
-        if (typeof group === 'string' && group.length > 0) {
-          return match.replace(group, '[SECRET_REDACTED]');
-        }
-        return '[SECRET_REDACTED]';
-      });
-    }
-    return redacted;
+    return redactSecrets(text);
   }
 }

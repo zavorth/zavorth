@@ -5,21 +5,21 @@ describe('FeedbackTelemetryContractService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('feedback-telemetry');
+    expect(snapshot.gate).toBe('feedback-telemetry');
     expect(snapshot.surface).toBe('feedback-loop');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.route).toBe('/feedback');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: 'complete',
+      phase: 'complete',
       title: 'Public Productization Complete',
     }));
   });
 
   it('fails when telemetry off by default disappears from the public route', () => {
     const service = serviceFromFixture({
-      'website:app/feedback/page.tsx': feedbackText().replace('Telemetry desligada por padrao', 'Telemetry futura'),
-      'website:data/feedback-loop.ts': feedbackText().replace('Telemetry desligada por padrao', 'Telemetry futura'),
+      'website:app/feedback/page.tsx': feedbackText().replace('Telemetry disabled by default', 'Future telemetry'),
+      'website:data/feedback-loop.ts': feedbackText().replace('Telemetry disabled by default', 'Future telemetry'),
     });
 
     const snapshot = service.buildSnapshot();
@@ -84,8 +84,8 @@ describe('FeedbackTelemetryContractService', () => {
     const service = serviceFromFixture();
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 2 - Feedback, Telemetry Opt-In And Product Loop');
-    expect(report).toContain('proximo passo recomendada: complete - Public Productization Complete');
+    expect(report).toContain('[feedback-loop] Readiness gate - Feedback, Telemetry Opt-In And Product Loop');
+    expect(report).toContain('next recommended step: complete - Public Productization Complete');
   });
 });
 
@@ -136,16 +136,16 @@ function filesFixture(overrides: Record<string, string> = {}) {
 function feedbackText() {
   return [
     'Feedback, telemetry opt-in and product loop',
-    'Telemetry desligada por padrao',
+    'Telemetry disabled by default',
     'Feedback opt-in',
-    'preview redigido',
+    'redacted preview',
     'revoke/delete local',
     'Product feedback ledger',
     'product-feedback-ledger.json',
     'feedback-preview-redacted.json',
     'issue/report template',
-    'agregador sem payload sensivel',
-    'sem depender de cloud obrigatoria',
+    'aggregator without sensitive payload',
+    'without depending on required cloud',
     'npm run feedback:preview',
     'npm run feedback:revoke',
     'npm run feedback:delete',

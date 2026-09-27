@@ -226,13 +226,13 @@ export class ComposerActionService {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Composer Action] load operation failed', error);
-    return this.finishWithError(
+      return this.finishWithError(
         sessionId,
-        error instanceof Error ? err.message : 'Failed to resume o workflow selecionado.',
+        error instanceof Error ? err.message : 'Failed to resume the selected workflow.',
         String(actionMention.payload?.taskId || '').trim() || null,
         actionMention,
       );
-  }
+    }
   }
 
   private async handleRestartWorkflowStage(
@@ -271,13 +271,13 @@ export class ComposerActionService {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Composer Action] lifecycle operation failed', error);
-    return this.finishWithError(
+      return this.finishWithError(
         sessionId,
-        error instanceof Error ? err.message : 'Failed to restart a stage do workflow selecionado.',
+        error instanceof Error ? err.message : 'Failed to restart the selected workflow stage.',
         String(actionMention.payload?.taskId || '').trim() || null,
         actionMention,
       );
-  }
+    }
   }
 
   private async handleCloseWorkflow(
@@ -315,13 +315,13 @@ export class ComposerActionService {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Composer Action] resource cleanup failed', error);
-    return this.finishWithError(
+      return this.finishWithError(
         sessionId,
-        error instanceof Error ? err.message : 'Failed to stop o workflow selecionado.',
+        error instanceof Error ? err.message : 'Failed to stop the selected workflow.',
         String(actionMention.payload?.taskId || '').trim() || null,
         actionMention,
       );
-  }
+    }
   }
 
   private async handleDescribeArtifact(
@@ -331,15 +331,15 @@ export class ComposerActionService {
     const taskId = String(actionMention.payload?.taskId || '').trim() || null;
     const lines = [
       'Artifact referenced in this session.',
-      this.buildLabeledLine('Nome', actionMention.payload?.name || actionMention.payload?.key),
+      this.buildLabeledLine('Name', actionMention.payload?.name || actionMention.payload?.key),
       this.buildLabeledLine(
-        'Tipo',
+        'Type',
         [actionMention.payload?.kind, actionMention.payload?.type].filter(Boolean).join(' / '),
       ),
-      this.buildLabeledLine('Resumo', actionMention.payload?.summary || actionMention.payload?.description),
-      this.buildLabeledLine('path', actionMention.payload?.path),
+      this.buildLabeledLine('Summary', actionMention.payload?.summary || actionMention.payload?.description),
+      this.buildLabeledLine('Path', actionMention.payload?.path),
       this.buildLabeledLine('URL', actionMention.payload?.url),
-      this.buildLabeledLine('Entrega', actionMention.payload?.deliveryChannel),
+      this.buildLabeledLine('Delivery', actionMention.payload?.deliveryChannel),
       taskId ? `task: ${taskId.substring(0, 8)}` : null,
     ].filter(Boolean);
 
@@ -366,10 +366,10 @@ export class ComposerActionService {
     const taskId = String(actionMention.payload?.taskId || '').trim() || null;
     const lines = [
       'File referenced in this session.',
-      this.buildLabeledLine('Nome', actionMention.payload?.fileName),
-      this.buildLabeledLine('path', actionMention.payload?.path),
+      this.buildLabeledLine('Name', actionMention.payload?.fileName),
+      this.buildLabeledLine('Path', actionMention.payload?.path),
       this.buildLabeledLine('Workspace', actionMention.payload?.workspace),
-      this.buildLabeledLine('Status da task', actionMention.payload?.status),
+      this.buildLabeledLine('Task status', actionMention.payload?.status),
       taskId ? `task: ${taskId.substring(0, 8)}` : null,
     ].filter(Boolean);
 
@@ -413,7 +413,7 @@ export class ComposerActionService {
       'Redelivery ready for this artifact.',
       caption,
       referenceLine,
-      this.buildLabeledLine('Channel original', actionMention.payload?.deliveryChannel),
+      this.buildLabeledLine('Original channel', actionMention.payload?.deliveryChannel),
     ].filter(Boolean);
 
     this.realtime.recordAssistantMessage(
@@ -440,7 +440,7 @@ export class ComposerActionService {
   ): Promise<ComposerActionResult> {
     this.realtime.recordAssistantMessage(
       sessionId,
-      String(message || 'Failed to run a action selecionada.'),
+      String(message || 'Failed to run the selected action.'),
       taskId,
       'composer-action-error',
       [actionMention],
@@ -475,7 +475,7 @@ export class ComposerActionService {
   private resolveArtifactReferenceLine(actionMention: WebComposerMention): string | null {
     const path = String(actionMention.payload?.path || '').trim();
     if (path) {
-      return `path local: ${path}`;
+      return `Local path: ${path}`;
     }
 
     const url = String(actionMention.payload?.url || '').trim();

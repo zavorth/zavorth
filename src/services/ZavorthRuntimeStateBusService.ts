@@ -448,7 +448,7 @@ export class ZavorthRuntimeStateBusService {
     }
 
     if (input.type === 'register-capability-connection' || (input.type as string) === 'register-personal-connector') {
-      const connector = this.readCapabilityConnection(payload.capabilityConnection ?? payload.personalConnector, now);
+      const connector = this.readCapabilityConnection(payload.capabilityConnection, now);
       if (!connector) {
         return { ok: false, pathValidated: false, error: 'capability_connection_payload_required' };
       }

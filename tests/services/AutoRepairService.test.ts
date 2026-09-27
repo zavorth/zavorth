@@ -199,7 +199,7 @@ describe('AutoRepairService', () => {
     });
 
     expect(result.status).toBe('dry_run');
-    expect(result.summary).toContain('Status final: dry_run.');
+    expect(result.summary).toContain('Final status: dry_run.');
     expect(provider.chat).toHaveBeenCalled();
     expect(provider.chat.mock.calls[0]?.[0]?.[1]?.content).toContain('=== MEMORIA OPERACIONAL ===');
     expect(provider.chat.mock.calls[0]?.[0]?.[1]?.content).toContain('Memoria recente: launcher falhou duas vezes.');
@@ -207,7 +207,7 @@ describe('AutoRepairService', () => {
     expect(incidentMemoryService.recordRun).toHaveBeenCalledTimes(1);
     expect(fs.existsSync(reportFile)).toBe(true);
     expect(service.summarizeLastRun()).toContain('Memoria operacional: historico sintetico disponivel.');
-    expect(service.summarizeLastRun()).toContain('Autoreparo do Zavorth');
+    expect(service.summarizeLastRun()).toContain('Zavorth Auto-Repair');
   });
 
   it('adds operational memory to the planner prompt and records the final incident', async () => {
@@ -716,13 +716,13 @@ describe('AutoRepairService', () => {
 
     expect(result.status).toBe('reloaded');
     expect(result.summary).toContain('Validation final: 3 ok | 0 failure(s) | 0 skipped.');
-    expect(result.summary).toContain('External smokes: 1 ok | 0 failure(s) | 0 skipped.');
+    expect(result.summary).toContain('External smokes: 1 ok | 0 failure(s) | 0 skipped item(s).');
     expect(result.report.attempts[0]?.status).toBe('validated');
     expect(safeApply).toHaveBeenCalledWith(path.join(root, 'src', 'services', 'FixService.ts'), 'export const value = 2;\n');
     expect(externalSmokeService.run).toHaveBeenCalledTimes(1);
     expect(incidentMemoryService.recordRun).toHaveBeenCalledTimes(1);
     expect(service.summarizeLastRun()).toContain('Memoria operacional: historico sintetico disponivel.');
-    expect(service.summarizeLastRun()).toContain('Smokes externos: 1 ok | 0 falha(s) | 0 pulado(s).');
+    expect(service.summarizeLastRun()).toContain('External smokes: 1 ok | 0 failed | 0 skipped.');
     expect(requestReload).toHaveBeenCalledWith(
       expect.objectContaining({
         requestedBy: '42',
@@ -1319,7 +1319,7 @@ describe('AutoRepairService', () => {
     });
 
     expect(result.status).toBe('failed');
-    expect(result.summary).toContain('External smokes: 0 ok | 1 failure(s) | 0 skipped.');
+    expect(result.summary).toContain('External smokes: 0 ok | 1 failure(s) | 0 skipped item(s).');
     expect(result.report.attempts[0]?.status).toBe('rolled_back');
     expect(result.report.attempts[0]?.error).toContain('AIGateway-smoke');
     expect(safeApply).toHaveBeenNthCalledWith(

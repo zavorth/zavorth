@@ -178,7 +178,7 @@ export class DailyReportService {
       '',
       'Runtime health:',
       `- Host supervisor: ${snapshot.runtime.hostSupervisor.alive ? 'online' : 'offline'} (${snapshot.runtime.hostSupervisor.pid || 'n/a'})`,
-      `- Worker Telegram: ${snapshot.runtime.telegramWorker.alive ? 'online' : 'offline'} (${snapshot.runtime.telegramWorker.pid || 'n/a'})`,
+      `- Telegram worker: ${snapshot.runtime.telegramWorker.alive ? 'online' : 'offline'} (${snapshot.runtime.telegramWorker.pid || 'n/a'})`,
       `- Current memory: RSS ${snapshot.process.rssMb} MB | heap ${snapshot.process.heapMb} MB`,
       '',
       recentFailures.length > 0 ? 'Relevant failures:' : 'Relevant failures: no new ones in recent tasks.',
@@ -259,7 +259,7 @@ export class DailyReportService {
   }
 
   private readOperatorMode(snapshot: RuntimeDiagnosticsSnapshot): string {
-    const note = snapshot.tasks.byStatus.waiting_approval > 0 ? 'com checkpoints actives' : 'inactive ou without checkpoints';
+    const note = snapshot.tasks.byStatus.waiting_approval > 0 ? 'with active checkpoints' : 'inactive or without checkpoints';
     return note;
   }
 

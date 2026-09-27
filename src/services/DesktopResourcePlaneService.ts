@@ -74,10 +74,10 @@ export class DesktopResourcePlaneService {
     const lines = [
       'Desktop Resource Plane',
       '',
-      `Host: memory ${snapshot.host.usedPhysicalMemoryMb}/${snapshot.host.totalVisibleMemoryMb} MB | load ${snapshot.host.memoryLoadPercent ?? 'n/d'}% | posture ${snapshot.host.pressure}.`,
-      `Totais: zavorth ${snapshot.totals.zavorthMemoryMb} MB | companions ${snapshot.totals.companionMemoryMb} MB | externos ${snapshot.totals.externalMemoryMb} MB.`,
+      `Host: memory ${snapshot.host.usedPhysicalMemoryMb}/${snapshot.host.totalVisibleMemoryMb} MB | load ${snapshot.host.memoryLoadPercent ?? 'n/a'}% | posture ${snapshot.host.pressure}.`,
+      `Totals: zavorth ${snapshot.totals.zavorthMemoryMb} MB | companions ${snapshot.totals.companionMemoryMb} MB | external ${snapshot.totals.externalMemoryMb} MB.`,
       '',
-      'Grupos em destaque:',
+      'Featured groups:',
     ];
 
     for (const group of snapshot.groups.slice(0, 6)) {
@@ -94,21 +94,21 @@ export class DesktopResourcePlaneService {
     }
 
     if (snapshot.topConsumers.length > 0) {
-      lines.push('', 'Top processs:');
+      lines.push('', 'Top processes:');
       for (const item of snapshot.topConsumers.slice(0, 6)) {
         lines.push(`- ${item.label}: ${item.metrics.workingSetMb} MB | ${item.summary}`);
       }
     }
 
     if (snapshot.recommendations.length > 0) {
-      lines.push('', 'Recomendactions:');
+      lines.push('', 'Recommendations:');
       for (const recommendation of snapshot.recommendations.slice(0, 5)) {
         lines.push(`- ${recommendation}`);
       }
     }
 
     if (snapshot.warnings.length > 0) {
-      lines.push('', 'Alertas:');
+      lines.push('', 'Warnings:');
       for (const warning of snapshot.warnings.slice(0, 5)) {
         lines.push(`- ${warning}`);
       }

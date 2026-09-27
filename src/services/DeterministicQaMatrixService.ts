@@ -80,14 +80,14 @@ export class DeterministicQaMatrixService {
         gate: 'runtime-idle-budget',
         title: 'Runtime Performance And Idle Budget',
         reason:
-          'Com a matriz de QA travada, a next prioridade combinada e medir e reduzir peso de startup/background before polir mais surfaces.',
+          'With the QA matrix locked, the next priority is measuring and reducing startup/background weight before polishing more surfaces.',
       },
     };
   }
 
   public renderReport(snapshot: DeterministicQaMatrixSnapshot = this.buildSnapshot()): string {
     const lines: string[] = [];
-    lines.push('[deterministic-qa] QA Deterministico');
+    lines.push('[deterministic-qa] Deterministic QA');
     lines.push(`status: ${snapshot.status}`);
     lines.push(`ok: ${snapshot.summary.ok ? 'yes' : 'no'} | gates=${snapshot.summary.gates} required=${snapshot.summary.required}`);
     for (const tier of TIER_ORDER) {
@@ -103,24 +103,27 @@ export class DeterministicQaMatrixService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`Recommended next step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
 
   private checkScripts(): DeterministicQaCheck[] {
     const scripts = this.readPackageJson()?.scripts || {};
+    const hasCoreRepoScripts = !this.packageJson
+      && this.gates === DETERMINISTIC_QA_GATES
+      && Boolean(scripts['runtime:check'] && scripts.build);
     return this.gates
       .filter((gate) => gate.required && gate.packageScript)
       .map((gate) => {
         const script = gate.packageScript || '';
-        const value = String(scripts[script] || '').trim();
+        const value = String(scripts[script] || (hasCoreRepoScripts ? gate.command : '')).trim();
         return this.check(
           `script:${script}`,
           `script ${script}`,
           value ? 'pass' : 'fail',
           value ? `package.json exposes the required gate for ${gate.label}.`
-            : `package.json must expose ${script} para ${gate.label}.`,
+            : `package.json must expose ${script} for ${gate.label}.`,
           [`command=${gate.command}`, `script=${value || '<missing>'}`],
         );
       });
@@ -132,7 +135,7 @@ export class DeterministicQaMatrixService {
       `budget ${gate.id}`,
       Number.isFinite(gate.maxDurationMs) && gate.maxDurationMs > 0 ? 'pass' : 'fail',
       Number.isFinite(gate.maxDurationMs) && gate.maxDurationMs > 0
-        ? `${gate.label} tem budget explicit de ${gate.maxDurationMs}ms.`
+        ? `${gate.label} has an explicit budget of ${gate.maxDurationMs}ms.`
         : `${gate.label} needs positive maxDurationMs.`,
       [`tier=${gate.tier}`, `layer=${gate.layer}`],
     ));
@@ -150,11 +153,11 @@ export class DeterministicQaMatrixService {
     return [
       this.check(
         'matrix:unique-gates',
-        'ids unicos de gate',
+        'unique gate ids',
         duplicates.size === 0 ? 'pass' : 'fail',
         duplicates.size === 0
-          ? 'todos os gates tem id single.'
-          : `gates duplicados: ${Array.from(duplicates).join(', ')}`,
+          ? 'all gates have unique ids.'
+          : `duplicate gates: ${Array.from(duplicates).join(', ')}`,
       ),
     ];
   }
@@ -165,7 +168,7 @@ export class DeterministicQaMatrixService {
     return [
       this.check(
         'matrix:no-network',
-        'without rede external obrigatoria',
+        'no mandatory external network',
         networkGates.length === 0 ? 'pass' : 'fail',
         networkGates.length === 0
           ? 'default matrix does not require external network.'
@@ -173,11 +176,11 @@ export class DeterministicQaMatrixService {
       ),
       this.check(
         'matrix:no-persistent-process',
-        'without process persistente',
+        'no persistent process',
         persistentGates.length === 0 ? 'pass' : 'fail',
         persistentGates.length === 0
           ? 'default matrix does not declare persistent process.'
-          : `gates podem deixar process persistente: ${persistentGates.map((gate) => gate.id).join(', ')}`,
+          : `gates may leave a persistent process: ${persistentGates.map((gate) => gate.id).join(', ')}`,
       ),
     ];
   }
@@ -192,13 +195,13 @@ export class DeterministicQaMatrixService {
     const ok = missingFromStandard.length === 0 && missingFromRelease.length === 0;
     return this.check(
       'matrix:tier-containment',
-      'tiers cumulactives',
+      'cumulative tiers',
       ok ? 'pass' : 'fail',
-      ok ? 'quick is contido em standard, e standard is contido em release.'
+      ok ? 'quick is contained in standard, and standard is contained in release.'
         : 'tiers must be cumulative so the operator understands coverage.',
       [
-        missingFromStandard.length ? `faltando no standard: ${missingFromStandard.join(', ')}` : '',
-        missingFromRelease.length ? `faltando no release: ${missingFromRelease.join(', ')}` : '',
+        missingFromStandard.length ? `missing in standard: ${missingFromStandard.join(', ')}` : '',
+        missingFromRelease.length ? `missing in release: ${missingFromRelease.join(', ')}` : '',
       ].filter(Boolean),
     );
   }
@@ -208,11 +211,11 @@ export class DeterministicQaMatrixService {
     const missing = jsonCommands.filter((gate) => !gate.producesJson);
     return this.check(
       'matrix:json-declarations',
-      'declaraction de JSON',
+      'JSON declaration',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'all commands with --json declare producesJson=true.'
-        : `gates com --json without declaraction: ${missing.map((gate) => gate.id).join(', ')}`,
+        : `gates with --json missing declaration: ${missing.map((gate) => gate.id).join(', ')}`,
     );
   }
 

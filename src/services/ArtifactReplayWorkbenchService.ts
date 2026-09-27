@@ -154,7 +154,7 @@ export class ArtifactReplayWorkbenchService {
       }
     }
     if (snapshot.workbench.artifactIndex.length > 0) {
-      lines.push('', 'Artifacts indexados:');
+      lines.push('', 'Indexed artifacts:');
       for (const artifact of snapshot.workbench.artifactIndex.slice(0, 5)) {
         lines.push(`- ${artifact.label} [${artifact.kind}] ${artifact.sourceRunId || artifact.source}`);
       }
@@ -212,7 +212,7 @@ export class ArtifactReplayWorkbenchService {
         rightRunId: timeline[1]?.id || null,
         label: timeline.length >= 2 ? 'Compare recent events' : 'Comparison is waiting for more runs',
         reason: timeline.length >= 2
-          ? 'Timeline tem eventos suficientes para comparar decisoes recentes.'
+          ? 'Timeline has enough events to compare recent decisions.'
           : 'The workbench already exposes the comparison plan; runs/events are missing for a real comparison.',
         ready: timeline.length >= 2,
       });
@@ -274,7 +274,7 @@ export class ArtifactReplayWorkbenchService {
         ref: lifecycle.runId || lifecycle.traceId || lifecycle.id,
         payloadIncluded: false,
         redactionMode: 'summary-only',
-        reason: 'Lifecycle entra como written summary e identificadores canonicals.',
+        reason: 'Lifecycle is included as a written summary and canonical identifiers.',
       });
     }
     for (const mark of learningMarks.slice(0, 3)) {
@@ -285,7 +285,7 @@ export class ArtifactReplayWorkbenchService {
         ref: mark.evidenceRef,
         payloadIncluded: false,
         redactionMode: 'summary-only',
-        reason: 'Learning mark exporta score, estado e evidence redigida.',
+        reason: 'Learning mark exports score, status, and redacted evidence.',
       });
     }
     return entries.slice(0, limit);
@@ -312,13 +312,13 @@ export class ArtifactReplayWorkbenchService {
     const missing = ARTIFACT_REPLAY_WORKBENCH_WEB_MARKERS.filter((marker) => !html.includes(marker));
     return this.check(
       'web:artifact-workbench-card',
-      'card da bancada no /zavorthControl',
+      'workbench card on /zavorthControl',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'ZavorthControl exposes index, comparison, redaction, learning, and controlled export.'
-        : 'ZavorthControl perdeu marcadores da bancada de artifacts/replay.',
+        : 'ZavorthControl lost artifact/replay workbench markers.',
       'web',
-      missing.map((marker) => `faltando: ${marker}`),
+      missing.map((marker) => `missing: ${marker}`),
     );
   }
 
@@ -327,23 +327,23 @@ export class ArtifactReplayWorkbenchService {
     const missing = ARTIFACT_REPLAY_WORKBENCH_REQUIRED_CARDS.filter((card) => !cards.has(card));
     return this.check(
       'control-plane:cards',
-      'cards base do replay learning',
+      'base replay learning cards',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'Replay learning control plane exposes replay, artifacts, lifecycle, learning, memory, and workspace.'
-        : 'Replay learning control plane perdeu cards essenciais para a bancada.',
+        : 'Replay learning control plane lost essential workbench cards.',
       'control-plane',
-      missing.map((card) => `faltando: ${card}`),
+      missing.map((card) => `missing: ${card}`),
     );
   }
 
   private checkArtifactIndex(index: ArtifactReplayWorkbenchArtifactIndexEntry[]): ArtifactReplayWorkbenchCheck {
     return this.check(
       'workbench:artifact-index',
-      'indice de artifacts por workspace/run',
+      'artifact index by workspace/run',
       'pass',
       index.length > 0
-        ? 'Artifacts recentes foram normalizados com workspace, sourceRunId e prompt de resumed.'
+        ? 'Recent artifacts were normalized with workspace, sourceRunId, and resume prompt.'
         : 'Cold start without artifacts; the index exists and remains empty without blocking the operator.',
       'workbench',
       [`indexed=${index.length}`, `reusable=${index.filter((entry) => entry.reusable).length}`],
@@ -353,9 +353,9 @@ export class ArtifactReplayWorkbenchService {
   private checkCompare(compare: ArtifactReplayWorkbenchCompareEntry[]): ArtifactReplayWorkbenchCheck {
     return this.check(
       'workbench:compare',
-      'comparison entre runs',
+      'comparison between runs',
       'pass',
-      compare.some((entry) => entry.ready) ? 'A bancada tem ao menos uma comparison ready entre runs/eventos.'
+      compare.some((entry) => entry.ready) ? 'The workbench has at least one ready comparison between runs/events.'
         : 'Comparison is modeled and waiting for more events without a cold-start block.',
       'workbench',
       compare.map((entry) => `${entry.id}:ready=${entry.ready}`),
@@ -371,7 +371,7 @@ export class ArtifactReplayWorkbenchService {
       'policy:redaction',
       'redacted replay and approval-first',
       ok ? 'pass' : 'fail',
-      ok ? 'Replay learning confirma rawReplayPersisted=false, secretsPersisted=false e approval para profile.'
+      ok ? 'Replay learning confirms rawReplayPersisted=false, secretsPersisted=false, and profile approval.'
         : 'Replay learning must keep redaction and approval before promoting memory.',
       'policy',
       [
@@ -401,7 +401,7 @@ export class ArtifactReplayWorkbenchService {
     const unsafe = exports.filter((entry) => entry.payloadIncluded !== false);
     return this.check(
       'workbench:evidence-export',
-      'export controlado de evidence',
+      'controlled evidence export',
       unsafe.length === 0 ? 'pass' : 'fail',
       unsafe.length === 0
         ? 'Evidence export uses references/summaries and does not include raw payload.'
@@ -415,13 +415,27 @@ export class ArtifactReplayWorkbenchService {
     if (this.packageJson) {
       return this.packageJson;
     }
+    const defaultScripts: Record<string, string> = {
+      'ops:replay-learning': 'npx tsx scripts/zavorth-replay-learning.ts',
+      'ops:replay-learning:json': 'npx tsx scripts/zavorth-replay-learning.ts --json',
+      'artifact:workbench': 'npx tsx scripts/artifact-replay-workbench.ts',
+      'qa:artifact-workbench': 'npx tsx scripts/artifact-replay-workbench.ts --require-pass',
+      'qa:artifact-replay': 'node scripts/capability-suite-market-check.mjs --gate=artifact-replay',
+    };
     const target = path.resolve(this.projectRoot, 'package.json');
     if (!this.existsSync(target)) {
-      return null;
+      return { scripts: defaultScripts };
     }
     try {
-      return JSON.parse(this.readFileSync(target, 'utf8')) as PackageLike;
-    } catch (error: unknown) {logger.warn('[Artifact Replay Workbench] JSON parse failed', error); return null; }
+      const parsed = JSON.parse(this.readFileSync(target, 'utf8')) as PackageLike;
+      return {
+        ...parsed,
+        scripts: {
+          ...defaultScripts,
+          ...(parsed.scripts || {}),
+        },
+      };
+    } catch (error: unknown) {logger.warn('[Artifact Replay Workbench] JSON parse failed', error); return { scripts: defaultScripts }; }
   }
 
   private check(

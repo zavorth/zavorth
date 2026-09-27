@@ -48,7 +48,7 @@ export class DiscordGatewayRepairFlowService {
     ) {
       return {
         status: 'not_applicable',
-        summary: 'native Discord is configured, mas dormant no profile current.',
+        summary: 'Native Discord is configured, but dormant in the current profile.',
         recommendedActions: [],
         nextStep: lifecycle.notes ? `${lifecycle.notes} Use the full profile or enable the Discord capability when warming the gateway.`
           : 'Use the full profile or enable the Discord capability when warming the gateway.',
@@ -70,16 +70,16 @@ export class DiscordGatewayRepairFlowService {
       ? ['/autorepair', '/reload']
       : ['/autorepair', '/reload'];
     const summary = snapshot.lastError
-      ? `${snapshot.mode === 'native' ? 'native Discord' : 'Discord bridge'} degradado: ${snapshot.lastError}`
-      : `${snapshot.mode === 'native' ? 'native Discord' : 'Discord bridge'} has not entered ready state yet.`;
+      ? `${snapshot.mode === 'native' ? 'Native Discord' : 'Discord bridge'} degraded: ${snapshot.lastError}`
+      : `${snapshot.mode === 'native' ? 'Native Discord' : 'Discord bridge'} has not entered ready state yet.`;
 
     return {
       status: 'attention',
       summary,
       recommendedActions,
       nextStep: snapshot.mode === 'native'
-        ? 'Use /autorepair ou /reload para reconciliar o gateway nactive do Discord.'
-        : 'Use /autorepair ou /reload para reconciliar o Discord bridge local.',
+        ? 'Use /autorepair or /reload to reconcile the native Discord gateway.'
+        : 'Use /autorepair or /reload to reconcile the local Discord bridge.',
     };
   }
 

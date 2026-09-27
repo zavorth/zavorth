@@ -247,7 +247,7 @@ export class CodexRemoteSidecarService {
     }
 
     if (this.isTimedOut(current)) {
-      return this.stopSessionForGuardrail(current, 'Session interrupted by the time guardrail do Codex Remote.');
+      return this.stopSessionForGuardrail(current, 'Session interrupted by the Codex Remote time guardrail.');
     }
 
     if (await this.processSupport.isSessionAlive(current)) {
@@ -313,7 +313,7 @@ export class CodexRemoteSidecarService {
     });
     this.sessions.appendEvent(current.sessionId, {
       type: 'stopped',
-      message: 'O sidecar marcou a session como parada after perder o process.',
+      message: 'The sidecar marked the session as stopped after losing the process.',
     });
     await this.notificationService.notifySessionEvent(next, {
       headline: 'Codex Remote stopped',
@@ -455,7 +455,7 @@ export class CodexRemoteSidecarService {
     }
 
     if (this.isTimedOut(current)) {
-      return this.stopSessionForGuardrail(current, 'Session interrupted by the time guardrail do Codex Remote.');
+      return this.stopSessionForGuardrail(current, 'Session interrupted by the Codex Remote time guardrail.');
     }
 
     const inspected = await this.powerShellBroker.inspectSession({

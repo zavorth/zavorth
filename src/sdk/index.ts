@@ -19,6 +19,7 @@ export * from './runtime-codex.js';
 export * from './runtime-openshell.js';
 export * from './sales-pack.js';
 export { LiveReadinessCertificationService } from '../services/LiveReadinessCertificationService.js';
+export * from '../services/FinalAbsorptionCertificationService.js';
 export { ZavorthReasoningActionPatternService } from '../services/ZavorthReasoningActionPatternService.js';
 export { ZavorthContextRecoveryAssimilationService } from '../services/ZavorthContextRecoveryAssimilationService.js';
 export { ZavorthToolOrchestrationVerificationService } from '../services/ZavorthToolOrchestrationVerificationService.js';

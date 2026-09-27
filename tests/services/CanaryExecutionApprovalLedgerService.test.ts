@@ -6,7 +6,7 @@ describe('CanaryExecutionApprovalLedgerService Preview engine0', () => {
       now: () => new Date('2026-05-05T04:10:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-20');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-20');
     expect(snapshot.status).toBe('ledger-ready');
     expect(snapshot.releaseCandidate).toEqual(
       expect.objectContaining({
@@ -60,7 +60,7 @@ describe('CanaryExecutionApprovalLedgerService Preview engine0', () => {
         rollbackCheckpointReady: true,
         auditSinkReady: true,
         supportBridgeReady: true,
-        observabilityDashboardReady: true,
+        observabilityZavorthControlReady: true,
         approvalLedgerReady: true,
         signatureRecorded: false,
         launchAuthorized: false,
@@ -127,7 +127,7 @@ describe('CanaryExecutionApprovalLedgerService Preview engine0', () => {
         releaseExecutionGate: 'npm run capability-autopilot:release-execution --silent -- --no-execution-approval --no-tag-approval --no-publish-approval --no-canary-launch-approval',
         approvalLedgerSign: 'manual:sign-canary-execution-approval-ledger --requires-release-approver-manual-operator-rollback-owner-incident-commander-audit-owner',
         launchHold: 'policy:hold-canary-launch --until-signed-ledger-and-launch-rehearsal',
-        nextStage: 'Canary launch rehearsal',
+        nextAction: 'Canary launch rehearsal',
       }),
     );
     expect(snapshot.policy).toEqual(
@@ -151,7 +151,7 @@ describe('CanaryExecutionApprovalLedgerService Preview engine0', () => {
         rollbackCheckpointRequired: true,
         auditSinkRequired: true,
         supportBridgeRequired: true,
-        observabilityDashboardRequired: true,
+        observabilityZavorthControlRequired: true,
         noRemoteMutationByDefault: true,
         noNetworkRequiredByDefault: true,
         secretsSerialized: false,

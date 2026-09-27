@@ -33,7 +33,7 @@ export type ContextResolverSnapshot = {
 type ContextResolverOptions = {
   workspaceProfileService?: WorkspaceProfileService;
   globalPolicySummary?: string | null;
-  /** names das tools MCP atualmente conectadas. Usado para decidir se inclui a layer do Mnemos. */
+  /** Names of currently connected MCP tools. Used to decide whether to include the Mnemos layer. */
   connectedToolNames?: string[];
   connectedToolNamesProvider?: () => string[] | Promise<string[]>;
 };
@@ -57,7 +57,7 @@ export class ContextResolverService {
     this.workspaceProfiles = options.workspaceProfileService || new WorkspaceProfileService();
     this.globalPolicySummary = String(
       options.globalPolicySummary
-      || 'Politica global do Zavorth: core leve por default, approvals para mutations sensitive e capabilities sob demanda.',
+      || 'Zavorth global policy: lightweight core by default, approvals for sensitive mutations, and on-demand capabilities.',
     ).trim();
     this.connectedToolNames = options.connectedToolNames || [];
     this.connectedToolNamesProvider = options.connectedToolNamesProvider || null;
@@ -69,7 +69,7 @@ export class ContextResolverService {
       workspace: workspace.replace(/\\/g, '/'),
       workspace_name: path.basename(workspace),
       slug: path.basename(workspace).toLowerCase(),
-      summary: 'Workspace without profile persistido; usando contexto minimo.',
+      summary: 'Workspace without a persisted profile; using minimal context.',
       preferred_executors: {
         code_editing: 'local',
         code_review: 'local',
@@ -134,7 +134,7 @@ export class ContextResolverService {
     const layers: ContextResolverLayer[] = [
       {
         id: 'global-policy',
-        label: 'Politica global do Zavorth',
+        label: 'Zavorth global policy',
         summary: this.globalPolicySummary,
         source: 'zavorth://policy/global',
       },
@@ -143,8 +143,8 @@ export class ContextResolverService {
     if (profile.instruction_file || profile.instruction_summary) {
       layers.push({
         id: 'workspace-manual',
-        label: 'ZAVORTH.md do workspace',
-        summary: profile.instruction_summary || 'Workspace com manual operational Zavorth.',
+        label: 'Workspace ZAVORTH.md',
+        summary: profile.instruction_summary || 'Workspace with a Zavorth operational manual.',
         source: profile.instruction_file || null,
       });
     }
@@ -153,8 +153,8 @@ export class ContextResolverService {
     if (agentsSource) {
       layers.push({
         id: 'agents-compat',
-        label: 'Compatibilidade AGENTS.md',
-        summary: 'Compatibilidade optional com convencoes de agentes do workspace.',
+        label: 'AGENTS.md compatibility',
+        summary: 'Optional compatibility with workspace agent conventions.',
         source: agentsSource,
       });
     }
@@ -162,8 +162,8 @@ export class ContextResolverService {
     if ((profile.skill_directories || []).length > 0) {
       layers.push({
         id: 'workspace-skills',
-        label: 'Skills locais',
-        summary: `Skills locais detectadas em ${profile.skill_directories.join(', ')}.`,
+        label: 'Local skills',
+        summary: `Local skills detected in ${profile.skill_directories.join(', ')}.`,
         source: profile.skill_directories[0] || null,
       });
     }
@@ -180,7 +180,7 @@ export class ContextResolverService {
     if (input.toolContracts.length > 0) {
       layers.push({
         id: 'tool-contracts',
-        label: 'Contratos de tool',
+        label: 'Tool contracts',
         summary: `Standardized executors in this session: ${input.toolContracts.join(', ')}.`,
         source: 'zavorth://tools/contracts',
       });
@@ -190,7 +190,7 @@ export class ContextResolverService {
     if (isMnemosAvailable(connectedToolNames)) {
       layers.push({
         id: 'mnemos-cognitive-protocol',
-        label: 'Protocolo Cognitivo Mnemos',
+        label: 'Mnemos Cognitive Protocol',
         summary: buildMnemosCognitiveInstruction(),
         source: 'zavorth://mnemos/cognitive-protocol',
       });
@@ -211,7 +211,7 @@ export class ContextResolverService {
         if (mccContext) {
           layers.push({
             id: 'mcc-graph-path',
-            label: 'Nexo Cognitivo (Caminhos Relacionais)',
+            label: 'Cognitive Nexus (Relational Paths)',
             summary: mccContext,
             source: 'zavorth://mcc/graph-path',
           });

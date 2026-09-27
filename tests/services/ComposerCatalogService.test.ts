@@ -15,8 +15,8 @@ describe('ComposerCatalogService', () => {
         {
           task_id: 'task-123456789',
           status: 'running',
-          raw_message: '/plan revisar o repo',
-          normalized_message: '/plan revisar o repo',
+          raw_message: '/plan review the repo',
+          normalized_message: '/plan review the repo',
           command_type: '/plan',
           executor_used: 'codex',
           workspace: 'C:/repo',
@@ -36,7 +36,7 @@ describe('ComposerCatalogService', () => {
               path: 'C:/repo/output/build.log',
               url: null,
               mimeType: 'text/plain',
-              summary: 'Log principal do build.',
+              summary: 'Main build log.',
               description: null,
               previewText: null,
               sizeBytes: 2048,
@@ -57,7 +57,7 @@ describe('ComposerCatalogService', () => {
           kind: 'ui_permission',
           scope: 'session',
           status: 'pending',
-          reason: 'Abrir a UI remota para continuar a tarefa',
+          reason: 'Open the remote UI to continue the task',
           requested_value: null,
           resolved_value: null,
           workspace: null,
@@ -74,7 +74,7 @@ describe('ComposerCatalogService', () => {
       [
         {
           name: 'debugging',
-          description: 'Ajuda a investigar bugs e falhas.',
+          description: 'Helps investigate bugs and failures.',
           dirPath: 'C:/skills/debugging',
           skillFilePath: 'C:/skills/debugging/SKILL.md',
           supportFilePaths: [],
@@ -84,63 +84,63 @@ describe('ComposerCatalogService', () => {
       getRun: jest.fn().mockReturnValue({
         workflow_run_id: 'wf-ship-demo-001',
         workflow_name: 'ship',
-        objective: 'Fechar entrega final.',
+        objective: 'Close final delivery.',
         workspace: 'C:/repo',
         workspace_context: null,
         created_at: '2026-03-29T00:00:00.000Z',
         updated_at: '2026-03-29T00:00:00.000Z',
         status: 'approval_pending',
-        stages: [
+        phases: [
           {
             id: 'maker',
             label: 'Codex Maker',
             executor: 'codex',
             role: 'maker',
-            strategy_note: 'Implementacao inicial ja foi concluida.',
+            strategy_note: 'Initial implementation has already been completed.',
             index: 0,
             status: 'completed',
             task_id: 'task-123456789',
             attempt_count: 1,
-            objective: 'Implementar a entrega final.',
-            handoff_summary: 'Implementacao concluida e pronta para revisao.',
+            objective: 'Implement the final delivery.',
+            handoff_summary: 'Implementation completed and ready for review.',
             started_at: '2026-03-29T00:00:00.000Z',
             finished_at: '2026-03-29T00:01:00.000Z',
-            result_summary: 'Implementacao concluida.',
+            result_summary: 'Implementation completed.',
             artifact_count: 1,
           },
           {
             id: 'review',
-            label: 'Revisao final',
+            label: 'Final review',
             executor: 'external_executor',
             role: 'reviewer',
-            strategy_note: 'Revisar com outro executor antes de publicar.',
+            strategy_note: 'Review with another executor before publishing.',
             index: 1,
             status: 'approval_pending',
             task_id: 'task-123456789',
             attempt_count: 1,
-            objective: 'Revisar a entrega final.',
-            handoff_summary: 'Validar antes de publicar.',
+            objective: 'Review the final delivery.',
+            handoff_summary: 'Validate before publishing.',
             started_at: '2026-03-29T00:01:00.000Z',
             finished_at: null,
-            result_summary: 'Aguardando confirmacao.',
+            result_summary: 'Waiting for confirmation.',
             artifact_count: 0,
           },
         ],
         resume_stage: {
           id: 'review',
-          label: 'Revisao final',
+          label: 'Final review',
           executor: 'external_executor',
-          strategy_note: 'Revisar com outro executor antes de publicar.',
+          strategy_note: 'Review with another executor before publishing.',
           status: 'approval_pending',
           index: 1,
           attempt_count: 1,
           task_id: 'task-123456789',
-          objective: 'Revisar a entrega final.',
-          handoff_summary: 'Validar antes de publicar.',
-          result_summary: 'Aguardando confirmacao.',
-          reason: 'aguarda sua confirmacao para seguir',
+          objective: 'Review the final delivery.',
+          handoff_summary: 'Validate before publishing.',
+          result_summary: 'Waiting for confirmation.',
+          reason: 'waiting for your confirmation to proceed',
         },
-        resume_prompt: 'Retome o workflow ship pela etapa Revisao final.',
+        resume_prompt: 'Resume the ship workflow from the Final review stage.',
         artifacts: [],
         artifacts_manifest: {},
       }),
@@ -152,9 +152,9 @@ describe('ComposerCatalogService', () => {
       commandCatalog: [
         {
           command: 'plan',
-          description: 'Planeja antes de executar.',
+          description: 'Plans before executing.',
           section: 'execution',
-          usage: '<tarefa>',
+          usage: '<task>',
         },
       ],
       commandAliases: {
@@ -224,28 +224,28 @@ describe('ComposerCatalogService', () => {
     expect(catalog.suggestedActions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          description: expect.stringContaining('Revisao final'),
+          description: expect.stringContaining('Final review'),
           payload: expect.objectContaining({
             action: 'resume_workflow',
             workflowRunId: 'wf-ship-demo-001',
-            resumeStageLabel: 'Revisao final',
-            resumeStageReason: 'aguarda sua confirmacao para seguir',
-            resumePrompt: 'Retome o workflow ship pela etapa Revisao final.',
+            resumeStageLabel: 'Final review',
+            resumeStageReason: 'waiting for your confirmation to proceed',
+            resumePrompt: 'Resume the ship workflow from the Final review stage.',
           }),
         }),
         expect.objectContaining({
-          label: '#retomar-etapa:revisao-final',
-          description: expect.stringContaining('diretamente pela etapa Revisao final'),
+          label: '#resume-stage:final-review',
+          description: expect.stringContaining('directly at stage Final review'),
           payload: expect.objectContaining({
             action: 'resume_workflow',
             workflowRunId: 'wf-ship-demo-001',
             resumeStageId: 'review',
-            resumeStageLabel: 'Revisao final',
+            resumeStageLabel: 'Final review',
           }),
         }),
         expect.objectContaining({
-          label: '#reiniciar-etapa:codex-maker',
-          description: 'Reexecutar o workflow a partir da etapa Codex Maker',
+          label: '#restart-stage:codex-maker',
+          description: 'Rerun the workflow from stage Codex Maker',
           payload: expect.objectContaining({
             action: 'restart_workflow_stage',
             workflowRunId: 'wf-ship-demo-001',
@@ -267,7 +267,7 @@ describe('ComposerCatalogService', () => {
         expect.objectContaining({
           payload: expect.objectContaining({
             action: 'compose_followup',
-            draftMessage: expect.stringContaining('use este artefato como contexto principal'),
+            draftMessage: expect.stringContaining('use this artifact as the main context'),
             attachedMentions: expect.arrayContaining([
               expect.objectContaining({
                 payload: expect.objectContaining({
@@ -295,7 +295,7 @@ describe('ComposerCatalogService', () => {
         expect.objectContaining({
           payload: expect.objectContaining({
             action: 'compose_followup',
-            draftMessage: expect.stringContaining('revise este arquivo'),
+            draftMessage: expect.stringContaining('review this file'),
             attachedMentions: expect.arrayContaining([
               expect.objectContaining({
                 payload: expect.objectContaining({
@@ -320,7 +320,7 @@ describe('ComposerCatalogService', () => {
       commandCatalog: [
         {
           command: 'status',
-          description: 'Mostra a saude do runtime.',
+          description: 'Shows runtime health.',
           section: 'monitoring',
         },
       ],
@@ -328,7 +328,7 @@ describe('ComposerCatalogService', () => {
         [
           {
             name: 'system-design',
-            description: 'Ajuda com arquitetura.',
+            description: 'Helps with architecture.',
             dirPath: 'C:/skills/system-design',
             skillFilePath: 'C:/skills/system-design/SKILL.md',
             supportFilePaths: [],
@@ -370,7 +370,7 @@ describe('ComposerCatalogService', () => {
       getRun: jest.fn().mockReturnValue({
         workflow_run_id: 'wf-sdd-demo-001',
         workflow_name: 'sdd',
-        objective: 'Executar o loop SDD da feature.',
+        objective: 'Execute the feature SDD loop.',
         workspace: 'C:/repo',
         origin: {},
         trigger: {
@@ -380,7 +380,7 @@ describe('ComposerCatalogService', () => {
         created_at: '2026-04-03T00:00:00.000Z',
         updated_at: '2026-04-03T00:00:00.000Z',
         status: 'completed',
-        stages: [],
+        phases: [],
         resume_stage: null,
         resume_prompt: null,
         artifacts: [],
@@ -408,7 +408,7 @@ describe('ComposerCatalogService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           label: expect.stringContaining('#workflow-sdd:'),
-          description: expect.stringContaining('loop SDD'),
+          description: expect.stringContaining('feature loop'),
           payload: expect.objectContaining({
             action: 'compose_followup',
             draftMessage: '/workflow sdd multisurface/shared-command-contract',
@@ -426,8 +426,8 @@ describe('ComposerCatalogService', () => {
         {
           task_id: 'task-123456789',
           status: 'blocked',
-          raw_message: '/workflow ship fechar entrega final',
-          normalized_message: '/workflow ship fechar entrega final',
+          raw_message: '/workflow ship close final delivery',
+          normalized_message: '/workflow ship close final delivery',
           command_type: '/workflow',
           executor_used: 'codex',
           workspace: 'C:/repo',
@@ -452,11 +452,11 @@ describe('ComposerCatalogService', () => {
           trigger: {},
           resume_stage: {
             id: 'delivery',
-            label: 'Entrega final',
-            reason: 'Bloqueado aguardando decisao do operador.',
+            label: 'Final delivery',
+            reason: 'Blocked waiting for operator decision.',
           },
-          resume_prompt: 'Retome o workflow ship pela etapa Entrega final.',
-          stages: [],
+          resume_prompt: 'Resume the ship workflow from the Final delivery stage.',
+          phases: [],
         })
         .mockReturnValueOnce({
           workflow_run_id: 'wf-ship-demo-002',
@@ -466,7 +466,7 @@ describe('ComposerCatalogService', () => {
           trigger: {},
           resume_stage: null,
           resume_prompt: null,
-          stages: [],
+          phases: [],
         }),
     };
 
@@ -483,20 +483,20 @@ describe('ComposerCatalogService', () => {
     expect(blockedCatalog.suggestedActions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          label: '#encerrar-workflow:wf-ship-demo-002',
+          label: '#close-workflow:wf-ship-demo-002',
           payload: expect.objectContaining({
             action: 'close_workflow',
             workflowRunId: 'wf-ship-demo-002',
           }),
         }),
         expect.objectContaining({
-          label: '#retomar-workflow:wf-ship-demo-002',
+          label: '#resume-workflow:wf-ship-demo-002',
         }),
       ]),
     );
 
     const closedCatalog = await service.getCatalog('web:session-closed');
-    expect(closedCatalog.suggestedActions.some((item) => item.label === '#retomar-workflow:wf-ship-demo-002')).toBe(false);
-    expect(closedCatalog.suggestedActions.some((item) => item.label === '#encerrar-workflow:wf-ship-demo-002')).toBe(false);
+    expect(closedCatalog.suggestedActions.some((item) => item.label === '#resume-workflow:wf-ship-demo-002')).toBe(false);
+    expect(closedCatalog.suggestedActions.some((item) => item.label === '#close-workflow:wf-ship-demo-002')).toBe(false);
   });
 });

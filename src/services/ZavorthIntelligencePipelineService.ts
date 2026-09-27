@@ -32,6 +32,7 @@ import {
 import { ZavorthCapabilityHubApiService } from './ZavorthCapabilityHubApiService.js';
 import { ModelPickerService, type ModelPickerServiceResult } from './providers/catalog/ModelPickerService.js';
 import { logger } from '../logger.js';
+import { redactSecrets } from './secret-redaction.js';
 
 type FabricRuntime = {
   now?: () => Date;
@@ -45,12 +46,8 @@ type FabricRuntime = {
   presenter?: Pick<ConversationalAgencyPresenter, 'present'> | null;
 };
 
-const SECRET_PATTERNS = [
-  /\b(?:token|secret|senha|password|api[_ -]?key|chave)\s*[:=]\s*[^\s,;]+/gi,
+const SECRET_FILENAME_PATTERNS: RegExp[] = [
   /\b(?:\.env|id_rsa|credentials\.json|secrets.*\.json)\b/gi,
-  /\bsk-[A-Za-z0-9_-]{12,}\b/g,
-  /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/g,
-  /\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g,
 ];
 
 export class ZavorthIntelligencePipelineService {
@@ -510,7 +507,11 @@ function safeBuildPicker(modelPicker: Pick<ModelPickerService, 'buildPicker'>): 
 }
 
 function redactText(text: string): string {
-  return SECRET_PATTERNS.reduce((current, pattern) => current.replace(pattern, '[redacted-secret]'), String(text || '').trim());
+  const withoutSecrets = redactSecrets(String(text || '').trim(), '[redacted-secret]');
+  return SECRET_FILENAME_PATTERNS.reduce(
+    (current, pattern) => current.replace(pattern, '[redacted-secret]'),
+    withoutSecrets,
+  );
 }
 
 function normalize(text: string): string {

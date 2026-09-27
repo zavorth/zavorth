@@ -10,6 +10,7 @@ import {
 import type { CapabilityHubItem } from '../contracts/CapabilityHubContract.js';
 import type { CapabilityConsoleView } from '../contracts/CapabilityConsoleContract.js';
 import { ZavorthNaturalSetupAssistantService } from './ZavorthNaturalSetupAssistantService.js';
+import { redactSecrets } from './secret-redaction.js';
 import {
   ZavorthCapabilityConsoleService,
   type ZavorthCapabilityConsoleRuntime,
@@ -19,15 +20,6 @@ import { ZavorthCapabilitySetupExecutorService } from './ZavorthCapabilitySetupE
 import { asErrorLike } from '../utils/errorLike.js';
 
 export type ZavorthCapabilityNaturalOperatorRuntime = ZavorthCapabilityConsoleRuntime;
-
-const SECRET_PATTERNS: RegExp[] = [
-  /\bxox[baprs]-[A-Za-z0-9-]{8}\b/g,
-  /\bsk-[A-Za-z0-9_-]{12}\b/g,
-  /\bgh[pousr]_[A-Za-z0-9_]{12}\b/g,
-  /\bAIza[0-9A-Za-z_-]{12}\b/g,
-  /\b[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{16}\b/g,
-  /\b(?:token|api[_ -]?key|secret|password)\s*[:=]\s*([^\s,;]+)/gi,
-];
 
 export class ZavorthCapabilityNaturalOperatorService {
   private readonly now: () => Date;
@@ -301,17 +293,6 @@ export class ZavorthCapabilityNaturalOperatorService {
   }
 
   private redact(value: string): string {
-    return SECRET_PATTERNS.reduce(
-      (current, pattern) =>
-        current.replace(pattern, (...args: unknown[]) => {
-          const match = String(args[0] || '');
-          const captured = args.length > 3 && typeof args[1] === 'string' ? args[1] : null;
-          if (captured) {
-            return match.replace(captured, '[SECRET_REDACTED]');
-          }
-          return '[SECRET_REDACTED]';
-        }),
-      value,
-    );
+    return redactSecrets(value);
   }
 }

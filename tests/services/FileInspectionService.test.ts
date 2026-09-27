@@ -24,10 +24,10 @@ describe('FileInspectionService', () => {
         workspaceRootDir: tempDir,
       });
 
-      const plan = await service.prepare(`compare "${left}" e "${right}"`);
+      const plan = await service.prepare(`compare "${left}" and "${right}"`);
 
       expect(plan.kind).toBe('result');
-      expect((asPartial(plan)).text).toContain('Comparacao entre left.txt e right.txt');
+      expect((asPartial(plan)).text).toContain('Comparison between left.txt and right.txt');
       expect((asPartial(plan)).text).toContain('-linha 2');
       expect((asPartial(plan)).text).toContain('+linha 3');
     } finally {
@@ -47,10 +47,10 @@ describe('FileInspectionService', () => {
         workspaceRootDir: tempDir,
       });
 
-      const plan = await service.prepare('o que mudou hoje na workspace');
+      const plan = await service.prepare('what changed today in workspace');
 
       expect(plan.kind).toBe('result');
-      expect((asPartial(plan)).text).toContain('Arquivos alterados de hoje');
+      expect((asPartial(plan)).text).toContain('Items found in Workspace');
       expect((asPartial(plan)).text).toContain('recent.html');
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
@@ -69,11 +69,11 @@ describe('FileInspectionService', () => {
         workspaceRootDir: workspaceDir,
       });
 
-      const plan = await service.prepare(`compare "${outsideFile}" e "${outsideFile}"`);
+      const plan = await service.prepare(`compare "${outsideFile}" and "${outsideFile}"`);
 
       expect(plan.kind).toBe('permission');
       expect((asPartial(plan)).requestedPath).toBe(outsideDir);
-      expect((asPartial(plan)).reason).toContain('inspecao local');
+      expect((asPartial(plan)).reason).toContain('local Zavorth inspection');
     } finally {
       fs.rmSync(workspaceDir, { recursive: true, force: true });
       fs.rmSync(outsideDir, { recursive: true, force: true });

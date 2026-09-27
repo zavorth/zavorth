@@ -19,7 +19,7 @@ describe('ZavorthCapabilityHubCompletionService', () => {
     fs.rmSync(testDir, { recursive: true, force: true });
   });
 
-  it('accepts phases 0-11 and natural journeys with no live or secret violations', () => {
+  it('accepts every stage and natural journey with no live or secret violations', () => {
     const service = new ZavorthCapabilityHubCompletionService(runtime());
     const snapshot = service.buildSnapshot();
     const secondSnapshot = service.buildSnapshot();
@@ -27,8 +27,8 @@ describe('ZavorthCapabilityHubCompletionService', () => {
     expect(snapshot.contractVersion).toBe(CAPABILITY_HUB_COMPLETION_CONTRACT_VERSION);
     expect(snapshot.status).toBe('passed');
     expect(secondSnapshot.status).toBe('passed');
-    expect(snapshot.summary.phases).toBe(12);
-    expect(snapshot.summary.phasesPassed).toBe(12);
+    expect(snapshot.summary.stages).toBe(12);
+    expect(snapshot.summary.stagesPassed).toBe(12);
     expect(snapshot.summary.journeysPassed).toBe(snapshot.summary.journeys);
     expect(snapshot.summary.liveViolations).toBe(0);
     expect(snapshot.summary.secretSerializationViolations).toBe(0);
@@ -43,8 +43,8 @@ describe('ZavorthCapabilityHubCompletionService', () => {
     const api = new ZavorthCapabilityHubCompletionApiService(runtime());
     const report = api.renderReport();
 
-    expect(report).toContain('Capability Hub completo');
-    expect(report).toContain('checkpoint-11 passed');
+    expect(report).toContain('Capability Hub complete');
+    expect(report).toContain('gate-11 passed');
     expect(report).not.toContain('xoxb-redact-fixture');
   });
 

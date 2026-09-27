@@ -185,8 +185,13 @@ export class ZavorthCapabilityHubCompletionService {
         prompt: 'quero setup meu Slack',
         expectedAction: 'create_setup_ticket',
         result: operator.execute({
+          // The operator is structured-action only: free text never selects a
+          // capability action, so the journey states the action explicitly.
+          action: 'create_setup_ticket',
           text: 'quero setup meu Slack com token redacted-slack-token-fixture',
           actorLabel: 'completion-gate',
+          packId: 'official-ops-skills',
+          targetItemId: 'integration:slack',
           ticketId: 'setup-completion-slack',
         }),
       },
@@ -195,6 +200,7 @@ export class ZavorthCapabilityHubCompletionService {
         prompt: 'check release readiness',
         expectedAction: 'run_readiness',
         result: operator.execute({
+          action: 'run_readiness',
           text: 'check release readiness',
           packId: 'official-ops-skills',
           targetItemId: 'skill:release-readiness',
@@ -205,6 +211,8 @@ export class ZavorthCapabilityHubCompletionService {
         prompt: 'create controlled request without approval',
         expectedAction: 'prepare_activation_request',
         result: operator.execute({
+          // No owner approval id: the flow must stay request-only.
+          action: 'prepare_activation_request',
           text: 'create controlled request for setup-completion-ready',
           ticketId: 'setup-completion-ready',
         }),

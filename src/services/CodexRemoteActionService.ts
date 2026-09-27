@@ -157,8 +157,8 @@ export class CodexRemoteActionService {
         action: {
           status: 'completed',
           actionId,
-          label: 'Inspecionar Codex Remote',
-          note: 'Snapshot do Codex Remote atualizado.',
+          label: 'Inspect Codex Remote',
+          note: 'Codex Remote snapshot updated.',
           targetPanel: 'codex-remote',
         },
         codexRemote,
@@ -176,8 +176,8 @@ export class CodexRemoteActionService {
         action: {
           status: 'completed',
           actionId,
-          label: 'Selecionar profile',
-          note: `Perfil active alterado para ${selectedProfile.label}.`,
+          label: 'Select profile',
+          note: `Active profile changed to ${selectedProfile.label}.`,
           targetPanel: 'codex-remote',
           selectedProfileId: selectedProfile.id,
         },
@@ -203,8 +203,8 @@ export class CodexRemoteActionService {
         action: {
           status: 'completed',
           actionId,
-          label: actionId === 'create-profile' ? 'Criar profile' : 'Atualizar profile',
-          note: `Perfil ${savedProfile.label} (${savedProfile.id}) salvo no Codex Remote.`,
+          label: actionId === 'create-profile' ? 'Create profile' : 'Update profile',
+          note: `Profile ${savedProfile.label} (${savedProfile.id}) saved in Codex Remote.`,
           targetPanel: 'codex-remote',
           selectedProfileId: savedProfile.id,
         },
@@ -281,7 +281,7 @@ export class CodexRemoteActionService {
         action: {
           status: 'completed',
           actionId,
-          label: 'resume session',
+          label: 'Resume session',
           note: `Session ${session.record.sessionId} resumed.`,
           targetPanel: 'codex-remote',
           codexSessionId: session.record.sessionId,
@@ -330,7 +330,7 @@ export class CodexRemoteActionService {
           status: 'completed',
           actionId,
           label: 'Attach web session',
-          note: `Handoff web prepared para ${normalizedSessionId}.`,
+          note: `Web handoff prepared for ${normalizedSessionId}.`,
           targetPanel: 'codex-remote',
           codexSessionId: String(normalizedSessionId || '').trim(),
           openSessionId: spawnedSession.sessionId,
@@ -356,7 +356,7 @@ export class CodexRemoteActionService {
           status: 'completed',
           actionId,
           label: 'Attach web session',
-          note: `Handoff web prepared para ${normalizedSessionId}.`,
+          note: `Web handoff prepared for ${normalizedSessionId}.`,
           targetPanel: 'codex-remote',
           codexSessionId: String(normalizedSessionId || '').trim(),
           openSessionId: spawnedSession.sessionId,
@@ -391,7 +391,7 @@ export class CodexRemoteActionService {
         status: 'completed',
         actionId,
         label: 'Open web session',
-        note: 'Session web do Codex Remote prepared for handoff.',
+        note: 'Codex Remote web session prepared for handoff.',
         targetPanel: 'codex-remote',
         openSessionId: spawnedSession.sessionId,
         handoffCommand: spawnedSession.handoffCommand,
@@ -467,7 +467,7 @@ export class CodexRemoteActionService {
         status: 'pending-approval',
         actionId: input.actionId,
         label: 'Waiting for approval',
-        note: `Action ${input.actionId} pending approval. On Telegram you can approve through the keyboard; on any surface use /codexremote approve ${permission.permission_id} ou /codexremote reject ${permission.permission_id}.`,
+        note: `Action ${input.actionId} pending approval. On Telegram you can approve through the keyboard; on any surface use /codexremote approve ${permission.permission_id} or /codexremote reject ${permission.permission_id}.`,
         targetPanel: 'codex-remote',
         permissionId: permission.permission_id,
       },
@@ -525,7 +525,7 @@ export class CodexRemoteActionService {
       action: {
         ...result.action,
         permissionId: approved.permission_id,
-        note: `${result.action.note} request ${approved.permission_id} approved e executado.`,
+        note: `${result.action.note} Request ${approved.permission_id} approved and executed.`,
       },
     };
   }
@@ -548,7 +548,7 @@ export class CodexRemoteActionService {
     const rejected = await this.permissions.rejectRequest(
       permissionId,
       runtimeUserId,
-      String(input.decisionNote || '').trim() || 'Rejeitado by the operator.',
+      String(input.decisionNote || '').trim() || 'Rejected by the operator.',
     );
     const codexRemote = await this.controlPlane.buildSnapshot({ runtimeUserId });
     return {
@@ -556,7 +556,7 @@ export class CodexRemoteActionService {
         status: 'rejected',
         actionId: 'reject-permission',
         label: 'Permission rejected',
-        note: `request ${rejected.permission_id} rejected.`,
+        note: `Request ${rejected.permission_id} rejected.`,
         targetPanel: 'codex-remote',
         permissionId: rejected.permission_id,
       },
@@ -617,24 +617,24 @@ export class CodexRemoteActionService {
   }): string {
     switch (input.actionId) {
       case 'select-profile':
-        return `Trocar o profile active do Codex Remote para ${String(input.profileId || '').trim() || 'n/d'}.`;
+        return `Switch the active Codex Remote profile to ${String(input.profileId || '').trim() || 'n/a'}.`;
       case 'create-profile':
-        return `Criar o profile ${String(input.profileId || '').trim() || 'n/d'} no Codex Remote.`;
+        return `Create profile ${String(input.profileId || '').trim() || 'n/a'} in Codex Remote.`;
       case 'update-profile':
-        return `Atualizar o profile ${String(input.profileId || '').trim() || 'n/d'} no Codex Remote.`;
+        return `Update profile ${String(input.profileId || '').trim() || 'n/a'} in Codex Remote.`;
       case 'delete-profile':
-        return `Remover o profile ${String(input.profileId || '').trim() || 'n/d'} do Codex Remote.`;
+        return `Remove profile ${String(input.profileId || '').trim() || 'n/a'} from Codex Remote.`;
       case 'start-session':
-        return 'Iniciar uma nova session do Codex Remote.';
+        return 'Start a new Codex Remote session.';
       case 'resume-session':
-        return `resume a session ${String(input.sessionId || '').trim() || 'n/d'} do Codex Remote.`;
+        return `Resume Codex Remote session ${String(input.sessionId || '').trim() || 'n/a'}.`;
       case 'stop-session':
-        return `Parar a session ${String(input.sessionId || '').trim() || 'n/d'} do Codex Remote.`;
+        return `Stop Codex Remote session ${String(input.sessionId || '').trim() || 'n/a'}.`;
       case 'open-web-session':
       case 'spawn-web-session':
-        return 'Abrir um handoff web para uma session do Codex Remote.';
+        return 'Open a web handoff for a Codex Remote session.';
       default:
-        return 'run uma action do Codex Remote.';
+        return 'Run a Codex Remote action.';
     }
   }
 

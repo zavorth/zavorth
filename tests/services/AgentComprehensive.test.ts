@@ -31,8 +31,8 @@ describe('ZavorthLlmRuntimeService — Comprehensive', () => {
 
   it('should reject unregistered providers', () => {
     const svc = new ZavorthLlmRuntimeService();
-    expect(() => svc.isProviderAvailable('nonexistent-provider-xyz')).toThrow(/Provider not registered/);
-    expect(() => svc.isProviderAvailable('nonexistent-provider-xyz-12345')).toThrow(/Provider not registered/);
+    expect(svc.isProviderAvailable('nonexistent-provider-xyz')).toBe(false);
+    expect(svc.isProviderAvailable('nonexistent-provider-xyz-12345')).toBe(false);
   });
 
   it('should have synthesize as async function', () => {

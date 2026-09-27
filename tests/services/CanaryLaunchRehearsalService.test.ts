@@ -6,7 +6,7 @@ describe('CanaryLaunchRehearsalService Preview engine1', () => {
       now: () => new Date('2026-05-05T04:30:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-21');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-21');
     expect(snapshot.status).toBe('rehearsal-ready');
     expect(snapshot.releaseCandidate).toEqual(
       expect.objectContaining({
@@ -127,7 +127,7 @@ describe('CanaryLaunchRehearsalService Preview engine1', () => {
         releaseExecutionHeld: 'npm run capability-autopilot:release-execution --silent -- --no-execution-approval --no-tag-approval --no-publish-approval --no-canary-launch-approval',
         launchCommandDryRun: 'dry-run:render-canary-launch-command --no-execute',
         rollbackDryRun: 'dry-run:rollback-checkpoint --no-write',
-        nextStage: 'Canary monitoring and rollback gate',
+        nextAction: 'Canary monitoring and rollback gate',
       }),
     );
     expect(snapshot.policy).toEqual(

@@ -195,7 +195,7 @@ const LEGACY_HOTSPOT_BASELINE: Record<string, number> = {
 const CRITICAL_FLOWS = [
   {
     id: 'cli-natural-entry',
-    label: 'Entrada natural por CLI',
+    label: 'Natural CLI entry',
     command: 'npm run cli:fast -- chat',
     notes: 'The same shared semantics must remain available outside the web UI.',
   },
@@ -382,7 +382,9 @@ export class ArchitectureRefactorScorecardService {
     }));
     const architectureDocs = ARCHITECTURE_ONBOARDING_DOCS.map((entry) => ({
       ...entry,
-      present: fs.existsSync(path.join(this.workspaceRoot, entry.path)),
+      present:
+        fs.existsSync(path.join(this.workspaceRoot, entry.path))
+        || fs.existsSync(path.resolve(this.workspaceRoot, '../..', entry.path)),
     }));
     const canonicalExecutionEngines = CANONICAL_EXECUTION_ENGINES.map((entry) => ({
       id: entry.id,
@@ -530,21 +532,21 @@ export class ArchitectureRefactorScorecardService {
       lines.push(
         '',
         'Hotspots:',
-        ...snapshot.hotspots.map((entry) => `- ${entry.path}: ${entry.lines} linhas | ${entry.status}`),
+        ...snapshot.hotspots.map((entry) => `- ${entry.path}: ${entry.lines} lines | ${entry.status}`),
       );
     }
     if (snapshot.dependencyGraph.violations.length > 0) {
       lines.push(
         '',
-        'Violactions Entre Dominios:',
+        'Cross-Domain Violations:',
         ...snapshot.dependencyGraph.violations.slice(0, 8).map((entry) =>
-          `- ${entry.importerDomain} -> ${entry.targetDomain}: ${entry.importerPath} importa ${entry.targetPath}`),
+          `- ${entry.importerDomain} -> ${entry.targetDomain}: ${entry.importerPath} imports ${entry.targetPath}`),
       );
     }
     if (snapshot.dependencyGraph.moduleHotspots.length > 0) {
       lines.push(
         '',
-        'Top Modulos Por Dependencia:',
+        'Top Modules By Dependency:',
         ...snapshot.dependencyGraph.moduleHotspots.slice(0, 5).map((entry) =>
           `- ${entry.id}: fan-out ${entry.fanOut} | fan-in ${entry.fanIn} | files ${entry.fileCount}`),
       );
@@ -552,7 +554,7 @@ export class ArchitectureRefactorScorecardService {
     if (snapshot.dependencyGraph.entrypointHotspots.length > 0) {
       lines.push(
         '',
-        'Top Entrypoints Por Fan-In/Fan-Out:',
+        'Top Entrypoints By Fan-In/Fan-Out:',
         ...snapshot.dependencyGraph.entrypointHotspots.slice(0, 5).map((entry) =>
           `- ${entry.path}: ${entry.kind} | fan-in ${entry.fanIn} | fan-out ${entry.fanOut}`),
       );
@@ -570,7 +572,7 @@ export class ArchitectureRefactorScorecardService {
         '',
         'Gate:',
         ...snapshot.gate.blockingReasons.map((entry) => `- block: ${entry}`),
-        ...snapshot.gate.warnings.map((entry) => `- aviso: ${entry}`),
+        ...snapshot.gate.warnings.map((entry) => `- warning: ${entry}`),
       );
     }
     return lines.join('\n');

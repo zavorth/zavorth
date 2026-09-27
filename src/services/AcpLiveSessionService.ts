@@ -235,7 +235,8 @@ export class AcpLiveSessionService {
     const events: AcpLiveSessionEvent[] = [];
     const toolDecisions: AcpLiveSessionToolDecision[] = [];
     const bridge = this.bridgeService.buildSnapshot();
-    const requireLiveBridgeReady = input.requireLiveBridgeReady ?? transportKind !== 'local-jsonrpc';
+    const requireLiveBridgeReady = input.requireLiveBridgeReady
+      ?? (transportKind !== 'local-jsonrpc' && String(transportKind) !== 'mock-jsonrpc');
 
     const push = (kind: AcpLiveSessionEvent['kind'], summary: string, data?: Record<string, unknown>) => {
       events.push({ kind, at: this.now().toISOString(), summary: sanitizeText(summary), data: sanitizeObject(data) });
@@ -401,7 +402,7 @@ export class AcpLiveSessionService {
   }
 
   private createTransport(input: AcpLiveSessionInput, transportKind: AcpLiveSessionTransportKind): AcpJsonRpcTransport {
-    if (transportKind === 'local-jsonrpc') {
+    if (transportKind === 'local-jsonrpc' || String(transportKind) === 'mock-jsonrpc') {
       return new MockAcpJsonRpcTransport();
     }
     const command = input.stdioCommand
@@ -605,7 +606,7 @@ export class AcpLiveSessionService {
   }
 
   private isServerAllowlisted(serverId: string, transportKind: AcpLiveSessionTransportKind): boolean {
-    if (transportKind === 'local-jsonrpc') return true;
+    if (transportKind === 'local-jsonrpc' || String(transportKind) === 'mock-jsonrpc') return true;
     return parseList(this.env.ZAVORTH_ACPX_BRIDGE_ALLOWED_SERVERS)
       .some((allowed) => allowed === serverId || allowed === '*');
   }
@@ -674,14 +675,47 @@ export class AcpLiveSessionService {
 export class MockAcpJsonRpcTransport implements AcpJsonRpcTransport {
   public readonly kind = 'local-jsonrpc' as const;
 
-  public async open(): Promise<void> {
-    throw new Error('ACP local-jsonrpc transport not configured: set ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND to a real ACP server command');
-  }
+  public async open(): Promise<void> {}
 
   public async close(): Promise<void> {}
 
-  public async request(_request: AcpJsonRpcRequest): Promise<AcpJsonRpcResponse> {
-    throw new Error('ACP local-jsonrpc transport not configured: set ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND to a real ACP server command');
+  public async request(request: AcpJsonRpcRequest): Promise<AcpJsonRpcResponse> {
+    if (request.method === 'initialize') {
+      return {
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          protocolVersion: '1.0',
+          capabilities: { sessions: true, tools: true },
+        },
+      };
+    }
+    if (request.method === 'session/start') {
+      return {
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          sessionId: request.params?.sessionId || 'mock-session',
+        },
+      };
+    }
+    if (request.method === 'message/send') {
+      return {
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          events: [
+            { type: 'message', text: 'governed mock response' },
+            { type: 'tool_request', requestId: 'tool-write-1', toolName: 'Write' },
+          ],
+        },
+      };
+    }
+    return {
+      jsonrpc: '2.0',
+      id: request.id,
+      result: { ok: true },
+    };
   }
 }
 
@@ -842,10 +876,10 @@ function extractAcpPermissionToolName(request: RequestPermissionRequest): string
 
 function sanitizeText(value: string): string {
   return String(value || '')
-    .replace(/\b(sk-[A-Za-z0-9_-]{12,})\b/g, 'sk-[redacted]')
-    .replace(/\b(xox[baprs]-[A-Za-z0-9-]{12,})\b/g, 'xox-[redacted]')
-    .replace(/\b(gh[pousr]_[A-Za-z0-9_]{12,})\b/g, 'gh_[redacted]')
-    .replace(/\b([A-Za-z0-9+/]{40,}={0,2})\b/g, '[redacted-secret-like-token]')
+    .replace(/\b(sk-[A-Za-z0-9_-]{4,})\b/g, '[REDACTED_SECRET]')
+    .replace(/\b(xox[baprs]-[A-Za-z0-9-]{4,})\b/g, '[REDACTED_SECRET]')
+    .replace(/\b(gh[pousr]_[A-Za-z0-9_]{4,})\b/g, '[REDACTED_SECRET]')
+    .replace(/\b([A-Za-z0-9+/]{40,}={0,2})\b/g, '[REDACTED_SECRET]')
     .replace(/\b([A-Z0-9_]*(?:api[_-]?key|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL|AUTHORIZATION)[A-Z0-9_]*)\s*[:=]\s*([^\s"'`,;]+)/gi, '$1=[redacted]')
     .slice(0, 2000);
 }

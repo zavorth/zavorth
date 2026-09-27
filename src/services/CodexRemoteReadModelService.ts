@@ -144,9 +144,9 @@ export class CodexRemoteReadModelService {
       commands: this.buildCommands(),
       telegramSummary: this.composeTelegramSummary(),
       narrative: {
-        headline: `Codex Remote tracks ${sessions.length} session(s) no broker local.`,
+        headline: `Codex Remote tracks ${sessions.length} session(s) in the local broker.`,
         operatorSummary: sessions.length > 0
-          ? `${sessions.filter((session) => session.status === 'running').length} running, ${approvals.length} pending approval(s) e profile active ${profileSnapshot.activeProfileId}.`
+          ? `${sessions.filter((session) => session.status === 'running').length} running, ${approvals.length} pending approval(s), and active profile ${profileSnapshot.activeProfileId}.`
           : `No active session. Current profile: ${profileSnapshot.activeProfileId}.`,
       },
     };
@@ -190,7 +190,7 @@ export class CodexRemoteReadModelService {
       operatorSummary: session.lastOutput
         || session.lastError
         || session.events.slice(-1)[0]?.message
-        || 'without evento recente.',
+        || 'no recent event.',
       handoffCommand: session.handoffCommand,
       presenceState,
       guardrailState,
@@ -204,10 +204,10 @@ export class CodexRemoteReadModelService {
     return [
       { command: '/codexremote', description: 'Control plane, profiles, and sessions summary.' },
       { command: '/codexremote profiles', description: 'Lists available Codex Remote profiles.' },
-      { command: '/codexremote profile <id>', description: 'Seleciona o profile active.' },
+      { command: '/codexremote profile <id>', description: 'Selects the active profile.' },
       { command: '/codexremote approvals', description: 'Lists pending Codex Remote approvals.' },
       { command: '/codexremote approve <permissionId>', description: 'Approves and executes the pending action.' },
-      { command: '/codexremote reject <permissionId>', description: 'Rejeita a action pending.' },
+      { command: '/codexremote reject <permissionId>', description: 'Rejects the pending action.' },
       { command: '/codexremote start [title] -- <prompt>', description: 'Creates and starts a new session.' },
       { command: '/codexremote sessions', description: 'Lists sessions tracked by the broker.' },
       { command: '/codexremote inspect <sessionId>', description: 'Opens session details.' },
@@ -220,7 +220,7 @@ export class CodexRemoteReadModelService {
 
   private composeTelegramSummary(): string {
     return [
-      'Codex Remote no Telegram',
+      'Codex Remote on Telegram',
       'Visibility: total for the operator; no hidden approvals.',
       '',
       '/codexremote',
@@ -321,20 +321,20 @@ export class CodexRemoteReadModelService {
     heartbeatAgeMs: number | null,
   ): string {
     if (state === 'inactive') {
-      return timeoutSeconds ? `Guardrail inactive; limite de ${timeoutSeconds}s.`
-        : 'Guardrail inactive; without timeout configured.';
+      return timeoutSeconds ? `Guardrail inactive; limit of ${timeoutSeconds}s.`
+        : 'Guardrail inactive; no timeout configured.';
     }
     if (state === 'stale') {
-      return heartbeatAgeMs !== null ? `Heartbeat stale ha ${Math.round(heartbeatAgeMs / 1000)}s.`
+      return heartbeatAgeMs !== null ? `Heartbeat stale for ${Math.round(heartbeatAgeMs / 1000)}s.`
         : 'Heartbeat stale.';
     }
     if (state === 'timed-out') {
-      return timeoutSeconds ? `Tempo esgotado after ${timeoutSeconds}s.`
-        : 'Tempo esgotado.';
+      return timeoutSeconds ? `Timed out after ${timeoutSeconds}s.`
+        : 'Timed out.';
     }
     if (state === 'near-timeout') {
-      return timeoutSeconds !== null && remainingSeconds !== null ? `Guardrail perto do limite; missing ${remainingSeconds}s de ${timeoutSeconds}s.`
-        : 'Guardrail perto do limite.';
+      return timeoutSeconds !== null && remainingSeconds !== null ? `Guardrail near limit; ${remainingSeconds}s remaining out of ${timeoutSeconds}s.`
+        : 'Guardrail near limit.';
     }
     return timeoutSeconds !== null && remainingSeconds !== null ? `Guardrail healthy; ${remainingSeconds}s remaining out of ${timeoutSeconds}s.`
       : 'Guardrail healthy; no timeout configured.';

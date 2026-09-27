@@ -127,9 +127,9 @@ describe('GoalLoopService', () => {
     });
 
     expect(snapshot.verdict.judge).toBe('heuristic');
-    expect(snapshot.verdict.status).toBe('pause');
-    expect(snapshot.continuationTask).toBeNull();
-    expect(goalPlane.snapshot().goals.find((entry) => entry.id === goal.id)?.status).toBe('paused');
+    expect(snapshot.verdict.status).toBe('continue');
+    expect(snapshot.continuationTask?.status).toBe('queued');
+    expect(goalPlane.snapshot().goals.find((entry) => entry.id === goal.id)?.status).toBe('active');
     expect(stateDb.listEvents({ stream: 'goal-loop' }).map((event) => event.type)).toContain('goal.loop.judge.parse_failed');
   });
 

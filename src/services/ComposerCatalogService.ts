@@ -363,7 +363,7 @@ export class ComposerCatalogService {
             actions.push({
               id: `action:close-workflow:${workflowRunId}`,
               type: 'action',
-              label: `#encerrar-workflow:${this.toToken(workflowRunId)}`,
+              label: `#close-workflow:${this.toToken(workflowRunId)}`,
               description: 'End this blocked workflow and remove the suggested resumption for this session',
               trigger: '#',
               payload: {
@@ -395,9 +395,13 @@ export class ComposerCatalogService {
             });
           }
 
-          const workflowStages = Array.isArray(workflowRun?.phases)
-            ? [...workflowRun.phases].sort((left, right) => Number(left?.index || 0) - Number(right?.index || 0))
-            : [];
+          const legacyStages = (workflowRun as { stages?: WorkflowRunSnapshot['phases'] } | null)?.stages;
+          const rawStages = Array.isArray(workflowRun?.phases)
+            ? workflowRun.phases
+            : Array.isArray(legacyStages)
+              ? legacyStages
+              : [];
+          const workflowStages = [...rawStages].sort((left, right) => Number(left?.index || 0) - Number(right?.index || 0));
           for (const stage of workflowStages) {
             const stageId = String(stage?.id || '').trim();
             const stageLabel = String(stage?.label || stageId || '').trim();
@@ -510,8 +514,8 @@ export class ComposerCatalogService {
       const attachFileAction: WebComposerMention = {
         id: `action:attach-file:${firstFile.id}`,
         type: 'action',
-        label: `#usar-file:${String(firstFile.payload?.token || '').trim()}`,
-        description: 'Levar este file como contexto para o next request',
+        label: `#use-file:${String(firstFile.payload?.token || '').trim()}`,
+        description: 'Use this file as context for the next request',
         trigger: '#',
         payload: {
           action: 'attach_file_context',
@@ -524,7 +528,7 @@ export class ComposerCatalogService {
           this.buildComposeFollowupAction({
             id: `action:compose-debug-file:${firstFile.id}`,
             label: `#debug-file:${String(firstFile.payload?.token || '').trim()}`,
-            description: 'Montar um follow-up para review este file com @debugging',
+            description: 'Build a follow-up to review this file with @debugging',
             draftMessage:
             '/task review this file and highlight problems, risks and next steps.',
             attachedMentions: [attachFileAction],
@@ -535,7 +539,7 @@ export class ComposerCatalogService {
         this.buildComposeFollowupAction({
           id: `action:compose-review-file:${firstFile.id}`,
           label: `#review-file:${String(firstFile.payload?.token || '').trim()}`,
-          description: 'Montar um follow-up para review este file no next request',
+          description: 'Build a follow-up to review this file in the next request',
           draftMessage:
             '/task review this file and highlight problems, risks and next steps.',
           attachedMentions: [attachFileAction],
@@ -544,7 +548,7 @@ export class ComposerCatalogService {
       actions.push({
         id: `action:file:${firstFile.id}`,
         type: 'action',
-        label: `#ver-file:${String(firstFile.payload?.token || '').trim()}`,
+        label: `#view-file:${String(firstFile.payload?.token || '').trim()}`,
         description: 'Show details for the most recent file in this session',
         trigger: '#',
         payload: {

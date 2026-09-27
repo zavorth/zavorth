@@ -118,6 +118,7 @@ import { ZavorthCheckpointTool } from '../tools/ZavorthCheckpointTool.js';
 import { ZavorthBm25SearchTool } from '../tools/ZavorthBm25SearchTool.js';
 import { ZavorthLspDiagnosticsTool } from '../tools/ZavorthLspDiagnosticsTool.js';
 import { ZavorthPowerLockTool } from '../tools/ZavorthPowerLockTool.js';
+import { AskUserTool, ReceiptAuditTool, CapabilityUpdateTool } from '../runtime/agent/tools/InquiryAgentTools.js';
 import { ZavorthCodebaseGraphTool } from '../tools/ZavorthCodebaseGraphTool.js';
 import { ZavorthSnapshotRollbackTool } from '../tools/ZavorthSnapshotRollbackTool.js';
 import { ZavorthTrajectoryCompressorTool } from '../tools/ZavorthTrajectoryCompressorTool.js';
@@ -675,6 +676,10 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
     const capabilityRuntime = capabilityRuntimeRegistry.get();
     registerCapabilityTools(toolRegistry, capabilityRuntime, capabilityRuntime.listCapabilities());
   }
+
+  toolRegistry.register(new AskUserTool(), undefined);
+  toolRegistry.register(new ReceiptAuditTool(), undefined);
+  toolRegistry.register(new CapabilityUpdateTool(), undefined);
 
   toolRegistry.assertNoFallbackSecurityDefinitions();
 

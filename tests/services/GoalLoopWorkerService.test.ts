@@ -28,7 +28,10 @@ describe('GoalLoopWorkerService', () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
-  function makeServices(agentRunner: GoalLoopAgentRunner) {
+  function makeServices(
+    agentRunner: GoalLoopAgentRunner,
+    llmRuntime?: ConstructorParameters<typeof GoalLoopService>[0]['llmRuntime'],
+  ) {
     const taskPlane = new TaskPlaneService({
       storePath: path.join(root, 'runtime', 'task-plane.json'),
       stateDb,
@@ -44,6 +47,7 @@ describe('GoalLoopWorkerService', () => {
       goalPlane,
       taskPlane,
       stateDb,
+      llmRuntime,
       now,
     });
     const worker = new GoalLoopWorkerService({
@@ -106,7 +110,35 @@ describe('GoalLoopWorkerService', () => {
     const agentRunner: GoalLoopAgentRunner = {
       run: jest.fn(async (request) => runResult(request, 'completed all validation and tests passed')),
     };
-    const { taskPlane, goalPlane, loop, worker } = makeServices(agentRunner);
+    const llmRuntime = {
+      chatDetailed: jest.fn(async (messages) => {
+        const payload = JSON.parse(messages[1]?.content || '{}') as { lastAssistantText?: string | null };
+        if (payload.lastAssistantText) {
+          return {
+            response: {
+              content: JSON.stringify({
+                status: 'done',
+                confidence: 0.95,
+                reason: 'All validation and tests passed.',
+                evidence: ['worker-complete'],
+              }),
+            },
+          };
+        }
+        return {
+          response: {
+            content: JSON.stringify({
+              status: 'continue',
+              confidence: 0.85,
+              reason: 'Need one worker step.',
+              nextPrompt: 'Continue objective.',
+              evidence: [],
+            }),
+          },
+        };
+      }),
+    };
+    const { taskPlane, goalPlane, loop, worker } = makeServices(agentRunner, llmRuntime);
     const goal = goalPlane.createGoal({ objective: 'Finish release validation.', maxTurns: 3, profileId: 'developer' });
     const queued = await loop.evaluate({ goalId: goal.id, turnSummary: 'Need one worker step.' });
 

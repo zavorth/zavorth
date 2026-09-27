@@ -12,7 +12,7 @@ export class DiscordBootPolicyService {
 
     if (!input.nativeTokenConfigured && !input.bridgeConfigured) {
       throw new Error(
-        'Discord is marcado como required no boot, mas nenhum transporte foi configured. set DISCORD_BOT_TOKEN ou enable o bridge do Discord.',
+        'Discord is marked as required on boot, but no transport was configured. Set DISCORD_BOT_TOKEN or enable the Discord bridge.',
       );
     }
   }

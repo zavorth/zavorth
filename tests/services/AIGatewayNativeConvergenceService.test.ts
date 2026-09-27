@@ -412,8 +412,8 @@ describe('AIGatewayNativeConvergenceService', () => {
         id: 'budget-provider-health-correlation',
         status: 'partial',
         blockers: expect.arrayContaining([
-          'run.metadata.runBudget ausente.',
-          'run.metadata.providerRouteBudgetCorrelation ausente.',
+          'run.metadata.runBudget missing.',
+          'run.metadata.providerRouteBudgetCorrelation missing.',
         ]),
       }),
     ]));

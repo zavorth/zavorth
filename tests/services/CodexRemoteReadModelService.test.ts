@@ -135,7 +135,7 @@ describe('CodexRemoteReadModelService', () => {
     expect(snapshot.summary.staleRunningSessions).toBe(1);
     expect(snapshot.selected?.record.sessionId).toBe('codex-1');
     expect(snapshot.visibility.mode).toBe('full-user-visible');
-    expect(snapshot.telegramSummary).toContain('Visibilidade: total');
+    expect(snapshot.telegramSummary).toContain('Visibility: total');
     expect(snapshot.sessions[0]).toEqual(
       expect.objectContaining({
         presenceState: 'running',

@@ -6,7 +6,7 @@ describe('DependencyNegotiationService', () => {
     const service = new DependencyNegotiationService();
     const intent: EngineeringIntent = {
       kind: 'create_project',
-      objective: 'crie um servidor Express',
+      objective: 'create an Express server',
       mutating: true,
       requiresSession: true,
       preferredProfile: 'trusted',
@@ -37,8 +37,8 @@ describe('DependencyNegotiationService', () => {
         id: 'gap-1',
         kind: 'missing_docker',
         blocking: true,
-        summary: 'Docker ainda nao esta pronto para execucao mutavel guardada.',
-        detail: 'O Zavorth nao encontrou Docker pronto no host.',
+        summary: 'Docker is not ready yet for guarded mutable execution.',
+        detail: 'Zavorth did not find Docker ready on the host.',
         operatorAction: 'enable_docker',
       },
     ];
@@ -52,14 +52,14 @@ describe('DependencyNegotiationService', () => {
 
     expect(reply).toContain('eng-1');
     expect(reply).toContain('Docker');
-    expect(reply).toContain('Proximo passo');
+    expect(reply).toContain('Next step');
   });
 
   it('mentions the supervised overlord route when the intent targets runtime control', () => {
     const service = new DependencyNegotiationService();
     const intent: EngineeringIntent = {
       kind: 'system_overlord_operation',
-      objective: 'abra o navegador em https://example.com',
+      objective: 'open the browser at https://example.com',
       mutating: true,
       requiresSession: false,
       preferredProfile: 'dangerous',

@@ -127,11 +127,11 @@ export class AutoRepairIncidentMemoryService {
       .map(([label, count]) => `${label} (${count})`);
 
     const lines = [
-      'Historico operational recente do autorepair',
-      `Registros: ${entries.length}.`,
-      topTargets.length > 0 ? `Alvos recorrentes: ${topTargets.join(' | ')}.` : 'Alvos recorrentes: nenhum.',
+      'Recent auto-repair operational history',
+      `Records: ${entries.length}.`,
+      topTargets.length > 0 ? `Recurring targets: ${topTargets.join(' | ')}.` : 'Recurring targets: none.',
       topFailures.length > 0 ? `Recurring failures: ${topFailures.join(' | ')}.` : 'Recurring failures: none.',
-      'Latests incidentes:',
+      'Latest incidents:',
       ...recentLines,
     ];
 
@@ -155,16 +155,16 @@ export class AutoRepairIncidentMemoryService {
     );
 
     const parts = [
-      `Operational memory: ${entries.length} registro(s).`,
-      `Latest incident: ${latest?.status || 'n/d'} em ${latest?.targetFile || 'without-file'}.`,
+      `Operational memory: ${entries.length} record(s).`,
+      `Latest incident: ${latest?.status || 'n/a'} in ${latest?.targetFile || 'without-file'}.`,
     ];
 
     if (recurringTarget) {
-      parts.push(`Alvo recorrente: ${recurringTarget.label} (${recurringTarget.count}).`);
+      parts.push(`Recurring target: ${recurringTarget.label} (${recurringTarget.count}).`);
     }
 
     if (recurringFailure) {
-      parts.push(`Failure recorrente: ${recurringFailure.label} (${recurringFailure.count}).`);
+      parts.push(`Recurring failure: ${recurringFailure.label} (${recurringFailure.count}).`);
     }
 
     return parts.join(' ');

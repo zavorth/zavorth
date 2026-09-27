@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { CAPABILITY_SETUP_QUEUE_CONTRACT_VERSION } from '../../src/contracts/CapabilitySetupQueueContract';
 import { ZavorthCapabilitySetupQueueApiService } from '../../src/services/ZavorthCapabilitySetupQueueApiService';
@@ -103,12 +104,17 @@ describe('ZavorthCapabilitySetupQueueService', () => {
     });
     expect(snapshot.summary.open).toBe(1);
     expect(snapshot.tickets[0].id).toBe(ticket.id);
-    expect(report).toContain('Fila de configuracao');
+    expect(report).toContain('Zavorth Capability Hub configuration queue');
   });
 
   it('keeps queue storage inside the Zavorth root', () => {
+    // Must point outside the root: a path under tests/ legitimately resolves
+    // inside the root and would never exercise the guard.
     expect(() => new ZavorthCapabilitySetupQueueService({
-      statePath: path.resolve(__dirname, '..', 'outside-queue.json'),
+      statePath: path.join(os.tmpdir(), 'zavorth-queue-escape.json'),
+    })).toThrow('must stay inside Zavorth root');
+    expect(() => new ZavorthCapabilitySetupQueueService({
+      statePath: path.resolve('..', 'zavorth-queue-escape.json'),
     })).toThrow('must stay inside Zavorth root');
   });
 

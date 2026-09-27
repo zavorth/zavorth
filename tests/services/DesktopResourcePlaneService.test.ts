@@ -63,7 +63,7 @@ describe('DesktopResourcePlaneService', () => {
           ],
           wsl: {
             ok: true,
-            message: 'WSL ativo.',
+            message: 'WSL active.',
             warnings: [],
             distros: [
               {
@@ -135,7 +135,7 @@ describe('DesktopResourcePlaneService', () => {
           processes: [],
           wsl: {
             ok: false,
-            message: 'Falha ao consultar WSL: spawn EPERM',
+            message: 'Failed to query WSL: spawn EPERM',
             warnings: [],
             distros: [],
           },
@@ -155,14 +155,14 @@ describe('DesktopResourcePlaneService', () => {
     expect(snapshot.host.totalVisibleMemoryMb).toBe(8192);
     expect(snapshot.host.usedPhysicalMemoryMb).toBe(6144);
     expect(snapshot.warnings).toEqual(expect.arrayContaining([
-      expect.stringContaining('nao conseguiu enumerar processos'),
-      expect.stringContaining('WSL nao pode ser consultado agora'),
-      expect.stringContaining('Docker nao pode ser consultado agora'),
+      expect.stringContaining('could not enumerate processes'),
+      expect.stringContaining('WSL cannot be queried right now'),
+      expect.stringContaining('Docker cannot be queried right now'),
     ]));
     expect(snapshot.recommendations).toEqual(expect.arrayContaining([
-      expect.stringContaining('sem sandbox'),
-      expect.stringContaining('diagnosticar WSL'),
-      expect.stringContaining('diagnosticar Docker Desktop'),
+      expect.stringContaining('without sandbox'),
+      expect.stringContaining('diagnose WSL'),
+      expect.stringContaining('diagnose Docker Desktop'),
     ]));
   });
 
@@ -204,7 +204,7 @@ describe('DesktopResourcePlaneService', () => {
             })),
             wsl: {
               ok: true,
-              message: 'WSL ativo.',
+              message: 'WSL active.',
               warnings: [],
               distros: [],
             },

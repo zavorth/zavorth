@@ -12,12 +12,12 @@ describe('ComposerContextService', () => {
     const service = new ComposerContextService();
 
     const result = service.buildExecutionText(
-      '/task revisar isso',
+      '/task review this',
       asPartial([
         {
           id: 'action:file',
           type: 'action',
-          label: '#usar-arquivo:index.ts',
+          label: '#use-file:index.ts',
           payload: {
             action: 'attach_file_context',
             fileName: 'index.ts',
@@ -29,24 +29,24 @@ describe('ComposerContextService', () => {
         {
           id: 'action:artifact',
           type: 'action',
-          label: '#usar-artefato:build-log',
+          label: '#use-artifact:build-log',
           payload: {
             action: 'attach_artifact_context',
             name: 'build.log',
             path: 'C:/repo/output/build.log',
-            summary: 'Log principal do build.',
+            summary: 'Main build log.',
             taskId: 'task-123456789',
           },
         },
       ]),
     );
 
-    expect(result).toContain('/task revisar isso');
+    expect(result).toContain('/task review this');
     expect(result).toContain('[Composer context]');
     expect(result).toContain('Selected file for this request:');
     expect(result).toContain('Path: C:/repo/src/index.ts');
     expect(result).toContain('Selected artifact for this request:');
-    expect(result).toContain('Summary: Log principal do build.');
+    expect(result).toContain('Summary: Main build log.');
   });
 
   it('treats a selected command as explicit execution context', () => {
@@ -73,7 +73,7 @@ describe('ComposerContextService', () => {
           {
             id: 'action:file',
             type: 'action',
-            label: '#usar-arquivo:index.ts',
+            label: '#use-file:index.ts',
             payload: { action: 'attach_file_context' },
           },
         ]),
@@ -82,12 +82,12 @@ describe('ComposerContextService', () => {
 
     expect(
       service.hasPendingFollowupActionWithoutMessage(
-        'analise esse arquivo',
+        'analyze this file',
         asPartial([
           {
             id: 'action:file',
             type: 'action',
-            label: '#usar-arquivo:index.ts',
+            label: '#use-file:index.ts',
             payload: { action: 'attach_file_context' },
           },
         ]),

@@ -59,7 +59,7 @@ describe('DiskMutationGateService', () => {
       workspaceRoot,
       previewId: preview.previewId,
       approvalPhrase: 'wrong phrase',
-    })).toThrow(/Approval phrase invalida/);
+    })).toThrow(/Approval phrase invalid/);
     expect(service.getLastContinuityEnvelope()?.result?.status).toBe('blocked');
 
     const result = service.applyPreview({
@@ -112,7 +112,7 @@ describe('DiskMutationGateService', () => {
       workspaceRoot,
       previewId: preview.previewId,
       approvalPhrase: preview.approval.phrase,
-    })).toThrow(/Preview bloqueado/);
+    })).toThrow(/Preview blocked/);
     expect(service.getLastContinuityEnvelope()?.result?.status).toBe('blocked');
     expect(fs.existsSync(path.join(workspaceRoot, '.env'))).toBe(false);
   });

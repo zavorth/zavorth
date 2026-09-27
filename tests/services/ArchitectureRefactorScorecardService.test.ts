@@ -115,9 +115,9 @@ describe('ArchitectureRefactorScorecardService', () => {
     expect(snapshot.summary.presentationSurfacesReady).toBe(5);
     expect(snapshot.gate.status).toBe('warning');
     expect(snapshot.criticalFlows).toHaveLength(6);
-    expect(service.renderReport()).toContain('Arquitetura e baseline de refatoracao');
-    expect(service.renderReport()).toContain('Ownership oficial');
-    expect(service.renderReport()).toContain('Top Modulos Por Dependencia');
+    expect(service.renderReport()).toContain('Architecture and incremental refactor baseline');
+    expect(service.renderReport()).toContain('Official ownership');
+    expect(service.renderReport()).toContain('Top Modules By Dependency');
     expect(service.renderReport()).toContain('Hotspots:');
   });
 
@@ -269,6 +269,6 @@ describe('ArchitectureRefactorScorecardService', () => {
 
     expect(snapshot.rules.find((entry) => entry.id === 'domain-cross-dependencies')?.status).toBe('failed');
     expect(snapshot.gate.status).toBe('failed');
-    expect(snapshot.gate.blockingReasons.some((entry) => entry.includes('dependencia(s) cruzada(s)'))).toBe(true);
+    expect(snapshot.gate.blockingReasons.some((entry) => entry.includes('unauthorized cross-domain dependency(ies)'))).toBe(true);
   });
 });

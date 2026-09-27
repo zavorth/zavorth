@@ -135,7 +135,7 @@ export class ChannelProviderDoctorService {
         ? 'Native channel doctor found operational pending items.'
         : status === 'passed'
           ? 'Native channel doctor validated the configured providers.'
-          : 'No provider nactive/webhook elegivel para doctor in this runtime.';
+          : 'No native/webhook provider eligible for doctor in this runtime.';
 
     const report: ChannelProviderDoctorReport = {
       checkedAt: this.now().toISOString(),

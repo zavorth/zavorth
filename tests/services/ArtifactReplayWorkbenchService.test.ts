@@ -144,7 +144,7 @@ describe('ArtifactReplayWorkbenchService', () => {
       now: () => new Date('2026-04-24T00:00:00.000Z'),
     });
 
-    await expect(service.renderReport({ limit: 12 })).resolves.toContain('proximo passo recomendada: release-ux-wizard - Release UX');
+    await expect(service.renderReport({ limit: 12 })).resolves.toContain('recommended next step: release-ux-wizard - Release UX');
   });
 });
 

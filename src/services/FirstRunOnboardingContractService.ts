@@ -97,7 +97,7 @@ export class FirstRunOnboardingContractService {
         gate: 'external-docs',
         title: 'External Docs And Examples',
         reason:
-          'after do public first-run mostrar como chegar ao primeiro usage local, o next passo e expandir docs externas e exemplos por caso de usage.',
+          'After the public first-run shows how to reach the first local run, the next step is expanding external docs and use-case examples.',
       },
     };
   }
@@ -127,9 +127,9 @@ export class FirstRunOnboardingContractService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'first-run:website-root',
-      'base public zavorth-website',
+      'public zavorth-website root',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado para renderizar /start.'
+      exists ? 'zavorth-website repository found to render /start.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -141,10 +141,10 @@ export class FirstRunOnboardingContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `first-run:website-script:${scriptName}`,
-        `script do site ${scriptName}`,
+        `website script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `site exposes "${scriptName}" to validate public first-run.`
-          : `site must expose "${scriptName}" no package.json.`,
+          : `site must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -157,10 +157,10 @@ export class FirstRunOnboardingContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `first-run:core-script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `main repository exposes "${scriptName}" para o gate first-run.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+        command ? `main repository exposes "${scriptName}" for the first-run gate.`
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -172,11 +172,11 @@ export class FirstRunOnboardingContractService {
     const missing = required.filter((filePath) => !this.existsSync(path.join(this.websiteRoot, filePath)));
     return this.check(
       'first-run:required-files',
-      'rota e fixture do first-run',
+      'first-run route and fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'rota /start, fixture e gate local existem.'
-        : 'rota /start, fixture ou gate local are missings.',
+        ? '/start route, fixture, and local gate exist.'
+        : '/start route, fixture, or local gate is missing.',
       undefined,
       missing,
     );
@@ -187,19 +187,19 @@ export class FirstRunOnboardingContractService {
     const required = [
       ...FIRST_RUN_REQUIRED_STATES,
       ...FIRST_RUN_REQUIRED_ARTIFACTS,
-      'without credential external obrigatoria',
-      'without watcher persistente por default',
+      'without required external credential',
+      'without persistent watcher by default',
     ];
     const missing = required.filter((phrase) => !fixture.includes(phrase));
     return this.check(
       'first-run:fixture-contract',
-      'fixture safe do first-run',
+      'safe first-run fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'fixture covers requirements, preview, local mode, health, cleanup, and safety guarantees.'
-        : 'fixture perdeu estado, artifact ou garantia obrigatoria.',
+        : 'fixture lost required state, artifact, or safety guarantee.',
       'data/first-run.ts',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -211,13 +211,13 @@ export class FirstRunOnboardingContractService {
     const missing = FIRST_RUN_REQUIRED_COPY.filter((phrase) => !source.includes(phrase));
     return this.check(
       'first-run:route-contract',
-      'rota /start public',
+      'public /start route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'rota /start renderiza checklist, requisitos, preview, health check e cleanup.'
+        ? '/start route renders checklist, requirements, preview, health check, and cleanup.'
         : '/start route lost required text or public block.',
       'app/start/page.tsx',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -235,13 +235,13 @@ export class FirstRunOnboardingContractService {
     const missing = required.filter((href) => !source.includes(href));
     return this.check(
       'first-run:public-links',
-      'links para first-run',
+      'first-run links',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'public site points to /start and first-run guide.'
         : 'public /start or guide links are absent.',
       undefined,
-      missing.map((href) => `faltando: ${href}`),
+      missing.map((href) => `missing: ${href}`),
     );
   }
 
@@ -260,7 +260,7 @@ export class FirstRunOnboardingContractService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'first-run does not expose personal paths, tokens, or forbidden claims.'
-        : 'first-run contains path pessoal, token ou claim proibido.',
+        : 'first-run contains personal path, token, or forbidden claim.',
       undefined,
       evidence,
     );
@@ -271,10 +271,10 @@ export class FirstRunOnboardingContractService {
     if (!this.existsSync(outRoot)) {
       return this.check(
         'first-run:exported-route',
-        'rota /start exportada',
+        'exported /start route',
         this.requireExport ? 'fail' : 'pass',
         this.requireExport ? 'out/ must exist after website:build.'
-          : 'static export not required in this snapshot; qa:first-run valida /start after do build.',
+          : 'static export not required in this snapshot; qa:first-run validates /start after build.',
         'out',
       );
     }
@@ -282,7 +282,7 @@ export class FirstRunOnboardingContractService {
     if (!filePath) {
       return this.check(
         'first-run:exported-route',
-        'rota /start exportada',
+        'exported /start route',
         'fail',
         'static build did not export /start.',
         'out',
@@ -290,16 +290,16 @@ export class FirstRunOnboardingContractService {
       );
     }
     const html = this.safeReadAbsolute(filePath);
-    const missing = ['Primeiro usage local', 'Health check', 'cleanup'].filter((phrase) => !html.includes(phrase));
+    const missing = ['Local first run', 'Health check', 'cleanup'].filter((phrase) => !html.includes(phrase));
     return this.check(
       'first-run:exported-route',
-      'rota /start exportada',
+      'exported /start route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? '/start exists in the static export with essential content.'
         : 'exported /start lost essential content.',
       'out',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -307,9 +307,9 @@ export class FirstRunOnboardingContractService {
     if (!this.requireScreenshots) {
       return this.check(
         'first-run:screenshots',
-        'screenshots do first-run',
+        'first-run screenshots',
         'pass',
-        'screenshots not required in this snapshot; qa:first-run captura desktop e mobile.',
+        'screenshots not required in this snapshot; qa:first-run captures desktop and mobile.',
         this.screenshotDir,
       );
     }
@@ -317,18 +317,18 @@ export class FirstRunOnboardingContractService {
     const missing = FIRST_RUN_SCREENSHOTS.flatMap((screenshot) => {
       const target = path.join(this.screenshotDir, screenshot.fileName);
       if (!this.existsSync(target)) {
-        return [`faltando: ${screenshot.fileName}`];
+        return [`missing: ${screenshot.fileName}`];
       }
       const size = this.statSync(target).size;
-      return size > 10_000 ? [] : [`muito pequeno: ${screenshot.fileName} (${size} bytes)`];
+      return size > 10_000 ? [] : [`too small: ${screenshot.fileName} (${size} bytes)`];
     });
     return this.check(
       'first-run:screenshots',
-      'screenshots do first-run',
+      'first-run screenshots',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'screenshots desktop e mobile do first-run foram generated.'
-        : 'screenshots desktop/mobile do first-run are missings ou invalids.',
+        ? 'desktop and mobile first-run screenshots were generated.'
+        : 'desktop/mobile first-run screenshots are missing or invalid.',
       this.screenshotDir,
       missing,
     );

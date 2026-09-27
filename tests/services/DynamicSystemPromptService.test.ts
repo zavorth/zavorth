@@ -54,7 +54,7 @@ describe('DynamicSystemPromptService', () => {
     const result = service.getPrompt('execution', FULL_PROMPT);
 
     expect(result.tier).toBe('full');
-    expect(result.prompt).toBe(FULL_PROMPT);
+    expect(result.prompt).toContain(FULL_PROMPT);
   });
 
   it('returns full prompt for research intent', () => {
@@ -62,7 +62,7 @@ describe('DynamicSystemPromptService', () => {
     const result = service.getPrompt('research', FULL_PROMPT);
 
     expect(result.tier).toBe('full');
-    expect(result.prompt).toBe(FULL_PROMPT);
+    expect(result.prompt).toContain(FULL_PROMPT);
   });
 
   it('returns full prompt for full_toolset intent', () => {
@@ -70,7 +70,7 @@ describe('DynamicSystemPromptService', () => {
     const result = service.getPrompt('full_toolset', FULL_PROMPT);
 
     expect(result.tier).toBe('full');
-    expect(result.prompt).toBe(FULL_PROMPT);
+    expect(result.prompt).toContain(FULL_PROMPT);
   });
 
   it('token estimation is reasonable', () => {
@@ -144,6 +144,6 @@ describe('DynamicSystemPromptService', () => {
     const customFull = 'Custom full prompt with all context';
     const result = service.getPrompt('execution', customFull);
 
-    expect(result.prompt).toBe(customFull);
+    expect(result.prompt).toContain(customFull);
   });
 });

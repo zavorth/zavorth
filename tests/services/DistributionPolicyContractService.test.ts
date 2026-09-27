@@ -5,13 +5,13 @@ describe('DistributionPolicyContractService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('distribution-policy');
+    expect(snapshot.gate).toBe('distribution-policy');
     expect(snapshot.surface).toBe('distribution-policy');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.route).toBe('/editions');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '51',
+      gate: 'public-release-bundle',
       title: 'Release Bundle And Installer Distribution',
     }));
   });
@@ -40,7 +40,7 @@ describe('DistributionPolicyContractService', () => {
       'website:components/Footer.tsx': '',
       'website:app/docs/page.tsx': '<section id="distribution-policy">Policy</section>',
       'website:app/examples/page.tsx': '<a href="/examples">Examples</a>',
-      'website:app/changelog/page.tsx': 'Readiness checkpoint 0',
+      'website:app/changelog/page.tsx': 'Readiness item 0',
     });
 
     const snapshot = service.buildSnapshot();
@@ -58,8 +58,8 @@ describe('DistributionPolicyContractService', () => {
     const service = serviceFromFixture();
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 0 - Editions, Plans And Distribution Policy');
-    expect(report).toContain('proximo passo recomendada: 51 - Release Bundle And Installer Distribution');
+    expect(report).toContain('Readiness item 0 - Editions, Plans And Distribution Policy');
+    expect(report).toContain('Recommended next step: public-release-bundle - Release Bundle And Installer Distribution');
   });
 });
 
@@ -91,12 +91,12 @@ function filesFixture(overrides: Record<string, string> = {}) {
     'website:app/editions/page.tsx': policyText(),
     'website:data/distribution-policy.ts': policyText(),
     'website:scripts/distribution-policy-check.mjs': 'distribution policy gate',
-    'website:components/Navbar.tsx': '<a href="/editions">Edicoes</a>',
+    'website:components/Navbar.tsx': '<a href="/editions">Editions</a>',
     'website:components/CTASection.tsx': '<a href="/editions">Editions</a>',
-    'website:components/Footer.tsx': '<a href="/editions">Edicoes</a>',
+    'website:components/Footer.tsx': '<a href="/editions">Editions</a>',
     'website:app/docs/page.tsx': '<a href="/editions">/editions</a><a href="/docs#distribution-policy">Policy</a>',
     'website:app/examples/page.tsx': '<a href="/examples">Examples</a>',
-    'website:app/changelog/page.tsx': 'Readiness checkpoint 0',
+    'website:app/changelog/page.tsx': 'Readiness item 0',
     ...overrides,
   };
 }

@@ -307,7 +307,7 @@ export class EngineeringCoreService {
     requestedBy?: string | null;
   }): Promise<EngineeringRunSnapshot> {
     if (!this.selfModificationCommandService) {
-      throw new Error('Selfmod canonical unavailable para propor patch no Engineering Core.');
+      throw new Error('Canonical selfmod is unavailable to propose a patch in Engineering Core.');
     }
     const run = this.requireRun(input.runId);
     const preview = await this.selfModificationCommandService.createPreview(
@@ -343,21 +343,21 @@ export class EngineeringCoreService {
         ...run.plan,
         patchProposal: this.previewToPatchProposal(preview, input.filePath),
       },
-      replySummary: `${run.replySummary}\n\nPatch preview created (${preview.previewId}) para ${preview.relativePath || input.filePath}.`,
+      replySummary: `${run.replySummary}\n\nPatch preview created (${preview.previewId}) for ${preview.relativePath || input.filePath}.`,
     });
   }
 
   public async applyPatch(runId: string): Promise<EngineeringRunSnapshot> {
     const run = this.requireRun(runId);
     if (!run.plan.patchProposal) {
-      throw new Error('No patch proposto neste run.');
+      throw new Error('No patch proposed in this run.');
     }
     if (!this.selfModificationCommandService) {
       throw new Error('Canonical self-modification is unavailable for applying the Engineering Core patch.');
     }
     const previewId = String(run.plan.patchProposal.previewId || '').trim();
     if (!previewId) {
-      throw new Error('Patch proposto without previewId applicable.');
+      throw new Error('Proposed patch has no applicable previewId.');
     }
     const apply = await this.selfModificationCommandService.applyPreview(
       previewId,
@@ -378,10 +378,10 @@ export class EngineeringCoreService {
   public async rollbackRun(runId: string): Promise<EngineeringRunSnapshot> {
     const run = this.requireRun(runId);
     if (!run.plan.patchProposal) {
-      throw new Error('No patch proposto neste run para rollback.');
+      throw new Error('No patch proposed in this run for rollback.');
     }
     if (!this.selfModificationCommandService) {
-      throw new Error('Selfmod canonical unavailable para rollback no Engineering Core.');
+      throw new Error('Canonical selfmod is unavailable for rollback in Engineering Core.');
     }
     const changeId = String(run.plan.patchProposal.changeId || '').trim();
     if (!changeId) {
@@ -416,12 +416,12 @@ export class EngineeringCoreService {
     metadata?: Record<string, unknown> | null;
   }): Promise<EngineeringRunSnapshot> {
     if (!this.executionGatewayService) {
-      throw new Error('Execution Gateway supervised unavailable para este Engineering Core.');
+      throw new Error('Supervised Execution Gateway is unavailable for this Engineering Core.');
     }
     const run = this.requireRun(input.runId);
     const command = String(input.command || '').trim();
     if (!command) {
-      throw new Error('command required para run-command.');
+      throw new Error('Command is required for run-command.');
     }
     const action = await this.executionGatewayService.execute({
       runId: run.runId,
@@ -460,7 +460,7 @@ export class EngineeringCoreService {
     maxAttempts?: number | null;
   }): Promise<EngineeringRunSnapshot> {
     if (!this.runLoopService) {
-      throw new Error('Loop supervised de engenharia unavailable para este Engineering Core.');
+      throw new Error('Supervised engineering loop is unavailable for this Engineering Core.');
     }
     const run = this.requireRun(input.runId);
     const result = await this.runLoopService.execute({
@@ -517,7 +517,7 @@ export class EngineeringCoreService {
     }
 
     if (intent.kind === 'diagnose_build' || intent.kind === 'install_and_retry' || intent.kind === 'system_overlord_operation') {
-      actions.push({ kind: 'run_command', label: 'run ou preparar a stage de build/test' });
+      actions.push({ kind: 'run_command', label: 'Run or prepare the build/test stage' });
     }
     if (intent.kind === 'create_project') {
       actions.push({ kind: 'run_command', label: 'Prepare project bootstrap' });
@@ -525,7 +525,7 @@ export class EngineeringCoreService {
     if (requirementGaps.length > 0) {
       actions.push({ kind: 'ask_user', label: 'Negotiate environment or approval pending items' });
     }
-    actions.push({ kind: 'finalize_run', label: 'Registrar ledger e next passo' });
+    actions.push({ kind: 'finalize_run', label: 'Record ledger and next step' });
 
     const repairProposal = intent.kind === 'diagnose_build'
       ? this.repairPlannerService.planFromFailure({
@@ -536,8 +536,8 @@ export class EngineeringCoreService {
 
     return {
       summary: intent.kind === 'system_overlord_operation'
-        ? `Engineering Core preparou uma action supervised de ${intent.preferredCapability || 'runtime control'}.`
-        : `Engineering Core prepared para ${intent.kind}.`,
+        ? `Engineering Core prepared a supervised action for ${intent.preferredCapability || 'runtime control'}.`
+        : `Engineering Core prepared for ${intent.kind}.`,
       profile: intent.preferredProfile,
       actions,
       repairProposal,
@@ -610,7 +610,7 @@ export class EngineeringCoreService {
 
   private summarizeHostAction(action: SystemOverlordActionRecord): string {
     if (action.status === 'completed') {
-      return `Execution Gateway completed ${action.decision?.capability} em ${action.decision?.runtimeTarget}.`;
+      return `Execution Gateway completed ${action.decision?.capability} on ${action.decision?.runtimeTarget}.`;
     }
     if (action.status === 'dry_run') {
       return `Execution Gateway validated in dry-run: ${action.decision?.reason}`;
@@ -618,7 +618,7 @@ export class EngineeringCoreService {
     if (action.status === 'pending_approval') {
       return `Execution Gateway waiting for approval: ${action.decision?.reason}`;
     }
-    return `Execution Gateway bloqueou/failed: ${action.errorMessage || action.decision?.reason}`;
+    return `Execution Gateway blocked/failed: ${action.errorMessage || action.decision?.reason}`;
   }
 
   private shouldUseSupervisedLoop(run: EngineeringRunSnapshot): boolean {

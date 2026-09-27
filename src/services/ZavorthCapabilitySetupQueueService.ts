@@ -21,6 +21,7 @@ import {
   ZavorthCapabilitySetupConversationService,
   type ZavorthCapabilitySetupConversationRuntime,
 } from './ZavorthCapabilitySetupConversationService.js';
+import { redactSecrets } from './secret-redaction.js';
 
 export type ZavorthCapabilitySetupQueueRuntime =
   ZavorthCapabilitySetupConversationRuntime
@@ -35,15 +36,6 @@ type QueueFile = {
   updatedAt: string;
   tickets: CapabilitySetupQueueTicket[];
 };
-
-const SECRET_PATTERNS: RegExp[] = [
-  /\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g,
-  /\bsk-[A-Za-z0-9_-]{12,}\b/g,
-  /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/g,
-  /\bAIza[0-9A-Za-z_-]{12,}\b/g,
-  /\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g,
-  /\b(?:token|api[_ -]?key|secret|password)\s*[:=]\s*([^\s,;]+)/gi,
-];
 
 const SAFE_SECRET_PLACEHOLDER = '[SECRET_REF_PRESENT]';
 
@@ -458,13 +450,6 @@ export class ZavorthCapabilitySetupQueueService {
   }
 
   private redact(value: string): string {
-    return SECRET_PATTERNS.reduce((current, pattern) => current.replace(pattern, (...args: unknown[]) => {
-      const match = String(args[0] || '');
-      const captured = args.length > 3 && typeof args[1] === 'string' ? args[1] : null;
-      if (captured) {
-        return match.replace(captured, '[SECRET_REDACTED]');
-      }
-      return '[SECRET_REDACTED]';
-    }), value);
+    return redactSecrets(value);
   }
 }

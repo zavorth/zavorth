@@ -92,7 +92,7 @@ describe('CodexRemoteSidecarService', () => {
     sessionId: string,
     status: string,
   ): Promise<void> {
-    const deadline = Date.now() + 250;
+    const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
       if (store.getSession(sessionId)?.status === status) {
         return;

@@ -120,7 +120,7 @@ export class ExternalDocsContractService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`Recommended next step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -129,9 +129,9 @@ export class ExternalDocsContractService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'external-docs:website-root',
-      'base public zavorth-website',
+      'public base zavorth-website',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado para renderizar docs externas.'
+      exists ? 'zavorth-website repository found to render external docs.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -143,10 +143,10 @@ export class ExternalDocsContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `external-docs:website-script:${scriptName}`,
-        `script do site ${scriptName}`,
+        `website script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `site exposes "${scriptName}" para validate docs externas.`
-          : `site must expose "${scriptName}" no package.json.`,
+        command ? `site exposes "${scriptName}" to validate external docs.`
+          : `site must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -159,10 +159,10 @@ export class ExternalDocsContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `external-docs:core-script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `main repository exposes "${scriptName}" para o gate external-docs.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+        command ? `main repository exposes "${scriptName}" for the external-docs gate.`
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -179,11 +179,11 @@ export class ExternalDocsContractService {
     const missing = required.filter((filePath) => !this.existsSync(path.join(this.websiteRoot, filePath)));
     return this.check(
       'external-docs:required-files',
-      'rotas e fixture de docs externas',
+      'external docs routes and fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'docs, exemplos, fixture e gate local existem.'
-        : 'docs, exemplos, fixture ou gate local are missings.',
+        ? 'docs, examples, fixture, and local gate exist.'
+        : 'docs, examples, fixture, or local gate are missing.',
       undefined,
       missing,
     );
@@ -201,13 +201,13 @@ export class ExternalDocsContractService {
     const missing = required.filter((phrase) => !source.includes(phrase));
     return this.check(
       'external-docs:docs-contract',
-      'rota /docs external',
+      'external /docs route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? '/docs covers installation, first-run, security, examples, troubleshooting, and maturity.'
-        : '/docs perdeu copy ou section public obrigatoria.',
+        : '/docs lost required public copy or section.',
       'app/docs/page.tsx',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -217,8 +217,8 @@ export class ExternalDocsContractService {
       this.readWebsiteText('data/external-docs.ts') || '',
     ].join('\n');
     const required = [
-      'Exemplos externos por caso de usage',
-      'Engenharia',
+      'External examples by use case',
+      'Engineering',
       'Release',
       'Artifacts',
       'replay',
@@ -233,13 +233,13 @@ export class ExternalDocsContractService {
     const missing = required.filter((phrase) => !source.includes(phrase));
     return this.check(
       'external-docs:examples-contract',
-      'rota /examples public',
+      'public /examples route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? '/examples cobre engenharia, release, artifacts/replay e guardrails.'
-        : '/examples perdeu caso de usage ou guardrail required.',
+        ? '/examples covers engineering, release, artifacts/replay, and guardrails.'
+        : '/examples lost a required use case or guardrail.',
       'app/examples/page.tsx',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -266,7 +266,7 @@ export class ExternalDocsContractService {
     ];
     return this.check(
       'external-docs:public-commands',
-      'public commands documentados',
+      'documented public commands',
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'public commands exist in core and appear in docs/examples.'
@@ -289,13 +289,13 @@ export class ExternalDocsContractService {
     const missing = EXTERNAL_DOCS_REQUIRED_LINKS.filter((href) => !source.includes(href));
     return this.check(
       'external-docs:public-links',
-      'links de docs externas',
+      'external docs links',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'public site connects docs, examples, demo, first-run, security, and privacy.'
         : 'public docs/examples links are absent.',
       undefined,
-      missing.map((href) => `faltando: ${href}`),
+      missing.map((href) => `missing: ${href}`),
     );
   }
 
@@ -315,7 +315,7 @@ export class ExternalDocsContractService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'external docs do not expose personal paths, tokens, or forbidden claims.'
-        : 'docs externas contains path pessoal, token ou claim proibido.',
+        : 'external docs contain personal path, token, or forbidden claim.',
       undefined,
       evidence,
     );
@@ -326,22 +326,22 @@ export class ExternalDocsContractService {
     if (!this.existsSync(outRoot)) {
       return this.check(
         'external-docs:exported-routes',
-        'rotas docs/examples exportadas',
+        'exported docs/examples routes',
         this.requireExport ? 'fail' : 'pass',
         this.requireExport ? 'out/ must exist after website:build.'
-          : 'static export not required in this snapshot; qa:external-docs valida /docs e /examples after do build.',
+          : 'static export not required in this snapshot; qa:external-docs validates /docs and /examples after build.',
         'out',
       );
     }
 
     const specs = [
       { route: '/docs', filePath: this.resolveRouteOutput('/docs'), phrases: ['External docs', 'Feature maturity'] },
-      { route: '/examples', filePath: this.resolveRouteOutput('/examples'), phrases: ['Exemplos externos por caso de usage', 'guardrail'] },
+      { route: '/examples', filePath: this.resolveRouteOutput('/examples'), phrases: ['External examples by use case', 'guardrail'] },
     ];
     const evidence: string[] = [];
     for (const spec of specs) {
       if (!spec.filePath) {
-        evidence.push(`rota missing: ${spec.route}`);
+        evidence.push(`route missing: ${spec.route}`);
         continue;
       }
       const html = this.safeReadAbsolute(spec.filePath);
@@ -353,7 +353,7 @@ export class ExternalDocsContractService {
     }
     return this.check(
       'external-docs:exported-routes',
-      'rotas docs/examples exportadas',
+      'exported docs/examples routes',
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? '/docs and /examples exist in the static export with essential content.'
@@ -367,9 +367,9 @@ export class ExternalDocsContractService {
     if (!this.requireScreenshots) {
       return this.check(
         'external-docs:screenshots',
-        'screenshots de docs/examples',
+        'docs/examples screenshots',
         'pass',
-        'screenshots not required in this snapshot; qa:external-docs captura desktop e mobile.',
+        'screenshots not required in this snapshot; qa:external-docs captures desktop and mobile.',
         this.screenshotDir,
       );
     }
@@ -377,18 +377,18 @@ export class ExternalDocsContractService {
     const missing = EXTERNAL_DOCS_SCREENSHOTS.flatMap((screenshot) => {
       const target = path.join(this.screenshotDir, screenshot.fileName);
       if (!this.existsSync(target)) {
-        return [`faltando: ${screenshot.fileName}`];
+        return [`missing: ${screenshot.fileName}`];
       }
       const size = this.statSync(target).size;
-      return size > 10_000 ? [] : [`muito pequeno: ${screenshot.fileName} (${size} bytes)`];
+      return size > 10_000 ? [] : [`too small: ${screenshot.fileName} (${size} bytes)`];
     });
     return this.check(
       'external-docs:screenshots',
-      'screenshots de docs/examples',
+      'docs/examples screenshots',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'screenshots desktop e mobile de docs/examples foram generated.'
-        : 'screenshots desktop/mobile de docs/examples are missings ou invalids.',
+        ? 'desktop and mobile docs/examples screenshots were generated.'
+        : 'desktop/mobile docs/examples screenshots are missing or invalid.',
       this.screenshotDir,
       missing,
     );

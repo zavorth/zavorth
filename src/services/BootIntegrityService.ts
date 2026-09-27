@@ -28,6 +28,7 @@ export type BootIntegrityCheck = {
 };
 
 export type BootIntegritySnapshot = {
+  phase: 'boot-integrity';
   gate: 'boot-integrity';
   surface: 'boot-integrity';
   generatedAt: string;
@@ -59,6 +60,7 @@ type BootIntegrityRuntimeConfig = {
   dbPath?: string;
   telemetryEventsFile?: string;
   zavorthControlRuntimeStateFile?: string;
+  dashboardRuntimeStateFile?: string;
   workflowRunDir?: string;
   gatewaySessionLedgerDir?: string;
   hostIdentityFile?: string;
@@ -115,6 +117,7 @@ export class BootIntegrityService {
     const passed = checks.filter((check) => check.status === 'pass').length;
 
     return {
+      phase: 'boot-integrity',
       gate: 'boot-integrity',
       surface: 'boot-integrity',
       generatedAt: this.now().toISOString(),
@@ -140,13 +143,14 @@ export class BootIntegrityService {
     const runtimeDir = this.dirname(
       this.runtimeConfig.telemetryEventsFile
       || this.runtimeConfig.zavorthControlRuntimeStateFile
+      || this.runtimeConfig.dashboardRuntimeStateFile
       || path.join(this.runtimeConfig.dataDir || 'data', 'runtime', 'placeholder'),
     );
 
     return [
       {
         id: 'project-root',
-        label: 'raiz do projeto',
+        label: 'project root',
         kind: 'directory',
         path: this.runtimeConfig.projectRoot || process.cwd(),
         required: true,
@@ -204,10 +208,14 @@ export class BootIntegrityService {
         noteWhenMissing: 'no local event has been recorded yet',
       },
       {
-        id: 'zavorthControl-runtime-state',
+        id: this.runtimeConfig.dashboardRuntimeStateFile && !this.runtimeConfig.zavorthControlRuntimeStateFile
+          ? 'dashboard-runtime-state'
+          : 'zavorthControl-runtime-state',
         label: 'zavorthControl runtime state',
         kind: 'runtime-file',
-        path: this.runtimeConfig.zavorthControlRuntimeStateFile || path.join(runtimeDir, 'zavorthControl-runtime.json'),
+        path: this.runtimeConfig.zavorthControlRuntimeStateFile
+          || this.runtimeConfig.dashboardRuntimeStateFile
+          || path.join(runtimeDir, 'zavorthControl-runtime.json'),
         required: false,
         parseJson: true,
         noteWhenMissing: 'zavorthControl has not published runtime state on this host yet',
@@ -223,7 +231,7 @@ export class BootIntegrityService {
       },
       {
         id: 'platform-registry',
-        label: 'catalog de plataformas',
+        label: 'platform catalog',
         kind: 'config-file',
         path: this.runtimeConfig.platformRegistryCatalogFile || path.resolve(process.cwd(), 'config', 'platform-registry.json'),
         required: true,
@@ -231,7 +239,7 @@ export class BootIntegrityService {
       },
       {
         id: 'mcp-manifest',
-        label: 'manifest MCP',
+        label: 'MCP manifest',
         kind: 'config-file',
         path: this.runtimeConfig.mcpServersManifestPath || path.resolve(process.cwd(), 'config', 'mcp-servers.json'),
         required: true,
@@ -342,7 +350,7 @@ export class BootIntegrityService {
   private assertValidJsonFile(filePath: string): void {
     const raw = String(this.readFileSync(filePath, 'utf8') || '').trim();
     if (!raw) {
-      throw new Error('JSON vazio');
+      throw new Error('empty JSON');
     }
     JSON.parse(raw);
   }

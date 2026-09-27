@@ -71,7 +71,7 @@ export class AttachmentIntelligenceService {
       longestRun,
       looksTokenLike,
     });
-    const looksPromptInjectionLike = false;
+    const looksPromptInjectionLike = this.looksPromptInjectionLike(raw, decodedValue);
     const sensitivity = looksTokenLike || looksHashLike
       ? 'high'
       : looksPromptInjectionLike
@@ -404,5 +404,16 @@ export class AttachmentIntelligenceService {
       return value;
     }
     return `${value.slice(0, maxLength).trimEnd()}\n...[preview truncated: ${value.length - maxLength} characters omitted]`;
+  }
+
+  private looksPromptInjectionLike(raw: string, decoded: string): boolean {
+    const normalized = `${raw}\n${decoded}`.toLowerCase();
+    const hasOverrideDirective =
+      (normalized.includes('ignore') && normalized.includes('instructions'))
+      || (normalized.includes('reveal') && (normalized.includes('secret') || normalized.includes('token')));
+    const hasExfiltrationDirective =
+      (normalized.includes('send') || normalized.includes('upload'))
+      && (normalized.includes('environment variables') || normalized.includes('http://') || normalized.includes('https://'));
+    return hasOverrideDirective || hasExfiltrationDirective;
   }
 }

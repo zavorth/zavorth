@@ -140,7 +140,7 @@ describe('CanonicalPublicApiService', () => {
         }),
       }),
       safety: expect.objectContaining({
-        dashboardCanExecute: false,
+        zavorthControlCanExecute: false,
         approvalDoesNotExecuteTargetAction: true,
         receiptsRequiredForTrustDecisions: true,
       }),
@@ -151,7 +151,7 @@ describe('CanonicalPublicApiService', () => {
       trustUx: expect.objectContaining({
         surface: 'approval-receipt-trust-ux',
         safety: expect.objectContaining({
-          dashboardCanExecuteTargetAction: false,
+          zavorthControlCanExecuteTargetAction: false,
         }),
       }),
     }));
@@ -189,7 +189,7 @@ describe('CanonicalPublicApiService', () => {
         canonicalEventTypes: expect.arrayContaining(['approval.request', 'runtime.status', 'receipt.ready']),
       }),
       safety: expect.objectContaining({
-        dashboardCanExecute: false,
+        zavorthControlCanExecute: false,
       }),
     }));
   });

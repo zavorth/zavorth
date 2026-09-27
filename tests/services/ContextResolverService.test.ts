@@ -18,7 +18,7 @@ describe('ContextResolverService', () => {
   it('resolves canonical context layers in the expected precedence order', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-context-resolver-'));
     tempDirs.push(root);
-    fs.writeFileSync(path.join(root, 'ZAVORTH.md'), '# Demo\n\nUse o gateway.\n', 'utf8');
+    fs.writeFileSync(path.join(root, 'ZAVORTH.md'), '# Demo\n\nUse the gateway.\n', 'utf8');
     fs.writeFileSync(path.join(root, 'AGENTS.md'), '# Compat\n\nLegacy agent hints.\n', 'utf8');
     fs.mkdirSync(path.join(root, '.agents', 'skills'), { recursive: true });
     fs.writeFileSync(path.join(root, '.agents', 'skills', 'notes.md'), 'skill note', 'utf8');
@@ -29,7 +29,7 @@ describe('ContextResolverService', () => {
       capabilityIds: ['watch-mode', 'remote'],
       toolContracts: ['shell', 'swarm'],
       sessionOverrides: ['workspaceHint=repo'],
-      userRequest: 'corrija o gateway',
+      userRequest: 'fix the gateway',
     });
 
     expect(snapshot.workspaceName).toBe(path.basename(root));
@@ -81,6 +81,6 @@ describe('ContextResolverService', () => {
     const snapshot = await service.resolve({ workspace: root });
     const mnemosLayer = snapshot.layers.find((layer) => layer.id === 'mnemos-cognitive-protocol');
 
-    expect(mnemosLayer?.summary).toContain('PROTOCOLO DE MEMÓRIA LOCAL');
+    expect(mnemosLayer?.summary).toContain('local MEMORY PROTOCOL (MNEMOS)');
   });
 });

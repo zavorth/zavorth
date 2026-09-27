@@ -49,6 +49,7 @@ const SILENCE_RMS_THRESHOLD = 0.002;
 
 export class AudioTranscriptionService {
   private readonly registry: SttBackendRegistry;
+  private readonly hasCustomRegistry: boolean;
   private readonly voicePreferences: VoicePreferenceService;
 
   constructor(
@@ -58,6 +59,7 @@ export class AudioTranscriptionService {
     } = {}
   ) {
     this.voicePreferences = options.voicePreferences || getVoicePreferenceService();
+    this.hasCustomRegistry = Boolean(options.registry);
     this.registry = options.registry || this.createDefaultRegistry();
   }
 
@@ -220,7 +222,7 @@ export class AudioTranscriptionService {
   }
 
   private resolveConfiguredProviderOrder(): AudioTranscriptionProvider[] {
-    const raw = Array.isArray(config.tools?.media?.audio?.sttProviderOrder)
+    const raw = !this.hasCustomRegistry && Array.isArray(config.tools?.media?.audio?.sttProviderOrder)
       ? config.tools.media.audio.sttProviderOrder
       : this.registry.providerIds();
     const seen = new Set<string>();
@@ -248,7 +250,7 @@ export class AudioTranscriptionService {
       return null;
     }
 
-    const retryCount = adapter.transport !== 'cli' && adapter.transport !== 'in-process' ? TRANSIENT_RETRY_LIMIT : 0;
+    const retryCount = !this.hasCustomRegistry && adapter.transport !== 'cli' && adapter.transport !== 'in-process' ? TRANSIENT_RETRY_LIMIT : 0;
     let lastError: string | null = null;
     const perTryTimeout = Math.max(3_000, Number(timeoutMs || config.tools?.media?.audio?.sttTimeoutMs || 45_000));
 
@@ -300,7 +302,7 @@ export class AudioTranscriptionService {
       };
     }
 
-    if (configItem?.apiKeyEnvVar) {
+    if (!this.hasCustomRegistry && configItem?.apiKeyEnvVar) {
       const envVal = process.env[configItem.apiKeyEnvVar];
       const hasKey = Boolean(envVal && envVal.trim());
       return {
@@ -347,7 +349,7 @@ export class AudioTranscriptionService {
         durationSeconds: detected.durationSeconds,
       };
     }
-    if (detected.durationSeconds !== null && detected.durationSeconds <= 0.15) {
+    if (detected.durationSeconds !== null && detected.durationSeconds <= 0.05) {
       return {
         ok: false,
         reason: 'Audio is too short to transcribe reliably.',

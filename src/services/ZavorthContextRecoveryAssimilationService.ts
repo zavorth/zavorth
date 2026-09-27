@@ -19,17 +19,14 @@ import type {
   ZavorthReasoningActionPatternSnapshot,
 } from '../contracts/ZavorthReasoningActionPatternContract.js';
 import { ZavorthReasoningActionPatternService } from './ZavorthReasoningActionPatternService.js';
+import { redactSecrets } from './secret-redaction.js';
 
 type Runtime = {
   now?: () => Date;
   actionPatterns?: Pick<ZavorthReasoningActionPatternService, 'plan'>;
 };
 
-const SECRET_PATTERNS = [
-  /\b(?:token|secret|password|api[_ -]?key)\s*[:=]\s*[^\s,;]+/gi,
-  /\bsk-[A-Za-z0-9_-]{10,}\b/g,
-  /\bgh[pousr]_[A-Za-z0-9_]{10,}\b/g,
-  /\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g,
+const SECRET_FILENAME_PATTERNS: RegExp[] = [
   /\b(?:id_rsa|credentials\.json|secrets.*\.json|\.env)\b/gi,
 ];
 
@@ -567,8 +564,8 @@ function preview(text: string): string {
 }
 
 function redact(text: string): string {
-  let output = text;
-  for (const pattern of SECRET_PATTERNS) output = output.replace(pattern, '[redacted]');
+  let output = redactSecrets(text, '[redacted]');
+  for (const pattern of SECRET_FILENAME_PATTERNS) output = output.replace(pattern, '[redacted]');
   return output;
 }
 

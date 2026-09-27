@@ -343,7 +343,7 @@ describe('CompanionControlService', () => {
     expect(exec.mock.calls[0]?.[1]?.[2] || '').toContain('docker-agent.exe');
     expect(exec.mock.calls[0]?.[1]?.[2] || '').toContain('docker-sandbox.exe');
     expect(exec.mock.calls[0]?.[1]?.[2] || '').toContain(dockerRoot);
-    expect(result.summary).toContain('Docker Desktop encerrado');
+    expect(result.summary).toContain('Docker Desktop stopped successfully.');
     expect(result.snapshot?.companions.find((entry) => entry.id === 'docker-desktop')).toEqual(
       expect.objectContaining({
         status: 'stopped',
@@ -352,7 +352,7 @@ describe('CompanionControlService', () => {
     );
     expect(result.snapshot?.companions.find((entry) => entry.id === 'docker-desktop')?.details).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Ultima acao: stop-idle'),
+        expect.stringContaining('Latest action: stop-idle'),
       ]),
     );
     expect(result.resourceImpact).toEqual(expect.objectContaining({
@@ -415,7 +415,7 @@ describe('CompanionControlService', () => {
     expect(result.ok).toBe(true);
     expect(result.executed).toBe(true);
     expect(exec).toHaveBeenCalled();
-    expect(result.summary).toContain('Docker Desktop encerrado');
+    expect(result.summary).toContain('Docker Desktop stopped successfully.');
   });
 
   it('returns a settled docker snapshot after resume', async () => {
@@ -487,7 +487,7 @@ describe('CompanionControlService', () => {
     );
     expect(result.snapshot?.companions.find((entry) => entry.id === 'docker-desktop')?.details).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Ultima acao: resume'),
+        expect.stringContaining('Latest action: resume'),
       ]),
     );
   });

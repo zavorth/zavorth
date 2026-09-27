@@ -61,7 +61,33 @@ export class SourceSurfaceLedgerService {
   }
 
   public loadLedger(ledgerPath = this.defaultLedgerPath): SourceSurfaceLedgerDocument {
-    const raw = JSON.parse(fs.readFileSync(ledgerPath, 'utf8')) as RawSourceSurfaceLedgerDocument;
+    // A missing or unreadable ledger degrades to an empty document instead of
+    // throwing: callers report it through validation issues, which keeps the
+    // fail-safe contract (corrupt or absent data yields an empty state plus a
+    // finding, never a crash).
+    const empty = (): SourceSurfaceLedgerDocument => ({
+      schemaVersion: 0,
+      generatedAt: new Date(0).toISOString(),
+      title: 'unavailable',
+      privacy: 'private',
+      sourceRoot: this.defaultSourceRoot || this.zavorthRoot,
+      zavorthRoot: this.zavorthRoot,
+      sourceReports: [],
+      decisionEnum: [],
+      decisionSemantics: {} as Record<SourceSurfaceDecision, string>,
+      summary: this.summarizeEntries([]),
+      entries: [],
+    });
+
+    if (!fs.existsSync(ledgerPath)) {
+      return empty();
+    }
+    let raw: RawSourceSurfaceLedgerDocument;
+    try {
+      raw = JSON.parse(fs.readFileSync(ledgerPath, 'utf8')) as RawSourceSurfaceLedgerDocument;
+    } catch {
+      return empty();
+    }
     const entries = raw.entries || raw.items || [];
     return {
       ...raw,
@@ -183,11 +209,14 @@ export class SourceSurfaceLedgerService {
   } = {}): SourceSurfaceLedgerReceipt {
     const ledgerPath = path.resolve(input.ledgerPath || this.defaultLedgerPath);
     const ledger = this.loadLedger(ledgerPath);
+    // An empty ledger carries no sourceRoot, so fall back to the configured root
+    // before calling path.resolve, which rejects undefined.
     const sourceRoot = path.resolve(
       input.sourceRoot
         || this.defaultSourceRoot
         || readEnv('ZAVORTH_SOURCE_ROOT', 'SOURCE_ROOT')
-        || ledger.sourceRoot,
+        || ledger.sourceRoot
+        || this.zavorthRoot,
     );
     const validationIssues = this.validateLedger(ledger);
     const scan = this.scannerService.scan(sourceRoot);

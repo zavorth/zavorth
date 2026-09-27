@@ -133,9 +133,9 @@ export class FeedbackTelemetryContractService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'feedback-loop:website-root',
-      'base public zavorth-website',
+      'public zavorth-website root',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado para renderizar /feedback.'
+      exists ? 'zavorth-website repository found to render /feedback.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -147,10 +147,10 @@ export class FeedbackTelemetryContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `feedback-loop:website-script:${scriptName}`,
-        `script do site ${scriptName}`,
+        `website script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `site exposes "${scriptName}" to validate public feedback.`
-          : `site must expose "${scriptName}" no package.json.`,
+          : `site must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -163,10 +163,10 @@ export class FeedbackTelemetryContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `feedback-loop:core-script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `main repo exposes "${scriptName}" for the readiness gate.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -178,11 +178,11 @@ export class FeedbackTelemetryContractService {
     const missing = required.filter((filePath) => !this.existsSync(path.join(this.websiteRoot, filePath)));
     return this.check(
       'feedback-loop:required-files',
-      'rota e fixture de feedback loop',
+      'feedback loop route and fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'rota /feedback, fixture e gate local existem.'
-        : 'rota /feedback, fixture ou gate local iso missings.',
+        ? '/feedback route, fixture, and local gate exist.'
+        : '/feedback route, fixture, or local gate is missing.',
       undefined,
       missing,
     );
@@ -196,13 +196,13 @@ export class FeedbackTelemetryContractService {
     const missing = FEEDBACK_TELEMETRY_REQUIRED_COPY.filter((phrase) => !source.includes(phrase));
     return this.check(
       'feedback-loop:route-contract',
-      'rota /feedback public',
+      'public /feedback route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? '/feedback covers opt-in, redacted preview, revoke/delete, ledger, and safe aggregation.'
         : '/feedback lost required copy or public block.',
       'app/feedback/page.tsx',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -245,13 +245,13 @@ export class FeedbackTelemetryContractService {
     const missing = FEEDBACK_TELEMETRY_REQUIRED_LINKS.filter((href) => !source.includes(href));
     return this.check(
       'feedback-loop:public-links',
-      'links de feedback loop',
+      'feedback loop links',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'public site connects feedback, docs, privacy, and release.'
         : 'public feedback-loop links are absent.',
       undefined,
-      missing.map((href) => `faltando: ${href}`),
+      missing.map((href) => `missing: ${href}`),
     );
   }
 
@@ -270,7 +270,7 @@ export class FeedbackTelemetryContractService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'feedback loop does not expose personal paths, tokens, or forbidden claims.'
-        : 'feedback loop contains path pessoal, token ou claim proibido.',
+        : 'feedback loop contains personal path, token, or forbidden claim.',
       undefined,
       evidence,
     );
@@ -281,7 +281,7 @@ export class FeedbackTelemetryContractService {
     if (!this.existsSync(outRoot)) {
       return this.check(
         'feedback-loop:exported-route',
-        'rota /feedback exportada',
+        'exported /feedback route',
         this.requireExport ? 'fail' : 'pass',
         this.requireExport ? 'out/ must exist after website:build.'
           : 'static export not required in this snapshot; qa:feedback-loop validates /feedback after build.',
@@ -292,26 +292,26 @@ export class FeedbackTelemetryContractService {
     if (!filePath) {
       return this.check(
         'feedback-loop:exported-route',
-        'rota /feedback exportada',
+        'exported /feedback route',
         this.requireExport ? 'fail' : 'warn',
         this.requireExport ? 'static build did not export /feedback.'
-          : 'out/ exists, but does not contain yet /feedback; qa:feedback-loop valida a rota after do build.',
+          : 'out/ exists, but does not contain /feedback yet; qa:feedback-loop validates the route after build.',
         'out',
         ['/feedback'],
       );
     }
     const html = this.safeReadAbsolute(filePath);
-    const missing = ['Feedback, telemetry opt-in and product loop', 'Telemetry desligada por default', 'feedback-preview-redacted.json'].filter((phrase) => !html.includes(phrase));
+    const missing = ['Feedback, telemetry opt-in and product loop', 'Telemetry disabled by default', 'feedback-preview-redacted.json'].filter((phrase) => !html.includes(phrase));
     return this.check(
       'feedback-loop:exported-route',
-      'rota /feedback exportada',
+      'exported /feedback route',
       missing.length === 0 ? 'pass' : this.requireExport ? 'fail' : 'warn',
       missing.length === 0
         ? '/feedback exists in the static export with essential content.'
         : this.requireExport ? 'exported /feedback lost essential content.'
-          : 'out/ looks stale and does not contain the new content yet de /feedback.',
+          : 'out/ looks stale and does not contain the new /feedback content yet.',
       'out',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -319,9 +319,9 @@ export class FeedbackTelemetryContractService {
     if (!this.requireScreenshots) {
       return this.check(
         'feedback-loop:screenshots',
-        'screenshots de feedback loop',
+        'feedback loop screenshots',
         'pass',
-        'screenshots not required in this snapshot; qa:feedback-loop captura desktop e mobile.',
+        'screenshots not required in this snapshot; qa:feedback-loop captures desktop and mobile.',
         this.screenshotDir,
       );
     }
@@ -329,18 +329,18 @@ export class FeedbackTelemetryContractService {
     const missing = FEEDBACK_TELEMETRY_SCREENSHOTS.flatMap((screenshot) => {
       const target = path.join(this.screenshotDir, screenshot.fileName);
       if (!this.existsSync(target)) {
-        return [`faltando: ${screenshot.fileName}`];
+        return [`missing: ${screenshot.fileName}`];
       }
       const size = this.statSync(target).size;
-      return size > 10_000 ? [] : [`muito pequeno: ${screenshot.fileName} (${size} bytes)`];
+      return size > 10_000 ? [] : [`too small: ${screenshot.fileName} (${size} bytes)`];
     });
     return this.check(
       'feedback-loop:screenshots',
-      'screenshots de feedback loop',
+      'feedback loop screenshots',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'screenshots desktop e mobile de feedback loop foram generated.'
-        : 'screenshots desktop/mobile de feedback loop iso missings ou invalids.',
+        ? 'desktop and mobile feedback loop screenshots were generated.'
+        : 'desktop/mobile feedback loop screenshots are missing or invalid.',
       this.screenshotDir,
       missing,
     );

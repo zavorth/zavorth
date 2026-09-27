@@ -22,7 +22,7 @@ describe('ZavorthCapabilitySetupConversationService', () => {
     expect(snapshot.secureRequests.map((request) => request.inputMode)).toContain('secure-secret-entry');
     expect(snapshot.secureRequests.every((request) => request.rawValueAcceptedInChat === false)).toBe(true);
     expect(snapshot.reply.headline).toContain('Zavorth Pulse');
-    expect(snapshot.reply.body).toContain('entrada segura');
+    expect(snapshot.reply.body).toContain('secure entry');
     expect(snapshot.safety).toMatchObject({
       noJargonByDefault: true,
       rawSecretsSerialized: false,
@@ -51,7 +51,7 @@ describe('ZavorthCapabilitySetupConversationService', () => {
     expect(snapshot.secureRequests.some((request) => request.inputMode === 'confirmation')).toBe(true);
     expect(snapshot.explanationCards.length).toBeGreaterThan(0);
     expect(JSON.stringify(snapshot)).not.toContain('calendar-secret-value-that-must-not-leak');
-    expect(snapshot.reply.body).toContain('teste');
+    expect(snapshot.reply.body).toContain('functionality test');
   });
 
   it('reaches owner-ready state after readiness and approval are complete', () => {
@@ -71,7 +71,7 @@ describe('ZavorthCapabilitySetupConversationService', () => {
 
     expect(snapshot.status).toBe('ready_for_owner');
     expect(snapshot.reply.headline).toContain('Release Readiness');
-    expect(snapshot.reply.nextQuestion).toContain('pedido final');
+    expect(snapshot.reply.nextQuestion).toContain('final controlled activation request');
     expect(snapshot.safety.liveActivationApplied).toBe(false);
     expect(snapshot.flowSnapshot.status).toBe('ready_for_controlled_activation');
   });
@@ -88,8 +88,8 @@ describe('ZavorthCapabilitySetupConversationService', () => {
       audience: 'everyday',
     });
 
-    expect(reply).toContain('entrada segura');
-    expect(reply).toContain('Eu nao vou guardar valores sensiveis');
+    expect(reply).toContain('secure entry');
+    expect(reply).toContain('do not want you to paste sensitive values');
     expect(reply).not.toContain('MCP');
   });
 });

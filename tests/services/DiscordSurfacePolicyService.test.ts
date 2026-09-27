@@ -23,12 +23,12 @@ describe('DiscordSurfacePolicyService', () => {
     expect(
       service.validateInboundMessage({
         channelId: 'channel-1',
-        rawText: 'oi @everyone',
+        rawText: 'hello @everyone',
         isDirectMessage: false,
       }),
     ).toEqual({
       valid: false,
-      reason: 'Mensagens com @everyone ou @here estao bloqueadas neste servidor do Discord.',
+      reason: 'Messages with @everyone or @here are blocked on this Discord server.',
     });
 
     expect(
@@ -39,7 +39,7 @@ describe('DiscordSurfacePolicyService', () => {
       }),
     ).toEqual({
       valid: false,
-      reason: 'Essa mensagem tem links demais para este canal do Discord. Limite atual: 2.',
+      reason: 'This message has too many links for this Discord channel. Current limit: 2.',
     });
   });
 
@@ -70,12 +70,12 @@ describe('DiscordSurfacePolicyService', () => {
     expect(
       service.validateInboundMessage({
         channelId: 'channel-1',
-        rawText: 'oi',
+        rawText: 'hello',
         isDirectMessage: false,
       }),
     ).toEqual({
       valid: false,
-      reason: 'O Discord esta em modo de servidor publico e exige DISCORD_ALLOWED_CHANNEL_IDS antes de aceitar trafego.',
+      reason: 'Discord is in public server mode and requires DISCORD_ALLOWED_CHANNEL_IDS before accepting traffic.',
     });
   });
 
@@ -128,33 +128,33 @@ describe('DiscordSurfacePolicyService', () => {
       service.validateInboundMessage({
         userId: 'discord-user',
         channelId: 'channel-1',
-        rawText: 'mensagem muito grande para passar',
+        rawText: 'message too large to pass',
         isDirectMessage: false,
         attachmentsCount: 0,
       }),
     ).toEqual({
       valid: false,
-      reason: 'Essa mensagem excede o limite seguro deste canal do Discord. Limite atual: 10 caracteres.',
+      reason: 'This message exceeds the safe limit for this Discord channel. Current limit: 10 characters.',
     });
 
     expect(
       service.validateInboundMessage({
         userId: 'discord-user',
         channelId: 'channel-1',
-        rawText: 'oi',
+        rawText: 'hi',
         isDirectMessage: false,
         attachmentsCount: 1,
       }),
     ).toEqual({
       valid: false,
-      reason: 'Anexos estao bloqueados por padrao no Discord publico deste runtime.',
+      reason: 'Attachments are blocked by default on this runtime public Discord.',
     });
 
     expect(
       service.validateInboundMessage({
         userId: 'owner-1',
         channelId: 'channel-1',
-        rawText: 'mensagem muito grande para passar',
+        rawText: 'message too large to pass',
         isDirectMessage: true,
         attachmentsCount: 1,
       }),
@@ -177,7 +177,7 @@ describe('DiscordSurfacePolicyService', () => {
       service.validateInboundMessage({
         userId: 'discord-user',
         channelId: 'channel-1',
-        rawText: 'oi 1',
+        rawText: 'hi 1',
         isDirectMessage: false,
       }),
     ).toEqual({ valid: true });
@@ -185,7 +185,7 @@ describe('DiscordSurfacePolicyService', () => {
       service.validateInboundMessage({
         userId: 'discord-user',
         channelId: 'channel-1',
-        rawText: 'oi 2',
+        rawText: 'hi 2',
         isDirectMessage: false,
       }),
     ).toEqual({ valid: true });
@@ -193,12 +193,12 @@ describe('DiscordSurfacePolicyService', () => {
       service.validateInboundMessage({
         userId: 'discord-user',
         channelId: 'channel-1',
-        rawText: 'oi 3',
+        rawText: 'hi 3',
         isDirectMessage: false,
       }),
     ).toEqual({
       valid: false,
-      reason: 'Voce atingiu o limite temporario deste canal do Discord. Aguarde um pouco antes de tentar de novo.',
+      reason: 'You reached the temporary limit for this Discord channel. Wait a bit before trying again.',
     });
 
     currentTime += 1_000;

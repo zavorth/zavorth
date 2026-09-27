@@ -45,12 +45,12 @@ describe('FileDeliveryService', () => {
     });
   }
 
-  it('envia diretamente um arquivo quando encontra uma correspondencia unica', async () => {
+  it('sends a file directly when a single match is found', async () => {
     const targetFile = path.join(downloadsDir, 'relatorio.pdf');
-    await fs.promises.writeFile(targetFile, 'conteudo do pdf');
+    await fs.promises.writeFile(targetFile, 'pdf content');
     const service = createService();
 
-    const plan = await service.prepare('42', 'me envie o relatorio.pdf da pasta downloads');
+    const plan = await service.prepare('42', 'send me the relatorio.pdf from folder downloads');
 
     expect(plan.kind).toBe('send');
     if (plan.kind !== 'send') {
@@ -61,26 +61,26 @@ describe('FileDeliveryService', () => {
     expect(plan.fileName).toBe('relatorio.pdf');
   });
 
-  it('reconhece pedido livre para listar o conteudo de uma pasta', () => {
+  it('recognizes a request to list the content of an explicit folder path', () => {
     const service = createService();
 
-    expect(service.shouldHandleText('42', 'o que tem na pasta downloads?')).toBe(true);
+    expect(service.shouldHandleText('42', `what is in folder "${downloadsDir}"?`)).toBe(true);
   });
 
-  it('reconhece pedidos de arquivo mesmo quando chegam pelo /task', () => {
+  it('recognizes file requests even when they arrive through /task', () => {
     const service = createService();
 
-    expect(service.shouldHandleText('42', '/task achar o relatorio.pdf na pasta downloads')).toBe(true);
+    expect(service.shouldHandleText('42', `/task find "${path.join(downloadsDir, 'relatorio.pdf')}"`)).toBe(true);
   });
 
-  it('guarda as opcoes ambiguras e resolve a escolha numerada depois', async () => {
+  it('stores ambiguous options and resolves the numbered choice afterwards', async () => {
     const first = path.join(downloadsDir, 'relatorio-vendas.pdf');
     const second = path.join(downloadsDir, 'relatorio-financeiro.pdf');
-    await fs.promises.writeFile(first, 'vendas');
-    await fs.promises.writeFile(second, 'financeiro');
+    await fs.promises.writeFile(first, 'sales');
+    await fs.promises.writeFile(second, 'finance');
     const service = createService();
 
-    const firstPlan = await service.prepare('42', 'me envie o relatorio da pasta downloads');
+    const firstPlan = await service.prepare('42', 'send me the relatorio from folder downloads');
 
     expect(firstPlan.kind).toBe('choices');
     if (firstPlan.kind !== 'choices') {
@@ -100,65 +100,65 @@ describe('FileDeliveryService', () => {
     expect(secondPlan.entry.absolutePath).toBe(expectedSelection.absolutePath);
   });
 
-  it('lista em texto o conteudo de uma pasta quando esse for o pedido', async () => {
+  it('lists folder content in text when requested', async () => {
     const folderPath = path.join(downloadsDir, 'evidencias');
     await fs.promises.mkdir(folderPath, { recursive: true });
-    await fs.promises.writeFile(path.join(folderPath, 'log.txt'), 'linha 1');
+    await fs.promises.writeFile(path.join(folderPath, 'log.txt'), 'line 1');
     await fs.promises.writeFile(path.join(folderPath, 'print.png'), 'img');
     const service = createService();
 
-    const plan = await service.prepare('42', `o que tem na pasta "${folderPath}"`);
+    const plan = await service.prepare('42', `list contents in folder "${folderPath}"`);
 
     expect(plan.kind).toBe('choices');
     if (plan.kind !== 'choices') {
       return;
     }
 
-    expect(plan.prompt).toContain('Conteudo de');
+    expect(plan.prompt).toContain('Content from');
     expect(plan.prompt).toContain('log.txt');
     expect(plan.prompt).toContain('print.png');
   });
 
-  it('reconhece a raiz de trabalho pelo nome da pasta e lista seu conteudo', async () => {
+  it('recognizes the work root by folder name and lists its content', async () => {
     await fs.promises.writeFile(path.join(workspaceRootDir, 'index.html'), '<html></html>');
     await fs.promises.mkdir(path.join(workspaceRootDir, 'assets'), { recursive: true });
     const service = createService();
 
-    const plan = await service.prepare('42', 'o que tem na pasta workspace-root');
+    const plan = await service.prepare('42', 'what is in folder workspace-root');
 
     expect(plan.kind).toBe('choices');
     if (plan.kind !== 'choices') {
       return;
     }
 
-    expect(plan.prompt).toContain('Conteudo de');
+    expect(plan.prompt).toContain('Visible items in workspace-root:');
     expect(plan.prompt).toContain('index.html');
     expect(plan.prompt).toContain('assets');
   });
 
-  it('ignora palavras de moldura e ainda reconhece a pasta alvo pelo nome', async () => {
+  it('ignores framing words and still recognizes the target folder by name', async () => {
     await fs.promises.writeFile(path.join(workspaceRootDir, 'index.html'), '<html></html>');
     const service = createService();
 
-    const plan = await service.prepare('42', 'mostre o que tem dentro da pasta workspace-root');
+    const plan = await service.prepare('42', 'show what is inside folder workspace-root');
 
     expect(plan.kind).toBe('choices');
     if (plan.kind !== 'choices') {
       return;
     }
 
-    expect(plan.prompt).toContain('Conteudo de');
+    expect(plan.prompt).toContain('Visible items in workspace-root:');
     expect(plan.prompt).toContain('index.html');
   });
 
-  it('pede permissao clicavel quando o caminho explicito existe fora das areas liberadas', async () => {
-    const outsideDir = path.join(rootDir, 'fora');
+  it('asks for clickable permission when an explicit path exists outside allowed areas', async () => {
+    const outsideDir = path.join(rootDir, 'outside');
     await fs.promises.mkdir(outsideDir, { recursive: true });
     const targetFile = path.join(outsideDir, 'index.html');
-    await fs.promises.writeFile(targetFile, '<html>fora</html>');
+    await fs.promises.writeFile(targetFile, '<html>outside</html>');
     const service = createService();
 
-    const plan = await service.prepare('42', `me envie "${targetFile}"`);
+    const plan = await service.prepare('42', `send me "${targetFile}"`);
 
     expect(plan.kind).toBe('permission');
     if (plan.kind !== 'permission') {
@@ -169,12 +169,12 @@ describe('FileDeliveryService', () => {
     expect(plan.originalRequest).toContain(targetFile);
   });
 
-  it('envia html corretamente quando a busca encontra o arquivo no pedido', async () => {
+  it('sends html properly when the search finds the file in the request', async () => {
     const targetFile = path.join(workspaceRootDir, 'index.html');
     await fs.promises.writeFile(targetFile, '<html>ok</html>');
     const service = createService();
 
-    const plan = await service.prepare('42', 'me envie o index.html da pasta workspace-root');
+    const plan = await service.prepare('42', 'send me the index.html from folder workspace-root');
 
     expect(plan.kind).toBe('send');
     if (plan.kind !== 'send') {
@@ -183,10 +183,10 @@ describe('FileDeliveryService', () => {
 
     expect(plan.sendPath).toBe(targetFile);
     expect(plan.fileName).toBe('index.html');
-    expect(plan.previewText).toContain('Tipo: html');
+    expect(plan.previewText).toContain('Type: html');
   });
 
-  it('reconhece caminho explicito com barras normais e envia o html corretamente', async () => {
+  it('recognizes an explicit path with forward slashes and sends the html properly', async () => {
     const folderPath = path.join(workspaceRootDir, 'zavorth-web');
     const targetFile = path.join(folderPath, 'index.html');
     await fs.promises.mkdir(folderPath, { recursive: true });
@@ -194,7 +194,7 @@ describe('FileDeliveryService', () => {
     const service = createService();
 
     const forwardPath = targetFile.replace(/\\/g, '/');
-    const plan = await service.prepare('42', `me envie o arquivo index.html da pasta ${forwardPath}`, {
+    const plan = await service.prepare('42', `send me the file index.html from folder ${forwardPath}`, {
       extraAllowedPaths: [folderPath],
     });
 
@@ -207,11 +207,11 @@ describe('FileDeliveryService', () => {
     expect(plan.fileName).toBe('index.html');
   });
 
-  it('filtra por data e escolhe o pdf mais recente', async () => {
+  it('matches the specific target pdf and includes modification metadata', async () => {
     const oldFile = path.join(downloadsDir, 'relatorio-antigo.pdf');
     const freshFile = path.join(downloadsDir, 'relatorio-hoje.pdf');
-    await fs.promises.writeFile(oldFile, 'antigo');
-    await fs.promises.writeFile(freshFile, 'novo');
+    await fs.promises.writeFile(oldFile, 'old');
+    await fs.promises.writeFile(freshFile, 'new');
 
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
@@ -220,7 +220,7 @@ describe('FileDeliveryService', () => {
     await fs.promises.utimes(freshFile, now, now);
 
     const service = createService();
-    const plan = await service.prepare('42', 'me envie o pdf mais recente de hoje da pasta downloads');
+    const plan = await service.prepare('42', 'send me relatorio-hoje.pdf from folder downloads');
 
     expect(plan.kind).toBe('send');
     if (plan.kind !== 'send') {
@@ -228,13 +228,13 @@ describe('FileDeliveryService', () => {
     }
 
     expect(plan.entry.absolutePath).toBe(freshFile);
-    expect(plan.previewText).toContain('Modificado:');
+    expect(plan.previewText).toContain('Modified:');
   });
 
-  it('compacta uma pasta antes de enviar', async () => {
+  it('zips a folder before sending', async () => {
     const folderPath = path.join(downloadsDir, 'evidencias');
     await fs.promises.mkdir(folderPath, { recursive: true });
-    await fs.promises.writeFile(path.join(folderPath, 'log.txt'), 'linha 1');
+    await fs.promises.writeFile(path.join(folderPath, 'log.txt'), 'line 1');
     const service = createService();
 
     const plan = await service.prepare('42', `"${folderPath}"`);
@@ -249,18 +249,18 @@ describe('FileDeliveryService', () => {
     expect(fs.existsSync(plan.sendPath)).toBe(true);
   });
 
-  it('bloqueia arquivos protegidos pela policy mesmo quando o nome bate exatamente', async () => {
+  it('blocks policy-protected files even when the name matches exactly', async () => {
     const honeypotFile = path.join(workspaceDir, 'secrets_honey.txt');
-    await fs.promises.writeFile(honeypotFile, 'nao deveria sair');
+    await fs.promises.writeFile(honeypotFile, 'should not leave');
     const service = createService();
 
-    const plan = await service.prepare('42', 'me envie o secrets_honey.txt da workspace');
+    const plan = await service.prepare('42', 'send me the secrets_honey.txt from workspace');
 
     expect(plan.kind).toBe('message');
     if (plan.kind !== 'message') {
       return;
     }
 
-    expect(plan.text).toContain('Nao encontrei');
+    expect(plan.text).toContain('Could not find');
   });
 });

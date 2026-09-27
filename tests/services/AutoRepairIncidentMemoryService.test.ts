@@ -90,7 +90,7 @@ instruction: 'Fix the target file.',
     });
 
     expect(service.readEntries()).toEqual([]);
-    expect(service.summarizeForPlanner()).toContain('no persisted memory yet');
+    expect(service.summarizeForPlanner()).toContain('no persisted memory exists yet');
     expect(service.summarizeForStatus()).toContain('no persisted incidents yet');
   });
 
@@ -139,7 +139,7 @@ plannerSummary: 'Fix a single service.',
     expect(summary).toContain('Records: 2.');
     expect(summary).toContain('src/services/FixService.ts (2)');
     expect(summary).toContain('build (2)');
-    expect(summary).toContain('Nova falha no build.');
+    expect(summary).toContain('New build failure.');
     expect(service.summarizeForStatus()).toContain('Operational memory: 2 record(s).');
     expect(service.summarizeForStatus()).toContain('Recurring failure: build (2).');
   });

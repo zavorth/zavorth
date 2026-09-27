@@ -5,13 +5,13 @@ describe('FirstRunOnboardingContractService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('first-run-onboarding');
+    expect(snapshot.gate).toBe('first-run-onboarding');
     expect(snapshot.surface).toBe('first-run-onboarding');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.route).toBe('/start');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '49',
+      gate: 'external-docs',
       title: 'External Docs And Examples',
     }));
   });
@@ -34,11 +34,11 @@ describe('FirstRunOnboardingContractService', () => {
 
   it('fails when the site no longer links to /start', () => {
     const service = serviceFromFixture({
-      'website:components/Hero.tsx': '<a href="/demo">Ver demo</a>',
+      'website:components/Hero.tsx': '<a href="/demo">View demo</a>',
       'website:components/Navbar.tsx': '',
       'website:components/CTASection.tsx': '',
       'website:components/Footer.tsx': '',
-      'website:app/docs/page.tsx': '<section id="first-run">roteiro</section>',
+      'website:app/docs/page.tsx': '<section id="first-run">guide</section>',
       'website:app/demo/page.tsx': '<a href="/demo">Demo</a>',
     });
 
@@ -57,8 +57,8 @@ describe('FirstRunOnboardingContractService', () => {
     const service = serviceFromFixture();
     const report = service.renderReport();
 
-    expect(report).toContain('Gate first-run-onboarding - Public Onboarding And First Run');
-    expect(report).toContain('proximo passo recomendada: 49 - External Docs And Examples');
+    expect(report).toContain('[first-run] Public Onboarding And First Run');
+    expect(report).toContain('next recommended step: external-docs - External Docs And Examples');
   });
 });
 
@@ -90,20 +90,20 @@ function filesFixture(overrides: Record<string, string> = {}) {
     }),
     'website:app/start/page.tsx': [
       'First run',
-      'Primeiro uso local',
+      'Local first run',
       'Checklist',
-      'Detector de requisitos',
-      'Preview de setup',
+      'Requirements detector',
+      'Setup preview',
       'Health check',
-      'Rollback e cleanup',
+      'Rollback and cleanup',
       'npm run go',
     ].join('\n'),
     'website:data/first-run.ts': fixtureText(),
     'website:scripts/first-run-check.mjs': 'first run gate',
-    'website:components/Hero.tsx': '<a href="/start">Comecar</a>',
-    'website:components/Navbar.tsx': '<a href="/start">Comecar</a>',
-    'website:components/CTASection.tsx': '<a href="/start">Comecar</a>',
-    'website:components/Footer.tsx': '<a href="/start">Comecar</a>',
+    'website:components/Hero.tsx': '<a href="/start">Start</a>',
+    'website:components/Navbar.tsx': '<a href="/start">Start</a>',
+    'website:components/CTASection.tsx': '<a href="/start">Start</a>',
+    'website:components/Footer.tsx': '<a href="/start">Start</a>',
     'website:app/docs/page.tsx': '<section id="first-run"><a href="/start">/start</a></section>',
     'website:app/demo/page.tsx': '<a href="/docs#first-run">First run</a>',
     ...overrides,
@@ -126,7 +126,7 @@ function fixtureText() {
     'first-run-health.json',
     'first-run-cleanup-preview',
     'fixture/zavorth-first-run-workspace',
-    'sem credencial externa obrigatoria',
-    'sem watcher persistente por padrao',
+    'without required external credential',
+    'without persistent watcher by default',
   ].join('\n');
 }

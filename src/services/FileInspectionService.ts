@@ -237,11 +237,11 @@ export class FileInspectionService {
       return {
         kind: 'result',
         text: [
-          `Comparison entre ${leftName} and ${rightName}`,
+          `Comparison between ${leftName} and ${rightName}`,
           '',
-          'Os dois files are identicos.',
+          'Both files are identical.',
           `Size: ${this.formatBytes(leftStats.size)} and ${this.formatBytes(rightStats.size)}`,
-          `Modificados em: ${this.formatDateTime(leftStats.mtimeMs)} | ${this.formatDateTime(rightStats.mtimeMs)}`,
+          `Modified at: ${this.formatDateTime(leftStats.mtimeMs)} | ${this.formatDateTime(rightStats.mtimeMs)}`,
         ].join('\n'),
       };
     }
@@ -256,11 +256,11 @@ export class FileInspectionService {
       return {
         kind: 'result',
         text: [
-          `Comparison entre ${leftName} and ${rightName}`,
+          `Comparison between ${leftName} and ${rightName}`,
           '',
           'Files differ, but at least one is too large or binary for safe textual diff.',
           `Size: ${this.formatBytes(leftStats.size)} vs ${this.formatBytes(rightStats.size)}`,
-          `Locais: ${resolved.left} | ${resolved.right}`,
+          `Locations: ${resolved.left} | ${resolved.right}`,
         ].join('\n'),
       };
     }
@@ -280,13 +280,13 @@ export class FileInspectionService {
     return {
       kind: 'result',
       text: [
-        `Comparison entre ${leftName} and ${rightName}`,
+        `Comparison between ${leftName} and ${rightName}`,
         '',
         `Size: ${this.formatBytes(leftStats.size)} vs ${this.formatBytes(rightStats.size)}`,
-        `changes destacadas:`,
+        `Highlighted changes:`,
         ...diffLines.map((line) => line),
         ...(patch.split(/\r?\n/).filter((line) => line.startsWith('+') || line.startsWith('-')).length > diffLines.length
-          ? ['... (diff truncado para caber no Telegram)']
+          ? ['... (diff truncated to fit in Telegram)']
           : []),
       ].join('\n'),
     };
@@ -305,14 +305,14 @@ export class FileInspectionService {
     if (changed.length === 0) {
       return {
         kind: 'message',
-        text: `Could not find changed files ${descriptor.timeFilterLabel || 'in the requested period'} em ${root.label}.`,
+        text: `Could not find changed files ${descriptor.timeFilterLabel || 'in the requested period'} in ${root.label}.`,
       };
     }
 
     return {
       kind: 'result',
       text: [
-        `Changed files ${descriptor.timeFilterLabel || 'recently'} em ${root.label}`,
+        `Changed files ${descriptor.timeFilterLabel || 'recently'} in ${root.label}`,
         '',
         ...changed.map((entry, index) =>
           `${index + 1}. ${entry.relativePath} - ${this.formatDateTime(entry.modifiedAtMs)} - ${this.formatBytes(entry.sizeBytes)}`,
@@ -339,9 +339,9 @@ export class FileInspectionService {
     }
 
     const filterSummary = [
-      descriptor.desiredExtensions.length > 0 ? `tipos ${descriptor.desiredExtensions.join(', ')}` : null,
-      descriptor.minSizeBytes ? `maiores que ${this.formatBytes(descriptor.minSizeBytes)}` : null,
-      descriptor.maxSizeBytes ? `menores que ${this.formatBytes(descriptor.maxSizeBytes)}` : null,
+      descriptor.desiredExtensions.length > 0 ? `types ${descriptor.desiredExtensions.join(', ')}` : null,
+      descriptor.minSizeBytes ? `larger than ${this.formatBytes(descriptor.minSizeBytes)}` : null,
+      descriptor.maxSizeBytes ? `smaller than ${this.formatBytes(descriptor.maxSizeBytes)}` : null,
       descriptor.timeFilterLabel,
     ]
       .filter(Boolean)
@@ -350,7 +350,7 @@ export class FileInspectionService {
     return {
       kind: 'result',
       text: [
-        `Itens encontrados em ${root.label}${filterSummary ? ` (${filterSummary})` : ''}`,
+        `Items found in ${root.label}${filterSummary ? ` (${filterSummary})` : ''}`,
         '',
         ...filtered.map((entry, index) =>
           `${index + 1}. ${entry.relativePath} - ${this.describeEntryKind(entry)} - ${this.formatBytes(entry.sizeBytes)} - ${this.formatDateTime(entry.modifiedAtMs)}`,
@@ -583,7 +583,7 @@ export class FileInspectionService {
 
   private describeEntryKind(entry: { extension: string }): string {
     const extension = String(entry.extension || '').toLowerCase();
-    if (['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'].includes(extension)) return 'imagem';
+    if (['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'].includes(extension)) return 'image';
     if (['.html', '.htm'].includes(extension)) return 'html';
     if (['.json'].includes(extension)) return 'json';
     if (['.md'].includes(extension)) return 'markdown';

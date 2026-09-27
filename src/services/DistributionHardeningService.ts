@@ -115,7 +115,7 @@ export class DistributionHardeningService {
         gate: 'public-docs-recipes',
         title: 'Public Docs, Examples And Recipes Expansion',
         reason:
-          'Com distribution v1.x verifiable, o next passo e expandir docs e recipes public que uma pessoa external consiga seguir without history interno.',
+          'With v1.x distribution verifiable, the next step is expanding public docs and recipes that an external person can follow without internal history.',
       },
     };
   }
@@ -137,7 +137,7 @@ export class DistributionHardeningService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`Recommended next step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -152,10 +152,10 @@ export class DistributionHardeningService {
     }
     return this.check(
       'distribution-hardening:package-baseline',
-      'baseline v1.0.0 do pacote',
+      'v1.0.0 package baseline',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'package.json preserva zavorth@1.0.0 como baseline do ciclo v1.x.'
+        ? 'package.json preserves zavorth@1.0.0 as the v1.x cycle baseline.'
         : 'distribution hardening must start from the published v1.0.0 baseline.',
       'package.json',
       issues,
@@ -167,10 +167,10 @@ export class DistributionHardeningService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `distribution-hardening:script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `main repository exposes "${scriptName}" for distribution v1.x.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -182,12 +182,12 @@ export class DistributionHardeningService {
       {
         path: 'src/contracts/PublicReleaseBundleContract.ts',
         phrase: 'sha256:',
-        label: 'release bundle declara digest sha256',
+        label: 'release bundle declares sha256 digest',
       },
       {
         path: 'scripts/release-bundle.ts',
         phrase: 'PublicReleaseBundleContractService',
-        label: 'gate de release bundle usa service canonical',
+        label: 'release bundle gate uses canonical service',
       },
       {
         path: 'docs/product-direction.md',
@@ -197,12 +197,12 @@ export class DistributionHardeningService {
       {
         path: 'src/services/DistributionPolicyContractService.ts',
         phrase: 'DistributionPolicyContractService',
-        label: 'service de policy de distribution existe',
+        label: 'distribution policy service exists',
       },
       {
         path: 'scripts/distribution-policy.ts',
         phrase: 'DistributionPolicyContractService',
-        label: 'gate de distribution policy usa service canonical',
+        label: 'distribution policy gate uses canonical service',
       },
       {
         path: 'docs/product-direction.md',
@@ -218,7 +218,7 @@ export class DistributionHardeningService {
       'evidence from steps 50 and 51',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'distribution policy e release bundle existem como base da distribution hardening.'
+        ? 'distribution policy and release bundle exist as the basis for distribution hardening.'
         : 'Readiness item 5 depends on already closed public policy and bundle evidence.',
       undefined,
       missing,
@@ -239,11 +239,11 @@ export class DistributionHardeningService {
     ];
     return this.check(
       'distribution-hardening:channel-policy',
-      'policy alpha beta stable',
+      'alpha beta stable policy',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
         ? 'alpha, beta, and stable channels have rules, and stable requires minimum green gates.'
-        : 'policy de channels v1.x is incompleta.',
+        : 'v1.x channel policy is incomplete.',
       'src/contracts/DistributionHardeningContract.ts',
       issues,
     );
@@ -264,10 +264,10 @@ export class DistributionHardeningService {
     });
     return this.check(
       'distribution-hardening:manifest-inputs',
-      'inputs reproduziveis do manifest',
+      'reproducible manifest inputs',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'todos os inputs canonicals do manifest existem e possuem sha256 calculavel.'
+        ? 'all canonical manifest inputs exist and have a computable sha256.'
         : 'manifest v1.x cannot be reproduced from canonical inputs.',
       undefined,
       issues,
@@ -279,7 +279,7 @@ export class DistributionHardeningService {
     if (!artifact) {
       return this.missingArtifactCheck(
         'distribution-hardening:manifest-artifact',
-        'manifest de distribution',
+        'distribution manifest',
         'distribution-manifest.json',
       );
     }
@@ -311,7 +311,7 @@ export class DistributionHardeningService {
     }
     for (const channel of ['alpha', 'beta', 'stable']) {
       if (!channels.some((item) => item.channel === channel)) {
-        issues.push(`channel missing no artifact: ${channel}`);
+        issues.push(`channel missing in artifact: ${channel}`);
       }
     }
     const stable = channels.find((item) => item.channel === 'stable');
@@ -328,10 +328,10 @@ export class DistributionHardeningService {
 
     return this.check(
       'distribution-hardening:manifest-artifact',
-      'manifest de distribution',
+      'distribution manifest',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'manifest v1.x registra itens, digests, channels e digest agregado.'
+        ? 'manifest v1.x records items, digests, channels, and aggregate digest.'
         : 'manifest v1.x is missing, incomplete, or not reproducible.',
       this.manifestPath,
       issues,
@@ -343,7 +343,7 @@ export class DistributionHardeningService {
     if (!artifact) {
       return this.missingArtifactCheck(
         'distribution-hardening:installer-preview',
-        'installer preview-first',
+        'preview-first installer',
         'installer-preview.json',
       );
     }
@@ -362,7 +362,7 @@ export class DistributionHardeningService {
       issues.push('requiresConfirmation must be true');
     }
     if (!targetRoot || !this.isInside(this.artifactDir, targetRoot)) {
-      issues.push(`targetRoot outside do artifactDir: ${targetRoot || '<missing>'}`);
+      issues.push(`targetRoot outside artifactDir: ${targetRoot || '<missing>'}`);
     }
     for (const step of DISTRIBUTION_HARDENING_INSTALLER_PREVIEW_STEPS) {
       if (!steps.some((item) => item.id === step.id)) {
@@ -382,10 +382,10 @@ export class DistributionHardeningService {
 
     return this.check(
       'distribution-hardening:installer-preview',
-      'installer preview-first',
+      'preview-first installer',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'installer preview mostra destino, manifest, rollback e cleanup without mutar host real.'
+        ? 'installer preview shows destination, manifest, rollback, and cleanup without mutating the real host.'
         : 'installer preview does not satisfy the preview-first and reversible contract.',
       this.installerPreviewPath,
       issues,
@@ -409,7 +409,7 @@ export class DistributionHardeningService {
       issues.push('ok must be true');
     }
     if (!targetRoot || !this.isInside(this.artifactDir, targetRoot)) {
-      issues.push(`targetRoot outside do artifactDir: ${targetRoot || '<missing>'}`);
+      issues.push(`targetRoot outside artifactDir: ${targetRoot || '<missing>'}`);
     }
     for (const expected of DISTRIBUTION_HARDENING_SMOKE_STEPS) {
       const step = steps.find((item) => item.id === expected.id);
@@ -421,7 +421,7 @@ export class DistributionHardeningService {
         issues.push(`step failed: ${expected.id}`);
       }
       if (step.mutatesHost === true) {
-        issues.push(`step muta host: ${expected.id}`);
+        issues.push(`step mutates host: ${expected.id}`);
       }
     }
     if (artifact.userDataPreserved !== true) {
@@ -433,8 +433,8 @@ export class DistributionHardeningService {
       'smoke install health cleanup',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'smoke local cobre install preview, health check, uninstall preview e cleanup preservando user data.'
-        : 'smoke local de install/uninstall is missing ou failurendo.',
+        ? 'local smoke covers install preview, health check, uninstall preview, and cleanup preserving user data.'
+        : 'local install/uninstall smoke is missing or failing.',
       this.smokeArtifactPath,
       issues,
     );
@@ -462,7 +462,7 @@ export class DistributionHardeningService {
         ? 'Docs explain manifest, checksums, installer preview, smoke, and gates for Readiness item 5.'
         : 'docs must explain how to close and operate distribution hardening.',
       'docs/product-direction.md',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
 

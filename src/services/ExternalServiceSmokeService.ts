@@ -92,11 +92,11 @@ export class ExternalServiceSmokeService {
     if (!supervisedRuntime) {
       return this.createSkippedStep(
         'AIGateway-smoke',
-        'Smoke external do AIGateway so roda durante validations sob runtime supervised.',
+        'External AIGateway smoke only runs during validations under supervised runtime.',
       );
     }
 
-    return this.runAsyncStep('AIGateway-smoke', 'GET /models no AIGateway', async () => {
+    return this.runAsyncStep('AIGateway-smoke', 'GET /models on AIGateway', async () => {
       const sidecars = this.sidecarStatusService.readSummary();
       const snapshot = sidecars.AIGateway;
       if (!snapshot.ready || !snapshot.baseUrl) {
@@ -106,10 +106,10 @@ export class ExternalServiceSmokeService {
       const baseUrl = snapshot.baseUrl.endsWith('/') ? snapshot.baseUrl : `${snapshot.baseUrl}/`;
       const response = await this.fetchImpl(new URL('models', baseUrl).toString(), { method: 'GET' });
       if (!(response.status > 0 && response.status < 500)) {
-        throw new Error(`AIGateway respondeu com status HTTP ${response.status}.`);
+        throw new Error(`AIGateway responded with HTTP status ${response.status}.`);
       }
 
-      return `AIGateway respondeu com HTTP ${response.status} em ${snapshot.baseUrl}.`;
+      return `AIGateway responded with HTTP ${response.status} at ${snapshot.baseUrl}.`;
     });
   }
 
@@ -123,11 +123,11 @@ export class ExternalServiceSmokeService {
     if (!supervisedRuntime) {
       return this.createSkippedStep(
         'zavorth-bridge-remote-smoke',
-        'Smoke external do ZavorthBridge remote so roda durante validations sob runtime supervised.',
+        'External ZavorthBridge remote smoke only runs during validations under supervised runtime.',
       );
     }
 
-    return this.runAsyncStep('zavorth-bridge-remote-smoke', 'doctor do ZavorthBridge remote', async () => {
+    return this.runAsyncStep('zavorth-bridge-remote-smoke', 'ZavorthBridge remote doctor', async () => {
       const report = await this.zavorthBridgeRemoteDoctorService.run(false, false);
       if (!report.readyAfter) {
         const remaining = report.remainingRecommendations.slice(0, 3).join(' | ');

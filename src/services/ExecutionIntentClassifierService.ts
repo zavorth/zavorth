@@ -81,7 +81,7 @@ export class ExecutionIntentClassifierService {
 
     if (taskKind && taskSubtype) {
       confidence = 'high';
-      rationale.push(`Classification explicit recebida: ${taskKind}/${taskSubtype}.`);
+      rationale.push(`Explicit classification received: ${taskKind}/${taskSubtype}.`);
     } else {
       const classified = classifyWorkspaceTaskProfile({
         text: normalizedText,
@@ -89,8 +89,9 @@ export class ExecutionIntentClassifierService {
         intent: normalizedIntent,
         executor: normalizedExecutor,
       });
-      taskKind = taskKind || classified.kind;
-      taskSubtype = taskSubtype || classified.subtype;
+      const inferredFromText = this.inferFromText(normalizedText);
+      taskKind = taskKind || (classified.kind !== 'unknown' ? classified.kind : inferredFromText.kind);
+      taskSubtype = taskSubtype || (classified.subtype !== 'unknown' ? classified.subtype : inferredFromText.subtype);
 
       if (normalizedCommandType) {
         rationale.push(`Command ${normalizedCommandType} helped guide classification.`);
@@ -99,7 +100,7 @@ export class ExecutionIntentClassifierService {
         rationale.push(`The declared intent (${normalizedIntent}) was used as a complementary signal.`);
       }
       if (normalizedExecutor) {
-        rationale.push(`A preference de executor (${normalizedExecutor}) influenced the suggested route.`);
+        rationale.push(`Executor preference (${normalizedExecutor}) influenced the suggested route.`);
       }
       if (normalizedText) {
         rationale.push('The main task text was analyzed to infer type and subtype.');
@@ -126,6 +127,30 @@ export class ExecutionIntentClassifierService {
       confidence,
       rationale,
     };
+  }
+
+  private inferFromText(text: string): { kind: WorkspaceTaskKind; subtype: WorkspaceTaskSubtype } {
+    const normalized = String(text || '').trim().toLowerCase();
+    if (!normalized) {
+      return { kind: 'unknown', subtype: 'unknown' };
+    }
+    if (
+      ['browser', 'navegador', 'screenshot', 'playwright', 'selenium', 'automation', 'automacao', 'console'].some((signal) =>
+        normalized.includes(signal),
+      )
+    ) {
+      return { kind: 'automation', subtype: 'navigation' };
+    }
+    if (['figma', 'ui design', 'layout', 'wireframe'].some((signal) => normalized.includes(signal))) {
+      return { kind: 'design', subtype: normalized.includes('figma') ? 'figma_design' : 'ui_design' };
+    }
+    if (['research', 'pesquisa', 'search', 'compare', 'resumo', 'summarize'].some((signal) => normalized.includes(signal))) {
+      return { kind: 'research', subtype: normalized.includes('resumo') || normalized.includes('summarize') ? 'summarization' : 'web_research' };
+    }
+    if (['code', 'codigo', 'typescript', 'refactor', 'test', 'bug', 'review', 'revisar'].some((signal) => normalized.includes(signal))) {
+      return { kind: 'code', subtype: normalized.includes('review') || normalized.includes('revisar') ? 'review' : 'implementation' };
+    }
+    return { kind: 'unknown', subtype: 'unknown' };
   }
 
   private normalizeKind(value: WorkspaceTaskKind | null | undefined): WorkspaceTaskKind | null {

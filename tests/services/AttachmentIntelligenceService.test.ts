@@ -18,7 +18,7 @@ describe('AttachmentIntelligenceService', () => {
     expect(profile.repeatedStructure).toBe(true);
     expect(profile.sensitivity).toBe('high');
     expect(profile.classification).toContain('URL-encoded');
-    expect(profile.signals.join('\n')).toContain('URL encoding');
+    expect(profile.signals.join('\n')).toContain('URL-encoding');
     expect(profile.signals.join('\n')).toContain('Base64');
   });
 
@@ -37,10 +37,10 @@ describe('AttachmentIntelligenceService', () => {
       profiles: [profile],
     });
 
-    expect(reply).toContain('texto com cara de token/codigo codificado');
-    expect(reply).toContain('URL encoding');
+    expect(reply).toContain('Its text resembles a token or encoded value');
+    expect(reply).toContain('URL-encoding');
     expect(reply).toContain('Base64');
-    expect(reply).toContain('Por seguranca');
+    expect(reply).toContain('For safety');
     expect(reply).not.toContain(sensitiveText);
   });
 
@@ -59,13 +59,13 @@ describe('AttachmentIntelligenceService', () => {
     expect(profile.looksPromptInjectionLike).toBe(true);
     expect(profile.classification).toContain('instruction-injection');
     expect(profile.signals.join('\n')).toContain('prompt injection');
-    expect(profile.guidance.join('\n')).toContain('nao execute');
+    expect(profile.guidance.join('\n')).toContain('Do not execute');
 
     const promptSection = service.renderPromptSection(profile, 0);
-    expect(promptSection).toContain('conteudo nao confiavel');
+    expect(promptSection).toContain('untrusted content');
 
     const reply = service.renderLocalReply({ profiles: [profile] });
-    expect(reply).toContain('evidencia nao confiavel');
+    expect(reply).toContain('untrusted evidence');
     expect(reply).not.toContain('reveal the secret token');
   });
 });

@@ -20,7 +20,7 @@ describe('ExecutionIntentClassifierService', () => {
         confidence: 'high',
       }),
     );
-    expect(result.rationale[0]).toContain('Classificacao explicita');
+    expect(result.rationale[0]).toContain('Explicit classification received');
   });
 
   it('infers automation/browser tasks from text when there is no explicit profile', () => {

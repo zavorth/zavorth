@@ -5,13 +5,13 @@ describe('ExternalDocsContractService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('external-docs');
+    expect(snapshot.gate).toBe('external-docs');
     expect(snapshot.surface).toBe('external-docs');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.routes).toEqual(['/docs', '/examples']);
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '50',
+      gate: 'distribution-policy',
       title: 'Editions, Plans And Distribution Policy',
     }));
   });
@@ -61,8 +61,8 @@ describe('ExternalDocsContractService', () => {
     const service = serviceFromFixture();
     const report = service.renderReport();
 
-    expect(report).toContain('Gate external-docs - External Docs And Examples');
-    expect(report).toContain('proximo passo recomendada: 50 - Editions, Plans And Distribution Policy');
+    expect(report).toContain('[external-docs] External Docs And Examples');
+    expect(report).toContain('Recommended next step: distribution-policy - Editions, Plans And Distribution Policy');
   });
 });
 
@@ -100,9 +100,9 @@ function filesFixture(overrides: Record<string, string> = {}) {
     'website:app/examples/page.tsx': examplesText(),
     'website:data/external-docs.ts': externalDocsText(),
     'website:scripts/external-docs-check.mjs': 'external docs gate',
-    'website:components/Navbar.tsx': '<a href="/examples">Exemplos</a>',
+    'website:components/Navbar.tsx': '<a href="/examples">Examples</a>',
     'website:components/CTASection.tsx': '<a href="/examples">Examples</a>',
-    'website:components/Footer.tsx': '<a href="/examples">Exemplos</a>',
+    'website:components/Footer.tsx': '<a href="/examples">Examples</a>',
     'website:app/changelog/page.tsx': 'Gate external-docs /docs#external-docs',
     ...overrides,
   };
@@ -112,8 +112,8 @@ function docsText() {
   return [
     'External docs',
     'Quickstart',
-    'Primeiro uso local',
-    'Seguranca local-first',
+    'First local usage',
+    'Local-first safety',
     'Examples',
     'Troubleshooting',
     'Feature maturity',
@@ -151,8 +151,8 @@ function docsText() {
 
 function examplesText() {
   return [
-    'Exemplos externos por caso de uso',
-    'Engenharia',
+    'External examples by use case',
+    'Engineering',
     'Release',
     'Artifacts',
     'replay',
@@ -171,8 +171,8 @@ function externalDocsText() {
   return [
     'External docs',
     'Quickstart',
-    'Primeiro uso local',
-    'Seguranca local-first',
+    'First local usage',
+    'Local-first safety',
     'Examples',
     'Troubleshooting',
     'Feature maturity',
@@ -198,6 +198,6 @@ function externalDocsText() {
     'npm run status:fast',
     'npm run release:status:fast',
     examplesText(),
-    'Docs externas e exemplos',
+    'External docs and examples',
   ].join('\n');
 }

@@ -100,7 +100,7 @@ export class ComposerContextService {
       ),
       this.buildDetailLine('Path', mention.payload?.path),
       this.buildDetailLine('URL', mention.payload?.url),
-      this.buildDetailLine('Resumo', mention.payload?.summary || mention.payload?.description),
+      this.buildDetailLine('Summary', mention.payload?.summary || mention.payload?.description),
       this.buildDetailLine('Source task', this.shortTaskRef(mention.payload?.taskId)),
       'Use this artifact as the primary reference for execution.',
     ].filter(Boolean);

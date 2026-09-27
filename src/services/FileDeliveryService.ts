@@ -98,11 +98,12 @@ export class FileDeliveryService {
         return { kind: 'message', text: 'This path is outside the allowed areas or does not exist. Try a file inside Downloads, Desktop, Documents, the work root, or the current workspace.' };
       }
       if (resolvedExplicit.isDirectory) {
-        if (descriptor.wantsListing) {
+        const strippedExplicit = rawRequest.replace(descriptor.explicitPath, '').replace(/["'?]/g, '').trim();
+        const explicitDirectoryHasQuery = this.parser.hasSpecificQuery(descriptor.searchTerm, descriptor.desiredExtension);
+        if (descriptor.wantsListing || (strippedExplicit.length > 0 && !explicitDirectoryHasQuery)) {
           return this.createDirectoryListingPlan(userId, rawRequest, resolvedExplicit, descriptor);
         }
 
-        const explicitDirectoryHasQuery = this.parser.hasSpecificQuery(descriptor.searchTerm, descriptor.desiredExtension) || descriptor.desiredType === 'file';
         if (explicitDirectoryHasQuery) {
           const explicitRoot: SearchRoot = {
             key: `explicit_root_${resolvedExplicit.baseName.toLowerCase()}`,
@@ -185,7 +186,7 @@ export class FileDeliveryService {
 
     const selectedIndex = safeParseInt(match[1], 1) - 1;
     if (selectedIndex < 0 || selectedIndex >= pending.entries.length) {
-      return { kind: 'message', text: `Invalid choice. Reply with a number between 1 e ${pending.entries.length}.` };
+      return { kind: 'message', text: `Invalid choice. Reply with a number between 1 and ${pending.entries.length}.` };
     }
 
     const chosen = pending.entries[selectedIndex];
@@ -246,7 +247,7 @@ export class FileDeliveryService {
   private async createDirectoryListingPlan(userId: string, rawRequest: string, directoryEntry: ReturnType<FileDeliveryPathSupport['makeEntry']>, descriptor: ReturnType<FileDeliveryRequestParser['parseRequest']>): Promise<FileDeliveryPlan> {
     const entries = await this.searchSupport.listEntriesInDirectory(directoryEntry, descriptor);
     if (entries.length === 0) {
-      return { kind: 'message', text: `A folder ${directoryEntry.baseName} has no visible items${descriptor.timeFilterLabel ? ` ${descriptor.timeFilterLabel}` : ''}.` };
+      return { kind: 'message', text: `The folder ${directoryEntry.baseName} has no visible items${descriptor.timeFilterLabel ? ` ${descriptor.timeFilterLabel}` : ''}.` };
     }
     return this.presentationSupport.createChoicesPlan(userId, rawRequest, directoryEntry.baseName, entries, {
       intro: `Content from ${directoryEntry.relativePath}${descriptor.timeFilterLabel ? ` ${descriptor.timeFilterLabel}` : ''}:`,
@@ -279,7 +280,7 @@ export class FileDeliveryService {
     const configuredRoots: SearchRoot[] = [
       { key: 'downloads', label: 'Downloads', absolutePath: path.join(homeDir, 'Downloads') },
       { key: 'desktop', label: 'Desktop', absolutePath: path.join(homeDir, 'Desktop') },
-      { key: 'documents', label: 'Documentos', absolutePath: path.join(homeDir, 'Documents') },
+      { key: 'documents', label: 'Documents', absolutePath: path.join(homeDir, 'Documents') },
       { key: 'workspace', label: 'Workspace', absolutePath: workspaceDir },
       { key: 'workspace_root', label: path.basename(workspaceRootDir) || 'Workspace root', absolutePath: workspaceRootDir },
       ...(extraRoots || []),

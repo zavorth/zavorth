@@ -97,7 +97,7 @@ export class DistributionPolicyContractService {
         gate: 'public-release-bundle',
         title: 'Release Bundle And Installer Distribution',
         reason:
-          'Com edicoes e policy public definidas, o next passo e empacotar bundle e installer verificaveis.',
+          'With editions and public policy defined, the next step is packaging verifiable bundle and installer artifacts.',
       },
     };
   }
@@ -118,7 +118,7 @@ export class DistributionPolicyContractService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`Recommended next step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -127,9 +127,9 @@ export class DistributionPolicyContractService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'distribution-policy:website-root',
-      'base public zavorth-website',
+      'public base zavorth-website',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado para renderizar /editions.'
+      exists ? 'zavorth-website repository found to render /editions.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -141,10 +141,10 @@ export class DistributionPolicyContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `distribution-policy:website-script:${scriptName}`,
-        `script do site ${scriptName}`,
+        `website script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `site exposes "${scriptName}" to validate public policy.`
-          : `site must expose "${scriptName}" no package.json.`,
+          : `site must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -157,10 +157,10 @@ export class DistributionPolicyContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `distribution-policy:core-script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `main repository exposes "${scriptName}" for Readiness item 0.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -172,11 +172,11 @@ export class DistributionPolicyContractService {
     const missing = required.filter((filePath) => !this.existsSync(path.join(this.websiteRoot, filePath)));
     return this.check(
       'distribution-policy:required-files',
-      'rota e fixture de distribution',
+      'distribution route and fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'rota /editions, fixture e gate local existem.'
-        : 'rota /editions, fixture ou gate local are missings.',
+        ? 'route /editions, fixture, and local gate exist.'
+        : 'route /editions, fixture, or local gate are missing.',
       undefined,
       missing,
     );
@@ -195,13 +195,13 @@ export class DistributionPolicyContractService {
     const missing = required.filter((phrase) => !source.includes(phrase));
     return this.check(
       'distribution-policy:policy-contract',
-      'rota /editions public',
+      'public /editions route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? '/editions cobre edicoes, limites, privacidade, updates, plugins, licenciamento e channels.'
+        ? '/editions covers editions, limits, privacy, updates, plugins, licensing, and channels.'
         : '/editions lost required copy or public block.',
       'app/editions/page.tsx',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -217,13 +217,13 @@ export class DistributionPolicyContractService {
     const missing = DISTRIBUTION_POLICY_REQUIRED_LINKS.filter((href) => !source.includes(href));
     return this.check(
       'distribution-policy:public-links',
-      'links de edicoes e policy',
+      'editions and policy links',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'public site connects editions, policy docs, and examples.'
         : 'public edit/policy links are absent.',
       undefined,
-      missing.map((href) => `faltando: ${href}`),
+      missing.map((href) => `missing: ${href}`),
     );
   }
 
@@ -242,7 +242,7 @@ export class DistributionPolicyContractService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'policy does not expose personal paths, tokens, or forbidden claims.'
-        : 'policy contains path pessoal, token ou claim proibido.',
+        : 'policy contains personal path, token, or forbidden claim.',
       undefined,
       evidence,
     );
@@ -253,10 +253,10 @@ export class DistributionPolicyContractService {
     if (!this.existsSync(outRoot)) {
       return this.check(
         'distribution-policy:exported-route',
-        'rota /editions exportada',
+        'exported /editions route',
         this.requireExport ? 'fail' : 'pass',
         this.requireExport ? 'out/ must exist after website:build.'
-          : 'static export not required in this snapshot; qa:distribution-policy valida /editions after do build.',
+          : 'static export not required in this snapshot; qa:distribution-policy validates /editions after build.',
         'out',
       );
     }
@@ -264,7 +264,7 @@ export class DistributionPolicyContractService {
     if (!filePath) {
       return this.check(
         'distribution-policy:exported-route',
-        'rota /editions exportada',
+        'exported /editions route',
         'fail',
         'static build did not export /editions.',
         'out',
@@ -275,13 +275,13 @@ export class DistributionPolicyContractService {
     const missing = ['Editions, plans and distribution policy', 'Pro Preview', 'Team Preview'].filter((phrase) => !html.includes(phrase));
     return this.check(
       'distribution-policy:exported-route',
-      'rota /editions exportada',
+      'exported /editions route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? '/editions exists in the static export with essential content.'
         : '/editions export lost essential content.',
       'out',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -289,9 +289,9 @@ export class DistributionPolicyContractService {
     if (!this.requireScreenshots) {
       return this.check(
         'distribution-policy:screenshots',
-        'screenshots de edicoes',
+        'editions screenshots',
         'pass',
-        'screenshots not required in this snapshot; qa:distribution-policy captura desktop e mobile.',
+        'screenshots not required in this snapshot; qa:distribution-policy captures desktop and mobile.',
         this.screenshotDir,
       );
     }
@@ -299,18 +299,18 @@ export class DistributionPolicyContractService {
     const missing = DISTRIBUTION_POLICY_SCREENSHOTS.flatMap((screenshot) => {
       const target = path.join(this.screenshotDir, screenshot.fileName);
       if (!this.existsSync(target)) {
-        return [`faltando: ${screenshot.fileName}`];
+        return [`missing: ${screenshot.fileName}`];
       }
       const size = this.statSync(target).size;
-      return size > 10_000 ? [] : [`muito pequeno: ${screenshot.fileName} (${size} bytes)`];
+      return size > 10_000 ? [] : [`too small: ${screenshot.fileName} (${size} bytes)`];
     });
     return this.check(
       'distribution-policy:screenshots',
-      'screenshots de edicoes',
+      'editions screenshots',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'screenshots desktop e mobile de edicoes foram generated.'
-        : 'screenshots desktop/mobile de edicoes are missings ou invalids.',
+        ? 'desktop and mobile editions screenshots were generated.'
+        : 'desktop/mobile editions screenshots are missing or invalid.',
       this.screenshotDir,
       missing,
     );

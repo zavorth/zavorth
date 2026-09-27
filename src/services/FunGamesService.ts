@@ -16,29 +16,29 @@ export class FunGamesService {
     if (sides < 2) sides = 6;
     if (sides > 1000) sides = 1000;
     const result = Math.floor(Math.random() * sides) + 1;
-    return `🎲 Rolou um d${sides} e tirou: **${result}**`;
+    return `🎲 Rolled a d${sides} and got: **${result}**`;
   }
 
   public flipCoin(): string {
     const isHeads = Math.random() < 0.5;
-    return isHeads ? '🪙 Deu **Cara**!' : '🪙 Deu **Coroa**!';
+    return isHeads ? '🪙 Landed on **Heads**!' : '🪙 Landed on **Tails**!';
   }
 
   public magic8Ball(question?: string): string {
     const answers = [
-      'Com certeza.',
+      'For sure.',
       'Looks like yes...',
       'My sources say no.',
       'Outlook not so good.',
       'Better not tell you now.',
       'Ask again later; I am busy conquering the world.',
       'Yes, definitely.',
-      'As chances sao nulas.',
-      'So se you vender sua alma.',
+      'Chances are zero.',
+      'Only if you sell your soul.',
       'Hahahahaha... no.',
     ];
     const index = Math.floor(Math.random() * answers.length);
-    const prefix = question ? `🎱 Respondendo a sua question...\n\n` : `🎱 A bola de cristal diz:\n\n`;
+    const prefix = question ? `🎱 Answering your question...\n\n` : `🎱 The crystal ball says:\n\n`;
     return `${prefix}**${answers[index]}**`;
   }
 
@@ -47,7 +47,7 @@ export class FunGamesService {
     if (click) {
       return `🔫 *CLICK* ? **BAM!** You d-d-died. The group will not miss you.`;
     }
-    return `🔫 *Click* ? Ufa. You sobreviveu. Passe a arma.`;
+    return `🔫 *Click* ? Phew. You survived. Pass the gun.`;
   }
 
   public async tellAJoke(): Promise<string> {
@@ -79,7 +79,7 @@ export class FunGamesService {
       {
         role: 'user',
         content:
-          'You e um bot sarcastico e levemente sombrio chamado Zavorth. Conte uma piada muito curta e engracada sobre tecnologia, programaction ou dominaction global. only a piada.',
+          'You are a sarcastic and slightly dark bot named Zavorth. Tell a very short and funny joke about technology, programming, or global domination. Only the joke.',
       },
     ]);
 
@@ -103,10 +103,10 @@ export class FunGamesService {
 
   private getFallbackJoke(): string {
     const jokes = [
-      'Eu ia contar uma piada sobre microservices, mas ela depende de 14 outras piadas para funcionar.',
+      'I was going to tell a joke about microservices, but it depends on 14 other jokes to work.',
       'My code has no bugs. It has features that refuse to be understood.',
-      'Dominar o mundo em JavaScript parecia ruim... ate eu ver o build quebrar em sexta-feira.',
-      'O server caiu por motivos misteriosos. Chamamos isso de arquitetura orientada a suspense.',
+      'Conquering the world in JavaScript seemed bad... until I saw the build break on Friday.',
+      'The server crashed for mysterious reasons. We call that suspense-oriented architecture.',
       'AI did not steal my job. It inherited my backlog.',
     ];
 

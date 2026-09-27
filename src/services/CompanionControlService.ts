@@ -102,7 +102,7 @@ export class CompanionControlService {
         const status = await this.zavorthBridgeControl.status();
         descriptor.details = [
           ...descriptor.details,
-          status.message || 'Status nactive do ZavorthBridge lido with success.',
+          status.message || 'ZavorthBridge native status read successfully.',
         ].slice(0, 6);
       } catch (error: unknown) {// Keep the desktop-plane view even when the native status fails.
       logger.warn('[Companion Control] operation failed', error);
@@ -219,14 +219,14 @@ export class CompanionControlService {
     }
 
     if (snapshot.recommendations.length > 0) {
-      lines.push('', 'Recomendactions:');
+      lines.push('', 'Recommendations:');
       for (const recommendation of snapshot.recommendations.slice(0, 6)) {
         lines.push(`- ${recommendation}`);
       }
     }
 
     if (snapshot.warnings.length > 0) {
-      lines.push('', 'Alertas:');
+      lines.push('', 'Alerts:');
       for (const warning of snapshot.warnings.slice(0, 6)) {
         lines.push(`- ${warning}`);
       }
@@ -334,7 +334,7 @@ export class CompanionControlService {
       return {
         ok: result.ok,
         summary: result.message,
-        reason: defaultDistro ? `Tentei resume a distro default ${defaultDistro}.`
+        reason: defaultDistro ? `Tried to resume default distro ${defaultDistro}.`
           : 'Tried to resume WSL through the default route.',
         payload: result as unknown as CompanionActionPayload,
       };
@@ -353,8 +353,8 @@ export class CompanionControlService {
     if (input.actionId === 'trim') {
       return {
         ok: true,
-        summary: 'WSL revisado without mutation.',
-        reason: 'Nesta stage o modo leve do WSL only recomenda hibernaction/resumption supervised.',
+        summary: 'WSL reviewed without mutation.',
+        reason: 'At this stage, WSL light mode only recommends supervised hibernation/resumption.',
         payload: {
           status: 'review-only',
           runningDistros: input.companion.runningDistros,
@@ -393,8 +393,8 @@ export class CompanionControlService {
       await this.startProcess(executable);
       return {
         ok: true,
-        summary: 'Docker Desktop acionado again.',
-        reason: 'Resumesda local do app.',
+        summary: 'Docker Desktop triggered again.',
+        reason: 'Local app resumption.',
         payload: {
           status: 'started',
           executable,
@@ -408,7 +408,7 @@ export class CompanionControlService {
       if (processIds.length === 0 && installRoots.length === 0) {
         return {
           ok: true,
-          summary: 'Docker Desktop already estava parado.',
+          summary: 'Docker Desktop was already stopped.',
           reason: 'There was no active process to stop.',
           payload: {
             status: 'already-stopped',
@@ -437,7 +437,7 @@ export class CompanionControlService {
     if (input.actionId === 'trim') {
       return {
         ok: true,
-        summary: 'Docker Desktop revisado without mutation.',
+        summary: 'Docker Desktop reviewed without mutation.',
         reason: 'Light mode recommends hibernation when containers are at zero.',
         payload: {
           status: 'review-only',
@@ -467,7 +467,7 @@ export class CompanionControlService {
       return {
         ok: result.ok,
         summary: result.message || 'Supervised ZavorthBridge restart executed.',
-        reason: 'Restart via surface nactive do ZavorthBridge.',
+        reason: 'Restart via native ZavorthBridge surface.',
         payload: result as unknown as CompanionActionPayload,
       };
     }
@@ -798,7 +798,7 @@ export class CompanionControlService {
         },
         (error, stdout, stderr) => {
           if (error) {
-            reject(new Error(String(stderr || error.message || 'Failed to run action de companion.').trim()));
+            reject(new Error(String(stderr || error.message || 'Failed to run companion action.').trim()));
             return;
           }
           resolve(String(stdout || '').trim());

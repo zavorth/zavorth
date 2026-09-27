@@ -19,13 +19,13 @@ describe('FunGamesService', () => {
 
   it('enforces the global joke cooldown', async () => {
     const service = new FunGamesService({
-      jokeGenerator: jest.fn().mockResolvedValue('Primeira piada'),
+      jokeGenerator: jest.fn().mockResolvedValue('First joke'),
     });
 
     const first = await service.tellAJoke();
     const second = await service.tellAJoke();
 
-    expect(first).toBe('Primeira piada');
-    expect(second).toContain('10 segundos');
+    expect(first).toBe('First joke');
+    expect(second).toContain('10 seconds');
   });
 });

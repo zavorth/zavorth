@@ -17,8 +17,8 @@ describe('ZavorthControlExperienceHomeService', () => {
       'receipts',
       'connectors',
     ]);
-    expect(snapshot.simpleNavigation.areas.find((area) => area.id === 'tasks')?.href).toBe('/dashboard/cli-tools');
-    expect(snapshot.gettingStarted.title).toBe('Primeiros passos');
+    expect(snapshot.simpleNavigation.areas.find((area) => area.id === 'tasks')?.href).toBe('/zavorthControl/cli-tools');
+    expect(snapshot.gettingStarted.title).toBe('Getting started');
     expect(snapshot.gettingStarted.summary).toContain('demo is optional');
     expect(snapshot.gettingStarted.steps.map((step) => step.command)).toEqual(expect.arrayContaining([
       'zavorth setup --dry-run',
@@ -29,7 +29,7 @@ describe('ZavorthControlExperienceHomeService', () => {
     expect(snapshot.gettingStarted.steps.find((step) => step.id === 'demo')?.optional).toBe(true);
     expect(snapshot.primaryMissions.length).toBeGreaterThanOrEqual(4);
     expect(snapshot.runtimeQuestions.length).toBeGreaterThanOrEqual(4);
-    expect(snapshot.permissionPanel.title).toBe('Permissoes');
+    expect(snapshot.permissionPanel.title).toBe('Permissions');
     expect(snapshot.permissionPanel.items.map((item) => item.id)).toEqual([
       'permissions',
       'auto-approvals',
@@ -48,7 +48,7 @@ describe('ZavorthControlExperienceHomeService', () => {
     expect(snapshot.primaryMissions).toEqual(expect.arrayContaining([
       expect.objectContaining({
         id: 'review-a-repo',
-        href: '/dashboard/cli-tools',
+        href: '/zavorthControl/cli-tools',
         risk: 'medium',
         approvalExpectation: expect.stringContaining('approval'),
       }),

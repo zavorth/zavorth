@@ -128,15 +128,17 @@ export class AIGatewayNativeConvergenceService {
       status,
       activeRunId: activeRun?.id || null,
       activeTraceId: activeRun?.traceId || null,
-      handoffPhase: input.handoffSnapshot?.phase || null,
+      handoffPhase: input.handoffSnapshot?.phase
+        || (input.handoffSnapshot as { stage?: ZavorthAgentGatewayHandoffSnapshot['phase'] } | null)?.stage
+        || null,
       items,
       acceptance,
       compatibilityBoundaries: this.buildCompatibilityBoundaries(input),
       externalCompatibility: this.buildExternalCompatibility(input.runtimeSnapshot),
       blockers,
       explanation: [
-        'C8 valida que ai-gateway opera como surface/adapter do Zavorth Agent Gateway.',
-        'Provider plane, control plane, transportes, budget e observabilidade usam contratos Zavorth-native.',
+        'C8 validates that ai-gateway operates as a surface/adapter of the Zavorth Agent Gateway.',
+        'Provider plane, control plane, transports, budget, and observability use Zavorth-native contracts.',
         'External compatibility remains in routes and transports, but does not become a new internal canon.',
       ],
     };
@@ -153,7 +155,7 @@ export class AIGatewayNativeConvergenceService {
 
     return {
       id: 'gateway-handoff-to-agent-gateway',
-      label: 'Handoff do AI Gateway para ZavorthAgentGateway',
+      label: 'AI Gateway handoff to ZavorthAgentGateway',
       status,
       owner: 'shared',
       evidence: [

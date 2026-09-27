@@ -15,12 +15,12 @@ describe('DiscordGatewayRepairFlowService', () => {
       allowedGuildIds: [],
       pendingInbox: 0,
       pendingOutbox: 0,
-      lastError: 'Gateway nativo ainda inicializando.',
+      lastError: 'Native gateway still initializing.',
       updatedAt: null,
     });
 
     expect(report.status).toBe('attention');
-    expect(report.summary).toContain('Discord nativo degradado');
+    expect(report.summary).toContain('Native Discord degraded');
     expect(report.nextStep).toContain('/autorepair');
   });
 
@@ -51,7 +51,7 @@ describe('DiscordGatewayRepairFlowService', () => {
         capabilities: {
           discord: {
             state: 'dormant',
-            notes: 'Perfil core nao preaquece Discord.',
+            notes: 'Core profile does not prewarm Discord.',
           },
         },
       }),
@@ -76,7 +76,7 @@ describe('DiscordGatewayRepairFlowService', () => {
     });
 
     expect(report.status).toBe('not_applicable');
-    expect(report.summary).toContain('dormente no perfil atual');
+    expect(report.summary).toContain('dormant in the current profile');
 
     fs.rmSync(root, { recursive: true, force: true });
   });

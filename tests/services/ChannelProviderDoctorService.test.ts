@@ -314,7 +314,7 @@ describe('ChannelProviderDoctorService', () => {
       expect.objectContaining({
         channelId: 'discord',
         status: 'skipped',
-        summary: expect.stringContaining('dormant in the current profile'),
+        summary: expect.stringContaining('remains optional in the current profile'),
       }),
     );
   });

@@ -250,7 +250,7 @@ describe('CodexRemoteActionService', () => {
       prompt: null,
       requestedBy: 'telegram-user',
     });
-    expect(result.action.note).toContain('aprovado e executado');
+    expect(result.action.note).toContain('approved and executed');
   });
 
   it('normalizes profile and permission identifiers copied with trailing punctuation', async () => {
@@ -317,6 +317,6 @@ describe('CodexRemoteActionService', () => {
     expect(getRequest).toHaveBeenCalledWith('perm-1');
     expect(approveRequest).toHaveBeenCalledWith('perm-1', 'telegram-user', expect.anything());
     expect(deleteProfile).toHaveBeenCalledWith('work-b');
-    expect(result.action.note).toContain('aprovado e executado');
+    expect(result.action.note).toContain('approved and executed');
   });
 });

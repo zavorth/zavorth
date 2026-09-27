@@ -173,7 +173,7 @@ export class DiskMutationGateService {
       },
       validationPlan: [
         'Confirm path inside the workspace.',
-        'Confirmar hash de precondicao before do apply.',
+        'Confirm precondition hash before apply.',
         'Generate receipt without raw content.',
       ],
       rollbackPlan: [
@@ -306,7 +306,7 @@ export class DiskMutationGateService {
           reason: 'workspace-mismatch',
         },
       });
-      throw new Error('Preview pertence a outro workspace.');
+      throw new Error('Preview belongs to another workspace.');
     }
 
     this.mutationPlane.approvePlan(preview.mutationPlanId, {
@@ -752,19 +752,19 @@ export class DiskMutationGateService {
       findings.push(this.blocked(requestedPath, 'outside-workspace', 'mutation outside the workspace was blocked.'));
     }
     if (relativePath === '' || relativePath.startsWith('..')) {
-      findings.push(this.blocked(requestedPath, 'invalid-relative-path', 'Path relactive invalid para workspace.'));
+      findings.push(this.blocked(requestedPath, 'invalid-relative-path', 'Invalid relative path for workspace.'));
     }
     if (isProtectedRelativePath(relativePath)) {
       findings.push(this.blocked(relativePath, 'protected-path', 'Protected path requires a specialized tool, not the generic gate.'));
     }
     if (before.kind === 'symlink') {
-      findings.push(this.blocked(relativePath, 'symlink-target', 'mutation por symlink e blocked.'));
+      findings.push(this.blocked(relativePath, 'symlink-target', 'Symlink mutation is blocked.'));
     }
     const parent = nearestExistingParent(path.dirname(absolutePath), this.fsRuntime.existsSync);
     try {
       const realParent = this.fsRuntime.realpathSync(parent);
       if (!isInsidePath(workspaceRoot, realParent)) {
-        findings.push(this.blocked(relativePath, 'parent-symlink-escape', 'Parent existente resolve outside do workspace.'));
+        findings.push(this.blocked(relativePath, 'parent-symlink-escape', 'Existing parent resolves outside the workspace.'));
       }
     } catch (error: unknown) {findings.push(this.blocked(relativePath, 'parent-resolution-failed', 'Could not resolve target parent.'));
     }
@@ -830,7 +830,7 @@ export class DiskMutationGateService {
   private readPreview(workspaceRoot: string, previewId: string): StoredDiskMutationPreview {
     const normalized = String(previewId || '').trim();
     if (!/^[a-z0-9:._-]+$/i.test(normalized)) {
-      throw new Error('previewId invalid.');
+      throw new Error('Invalid previewId.');
     }
     const filePath = this.previewPath(workspaceRoot, normalized);
     if (!this.fsRuntime.existsSync(filePath)) {

@@ -23,6 +23,7 @@ import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../
 
 import type { GovernanceRecipePlanInput } from './ZavorthGovernanceRecipeService.js';
 import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
+import { redactSecrets, SECRET_PATTERNS } from './secret-redaction.js';
 
 type CapabilityHubApiLike = {
   list(input?: CapabilityHubApiListInput): CapabilityHubItem[];
@@ -40,14 +41,6 @@ export type ZavorthNaturalSetupAssistantRuntime = ZavorthCapabilityHubRuntime & 
 };
 
 /** Secret redaction only — never free-text feature activation. */
-const SECRET_PATTERNS: RegExp[] = [
-  /\b(?:xox[baprs]-[A-Za-z0-9-]{8})\b/g,
-  /\b(?:sk-[A-Za-z0-9_-]{12})\b/g,
-  /\b(?:gh[pousr]_[A-Za-z0-9_]{12})\b/g,
-  /\b(?:AIza[0-9A-Za-z_-]{12})\b/g,
-  /\b(?:[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{16})\b/g,
-  /\b(?:token|api[_ -]?key|secret|senha|password|chave)\s*[:=]\s*([^\s,;]+)/gi,
-];
 
 const STRUCTURED_ACTIONS = new Set<NaturalSetupIntentAction>([
   'connect',
@@ -374,22 +367,7 @@ export class ZavorthNaturalSetupAssistantService {
   }
 
   private redactText(text: string, secretInputs: NaturalSetupSecretInput[]): string {
-    let redacted = text;
-    for (const input of secretInputs) {
-      const escapedPreview = input.valuePreview.replace(/\*/g, '');
-      if (escapedPreview.length < 4) {
-        continue;
-      }
-    }
-    for (const pattern of SECRET_PATTERNS) {
-      redacted = redacted.replace(pattern, (match, group) => {
-        if (typeof group === 'string' && group.length > 0) {
-          return match.replace(group, '[SECRET_REDACTED]');
-        }
-        return '[SECRET_REDACTED]';
-      });
-    }
-    return redacted;
+    return redactSecrets(text);
   }
 
   private guessSecretField(value: string): string {
