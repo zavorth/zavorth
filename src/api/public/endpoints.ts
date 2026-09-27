@@ -22,6 +22,7 @@ import {
 } from '../../services/desktop-bridge/index.js';
 import { TelemetryLedgerService } from '../../services/telemetry/TelemetryLedgerService.js';
 import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
+import { attachSystemLifecycleStream } from '../../services/lifecycle/SystemLifecycleStreamService.js';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
   return new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -769,6 +770,41 @@ export function configureCanonicalPublicApi(
     } catch (err: unknown) {
       PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
     }
+  }, { access: 'public' });
+
+  router.register('GET', /^\/(?:api\/v1\/lifecycle\/stream|api\/lifecycle\/stream)$/, async (req, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+
+    let closed = false;
+    const send = (data: unknown): void => {
+      if (closed) return;
+      try {
+        res.write(`data: ${JSON.stringify(data)}\n\n`);
+      } catch {
+        detach();
+      }
+    };
+
+    const detach = attachSystemLifecycleStream(send);
+    const keepAlive = setInterval(() => {
+      if (closed) return;
+      try {
+        res.write(': keep-alive\n\n');
+      } catch {
+        detach();
+      }
+    }, 15_000);
+
+    req.on('close', () => {
+      closed = true;
+      clearInterval(keepAlive);
+      detach();
+    });
   }, { access: 'public' });
 
   // 9. Slash Commands Palette

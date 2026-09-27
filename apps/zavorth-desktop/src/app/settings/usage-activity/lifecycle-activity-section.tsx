@@ -1,10 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { useI18n } from '@/i18n';
-import { fetchLifecycleActivity } from '@/api/lifecycle-activity';
-import type { LifecycleActivityData } from './lifecycle-types';
-
-const REFRESH_INTERVAL_MS = 15_000;
-const MAX_VISIBLE_EVENTS = 15;
+import { useLifecycleStream } from './use-lifecycle-stream';
 
 const EVENT_PAYLOAD_KEYS = ['namespace', 'proposalId', 'subsystemId', 'entityId', 'grantId'] as const;
 
@@ -48,30 +44,8 @@ function formatRefreshStatus(
 export function LifecycleActivitySection(): React.ReactElement {
   const { locale, t } = useI18n();
   const copy = t.settings.lifecycleActivity;
-  const [data, setData] = useState<LifecycleActivityData | null>(null);
-  const [connecting, setConnecting] = useState(true);
-  const [lastUpdatedMs, setLastUpdatedMs] = useState<number | null>(null);
+  const { live, events, connecting, data, lastUpdatedMs } = useLifecycleStream();
 
-  const refresh = useCallback(async () => {
-    const snapshot = await fetchLifecycleActivity();
-    if (snapshot) {
-      setData(snapshot);
-      setLastUpdatedMs(Date.now());
-      setConnecting(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-    const interval = setInterval(() => {
-      void refresh();
-    }, REFRESH_INTERVAL_MS);
-    return () => {
-      clearInterval(interval);
-    };
-  }, [refresh]);
-
-  const events = data ? data.events.slice(-MAX_VISIBLE_EVENTS).reverse() : [];
   const grants = data ? data.activeGrants : [];
 
   return (
@@ -81,7 +55,10 @@ export function LifecycleActivitySection(): React.ReactElement {
           <h3 className="text-[15px] font-semibold text-[#ededed]">{copy.title}</h3>
           <p className="mt-0.5 text-[12.5px] text-[#9a9ca3]">{copy.subtitle}</p>
         </div>
-        <span className="text-[11.5px] text-[#9a9ca3]" data-testid="lifecycle-refresh-status">
+        <span className="flex items-center gap-1.5 text-[11.5px] text-[#9a9ca3]" data-testid="lifecycle-refresh-status">
+          {live ? (
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#10b981]" title="Live stream connected" />
+          ) : null}
           {connecting ? copy.connecting : formatRefreshStatus(copy, lastUpdatedMs)}
         </span>
       </div>
