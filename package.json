@@ -239,6 +239,7 @@
     "test:ci:platform": "node scripts/run-jest-ci-groups.mjs --group=platform",
     "i18n:check": "node scripts/i18n-english-bleed-check.mjs",
     "i18n:icu": "node scripts/i18n-icu-check.mjs",
+    "i18n:coverage": "node scripts/i18n-coverage-diff.mjs",
     "security:audit": "npm audit",
     "security:supply-chain": "npx tsx scripts/supply-chain-check.ts",
     "devtools:setup-demo": "npx tsx devtools/cli/zavorth-setup-demo.ts",
