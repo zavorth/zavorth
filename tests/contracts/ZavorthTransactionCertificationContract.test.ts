@@ -19,8 +19,8 @@ describe('ZavorthTransactionCertificationContract', () => {
       'natural-first-routing',
       'approval-gate',
       'credential-ref-gate',
-      'typed-connector-simulation',
-      'dashboard-projection',
+      'typed-connector-dry-run',
+      'zavorthControl-projection',
       'cross-surface-consistency',
       'secret-redaction',
       'no-live-execution',
@@ -32,7 +32,7 @@ describe('ZavorthTransactionCertificationContract', () => {
 
     expect(snapshot.invariants).toEqual(
       expect.arrayContaining([
-        'Certification matrix certifies Phases 0-8 as one transaction plane.',
+        'Certification matrix certifies the transaction capability stack as one transaction plane.',
         'Certification scenarios must never serialize raw transaction secrets.',
         'A passed report still does not authorize live transaction execution.',
       ]),

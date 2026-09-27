@@ -41,7 +41,7 @@ describe('GeminiCliExecutor', () => {
 
     expect(result.success).toBe(false);
     expect(result.error_code).toBe('GEMINI_CLI_QUOTA_EXCEEDED');
-    expect(result.error_message).toContain('quota da API');
+    expect(result.error_message).toContain('API quota');
     expect(result.metadata).toEqual(
       expect.objectContaining({
         gemini_failure_kind: 'quota_exceeded',

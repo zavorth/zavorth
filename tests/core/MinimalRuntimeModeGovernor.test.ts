@@ -7,13 +7,14 @@ import { MinimalRuntimeModeGovernor } from '../../src/core/MinimalRuntimeModeGov
 describe('MinimalRuntimeModeGovernor', () => {
   function createGovernor() {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-mode-'));
+    const projectRoot = path.resolve(__dirname, '..', '..');
     return {
       tempDir,
       governor: new MinimalRuntimeModeGovernor({
-        projectRoot: __dirname,
+        projectRoot,
         dataDir: tempDir,
-        manifestDir: path.join(__dirname, 'config', 'capability-manifests'),
-        profileDir: path.join(__dirname, 'config', 'runtime-profiles'),
+        manifestDir: path.join(projectRoot, 'config', 'capability-manifests'),
+        profileDir: path.join(projectRoot, 'config', 'runtime-profiles'),
         now: () => new Date('2026-05-05T10:00:00.000Z'),
       }),
     };

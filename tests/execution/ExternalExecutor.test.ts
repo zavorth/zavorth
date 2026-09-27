@@ -304,12 +304,12 @@ describe('ExternalExecutor', () => {
 
     const prompt = runner.mock.calls[0][1][runner.mock.calls[0][1].length - 1];
     expect(prompt).toMatch(
-      /Dentro do workspace aprovado, trate todo o restante como somente leitura|Inside the approved workspace, treat everything else as read-only/i,
+      /Inside the approved workspace, treat everything else as read-only/i,
     );
     expect(prompt).toMatch(
-      /So escreva nos caminhos marcados como leitura e escrita|Only write to paths marked as read and write/i,
+      /Write only to paths marked as read and write|Only write to paths marked as read and write/i,
     );
-    expect(prompt).toMatch(/leitura e escrita|read and write|read\/write/i);
+    expect(prompt).toMatch(/read and write|read\/write/i);
   });
 
   it('marks workspace mismatches as execution failures', async () => {
@@ -331,7 +331,7 @@ describe('ExternalExecutor', () => {
 
     expect(result.success).toBe(false);
     expect(result.error_code).toBe('EXTERNAL_EXECUTOR_WORKSPACE_MISMATCH');
-    expect(result.error_message).toMatch(/workspace diferente|workspace different from the workspace approved/i);
+    expect(result.error_message).toMatch(/workspace different from the workspace approved/i);
   });
 
   it('marks path access requests as approval-needed failures with the requested path metadata', async () => {
@@ -359,7 +359,7 @@ describe('ExternalExecutor', () => {
 
     expect(result.success).toBe(false);
     expect(result.error_code).toBe('EXTERNAL_EXECUTOR_PATH_ACCESS_REQUIRED');
-    expect(String(result.error_message || '')).toMatch(/PATH_ACCESS_REQUIRED|workspace|pasta|additional access|path/i);
+    expect(String(result.error_message || '')).toMatch(/PATH_ACCESS_REQUIRED|workspace|additional access|path/i);
     expect(result.metadata.requested_access_path_raw || result.metadata.requested_access_path || result.metadata.requested_access_path_windows).toBeTruthy();
     // Windows mapping only applies on Windows hosts / WSL conversion paths.
     if (process.platform === 'win32') {
@@ -416,7 +416,7 @@ describe('ExternalExecutor', () => {
         '-lc',
         expect.stringMatching(
           new RegExp(
-            `${workspaceRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\((?:somente leitura e listagem|read-only listing|read only and listing)\\)`,
+            `${workspaceRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\((?:read-only listing|read only and listing)\\)`,
             'i',
           ),
         ),
@@ -431,7 +431,7 @@ describe('ExternalExecutor', () => {
         '-e',
         'bash',
         '-lc',
-        expect.stringMatching(/npm run \* \((?:prefixo aprovado|approved prefix)\)/i),
+        expect.stringMatching(/npm run \* \((?:approved prefix)\)/i),
       ],
       expect.any(Object),
     );
@@ -566,7 +566,7 @@ describe('ExternalExecutor', () => {
     expect(result.stdout).toBe('Resumo recuperado');
     expect(result.metadata.gateway_recovered).toBe(true);
     expect(result.actions_executed).toContain(
-      'Gateway do external runner reiniciado automaticamente antes da execucao.',
+      'External runner gateway restarted automatically before execution.',
     );
     expect(runner).toHaveBeenNthCalledWith(
       2,

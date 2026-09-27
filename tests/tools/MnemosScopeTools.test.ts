@@ -9,7 +9,7 @@ describe('Mnemos scope tools', () => {
   it('plans a natural-language whole-computer scope without applying it', async () => {
     const tool = new PlanMnemosScopeTool();
     const raw = await tool.execute({
-      user_text: 'Pode procurar no meu PC inteiro',
+      user_text: 'You can search my entire PC',
       vault_dir: 'data/mnemos_vault',
     });
     const parsed = JSON.parse(raw);
@@ -27,16 +27,16 @@ describe('Mnemos scope tools', () => {
       scan_dirs: 'C:\\',
     });
 
-    expect(raw).toContain('BLOQUEADO');
+    expect(raw).toContain('BLOCKED');
     expect(raw).toContain('wide_scope_confirmed=true');
   });
 
   it('keeps Mnemos file understanding scoped to authorized volumes', () => {
-    const serverPath = path.resolve(__dirname, 'apps', 'mnemos', 'server.py');
+    const serverPath = path.resolve(__dirname, '..', '..', 'apps', 'mnemos', 'server.py');
     const source = fs.readFileSync(serverPath, 'utf8');
 
     expect(source).toContain('def _resolve_authorized_file');
-    expect(source).toContain('Arquivo fora dos volumes autorizados do Mnemos');
+    expect(source).toContain('File is outside authorized Mnemos volumes.');
     expect(source).toContain('understanding = _build_universal_understanding(str(fp))');
   });
 });

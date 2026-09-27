@@ -20,7 +20,7 @@ describe('Extended tool real execution boundaries', () => {
 
     const result = await new VideoGenerationTool().execute({ prompt: 'cinematic sunrise' });
 
-    expect(result).toContain('backend de video');
+    expect(result).toContain('video backend is not configured');
     expect(result).not.toContain('Video gerado com sucesso');
     expect(result).not.toContain('simulado');
   });
@@ -37,7 +37,7 @@ describe('Extended tool real execution boundaries', () => {
       body: 'Body',
     });
 
-    expect(result).toContain('envio real');
+    expect(result).toContain('live email send is disabled');
     expect(result).not.toContain('Email enviado com sucesso');
   });
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -32,8 +33,8 @@ const rules = [
     label: 'ZavorthControl consumes Agent Gateway snapshot',
     target: '/zavorthControl can render ZavorthAgentGatewaySnapshot instead of rebuilding a parallel runtime',
     files: [
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/adapters/zavorthAgentGatewayZavorthControlAdapter.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/zavorthAgentGatewayZavorthControlAdapter.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
     ],
     needles: [
       'ZavorthAgentGatewaySnapshot',
@@ -61,12 +62,12 @@ const rules = [
     target: 'agent runs carry budget/route correlation and ZavorthControl reads it',
     files: [
       'src/runtime/agent/AgentRunLlmRouteReceipt.ts',
-      'src/zavorth-control/app/(dashboard)/control/command-center/adapters/dashboardCommandCenterRunObservability.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.ts',
     ],
     needles: [
       'providerRouteBudgetCorrelation',
       'runBudget',
-      'resolveCommandCenterProviderRouteBudgetCorrelation',
+      'buildZavorthControlZavorthControlViewModel',
     ],
   }),
   ruleContainsAcross({
@@ -177,9 +178,5 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }

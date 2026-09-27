@@ -1,5 +1,6 @@
 import { LegacyUnifiedGatewayAdapter } from '../../src/context-engine/LegacyUnifiedGatewayAdapter.js';
 import { wireLegacyUnifiedGatewayAgentCallback } from '../../src/bootstrap/bootstrapContextEngine.js';
+import { config } from '../../src/config/index.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -9,6 +10,16 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('wireLegacyUnifiedGatewayAgentCallback', () => {
+  const originalLlmProvider = asPartial<{ llmProvider?: string }>(config).llmProvider;
+
+  beforeEach(() => {
+    asPartial<{ llmProvider?: string }>(config).llmProvider = 'gemini';
+  });
+
+  afterEach(() => {
+    asPartial<{ llmProvider?: string }>(config).llmProvider = originalLlmProvider;
+  });
+
   it('wires the legacy gateway fallback in the central bootstrap instead of relying on Telegram bootstrap', async () => {
     const contextEngine = {
       pushEvent: jest.fn(),
@@ -65,7 +76,7 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
       'web:session-1',
       'web',
       [],
-      expect.stringContaining('Voce e o **Zavorth**'),
+      expect.stringContaining('You are **Zavorth**'),
       'workspace extra',
       undefined,
     );
@@ -82,7 +93,7 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
     expect(logRepo.log).toHaveBeenCalledWith(
       'info',
       'ContextEngine',
-      'LegacyUnifiedGatewayAdapter agent callback conectado no bootstrap central.',
+      'LegacyUnifiedGatewayAdapter agent callback connected in central bootstrap.',
     );
   });
 });

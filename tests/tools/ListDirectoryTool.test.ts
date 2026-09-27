@@ -34,6 +34,6 @@ describe('ListDirectoryTool', () => {
   it('blocks directory listings that escape the current workspace', async () => {
     const tool = new ListDirectoryTool();
 
-    await expect(tool.execute({ dirPath: '..' })).resolves.toContain('dentro do workspace atual');
+    await expect(tool.execute({ dirPath: '..' })).resolves.toContain('inside the current workspace');
   });
 });

@@ -3,11 +3,11 @@ import { IntentRouter } from '../../src/orchestrator/IntentRouter';
 describe('IntentRouter', () => {
   const router = new IntentRouter();
 
-  it('roteia pesquisa web basica em /task para a rota web estruturada', () => {
+  it('routes explicit /search commands to the structured web search route', () => {
     const route = router.route({
-      command_type: '/task',
-      command_args: 'pesquise as principais noticias de IA de hoje na web',
-      normalized_message: 'pesquise as principais noticias de ia de hoje na web',
+      command_type: '/search',
+      command_args: 'search top AI news today on the web',
+      normalized_message: 'search top ai news today on the web',
       explicit_executor: null,
       references_last_task: false,
     });
@@ -17,12 +17,12 @@ describe('IntentRouter', () => {
     expect(route.intent).toBe('web_search');
   });
 
-  it('roteia geracao de interface em /task para Stitch', () => {
+  it('routes explicit /stitch commands to Stitch', () => {
     const route = router.route({
-      command_type: '/task',
-      command_args: 'gere uma landing page moderna com hero e cta',
-      normalized_message: 'gere uma landing page moderna com hero e cta',
-      explicit_executor: null,
+      command_type: '/stitch',
+      command_args: 'generate a modern landing page with hero and cta',
+      normalized_message: 'generate a modern landing page with hero and cta',
+      explicit_executor: 'stitch',
       references_last_task: false,
     });
 
@@ -31,12 +31,12 @@ describe('IntentRouter', () => {
     expect(route.intent).toBe('design_generation');
   });
 
-  it('roteia investigacao de codigo em /auto para ExternalExecutor', () => {
+  it('routes explicit /external commands to ExternalExecutor', () => {
     const route = router.route({
-      command_type: '/auto',
-      command_args: 'investigue esse bug no projeto e revise o codigo',
-      normalized_message: 'investigue esse bug no projeto e revise o codigo',
-      explicit_executor: null,
+      command_type: '/external',
+      command_args: 'investigate this bug in the project and review the code',
+      normalized_message: 'investigate this bug in the project and review the code',
+      explicit_executor: 'external_executor',
       references_last_task: false,
     });
 
@@ -45,11 +45,11 @@ describe('IntentRouter', () => {
     expect(route.intent).toBe('code_execution');
   });
 
-  it('mantem conversa quando nao ha executor implicito claro', () => {
+  it('keeps conversation when there is no explicit executor command', () => {
     const route = router.route({
       command_type: '/task',
-      command_args: 'quero pensar em ideias para organizar minha rotina',
-      normalized_message: 'quero pensar em ideias para organizar minha rotina',
+      command_args: 'I want to think of ideas to organize my routine',
+      normalized_message: 'i want to think of ideas to organize my routine',
       explicit_executor: null,
       references_last_task: false,
     });
@@ -59,11 +59,11 @@ describe('IntentRouter', () => {
     expect(route.intent).toBe('hybrid_task');
   });
 
-  it('nao trata pergunta cotidiana como tarefa tecnica so por conter problema', () => {
+  it('does not treat everyday questions as technical tasks just because they mention a problem', () => {
     const route = router.route({
       command_type: '/task',
-      command_args: 'deixar a tampa do notebook semi fechada faz mal ou tem problema?',
-      normalized_message: 'deixar a tampa do notebook semi fechada faz mal ou tem problema?',
+      command_args: 'does leaving the laptop lid half closed cause a problem?',
+      normalized_message: 'does leaving the laptop lid half closed cause a problem?',
       explicit_executor: null,
       references_last_task: false,
     });

@@ -10,7 +10,6 @@ describe('builtin capability public identity', () => {
     expect(ids).toEqual(expect.arrayContaining([
       'executor.external',
       'command.external-review',
-      'route-external-code-review',
     ]));
     expect(ids.every((id) => id.startsWith('executor.external') || id !== 'executor.external')).toBe(true);
   });

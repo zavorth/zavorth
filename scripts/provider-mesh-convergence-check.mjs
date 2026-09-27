@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { getConvergenceConfig } from './convergenceConfig.mjs';
+import { getConvergenceConfig } from './convergenceConfig.mjs';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -68,7 +69,7 @@ function providerDetailWarning() {
 }
 
 function workspaceHardeningWarning() {
-  const packageJson = JSON.parse(read('package.json') || '{"scripts":{}}');
+  const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8') || '{"scripts":{}}');
   const scriptCount = Object.keys(packageJson.scripts || {}).length;
   const counts = {
     packageScripts: scriptCount,
@@ -135,11 +136,7 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }
 
 function toPosix(value) {

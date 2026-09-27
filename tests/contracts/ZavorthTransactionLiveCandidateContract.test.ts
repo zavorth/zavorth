@@ -18,10 +18,10 @@ describe('ZavorthTransactionLiveCandidateContract', () => {
     ]);
     expect(snapshot.gateKinds).toEqual([
       'certification-matrix-certification',
-      'dashboard-simulated',
+      'zavorthControl-dryRun',
       'approval-ledger-approved',
       'credential-ref-ready',
-      'typed-connector-simulated',
+      'typed-connector-dryRun',
       'owner-confirmation',
       'raw-secret-redaction',
       'live-switch-disabled',

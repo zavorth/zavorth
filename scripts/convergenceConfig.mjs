@@ -56,8 +56,8 @@ export function getConvergenceRules() {
       label: 'catalog APIs use aggregation service',
       target: 'api/models/catalog and api/v1/models/catalog delegate to ModelCatalogAggregationService',
       files: [
-        'src/zavorth-control/app/api/models/catalog/route.ts',
-        'src/zavorth-control/app/api/v1/models/catalog.ts',
+        'src/ai-gateway/app/api/models/catalog/route.ts',
+        'src/ai-gateway/app/api/v1/models/catalog.ts',
       ],
       needles: ['ModelCatalogAggregationService'],
     },
@@ -66,7 +66,7 @@ export function getConvergenceRules() {
       label: 'provider model listing uses discovery adapters',
       target: 'provider model listing delegates compatible discovery to adapters',
       files: [
-        'src/zavorth-control/app/api/providers/[id]/models/providerModelsFetchers.ts',
+        'src/ai-gateway/app/api/providers/[id]/models/providerModelsFetchers.ts',
       ],
       needles: [
         'OpenAiCompatibleModelDiscoveryAdapter',
@@ -78,7 +78,7 @@ export function getConvergenceRules() {
       label: 'onboarding consumes model picker',
       target: 'onboarding reads /api/onboarding/model-picker',
       files: [
-        'src/zavorth-control/app/(zavorthControl)/control/onboarding/page.tsx',
+        'src/ai-gateway/app/(zavorthControl)/control/onboarding/page.tsx',
       ],
       needles: ['/api/onboarding/model-picker'],
     },
@@ -87,7 +87,7 @@ export function getConvergenceRules() {
       label: 'onboarding exposes Provider Mesh product snapshot',
       target: 'model picker API returns the C7 capability-first providerMeshOnboarding snapshot',
       files: [
-        'src/zavorth-control/app/api/onboarding/model-picker/route.ts',
+        'src/ai-gateway/app/api/onboarding/model-picker/route.ts',
       ],
       needles: [
         'ProviderMeshOnboardingProductService',
@@ -100,7 +100,7 @@ export function getConvergenceRules() {
       label: 'providers page consumes model picker',
       target: 'providers page reads advanced picker and passes pickerRoute to cards',
       files: [
-        'src/zavorth-control/app/(zavorthControl)/control/providers/page.tsx',
+        'src/ai-gateway/app/(zavorthControl)/control/providers/page.tsx',
       ],
       needles: [
         '/api/onboarding/model-picker...includeAdvanced=true',
@@ -113,7 +113,7 @@ export function getConvergenceRules() {
       label: '/zavorthControl consumes model picker snapshot',
       target: 'Gateway Console renders snapshot.modelPicker without rebuilding selection rules',
       files: [
-        'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlGatewayConsole.tsx',
+        'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlGatewayConsole.tsx',
       ],
       needles: [
         'snapshot?.modelPicker',
@@ -166,15 +166,15 @@ export function getConvergenceRules() {
     {
       id: 'runtime-selection-bridge',
       label: 'runtime factory resolves selected routes',
-      target: 'ProviderFactory resolves SelectedModelProfile through compatibility classification',
+      target: 'ProviderFactory resolves runtime targets through universal adapter and fuzzy resolver',
       files: [
         'src/providers/ProviderFactory.ts',
       ],
       needles: [
-        'SelectedModelProfile',
-        'ProviderCompatibilityClassifier',
         'resolveRuntimeTarget',
-        'custom-openai-compatible',
+        'custom_compatible',
+        'ZavorthProviderFuzzyResolver',
+        'ZavorthUniversalAdapter',
       ],
     },
     {
@@ -191,8 +191,8 @@ export function getConvergenceRules() {
         'tests/services/providers/catalog/CustomCompatibleProviderOnboardingService.test.ts',
         'tests/services/providers/catalog/ProviderMeshOnboardingProductService.test.ts',
         'tests/providers/ProviderFactoryModelSelectionBridge.test.ts',
-        'tests/zavorth-control/OnboardingModelPickerSurface.test.ts',
-        'tests/zavorth-control/ProvidersPageModelPickerSurface.test.ts',
+        'tests/domain/providers/ModelPickerContractService.test.ts',
+        'tests/cli/ZavorthCliRuntimeRenderersModelPicker.test.ts',
         'tests/cli/ZavorthCliModelPickerHelpers.test.ts',
       ],
     },

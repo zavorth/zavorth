@@ -34,7 +34,7 @@ describe('ReadFileTool', () => {
     const tool = new ReadFileTool();
 
     await expect(tool.execute({ filePath: '../outside-read.txt' })).resolves.toContain(
-      'dentro do workspace atual',
+      'inside the current workspace',
     );
     fs.rmSync(outsidePath, { force: true });
   });
@@ -43,6 +43,6 @@ describe('ReadFileTool', () => {
     fs.writeFileSync(path.join(tempDir, '.env'), 'OPENAI_API_KEY=secret', 'utf8');
     const tool = new ReadFileTool();
 
-    await expect(tool.execute({ filePath: '.env' })).resolves.toContain('Por seguranca');
+    await expect(tool.execute({ filePath: '.env' })).resolves.toContain('for security');
   });
 });

@@ -27,21 +27,6 @@ module.exports = {
     // Keep CLI plugins namespace suites (new/recommend and existing Plugin OS commands).
     // (plugins/ subfolder is not covered by the broad /tests/cli ignore list above)
     // '/tests/cli/doctor/ZavorthDoctorPremiumCommand\\.test\\.ts$',
-    '/tests/cli/setup-studio/ZavorthSetupStudioFlow\\.test\\.ts$',
-    '/tests/execution/(ExternalExecutor|CodexExecutor|GeminiCliExecutor)\\.test\\.ts$',
-    '/tests/providers/(TogetherProvider|CerebrasProvider|GroqProvider|validation)\\.test\\.ts$',
-    '/tests/echo/SecurityEngine\\.test\\.ts$',
-    '/tests/tools/(ExtendedToolRealExecution|MnemosScopeTools|ReadFileTool|StreamingLLMService|ListDirectoryTool|DesktopAutomationTool\\.security)\\.test\\.ts$',
-    '/tests/agents/ComputerUseAgent\\.test\\.ts$',
-    '/tests/lib/cloudflaredTunnel\\.test\\.ts$',
-    '/tests/mcp/WorkspacePathGuard\\.test\\.ts$',
-    '/tests/skills/SkillBrowserService\\.test\\.ts$',
-    '/tests/orchestrator/IntentRouter\\.test\\.ts$',
-    '/tests/bootstrap/bootstrapContextEngine\\.test\\.ts$',
-    '/tests/core/MinimalRuntimeModeGovernor\\.test\\.ts$',
-    '/tests/capabilities/(CapabilityRegistry|BuiltinCapabilitiesIdentity)\\.test\\.ts$',
-    '/tests/contracts/(ZavorthTransactionLiveCandidateContract|ZavorthTransactionCertificationContract|StructuredAgentRunContract)\\.test\\.ts$',
-    '/tests/scripts/(ProviderMeshConvergenceCheck|ProductizationContractCheck|AIGatewayNativeConvergenceCheck)\\.test\\.ts$',
   ],
   moduleNameMapper: {
     '^@/shared/(.*)\\.js$': '<rootDir>/src/ai-gateway/shared/$1',

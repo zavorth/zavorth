@@ -23,7 +23,7 @@ interface ClassifiedError {
 
 /** Type guard to check if a value is a GeminiCliProcessError. */
 function isGeminiCliProcessError(err: unknown): err is GeminiCliProcessError {
-  return err instanceof Error;
+  return typeof err === 'object' && err !== null && ('stderr' in err || 'message' in err);
 }
 
 export function buildGeminiCliChildEnv(
@@ -86,7 +86,7 @@ export class GeminiCliExecutor implements IExecutor {
       result.stdout = stdout;
       result.stderr = stderr;
       result.success = true;
-      result.actions_executed.push(`[GeminiCLI] Prompt executado (${prompt.length} chars)`);
+      result.actions_executed.push(`[GeminiCLI] Prompt executed (${prompt.length} chars)`);
       result.commands_executed.push(`gemini --prompt "${prompt.substring(0, 80)}..."`);
     } catch (error: unknown) {const classifiedError = this.classifyExecutionError(error);
       result.error_message = classifiedError.errorMessage;
@@ -157,7 +157,7 @@ export class GeminiCliExecutor implements IExecutor {
       child.on('close', (code) => {
         clearTimeout(timer);
         if (code !== 0) {
-          const err = new Error(`Gemini CLI saiu with code ${code}`) as GeminiCliProcessError;
+          const err = new Error(`Gemini CLI exited with code ${code}`) as GeminiCliProcessError;
           err.stderr = stderr;
           reject(err);
         } else {
@@ -169,7 +169,7 @@ export class GeminiCliExecutor implements IExecutor {
 
   private classifyExecutionError(error: unknown): ClassifiedError {
     const rawStderr = String((isGeminiCliProcessError(error) ? error.stderr : null) || '').trim();
-    const rawMessage = String((error instanceof Error ? error.message : null) || '').trim();
+    const rawMessage = String((isGeminiCliProcessError(error) ? error.message : asErrorLike(error).message) || '').trim();
     const combined = `${rawMessage}\n${rawStderr}`.trim();
     const normalized = combined.toLowerCase();
 

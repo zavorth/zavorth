@@ -130,7 +130,7 @@ describe('ComputerUseAgent', () => {
       action: expect.objectContaining({
         action: 'click-element',
       }),
-      result: 'Ação executada.',
+      result: 'Action executed.',
     }));
   });
 });
