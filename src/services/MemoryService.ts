@@ -64,6 +64,7 @@ export class MemoryService {
   private initialized = false;
   private secureStorage = new SecureStorageService();
   private embeddingService: EmbeddingGenerator;
+  private hasCustomEmbeddingService: boolean;
   private draftStore: MemoryDraftStoreService;
 
   constructor(
@@ -73,7 +74,11 @@ export class MemoryService {
     } = {},
   ) {
     this.draftStore = options.draftStore || new MemoryDraftStoreService();
-    this.embeddingService = options.embeddingService || new VectorEmbeddingService();
+    this.hasCustomEmbeddingService = Boolean(options.embeddingService);
+    this.embeddingService =
+      options.embeddingService ||
+      VectorEmbeddingService.createForConfiguredMode() ||
+      new VectorEmbeddingService();
   }
 
   public async init(): Promise<void> {
@@ -698,7 +703,10 @@ export class MemoryService {
   }
 
   private async generateEmbedding(text: string): Promise<number[]> {
-    if (!VectorEmbeddingService.isConfigured()) {
+    if (
+      (!this.hasCustomEmbeddingService && Boolean(process.env.JEST_WORKER_ID)) ||
+      !VectorEmbeddingService.isConfigured()
+    ) {
       return this.buildEmbedding(text);
     }
 

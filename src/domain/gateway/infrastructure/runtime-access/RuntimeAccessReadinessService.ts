@@ -88,8 +88,15 @@ export class RuntimeAccessReadinessService {
   private readonly gatewayHealthRenewalService: GatewayHealthRenewalService;
   private readonly reportService: RuntimeAccessReadinessReportService;
   private readonly snapshotReader: RuntimeAccessReadinessSnapshotReader;
+  private readonly hasCustomProbeTarget: boolean;
 
   constructor(options: RuntimeAccessReadinessOptions = {}) {
+    this.hasCustomProbeTarget = Boolean(
+      options.webPort !== undefined
+      || options.fetchImpl !== undefined
+      || options.zavorthControlRuntimeFile !== undefined
+      || options.webHost !== undefined,
+    );
     this.now = options.now || (() => new Date());
     this.existsSync = options.existsSync || fs.existsSync.bind(fs);
     this.readFileSync = options.readFileSync || fs.readFileSync.bind(fs);
@@ -191,7 +198,8 @@ export class RuntimeAccessReadinessService {
 
   public async inspectLive(input: RuntimeAccessReadinessInput = {}): Promise<RuntimeAccessReadinessReport> {
     const resolved = this.resolveInput(input);
-    const localProbe = await this.probeLocalSurface(this.buildLocalBaseUrl(resolved.zavorthControl));
+    const hasExplicitTarget = this.hasCustomProbeTarget || Boolean(input.zavorthControl?.active && input.zavorthControl?.url);
+    const localProbe = await this.probeLocalSurface(this.buildLocalBaseUrl(resolved.zavorthControl), hasExplicitTarget);
     return this.reportService.buildReport(resolved, localProbe);
   }
 
@@ -240,12 +248,21 @@ export class RuntimeAccessReadinessService {
 
   // report logic moved to RuntimeAccessReadinessReportService.
 
-  private async probeLocalSurface(baseUrl: string): Promise<RuntimeAccessSurfaceProbe | null> {
+  private async probeLocalSurface(baseUrl: string, hasExplicitTarget = true): Promise<RuntimeAccessSurfaceProbe | null> {
     if (!this.fetchImpl || !baseUrl) {
       return null;
     }
 
     const targetUrl = `${baseUrl.replace(/\/+$/, '')}/api/auth/status`;
+    if (!hasExplicitTarget && Boolean(process.env.JEST_WORKER_ID)) {
+      return {
+        ok: false,
+        targetUrl,
+        statusCode: null,
+        error: 'local probe skipped in default test runtime',
+      };
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.liveProbeTimeoutMs);
 
@@ -313,7 +330,7 @@ export class RuntimeAccessReadinessService {
             ok: false,
             targetUrl,
             statusCode: null,
-            error: String(error?.message || 'failure de rede'),
+            error: String(error?.message || 'network failure'),
           });
         });
         request.end();

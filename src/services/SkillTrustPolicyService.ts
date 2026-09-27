@@ -98,17 +98,22 @@ export class SkillTrustPolicyViolation extends Error {
 }
 
 export class SkillTrustPolicyService {
+  private static policyCache = new Map<string, { mtimeMs: number; policy: SkillTrustPolicyDocument }>();
   private readonly policyFile: string;
   private readonly now: () => Date;
   private readonly existsSyncImpl: typeof fs.existsSync;
   private readonly readFileSyncImpl: typeof fs.readFileSync;
   private readonly writeFileSyncImpl: typeof fs.writeFileSync;
   private readonly mkdirSyncImpl: typeof fs.mkdirSync;
+  private readonly hasCustomFs: boolean;
 
   constructor(runtime: SkillTrustPolicyRuntime = {}) {
     const projectRoot = runtime.projectRoot || config.projectRoot;
     this.policyFile = runtime.policyFile || path.join(projectRoot, 'config', 'skill-allowlist.json');
     this.now = runtime.now || (() => new Date());
+    this.hasCustomFs = Boolean(
+      runtime.existsSync || runtime.readFileSync || runtime.writeFileSync || runtime.mkdirSync,
+    );
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
     this.readFileSyncImpl = runtime.readFileSync || fs.readFileSync.bind(fs);
     this.writeFileSyncImpl = runtime.writeFileSync || fs.writeFileSync.bind(fs);
@@ -116,6 +121,20 @@ export class SkillTrustPolicyService {
   }
 
   public readPolicy(): SkillTrustPolicyDocument {
+    if (!this.hasCustomFs) {
+      try {
+        const mtimeMs = fs.statSync(this.policyFile, { throwIfNoEntry: false })?.mtimeMs ?? -1;
+        const cached = SkillTrustPolicyService.policyCache.get(this.policyFile);
+        if (cached && cached.mtimeMs === mtimeMs) {
+          return cached.policy;
+        }
+        const normalized = this.normalizeDocument(this.readRawPolicy());
+        SkillTrustPolicyService.policyCache.set(this.policyFile, { mtimeMs, policy: normalized });
+        return normalized;
+      } catch (error: unknown) {
+        logger.warn('[Skill Trust] Policy stat cache fallback', error);
+      }
+    }
     return this.normalizeDocument(this.readRawPolicy());
   }
 
@@ -130,6 +149,7 @@ export class SkillTrustPolicyService {
     });
     this.mkdirSyncImpl(path.dirname(this.policyFile), { recursive: true });
     this.writeFileSyncImpl(this.policyFile, JSON.stringify(normalized, null, 2), 'utf8');
+    SkillTrustPolicyService.policyCache.delete(this.policyFile);
     return normalized;
   }
 
@@ -176,6 +196,10 @@ export class SkillTrustPolicyService {
   public evaluateSource(sourceId: string | null | undefined): SkillTrustDecision {
     const normalizedSourceId = this.normalizeSourceId(sourceId);
     const policy = this.readPolicy();
+    return this.evaluateSourceWithPolicy(normalizedSourceId, policy);
+  }
+
+  private evaluateSourceWithPolicy(normalizedSourceId: string, policy: SkillTrustPolicyDocument): SkillTrustDecision {
     const rule = this.findRule(policy, normalizedSourceId);
 
     if (rule?.mode === 'none') {
@@ -230,7 +254,8 @@ export class SkillTrustPolicyService {
   public evaluateSkill(sourceId: string | null | undefined, skillName: string | null | undefined): SkillTrustDecision {
     const normalizedSourceId = this.normalizeSourceId(sourceId);
     const normalizedSkillName = this.normalizeSkillName(skillName);
-    const sourceDecision = this.evaluateSource(normalizedSourceId);
+    const policy = this.readPolicy();
+    const sourceDecision = this.evaluateSourceWithPolicy(normalizedSourceId, policy);
 
     if (!sourceDecision.allowed) {
       return this.withBrokerDecision({
@@ -239,7 +264,6 @@ export class SkillTrustPolicyService {
       });
     }
 
-    const policy = this.readPolicy();
     const rule = this.findRule(policy, normalizedSourceId);
 
     if (rule?.mode === 'review') {

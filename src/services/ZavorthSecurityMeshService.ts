@@ -128,7 +128,7 @@ export class ZavorthSecurityMeshService {
         operatorSummary: [
           posture.summary,
           `${runtimeModes.summary.coreReady}/${coreModes.length} tier(s) core ready.`,
-          `${runtimeModes.summary.extensionReady}/${extensionModes.length} extension(s) already podem ampliar o runtime.`,
+          `${runtimeModes.summary.extensionReady}/${extensionModes.length} extension(s) can already extend the runtime.`,
           this.buildNodeMeshNarrative(health),
           this.buildAuditTrailNarrative(health),
         ].join(' '),
@@ -153,10 +153,10 @@ export class ZavorthSecurityMeshService {
       mediumRiskToContainer,
       highRiskToMicrovm,
       neverDowngrade: true,
-      containerHardening: health.docker.hardeningActive,
-      gvisorActive: health.docker.gvisorActive,
-      firecrackerReady: health.firecracker.canRun,
-      wasmReady: health.wasm.canRun,
+      containerHardening: Boolean(health?.docker?.hardeningActive),
+      gvisorActive: Boolean(health?.docker?.gvisorActive),
+      firecrackerReady: Boolean(health?.firecracker?.canRun),
+      wasmReady: Boolean(health?.wasm?.canRun),
       nodeHostAvailable: entries.some((entry) => entry.family === 'node-host' && entry.available),
       remoteSidecarAvailable: entries.some((entry) => entry.family === 'remote-sidecar' && entry.available),
     };
@@ -174,7 +174,12 @@ export class ZavorthSecurityMeshService {
       };
     }
 
-    if (health.docker.canRun || health.firecracker.enabled || health.firecracker.kernelPresent || health.firecracker.rootfsPresent) {
+    if (
+      health?.docker?.canRun ||
+      health?.firecracker?.enabled ||
+      health?.firecracker?.kernelPresent ||
+      health?.firecracker?.rootfsPresent
+    ) {
       return {
         level: 'guarded',
         label: 'Guarded',
@@ -195,7 +200,7 @@ export class ZavorthSecurityMeshService {
   ): ZavorthSecurityMeshSnapshot['suggestedActions'] {
     const actions: ZavorthSecurityMeshSnapshot['suggestedActions'] = [];
 
-    if (health.docker.recommendedAction) {
+    if (health?.docker?.recommendedAction) {
       actions.push({
         id: 'container-doctor',
         label: 'validate hardened container',
@@ -206,7 +211,7 @@ export class ZavorthSecurityMeshService {
       });
     }
 
-    if (!policies.gvisorActive && health.docker.canRun) {
+    if (!policies.gvisorActive && health?.docker?.canRun) {
       actions.push({
         id: 'gvisor-smoke',
         label: 'Confirm gVisor',
@@ -220,13 +225,13 @@ export class ZavorthSecurityMeshService {
       actions.push({
         id: 'microvm-smoke',
         label: 'validate microVM',
-        command: health.firecracker.recommendedAction || 'npm run sandbox:firecracker:smoke',
+        command: health?.firecracker?.recommendedAction || 'npm run sandbox:firecracker:smoke',
         severity: 'warn',
-        reason: health.firecracker.detail || 'The microVM still needs a readiness smoke.',
+        reason: health?.firecracker?.detail || 'The microVM still needs a readiness smoke.',
       });
     }
 
-    if (health.wasm.recommendedAction) {
+    if (health?.wasm?.recommendedAction) {
       actions.push({
         id: 'validate-wasm-smoke',
         label: 'validate Wasm tier',
@@ -246,20 +251,20 @@ export class ZavorthSecurityMeshService {
       });
     }
 
-    if (health.nodeMeshSmoke?.status !== 'passed' || health.nodeMeshSmoke?.stale) {
+    if (health?.nodeMeshSmoke?.status !== 'passed' || health?.nodeMeshSmoke?.stale) {
       actions.push({
         id: 'node-mesh-validate',
         label: 'validate node mesh',
         command:
-          health.nodeMeshSmoke?.recommendedAction
-          || health.nodeMeshSmoke?.command
+          health?.nodeMeshSmoke?.recommendedAction
+          || health?.nodeMeshSmoke?.command
           || 'npm run test:nodes:smoke',
-        severity: health.nodeMeshSmoke?.status === 'failed' ? 'warn' : 'info',
+        severity: health?.nodeMeshSmoke?.status === 'failed' ? 'warn' : 'info',
         reason:
-          health.nodeMeshSmoke?.status === 'failed'
+          health?.nodeMeshSmoke?.status === 'failed'
             ? (health.nodeMeshSmoke.error || 'The last real Node Mesh smoke failed and needs to be repeated.')
-            : health.nodeMeshSmoke?.stale ? 'The last real Node Mesh smoke expired and must be renewed before trusting the mesh.'
-            : health.nodeMeshSmoke?.status === 'running'
+            : health?.nodeMeshSmoke?.stale ? 'The last real Node Mesh smoke expired and must be renewed before trusting the mesh.'
+            : health?.nodeMeshSmoke?.status === 'running'
               ? 'A real Node Mesh smoke is running; wait for completion before trusting the mesh.'
               : 'There is no recent real Node Mesh smoke on this host yet.',
       });
@@ -275,7 +280,7 @@ export class ZavorthSecurityMeshService {
       });
     }
 
-    if (health.security.lastAudit.ok === false) {
+    if (health?.security?.lastAudit?.ok === false) {
       actions.push({
         id: 'audit-trail-check',
         label: 'Review audit trail',
@@ -291,16 +296,16 @@ export class ZavorthSecurityMeshService {
   private buildAuditTrailSnapshot(
     health: OperationsHealthSnapshot,
   ): ZavorthSecurityMeshSnapshot['auditTrail'] {
-    const audit = health.security.lastAudit;
+    const audit = health?.security?.lastAudit;
     return {
-      available: audit.trailAvailable || audit.available,
-      ok: audit.ok,
-      totalEvents: Number(audit.totalEvents || 0),
-      latestEventType: audit.latestEventType || null,
-      latestTaskId: audit.latestTaskId || null,
-      latestTimestamp: audit.latestTimestamp || null,
-      latestChainHash: audit.latestChainHash || null,
-      recentChain: Array.isArray(audit.recentChain)
+      available: Boolean(audit?.trailAvailable || audit?.available),
+      ok: audit?.ok ?? null,
+      totalEvents: Number(audit?.totalEvents || 0),
+      latestEventType: audit?.latestEventType || null,
+      latestTaskId: audit?.latestTaskId || null,
+      latestTimestamp: audit?.latestTimestamp || null,
+      latestChainHash: audit?.latestChainHash || null,
+      recentChain: Array.isArray(audit?.recentChain)
         ? (audit.recentChain as Array<{
             eventId: string;
             eventType: string;
@@ -314,12 +319,12 @@ export class ZavorthSecurityMeshService {
   }
 
   private buildAuditTrailNarrative(health: OperationsHealthSnapshot): string {
-    const audit = health.security.lastAudit;
-    if (audit.totalEvents > 0) {
+    const audit = health?.security?.lastAudit;
+    if (audit && audit.totalEvents > 0) {
       return `Cryptographic trail has ${audit.totalEvents} event(s); latest ${audit.latestEventType || 'event'} at ${audit.latestTaskId || 'unknown task'}.`;
     }
 
-    if (audit.available) {
+    if (audit?.available) {
       return 'Cryptographic audit status is available, but the chain has not received events yet.';
     }
 

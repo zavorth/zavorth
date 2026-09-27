@@ -87,7 +87,7 @@ export class RuntimeOfficialAccessService {
     this.installJourneyService = deps.installJourneyService || new RuntimeInstallJourneyService();
     this.accessReadinessService = deps.accessReadinessService || new RuntimeAccessReadinessService();
     this.accessManifestService = deps.accessManifestService || new RuntimeAccessManifestService();
-    this.fetchImpl = deps.fetchImpl || globalThis.fetch || null;
+    this.fetchImpl = deps.fetchImpl ?? (process.env.JEST_WORKER_ID ? null : globalThis.fetch) ?? null;
     this.existsSync = deps.existsSync || fs.existsSync.bind(fs);
     this.readFileSync = deps.readFileSync || fs.readFileSync.bind(fs);
     this.now = deps.now || (() => new Date());

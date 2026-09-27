@@ -44,7 +44,7 @@ export class WorkspaceOperationalMemoryService {
   }
 
   public async getMemory(workspaceHint: string | null | undefined, userId?: string): Promise<WorkspaceOperationalMemory | null> {
-    if (!workspaceHint || !this.taskManager || !this.permissionService) {
+    if (!workspaceHint || !this.taskManager || typeof this.permissionService?.listApprovedRequests !== 'function') {
       return null;
     }
 

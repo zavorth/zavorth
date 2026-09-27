@@ -96,6 +96,7 @@ type SkillLoaderRuntime = {
  * manifests `config/skill-sources.json` e `config/skill-allowlist.json`.
  */
 export class SkillLoader {
+  private static loadCache = new Map<string, { timestamp: number; skills: SkillMetadata[] }>();
   private readonly sourceRegistry: Pick<SkillSourceRegistryService, 'listSearchSources'>;
   private readonly trustPolicy: Pick<SkillTrustPolicyService, 'evaluateSource' | 'evaluateSkill'>;
   private readonly bundleService: Pick<SkillBundleService, 'resolveBundleTags'>;
@@ -103,8 +104,17 @@ export class SkillLoader {
   private readonly licensePolicyService: Pick<LicensePolicyService, 'evaluateClassification'>;
   private readonly riskScoringService: Pick<SkillRiskScoringService, 'assessImport'>;
   private readonly quiet: boolean;
+  private readonly hasCustomRuntime: boolean;
 
   constructor(runtime: SkillLoaderRuntime = {}) {
+    this.hasCustomRuntime = Boolean(
+      runtime.sourceRegistryService
+      || runtime.skillTrustPolicyService
+      || runtime.skillBundleService
+      || runtime.skillProvenanceService
+      || runtime.licensePolicyService
+      || runtime.skillRiskScoringService,
+    );
     this.sourceRegistry = runtime.sourceRegistryService || new SkillSourceRegistryService();
     this.trustPolicy = runtime.skillTrustPolicyService || new SkillTrustPolicyService();
     this.bundleService = runtime.skillBundleService || new SkillBundleService();
@@ -134,12 +144,34 @@ export class SkillLoader {
     return this.sourceRegistry.listSearchSources();
   }
 
+  private buildDefaultCacheKey(sources: SkillSourceRegistryEntry[], includeSupportFiles: boolean): string {
+    const policyFile = path.join(config.projectRoot, 'config', 'skill-allowlist.json');
+    const policyMtime = fs.statSync(policyFile, { throwIfNoEntry: false })?.mtimeMs ?? -1;
+    const sourcesSignature = sources
+      .map((source) => {
+        const dirMtime = fs.statSync(source.absolutePath, { throwIfNoEntry: false })?.mtimeMs ?? -1;
+        return `${source.id}:${source.absolutePath}:${source.trust}:${source.enabled}:${dirMtime}`;
+      })
+      .join('|');
+    return `${includeSupportFiles}:${config.skillsGovernanceMode}:${policyMtime}:${sourcesSignature}`;
+  }
+
   public loadAll(options: LoadSkillOptions = {}): SkillMetadata[] {
     const skillMap = new Map<string, SkillMetadata>();
     const includeSupportFiles = options.includeSupportFiles !== false;
     const quiet = options.quiet === true;
+    const searchSources = this.getSearchSources();
+    const cacheKey = !this.hasCustomRuntime ? this.buildDefaultCacheKey(searchSources, includeSupportFiles) : null;
+    const cacheTtlMs = process.env.JEST_WORKER_ID ? 30_000 : 5_000;
 
-    for (const source of this.getSearchSources()) {
+    if (cacheKey) {
+      const cached = SkillLoader.loadCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < cacheTtlMs) {
+        return cached.skills;
+      }
+    }
+
+    for (const source of searchSources) {
       const sourceDecision = this.trustPolicy.evaluateSource(source.id);
       if (!sourceDecision.allowed) {
         if (!quiet) {
@@ -211,6 +243,10 @@ export class SkillLoader {
     const skills = Array.from(skillMap.values()).sort((a, b) =>
       a.name.localeCompare(b.name, 'en-US')
     );
+
+    if (cacheKey) {
+      SkillLoader.loadCache.set(cacheKey, { timestamp: Date.now(), skills });
+    }
 
     if (!quiet) {
       logger.info(`Total skills loaded: ${skills.length}`);

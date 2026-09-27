@@ -678,7 +678,7 @@ export class ZavorthRuntimeStateBusService {
         mutation: 'register governed capability connection',
         requiresApproval: true,
         reason: 'Capability connections can expose external account data and start disabled.',
-        blockedReason: this.readCapabilityConnection(input.payload?.capabilityConnection ?? input.payload?.personalConnector, this.now().toISOString())
+        blockedReason: this.readCapabilityConnection(input.payload?.capabilityConnection ?? runtimeStateHelpers.record(input.payload)?.personalConnector, this.now().toISOString())
           ? null
           : 'capability_connection_payload_required',
         pathValidated: false,

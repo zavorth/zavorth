@@ -227,7 +227,7 @@ export class RuntimeBootstrapRepairService {
       }
     }
 
-    const final = await this.inspectBootstrapLive();
+    const final = dryRun ? initial : await this.inspectBootstrapLive();
     const finishedAt = this.now().toISOString();
     return {
       startedAt,
