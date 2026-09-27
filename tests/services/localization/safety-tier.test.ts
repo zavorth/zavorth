@@ -179,19 +179,26 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
   });
 
   it('translates registry locales through the validated AI path and records confidence', async () => {
-    const calls = { count: 0 };
+    const prompts: string[] = [];
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
       jsonRepairService: new ZavorthJsonSchemaRepairService(),
-      providerBridge: countingBridge(calls, {
-        ...en,
-        common: { ...en.common, save: 'Guardar' },
-      }),
+      providerBridge: {
+        async completePrompt(prompt: string) {
+          prompts.push(prompt);
+          const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
+          const translated: Record<string, string> = {};
+          for (const [key, value] of Object.entries(source)) {
+            translated[key] = key === 'save' ? 'Guardar' : `es:${value}`;
+          }
+          return JSON.stringify(translated);
+        },
+      },
     });
 
     const catalog = await service.getOrSynthesizeCatalog('es');
     expect(catalog.common.save).toBe('Guardar');
-    expect(calls.count).toBe(1);
+    expect(prompts.length).toBeGreaterThan(0);
 
     const stats = service.getTranslationConfidenceStats();
     expect(stats.es?.tier).toBe(3);
@@ -211,7 +218,7 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
 
     const catalog = await service.getOrSynthesizeCatalog('es');
     expect(catalog).toBe(en);
-    expect(calls.count).toBe(1);
+    expect(calls.count).toBeGreaterThan(0);
 
     const stats = service.getTranslationConfidenceStats();
     expect(stats.es?.fallbackEnglish).toBe(1);

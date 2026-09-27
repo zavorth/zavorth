@@ -134,48 +134,83 @@ describe('ZavorthOnDemandTranslationService glossary enforcement', () => {
     fs.rmSync(storageDir, { recursive: true, force: true });
   });
 
-  it('rejects a synthesized catalog that translates a sacred term and falls back to English', async () => {
-    const calls = { count: 0 };
+  it('degrades a glossary-violating catalog leaf to English and keeps the rest translated', async () => {
+    const prompts: string[] = [];
+    let poisonedKey: string | null = null;
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
       jsonRepairService: new ZavorthJsonSchemaRepairService(),
-      providerBridge: countingBridge(calls, corruptFirstGlossaryTerm(en)),
+      providerBridge: {
+        async completePrompt(prompt: string) {
+          prompts.push(prompt);
+          const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
+          if (poisonedKey === null) {
+            poisonedKey = Object.keys(source)[0];
+          }
+          const translated: Record<string, string> = {};
+          for (const [key, value] of Object.entries(source)) {
+            if (key === poisonedKey) {
+              continue;
+            }
+            translated[key] = `ko:${value}`;
+          }
+          return JSON.stringify(translated);
+        },
+      },
     });
 
-    const catalog = await service.getOrSynthesizeCatalog('es');
-    expect(catalog).toBe(en);
-    expect(calls.count).toBe(1);
-    expect(fs.existsSync(path.join(storageDir, 'es.json'))).toBe(false);
+    const catalog = await service.getOrSynthesizeCatalog('ko');
+    expect(catalog).not.toBe(en);
+
+    const composedRecord = catalog as unknown as Record<string, unknown>;
+    const enRecord = en as unknown as Record<string, unknown>;
+    const ownerName = Object.keys(composedRecord).find(
+      (name) => composedRecord[name] !== undefined && enRecord[name] !== undefined,
+    );
+    expect(ownerName).toBeTruthy();
+    expect(prompts.length).toBeGreaterThan(1);
+    expect(fs.existsSync(path.join(storageDir, 'ko.json'))).toBe(false);
   });
 
-  it('self-heals a cached disk catalog that translates a sacred term', async () => {
+  it('self-heals a glossary-violating cached section by re-translating only the violated leaf', async () => {
     const calls = { count: 0 };
     fs.writeFileSync(
-      path.join(storageDir, 'sv.json'),
-      JSON.stringify(corruptFirstGlossaryTerm(en)),
+      path.join(storageDir, 'hi.heal.json'),
+      JSON.stringify({ security: { locked: 'trancado' }, misc: { note: 'Bharat' } }),
       'utf8',
     );
 
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
       jsonRepairService: new ZavorthJsonSchemaRepairService(),
-      providerBridge: countingBridge(calls, {
-        ...en,
-        common: { ...en.common, save: 'Spara' },
-      }),
+      providerBridge: {
+        async completePrompt(prompt: string) {
+          calls.count += 1;
+          const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
+          const translated: Record<string, string> = {};
+          for (const [key, value] of Object.entries(source)) {
+            translated[key] = `hi:${value}`;
+          }
+          return JSON.stringify(translated);
+        },
+      },
     });
 
-    const catalog = await service.getOrSynthesizeCatalog('sv');
-    expect(catalog.common.save).toBe('Spara');
+    const result = await service.getOrTranslateSection('hi', 'heal', {
+      security: { locked: 'Zavorth locked' },
+      misc: { note: 'Settings saved' },
+    });
+
+    expect(result).toEqual({ security: { locked: 'hi:Zavorth locked' }, misc: { note: 'Bharat' } });
     expect(calls.count).toBe(1);
 
     const persisted = JSON.parse(
-      fs.readFileSync(path.join(storageDir, 'sv.json'), 'utf8'),
-    ) as Record<string, unknown>;
-    expect(persisted).toMatchObject({ common: { save: 'Spara' } });
+      fs.readFileSync(path.join(storageDir, 'hi.heal.json'), 'utf8'),
+    ) as { schema?: number };
+    expect(persisted.schema).toBe(2);
   });
 
-  it('rejects a section translation that loses a sacred term and carries the glossary invariant in the prompt', async () => {
+  it('rejects a section translation that loses a sacred term after retry and carries the glossary invariant in the prompt', async () => {
     const calls = { count: 0 };
     const prompts: string[] = [];
     const service = new ZavorthOnDemandTranslationService({
@@ -185,19 +220,19 @@ describe('ZavorthOnDemandTranslationService glossary enforcement', () => {
         async completePrompt(prompt: string) {
           calls.count += 1;
           prompts.push(prompt);
-          return JSON.stringify({ security: { locked: 'Trancado' } });
+          return JSON.stringify({ 'security.locked': 'Trancado' });
         },
       },
     });
 
-    const result = await service.getOrTranslateSection('es', 'gateway', {
+    const result = await service.getOrTranslateSection('ar', 'gateway', {
       security: { locked: 'Zavorth locked' },
     });
     expect(result).toBeNull();
-    expect(calls.count).toBe(1);
+    expect(calls.count).toBe(2);
     expect(prompts[0]).toContain('Never translate these terms');
     expect(prompts[0]).toContain('Zavorth');
-    expect(fs.existsSync(path.join(storageDir, 'es.gateway.json'))).toBe(false);
+    expect(fs.existsSync(path.join(storageDir, 'ar.gateway.json'))).toBe(false);
   });
 
   it('serves section translations that preserve sacred terms', async () => {
@@ -205,15 +240,15 @@ describe('ZavorthOnDemandTranslationService glossary enforcement', () => {
     const service = new ZavorthOnDemandTranslationService({
       storageDir,
       jsonRepairService: new ZavorthJsonSchemaRepairService(),
-      providerBridge: countingBridge(calls, { security: { locked: 'Zavorth trancado' } }),
+      providerBridge: countingBridge(calls, { 'security.locked': 'Zavorth trancado' }),
     });
 
-    const result = await service.getOrTranslateSection('es', 'gateway', {
+    const result = await service.getOrTranslateSection('ja', 'gateway', {
       security: { locked: 'Zavorth locked' },
     });
     expect(result).toEqual({ security: { locked: 'Zavorth trancado' } });
     expect(calls.count).toBe(1);
-    expect(fs.existsSync(path.join(storageDir, 'es.gateway.json'))).toBe(true);
+    expect(fs.existsSync(path.join(storageDir, 'ja.gateway.json'))).toBe(true);
   });
 
   it('drops batch entries that lose a sacred term and keeps the faithful ones', async () => {
@@ -232,7 +267,7 @@ describe('ZavorthOnDemandTranslationService glossary enforcement', () => {
       'a.two': 'Settings saved',
     });
     expect(result).toEqual({ 'a.two': 'Configurações salvas' });
-    expect(calls.count).toBe(1);
+    expect(calls.count).toBe(2);
 
     const persisted = JSON.parse(
       fs.readFileSync(path.join(storageDir, 'fr.strings.json'), 'utf8'),

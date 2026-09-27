@@ -155,7 +155,12 @@ describe('ZavorthOnDemandTranslationService coverage collection', () => {
           if (prompt.includes('following user interface text')) {
             return 'O Zavorth está trancado';
           }
-          return JSON.stringify({ ...en, common: { ...en.common, save: 'Guardar' } });
+          const source = JSON.parse(prompt.slice(prompt.indexOf('SOURCE JSON:\n') + 'SOURCE JSON:\n'.length)) as Record<string, string>;
+          const translated: Record<string, string> = {};
+          for (const [key, value] of Object.entries(source)) {
+            translated[key] = key === 'save' ? 'Guardar' : `es:${value}`;
+          }
+          return JSON.stringify(translated);
         },
       },
       translationMemory: new TranslationMemory({

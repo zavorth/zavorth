@@ -13,6 +13,7 @@ import {
   SafetyTierManager,
   type SafetyTierPolicy,
   type TranslationConfidenceStats,
+  type TranslationOutcomeKind,
 } from './safety-tier-manager.js';
 import {
   diffGlossaryTerms,
@@ -203,10 +204,15 @@ export class ZavorthOnDemandTranslationService {
     const composed: Record<string, unknown> = { ...(en as unknown as Record<string, unknown>) };
     let translatedSections = 0;
     for (const [sectionName, rawSection] of Object.entries(en as unknown as Record<string, unknown>)) {
-      if (!isLocalizedMessageTree(rawSection)) {
+      if (typeof rawSection !== 'object' || rawSection === null || Array.isArray(rawSection)) {
         continue;
       }
-      const section = await this.getOrTranslateSection(normalized, sectionName, rawSection);
+      const section = await this.getOrTranslateSection(
+        normalized,
+        sectionName,
+        rawSection as GatewayCatalogSection,
+        { suppressOutcomeRecord: true },
+      );
       if (section) {
         composed[sectionName] = section;
         translatedSections += 1;
@@ -218,6 +224,7 @@ export class ZavorthOnDemandTranslationService {
       return en;
     }
 
+    this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
     const catalog = composed as unknown as LocalizationCatalog;
     this.memoryCache.set(normalized, catalog);
     return catalog;
@@ -237,31 +244,38 @@ export class ZavorthOnDemandTranslationService {
     targetLocale: string,
     sectionName: string,
     sourceSection: GatewayCatalogSection,
+    options: { readonly suppressOutcomeRecord?: boolean } = {},
   ): Promise<GatewayCatalogSection | null> {
     const normalized = targetLocale.toLowerCase().trim();
     const cacheKey = `${sectionName}:${normalized}`;
     const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
+    const recordOutcome = (kind: TranslationOutcomeKind): void => {
+      if (!options.suppressOutcomeRecord) {
+        this.safetyTierManager.recordTranslationOutcome(normalized, kind);
+      }
+    };
+
     // Tier 1 (curated locales) holds repository-owned content by policy:
     // serve the curated section when the catalog carries it and refuse AI
     // synthesis otherwise.
     if (tierPolicy.curatedLocale) {
       if (tierPolicy.canonical === 'en') {
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'curated-served');
+        recordOutcome('curated-served');
         return sourceSection;
       }
       const curatedSection = lookupCuratedSection(tierPolicy.canonical, sectionName);
       if (curatedSection) {
         this.sectionMemoryCache.set(cacheKey, curatedSection);
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'curated-served');
+        recordOutcome('curated-served');
         logger.debug('[OnDemandTranslation] curated locale section served from the curated catalog', {
           locale: normalized,
           sectionName,
         });
         return curatedSection;
       }
-      this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+      recordOutcome('fallback-english');
       logger.debug(
         '[OnDemandTranslation] curated locale has no curated section; refusing AI synthesis; caller falls back to English',
         { locale: normalized, sectionName },
@@ -270,7 +284,7 @@ export class ZavorthOnDemandTranslationService {
     }
 
     if (!tierPolicy.allowsAiSynthesis) {
-      this.safetyTierManager.recordTranslationOutcome(normalized, 'refused');
+      recordOutcome('refused');
       logger.debug('[OnDemandTranslation] locale refused by safety policy; caller falls back to English', {
         locale: normalized,
       });
@@ -296,7 +310,7 @@ export class ZavorthOnDemandTranslationService {
 
       if (reusableCount > 0 || this.providerBridge) {
         const { resolved, providerFailed } = this.providerBridge
-          ? await this.translateLeaves(normalized, delta.pending)
+          ? await this.translateLeaves(normalized, delta.pending, { recordOutcomes: false })
           : { resolved: {} as Record<string, string>, providerFailed: false };
         if (providerFailed && reusableCount === 0) {
           return null;
@@ -309,7 +323,7 @@ export class ZavorthOnDemandTranslationService {
         this.sectionMemoryCache.set(cacheKey, section);
         this.persistSection(normalized, sectionName, section, sourceSection);
         if (!providerFailed) {
-          this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+          recordOutcome('ai-validated');
         }
         return section;
       }
@@ -319,11 +333,11 @@ export class ZavorthOnDemandTranslationService {
 
     const synthesized = await this.synthesizeSectionViaProvider(normalized, sourceSection);
     if (!synthesized) {
-      this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+      recordOutcome('fallback-english');
       return null;
     }
 
-    this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+    recordOutcome('ai-validated');
     this.sectionMemoryCache.set(cacheKey, synthesized);
     this.persistSection(normalized, sectionName, synthesized, sourceSection);
     return synthesized;
@@ -398,7 +412,9 @@ export class ZavorthOnDemandTranslationService {
     if (!this.providerBridge) return null;
 
     const sourceLeaves = flattenSectionLeaves(sourceSection);
-    const { resolved, providerFailed } = await this.translateLeaves(normalized, sourceLeaves);
+    const { resolved, providerFailed } = await this.translateLeaves(normalized, sourceLeaves, {
+      recordOutcomes: false,
+    });
     if (providerFailed) {
       logger.warn('[OnDemandTranslation] section synthesis failed; falling back', {
         locale: normalized,
@@ -587,7 +603,9 @@ export class ZavorthOnDemandTranslationService {
     normalized: string,
     sourceEntries: Record<string, string>,
   ): Promise<Record<string, string>> {
-    const { resolved, providerFailed } = await this.translateLeaves(normalized, sourceEntries);
+    const { resolved, providerFailed } = await this.translateLeaves(normalized, sourceEntries, {
+      recordOutcomes: true,
+    });
     if (providerFailed) {
       logger.warn('[OnDemandTranslation] entry batch translation failed; returning translated-so-far', {
         locale: normalized,
@@ -599,7 +617,14 @@ export class ZavorthOnDemandTranslationService {
   private async translateLeaves(
     normalized: string,
     sourceEntries: Record<string, string>,
+    options: { recordOutcomes: boolean } = { recordOutcomes: true },
   ): Promise<{ resolved: Record<string, string>; providerFailed: boolean }> {
+    const recordOutcome = (kind: TranslationOutcomeKind): void => {
+      if (options.recordOutcomes) {
+        this.safetyTierManager.recordTranslationOutcome(normalized, kind);
+      }
+    };
+
     if (Object.keys(sourceEntries).length === 0) {
       return { resolved: {}, providerFailed: false };
     }
@@ -614,7 +639,7 @@ export class ZavorthOnDemandTranslationService {
       unitsByKey.set(key, unit);
       if (isInvariantUnit(unit)) {
         resolved[key] = source;
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'invariant-served');
+        recordOutcome('invariant-served');
         continue;
       }
 
@@ -624,7 +649,7 @@ export class ZavorthOnDemandTranslationService {
         const glossaryDiff = diffGlossaryTerms(source, match.translated);
         if (placeholderDiff.ok && glossaryDiff.ok) {
           resolved[key] = match.translated;
-          this.safetyTierManager.recordTranslationOutcome(normalized, 'tm-served');
+          recordOutcome('tm-served');
           continue;
         }
         logger.debug('[OnDemandTranslation] translation-memory hit failed validation; re-translating entry', {
@@ -641,13 +666,7 @@ export class ZavorthOnDemandTranslationService {
     }
 
     const pendingKeys = Object.keys(aiPending);
-    const dropped: Array<{
-      key: string;
-      reason: string;
-      missing?: readonly string[];
-      added?: readonly string[];
-      missingTerms?: readonly string[];
-    }> = [];
+    const dropped: DroppedTranslation[] = [];
 
     for (let index = 0; index < pendingKeys.length; index += AI_CHUNK_SIZE) {
       const chunkKeys = pendingKeys.slice(index, index + AI_CHUNK_SIZE);
@@ -659,6 +678,7 @@ export class ZavorthOnDemandTranslationService {
           maskedByKey,
           unitsByKey,
           resolved,
+          recordOutcome,
         );
         dropped.push(...chunkDropped);
       } catch (error: unknown) {
@@ -677,6 +697,7 @@ export class ZavorthOnDemandTranslationService {
         aiPending,
         maskedByKey,
         unitsByKey,
+        recordOutcome,
       );
       for (const [key, value] of Object.entries(recovered)) {
         resolved[key] = value;
@@ -693,13 +714,8 @@ export class ZavorthOnDemandTranslationService {
     maskedByKey: Map<string, ReturnType<typeof maskTranslationUnit>>,
     unitsByKey: Map<string, TranslationUnit>,
     resolvedOut: Record<string, string>,
-  ): Promise<Array<{
-    key: string;
-    reason: string;
-    missing?: readonly string[];
-    added?: readonly string[];
-    missingTerms?: readonly string[];
-  }>> {
+    recordOutcome: (kind: TranslationOutcomeKind) => void,
+  ): Promise<DroppedTranslation[]> {
     const requested: Record<string, string> = {};
     for (const key of chunkKeys) {
       requested[key] = maskedByKey.get(key)?.text ?? aiPending[key];
@@ -724,13 +740,7 @@ ${payload}`;
       if (typeof value === 'string' && value.trim()) clean[key] = value.trim();
     }
 
-    const dropped: Array<{
-      key: string;
-      reason: string;
-      missing?: readonly string[];
-      added?: readonly string[];
-      missingTerms?: readonly string[];
-    }> = [];
+    const dropped: DroppedTranslation[] = [];
     const unknownKeys: string[] = [];
 
     for (const [key, value] of Object.entries(clean)) {
@@ -759,7 +769,7 @@ ${payload}`;
         if (unit) {
           this.translationMemory?.storeUnit(normalized, unit, translated, this.translationMemoryMetadata());
         }
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+        recordOutcome('ai-validated');
       } else {
         dropped.push({
           key,
@@ -790,16 +800,11 @@ ${payload}`;
 
   private async retryDroppedTranslations(
     normalized: string,
-    dropped: ReadonlyArray<{
-      key: string;
-      reason: string;
-      missing?: readonly string[];
-      added?: readonly string[];
-      missingTerms?: readonly string[];
-    }>,
+    dropped: ReadonlyArray<DroppedTranslation>,
     aiPending: Record<string, string>,
     maskedByKey: Map<string, ReturnType<typeof maskTranslationUnit>>,
     unitsByKey: Map<string, TranslationUnit>,
+    recordOutcome: (kind: TranslationOutcomeKind) => void,
   ): Promise<Record<string, string>> {
     const recovered: Record<string, string> = {};
     const requested: Record<string, string> = {};
@@ -846,7 +851,7 @@ ${JSON.stringify(requested, null, 2)}`;
         if (unit) {
           this.translationMemory?.storeUnit(normalized, unit, translated, this.translationMemoryMetadata());
         }
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+        recordOutcome('ai-validated');
       }
     } catch (error: unknown) {
       logger.warn('[OnDemandTranslation] violation retry failed; falling back to English per key', {
@@ -859,7 +864,7 @@ ${JSON.stringify(requested, null, 2)}`;
     for (const drop of dropped) {
       if (!(drop.key in recovered)) {
         stillDropped.push(drop.key);
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+        recordOutcome('fallback-english');
       }
     }
     if (stillDropped.length > 0) {
