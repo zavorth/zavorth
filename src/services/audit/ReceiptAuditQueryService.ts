@@ -48,9 +48,11 @@ function asString(value: unknown): string | null {
 
 export class ReceiptAuditQueryService {
   private readonly journalPath: string;
+  private readonly now: () => Date;
 
   constructor(deps: ReceiptAuditDeps = {}) {
     this.journalPath = deps.journalPath ?? defaultJournalPath();
+    this.now = deps.now ?? (() => new Date());
   }
 
   public query(rawQuery: unknown): ReceiptAuditResult {
@@ -98,7 +100,7 @@ export class ReceiptAuditQueryService {
       return direct;
     }
     const relative = input.trim().toLowerCase();
-    const now = Date.now();
+    const now = this.now().getTime();
     if (relative === 'yesterday') {
       const d = new Date(now);
       d.setDate(d.getDate() - 1);

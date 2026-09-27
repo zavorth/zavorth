@@ -130,13 +130,16 @@ describe('ReceiptAuditQueryService', () => {
     ).toThrow('Invalid audit query');
   });
 
-  it('parses relative date expressions (yesterday)', () => {
+  it('parses relative date expressions (yesterday) with injected clock', () => {
     const yesterdayIso = YESTERDAY.toISOString();
     const journalPath = makeJournal([
       receipt({ receiptId: 'r-yesterday', resolvedAt: yesterdayIso }),
       receipt({ receiptId: 'r-old', resolvedAt: '2020-01-01T00:00:00.000Z' }),
     ]);
-    const service = new ReceiptAuditQueryService({ journalPath });
+    const service = new ReceiptAuditQueryService({
+      journalPath,
+      now: () => new Date('2026-09-27T12:00:00.000Z'),
+    });
 
     const result = service.query({
       since: 'yesterday',
@@ -145,6 +148,55 @@ describe('ReceiptAuditQueryService', () => {
 
     expect(result.receipts.map((r) => r.receiptId)).toContain('r-yesterday');
     expect(result.receipts.map((r) => r.receiptId)).not.toContain('r-old');
+  });
+
+  it('filters by providerId (substring match on actionName)', () => {
+    const journalPath = makeJournal([
+      receipt({ receiptId: 'p1', actionName: 'google-mail.readRecent' }),
+      receipt({ receiptId: 'p2', actionName: 'workspace.writeFiles' }),
+    ]);
+    const service = new ReceiptAuditQueryService({ journalPath });
+
+    const result = service.query({
+      since: '2020-01-01T00:00:00.000Z',
+      until: '2030-01-01T00:00:00.000Z',
+      providerId: 'google-mail',
+    });
+
+    expect(result.summary.totalReceipts).toBe(1);
+    expect(result.receipts[0].receiptId).toBe('p1');
+  });
+
+  it('respects custom limit', () => {
+    const entries = Array.from({ length: 30 }, (_, i) =>
+      receipt({ receiptId: `r${i}`, resolvedAt: NOW.toISOString() }),
+    );
+    const journalPath = makeJournal(entries);
+    const service = new ReceiptAuditQueryService({ journalPath });
+
+    const result = service.query({
+      since: '2020-01-01T00:00:00.000Z',
+      until: '2030-01-01T00:00:00.000Z',
+      limit: 5,
+    });
+
+    expect(result.receipts).toHaveLength(5);
+  });
+
+  it('returns empty when capabilityId does not match anything', () => {
+    const journalPath = makeJournal([
+      receipt({ receiptId: 'x1', actionName: 'google-mail.readRecent' }),
+    ]);
+    const service = new ReceiptAuditQueryService({ journalPath });
+
+    const result = service.query({
+      since: '2020-01-01T00:00:00.000Z',
+      until: '2030-01-01T00:00:00.000Z',
+      capabilityId: 'nonexistent-capability',
+    });
+
+    expect(result.summary.totalReceipts).toBe(0);
+    expect(result.receipts).toHaveLength(0);
   });
 
   it('skips malformed JSON lines without crashing', () => {
