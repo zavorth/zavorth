@@ -7,13 +7,14 @@
 
 export type SurfaceDecisionChoice = 'once' | 'session' | 'always' | 'deny';
 
-export type SurfaceDecisionType = 'task' | 'permission' | 'tool-runtime' | 'agent-run';
+export type SurfaceDecisionType = 'task' | 'permission' | 'tool-runtime' | 'agent-run' | 'inquiry';
 
 export const SURFACE_DECISION_TYPES: readonly SurfaceDecisionType[] = [
   'task',
   'permission',
   'tool-runtime',
   'agent-run',
+  'inquiry',
 ] as const;
 
 export interface SurfaceDecisionRequest {
