@@ -37,6 +37,7 @@ const CHANNELS = [
   'teams',
   'email',
   'instagram',
+  'plain',
 ] as const;
 
 function makePrompt(): InquiryPromptEntity {
