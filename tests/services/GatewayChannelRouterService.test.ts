@@ -129,7 +129,7 @@ describe('GatewayChannelRouterService', () => {
         sessionId: 'session-web-3',
         text: 'continuar',
       }),
-    ).rejects.toThrow('Gateway session send requer um dispatcher compartilhado ativo.');
+    ).rejects.toThrow('Gateway session send requires an active shared dispatcher.');
   });
 
   it('fails session sends when the target session cannot be resolved', async () => {
@@ -154,7 +154,7 @@ describe('GatewayChannelRouterService', () => {
         platform: asPartial(''),
         text: 'continuar',
       }),
-    ).rejects.toThrow('Sessao alvo invalida para sessions_send.');
+    ).rejects.toThrow('Invalid target session for sessions_send.');
   });
 
   it('fails session sends when the selected channel does not expose sessionSend', async () => {
@@ -183,7 +183,7 @@ describe('GatewayChannelRouterService', () => {
         sessionId: 'session-web-4',
         text: 'continuar',
       }),
-    ).rejects.toThrow('Canal web ainda nao aceita sessions_send.');
+    ).rejects.toThrow('Channel web does not accept sessions_send yet.');
     expect(dispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
   });
 });

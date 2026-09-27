@@ -42,7 +42,7 @@ describe('GatewaySessionToolsService', () => {
         sessionId: 'session-1',
         text: 'continue',
       }),
-    ).rejects.toThrow('Um hook bloqueou o envio para essa sessao.');
+    ).rejects.toThrow('A hook blocked sending to this session.');
 
     expect(sendToSession).not.toHaveBeenCalled();
     expect(run).toHaveBeenCalledTimes(1);
@@ -265,7 +265,7 @@ describe('GatewaySessionToolsService', () => {
         userId: 'user-1',
         platform: 'web',
       }),
-    ).rejects.toThrow('Um hook bloqueou a abertura da sessao derivada.');
+    ).rejects.toThrow('A hook blocked spawning the derived session.');
 
     expect(spawnSession).not.toHaveBeenCalled();
     expect(run).toHaveBeenCalledTimes(1);

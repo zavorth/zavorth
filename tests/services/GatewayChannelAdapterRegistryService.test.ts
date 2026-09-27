@@ -223,7 +223,7 @@ describe('GatewayChannelAdapterRegistryService', () => {
         readiness: 'ready',
         transport: 'native',
         notes: expect.arrayContaining([
-          'Gateway do Telegram anexado ao mesh operacional do Zavorth.',
+          'Telegram gateway attached to the Zavorth operational mesh.',
         ]),
         features: expect.objectContaining({
           sessionSend: true,
@@ -239,8 +239,8 @@ describe('GatewayChannelAdapterRegistryService', () => {
         implementationState: 'full',
         transport: 'native',
         notes: expect.arrayContaining([
-          'Gateway do Discord anexado ao mesh operacional do Zavorth.',
-          'Runtime do Discord operando em modo nativo.',
+          'Discord gateway attached to the Zavorth operational mesh.',
+          'Discord runtime operating in native mode.',
         ]),
         features: expect.objectContaining({
           sessionSend: true,
@@ -295,9 +295,9 @@ describe('GatewayChannelAdapterRegistryService', () => {
         implementationState: 'full',
         transport: 'native',
         notes: expect.arrayContaining([
-          'Gateway do Slack anexado ao mesh operacional do Zavorth.',
-          'Runtime do Slack operando em modo nativo pela Web API.',
-          'Workspace do Slack configurado em workspace-1.',
+          'Slack gateway attached to the Zavorth operational mesh.',
+          'Slack runtime operating in native Web API mode.',
+          'Slack workspace configured at workspace-1.',
         ]),
         features: expect.objectContaining({
           sessionSend: true,
@@ -356,10 +356,10 @@ describe('GatewayChannelAdapterRegistryService', () => {
         implementationState: 'full',
         transport: 'webhook',
         notes: expect.arrayContaining([
-          'Gateway do WhatsApp anexado ao mesh operacional do Zavorth.',
-          'Runtime do WhatsApp operando pela Cloud API da Meta.',
+          'WhatsApp gateway attached to the Zavorth operational mesh.',
+          'WhatsApp runtime operating through Meta Cloud API.',
           'Cloud API conectada; webhook verification, inbound e outbound oficial estao ativos.',
-          'Phone number id configurado em 1234567890.',
+          'Phone number id configured at 1234567890.',
         ]),
         features: expect.objectContaining({
           sessionSend: true,
@@ -427,7 +427,7 @@ describe('GatewayChannelAdapterRegistryService', () => {
         sessionSend: true,
       }),
       statusRows: expect.arrayContaining([
-        expect.objectContaining({ label: 'Bridge', value: 'configurada' }),
+        expect.objectContaining({ label: 'Bridge', value: 'configured' }),
         expect.objectContaining({ label: 'Recipients', value: '2' }),
       ]),
     }));
@@ -443,7 +443,7 @@ describe('GatewayChannelAdapterRegistryService', () => {
         sessionSend: true,
       }),
       statusRows: expect.arrayContaining([
-        expect.objectContaining({ label: 'Bridge', value: 'configurada' }),
+        expect.objectContaining({ label: 'Bridge', value: 'configured' }),
         expect.objectContaining({ label: 'Read-only', value: 'yes' }),
         expect.objectContaining({ label: 'Recipients', value: '1' }),
       ]),

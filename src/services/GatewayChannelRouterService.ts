@@ -91,7 +91,7 @@ export class GatewayChannelRouterService {
     composerPayload?: Record<string, unknown> | null;
   }): Promise<GatewaySessionSendResult> {
     if (!this.dispatcher) {
-      throw new Error('Gateway session send requer um dispatcher compartilhado active.');
+      throw new Error('Gateway session send requires an active shared dispatcher.');
     }
 
     const target = this.sessionStore.resolveTarget({
@@ -102,7 +102,7 @@ export class GatewayChannelRouterService {
       sourceUserId: input.sourceUserId,
     });
     if (!target) {
-      throw new Error('Session target invalid para sessions_send.');
+      throw new Error('Invalid target session for sessions_send.');
     }
 
     const channel = this.channelRegistry.getChannel(target.platform);

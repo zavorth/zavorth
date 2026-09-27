@@ -83,7 +83,7 @@ describe('GatewayChannelRegistryService', () => {
         id: 'discord',
         readiness: 'ready',
         transport: 'native',
-        notes: expect.arrayContaining(['Runtime do Discord operando em modo nativo.']),
+        notes: expect.arrayContaining(['Discord runtime operating in native mode.']),
       }),
     );
   });

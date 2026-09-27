@@ -178,7 +178,7 @@ export class GatewaySessionToolsService {
       },
     });
     if (!before.ok) {
-      throw new Error('Um hook bloqueou o envio para essa session.');
+      throw new Error('A hook blocked sending to this session.');
     }
 
     const result = await this.router.sendToSession(input);
@@ -212,7 +212,7 @@ export class GatewaySessionToolsService {
       },
     });
     if (!before.ok) {
-      throw new Error('Um hook bloqueou a abertura da session derivada.');
+      throw new Error('A hook blocked spawning the derived session.');
     }
 
     const result = await this.router.spawnSession(input);

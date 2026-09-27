@@ -69,7 +69,7 @@ describe('GatewaySurfaceConformanceService', () => {
           gatewayRequiredForFreeText: true,
           llmDirectEntryAllowed: false,
           sourceFiles: expect.arrayContaining([
-            'src/services/DashboardEchoRouteService.ts',
+            'src/services/ZavorthControlEchoRouteService.ts',
             'src/services/NexusFacadeService.ts',
           ]),
         }),
