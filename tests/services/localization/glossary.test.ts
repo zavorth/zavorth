@@ -30,10 +30,6 @@ function countingBridge(calls: { count: number }, response: unknown): Translatio
   };
 }
 
-function isRecordNode(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 describe('glossary data', () => {
   it('keeps entries well-formed, unique, and non-overlapping', () => {
     const terms = GLOSSARY.map((entry) => entry.term);
