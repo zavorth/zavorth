@@ -35,10 +35,10 @@
     "gemini": 99,
     "telegram": 251,
     "openai": 113,
-    "discord": 169,
+    "discord": 170,
     "anthropic": 71,
     "claude": 45
   },
   "metric": "files",
-  "updatedAt": "2026-09-25T07:50:46.729Z"
+  "updatedAt": "2026-09-26T12:00:00.000Z"
 }
