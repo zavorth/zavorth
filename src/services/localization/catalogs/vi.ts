@@ -1,0 +1,309 @@
+/**
+ * Generated builtin catalog for "vi" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
+import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
+
+export const vi: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Lưu",
+    "saving": "Đang lưu...",
+    "cancel": "Hủy",
+    "close": "Đóng",
+    "confirm": "Xác nhận",
+    "delete": "Xóa",
+    "refresh": "Làm mới",
+    "retry": "Thử lại",
+    "search": "Tìm kiếm...",
+    "loading": "Đang tải...",
+    "create": "Tạo",
+    "creating": "Đang tạo...",
+    "clear": "Xóa hết",
+    "enabled": "Đã bật",
+    "disabled": "Đã tắt",
+    "active": "Đang hoạt động",
+    "inactive": "Không hoạt động",
+    "status": "Trạng thái",
+    "actions": "Hành động",
+    "details": "Chi tiết",
+    "error": "Lỗi",
+    "success": "Thành công",
+    "none": "Không có"
+  },
+  "app": {
+    "tagline": "Bộ công cụ phát triển AI tự chủ",
+    "chat": "Trò chuyện",
+    "files": "Tệp",
+    "approvals": "Phê duyệt",
+    "memory": "Bộ nhớ Mnemos",
+    "plugins": "Plugin",
+    "channels": "Kênh",
+    "settings": "Cài đặt",
+    "workboard": "Ma trận Kanban",
+    "automations": "Tự động hóa",
+    "analytics": "Phân tích"
+  },
+  "chat": {
+    "placeholder": "Hỏi Zavorth bất cứ điều gì hoặc giao một nhiệm vụ lập trình...",
+    "send": "Gửi",
+    "stop": "Dừng",
+    "clearHistory": "Xóa lịch sử",
+    "emptyState": "Chưa có tin nhắn nào. Gửi một yêu cầu để bắt đầu.",
+    "tokens": "token",
+    "thinking": "Đang suy nghĩ...",
+    "errorOccurred": "Đã xảy ra lỗi khi tạo phản hồi."
+  },
+  "channels": {
+    "title": "Cổng Đa Kênh",
+    "description": "Cấu hình và giám sát các cầu nối nền tảng nhắn tin bên ngoài.",
+    "primaryChannel": "Kênh Chính",
+    "telegram": "Cổng Telegram",
+    "discord": "Cổng Discord",
+    "slack": "Cổng Slack",
+    "whatsapp": "Cổng WhatsApp",
+    "web": "Bảng Điều Khiển Web",
+    "notConfigured": "Chưa Cấu Hình",
+    "connected": "Đã Kết Nối",
+    "disconnected": "Đã Ngắt Kết Nối"
+  },
+  "providers": {
+    "title": "Bộ định tuyến mô hình LLM",
+    "description": "Cấu hình các nhà cung cấp AI chính, thông tin xác thực API và định tuyến dự phòng.",
+    "primaryProvider": "Nhà cung cấp chính",
+    "primaryModel": "Mô hình chính",
+    "fallbackModel": "Mô hình dự phòng",
+    "apiKey": "Khóa API",
+    "saveRoute": "Lưu tuyến",
+    "savedSuccessfully": "Đã lưu tuyến AI thành công.",
+    "saveFailed": "Không thể lưu cấu hình tuyến AI.",
+    "interview": {
+      "choices": {
+        "title": "Các hành động khả dụng:"
+      },
+      "unreachable": {
+        "title": "Không thể truy cập điểm cuối của nhà cung cấp",
+        "desc": "Không thể truy cập URL cơ sở đã chỉ định qua mạng. Vui lòng kiểm tra máy chủ, cổng hoặc kết nối mạng.",
+        "choice": {
+          "fix_base_url": "Cập nhật URL cơ sở hoặc hostname/port",
+          "retry_reachability": "Thử kết nối lại",
+          "delegate_agent_reachability": "Yêu cầu Agent Zavorth chẩn đoán và cấu hình"
+        }
+      },
+      "tlsFailure": {
+        "title": "Lỗi bắt tay TLS / SSL",
+        "desc": "Xác minh chứng chỉ SSL/TLS thất bại hoặc điểm cuối đang phục vụ HTTP thuần trên HTTPS URL.",
+        "choice": {
+          "switch_to_http": "Chuyển giao thức sang HTTP thuần",
+          "allow_self_signed": "Chấp nhận chứng chỉ self-signed TLS tự ký cho nhà cung cấp này",
+          "delegate_agent_tls": "Yêu cầu Agent Zavorth cấu hình tham số TLS"
+        }
+      },
+      "authRejected": {
+        "title": "Xác thực bị từ chối (HTTP 401)",
+        "desc": "Nhà cung cấp đã từ chối thông tin xác thực của yêu cầu. Khóa API bị thiếu, không hợp lệ hoặc yêu cầu định dạng tiêu đề ủy quyền tùy chỉnh.",
+        "choice": {
+          "update_api_key": "Cung cấp hoặc cập nhật khóa API",
+          "custom_auth_header": "Thay đổi định dạng tiêu đề ủy quyền",
+          "disable_auth": "Sử dụng chế độ không xác thực (Cục bộ / Không có khóa API)"
+        }
+      },
+      "forbidden": {
+        "title": "Truy cập bị cấm (HTTP 403)",
+        "desc": "Máy chủ đã nhận yêu cầu nhưng từ chối ủy quyền. Điều này có thể do tín dụng API không đủ, thiếu tiêu đề tổ chức hoặc giới hạn IP.",
+        "choice": {
+          "set_org_header": "Thêm tiêu đề tổ chức hoặc dự án",
+          "update_api_key_forbidden": "Sử dụng khóa API khác với quyền cao hơn",
+          "delegate_agent_forbidden": "Yêu cầu Agent Zavorth điều tra quyền API"
+        }
+      },
+      "nonJson": {
+        "title": "Đã nhận phản hồi không phải JSON",
+        "desc": "Endpoint trả về HTML hoặc văn bản thuần thay vì JSON. URL cơ sở có thể đang trỏ đến bảng điều khiển web thay vì gốc API.",
+        "choice": {
+          "adjust_base_path": "Điều chỉnh đường dẫn URL API cơ sở",
+          "switch_to_stdio": "Chuyển sang giao thức tiến trình stdio command-line",
+          "delegate_agent_nonjson": "Yêu cầu Zavorth Agent viết bộ điều hợp tùy chỉnh"
+        }
+      },
+      "noModelListing": {
+        "title": "Khám phá mô hình thất bại (Không có mô hình nào được liệt kê)",
+        "desc": "Endpoint không cung cấp endpoint /v1/models chuẩn hoặc trả về danh sách mô hình trống.",
+        "choice": {
+          "custom_models_endpoint": "Chỉ định đường dẫn endpoint khám phá mô hình thay thế",
+          "manual_model_ids": "Nhập ID mô hình thủ công",
+          "test_direct_chat_model": "Kiểm tra trò chuyện trực tiếp với một ID mô hình cụ thể",
+          "delegate_agent_models": "Yêu cầu Zavorth Agent nghiên cứu các mô hình khả dụng"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Phong bì Yêu cầu/Phản hồi không như mong đợi",
+        "desc": "Endpoint đã phản hồi bằng JSON, nhưng lược đồ phản hồi không khớp với định dạng dây tương thích OpenAI chuẩn.",
+        "choice": {
+          "declarative_wire_mapping": "Cấu hình ánh xạ trường khai báo (Wire Schema Compiler)",
+          "switch_known_protocol": "Chuyển sang bộ điều hợp giao thức gốc đã biết",
+          "delegate_agent_envelope": "Yêu cầu Zavorth Agent viết bộ điều hợp tùy chỉnh (Door 3)"
+        }
+      }
+    }
+  },
+  "mnemos": {
+    "title": "Bộ nhớ bền vững Mnemos",
+    "description": "Sự kiện ngữ cảnh, truy hồi vector ngữ nghĩa và lưu trữ tri thức cross-session.",
+    "searchFacts": "Tìm kiếm các sự kiện đã ghi nhớ...",
+    "recall": "Truy hồi Tri thức",
+    "forget": "Quên Sự kiện",
+    "totalFacts": "Tổng số Sự kiện",
+    "noFactsRecorded": "Chưa ghi nhận sự kiện bộ nhớ nào."
+  },
+  "kanban": {
+    "title": "Ma Trận Kanban Swarm",
+    "description": "Tiến trình DAG của tác vụ theo thời gian thực, phân công worker và trạng thái sửa chữa.",
+    "backlog": "Tồn đọng",
+    "inProgress": "Đang thực hiện",
+    "review": "Xem xét",
+    "autoRepairLane": "Tự động sửa chữa",
+    "done": "Hoàn thành",
+    "createTask": "Tác vụ mới",
+    "taskTitle": "Tiêu đề tác vụ",
+    "priority": "Mức ưu tiên"
+  },
+  "autoRepair": {
+    "title": "Tự động sửa chữa vòng kín",
+    "description": "Chẩn đoán tự động, tạo bản vá, xác thực kiểm thử và khôi phục bằng rollback.",
+    "resolvingFailure": "Đang xử lý sự cố...",
+    "patchApplied": "Đã áp dụng bản vá chính xác.",
+    "testsPassing": "Các bài kiểm thử xác minh đang đạt.",
+    "rollbackRecovered": "Đã khôi phục an toàn bằng rollback chính xác.",
+    "incidentHistory": "Lịch sử sự cố"
+  },
+  "codeGraph": {
+    "title": "Đồ thị mã nguồn AST",
+    "description": "Định nghĩa ký hiệu, phụ thuộc caller của cross-file và phân tích tác động.",
+    "symbolsIndexed": "Ký hiệu đã được lập chỉ mục",
+    "callGraph": "Đồ thị gọi hàm",
+    "impactAnalysis": "Phân tích tác động",
+    "callerDependencies": "Phụ thuộc Caller"
+  },
+  "diffReview": {
+    "title": "Đánh giá Diff suy đoán",
+    "description": "Chấm điểm rủi ro trước khi commit, bảo vệ hợp đồng và kiểm toán bảo mật.",
+    "riskRating": "Xếp hạng rủi ro",
+    "securityAudit": "Kiểm toán bảo mật",
+    "secretCheck": "Kiểm tra rò rỉ bí mật",
+    "breakingChanges": "Kiểm tra hợp đồng bị phá vỡ",
+    "approved": "Đã phê duyệt",
+    "rejected": "Đã từ chối"
+  },
+  "approvals": {
+    "title": "Cổng An toàn Thực thi",
+    "description": "Xem xét và phê duyệt các lệnh gọi công cụ nhạy cảm, ghi tệp và thực thi shell.",
+    "pendingApprovals": "Phê duyệt đang chờ",
+    "approve": "Phê duyệt",
+    "reject": "Từ chối",
+    "riskLevel": "Mức độ rủi ro",
+    "commandPreview": "Xem trước Lệnh",
+    "noPendingApprovals": "Không có phê duyệt nào đang chờ."
+  },
+  "settings": {
+    "title": "Cài đặt hệ thống",
+    "language": "Ngôn ngữ",
+    "theme": "Giao diện",
+    "logLevel": "Mức ghi log",
+    "resetDefaults": "Khôi phục mặc định"
+  },
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — tham chiếu {ref}",
+      "hint": "Sử dụng các điều khiển tương tác, trả lời bằng số của tùy chọn, hoặc mô tả quyết định của bạn bằng lời của riêng bạn.",
+      "clarificationNeeded": "Tôi không thể xác định quyết định của bạn một cách chắc chắn. Vui lòng chọn một số tùy chọn hoặc nhấp vào một trong các nút."
+    },
+    "choices": {
+      "header": "Chọn cách xử lý hành động này:",
+      "once": "Chạy một lần",
+      "session": "Phiên này",
+      "always": "Luôn cho phép",
+      "defer": "Hoãn / Tạm dừng",
+      "deny": "Từ chối",
+      "other": "Điều chỉnh / Tùy chỉnh",
+      "descriptions": {
+        "once": "Chỉ cho phép lần thực thi này",
+        "session": "Ghi nhớ cho phiên hiện tại",
+        "always": "Ghi nhớ vĩnh viễn cho tool/pattern này",
+        "defer": "Tạm dừng thực thi mà không chặn hoặc hủy bỏ",
+        "deny": "Chặn thực thi ngay lập tức",
+        "other": "Cung cấp chỉ dẫn định hướng hoặc tham số đã thay đổi"
+      }
+    },
+    "receipt": {
+      "approved": "Đã phê duyệt {ref} ({choice}).",
+      "denied": "Đã từ chối phê duyệt {ref}.",
+      "notFound": "Không tìm thấy phê duyệt nào đang chờ cho {ref}.",
+      "resolvedApprovedElsewhere": "Đã được giải quyết ở nơi khác: phê duyệt {ref} đã được phê duyệt trên một bề mặt khác. Không cần hành động nào ở đây.",
+      "resolvedDeniedElsewhere": "Đã được giải quyết ở nơi khác: phê duyệt {ref} đã bị từ chối trên một bề mặt khác. Không cần hành động nào ở đây."
+    },
+    "bulk": {
+      "approvedAll": "Đã phê duyệt tất cả {count} phê duyệt ({choice}).",
+      "deniedAll": "Đã từ chối {count} phê duyệt.",
+      "approvedPartial": "Đã phê duyệt {resolved} trong tổng số {total} phê duyệt ({choice}).",
+      "deniedPartial": "Đã từ chối {resolved} trong tổng số {total} phê duyệt.",
+      "notFound": "Không tìm thấy phê duyệt nào đang chờ cho tất cả."
+    },
+    "other": {
+      "armed": "Mô tả câu trả lời của bạn cho {count} phê duyệt đang chờ; tin nhắn tiếp theo của bạn sẽ được ghi lại làm ngữ cảnh quyết định.",
+      "deniedWithReason": "Đã từ chối {count} phê duyệt. Câu trả lời của bạn đã được chuyển tiếp đến agent.",
+      "referencedNotFound": "Không tìm thấy phê duyệt nào đang chờ cho các phê duyệt được tham chiếu."
+    }
+  },
+  "connections": {
+    "title": "Hệ thống con kết nối phổ quát",
+    "connectedSuccess": "Đã kết nối với **{target}** thành công!",
+    "disconnectedSuccess": "Đã ngắt kết nối khỏi **{target}**. Các bí mật cục bộ đã được xóa sạch.",
+    "alreadyConnected": "Đích **{target}** đã được kết nối (trạng thái: `connected`).",
+    "notConnected": "Chưa kết nối với '{target}'.",
+    "unrecognizedTarget": "Đích '{target}' không được nhận diện.",
+    "rateLimitExceeded": "Vượt giới hạn tần suất: Bạn chỉ có thể thực thi tối đa 10 lệnh kết nối mỗi phút. Vui lòng chờ.",
+    "apiKeyPrompt": "Để kết nối **{target}**, hãy cung cấp {label} của bạn:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "Để kết nối **{target}**, hãy chỉ định đường dẫn thư mục cục bộ:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "Để hoàn tất ủy quyền thiết bị cho **{target}**:\n1. Mở: {url}\n2. Nhập mã ghép nối: `{code}`",
+    "catalogTitle": "Danh mục kết nối khả dụng",
+    "noActiveConnections": "Không tìm thấy kết nối nào đang hoạt động.\n\n• Kết nối một tích hợp: `/connect <target>`\n• Xem danh mục khả dụng: `/connections catalog`",
+    "usageConnect": "**Cách dùng lệnh kết nối:**\n`/connect <target> [credential]`\n\n**Ví dụ:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nDùng `/connections catalog` để xem tất cả các đích khả dụng.",
+    "usageDisconnect": "Cách dùng: `/disconnect <target>`\nVí dụ: `/disconnect stripe`",
+    "handshakeInProgress": "Một bắt tay kết nối đang được thực hiện cho đích này.",
+    "pathVerificationFailed": "❌ Xác minh đường dẫn thất bại cho **{target}**: {details}",
+    "apiKeyVerificationFailed": "❌ Ping xác minh thất bại cho **{target}**: {details}",
+    "oauthClickLink": "🔗 **Kết nối {target}:**\nNhấp vào liên kết bên dưới để ủy quyền Zavorth:\n[Ủy quyền {target}]({url})",
+    "oauthEnded": "⚠️ Quá trình ủy quyền OAuth đã kết thúc cho **{target}**: {details}",
+    "activeConnectionsHeader": "**Các kết nối đang hoạt động của bạn ({count}):**",
+    "catalogEmpty": "Hiện không có đích nào khả dụng trong danh mục kết nối.",
+    "statusHeader": "**Trạng thái sức khỏe kết nối:**",
+    "statusEmpty": "Không có kết nối đang hoạt động nào để báo cáo trạng thái.",
+    "guidanceLabel": "💡 **Hướng dẫn:**",
+    "reconnectHint": "• Để kết nối lại hoặc nâng cấp thông tin xác thực: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• Để ngắt kết nối: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Đã xác minh thư mục cục bộ tại: `{path}`",
+    "credentialsVaultSuffix": "Thông tin xác thực đã được mã hóa và lưu trữ an toàn trong vault.",
+    "secretStoreFailed": "❌ Lưu trữ thông tin xác thực đã mã hóa cho **{target}** thất bại: {details}",
+    "deviceCodeFlowInstructions": "🔑 **Kết nối {target} (Luồng mã thiết bị):**\n1. Mở liên kết ủy quyền: {url}\n2. Xác nhận ủy quyền trong trình duyệt của bạn.\n3. Zavorth sẽ tự động hoàn tất bắt tay.",
+    "missingDeviceVerificationUrl": "Thiếu URL xác minh thiết bị URL",
+    "oauthConnectedSuccess": "✅ Đã kết nối thành công với **{target}** qua OAuth2!",
+    "oauthExchangeFailed": "❌ Trao đổi token OAuth thất bại cho **{target}**: {details}",
+    "oauthListenerFailed": "⚠️ Không thể khởi động trình lắng nghe callback OAuth: {details}",
+    "oauthConfigActive": "Cấu hình OAuth cho **{target}** đang hoạt động.",
+    "catalogConnectHint": "Để kết nối bất kỳ mục tiêu nào, hãy nhập: `/connect <target>`",
+    "statusLabel": "Trạng thái",
+    "healthLabel": "Sức khỏe",
+    "authLabel": "Xác thực",
+    "connectedAtLabel": "Thời điểm kết nối",
+    "disconnectServiceHint": "• Ngắt kết nối một dịch vụ: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "Đã cập nhật tư thế nhân cách cho {id}.",
+    "memoryInspected": "Đồ thị bộ nhớ của {id}: {count} mục.",
+    "memoryCleared": "Đã xóa sạch bộ nhớ của {id}.",
+    "pipelineStarted": "Đã khởi động pipeline: {chain}.",
+    "invalidSyntax": "Cú pháp không hợp lệ. Định dạng mong đợi: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Không tìm thấy nhân cách {id} trong registry."
+  }
+});

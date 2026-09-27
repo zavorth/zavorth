@@ -1,0 +1,303 @@
+/**
+ * Generated builtin catalog for "sv" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
+import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
+
+export const sv: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Spara",
+    "saving": "Sparar...",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "confirm": "Bekräfta",
+    "delete": "Ta bort",
+    "refresh": "Uppdatera",
+    "retry": "Försök igen",
+    "search": "Sök...",
+    "loading": "Laddar...",
+    "create": "Skapa",
+    "creating": "Skapar...",
+    "clear": "Rensa",
+    "enabled": "Aktiverad",
+    "disabled": "Inaktiverad",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "actions": "Åtgärder",
+    "details": "Detaljer",
+    "error": "Fel",
+    "success": "Lyckades",
+    "none": "Ingen"
+  },
+  "app": {
+    "tagline": "Självständig AI-utvecklingssvit",
+    "chat": "Chatt",
+    "files": "Filer",
+    "approvals": "Godkännanden",
+    "memory": "Mnemos-minne",
+    "channels": "Kanaler",
+    "settings": "Inställningar",
+    "workboard": "Kanban-matris",
+    "automations": "Automatiseringar",
+    "analytics": "Analys"
+  },
+  "chat": {
+    "placeholder": "Fråga Zavorth vad som helst eller tilldela en kodningsuppdrag...",
+    "send": "Skicka",
+    "stop": "Stoppa",
+    "clearHistory": "Rensa historik",
+    "emptyState": "Inga meddelanden än. Skicka en prompt för att börja.",
+    "thinking": "Tänker...",
+    "errorOccurred": "Ett fel uppstod när svaret genererades."
+  },
+  "channels": {
+    "title": "Flerkanalsgateway",
+    "description": "Konfigurera och övervaka bryggor till externa meddelandeplattformar.",
+    "primaryChannel": "Primär kanal",
+    "telegram": "Telegram-gateway",
+    "discord": "Discord-gateway",
+    "slack": "Slack-gateway",
+    "whatsapp": "WhatsApp-gateway",
+    "web": "Webbkonsol",
+    "notConfigured": "Inte konfigurerad",
+    "connected": "Ansluten",
+    "disconnected": "Frånkopplad"
+  },
+  "providers": {
+    "title": "LLM Modellrouter",
+    "description": "Konfigurera primära AI-leverantörer, API-autentiseringsuppgifter och reservroutning.",
+    "primaryProvider": "Primär leverantör",
+    "primaryModel": "Primär modell",
+    "fallbackModel": "Reservmodell",
+    "apiKey": "API-nyckel",
+    "saveRoute": "Spara rutt",
+    "savedSuccessfully": "AI-rutten sparades.",
+    "saveFailed": "Det gick inte att spara AI-ruttkonfigurationen.",
+    "interview": {
+      "choices": {
+        "title": "Tillgängliga åtgärder:"
+      },
+      "unreachable": {
+        "title": "Leverantörsslutpunkt onåbar",
+        "desc": "Den angivna bas-URL kunde inte nås över nätverket. Kontrollera värden, porten eller nätverksanslutningen.",
+        "choice": {
+          "fix_base_url": "Uppdatera bas-URL eller hostname/port",
+          "retry_reachability": "Försök ansluta igen",
+          "delegate_agent_reachability": "Be Zavorth Agent att diagnostisera och konfigurera"
+        }
+      },
+      "tlsFailure": {
+        "title": "TLS / SSL-handskakningsfel",
+        "desc": "Verifieringen av SSL/TLS-certifikatet misslyckades, eller så serverar slutpunkten vanlig HTTP på en HTTPS URL.",
+        "choice": {
+          "switch_to_http": "Växla protokoll till vanlig HTTP",
+          "allow_self_signed": "Acceptera self-signed TLS-certifikat för denna leverantör",
+          "delegate_agent_tls": "Be Zavorth Agent att konfigurera TLS-parametrar"
+        }
+      },
+      "authRejected": {
+        "title": "Autentisering avvisad (HTTP 401)",
+        "desc": "Leverantören avvisade förfrågans autentiseringsuppgifter. API-nyckeln saknas, är ogiltig, eller kräver ett anpassat format för auktoriseringshuvudet.",
+        "choice": {
+          "update_api_key": "Ange eller uppdatera API-nyckel",
+          "custom_auth_header": "Ändra format på auktoriseringshuvudet",
+          "disable_auth": "Använd oautentiserat läge (Lokal / Ingen API-nyckel)"
+        }
+      },
+      "forbidden": {
+        "title": "Åtkomst nekad (HTTP 403)",
+        "desc": "Servern tog emot förfrågan men vägrade auktorisera. Detta kan bero på otillräckliga API-krediter, saknade organisationshuvuden eller IP-begränsningar.",
+        "choice": {
+          "set_org_header": "Lägg till organisations- eller projekthuvud",
+          "update_api_key_forbidden": "Använd en annan API-nyckel med utökade behörigheter",
+          "delegate_agent_forbidden": "Be Zavorth Agent att undersöka API-behörigheter"
+        }
+      },
+      "nonJson": {
+        "title": "Svar som inte är JSON togs emot",
+        "desc": "Slutpunkten returnerade HTML eller vanlig text istället för JSON. Bas-URL kan peka på en webbpanel istället för API-roten.",
+        "choice": {
+          "adjust_base_path": "Justera bas-URL API-sökväg",
+          "switch_to_stdio": "Växla till command-line stdio-processprotokoll",
+          "delegate_agent_nonjson": "Be Zavorth Agent att skapa en anpassad adapter"
+        }
+      },
+      "noModelListing": {
+        "title": "Modellidentifiering misslyckades (inga modeller listade)",
+        "desc": "Slutpunkten exponerar inte en standard-/v1/models-slutpunkt eller returnerade en tom modellista.",
+        "choice": {
+          "custom_models_endpoint": "Ange alternativ sökväg för modellidentifieringsslutpunkt",
+          "manual_model_ids": "Ange modell-ID(n) manuellt",
+          "test_direct_chat_model": "Testa direktchatt med ett specifikt modell-ID",
+          "delegate_agent_models": "Be Zavorth Agent att undersöka tillgängliga modeller"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Oväntat förfrågnings-/svarskuvert",
+        "desc": "Slutpunkten svarade med JSON, men svarets schema matchar inte det standardiserade OpenAI-kompatibla överföringsformatet.",
+        "choice": {
+          "declarative_wire_mapping": "Konfigurera deklarativ fältmappning (Wire Schema Compiler)",
+          "switch_known_protocol": "Växla till en känd inbyggd protokolladapter",
+          "delegate_agent_envelope": "Be Zavorth Agent att skapa en anpassad adapter (Door 3)"
+        }
+      }
+    }
+  },
+  "mnemos": {
+    "title": "Mnemos beständigt minne",
+    "description": "Kontextfakta, semantisk vektoråterkallning och cross-session kunskapslagring.",
+    "searchFacts": "Sök i sparade fakta...",
+    "recall": "Återkalla kunskap",
+    "forget": "Glöm faktum",
+    "totalFacts": "Totalt antal fakta",
+    "noFactsRecorded": "Inga minnesfakta har registrerats ännu."
+  },
+  "kanban": {
+    "title": "Svarm Kanban-matris",
+    "description": "Realtidsutveckling av DAG-uppgifter, arbetartilldelningar och reparationsstatus.",
+    "inProgress": "Pågår",
+    "review": "Granskning",
+    "autoRepairLane": "Auto-reparation",
+    "done": "Klar",
+    "createTask": "Ny uppgift",
+    "taskTitle": "Uppgiftstitel",
+    "priority": "Prioritet"
+  },
+  "autoRepair": {
+    "title": "Sluten återkopplingsloop för automatisk reparation",
+    "description": "Autonom diagnos, generering av patchar, testvalidering och återställning via rollback.",
+    "resolvingFailure": "Löser incidentfel...",
+    "patchApplied": "Kirurgisk patch tillämpad.",
+    "testsPassing": "Verifieringstester godkända.",
+    "rollbackRecovered": "Kirurgisk rollback har säkert återställts.",
+    "incidentHistory": "Incidenthistorik"
+  },
+  "codeGraph": {
+    "title": "AST-kodbasgraf",
+    "description": "Symboldefinitioner, cross-file-anroparberoenden och påverkansanalys.",
+    "symbolsIndexed": "Indexerade symboler",
+    "callGraph": "Anropsgraf",
+    "impactAnalysis": "Påverkansanalys",
+    "callerDependencies": "Anroparberoenden"
+  },
+  "diffReview": {
+    "title": "Spekulativ diff-granskning",
+    "description": "Riskbedömning före commit, kontraktskydd och säkerhetsgranskning.",
+    "riskRating": "Riskbedömning",
+    "securityAudit": "Säkerhetsgranskning",
+    "secretCheck": "Kontroll av hemlighetsläckage",
+    "breakingChanges": "Kontroll av brytande kontrakt",
+    "approved": "Godkänd",
+    "rejected": "Avvisad"
+  },
+  "approvals": {
+    "title": "Säkerhetsgrind för exekvering",
+    "description": "Granska och godkänn känsliga verktygsanrop, filskrivningar och skalkörning.",
+    "pendingApprovals": "Väntande godkännanden",
+    "approve": "Godkänn",
+    "reject": "Avvisa",
+    "riskLevel": "Risknivå",
+    "commandPreview": "Kommandoförhandsvisning",
+    "noPendingApprovals": "Inga väntande godkännanden krävs."
+  },
+  "settings": {
+    "title": "Systeminställningar",
+    "language": "Språk",
+    "theme": "Tema",
+    "logLevel": "Loggnivå",
+    "resetDefaults": "Återställ till standardvärden"
+  },
+  "approval": {
+    "prompt": {
+      "hint": "Använd de interaktiva kontrollerna, svara med alternativnumret, eller beskriv ditt beslut med egna ord.",
+      "clarificationNeeded": "Jag kunde inte fastställa ditt beslut med säkerhet. Välj ett alternativnummer eller klicka på en av knapparna."
+    },
+    "choices": {
+      "header": "Välj hur denna åtgärd ska hanteras:",
+      "once": "Kör en gång",
+      "session": "Denna session",
+      "always": "Tillåt alltid",
+      "defer": "Skjut upp / Pausa",
+      "deny": "Neka",
+      "other": "Justera / Anpassa",
+      "descriptions": {
+        "once": "Tillåt endast denna körning",
+        "session": "Kom ihåg för den aktuella sessionen",
+        "always": "Kom ihåg permanent för denna tool/pattern",
+        "defer": "Pausa körningen utan att blockera eller avbryta",
+        "deny": "Blockera körningen omedelbart",
+        "other": "Ange styrningsdirektiv eller ändrade parametrar"
+      }
+    },
+    "receipt": {
+      "approved": "Godkände {ref} ({choice}).",
+      "denied": "Nekade godkännande {ref}.",
+      "notFound": "Inget väntande godkännande hittades för {ref}.",
+      "resolvedApprovedElsewhere": "Löst på annan plats: godkännande {ref} godkändes på en annan yta. Ingen åtgärd behövs här.",
+      "resolvedDeniedElsewhere": "Löst på annan plats: godkännande {ref} nekades på en annan yta. Ingen åtgärd behövs här."
+    },
+    "bulk": {
+      "approvedAll": "Godkände alla {count} godkännanden ({choice}).",
+      "deniedAll": "Nekade {count} godkännanden.",
+      "approvedPartial": "Godkände {resolved} av {total} godkännanden ({choice}).",
+      "deniedPartial": "Nekade {resolved} av {total} godkännanden.",
+      "notFound": "Inget väntande godkännande hittades för alla."
+    },
+    "other": {
+      "armed": "Beskriv ditt svar för {count} väntande godkännanden; ditt nästa meddelande fångas som beslutscontext.",
+      "deniedWithReason": "Nekade {count} godkännanden. Ditt svar vidarebefordrades till agenten.",
+      "referencedNotFound": "Inget väntande godkännande hittades för de refererade godkännandena."
+    }
+  },
+  "connections": {
+    "title": "Universellt anslutningssystem",
+    "connectedSuccess": "Ansluten till **{target}** utan problem!",
+    "disconnectedSuccess": "Kopplade från **{target}**. Lokala hemligheter rensades.",
+    "alreadyConnected": "Målet **{target}** är redan anslutet (status: `connected`).",
+    "notConnected": "Inte ansluten till '{target}'.",
+    "unrecognizedTarget": "Målet '{target}' känns inte igen.",
+    "rateLimitExceeded": "Hastighetsgränsen överskriden: Du kan köra högst 10 anslutningskommandon per minut. Vänligen vänta.",
+    "apiKeyPrompt": "För att ansluta **{target}**, ange din {label}:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "För att ansluta **{target}**, ange den lokala katalogsökvägen:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "För att slutföra enhetsauktorisering för **{target}**:\n1. Öppna: {url}\n2. Ange parningskoden: `{code}`",
+    "catalogTitle": "Tillgänglig anslutningskatalog",
+    "noActiveConnections": "Inga aktiva anslutningar hittades.\n\n• Anslut en integration: `/connect <target>`\n• Visa tillgänglig katalog: `/connections catalog`",
+    "usageConnect": "**Användning av anslutningskommando:**\n`/connect <target> [credential]`\n\n**Exempel:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nAnvänd `/connections catalog` för att se alla tillgängliga mål.",
+    "usageDisconnect": "Användning: `/disconnect <target>`\nExempel: `/disconnect stripe`",
+    "handshakeInProgress": "En anslutningshandshake pågår redan för detta mål.",
+    "pathVerificationFailed": "❌ Verifiering av sökvägen misslyckades för **{target}**: {details}",
+    "apiKeyVerificationFailed": "❌ Verifieringsping misslyckades för **{target}**: {details}",
+    "oauthClickLink": "🔗 **Anslut {target}:**\nKlicka på länken nedan för att auktorisera Zavorth:\n[Auktorisera {target}]({url})",
+    "oauthEnded": "⚠️ OAuth-auktoriseringen avslutades för **{target}**: {details}",
+    "activeConnectionsHeader": "**Dina aktiva anslutningar ({count}):**",
+    "catalogEmpty": "Inga mål är för närvarande tillgängliga i anslutningskatalogen.",
+    "statusHeader": "**Status för anslutningshälsa:**",
+    "statusEmpty": "Inga aktiva anslutningar att rapportera status för.",
+    "guidanceLabel": "💡 **Vägledning:**",
+    "reconnectHint": "• För att återansluta eller uppgradera autentiseringsuppgifter: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• För att koppla från: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Lokal katalog verifierad på: `{path}`",
+    "credentialsVaultSuffix": "Autentiseringsuppgifter krypterade och lagrade säkert i valvet.",
+    "secretStoreFailed": "❌ Misslyckades med att lagra krypterade autentiseringsuppgifter för **{target}**: {details}",
+    "deviceCodeFlowInstructions": "🔑 **Anslut {target} (enhetskodflöde):**\n1. Öppna auktoriseringslänken: {url}\n2. Bekräfta auktoriseringen i din webbläsare.\n3. Zavorth kommer att slutföra handshaken automatiskt.",
+    "missingDeviceVerificationUrl": "Saknar enhetsverifiering URL",
+    "oauthConnectedSuccess": "✅ Ansluten till **{target}** via OAuth2!",
+    "oauthExchangeFailed": "❌ Tokenutbyte för OAuth misslyckades för **{target}**: {details}",
+    "oauthListenerFailed": "⚠️ Det gick inte att starta återanropslyssnare för OAuth: {details}",
+    "oauthConfigActive": "OAuth-konfiguration för **{target}** är aktiv.",
+    "catalogConnectHint": "För att ansluta ett mål, skriv: `/connect <target>`",
+    "healthLabel": "Hälsa",
+    "authLabel": "Autentisering",
+    "connectedAtLabel": "Ansluten vid",
+    "disconnectServiceHint": "• Koppla från en tjänst: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "Persona-hållning uppdaterad för {id}.",
+    "memoryInspected": "Minnesgraf för {id}: {count} poster.",
+    "memoryCleared": "Minnet rensat för {id}.",
+    "pipelineStarted": "Pipeline aktiverad: {chain}.",
+    "invalidSyntax": "Ogiltig syntax. Förväntat format: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Personan {id} hittades inte i registret."
+  }
+});

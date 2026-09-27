@@ -1,0 +1,291 @@
+/**
+ * Generated builtin catalog for "phi" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
+import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
+
+export const phi: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "I-save",
+    "saving": "Nagsasave...",
+    "cancel": "Kanselahin",
+    "close": "Isara",
+    "confirm": "Kumpirmahin",
+    "delete": "Burahin",
+    "refresh": "I-refresh",
+    "retry": "Subukang muli",
+    "search": "Maghanap...",
+    "loading": "Naglo-load...",
+    "create": "Gumawa",
+    "creating": "Gumagawa...",
+    "clear": "Burahin",
+    "enabled": "Naka-enable",
+    "disabled": "Naka-disable",
+    "active": "Aktibo",
+    "inactive": "Hindi aktibo",
+    "status": "Katayuan",
+    "actions": "Mga aksyon",
+    "details": "Mga detalye",
+    "success": "Tagumpay",
+    "none": "Wala"
+  },
+  "app": {
+    "tagline": "Autonomous na AI Development Suite",
+    "files": "Mga File",
+    "approvals": "Mga Aprobasyon",
+    "memory": "Memorya ng Mnemos",
+    "plugins": "Mga Plugin",
+    "channels": "Mga Channel",
+    "settings": "Mga Setting",
+    "automations": "Mga Automation"
+  },
+  "chat": {
+    "placeholder": "Magtanong kay Zavorth ng anuman o magtalaga ng coding mission...",
+    "send": "Ipadala",
+    "stop": "Itigil",
+    "clearHistory": "Burahin ang Kasaysayan",
+    "emptyState": "Wala pang mensahe. Magpadala ng prompt upang magsimula.",
+    "tokens": "mga token",
+    "thinking": "Nag-iisip...",
+    "errorOccurred": "Nagkaroon ng error habang ginagawa ang tugon."
+  },
+  "channels": {
+    "description": "I-configure at subaybayan ang mga bridge ng panlabas na messaging platform.",
+    "primaryChannel": "Pangunahing Channel",
+    "notConfigured": "Hindi Na-configure",
+    "connected": "Nakakonekta",
+    "disconnected": "Nadiskonekta"
+  },
+  "providers": {
+    "description": "I-configure ang mga pangunahing AI provider, API credentials, at fallback routing.",
+    "primaryProvider": "Pangunahing Provider",
+    "primaryModel": "Pangunahing Model",
+    "saveRoute": "I-save ang Route",
+    "savedSuccessfully": "Matagumpay na na-save ang AI route.",
+    "saveFailed": "Nabigong i-save ang configuration ng AI route.",
+    "interview": {
+      "choices": {
+        "title": "Mga Available na Aksyon:"
+      },
+      "unreachable": {
+        "title": "Hindi Maabot ang Endpoint ng Provider",
+        "desc": "Hindi maabot sa network ang tinukoy na base URL. Paki-verify ang host, port, o connectivity ng network.",
+        "choice": {
+          "fix_base_url": "I-update ang base URL o hostname/port",
+          "retry_reachability": "Subukang muli ang koneksyon",
+          "delegate_agent_reachability": "Hilingin sa Zavorth Agent na i-diagnose at i-configure"
+        }
+      },
+      "tlsFailure": {
+        "title": "Kabiguan ng Handshake ng TLS / SSL",
+        "desc": "Nabigo ang verification ng certificate ng SSL/TLS o nagse-serve ang endpoint ng plain HTTP sa isang HTTPS URL.",
+        "choice": {
+          "switch_to_http": "Palitan ang protocol ng plain HTTP",
+          "allow_self_signed": "Tanggapin ang mga self-signed TLS certificate para sa provider na ito",
+          "delegate_agent_tls": "Hilingin sa Zavorth Agent na i-configure ang mga parameter ng TLS"
+        }
+      },
+      "authRejected": {
+        "title": "Tinanggihan ang Authentication (HTTP 401)",
+        "desc": "Tinanggihan ng provider ang credentials ng request. Ang API key ay kulang, invalid, o nangangailangan ng custom na format ng authorization header.",
+        "choice": {
+          "update_api_key": "Magbigay o mag-update ng API key",
+          "custom_auth_header": "Palitan ang format ng authorization header",
+          "disable_auth": "Gumamit ng unauthenticated mode (Local / Walang API key)"
+        }
+      },
+      "forbidden": {
+        "title": "Ipinagbabawal ang Access (HTTP 403)",
+        "desc": "Natanggap ng server ang request ngunit tinanggihan ang authorization. Maaaring ito ay dahil sa kulang na API credits, nawawalang organization headers, o mga restriction sa IP.",
+        "choice": {
+          "set_org_header": "Magdagdag ng organization o project header",
+          "update_api_key_forbidden": "Gumamit ng ibang API key na may mataas na permissions",
+          "delegate_agent_forbidden": "Hilingin sa Zavorth Agent na imbestigahan ang mga permission ng API"
+        }
+      },
+      "nonJson": {
+        "title": "Tinanggap ang Hindi-JSON na Tugon",
+        "desc": "Nagbalik ang endpoint ng HTML o plain text sa halip na JSON. Maaaring itinuturo ng base URL ang isang web dashboard sa halip na API root.",
+        "choice": {
+          "adjust_base_path": "Ayusin ang base URL API path",
+          "switch_to_stdio": "Lumipat sa command-line stdio process protocol",
+          "delegate_agent_nonjson": "Hilingin sa Zavorth Agent na gumawa ng custom adapter"
+        }
+      },
+      "noModelListing": {
+        "title": "Nabigo ang Model Discovery (Walang Nakalistang Models)",
+        "desc": "Hindi naglalantad ang endpoint ng standard na /v1/models endpoint o nagbalik ng walang lamang model list.",
+        "choice": {
+          "custom_models_endpoint": "Tukuyin ang alternatibong path ng models discovery endpoint",
+          "manual_model_ids": "Manu-manong maglagay ng model ID(s)",
+          "test_direct_chat_model": "Subukan ang direct chat gamit ang isang partikular na model ID",
+          "delegate_agent_models": "Hilingin sa Zavorth Agent na saliksikin ang mga available na models"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Hindi Inaasahang Request/Response Envelope",
+        "desc": "Tumugon ang endpoint gamit ang JSON, ngunit hindi tugma ang response schema sa standard na OpenAI-compatible wire format.",
+        "choice": {
+          "declarative_wire_mapping": "I-configure ang declarative field mapping (Wire Schema Compiler)",
+          "switch_known_protocol": "Lumipat sa isang kilalang native protocol adapter",
+          "delegate_agent_envelope": "Hilingin sa Zavorth Agent na gumawa ng custom adapter (Door 3)"
+        }
+      }
+    }
+  },
+  "mnemos": {
+    "description": "Mga katotohanan ng konteksto, semantic vector recall, at cross-session knowledge storage.",
+    "searchFacts": "Maghanap ng mga naalalang katotohanan...",
+    "recall": "I-recall ang Kaalaman",
+    "forget": "Kalimutan ang Katotohanan",
+    "totalFacts": "Kabuuang mga Katotohanan",
+    "noFactsRecorded": "Wala pang naitalang memory facts."
+  },
+  "kanban": {
+    "description": "Real-time na pag-usad ng DAG na gawain, pagkakatalaga ng mga worker, at mga estado ng pag-aayos.",
+    "backlog": "Nakabinbin",
+    "inProgress": "Isinasagawa",
+    "review": "Pagsusuri",
+    "autoRepairLane": "Awtomatikong Pag-aayos",
+    "done": "Tapos",
+    "createTask": "Bagong Gawain",
+    "taskTitle": "Pamagat ng Gawain",
+    "priority": "Prayoridad"
+  },
+  "autoRepair": {
+    "title": "Awtomatikong Pag-aayos na Closed-Loop",
+    "description": "Awtonomous na diagnosis, paggawa ng patch, pagpapatunay sa pamamagitan ng test, at rollback recovery.",
+    "resolvingFailure": "Inaayos ang kabiguan ng insidente...",
+    "patchApplied": "Naiapat ang surgical patch.",
+    "testsPassing": "Pumapasa ang mga verification test.",
+    "rollbackRecovered": "Ligtas na naibalik ang surgical rollback.",
+    "incidentHistory": "Kasaysayan ng mga Insidente"
+  },
+  "codeGraph": {
+    "title": "Graph ng Codebase ng AST",
+    "description": "Mga kahulugan ng simbolo, mga dependency ng caller ng cross-file, at pagsusuri ng epekto.",
+    "symbolsIndexed": "Mga Simbolong Naka-index",
+    "callGraph": "Graph ng Pagtawag",
+    "impactAnalysis": "Pagsusuri ng Epekto",
+    "callerDependencies": "Mga Dependency ng Caller"
+  },
+  "diffReview": {
+    "riskRating": "Speculative Diff Review",
+    "securityAudit": "Pag-audit sa Seguridad",
+    "secretCheck": "Pagsusuri sa Pagtagas ng Lihim",
+    "breakingChanges": "Pagsusuri sa Pagsira ng Kontrata",
+    "approved": "Aprubado",
+    "rejected": "Tinanggihan"
+  },
+  "approvals": {
+    "title": "Gate ng Kaligtasan sa Pagpapatupad",
+    "description": "Suriin at aprubahan ang mga sensitibong tool call, pagsulat ng file, at pagpapatupad ng shell.",
+    "pendingApprovals": "Mga Nakabinbing Aprobasyon",
+    "approve": "Aprubahan",
+    "reject": "Tanggihan",
+    "riskLevel": "Antas ng Panganib",
+    "commandPreview": "Preview ng Command",
+    "noPendingApprovals": "Walang mga nakabinbing aprobasyon na kinakailangan."
+  },
+  "settings": {
+    "title": "Mga Setting ng Sistema",
+    "language": "Wika",
+    "theme": "Tema",
+    "logLevel": "Antas ng Log",
+    "resetDefaults": "I-reset sa Mga Default"
+  },
+  "approval": {
+    "prompt": {
+      "hint": "Gamitin ang mga interactive na kontrol, sumagot gamit ang numero ng opsyon, o ilarawan ang iyong desisyon sa sarili mong mga salita.",
+      "clarificationNeeded": "Hindi ko matiyak ang iyong desisyon nang may katiyakan. Pakipili ang numero ng isang opsyon o i-click ang isa sa mga button."
+    },
+    "choices": {
+      "header": "Piliin kung paano haharapin ang aksyon na ito:",
+      "once": "Isang beses lang",
+      "session": "Sa session na ito",
+      "always": "Palaging payagan",
+      "defer": "I-defer / I-pause",
+      "deny": "Tanggihan",
+      "other": "I-adjust / Custom",
+      "descriptions": {
+        "once": "Payagan lamang ang pagpapatupad na ito",
+        "session": "Tandaan para sa kasalukuyang session",
+        "always": "Tandaan nang permanente para sa tool/pattern na ito",
+        "defer": "I-pause ang pagpapatupad nang hindi hinaharang o kinakansela",
+        "deny": "Harangin agad ang pagpapatupad",
+        "other": "Magbigay ng mga steering directive o binagong mga parameter"
+      }
+    },
+    "receipt": {
+      "approved": "Aprubado ang {ref} ({choice}).",
+      "denied": "Tinanggihan ang pag-apruba {ref}.",
+      "notFound": "Walang nahanap na nakabinbing pag-apruba para sa {ref}.",
+      "resolvedApprovedElsewhere": "Nalutas sa ibang lugar: ang pag-apruba {ref} ay inaprubahan sa ibang surface. Walang kinakailangang aksyon dito.",
+      "resolvedDeniedElsewhere": "Nalutas sa ibang lugar: ang pag-apruba {ref} ay tinanggihan sa ibang surface. Walang kinakailangang aksyon dito."
+    },
+    "bulk": {
+      "approvedAll": "Inaprubahan ang lahat ng {count} na pag-apruba ({choice}).",
+      "deniedAll": "Tinanggihan ang {count} na pag-apruba.",
+      "approvedPartial": "Inaprubahan ang {resolved} sa {total} na pag-apruba ({choice}).",
+      "deniedPartial": "Tinanggihan ang {resolved} sa {total} na pag-apruba.",
+      "notFound": "Walang nahanap na nakabinbing pag-apruba para sa lahat."
+    },
+    "other": {
+      "armed": "Ilarawan ang iyong sagot para sa {count} na nakabinbing pag-apruba; ang susunod mong mensahe ay kukunin bilang konteksto ng desisyon.",
+      "deniedWithReason": "Tinanggihan ang {count} na pag-apruba. Naipasa ang iyong sagot sa agent.",
+      "referencedNotFound": "Walang nahanap na nakabinbing pag-apruba para sa mga tinukoy na pag-apruba."
+    }
+  },
+  "connections": {
+    "title": "Universal na Subsystem ng Koneksyon",
+    "connectedSuccess": "Matagumpay na nakakonekta sa **{target}**!",
+    "disconnectedSuccess": "Nadiskonekta mula sa **{target}**. Na-purge ang mga lokal na secret.",
+    "alreadyConnected": "Nakakonekta na ang target na **{target}** (status: `connected`).",
+    "notConnected": "Hindi nakakonekta sa '{target}'.",
+    "unrecognizedTarget": "Hindi kinikilala ang target na '{target}'.",
+    "rateLimitExceeded": "Lumampas sa rate limit: Maaari kang magpatakbo ng hanggang 10 connection command kada minuto. Mangyaring maghintay.",
+    "apiKeyPrompt": "Upang kumonekta sa **{target}**, ibigay ang iyong {label}:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "Upang kumonekta sa **{target}**, tukuyin ang lokal na path ng directory:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "Upang makumpleto ang device authorization para sa **{target}**:\n1. Buksan: {url}\n2. Ilagay ang pairing code: `{code}`",
+    "catalogTitle": "Available na Catalog ng mga Koneksyon",
+    "noActiveConnections": "Walang nahanap na mga aktibong koneksyon.\n\n• Kumonekta ng integration: `/connect <target>`\n• Tingnan ang available na catalog: `/connections catalog`",
+    "usageConnect": "**Paggamit ng Connect Command:**\n`/connect <target> [credential]`\n\n**Mga Halimbawa:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nGamitin ang `/connections catalog` upang makita ang lahat ng available na target.",
+    "usageDisconnect": "Paggamit: `/disconnect <target>`\nHalimbawa: `/disconnect stripe`",
+    "handshakeInProgress": "May connection handshake na kasalukuyang isinasagawa para sa target na ito.",
+    "pathVerificationFailed": "❌ Nabigo ang pag-verify ng path para sa **{target}**: {details}",
+    "apiKeyVerificationFailed": "❌ Nabigo ang verification ping para sa **{target}**: {details}",
+    "oauthClickLink": "🔗 **Ikonekta ang {target}:**\nI-click ang link sa ibaba upang i-authorize ang Zavorth:\n[I-authorize ang {target}]({url})",
+    "oauthEnded": "⚠️ Natapos ang authorization ng OAuth para sa **{target}**: {details}",
+    "activeConnectionsHeader": "**Ang Iyong mga Aktibong Koneksyon ({count}):**",
+    "catalogEmpty": "Walang mga target na kasalukuyang available sa connection catalog.",
+    "statusHeader": "**Kalagayan ng Kalusugan ng Koneksyon:**",
+    "statusEmpty": "Walang mga aktibong koneksyon na maaaring iulat ang status.",
+    "guidanceLabel": "💡 **Gabay:**",
+    "reconnectHint": "• Upang muling kumonekta o i-upgrade ang mga credential: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• Upang magdiskonekta: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Na-verify ang lokal na directory sa: `{path}`",
+    "credentialsVaultSuffix": "Naka-encrypt at ligtas na naka-imbak sa vault ang mga credential.",
+    "secretStoreFailed": "❌ Nabigo ang pag-imbak ng mga naka-encrypt na credential para sa **{target}**: {details}",
+    "deviceCodeFlowInstructions": "🔑 **Ikonekta ang {target} (Device Code Flow):**\n1. Buksan ang authorization link: {url}\n2. Kumpirmahin ang authorization sa iyong browser.\n3. Awtomatikong makukumpleto ng Zavorth ang handshake.",
+    "missingDeviceVerificationUrl": "Nawawala ang device verification URL",
+    "oauthConnectedSuccess": "✅ Matagumpay na nakakonekta sa **{target}** sa pamamagitan ng OAuth2!",
+    "oauthExchangeFailed": "❌ Nabigo ang token exchange ng OAuth para sa **{target}**: {details}",
+    "oauthListenerFailed": "⚠️ Nabigong simulan ang callback listener ng OAuth: {details}",
+    "oauthConfigActive": "Aktibo ang OAuth configuration para sa **{target}**.",
+    "catalogConnectHint": "Upang ikonekta ang anumang target, i-type: `/connect <target>`",
+    "statusLabel": "Katayuan",
+    "healthLabel": "Kalusugan",
+    "authLabel": "Awtentikasyon",
+    "connectedAtLabel": "Oras ng Pagkakakonekta",
+    "disconnectServiceHint": "• I-disconnect ang isang serbisyo: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "Na-update ang persona posture para sa {id}.",
+    "memoryInspected": "Memory graph para sa {id}: {count} entries.",
+    "memoryCleared": "Na-purge ang memory para sa {id}.",
+    "pipelineStarted": "Naka-engage ang pipeline: {chain}.",
+    "invalidSyntax": "Invalid syntax. Inaasahang format: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Hindi natagpuan ang persona {id} sa registry."
+  }
+});

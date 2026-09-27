@@ -1,0 +1,261 @@
+/**
+ * Generated builtin catalog for "id" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
+import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
+
+export const id: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Simpan",
+    "saving": "Menyimpan...",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "confirm": "Konfirmasi",
+    "delete": "Hapus",
+    "refresh": "Segarkan",
+    "retry": "Coba Lagi",
+    "search": "Cari...",
+    "loading": "Memuat...",
+    "create": "Buat",
+    "creating": "Membuat...",
+    "clear": "Bersihkan",
+    "enabled": "Diaktifkan",
+    "disabled": "Dinonaktifkan",
+    "active": "Aktif",
+    "inactive": "Tidak Aktif",
+    "actions": "Tindakan",
+    "details": "Detail",
+    "error": "Kesalahan",
+    "success": "Berhasil",
+    "none": "Tidak Ada"
+  },
+  "app": {
+    "tagline": "Suite Pengembangan AI Otonom",
+    "chat": "Obrolan",
+    "files": "Berkas",
+    "approvals": "Persetujuan",
+    "memory": "Memori Mnemos",
+    "plugins": "Plugin",
+    "channels": "Kanal",
+    "settings": "Pengaturan",
+    "workboard": "Matriks Kanban",
+    "automations": "Otomatisasi",
+    "analytics": "Analitik"
+  },
+  "chat": {
+    "placeholder": "Tanyakan apa saja kepada Zavorth atau tetapkan misi coding...",
+    "send": "Kirim",
+    "stop": "Hentikan",
+    "clearHistory": "Hapus Riwayat",
+    "emptyState": "Belum ada pesan. Kirim sebuah prompt untuk memulai.",
+    "tokens": "token",
+    "thinking": "Sedang berpikir...",
+    "errorOccurred": "Terjadi kesalahan saat menghasilkan respons."
+  },
+  "channels": {
+    "title": "Gerbang Multi-Kanal",
+    "description": "Konfigurasikan dan pantau jembatan platform pesan eksternal.",
+    "primaryChannel": "Kanal Utama",
+    "telegram": "Gerbang Telegram",
+    "discord": "Gerbang Discord",
+    "slack": "Gerbang Slack",
+    "whatsapp": "Gerbang WhatsApp",
+    "web": "Konsol Web",
+    "notConfigured": "Belum Dikonfigurasi",
+    "connected": "Terhubung",
+    "disconnected": "Terputus"
+  },
+  "providers": {
+    "description": "Konfigurasikan penyedia AI utama, kredensial API, dan routing fallback.",
+    "primaryProvider": "Penyedia Utama",
+    "primaryModel": "Model Utama",
+    "fallbackModel": "Model Fallback",
+    "apiKey": "Kunci API",
+    "saveRoute": "Simpan Route",
+    "savedSuccessfully": "Route AI berhasil disimpan.",
+    "saveFailed": "Gagal menyimpan konfigurasi route AI.",
+    "interview": {
+      "choices": {
+        "title": "Tindakan yang Tersedia:"
+      },
+      "unreachable": {
+        "title": "Endpoint Penyedia Tidak Dapat Dijangkau",
+        "desc": "Base URL yang ditentukan tidak dapat dijangkau melalui jaringan. Silakan verifikasi host, port, atau konektivitas jaringan.",
+        "choice": {
+          "fix_base_url": "Perbarui base URL atau hostname/port",
+          "retry_reachability": "Coba lagi koneksi",
+          "delegate_agent_reachability": "Minta Zavorth Agent untuk mendiagnosis dan mengonfigurasi"
+        }
+      },
+      "tlsFailure": {
+        "title": "Kegagalan Handshake TLS / SSL",
+        "desc": "Verifikasi sertifikat SSL/TLS gagal atau endpoint menyajikan HTTP polos pada HTTPS URL.",
+        "choice": {
+          "switch_to_http": "Ganti protokol ke HTTP polos",
+          "allow_self_signed": "Terima sertifikat self-signed TLS untuk penyedia ini",
+          "delegate_agent_tls": "Minta Zavorth Agent untuk mengonfigurasi parameter TLS"
+        }
+      },
+      "authRejected": {
+        "title": "Autentikasi Ditolak (HTTP 401)",
+        "desc": "Penyedia menolak kredensial permintaan. Kunci API hilang, tidak valid, atau memerlukan format header otorisasi khusus.",
+        "choice": {
+          "update_api_key": "Sediakan atau perbarui kunci API",
+          "custom_auth_header": "Ubah format header otorisasi",
+          "disable_auth": "Gunakan mode tanpa autentikasi (Lokal / Tanpa kunci API)"
+        }
+      },
+      "forbidden": {
+        "title": "Akses Dilarang (HTTP 403)",
+        "desc": "Server menerima permintaan tetapi menolak otorisasi. Ini mungkin menandakan kredit API tidak mencukupi, header organisasi hilang, atau pembatasan IP.",
+        "choice": {
+          "set_org_header": "Tambahkan header organisasi atau proyek",
+          "update_api_key_forbidden": "Gunakan kunci API lain dengan izin yang lebih tinggi",
+          "delegate_agent_forbidden": "Minta Zavorth Agent untuk menyelidiki izin API"
+        }
+      },
+      "nonJson": {
+        "title": "Respons Non-JSON Diterima",
+        "desc": "Endpoint mengembalikan HTML atau teks biasa alih-alih JSON. URL dasar mungkin mengarah ke dasbor web alih-alih root API.",
+        "choice": {
+          "adjust_base_path": "Sesuaikan jalur URL API dasar",
+          "switch_to_stdio": "Beralih ke protokol proses stdio command-line",
+          "delegate_agent_nonjson": "Minta Zavorth Agent membuat adapter kustom"
+        }
+      },
+      "noModelListing": {
+        "title": "Penemuan Model Gagal (Tidak Ada Model Terdaftar)",
+        "desc": "Endpoint tidak mengekspos endpoint standar /v1/models atau mengembalikan daftar model kosong.",
+        "choice": {
+          "custom_models_endpoint": "Tentukan jalur endpoint penemuan model alternatif",
+          "manual_model_ids": "Masukkan ID model secara manual",
+          "test_direct_chat_model": "Uji obrolan langsung dengan ID model tertentu",
+          "delegate_agent_models": "Minta Zavorth Agent meneliti model yang tersedia"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Amplop Permintaan/Respons Tak Terduga",
+        "desc": "Endpoint merespons dengan JSON, tetapi skema respons tidak cocok dengan format kawat standar yang kompatibel dengan OpenAI.",
+        "choice": {
+          "declarative_wire_mapping": "Konfigurasikan pemetaan bidang deklaratif (Wire Schema Compiler)",
+          "switch_known_protocol": "Beralih ke adapter protokol native yang dikenal",
+          "delegate_agent_envelope": "Minta Zavorth Agent membuat adapter kustom (Door 3)"
+        }
+      }
+    }
+  },
+  "mnemos": {
+    "description": "Fakta konteks, pengingat vektor semantik, dan penyimpanan pengetahuan cross-session.",
+    "searchFacts": "Cari fakta yang diingat...",
+    "recall": "Panggil Pengetahuan",
+    "forget": "Lupakan Fakta",
+    "totalFacts": "Total Fakta",
+    "noFactsRecorded": "Belum ada fakta memori yang tercatat."
+  },
+  "kanban": {
+    "title": "Matriks Kanban Swarm",
+    "description": "Progresi tugas DAG secara real-time, penugasan pekerja, dan status perbaikan.",
+    "inProgress": "Sedang Berjalan",
+    "review": "Tinjauan",
+    "autoRepairLane": "Perbaikan Otomatis",
+    "done": "Selesai",
+    "createTask": "Tugas Baru",
+    "taskTitle": "Judul Tugas",
+    "priority": "Prioritas"
+  },
+  "autoRepair": {
+    "title": "Perbaikan Otomatis Loop Tertutup",
+    "description": "Diagnosis otonom, pembuatan patch, validasi pengujian, dan pemulihan rollback.",
+    "resolvingFailure": "Menyelesaikan kegagalan insiden...",
+    "patchApplied": "Patch presisi diterapkan.",
+    "testsPassing": "Tes verifikasi berhasil.",
+    "rollbackRecovered": "Rollback presisi berhasil dipulihkan dengan aman.",
+    "incidentHistory": "Riwayat Insiden"
+  },
+  "codeGraph": {
+    "title": "Graf Basis Kode AST",
+    "description": "Definisi simbol, dependensi pemanggil cross-file, dan analisis dampak.",
+    "symbolsIndexed": "Simbol Terindeks",
+    "callGraph": "Graf Pemanggilan",
+    "impactAnalysis": "Analisis Dampak",
+    "callerDependencies": "Dependensi Pemanggil"
+  },
+  "diffReview": {
+    "title": "Tinjauan Diff Spekulatif",
+    "description": "Penilaian risiko pra-commit, perlindungan kontrak, dan audit keamanan.",
+    "riskRating": "Peringkat Risiko",
+    "securityAudit": "Audit Keamanan",
+    "secretCheck": "Pemeriksaan Kebocoran Rahasia",
+    "breakingChanges": "Pemeriksaan Kontrak yang Rusak",
+    "approved": "Disetujui",
+    "rejected": "Ditolak"
+  },
+  "approvals": {
+    "title": "Gerbang Keamanan Eksekusi",
+    "description": "Tinjau dan setujui panggilan alat sensitif, penulisan file, dan eksekusi shell.",
+    "pendingApprovals": "Persetujuan Tertunda",
+    "approve": "Setujui",
+    "reject": "Tolak",
+    "riskLevel": "Tingkat Risiko",
+    "commandPreview": "Pratinjau Perintah",
+    "noPendingApprovals": "Tidak ada persetujuan tertunda yang diperlukan."
+  },
+  "settings": {
+    "title": "Pengaturan Sistem",
+    "language": "Bahasa",
+    "theme": "Tema",
+    "logLevel": "Level Log",
+    "resetDefaults": "Kembalikan ke Bawaan"
+  },
+  "approval": {
+    "prompt": {
+      "hint": "Gunakan kontrol interaktif, balas dengan nomor opsi, atau jelaskan keputusan Anda dengan kata-kata sendiri.",
+      "clarificationNeeded": "Saya tidak dapat menentukan keputusan Anda dengan pasti. Silakan pilih nomor opsi atau klik salah satu tombol."
+    },
+    "choices": {
+      "header": "Pilih cara menangani tindakan ini:",
+      "once": "Jalankan sekali",
+      "session": "Sesi ini",
+      "always": "Selalu izinkan",
+      "defer": "Tunda / Jeda",
+      "deny": "Tolak",
+      "other": "Sesuaikan / Kustom",
+      "descriptions": {
+        "once": "Izinkan eksekusi ini saja",
+        "session": "Ingat untuk sesi saat ini",
+        "always": "Ingat secara permanen untuk tool/pattern ini",
+        "defer": "Jeda eksekusi tanpa memblokir atau membatalkan",
+        "deny": "Blokir eksekusi segera",
+        "other": "Berikan arahan pengarahan atau parameter yang diubah"
+      }
+    },
+    "receipt": {
+      "approved": "{ref} disetujui ({choice}).",
+      "denied": "Persetujuan {ref} ditolak.",
+      "notFound": "Tidak ada persetujuan tertunda untuk {ref}.",
+      "resolvedApprovedElsewhere": "Diselesaikan di tempat lain: persetujuan {ref} telah disetujui di permukaan lain. Tidak ada tindakan yang diperlukan di sini.",
+      "resolvedDeniedElsewhere": "Diselesaikan di tempat lain: persetujuan {ref} telah ditolak di permukaan lain. Tidak ada tindakan yang diperlukan di sini."
+    },
+    "bulk": {
+      "approvedAll": "Semua persetujuan {count} disetujui ({choice}).",
+      "deniedAll": "Persetujuan {count} ditolak.",
+      "approvedPartial": "{resolved} dari {total} persetujuan disetujui ({choice}).",
+      "deniedPartial": "{resolved} dari {total} persetujuan ditolak.",
+      "notFound": "Tidak ada persetujuan tertunda untuk semua."
+    },
+    "other": {
+      "armed": "Jelaskan jawaban Anda untuk {count} persetujuan tertunda; pesan berikutnya Anda akan ditangkap sebagai konteks keputusan.",
+      "deniedWithReason": "Persetujuan {count} ditolak. Jawaban Anda telah diteruskan ke agen.",
+      "referencedNotFound": "Tidak ada persetujuan tertunda ditemukan untuk persetujuan yang dirujuk."
+    }
+  },
+  "bot": {
+    "toneUpdated": "Postur persona diperbarui untuk {id}.",
+    "memoryInspected": "Graf memori untuk {id}: {count} entri.",
+    "memoryCleared": "Memori dibersihkan untuk {id}.",
+    "pipelineStarted": "Pipeline diaktifkan: {chain}.",
+    "invalidSyntax": "Sintaks tidak valid. Format yang diharapkan: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Persona {id} tidak ditemukan dalam registri."
+  }
+});
