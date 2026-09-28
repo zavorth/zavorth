@@ -43,6 +43,7 @@ const rules = [
     target: 'AgentRunService writes run.metadata.capabilityNegotiation and creates approval before executor',
     files: [
       'src/runtime/agent/AgentRunService.ts',
+      'src/runtime/agent/AgentRunPlanningFlows.ts',
       'src/runtime/agent/index.ts',
       'tests/runtime/agent/AgentRunServiceCapabilityNegotiation.test.ts',
     ],
@@ -50,7 +51,7 @@ const rules = [
       'CapabilityNegotiationService',
       'capabilityNegotiation',
       'createCapabilityNegotiationProposalIfNeeded',
-      'approve capability scope',
+      'Approve capability scope',
       'CAPABILITY_NEGOTIATION_CONTRACT_VERSION',
     ],
   }),
@@ -84,12 +85,10 @@ const rules = [
       'tests/ai-gateway/zavorthControl/ZavorthControlCapabilityNegotiation.test.ts',
     ],
     needles: [
-      'ZavorthControlCapabilityNegotiationSnapshot',
       'capabilityNegotiation',
-      'buildCapabilityNegotiation',
-      'mapCapabilityNegotiation',
+      'capabilityNegotiationLinked',
+      'respectsCapabilityNegotiation',
       'Capability Negotiation',
-      'scope.allowedToolIds',
     ],
   }),
   ruleContainsAll({

@@ -41,6 +41,7 @@ Power-user and maintainer docs. Useful for deep runtime work; not required for f
 | [Native Evolution, Runtime Profiles and MCP Intake](/docs/native-evolution-runtime-mcp.md) | Daily capability flow, governed prompt candidates, lightweight runtime playbooks and MCP review |
 | [Native Autonomy Spine](/docs/native-autonomy-spine.md) | Turn-end learning, Skill Forge, live channel proof, backend proof and review center |
 | [Dynamic Mission Harness](/docs/dynamic-mission-harness.md) | Preview, approve and materialize deep multi-worker missions |
+| `UniversalIntentEvaluationHarness` (C10) | Prove that natural-language requests cannot bypass security, and that every blocked path still returns a safe next step |
 
 ## Product Readiness
 

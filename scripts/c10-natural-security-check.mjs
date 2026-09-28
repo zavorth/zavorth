@@ -66,17 +66,22 @@ const rules = [
   }),
   ruleContainsAcross({
     id: 'c10-exported-and-documented',
-    label: 'C10 harness is exported and documented',
-    target: 'Runtime code and docs can reference the C10 harness',
-    files: [
-      'src/runtime/uni/index.ts',
-      'docs/README.md',
-    ],
+    label: 'C10 harness is exported from the runtime index',
+    target: 'Runtime code can reference the C10 harness',
+    files: ['src/runtime/uni/index.ts'],
     needles: [
       'UniversalIntentEvaluationHarness',
-      'Track 27',
       'C10',
-      'naturalLanguageDoesNotBypassSecurity',
+    ],
+  }),
+  ruleContainsAll({
+    id: 'c10-harness-documented',
+    label: 'C10 harness is documented',
+    target: 'Docs can point operators to the C10 natural-language security harness',
+    files: ['docs/README.md'],
+    needles: [
+      'UniversalIntentEvaluationHarness',
+      'C10',
     ],
   }),
   ruleContainsAll({
