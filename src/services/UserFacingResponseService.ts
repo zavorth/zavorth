@@ -1,28 +1,11 @@
 import { Task } from '../contracts/TaskContract.js';
 
-type ResponseToneOptions = {
-  presentationMode?: boolean;
-};
-
 export class UserFacingResponseService {
   public static formatPlanReady(
     task: Task,
     plan: { objective: string; executor_recommendation: string; risk_level: number },
     warningText?: string,
-    options: ResponseToneOptions = {},
   ): string {
-    if (options.presentationMode) {
-      return [
-        'I prepared a plan for that.',
-        '',
-        `Short reference: ${task.task_id.substring(0, 8)}`,
-        `Objective: ${plan.objective}`,
-        warningText ? `Observations: ${warningText}` : null,
-      ]
-        .filter(Boolean)
-        .join('\n');
-    }
-
     return [
       'I prepared a plan to continue.',
       '',
@@ -36,10 +19,9 @@ export class UserFacingResponseService {
       .join('\n');
   }
 
-  public static formatPlanBlocked(task: Task, violations: string[], options: ResponseToneOptions = {}): string {
+  public static formatPlanBlocked(task: Task, violations: string[]): string {
     return [
-      options.presentationMode ? 'Analyzed this and preferred to stop before continuing.'
-        : 'I prepared a plan, but stopped before running it.',
+      'I prepared a plan, but stopped before running it.',
       '',
       `Short reference: ${task.task_id.substring(0, 8)}`,
       'Reasons:',
@@ -55,21 +37,16 @@ export class UserFacingResponseService {
       operatorMode?: boolean;
       highRiskText?: string | null;
       routingReason?: string | null;
-      presentationMode?: boolean;
     },
   ): string {
-    const lines = options?.presentationMode
-      ? options?.operatorMode
-        ? ['Prepared the next step and waited for your confirmation.', `Reason: ${reason}`]
-        : ['Before continuing, I need your confirmation.', `Reason: ${reason}`]
-      : options?.operatorMode
-        ? [
-            'Operator mode active. I prepared everything and stopped before acting.',
-            `I will use: ${executorLabel}`,
-            options.routingReason ? `Selected this path because: ${reason || options.routingReason}`
-              : `Reason: ${reason}`,
-          ]
-        : ['Before continuing, I need your confirmation.', `I will use: ${executorLabel}`, `Reason: ${reason}`];
+    const lines = options?.operatorMode
+      ? [
+          'Operator mode active. I prepared everything and stopped before acting.',
+          `I will use: ${executorLabel}`,
+          options.routingReason ? `Selected this path because: ${reason || options.routingReason}`
+            : `Reason: ${reason}`,
+        ]
+      : ['Before continuing, I need your confirmation.', `I will use: ${executorLabel}`, `Reason: ${reason}`];
 
     return [
       ...lines.filter(Boolean),
@@ -83,14 +60,15 @@ export class UserFacingResponseService {
       .join('\n');
   }
 
-  public static formatExecutionOutput(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    label: string, result: any, options: ResponseToneOptions = {}): string {
+  public static formatExecutionOutput(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    label: string, result: any): string {
     if (
       String(label || '')
         .toLowerCase()
         .includes('stitch')
     ) {
-      return this.formatStitchExecutionOutput(result, options);
+      return this.formatStitchExecutionOutput(result);
     }
 
     const primaryOutput = String(
@@ -102,11 +80,8 @@ export class UserFacingResponseService {
     const bodyTitle = result?.success ? 'Result' : 'Reason';
 
     return [
-      options.presentationMode
-        ? result?.success ? 'Managed to complete this.'
-          : 'I could not complete this right now.'
-        : result?.success ? `${label}: ready.`
-          : `${label}: could not complete this right now.`,
+      result?.success ? `${label}: ready.`
+        : `${label}: could not complete this right now.`,
       '',
       `${bodyTitle}:`,
       primaryOutput || 'without additional details.',
@@ -222,8 +197,9 @@ export class UserFacingResponseService {
       .filter(Boolean);
   }
 
-  private static formatStitchExecutionOutput(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    result: any, options: ResponseToneOptions = {}): string {
+  private static formatStitchExecutionOutput(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    result: any): string {
     const artifacts = Array.isArray(result?.artifacts) ? result.artifacts : [];
     const imageCount = artifacts.filter((artifact: { kind?: string }) =>
       ['stitch_screenshot', 'stitch_image_url', 'image_preview'].includes(String(artifact?.kind || '').trim()),
@@ -235,7 +211,7 @@ export class UserFacingResponseService {
     if (result?.success) {
       const totalDeliveries = [imageCount, htmlCount].reduce((sum, value) => sum + (value > 0 ? 1 : 0), 0);
       return [
-        options.presentationMode ? 'The interface is ready.' : 'Google Stitch: generation completed.',
+        'Google Stitch: generation completed.',
         '',
         'Generated output:',
         imageCount > 0
@@ -268,8 +244,7 @@ export class UserFacingResponseService {
     ).trim();
 
     return [
-      options.presentationMode ? 'I could not complete this image generation right now.'
-        : 'Google Stitch: I could not complete this generation right now.',
+      'Google Stitch: I could not complete this generation right now.',
       '',
       'What happened:',
       reason || 'without additional details.',

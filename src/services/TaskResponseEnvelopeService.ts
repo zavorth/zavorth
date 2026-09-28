@@ -77,7 +77,6 @@ export class TaskResponseEnvelopeService {
     options?: {
       operatorMode?: boolean;
       routingReason?: string | null;
-      presentationMode?: boolean;
     },
   ): string {
     return [
@@ -87,7 +86,6 @@ export class TaskResponseEnvelopeService {
       `executor=${executorLabel}`,
       `risk=${task.risk_level}`,
       `operator_mode=${options?.operatorMode ? 'true' : 'false'}`,
-      `presentation_mode=${options?.presentationMode ? 'true' : 'false'}`,
       `reason=${this.truncate(reason, 240)}`,
       options?.routingReason ? `routing_reason=${this.truncate(options.routingReason, 240)}` : null,
     ].filter(Boolean).join(' | ');

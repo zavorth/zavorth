@@ -45,10 +45,8 @@ describe('TelegramOpsInsightService', () => {
 
     const service = new TelegramOpsInsightService({
       zavorthBridgePreferenceStore: { getPreferredModel: jest.fn().mockResolvedValue('gemini-2.5-pro') },
-      demoModeService: { isEnabled: () => false },
       integrationHubService: {},
       operatorModeService: { isEnabled: () => false },
-      presentationModeService: { isEnabled: () => false },
       productObservabilityService: { buildSnapshot: jest.fn().mockResolvedValue(null) },
       runtimeDiagnostics: {
         writeSnapshot: jest.fn().mockReturnValue({

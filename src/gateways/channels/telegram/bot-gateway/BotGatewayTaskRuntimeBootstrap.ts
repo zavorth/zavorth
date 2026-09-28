@@ -28,7 +28,6 @@ import type {
 import type { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import type { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '../../../../services/OperatorModeService.js';
-import type { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import type { WorkspaceProfileService } from '../../../../services/WorkspaceProfileService.js';
 import {
   extractTaskPayload,
@@ -91,7 +90,6 @@ type BotGatewayRuntimeTarget = {
   surfaceTaskDispatcher: SurfaceTaskDispatchService;
   auditLogger: SecurityAuditLogger;
   operatorModeService: OperatorModeService;
-  presentationModeService: PresentationModeService;
   workspaceProfileService: WorkspaceProfileService;
   permissionService: PermissionServiceLike;
   executionController: ExecutionControllerLike;
@@ -254,7 +252,6 @@ export function initializeTelegramTaskRuntime(
     getDefaultWorkspace,
     extractTaskPayload,
     operatorModeService: gateway.operatorModeService,
-    presentationModeService: gateway.presentationModeService,
     workspaceProfileService: gateway.workspaceProfileService,
     workspaceOperationalMemoryService: new WorkspaceOperationalMemoryService(
       taskManager,

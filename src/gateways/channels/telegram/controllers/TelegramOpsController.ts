@@ -5,10 +5,7 @@ import { ExecutionGateway } from '../../../../execution/ExecutionGateway.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { ZavorthControlService } from '../../../../services/ZavorthControlService.js';
 import { DailyReportService } from '../../../../services/DailyReportService.js';
-import { DemoModeService } from '../../../../services/DemoModeService.js';
-import { DemoGuideService } from '../../../../services/DemoGuideService.js';
 import { OperatorModeService } from '../../../../services/OperatorModeService.js';
-import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { RemoteModeManager } from '../../../../services/RemoteModeManager.js';
 import type { RemoteModeCommand, RemoteModeResult } from '../../../../services/RemoteModeManager.js';
 import { RuntimeDiagnosticsService } from '../../../../services/RuntimeDiagnosticsService.js';
@@ -66,10 +63,7 @@ export class TelegramOpsController {
     zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore,
     zavorthControlService: ZavorthControlService,
     dailyReportService: DailyReportService,
-    demoModeService: DemoModeService,
-    demoGuideService: DemoGuideService,
     operatorModeService: OperatorModeService,
-    presentationModeService: PresentationModeService,
     remoteModeManager: RemoteModeManager,
     runtimeDiagnostics: RuntimeDiagnosticsService,
     wslControl: WslControlService,
@@ -88,20 +82,15 @@ export class TelegramOpsController {
     });
     this.insightCommands = new TelegramOpsInsightService({
       zavorthBridgePreferenceStore,
-      demoModeService,
       integrationHubService,
       operatorModeService,
-      presentationModeService,
       productObservabilityService,
       runtimeDiagnostics,
       capabilityLifecycleService,
     });
     this.modeCommands = new TelegramOpsModeCommandService({
       dailyReportService,
-      demoGuideService,
-      demoModeService,
       operatorModeService,
-      presentationModeService,
     });
     this.runtimeCommands = new TelegramOpsRuntimeCommandService({
       zavorthControlService,
@@ -321,14 +310,6 @@ export class TelegramOpsController {
     await this.modeCommands.handleOperatorMode(ctx, args);
   }
 
-  public async handlePresentationMode(ctx: Context, args: string): Promise<void> {
-    await this.modeCommands.handlePresentationMode(ctx, args);
-  }
-
-  public async handleDemo(ctx: Context, args: string): Promise<void> {
-    await this.modeCommands.handleDemo(ctx, args);
-  }
-
   public async handleDailyReport(ctx: Context, args: string): Promise<void> {
     await this.modeCommands.handleDailyReport(ctx, args);
   }
@@ -363,7 +344,7 @@ export class TelegramOpsController {
     await this.runtimeCommands.handleBootstrap(ctx);
   }
 
-  /** Legacy /dashboard alias — points at the ZavorthControl web surface. */
+  /** Legacy /dashboard alias ??? points at the ZavorthControl web surface. */
   public async handleDashboard(ctx: Context): Promise<void> {
     await this.runtimeCommands.handleZavorthControl(ctx);
   }
@@ -493,31 +474,6 @@ export class TelegramOpsController {
     mode: 'status' | 'activate' | 'deactivate',
   ): string {
     return this.modeCommands.formatOperatorModeReply(status, mode);
-  }
-
-  public formatPresentationModeReply(
-    status: {
-      enabled: boolean;
-      updatedAt: string | null;
-      updatedBy: string | null;
-      note: string | null;
-    },
-    mode: 'status' | 'activate' | 'deactivate',
-  ): string {
-    return this.modeCommands.formatPresentationModeReply(status, mode);
-  }
-
-  public formatDemoModeReply(
-    status: {
-      enabled: boolean;
-      updatedAt: string | null;
-      updatedBy: string | null;
-      note: string | null;
-      autoPresentationEnabled: boolean;
-    },
-    mode: 'status' | 'activate' | 'deactivate',
-  ): string {
-    return this.modeCommands.formatDemoModeReply(status, mode);
   }
 
   public formatDailyReportStatusReply(

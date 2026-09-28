@@ -8,7 +8,6 @@ import { ExecutionGateway } from '../../../../execution/ExecutionGateway.js';
 import { AuditLogger } from '../../../../monitoring/AuditLogger.js';
 import { PermissionService } from '../../../../services/PermissionService.js';
 import { SmartOutputService } from '../../../../services/SmartOutputService.js';
-import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { TelegramExecutionDirectService } from '../../../../gateways/channels/telegram/controllers/TelegramExecutionDirectService.js';
 import type { ToolRuntimeService } from '../../../../services/tools/ToolRuntimeService.js';
 import { TelegramExecutionArtifactDeliveryService } from '../../../../gateways/channels/telegram/controllers/TelegramExecutionArtifactDeliveryService.js';
@@ -42,7 +41,6 @@ export type TelegramExecutionControllerDeps = {
   formatPermissionCreatedMessage: PermissionMessageFormatter;
   createExternalExecutorPermissionRequest: ExternalExecutorPermissionFactory;
   createAiStudioPermissionRequest: AiStudioPermissionFactory;
-  presentationModeService: PresentationModeService;
 };
 
 export class TelegramExecutionController {
@@ -69,7 +67,6 @@ export class TelegramExecutionController {
     this.resultService = new TelegramExecutionResultService({
       logRepo: this.deps.logRepo,
       persistTask: this.deps.persistTask,
-      presentationModeService: this.deps.presentationModeService,
     });
     this.gatewaySubmissionService = new TelegramExecutionGatewaySubmissionService({
       executionGateway: this.deps.executionGateway,
@@ -113,7 +110,6 @@ export class TelegramExecutionController {
       executionGateway: this.deps.executionGateway,
       auditLogger: this.deps.auditLogger,
       persistTask: this.deps.persistTask,
-      presentationModeService: this.deps.presentationModeService,
     });
     this.researchService = new TelegramExecutionResearchService({
       logRepo: this.deps.logRepo,

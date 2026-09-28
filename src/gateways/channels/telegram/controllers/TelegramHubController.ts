@@ -13,9 +13,7 @@ import { asErrorLike } from '../../../../utils/errorLike';
 export type TelegramHubControllerDeps = {
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
   permissionService: PermissionService;
-  isDemoModeEnabled: () => boolean;
   isOperatorModeEnabled: () => boolean;
-  isPresentationModeEnabled: () => boolean;
   getHealthStats: () => Record<string, unknown>;
   formatSystemStatusReply: (stats: Record<string, unknown>) => string;
   formatModelsReply: (currentModel: string, preferredModel: string | null) => string;
@@ -41,9 +39,7 @@ export class TelegramHubController {
     this.renderService = new TelegramHubRenderService({
       zavorthBridgePreferenceStore: this.deps.zavorthBridgePreferenceStore,
       permissionService: this.deps.permissionService,
-      isDemoModeEnabled: this.deps.isDemoModeEnabled,
       isOperatorModeEnabled: this.deps.isOperatorModeEnabled,
-      isPresentationModeEnabled: this.deps.isPresentationModeEnabled,
       skillLibraryPresentationService: this.deps.skillLibraryPresentationService,
     });
     this.actionService = new TelegramHubActionService({

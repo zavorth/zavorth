@@ -3,7 +3,6 @@ import { Task } from '../../../../contracts/TaskContract.js';
 import { RiskClassification } from '../../../../orchestrator/RiskClassifier.js';
 import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
 import { OperatorModeService } from '../../../../services/OperatorModeService.js';
-import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../services/UserFacingResponseService.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
@@ -25,7 +24,6 @@ export type TelegramTaskApprovalGateServiceDeps = {
   logRepo: LogRepoLike;
   operatorModeService: OperatorModeService;
   persistTask: (task: Task) => void;
-  presentationModeService: PresentationModeService;
   taskManager: TaskManagerLike;
 };
 
@@ -48,7 +46,6 @@ export class TelegramTaskApprovalGateService {
   ): Promise<boolean> {
     const operatorMode = this.deps.operatorModeService.getStatus();
     const operatorModeEnabled = operatorMode.enabled;
-    const presentationModeEnabled = this.deps.presentationModeService.isEnabled();
     const requiresCheckpoint = task.requires_approval || forceApproval || operatorModeEnabled;
 
     if (!requiresCheckpoint) {
@@ -81,12 +78,10 @@ export class TelegramTaskApprovalGateService {
       operatorMode: operatorModeEnabled,
       highRiskText,
       routingReason,
-      presentationMode: presentationModeEnabled,
     });
     const operationalText = TaskResponseEnvelopeService.buildApprovalPrompt(task, executorLabel, classification.reason, {
       operatorMode: operatorModeEnabled,
       routingReason,
-      presentationMode: presentationModeEnabled,
     });
     TaskResponseEnvelopeService.capture(task, 'approval_prompt', userFacingText, operationalText);
     this.deps.persistTask(task);

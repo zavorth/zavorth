@@ -8,7 +8,6 @@ import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
-import type { PresentationModeService } from '@zavorth/services/PresentationModeService.js';
 import { TaskResponseEnvelopeService } from '@zavorth/services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '@zavorth/services/UserFacingResponseService.js';
 import { WorkspaceProfileService } from '@zavorth/services/WorkspaceProfileService.js';
@@ -86,7 +85,6 @@ export type TelegramTaskOrchestrationControllerDeps = {
   getDefaultWorkspace: DefaultWorkspaceResolver;
   extractTaskPayload: PayloadExtractor;
   operatorModeService: OperatorModeService;
-  presentationModeService: PresentationModeService;
   workspaceProfileService: WorkspaceProfileService;
   workspaceOperationalMemoryService: WorkspaceOperationalMemoryService;
   executionController: ExecutionControllerLike;
@@ -109,7 +107,6 @@ export class TelegramTaskOrchestrationController {
       logRepo: this.deps.logRepo,
       operatorModeService: this.deps.operatorModeService,
       persistTask: this.deps.persistTask,
-      presentationModeService: this.deps.presentationModeService,
       taskManager: this.deps.taskManager,
     });
     this.surfaceSecurityService = new TelegramTaskSurfaceSecurityService();

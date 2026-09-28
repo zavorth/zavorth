@@ -4,7 +4,6 @@ import { ExecutionGateway } from '../../../../execution/ExecutionGateway.js';
 import { AuditLogger } from '../../../../monitoring/AuditLogger.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { SmartOutputService } from '../../../../services/SmartOutputService.js';
 import { TaskResponseEnvelopeService } from '../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../services/UserFacingResponseService.js';
@@ -21,7 +20,6 @@ export type TelegramExecutionPlanningServiceDeps = {
   executionGateway: ExecutionGateway;
   auditLogger: AuditLogger;
   persistTask: PersistTaskFn;
-  presentationModeService: PresentationModeService;
 };
 
 export class TelegramExecutionPlanningService {
@@ -53,7 +51,6 @@ export class TelegramExecutionPlanningService {
         const userFacingText = UserFacingResponseService.formatPlanBlocked(
           task,
           evaluation.violations.map((violation: PolicyViolation) => violation.detail),
-          { presentationMode: this.deps.presentationModeService.isEnabled() },
         );
         const operationalText = TaskResponseEnvelopeService.buildPlanBlocked(
           task,
@@ -79,7 +76,6 @@ export class TelegramExecutionPlanningService {
         task,
         plan,
         normalizedWarningText,
-        { presentationMode: this.deps.presentationModeService.isEnabled() },
       );
       const operationalText = TaskResponseEnvelopeService.buildPlanReady(
         task,

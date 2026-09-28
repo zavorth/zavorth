@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ProductEvidenceScorecardService } from '../services/ProductEvidenceScorecardService.js';
-import type { ProductEvidenceClaimManifest } from '../../src/contracts/ProductEvidenceScorecardContract.js';
+import type { ProductEvidenceClaimManifest } from '../contracts/ProductEvidenceScorecardContract.js';
 
 
 const claim: ProductEvidenceClaimManifest = { id: 'security-proof', category: 'security', claim: { 'en-US': 'Security gate passes.', 'pt-BR': 'O gate de security passa.' }, evidence: { script: 'security:precommit', artifacts: ['proof.json'], maxAgeHours: 24 }, provenance: { source: 'CI', owner: 'Zavorth' } };

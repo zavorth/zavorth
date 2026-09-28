@@ -1,7 +1,4 @@
 import {
-  DemoFlowService,
-  DemoGuideService,
-  DemoModeService,
   PublicDemoContractService,
   PublicLaunchSmokeEvidenceLedgerService,
   ZavorthDailyUseScenarioTestService,
@@ -12,9 +9,6 @@ import {
 
 describe('DemoServicesFacade in devtools/services', () => {
   it('exports and resolves all demo and scenario services', () => {
-    expect(typeof DemoFlowService).toBe('function');
-    expect(typeof DemoGuideService).toBe('function');
-    expect(typeof DemoModeService).toBe('function');
     expect(typeof PublicDemoContractService).toBe('function');
     expect(typeof PublicLaunchSmokeEvidenceLedgerService).toBe('function');
     expect(typeof ZavorthDailyUseScenarioTestService).toBe('function');

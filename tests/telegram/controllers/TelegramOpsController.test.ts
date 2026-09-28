@@ -26,28 +26,7 @@ interface MockDailyReportService {
   sendNow: jest.Mock;
 }
 
-interface MockDemoModeService {
-  isEnabled: jest.Mock;
-  getStatus: jest.Mock;
-  enable: jest.Mock;
-  disable: jest.Mock;
-}
-
-interface MockDemoGuideService {
-  getSession: jest.Mock;
-  start: jest.Mock;
-  next: jest.Mock;
-  reset: jest.Mock;
-}
-
 interface MockOperatorModeService {
-  isEnabled: jest.Mock;
-  getStatus: jest.Mock;
-  enable: jest.Mock;
-  disable: jest.Mock;
-}
-
-interface MockPresentationModeService {
   isEnabled: jest.Mock;
   getStatus: jest.Mock;
   enable: jest.Mock;
@@ -111,10 +90,7 @@ interface MockControllerDeps {
   zavorthBridgePreferenceStore?: MockZavorthBridgePreferenceStore;
   dashboardService?: MockDashboardService;
   dailyReportService?: MockDailyReportService;
-  demoModeService?: MockDemoModeService;
-  demoGuideService?: MockDemoGuideService;
   operatorModeService?: MockOperatorModeService;
-  presentationModeService?: MockPresentationModeService;
   remoteModeManager?: MockRemoteModeManager;
   runtimeDiagnostics?: MockRuntimeDiagnostics;
   wslControl?: MockWslControl;
@@ -199,48 +175,6 @@ describe('TelegramOpsController', () => {
           updatedAt: null,
           updatedBy: null,
           note: null,
-          autoPresentationEnabled: false,
-        }),
-        enable: jest.fn().mockReturnValue({
-          enabled: true,
-          updatedAt: '2026-03-28T10:00:00.000Z',
-          updatedBy: '42',
-          note: 'Activated via Telegram.',
-          autoPresentationEnabled: true,
-        }),
-        disable: jest.fn().mockReturnValue({
-          enabled: false,
-          updatedAt: '2026-03-28T11:00:00.000Z',
-          updatedBy: '42',
-          note: 'Deactivated via Telegram.',
-          autoPresentationEnabled: false,
-        }),
-        ...overrides.demoModeService,
-      },
-      {
-        getSession: jest.fn().mockReturnValue(null),
-        start: jest.fn().mockReturnValue({
-          currentIndex: 0,
-          startedAt: '2026-03-28T10:00:00.000Z',
-          updatedAt: '2026-03-28T10:00:00.000Z',
-          completed: false,
-        }),
-        next: jest.fn().mockReturnValue({
-          currentIndex: 1,
-          startedAt: '2026-03-28T10:00:00.000Z',
-          updatedAt: '2026-03-28T10:02:00.000Z',
-          completed: false,
-        }),
-        reset: jest.fn().mockReturnValue(true),
-        ...overrides.demoGuideService,
-      },
-      {
-        isEnabled: jest.fn().mockReturnValue(false),
-        getStatus: jest.fn().mockReturnValue({
-          enabled: false,
-          updatedAt: null,
-          updatedBy: null,
-          note: null,
         }),
         enable: jest.fn().mockReturnValue({
           enabled: true,
@@ -255,28 +189,6 @@ describe('TelegramOpsController', () => {
           note: 'Deactivated via Telegram.',
         }),
         ...overrides.operatorModeService,
-      },
-      {
-        isEnabled: jest.fn().mockReturnValue(false),
-        getStatus: jest.fn().mockReturnValue({
-          enabled: false,
-          updatedAt: null,
-          updatedBy: null,
-          note: null,
-        }),
-        enable: jest.fn().mockReturnValue({
-          enabled: true,
-          updatedAt: '2026-03-28T10:00:00.000Z',
-          updatedBy: '42',
-          note: 'Activated via Telegram.',
-        }),
-        disable: jest.fn().mockReturnValue({
-          enabled: false,
-          updatedAt: '2026-03-28T11:00:00.000Z',
-          updatedBy: '42',
-          note: 'Deactivated via Telegram.',
-        }),
-        ...overrides.presentationModeService,
       },
       {
         activate: jest.fn().mockResolvedValue({ active: true, message: 'activated' }),
@@ -613,8 +525,6 @@ describe('TelegramOpsController', () => {
     const [statusText, statusOptions] = ctx.reply.mock.calls[0];
     expect(statusText).toContain('Zavorth overview');
     expect(statusText).toContain('Active processes: host 9001 | worker 9002.');
-    expect(statusText).toContain('- Demo: inactive');
-    expect(statusText).toContain('- Presentation: inactive');
     expect(statusText).toContain('Tasks in progress: 3 (running 2 | awaiting approval 1).');
     expect(statusText).toContain('Skill plane');
     expect(statusText).toContain('Last alert: external_executor | task abcdef12.');
@@ -925,167 +835,6 @@ describe('TelegramOpsController', () => {
     expect(String(ctx.reply.mock.calls[1]?.[0] ?? '')).toContain('Operator mode activated.');
   });
 
-  it('reports and toggles presentation mode', async () => {
-    const ctx = {
-      from: { id: 42 },
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { from: { id: number }; reply: jest.Mock };
-    const enable = jest.fn().mockReturnValue({
-      enabled: true,
-      updatedAt: '2026-03-28T10:00:00.000Z',
-      updatedBy: '42',
-      note: 'Enabled through Telegram.',
-    });
-    const controller = createController({
-      presentationModeService: {
-        isEnabled: jest.fn().mockReturnValue(true),
-        getStatus: jest.fn().mockReturnValue({
-          enabled: true,
-          updatedAt: '2026-03-28T10:00:00.000Z',
-          updatedBy: '42',
-          note: 'Activated via Telegram.'}),
-        enable,
-      },
-    });
-
-    await controller.handlePresentationMode(ctx as unknown as Parameters<typeof controller.handlePresentationMode>[0], '');
-    await controller.handlePresentationMode(ctx as unknown as Parameters<typeof controller.handlePresentationMode>[0], 'on');
-
-    expect(String(ctx.reply.mock.calls[0]?.[0] ?? '')).toContain('Presentation mode is active.');
-    expect(enable).toHaveBeenCalledWith('42', 'Activated via Telegram.');
-    expect(String(ctx.reply.mock.calls[1]?.[0] ?? '')).toContain('Presentation mode activated.');
-  });
-
-  it('returns the demo overview and a specific scenario', async () => {
-    const ctx = {
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { reply: jest.Mock };
-
-    const controller = createController();
-
-    await controller.handleDemo(ctx as Parameters<typeof controller.handleDemo>[0], '');
-    await controller.handleDemo(ctx as Parameters<typeof controller.handleDemo>[0], 'stitch');
-
-    expect(String(ctx.reply.mock.calls[0]?.[0] ?? '')).toContain('Zavorth demo script');
-    expect(String(ctx.reply.mock.calls[0]?.[0] ?? '')).toContain('/demo stitch');
-    expect(String(ctx.reply.mock.calls[1]?.[0] ?? '')).toContain('Demo scene: Generation with Stitch');
-    expect(String(ctx.reply.mock.calls[1]?.[0] ?? '')).toContain('/stitch create a modern landing page');
-  });
-
-  it('reports and toggles demo mode', async () => {
-    const ctx = {
-      from: { id: 42 },
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { from: { id: number }; reply: jest.Mock };
-    const enable = jest.fn().mockReturnValue({
-      enabled: true,
-      updatedAt: '2026-03-28T10:00:00.000Z',
-      updatedBy: '42',
-      note: 'Enabled through Telegram.',
-      autoPresentationEnabled: true,
-    });
-    const presentationEnable = jest.fn().mockReturnValue({
-      enabled: true,
-      updatedAt: '2026-03-28T10:00:00.000Z',
-      updatedBy: '42',
-      note: 'Enabled with demo mode.',
-    });
-    const controller = createController({
-      demoModeService: {
-        isEnabled: jest.fn().mockReturnValue(false),
-        getStatus: jest.fn().mockReturnValue({
-          enabled: false,
-          updatedAt: null,
-          updatedBy: null,
-          note: null,
-          autoPresentationEnabled: false,
-        }),
-        enable,
-      },
-      presentationModeService: {
-        isEnabled: jest.fn().mockReturnValue(false),
-        enable: presentationEnable,
-        getStatus: jest.fn().mockReturnValue({
-          enabled: false,
-          updatedAt: null,
-          updatedBy: null,
-          note: null,
-        }),
-      },
-    });
-
-    await controller.handleDemo(ctx as unknown as Parameters<typeof controller.handleDemo>[0], 'status');
-    await controller.handleDemo(ctx as unknown as Parameters<typeof controller.handleDemo>[0], 'on');
-
-    expect(String(ctx.reply.mock.calls[0]?.[0] ?? '')).toContain('Demo mode is inactive.');
-    expect(presentationEnable).toHaveBeenCalledWith('42', 'Enabled with demo mode.');
-    expect(enable).toHaveBeenCalledWith('42', 'Enabled through Telegram.', true);
-    expect(String(ctx.reply.mock.calls[1]?.[0] ?? '')).toContain('Demo mode enabled.');
-  });
-
-  it('starts, advances and resets the guided demo sequence', async () => {
-    const ctx = {
-      from: { id: 42 },
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { from: { id: number }; reply: jest.Mock };
-    const start = jest.fn().mockReturnValue({
-      currentIndex: 0,
-      startedAt: '2026-03-28T10:00:00.000Z',
-      updatedAt: '2026-03-28T10:00:00.000Z',
-      completed: false});
-    const next = jest.fn().mockReturnValue({
-      currentIndex: 1,
-      startedAt: '2026-03-28T10:00:00.000Z',
-      updatedAt: '2026-03-28T10:02:00.000Z',
-      completed: false});
-    const reset = jest.fn().mockReturnValue(true);
-    const controller = createController({
-      demoModeService: {
-        isEnabled: jest.fn().mockReturnValue(true)},
-      demoGuideService: {
-        getSession: jest
-          .fn()
-          .mockReturnValueOnce({
-            currentIndex: 0,
-            startedAt: '2026-03-28T10:00:00.000Z',
-            updatedAt: '2026-03-28T10:00:00.000Z',
-            completed: false})
-          .mockReturnValueOnce({
-            currentIndex: 1,
-            startedAt: '2026-03-28T10:00:00.000Z',
-            updatedAt: '2026-03-28T10:02:00.000Z',
-            completed: false}),
-        start,
-        next,
-        reset}});
-
-    await controller.handleDemo(ctx, 'start');
-    await controller.handleDemo(ctx, 'next');
-    await controller.handleDemo(ctx, 'reset');
-
-    expect(start).toHaveBeenCalledWith('42');
-    expect(String(ctx.reply.mock.calls[0]?.[0] ?? '')).toMatch(/Sequencia guiada iniciada|Guided sequence|Demo mode enabled for this sequence/i);
-    expect(String(ctx.reply.mock.calls[0]?.[0] ?? '')).toMatch(/Como abrir a apresentacao|open the presentation|Guided sequence|step|Passo 1\/4/i);
-    expect(next).toHaveBeenCalledWith('42', 4);
-    // Product copy uses "Step N/M: <title>" (EN).
-    expect(String(ctx.reply.mock.calls[1]?.[0] ?? '')).toMatch(/Step\s*2\/4:\s*Files/);
-    expect(reset).toHaveBeenCalledWith('42');
-    expect(String(ctx.reply.mock.calls[2]?.[0] ?? '')).toMatch(
-      /Guided sequence reset|Sequencia guiada reiniciada|Use \/demo start/i,
-    );
-  });
-
-  it('shows the short demo summary', async () => {
-    const ctx = {
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { reply: jest.Mock };
-
-    const controller = createController();
-
-    await controller.handleDemo(ctx as Parameters<typeof controller.handleDemo>[0], 'short');
-
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Short Zavorth presentation');
-  });
 
   it('reports and sends the daily report on demand', async () => {
     const ctx = {

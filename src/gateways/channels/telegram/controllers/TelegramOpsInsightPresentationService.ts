@@ -47,9 +47,7 @@ export type TelegramOpsSystemStatusSnapshot = {
 };
 
 type TelegramOpsModeFlags = {
-  demoEnabled: boolean;
   operatorEnabled: boolean;
-  presentationEnabled: boolean;
 };
 
 type ResumableWorkflowEntry = {
@@ -130,8 +128,6 @@ export class TelegramOpsInsightPresentationService {
       `Environment: ${snapshot.process.platform} / ${snapshot.process.cpuArch}.`,
       '',
       'Modes',
-      `- Presentation: ${modes.presentationEnabled ? 'active' : 'inactive'}`,
-      `- Demo: ${modes.demoEnabled ? 'active' : 'inactive'}`,
       `- Operator: ${modes.operatorEnabled ? 'active' : 'inactive'}`,
       '',
       'Sidecars',

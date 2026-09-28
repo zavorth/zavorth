@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-26T20:56:16.840Z",
+  "generatedAt": "2026-09-28T07:39:55.673Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -312,6 +312,16 @@
       "resolveInvocationChain",
       "transportRichness"
     ],
+    "src/application/interaction/index.ts": [
+      "InquiryLeaseBridge",
+      "InquiryLeaseBridgeDeps",
+      "InquiryLeaseOutcome",
+      "InquiryOpenResult",
+      "InquiryResolution",
+      "InteractiveInquiryCoordinator",
+      "InteractiveInquiryCoordinatorDeps",
+      "createInquiryPromptId"
+    ],
     "src/capabilities/definitions/index.ts": [
       "AUTOMATION_CAPABILITIES",
       "BUILTIN_CAPABILITIES",
@@ -451,6 +461,14 @@
       "EvaluateApprovalResult",
       "GrantScope",
       "UnifiedStandingGrant"
+    ],
+    "src/contracts/audit/ReceiptAuditContract.ts": [
+      "RECEIPT_AUDIT_CONTRACT_VERSION",
+      "ReceiptAuditEntry",
+      "ReceiptAuditQuery",
+      "ReceiptAuditQueryZod",
+      "ReceiptAuditResult",
+      "ReceiptAuditSummary"
     ],
     "src/contracts/capability/AbsorbRiskReportContract.ts": [
       "ABSORB_RISK_DIMENSIONS",
@@ -632,6 +650,14 @@
       "CapabilitySetupQueueTicketStatus",
       "CapabilitySetupQueueUpdateInput"
     ],
+    "src/contracts/capability/CapabilityUpdateContract.ts": [
+      "CAPABILITY_UPDATE_CONTRACT_VERSION",
+      "CapabilityRollbackResult",
+      "CapabilityUpdatePreview",
+      "CapabilityUpdateRequest",
+      "CapabilityUpdateRequestZod",
+      "CapabilityUpdateResult"
+    ],
     "src/contracts/capability/UniversalCapabilityFabricContract.ts": [
       "CapabilityFabricCandidate",
       "CapabilityFabricIssue",
@@ -753,7 +779,9 @@
       "ZavorthCapabilityAtlasEntry",
       "ZavorthCapabilityAtlasSnapshot",
       "ZavorthCapabilityAtlasStatus",
-      "ZavorthCapabilityAtlasSurface"
+      "ZavorthCapabilityAtlasSurface",
+      "ZavorthRuntimeCapabilityEntry",
+      "ZavorthRuntimeCapabilityReadiness"
     ],
     "src/contracts/capability/ZavorthCapabilityCandidateRegistryContract.ts": [
       "ZAVORTH_CAPABILITY_CANDIDATE_REGISTRY_CONTRACT_VERSION",
@@ -2031,11 +2059,16 @@
       "SelfmodRuntimeRiskReport"
     ],
     "src/contracts/core/SourceAgentRuntimeBridgeContract.ts": [
+      "SourceAgentRuntimeBridgePackSnapshot",
+      "SourceAgentRuntimeBridgeStatus",
+      "SourceAgentRuntimeDirectness",
+      "SourceAgentRuntimePackageName",
       "SourceAgentRuntimeToolDecision",
       "SourceAgentRuntimeToolPolicyDecisionReceipt",
       "SourceAgentRuntimeToolPolicyDoctorSnapshot",
       "SourceAgentRuntimeToolPolicyMode",
       "SourceAgentRuntimeToolRisk",
+      "SourceAgentRuntimeUsageKind",
       "ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE_CONTRACT_VERSION"
     ],
     "src/contracts/core/SourceMemoryDocumentTerminalPackContract.ts": [
@@ -2493,6 +2526,24 @@
       "LifecycleActivityEvent",
       "LifecycleActivityGrantSummary",
       "LifecycleActivitySnapshot"
+    ],
+    "src/contracts/documentation/ExtensionDocumentationContract.ts": [
+      "EXTENSION_DOCUMENTATION_STATUSES",
+      "ExtensionDocumentationArtifact",
+      "ExtensionDocumentationExample",
+      "ExtensionDocumentationManifest",
+      "ExtensionDocumentationStatus",
+      "ExtensionDocumentationVerificationResult"
+    ],
+    "src/contracts/evaluation/index.ts": [
+      "BenchmarkBaseline",
+      "BenchmarkExecutionMode",
+      "BenchmarkGateReceipt",
+      "BenchmarkGateStatus",
+      "BenchmarkScenarioCriteria",
+      "BenchmarkScenarioDefinition",
+      "BenchmarkScenarioKind",
+      "BenchmarkScenarioRun"
     ],
     "src/contracts/evolution/SelfRefiningExecutionLoopContract.ts": [
       "RefinementCycleResult",
@@ -3408,14 +3459,6 @@
       "ChangePreviewConfidence",
       "ChangePreviewDiffLine"
     ],
-    "src/contracts/ProductEvidenceScorecardContract.ts": [
-      "ProductEvidenceClaimManifest",
-      "ProductEvidenceClaimStatus",
-      "ProductEvidenceExecution",
-      "ProductEvidenceLocaleText",
-      "ProductEvidenceScorecardClaim",
-      "ProductEvidenceScorecardResult"
-    ],
     "src/contracts/proof/ProofLedgerContract.ts": [
       "PROOF_EVENT_KINDS",
       "PROOF_EVENT_STATUSES",
@@ -3474,6 +3517,16 @@
       "ProviderConnectionPlaybookStatus",
       "ProviderConnectionStep",
       "ProviderConnectionStepStatus"
+    ],
+    "src/contracts/provider/ProviderFabricContract.ts": [
+      "ProviderCandidateEvaluation",
+      "ProviderCertificationCheck",
+      "ProviderCertificationResult",
+      "ProviderFabricDecideOptions",
+      "ProviderFabricDecision",
+      "ProviderFabricDescriptor",
+      "ProviderFabricPolicy",
+      "ProviderHealthState"
     ],
     "src/contracts/provider/ProviderLongTailActivationContract.ts": [
       "ProviderLongTailActivationAdapterFamily",
@@ -3607,6 +3660,14 @@
       "ZavorthProviderSelectionDecision",
       "ZavorthProviderSelectionIntent",
       "ZavorthProviderSelectionUxSnapshot"
+    ],
+    "src/contracts/providers/ProviderAuthoringContract.ts": [
+      "PROVIDER_AUTHORING_CONTRACT_VERSION",
+      "ProviderAuthoringBrief",
+      "ProviderAuthoringBriefZod",
+      "ProviderAuthoringIterationLog",
+      "ProviderAuthoringReceipt",
+      "ProviderAuthoringStepOutcome"
     ],
     "src/contracts/public/errors.ts": [
       "ApiResponse",
@@ -4158,16 +4219,6 @@
       "ReleaseCertificationPublicAuditVocabulary",
       "ZAVORTH_RELEASE_CERTIFICATION_CONTRACT_VERSION_PUBLIC_MARKER"
     ],
-    "src/contracts/RemoteMeshNotebookApprovalUxContract.d.ts": [
-      "RemoteMeshNotebookApprovalUxCard",
-      "RemoteMeshNotebookApprovalUxFixture",
-      "RemoteMeshNotebookApprovalUxSnapshot",
-      "RemoteMeshNotebookApprovalUxSource",
-      "RemoteMeshNotebookApprovalUxSurface",
-      "ZAVORTH_REMOTE_MESH_R11_APPROVAL_UX_VERSION",
-      "buildRemoteMeshNotebookApprovalUxCard",
-      "buildRemoteMeshNotebookApprovalUxSnapshot"
-    ],
     "src/contracts/RemoteSandboxContract.ts": [
       "RemoteSandboxPublicAuditVocabulary",
       "ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION_PUBLIC_MARKER"
@@ -4555,6 +4606,18 @@
       "RuntimeAdapterClosureStrategy",
       "RuntimeAdapterClosureSurface",
       "ZAVORTH_RUNTIME_ADAPTER_CLOSURE_CONTRACT_VERSION"
+    ],
+    "src/contracts/runtime/RuntimeCapabilityDescriptor.ts": [
+      "RUNTIME_CAPABILITY_DESCRIPTOR_CONTRACT_VERSION",
+      "RuntimeCapabilityBootContext",
+      "RuntimeCapabilityBootSpec",
+      "RuntimeCapabilityCategory",
+      "RuntimeCapabilityDescriptor",
+      "RuntimeCapabilityRiskPosture",
+      "RuntimeCapabilityRuntimeState",
+      "RuntimeCapabilityStartVerdict",
+      "RuntimeCapabilityStatePublication",
+      "RuntimeReadinessResult"
     ],
     "src/contracts/runtime/RuntimeFamilyClosureContract.ts": [
       "RuntimeFamilyClosureEntry",
@@ -6404,6 +6467,26 @@
       "parseTransportKind",
       "sanitizeTransportChain"
     ],
+    "src/domain/interaction/index.ts": [
+      "INQUIRY_DECISION_STATUS_VALUES",
+      "INQUIRY_PURPOSE_VALUES",
+      "InquiryActionPayload",
+      "InquiryActionPayloadZod",
+      "InquiryDecisionResult",
+      "InquiryDecisionResultZod",
+      "InquiryDecisionStatus",
+      "InquiryDecisionStatusZod",
+      "InquiryOption",
+      "InquiryOptionZod",
+      "InquiryPromptEntity",
+      "InquiryPromptEntityZod",
+      "InquiryPurpose",
+      "InquiryPurposeZod",
+      "InquiryQuestion",
+      "InquiryQuestionAnswer",
+      "InquiryQuestionAnswerZod",
+      "InquiryQuestionZod"
+    ],
     "src/domain/observability/infrastructure/operations-cockpit/index.ts": [
       "buildCockpitActions",
       "buildCockpitAlerts",
@@ -7587,6 +7670,9 @@
       "resolvePluginPermissions",
       "toPluginRegisterExport"
     ],
+    "src/services/evaluation/index.ts": [
+      "BenchmarkGateService"
+    ],
     "src/services/experience-skill-learning/index.ts": [
       "ExperienceSkillDraftSearchHit",
       "ExperienceSkillDraftSummary",
@@ -7682,19 +7768,39 @@
       "ENGLISH_CATALOG",
       "af",
       "ar",
+      "bg",
+      "bn",
+      "cs",
+      "da",
       "de",
+      "el",
       "en",
       "es",
+      "fa",
+      "fi",
       "fr",
       "ga",
+      "he",
+      "hi",
       "hu",
+      "id",
       "it",
       "ja",
       "ko",
+      "ms",
+      "nl",
+      "no",
+      "phi",
+      "pl",
       "pt",
+      "ro",
       "ru",
+      "sk",
+      "sv",
+      "th",
       "tr",
       "uk",
+      "vi",
       "zh",
       "zhHant"
     ],

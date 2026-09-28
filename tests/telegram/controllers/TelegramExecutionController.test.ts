@@ -100,9 +100,6 @@ describe('TelegramExecutionController', () => {
       formatPermissionCreatedMessage: jest.fn(),
       createExternalExecutorPermissionRequest: jest.fn(),
       createAiStudioPermissionRequest: jest.fn(),
-      presentationModeService: {
-        isEnabled: jest.fn().mockReturnValue(false),
-      },
       ...overrides,
     } as unknown as TelegramExecutionControllerDeps;
 
@@ -465,32 +462,6 @@ describe('TelegramExecutionController', () => {
       false,
     );
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Gemini CLI: ready.');
-  });
-
-  it('hides executor labels in execution output when presentation mode is active', async () => {
-    const ctx = {
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as unknown as Context;
-    const task = createTask({
-      command_type: '/gemini',
-      raw_message: '/gemini explique esse erro',
-      normalized_message: '/gemini explique esse erro',
-      status: 'running',
-      workspace: 'C:/repo',
-    });
-    const { controller } = createController({
-      presentationModeService: {
-        isEnabled: jest.fn().mockReturnValue(true),
-      },
-    });
-
-    await controller.resumeTaskExecution(ctx, task);
-
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Managed to complete this.');
-    expect(ctx.reply).not.toHaveBeenCalledWith(
-      expect.stringContaining('Gemini CLI: ready.'),
-      expect.objectContaining({}),
-    );
   });
 
   it('routes /aistudio through the execution gateway with the Google AI Studio executor', async () => {

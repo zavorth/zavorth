@@ -24,10 +24,7 @@ import type { GroupModerationService } from '../../../../services/GroupModeratio
 import type { GroupStatsService } from '../../../../services/GroupStatsService.js';
 import type { ZavorthControlService } from '../../../../services/ZavorthControlService.js';
 import type { DailyReportService } from '../../../../services/DailyReportService.js';
-import type { DemoGuideService } from '../../../../services/DemoGuideService.js';
-import type { DemoModeService } from '../../../../services/DemoModeService.js';
 import type { OperatorModeService } from '../../../../services/OperatorModeService.js';
-import type { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import type { RuntimeDiagnosticsService } from '../../../../services/RuntimeDiagnosticsService.js';
 import type { RuntimeCompositionService } from '../../../../services/RuntimeCompositionService.js';
 import type { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
@@ -98,10 +95,7 @@ export abstract class BotGatewayState {
   protected funGamesService!: FunGamesService;
   protected zavorthControlService!: ZavorthControlService;
   protected dailyReportService!: DailyReportService;
-  protected demoGuideService!: DemoGuideService;
-  protected demoModeService!: DemoModeService;
   protected operatorModeService!: OperatorModeService;
-  protected presentationModeService!: PresentationModeService;
   protected runtimeDiagnostics!: RuntimeDiagnosticsService;
   protected workspaceProfileService!: WorkspaceProfileService;
   protected workspaceCommandService!: WorkspaceCommandService;

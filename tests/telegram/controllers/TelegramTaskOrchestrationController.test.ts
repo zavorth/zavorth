@@ -239,15 +239,6 @@ describe('TelegramTaskOrchestrationController', () => {
           note: null,
         }),
       },
-      presentationModeService: {
-        isEnabled: jest.fn().mockReturnValue(false),
-        getStatus: jest.fn().mockReturnValue({
-          enabled: false,
-          updatedAt: null,
-          updatedBy: null,
-          note: null,
-        }),
-      },
       workspaceProfileService: {
         ...defaultWorkspaceProfileService,
         ...(workspaceProfileServiceOverride || {}),
@@ -513,7 +504,7 @@ describe('TelegramTaskOrchestrationController', () => {
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Modo operador (ativo|active)|Operator mode/i);
   });
 
-  it('hides executor jargon in approval prompts when presentation mode is active', async () => {
+  it('stops at approval with the operator mode prompt when operator mode is active', async () => {
     const task = createTask({ raw_message: '/run npm test', normalized_message: '/run npm test' });
     const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
@@ -525,15 +516,6 @@ describe('TelegramTaskOrchestrationController', () => {
         requires_approval: false,
       }),
       operatorModeService: {
-        isEnabled: jest.fn().mockReturnValue(true),
-        getStatus: jest.fn().mockReturnValue({
-          enabled: true,
-          updatedAt: '2026-03-28T10:00:00.000Z',
-          updatedBy: '42',
-          note: 'Enabled through Telegram.',
-        }),
-      },
-      presentationModeService: {
         isEnabled: jest.fn().mockReturnValue(true),
         getStatus: jest.fn().mockReturnValue({
           enabled: true,
@@ -559,8 +541,7 @@ describe('TelegramTaskOrchestrationController', () => {
 
     expect(task.status).toBe('waiting_approval');
     expect(deps.executionController.executeImmediate).not.toHaveBeenCalled();
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Preparei a proxima etapa|prepared the next step/i);
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).not.toContain('Vou usar:');
+    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Operator mode active\. I prepared everything and stopped before acting\./i);
   });
 
   it('routes conversational tasks through the conversation controller', async () => {

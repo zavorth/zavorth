@@ -5,9 +5,6 @@
  * the isolated devtools/ workspace for QA suites, CLI benchmarks, and smoke runners.
  */
 
-export { DemoFlowService } from '../../src/services/DemoFlowService.js';
-export { DemoGuideService } from '../../src/services/DemoGuideService.js';
-export { DemoModeService } from '../../src/services/DemoModeService.js';
 export { PublicDemoContractService } from '../../src/services/PublicDemoContractService.js';
 export { PublicLaunchSmokeEvidenceLedgerService } from '../../src/services/PublicLaunchSmokeEvidenceLedgerService.js';
 export { ZavorthDailyUseScenarioTestService } from '../../src/services/ZavorthDailyUseScenarioTestService.js';

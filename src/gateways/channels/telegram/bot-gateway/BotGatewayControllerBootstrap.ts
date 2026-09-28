@@ -1,13 +1,10 @@
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import { DemoGuideService } from '../../../../services/DemoGuideService.js';
-import { DemoModeService } from '../../../../services/DemoModeService.js';
 import { DeepSearchService } from '../../../../services/DeepSearchService.js';
 import { FileDeliveryService } from '../../../../runtime/artifacts/FileDeliveryService.js';
 import { SnippetService } from '../../../../services/SnippetService.js';
 import { MemoryService } from '../../../../services/MemoryService.js';
 import { OperatorModeService } from '../../../../services/OperatorModeService.js';
-import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { JulesQueueWorker } from '../../../../orchestrator/JulesQueueWorker.js';
 import { ResearchQueueWorker } from '../../../../orchestrator/ResearchQueueWorker.js';
 import { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
@@ -118,10 +115,7 @@ type BotGatewayControllerTarget = {
     inlineData?: Array<{ mimeType: string; data: string }>,
     ingressMetadata?: NaturalConversationIngressMetadata,
   ) => Promise<void>;
-  demoGuideService: DemoGuideService;
-  demoModeService: DemoModeService;
   operatorModeService: OperatorModeService;
-  presentationModeService: PresentationModeService;
   zavorthControlService: ZavorthControlService;
   dailyReportService: DailyReportService;
   groupModerationService: GroupModerationService;
@@ -161,10 +155,7 @@ export function initializeBotGatewayControllers(
   productObservabilityService: ProductObservabilityService,
   _runtimeOptions?: BotGatewayRuntimeOptions,
 ): void {
-  gateway.demoGuideService = new DemoGuideService();
-  gateway.demoModeService = new DemoModeService();
   gateway.operatorModeService = new OperatorModeService();
-  gateway.presentationModeService = new PresentationModeService();
   gateway.menuController = new TelegramMenuController(gateway.bot);
   gateway.opsController = new TelegramOpsController(
     logRepo,
@@ -173,10 +164,7 @@ export function initializeBotGatewayControllers(
     gateway.zavorthBridgePreferenceStore,
     gateway.zavorthControlService,
     gateway.dailyReportService,
-    gateway.demoModeService,
-    gateway.demoGuideService,
     gateway.operatorModeService,
-    gateway.presentationModeService,
     gateway.remoteModeManager,
     gateway.runtimeDiagnostics,
     gateway.wslControl,
@@ -272,7 +260,7 @@ export function initializeBotGatewayControllers(
     telemetryRuntime: gateway.telemetryRuntime,
     auditLogger: gateway.auditLogger,
   });
-  // F5f — reuse existing STT transcript for permission once/session/always/deny
+  // F5f ??? reuse existing STT transcript for permission once/session/always/deny
   gateway.mediaController.setVoicePermissionHandler((ctx, transcript) =>
     gateway.permissionController.tryHandleVoicePermissionTranscript(ctx, transcript),
   );
@@ -350,7 +338,6 @@ export function initializeBotGatewayControllers(
           task,
           result as never,
         ),
-      presentationModeService: gateway.presentationModeService,
     },
     gateway.runtimeComposition.getToolRuntime(),
   );
@@ -402,10 +389,7 @@ export function initializeBotGatewayControllers(
   gateway.hubController = new TelegramHubController({
     zavorthBridgePreferenceStore: gateway.zavorthBridgePreferenceStore,
     permissionService: gateway.permissionService,
-    isDemoModeEnabled: () => gateway.demoModeService.isEnabled(),
     isOperatorModeEnabled: () => gateway.operatorModeService.isEnabled(),
-    isPresentationModeEnabled: () =>
-      gateway.presentationModeService.isEnabled(),
     getHealthStats: () => {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const MonitorModule = require('../../monitoring/Monitor.js').Monitor;

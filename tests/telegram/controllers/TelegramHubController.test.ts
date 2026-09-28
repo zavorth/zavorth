@@ -16,9 +16,7 @@ describe('TelegramHubController', () => {
       permissionService: {
         listRequests: jest.fn().mockResolvedValue([]),
       },
-      isDemoModeEnabled: jest.fn().mockReturnValue(false),
       isOperatorModeEnabled: jest.fn().mockReturnValue(false),
-      isPresentationModeEnabled: jest.fn().mockReturnValue(false),
       getHealthStats: jest.fn().mockReturnValue({ process: { uptimeSeconds: 10 } }),
       formatSystemStatusReply: jest.fn().mockReturnValue('status'),
       formatModelsReply: jest.fn().mockReturnValue('models'),

@@ -2,7 +2,6 @@ import { Task } from '../../../../contracts/TaskContract.js';
 import { ArtifactRecord } from '../../../../contracts/ArtifactContract.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { ArtifactPipelineService } from '../../../../runtime/artifacts/ArtifactPipelineService.js';
-import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../services/UserFacingResponseService.js';
 import { asRecordLike, readRecord, readString } from '../../../../utils/metadataAccess.js';
@@ -12,7 +11,6 @@ type PersistTaskFn = (task: Task) => void;
 export type TelegramExecutionResultServiceDeps = {
   logRepo: LogRepository;
   persistTask: PersistTaskFn;
-  presentationModeService: PresentationModeService;
 };
 
 export class TelegramExecutionResultService {
@@ -21,9 +19,7 @@ export class TelegramExecutionResultService {
   constructor(private readonly deps: TelegramExecutionResultServiceDeps) {}
 
   public formatExecutionOutput(label: string, workspace: string, result: unknown): string {
-    return UserFacingResponseService.formatExecutionOutput(label, result, {
-      presentationMode: this.deps.presentationModeService.isEnabled(),
-    });
+    return UserFacingResponseService.formatExecutionOutput(label, result);
   }
 
   public captureExecutionEnvelope(task: Task, userFacingText: string, success: boolean): void {

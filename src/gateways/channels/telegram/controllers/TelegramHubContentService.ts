@@ -8,9 +8,7 @@ import { HubRecipeKind, HubSection } from '../../../../gateways/channels/telegra
 export type TelegramHubContentServiceDeps = {
   zavorthBridgePreferenceStore: Pick<ZavorthBridgePreferenceStore, 'getPreferredModel'>;
   permissionService: Pick<PermissionService, 'listRequests'>;
-  isDemoModeEnabled: () => boolean;
   isOperatorModeEnabled: () => boolean;
-  isPresentationModeEnabled: () => boolean;
   skillLibraryPresentationService?: Pick<SkillLibraryPresentationService, 'buildSnapshot'>;
 };
 
@@ -136,8 +134,6 @@ export class TelegramHubContentService {
           `Pending permissions: \`${pendingPermissions.length}\``,
           '',
           'Current modes:',
-          `- Presentation: ${this.deps.isPresentationModeEnabled() ? 'active' : 'inactive'}`,
-          `- Demo: ${this.deps.isDemoModeEnabled() ? 'active' : 'inactive'}`,
           `- Operator: ${this.deps.isOperatorModeEnabled() ? 'active' : 'inactive'}`,
           '',
           'Useful shortcuts:',

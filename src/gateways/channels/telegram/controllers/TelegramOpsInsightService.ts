@@ -2,9 +2,7 @@ import { Context } from 'grammy';
 import { config, getModelForProvider } from '@zavorth/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../agents/ZavorthBridgePreferenceStore.js';
 import { IntegrationHubService } from '@zavorth/services/IntegrationHubService.js';
-import { DemoModeService } from '@zavorth/services/DemoModeService.js';
 import { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
-import { PresentationModeService } from '@zavorth/services/PresentationModeService.js';
 import { RuntimeDiagnosticsService } from '@zavorth/services/RuntimeDiagnosticsService.js';
 import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
 import {
@@ -20,10 +18,8 @@ import { replyWithTelegramSurfaceResponse } from '../../../../gateways/channels/
 
 export type TelegramOpsInsightServiceDeps = {
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
-  demoModeService: DemoModeService;
   integrationHubService: IntegrationHubService;
   operatorModeService: OperatorModeService;
-  presentationModeService: PresentationModeService;
   productObservabilityService: ProductObservabilityService;
   runtimeDiagnostics: RuntimeDiagnosticsService;
   capabilityLifecycleService: CapabilityLifecycleService;
@@ -44,9 +40,7 @@ export class TelegramOpsInsightService {
       this.presentationService.buildSystemStatusSurfaceResponse(
         snapshot,
         {
-          demoEnabled: this.deps.demoModeService.isEnabled(),
           operatorEnabled: this.deps.operatorModeService.isEnabled(),
-          presentationEnabled: this.deps.presentationModeService.isEnabled(),
         },
         productObservability,
       ),
@@ -195,9 +189,7 @@ export class TelegramOpsInsightService {
     return this.presentationService.formatSystemStatusReply(
       snapshot,
       {
-        demoEnabled: this.deps.demoModeService.isEnabled(),
         operatorEnabled: this.deps.operatorModeService.isEnabled(),
-        presentationEnabled: this.deps.presentationModeService.isEnabled(),
       },
       productObservability,
     );
@@ -210,107 +202,4 @@ export class TelegramOpsInsightService {
   public formatCapabilitiesReply(): string {
     return this.presentationService.formatCapabilitiesReply(this.deps.capabilityLifecycleService.buildSnapshot());
   }
-
-  /*
-  private formatProductObservabilityLines(snapshot: ProductObservabilitySnapshot | null): string[] {
-    if (!snapshot) {
-      return ['- Product observability: unavailable now.'];
-    }
-
-    const lines: string[] = [];
-    const topSurface = snapshot.surfaces?.sources?.[0] || null;
-    const topRoute = snapshot.learning?.routes?.topSuccessful?.[0] || null;
-    const highestFriction = snapshot.learning?.routes?.highestFriction?.[0] || null;
-    const resumableWorkflow =
-      snapshot.learning?.workflowResumeStages?.[0] ||
-      snapshot.workflows?.recent?.find((entry) => Boolean(entry.resume_stage_label)) ||
-      null;
-    const topExecutor = snapshot.executors?.top?.[0] || null;
-    const topPolicy = snapshot.learning?.approvedPolicies?.[0] || null;
-
-    if (topSurface) {
-      lines.push(`- Most active surface: ${topSurface.label} (${topSurface.count} request(s)).`);
-    }
-
-    if (topRoute) {
-      lines.push(
-        `- Best recent route: ${topRoute.executor} at ${topRoute.kind}/${topRoute.subtype} (${topRoute.completed}/${topRoute.total} completed).`,
-      );
-    }
-
-    if (resumableWorkflow) {
-      const workflowHint = resumableWorkflow as {
-        workflow?: string;
-        stage_label?: string;
-        resume_stage_label?: string;
-      };
-      const workflowLabel = String(workflowHint.workflow || '').trim() || 'workflow';
-      const stageLabel = String(
-        workflowHint.stage_label || workflowHint.resume_stage_label || '',
-      ).trim();
-      lines.push(`- Workflow to resume: ${workflowLabel}${stageLabel ? ` · ${stageLabel}` : ''}.`);
-    }
-
-    if (topExecutor) {
-      lines.push(
-        `- Top executor: ${topExecutor.executor} (${Math.round(Number(topExecutor.success_rate || 0) * 100)}% success).`,
-      );
-    }
-
-    if (highestFriction) {
-      lines.push(
-        `- Highest recent friction: ${highestFriction.executor} in ${highestFriction.kind}/${highestFriction.subtype} (${highestFriction.failed} failure(s), ${highestFriction.waitingApproval} awaiting approval).`,
-      );
-    }
-
-    if (topPolicy) {
-      lines.push(
-        `- Most reused policy: ${topPolicy.executor}/${topPolicy.kind} (${topPolicy.count} authorization(s)).`,
-      );
-    }
-
-    if (lines.length === 0) {
-      lines.push('- Product observability: waiting for sufficient signals in this window.');
-    }
-
-    return lines;
-  }
-
-  private describeRuntimeTaskStatus(status: string): string {
-    switch (status) {
-      case 'running':
-        return 'running';
-      case 'waiting_approval':
-        return 'awaiting approval';
-      case 'delivery_pending':
-        return 'delivering';
-      case 'planned':
-        return 'planned';
-      case 'approved':
-        return 'approved';
-      default:
-        return status.replaceAll('_', ' ');
-    }
-  }
-
-  private formatSidecarStatusLine(sidecar: SidecarStatusCard | undefined, url: string | null | undefined): string {
-    if (!sidecar) {
-      return 'no data yet.';
-    }
-
-    if (!sidecar.enabled) {
-      return 'disabled.';
-    }
-
-    if (sidecar.ready) {
-      return `ready${url ? ` at ${url}` : ''}.`;
-    }
-
-    if (sidecar.running) {
-      return `starting${url ? ` at ${url}` : ''}.`;
-    }
-
-    return sidecar.message || 'not started yet.';
-  }
-  */
 }

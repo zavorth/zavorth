@@ -8,10 +8,9 @@ describe('UserFacingResponseService', () => {
         success: true,
         stdout: 'Tudo certo por aqui.',
       },
-      { presentationMode: true },
     );
 
-    expect(text).toContain('Managed to complete this.');
+    expect(text).toContain('Gemini CLI: ready.');
     expect(text).toContain('Result:');
     expect(text).toContain('Tudo certo por aqui.');
   });
@@ -26,11 +25,11 @@ describe('UserFacingResponseService', () => {
       ].join('\n'),
     );
 
-    expect(text).toContain('Pesquisa concluida.');
-    expect(text).toContain('Pergunta: deixar a tampa do notebook quase fechada faz mal?');
-    expect(text).toContain('Resposta direta:');
-    expect(text).toContain('Detalhes uteis:');
-    expect(text).toContain('Se quiser, eu posso resumir mais ou aprofundar a resposta.');
+    expect(text).toContain('Research completed.');
+    expect(text).toContain('question: deixar a tampa do notebook quase fechada faz mal?');
+    expect(text).toContain('Direct answer:');
+    expect(text).toContain('Useful details:');
+    expect(text).toContain('If you want, I can summarize more or go deeper.');
   });
 
   it('formats Stitch success like a visual delivery', () => {
@@ -43,14 +42,13 @@ describe('UserFacingResponseService', () => {
           { kind: 'stitch_html' },
         ],
       },
-      { presentationMode: true },
     );
 
-    expect(text).toContain('A interface ficou pronta.');
-    expect(text).toContain('O que foi gerado:');
-    expect(text).toContain('Preview em imagem: 1');
-    expect(text).toContain('HTML exportado: 1');
-    expect(text).toContain('Como isso chega para voce:');
-    expect(text).toContain('Ideal para mostrar:');
+    expect(text).toContain('Google Stitch: generation completed.');
+    expect(text).toContain('Generated output:');
+    expect(text).toContain('Image preview: 1');
+    expect(text).toContain('Exported HTML: 1');
+    expect(text).toContain('How this reaches you:');
+    expect(text).toContain('Ideal for showing:');
   });
 });
