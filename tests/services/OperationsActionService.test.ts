@@ -55,7 +55,7 @@ describe('OperationsActionService', () => {
     expect(logRepo.log).toHaveBeenCalledWith(
       'info',
       'OperationsActionService',
-      expect.stringContaining('Acao maintenance iniciada'),
+      expect.stringContaining('Action maintenance started'),
       expect.any(Object),
     );
   });
@@ -65,7 +65,7 @@ describe('OperationsActionService', () => {
       spawn: asPartial(jest.fn()),
     });
 
-    expect(() => service.execute('unknown-action')).toThrow('Acao operacional desconhecida');
+    expect(() => service.execute('unknown-action')).toThrow('Unknown operational action');
   });
 
   it('starts the node mesh validation action using the official smoke command', () => {
@@ -216,7 +216,7 @@ describe('OperationsActionService', () => {
     expect(logRepo.log).toHaveBeenCalledWith(
       'error',
       'OperationsActionService',
-      expect.stringContaining('Falha ao iniciar scheduled-maintenance'),
+      expect.stringContaining('Failed to start scheduled-maintenance'),
     );
   });
 });

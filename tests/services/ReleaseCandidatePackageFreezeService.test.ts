@@ -6,7 +6,7 @@ describe('ReleaseCandidatePackageFreezeService Intent model6', () => {
       now: () => new Date('2026-05-05T00:40:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-16');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-16');
     expect(snapshot.status).toBe('frozen');
     expect(snapshot.package).toEqual(
       expect.objectContaining({
@@ -98,7 +98,7 @@ describe('ReleaseCandidatePackageFreezeService Intent model6', () => {
         typecheck: 'npm run runtime:check --silent',
         packDryRun: 'npm pack --dry-run',
         smokeLedger: 'npm run public-launch-smoke-ledger --silent -- --require-ready',
-        nextStage: 'Release candidate distribution rehearsal',
+        nextAction: 'Release candidate distribution rehearsal',
       }),
     );
     expect(snapshot.policy).toEqual(

@@ -63,8 +63,8 @@ export class LegacySurfaceContainmentService {
           'Removed surface. It must not be served, linked, used as fallback, or receive maintenance.',
           [],
           [
-            'qualquer trafego web',
-            'fallback operational',
+            'any web traffic',
+            'operational fallback',
             'maintenance',
             'new features',
           ]),

@@ -96,7 +96,7 @@ export class PublicReleaseBundleContractService {
         gate: 'feedback-telemetry',
         title: 'Feedback, Telemetry Opt-In And Product Loop',
         reason:
-          'Com bundle e installer verificaveis, o next passo e abrir feedback e telemetry opt-in without quebrar soberania local.',
+          'With a verifiable bundle and installer, the next step is opening feedback and opt-in telemetry without breaking local sovereignty.',
       },
     };
   }
@@ -117,7 +117,7 @@ export class PublicReleaseBundleContractService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -126,9 +126,9 @@ export class PublicReleaseBundleContractService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'release-bundle:website-root',
-      'base public zavorth-website',
+      'public zavorth-website base',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado para renderizar /release.'
+      exists ? 'zavorth-website repository found to render /release.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -140,10 +140,10 @@ export class PublicReleaseBundleContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `release-bundle:website-script:${scriptName}`,
-        `script do site ${scriptName}`,
+        `site script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `site exposes "${scriptName}" to validate public bundle.`
-          : `site must expose "${scriptName}" no package.json.`,
+          : `site must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -156,10 +156,10 @@ export class PublicReleaseBundleContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `release-bundle:core-script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `main repository exposes "${scriptName}" for the readiness gate.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -171,11 +171,11 @@ export class PublicReleaseBundleContractService {
     const missing = required.filter((filePath) => !this.existsSync(path.join(this.websiteRoot, filePath)));
     return this.check(
       'release-bundle:required-files',
-      'rota e fixture de release bundle',
+      'release bundle route and fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'rota /release, fixture e gate local existem.'
-        : 'rota /release, fixture ou gate local iso missings.',
+        ? '/release route, fixture, and local gate exist.'
+        : '/release route, fixture, or local gate is missing.',
       undefined,
       missing,
     );
@@ -189,13 +189,13 @@ export class PublicReleaseBundleContractService {
     const missing = PUBLIC_RELEASE_BUNDLE_REQUIRED_COPY.filter((phrase) => !source.includes(phrase));
     return this.check(
       'release-bundle:route-contract',
-      'rota /release public',
+      'public /release route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? '/release cobre bundle, digest, installer preview, smoke, rollback e changelog.'
+        ? '/release covers bundle, digest, installer preview, smoke, rollback, and changelog.'
         : '/release lost required copy or public block.',
       'app/release/page.tsx',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -238,13 +238,13 @@ export class PublicReleaseBundleContractService {
     const missing = PUBLIC_RELEASE_BUNDLE_REQUIRED_LINKS.filter((href) => !source.includes(href));
     return this.check(
       'release-bundle:public-links',
-      'links de release bundle',
+      'release bundle links',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'public site connects release, docs, changelog, and policy.'
         : 'public release-bundle links are absent.',
       undefined,
-      missing.map((href) => `faltando: ${href}`),
+      missing.map((href) => `missing: ${href}`),
     );
   }
 
@@ -263,7 +263,7 @@ export class PublicReleaseBundleContractService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'release bundle does not expose personal paths, tokens, or forbidden claims.'
-        : 'release bundle contains path pessoal, token ou claim proibido.',
+        : 'release bundle contains a personal path, token, or prohibited claim.',
       undefined,
       evidence,
     );
@@ -274,7 +274,7 @@ export class PublicReleaseBundleContractService {
     if (!this.existsSync(outRoot)) {
       return this.check(
         'release-bundle:exported-route',
-        'rota /release exportada',
+        'exported /release route',
         this.requireExport ? 'fail' : 'pass',
         this.requireExport ? 'out/ must exist after website:build.'
           : 'static export not required in this snapshot; qa:release-bundle validates /release after build.',
@@ -285,10 +285,10 @@ export class PublicReleaseBundleContractService {
     if (!filePath) {
       return this.check(
         'release-bundle:exported-route',
-        'rota /release exportada',
+        'exported /release route',
         this.requireExport ? 'fail' : 'warn',
         this.requireExport ? 'static build did not export /release.'
-          : 'out/ exists, but does not contain yet /release; qa:release-bundle valida a rota after do build.',
+          : 'out/ exists, but does not contain /release yet; qa:release-bundle validates the route after build.',
         'out',
         ['/release'],
       );
@@ -297,14 +297,14 @@ export class PublicReleaseBundleContractService {
     const missing = ['Release bundle and installer distribution', 'zavorth-v0.1-preview.zip', 'Installer preview'].filter((phrase) => !html.includes(phrase));
     return this.check(
       'release-bundle:exported-route',
-      'rota /release exportada',
+      'exported /release route',
       missing.length === 0 ? 'pass' : this.requireExport ? 'fail' : 'warn',
       missing.length === 0
         ? '/release exists in the static export with essential content.'
         : this.requireExport ? 'exported /release lost essential content.'
-          : 'out/ looks stale and does not contain the new content yet de /release.',
+          : 'out/ looks stale and does not contain the new /release content yet.',
       'out',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -312,9 +312,9 @@ export class PublicReleaseBundleContractService {
     if (!this.requireScreenshots) {
       return this.check(
         'release-bundle:screenshots',
-        'screenshots de release bundle',
+        'release bundle screenshots',
         'pass',
-        'screenshots not required in this snapshot; qa:release-bundle captura desktop e mobile.',
+        'screenshots not required in this snapshot; qa:release-bundle captures desktop and mobile.',
         this.screenshotDir,
       );
     }
@@ -322,18 +322,18 @@ export class PublicReleaseBundleContractService {
     const missing = PUBLIC_RELEASE_BUNDLE_SCREENSHOTS.flatMap((screenshot) => {
       const target = path.join(this.screenshotDir, screenshot.fileName);
       if (!this.existsSync(target)) {
-        return [`faltando: ${screenshot.fileName}`];
+        return [`missing: ${screenshot.fileName}`];
       }
       const size = this.statSync(target).size;
-      return size > 10_000 ? [] : [`muito pequeno: ${screenshot.fileName} (${size} bytes)`];
+      return size > 10_000 ? [] : [`too small: ${screenshot.fileName} (${size} bytes)`];
     });
     return this.check(
       'release-bundle:screenshots',
-      'screenshots de release bundle',
+      'release bundle screenshots',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'screenshots desktop e mobile de release bundle foram generated.'
-        : 'screenshots desktop/mobile de release bundle iso missings ou invalids.',
+        ? 'desktop and mobile release bundle screenshots were generated.'
+        : 'desktop/mobile release bundle screenshots are missing or invalid.',
       this.screenshotDir,
       missing,
     );

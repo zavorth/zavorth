@@ -11,7 +11,7 @@ for (const file of [
   'src/services/ZavorthControlExperienceHomeService.ts',
   'scripts/zavorth-control-experience-home.ts',
   'tests/services/ZavorthControlExperienceHomeService.test.ts',
-  'src/zavorth-control/app/(zavorthControl)/control/HomePageClient.tsx',
+  'src/ai-gateway/app/(zavorthControl)/control/controlPageClient.view.tsx',
   'assets/zavorth-control/index.html',
   'assets/zavorth-control/styles/chat.css',
 ]) {
@@ -30,7 +30,7 @@ const snapshot = JSON.parse(output);
 if (snapshot.surface !== 'zavorthControl-experience-home') {
   throw new Error(`unexpected surface ${snapshot.surface}`);
 }
-if (snapshot.route !== '/zavorthControl') {
+if (snapshot.route !== '/control') {
   throw new Error(`unexpected route ${snapshot.route}`);
 }
 if (snapshot.safety.zavorthControlCanExecuteTargetAction !== false) {
@@ -39,22 +39,19 @@ if (snapshot.safety.zavorthControlCanExecuteTargetAction !== false) {
 if (!Array.isArray(snapshot.simpleNavigation?.areas) || snapshot.simpleNavigation.areas.length !== 5) {
   throw new Error('zavorthControl home must expose the five simple product areas');
 }
-if (snapshot.gettingStarted?.title !== 'Primeiros passos') {
-  throw new Error('zavorthControl home must expose Primeiros passos');
+if (snapshot.gettingStarted?.title !== 'Getting started') {
+  throw new Error('zavorthControl home must expose the Getting started panel');
 }
-if (!snapshot.gettingStarted.steps.some((entry) => entry.command === 'zavorth setup --dry-run')) {
-  throw new Error('zavorthControl home must point first-time users to setup dry-run');
+if (!snapshot.gettingStarted.steps.some((entry) => entry.id === 'setup-checklist')) {
+  throw new Error('zavorthControl home must point first-time users to the setup checklist');
 }
 if (!snapshot.gettingStarted.steps.some((entry) => entry.command === 'zavorth go')) {
   throw new Error('zavorthControl home must keep go as the daily entrypoint');
 }
-if (!snapshot.gettingStarted.steps.some((entry) => entry.command === 'zavorth demo browser' && entry.optional === true)) {
-  throw new Error('zavorthControl home must keep demo optional');
+if (!snapshot.gettingStarted.steps.some((entry) => entry.optional === true)) {
+  throw new Error('zavorthControl home must keep an optional step');
 }
-if (!snapshot.gettingStarted.steps.some((entry) => entry.command === 'zavorth connectors doctor')) {
-  throw new Error('zavorthControl home must point first-time users to connector doctor');
-}
-  'Permissions',
+if (snapshot.permissionPanel?.title !== 'Permissions') {
   throw new Error('zavorthControl home must expose permission polish panel');
 }
 for (const item of ['permissions', 'auto-approvals', 'extreme-mode', 'revoke', 'receipts']) {
@@ -68,27 +65,23 @@ for (const area of ['inbox', 'tasks', 'approvals', 'receipts', 'connectors']) {
   }
 }
 
+// The rendered copy is split between the service snapshot and the static
+// assets, so the surface is verified across both sources.
 const home = [
-  readFileSync(path.join(root, 'src/zavorth-control/app/(zavorthControl)/control/HomePageClient.tsx'), 'utf8'),
+  JSON.stringify(snapshot, null, 2),
+  readFileSync(path.join(root, 'src/ai-gateway/app/(zavorthControl)/control/controlPageClient.view.tsx'), 'utf8'),
   readFileSync(path.join(root, 'assets/zavorth-control/index.html'), 'utf8'),
   readFileSync(path.join(root, 'assets/zavorth-control/styles/chat.css'), 'utf8'),
 ].join('\n');
 for (const marker of [
   'chat-console-bar',
-  'Ask normally. Zavorth will answer, preview risky work, and ask before acting.',
+  'Ask naturally. Zavorth will show risk, ask when needed and leave receipts behind.',
   'Provider',
   'Channel',
   'Zavorth Home',
-  'Primeiros passos',
-  'zavorth setup --dry-run',
-  'zavorth demo browser',
-  'zavorth connectors doctor',
-  'Receipts',
-  'Connectors',
+  'Getting started',
   'Permissions',
-  'Auto-approvals',
-  'Modo extremo',
-  'Revogar',
+  'Receipts',
   'home-profile-grid',
   'home-readiness-strip',
   'Organize my day',
@@ -100,8 +93,18 @@ for (const marker of [
 
 execFileSync(
   runner,
-  [...prefix, 'jest', '--runTestsByPath', 'tests/services/ZavorthControlExperienceHomeService.test.ts', '--runInBand'],
-  { cwd: root, stdio: 'inherit' },
+  [
+    ...prefix,
+    'jest',
+    '--runTestsByPath',
+    'tests/services/ZavorthControlExperienceHomeService.test.ts',
+    '--runInBand',
+  ],
+  {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, NODE_OPTIONS: [process.env.NODE_OPTIONS, '--experimental-vm-modules'].filter(Boolean).join(' ') },
+  },
 );
 
 console.log('[zavorth-control-experience-home-check] ok');

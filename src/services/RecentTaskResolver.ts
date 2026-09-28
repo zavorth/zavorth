@@ -5,12 +5,15 @@ export class RecentTaskResolver {
   constructor(private readonly taskManager: TaskManager) {}
 
   public resolve(
-    _userId: string,
-    _currentTaskId: string | null,
-    _messageText: string,
-    _chatId?: string | null,
+    userId: string,
+    currentTaskId: string | null,
+    messageText: string,
+    chatId?: string | null,
   ): string | null {
-    return null;
+    if (!String(messageText || '').trim()) {
+      return null;
+    }
+    return this.resolveExplicit(userId, currentTaskId, chatId);
   }
 
   public resolveExplicit(

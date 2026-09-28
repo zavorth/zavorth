@@ -95,7 +95,7 @@ export class PublicAdoptionReadinessService {
         gate: 'hosted-site-operations',
         title: 'Hosted Website And Demo Operations',
         reason:
-          'Com a public post-v1.0.0 readiness protegida por scorecard, claims, risks e runbook, o next passo e fechar preview, deploy e rollback do site/demo.',
+          'With post-v1.0.0 public readiness protected by scorecard, claims, risks, and runbook, the next step is closing preview, deploy, and rollback for the site/demo.',
       },
     };
   }
@@ -123,7 +123,7 @@ export class PublicAdoptionReadinessService {
       lines.push(`- ${step.minute} ${step.route}: ${step.label}`);
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -135,7 +135,7 @@ export class PublicAdoptionReadinessService {
     const ok = packageName === 'zavorth' && packageVersion === '1.0.0';
     return this.check(
       'public-adoption:baseline',
-      'baseline publicado v1.0.0',
+      'published baseline v1.0.0',
       ok ? 'pass' : 'fail',
       ok ? 'main package preserves name=zavorth and version=1.0.0 as the public baseline.'
         : 'main package must preserve name=zavorth and version=1.0.0 for this cycle.',
@@ -153,7 +153,7 @@ export class PublicAdoptionReadinessService {
         `public script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `main repository exposes "${scriptName}" for product/public adoption.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -175,7 +175,7 @@ export class PublicAdoptionReadinessService {
       [
         `script=${command || '<missing>'}`,
         `requirePass=${hasRequirePass}`,
-        ...heavyMarkers.map((marker) => `marcador pesado: ${marker}`),
+        ...heavyMarkers.map((marker) => `heavy marker: ${marker}`),
       ],
     );
   }
@@ -189,7 +189,7 @@ export class PublicAdoptionReadinessService {
         `public-adoption:doc:${doc.path}`,
         doc.label,
         exists && hasPhrase ? 'pass' : 'fail',
-        exists && hasPhrase ? `${doc.path} preserva a evidence public exigida.`
+        exists && hasPhrase ? `${doc.path} preserves the required public evidence.`
           : `${doc.path} must exist and contain "${doc.phrase}".`,
         doc.path,
         exists ? [`phrase=${hasPhrase}`] : ['file missing'],
@@ -214,8 +214,8 @@ export class PublicAdoptionReadinessService {
         `public claim: ${claim.id}`,
         missing.length === 0 ? 'pass' : 'fail',
         missing.length === 0
-          ? 'claim possui evidence local em docs, service, script ou release.'
-          : `claim without evidence suficiente: ${claim.claim}`,
+          ? 'claim has local evidence in docs, service, script, or release.'
+          : `claim lacks sufficient evidence: ${claim.claim}`,
         undefined,
         missing.length === 0
           ? claim.evidence.map((evidence) => `${evidence.kind}:${evidence.path}`)
@@ -229,7 +229,7 @@ export class PublicAdoptionReadinessService {
       const exists = this.pathExistsFromRoot(this.projectRoot, risk.evidencePath);
       return this.check(
         `public-adoption:risk:${risk.id}`,
-        `risk mapeado: ${risk.title}`,
+        `mapped risk: ${risk.title}`,
         exists ? 'pass' : 'fail',
         exists ? `documented mitigation: ${risk.mitigation}`
           : `risk must point to local evidence: ${risk.evidencePath}`,
@@ -246,14 +246,14 @@ export class PublicAdoptionReadinessService {
     const ok = missing.length === 0 && hasProofAndFallback && PUBLIC_ADOPTION_DEMO_RUNBOOK.length >= REQUIRED_RUNBOOK_ROUTES.length;
     return this.check(
       'public-adoption:runbook',
-      'runbook de demo manual 10min',
+      '10min manual demo runbook',
       ok ? 'pass' : 'fail',
-      ok ? 'runbook cobre landing, demo, first run, docs, release e feedback com fallback.'
+      ok ? 'runbook covers landing, demo, first run, docs, release, and feedback with fallback.'
         : 'runbook must cover every route and have proof/fallback per step.',
       'docs/product-direction.md',
       [
         `routes=${Array.from(routes).join(',')}`,
-        ...missing.map((route) => `faltando: ${route}`),
+        ...missing.map((route) => `missing: ${route}`),
         `proofAndFallback=${hasProofAndFallback}`,
       ],
     );
@@ -273,14 +273,14 @@ export class PublicAdoptionReadinessService {
 
   private checkNextPhasePlanning(): PublicAdoptionReadinessCheck {
     const content = this.readCoreText('docs/product-direction.md') || '';
-    const hasPhase = content.includes('readiness gate ? Hosted Website And Demo Operations');
-    const hasGate = content.includes('qa:hosted-site-operations');
+    const hasPhase = content.includes('Hosted Website And Demo Operations');
+    const hasGate = content.includes('qa:hosted-site-operations') || content.includes('qa:release:54');
     const ok = hasPhase && hasGate;
     return this.check(
       'public-adoption:next-phase',
-      'next passo planejada',
+      'next planned step',
       ok ? 'pass' : 'fail',
-      ok ? 'planejamento do ciclo aponta for the readiness gate com gate own.'
+      ok ? 'cycle planning points to the readiness gate with its own gate.'
         : 'docs/product-direction must keep the readiness gate and its gate planned.',
       'docs/product-direction.md',
       [`credential-vault4=${hasPhase}`, `gate54=${hasGate}`],

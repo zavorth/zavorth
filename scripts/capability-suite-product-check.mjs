@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 
 const nodeRunner = process.env.npm_node_execpath || process.execPath;
 const npmCliPath = process.env.npm_execpath || null;
@@ -160,7 +162,7 @@ for (const gate of gates) {
 console.log('\n[gate-check] requested gate(s) completed successfully.');
 
 function buildSpawnCommand(command, args) {
-  if (process.platform === 'win32' && npmCliPath) {
+  if (process.platform === 'win32') {
     if (command === 'npx' || command === 'npx.cmd') {
       return {
         executable: nodeRunner,
@@ -175,4 +177,15 @@ function buildSpawnCommand(command, args) {
     }
   }
   return { executable: command, args };
+}
+
+function resolveNpmCliPath() {
+  const candidate = path.join(
+    path.dirname(path.dirname(process.execPath)),
+    'node_modules',
+    'npm',
+    'bin',
+    'npm-cli.js',
+  );
+  return existsSync(candidate) ? candidate : null;
 }

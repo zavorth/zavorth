@@ -61,7 +61,7 @@ describe('ProjectConstitutionImportService', () => {
       workspaceRoot,
       previewId: preview.previewId,
       approvalPhrase: 'wrong phrase',
-    })).toThrow(/Approval phrase invalida/);
+    })).toThrow(/Approval phrase invalid/);
 
     const result = service.applyPreview({
       workspaceRoot,
@@ -98,7 +98,7 @@ describe('ProjectConstitutionImportService', () => {
       expect(() => service.createPreview({
         workspaceRoot,
         sourcePaths: [outsidePath],
-      })).toThrow(/fora do workspace/);
+      })).toThrow(/outside workspace/);
     } finally {
       fs.rmSync(outsideRoot, { recursive: true, force: true });
     }

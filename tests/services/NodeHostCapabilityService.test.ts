@@ -118,8 +118,8 @@ describe('NodeHostCapabilityService', () => {
 
     expect(commandRunner.run).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
-    expect(result.resultSummary).toContain('politica zero-trust');
-    expect(result.stderr).toContain('metacaracteres de shell');
+    expect(result.resultSummary).toContain('zero-trust policy');
+    expect(result.stderr).toContain('shell metacharacters');
   });
 
   it('blocks system.run cwd values outside the node host allowed roots', async () => {
@@ -146,7 +146,7 @@ describe('NodeHostCapabilityService', () => {
 
     expect(commandRunner.run).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
-    expect(result.resultSummary).toContain('caminho fora do escopo permitido');
+    expect(result.resultSummary).toContain('path outside the allowed scope');
   });
 
   it('blocks system.run code-capable binaries unless explicitly enabled', async () => {
@@ -168,7 +168,7 @@ describe('NodeHostCapabilityService', () => {
 
     expect(commandRunner.run).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
-    expect(result.stderr).toContain('pode executar codigo');
+    expect(result.stderr).toContain('can execute code');
   });
 
   it('reads text files locally through files.read', async () => {
@@ -194,7 +194,7 @@ describe('NodeHostCapabilityService', () => {
       expect.objectContaining({
         invocationId: 'invoke-2',
         ok: true,
-        resultSummary: 'Arquivo lido do node host.',
+        resultSummary: 'File read from the node host.',
         stdout: 'briefing Zavorth',
       }),
     );
@@ -266,7 +266,7 @@ describe('NodeHostCapabilityService', () => {
       expect.objectContaining({
         invocationId: 'invoke-2c',
         ok: false,
-        stderr: 'mode invalido: truncate-and-pray',
+        stderr: 'invalid mode: truncate-and-pray',
       }),
     );
     expect(fs.existsSync(targetFile)).toBe(false);
@@ -296,7 +296,7 @@ describe('NodeHostCapabilityService', () => {
       expect.objectContaining({
         invocationId: 'invoke-2d',
         ok: false,
-        resultSummary: 'files.write bloqueou um caminho fora do escopo permitido.',
+        resultSummary: 'files.write blocked a path outside the allowed scope.',
       }),
     );
     expect(String(result.stderr || '')).toContain('[SECURITY]');
@@ -467,7 +467,7 @@ describe('NodeHostCapabilityService', () => {
       expect.objectContaining({
         invocationId: 'invoke-5',
         ok: true,
-        resultSummary: 'Notificacao enviada pelo node host.',
+        resultSummary: 'Notification sent by node host.',
       }),
     );
     expect(result.data).toEqual(
@@ -570,7 +570,7 @@ describe('NodeHostCapabilityService', () => {
 
     expect(commandRunner.run).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
-    expect(result.stderr).toContain('payload.url deve usar http/https');
+    expect(result.stderr).toContain('payload.url must use http/https');
   });
 
   it('watches files inside the allowed roots and reports the first change', async () => {
@@ -604,7 +604,7 @@ describe('NodeHostCapabilityService', () => {
       expect.objectContaining({
         invocationId: 'invoke-6c',
         ok: true,
-        resultSummary: expect.stringContaining('Mudanca observada'),
+        resultSummary: expect.stringContaining('Change observed'),
       }),
     );
     expect(result.data).toEqual(
@@ -784,7 +784,7 @@ describe('NodeHostCapabilityService', () => {
         ok: true,
       }),
     );
-    expect(result.resultSummary).toContain('pendencias locais');
+    expect(result.resultSummary).toContain('Node host doctor found local issues.');
     expect(result.data).toEqual(
       expect.objectContaining({
         status: 'attention',

@@ -154,7 +154,7 @@ export class HostedSiteOperationsService {
       lines.push(`- ${step.id}: ${step.command} | rollback: ${step.rollback}`);
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`recommended next step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -277,11 +277,12 @@ export class HostedSiteOperationsService {
   private checkRouteSources(): HostedSiteOperationsCheck[] {
     return HOSTED_SITE_REQUIRED_ROUTES.map((route) => {
       const source = route.sourcePaths.map((sourcePath) => this.readWebsiteText(sourcePath) || '').join('\n');
+      const lowerSource = source.toLowerCase();
       const missingFiles = route.sourcePaths.filter((sourcePath) => this.readWebsiteText(sourcePath) === null);
-      const missingPhrases = route.requiredPhrases.filter((phrase) => !source.includes(phrase));
+      const missingPhrases = route.requiredPhrases.filter((phrase) => !lowerSource.includes(phrase.toLowerCase()));
       const evidence = [
         ...missingFiles.map((sourcePath) => `missing file: ${sourcePath}`),
-        ...missingPhrases.map((phrase) => `faltando: ${phrase}`),
+        ...missingPhrases.map((phrase) => `missing: ${phrase}`),
       ];
       return this.check(
         `hosted-site:route-source:${route.route}`,
@@ -289,7 +290,7 @@ export class HostedSiteOperationsService {
         evidence.length === 0 ? 'pass' : 'fail',
         evidence.length === 0
           ? `${route.route} preserves source, copy, and fixture for public operation.`
-          : `${route.route} perdeu source ou frase public obrigatoria.`,
+          : `${route.route} lost source or a required public phrase.`,
         route.sourcePaths[0],
         evidence,
       );
@@ -313,8 +314,8 @@ export class HostedSiteOperationsService {
       'hosted-site:release-visible',
       'current verifiable release on the site',
       ok ? 'pass' : 'fail',
-      ok ? 'site exibe v1.0.0 e verifiable digest em source/export.'
-        : 'site must expose v1.0.0 e verifiable digest na rota /release.',
+      ok ? 'site displays v1.0.0 and verifiable digest in source/export.'
+        : 'site must expose v1.0.0 and verifiable digest on route /release.',
       'data/release-bundle.ts',
       [`sourceVersion=${sourceHasVersion}`, `exportedVersion=${exportedHasVersion}`, `digest=${sourceHasDigest}`],
     );
@@ -351,10 +352,10 @@ export class HostedSiteOperationsService {
       'hosted-site:rollback-runbook',
       'runbook preview/publish/rollback',
       missing.length === 0 && runbookComplete ? 'pass' : 'fail',
-      missing.length === 0 && runbookComplete ? 'docs e contrato explicam preview, publish, smoke e rollback.'
+      missing.length === 0 && runbookComplete ? 'docs and contract explain preview, publish, smoke, and rollback.'
         : 'runbook must cover preview, publish, smoke, rollback, and qa:hosted-site.',
       'docs/product-direction.md',
-      [...missing.map((phrase) => `faltando: ${phrase}`), `contractRunbook=${runbookComplete}`],
+      [...missing.map((phrase) => `missing: ${phrase}`), `contractRunbook=${runbookComplete}`],
     );
   }
 
@@ -363,10 +364,10 @@ export class HostedSiteOperationsService {
     if (!this.existsSync(outRoot)) {
       return this.check(
         'hosted-site:exported-routes',
-        'rotas exportadas para hospedagem',
+        'exported routes for hosting',
         this.requireExport ? 'fail' : 'warn',
         this.requireExport ? 'out/ must exist after website:build.'
-          : 'out/ missing; run hosted-site --build para validate export.',
+          : 'out/ missing; run hosted-site --build to validate export.',
         'out',
       );
     }
@@ -376,13 +377,13 @@ export class HostedSiteOperationsService {
       .map((route) => route.route);
     return this.check(
       'hosted-site:exported-routes',
-      'rotas exportadas para hospedagem',
+      'exported routes for hosting',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'export estatico contains landing, demo, start, docs, release e feedback.'
+        ? 'static export contains landing, demo, start, docs, release, and feedback.'
         : 'static export does not contain every public operation route.',
       'out',
-      missing.map((route) => `faltando: ${route}`),
+      missing.map((route) => `missing: ${route}`),
     );
   }
 
@@ -392,7 +393,7 @@ export class HostedSiteOperationsService {
         'hosted-site:smoke-artifact',
         'smoke local/preview',
         'warn',
-        'smoke not required in this snapshot; use qa:hosted-site para gerar .qa/hosted-site/smoke.json.',
+        'smoke not required in this snapshot; use qa:hosted-site to generate .qa/hosted-site/smoke.json.',
         this.smokeArtifactPath,
       );
     }
@@ -420,7 +421,7 @@ export class HostedSiteOperationsService {
       ok ? 'static smoke validated every required public route.'
         : 'static smoke failed or did not cover every required route.',
       this.smokeArtifactPath,
-      missing.map((route) => `faltando/failed: ${route}`),
+      missing.map((route) => `missing/failed: ${route}`),
     );
   }
 
@@ -428,9 +429,9 @@ export class HostedSiteOperationsService {
     if (!this.requireScreenshots) {
       return this.check(
         'hosted-site:screenshots',
-        'screenshots pos-build desktop/mobile',
+        'post-build desktop/mobile screenshots',
         'warn',
-        'screenshots not required in this snapshot; use qa:hosted-site para capturar desktop e mobile.',
+        'screenshots not required in this snapshot; use qa:hosted-site to capture desktop and mobile.',
         this.screenshotDir,
       );
     }
@@ -438,18 +439,18 @@ export class HostedSiteOperationsService {
     const missing = HOSTED_SITE_SCREENSHOTS.flatMap((screenshot) => {
       const target = path.join(this.screenshotDir, screenshot.fileName);
       if (!this.existsSync(target)) {
-        return [`faltando: ${screenshot.fileName}`];
+        return [`missing: ${screenshot.fileName}`];
       }
       const size = this.statSync(target).size;
-      return size > 10_000 ? [] : [`muito pequeno: ${screenshot.fileName} (${size} bytes)`];
+      return size > 10_000 ? [] : [`too small: ${screenshot.fileName} (${size} bytes)`];
     });
     return this.check(
       'hosted-site:screenshots',
-      'screenshots pos-build desktop/mobile',
+      'post-build desktop/mobile screenshots',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'screenshots desktop/mobile foram generated after do build estatico.'
-        : 'screenshots desktop/mobile are missings ou invalids.',
+        ? 'desktop/mobile screenshots were generated after the static build.'
+        : 'desktop/mobile screenshots are missing or invalid.',
       this.screenshotDir,
       missing,
     );
@@ -457,11 +458,11 @@ export class HostedSiteOperationsService {
 
   private checkNextGatePlanning(): HostedSiteOperationsCheck {
     const doc = this.readCoreText('docs/product-direction.md') || '';
-    const hasNextDoc = doc.includes('readiness gate ? Installer And Distribution Hardening');
+    const hasNextDoc = doc.includes('Installer And Distribution Hardening');
     const hasGate = doc.includes('qa:distribution-hardening');
     return this.check(
       'hosted-site:next-gate',
-      'next passo planejada',
+      'planned next step',
       hasNextDoc && hasGate ? 'pass' : 'fail',
       hasNextDoc && hasGate ? 'planning points to the readiness gate and gate qa:distribution-hardening.'
         : 'docs/product-direction must keep the readiness gate and qa:distribution-hardening gate planned.',

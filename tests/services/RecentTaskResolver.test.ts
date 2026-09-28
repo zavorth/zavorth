@@ -34,7 +34,7 @@ describe('RecentTaskResolver', () => {
 
     const reply = resolver.resolve('user-1', 'current-task', 'cadê?');
 
-    expect(reply).toContain('A ultima tarefa ainda esta em andamento.');
+    expect(reply).toContain('The last task is still running.');
     expect(reply).toContain('task-run');
     expect(reply).toContain('Coletando fontes');
   });

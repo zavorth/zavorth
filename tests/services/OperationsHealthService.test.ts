@@ -5,6 +5,7 @@ import { config } from '../../src/config/index';
 import { OperationsHealthService } from '../../src/services/OperationsHealthService';
 import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
 import { OperationalSecurityService } from '../../src/services/OperationalSecurityService';
+import { OperationsHealthOpsSnapshotSupport } from '../../src/services/operations-health/OperationsHealthOpsSnapshotSupport';
 import { SidecarStatusService } from '../../src/services/SidecarStatusService';
 
 type AnyAsPartial = {
@@ -22,6 +23,7 @@ describe('OperationsHealthService', () => {
 
   beforeEach(() => {
     jest.restoreAllMocks();
+    jest.spyOn(OperationsHealthOpsSnapshotSupport.prototype, 'safeDirectorySize').mockReturnValue(0);
     jest.spyOn(SandboxExecutionService.prototype, 'getDockerStatus').mockImplementation(asPartial(((language: string) => ({
       enabled: false,
       language,
@@ -355,7 +357,7 @@ describe('OperationsHealthService', () => {
     );
     expect(snapshot.channels?.whatsapp).toEqual(
       expect.objectContaining({
-        mode: 'stub',
+        mode: 'local',
         enabled: true,
         started: true,
         recipientsConfigured: 2,
@@ -365,7 +367,7 @@ describe('OperationsHealthService', () => {
     );
     expect(snapshot.channels?.slack).toEqual(
       expect.objectContaining({
-        mode: 'stub',
+        mode: 'local',
         enabled: true,
         started: true,
         recipientsConfigured: 1,

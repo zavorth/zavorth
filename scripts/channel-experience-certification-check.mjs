@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readTarget } from './lib/resolve-source.mjs';
+
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const requiredMarkers = [
@@ -54,7 +56,13 @@ const requiredMarkers = [
 const failures = [];
 
 for (const requirement of requiredMarkers) {
-  const content = readFileSync(resolve(root, requirement.file), 'utf8');
+  // Read through the shared helper so one-line re-export barrels resolve to the
+  // real declarations, and package.json gains the registry entry points.
+  const content = readTarget(root, requirement.file);
+  if (content === null) {
+    failures.push(`${requirement.file} is missing`);
+    continue;
+  }
   for (const marker of requirement.markers) {
     if (!content.includes(marker)) {
       failures.push(`${requirement.file} missing marker: ${marker}`);

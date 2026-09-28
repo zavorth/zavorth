@@ -13,7 +13,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -196,7 +197,7 @@ function main() {
   assert(fs.existsSync(launchTui), `missing ${launchTui}`);
   assert(fs.existsSync(launchLegacy), `missing ${launchLegacy}`);
   assert(fs.existsSync(resolveEntry), `missing ${resolveEntry}`);
-  const rootPkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const rootPkg = JSON.parse(readPackageEntryPoints(root));
   assert(rootPkg.bin && rootPkg.bin.zavorth, 'package.json bin.zavorth required');
   assert(!rootPkg.bin['zavorth-code'], 'package.json must not expose bin.zavorth-code');
   pass('Entry bin + lib entry files exist (single public bin)');

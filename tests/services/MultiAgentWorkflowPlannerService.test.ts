@@ -105,7 +105,7 @@ describe('MultiAgentWorkflowPlannerService', () => {
       expect.objectContaining({
         id: 'synthesizer',
         executor: 'codex',
-        strategy_note: expect.stringContaining('Workflow recente travou em ExternalExecutor Synthesizer'),
+        strategy_note: expect.stringContaining('Recent workflow stalled at ExternalExecutor Synthesizer'),
       }),
     );
   });

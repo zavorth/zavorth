@@ -120,7 +120,7 @@ describe('OperationalSecurityService', () => {
 
     const snapshot = service.readSnapshot();
 
-    expect(snapshot.dashboardAuth.source).toBe('runtime-file');
+    expect(snapshot.zavorthControlAuth.source).toBe('runtime-file');
     expect(snapshot.mailboxSecret.source).toBe('env');
     expect(snapshot.dbEncryption.source).toBe('runtime-file');
     expect(snapshot.hostIdentity.exists).toBe(true);
@@ -192,7 +192,7 @@ describe('OperationalSecurityService', () => {
 
     const snapshot = service.readSnapshot();
 
-    expect(snapshot.dashboardAuth.source).toBe('env');
+    expect(snapshot.zavorthControlAuth.source).toBe('env');
     expect(snapshot.mailboxSecret.source).toBe('runtime-file');
     expect(snapshot.dbEncryption.source).toBe('env');
     expect(snapshot.lastAudit.ok).toBe(true);

@@ -1,6 +1,6 @@
 import type { PermissionRequest } from '../../contracts/PermissionRequest.js';
 import type { Task } from '../../contracts/TaskContract.js';
-import type { WorkflowRunSnapshot } from '../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowRunSnapshot, WorkflowRunStageSnapshot } from '../../runtime/workflows/WorkflowRunService.js';
 import type { ProductObservabilitySnapshot } from './types.js';
 import { normalizeOptionalString, toRecord } from './shared.js';
 import { readRecord } from '../../utils/metadataAccess.js';
@@ -64,8 +64,13 @@ export function matchesWorkflowScope(run: WorkflowRunSnapshot, scope: ProductObs
     return false;
   }
   if (scope.executor) {
-    const hasExecutor = Array.isArray(run.phases)
-      && run.phases.some((phase) => normalizeOptionalString(phase.executor) === scope.executor);
+      const legacyStages = (run as unknown as { stages?: WorkflowRunStageSnapshot[] }).stages;
+      const phases = Array.isArray(run.phases)
+        ? run.phases
+        : Array.isArray(legacyStages)
+          ? legacyStages
+          : [];
+    const hasExecutor = phases.some((phase) => normalizeOptionalString(phase.executor) === scope.executor);
     if (!hasExecutor) {
       return false;
     }

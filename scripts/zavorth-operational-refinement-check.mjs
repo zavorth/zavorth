@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 
@@ -51,7 +52,7 @@ if (scriptResult.status !== 0) {
   }
 }
 
-const packageJson = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
+const packageJson = readPackageEntryPoints(root);
 for (const marker of ['zavorth:operational-refinement', 'qa:zavorth-operational-refinement']) {
   if (!packageJson.includes(marker)) failures.push(`package script ${marker} missing`);
 }

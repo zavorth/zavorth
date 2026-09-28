@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const prefix = process.platform === 'win32' ? ['cmd', '/c'] : [];
@@ -111,7 +112,7 @@ function jestFixture() {
 }
 
 function packageGate() {
-  const pkg = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
+  const pkg = readPackageEntryPoints(root);
   const passed = pkg.includes('zavorth:effort-control:check') && pkg.includes('scripts/zavorth-effort-control-check.mjs');
   return rule('package-gate', 'Effort control is wired into package gates', passed, passed ? 'wired' : 'missing', 'package exposes check script and workspace gate can call it', []);
 }

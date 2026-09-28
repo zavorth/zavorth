@@ -1,5 +1,5 @@
 export const ZAVORTH_CAPABILITY_ATLAS_CONTRACT_VERSION =
-  '2026-06-02.capability-atlas.v1' as const;
+  '2026-09-27.capability-atlas.v2' as const;
 
 export type ZavorthCapabilityAtlasStatus = 'ready' | 'partial' | 'missing';
 
@@ -44,6 +44,23 @@ export type ZavorthCapabilityAtlasEntry = {
   riskPosture: 'safe-read' | 'approval-gated' | 'sandboxed' | 'external-gated';
 };
 
+export type ZavorthRuntimeCapabilityReadiness = {
+  status: 'pass' | 'warn' | 'fail';
+  mode?: string;
+  reason?: string;
+  fixCommand?: string | null;
+};
+
+export type ZavorthRuntimeCapabilityEntry = {
+  id: string;
+  label: string;
+  category: ZavorthCapabilityAtlasCategory;
+  riskPosture: ZavorthCapabilityAtlasEntry['riskPosture'];
+  isPublicSurface: boolean;
+  bootProgressStage?: string;
+  readiness: ZavorthRuntimeCapabilityReadiness;
+};
+
 export type ZavorthCapabilityAtlasSnapshot = {
   contractVersion: typeof ZAVORTH_CAPABILITY_ATLAS_CONTRACT_VERSION;
   generatedAt: string;
@@ -63,6 +80,7 @@ export type ZavorthCapabilityAtlasSnapshot = {
   };
   categories: Record<ZavorthCapabilityAtlasCategory, number>;
   entries: ZavorthCapabilityAtlasEntry[];
+  runtimeCapabilities: ZavorthRuntimeCapabilityEntry[];
   llmContextBlock: string;
   commands: {
     status: string;

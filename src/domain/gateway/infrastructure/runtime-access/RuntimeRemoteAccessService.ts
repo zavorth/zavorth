@@ -207,12 +207,12 @@ export class RuntimeRemoteAccessService {
   ): string {
     const official = officialRemote.official;
     if (official.remote.ready) {
-      return `access remote oficial ready em ${official.remote.appUrl || official.manifest.remote.appUrl || official.manifest.remote.baseUrl || 'URL public current'}.`;
+      return `Official remote access ready at ${official.remote.appUrl || official.manifest.remote.appUrl || official.manifest.remote.baseUrl || 'current public URL'}.`;
     }
 
     const recommended = paths.find((path) => path.id === recommendedPathId);
-    return recommended ? `access remote oficial ainda pending. Melhor next path: ${recommended.label}.`
-      : 'access remote oficial ainda pending.';
+    return recommended ? `Official remote access is still pending. Best next path: ${recommended.label}.`
+      : 'Official remote access is still pending.';
   }
 
   private buildNextSteps(

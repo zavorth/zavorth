@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const args = new Set(process.argv.slice(2));
 const asJson = args.has('--json');
 const write = args.has('--write');
 const docsDir = path.join(root, 'docs');
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const packageJson = JSON.parse(readPackageEntryPoints(root));
 const scripts = new Set(Object.keys(packageJson.scripts || {}));
 const tracked = new Set(runGitLsFiles());
 const publicDocsIgnorePrefixes = [

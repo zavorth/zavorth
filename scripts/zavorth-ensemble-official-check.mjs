@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import process from 'node:process';
+import process from 'node:process';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 
@@ -90,11 +91,7 @@ const checks = [
 ];
 
 function read(relativePath) {
-  const absolutePath = path.join(root, relativePath);
-  if (!fs.existsSync(absolutePath)) {
-    throw new Error(`missing file: ${relativePath}`);
-  }
-  return fs.readFileSync(absolutePath, 'utf8');
+  return readTarget(root, relativePath);
 }
 
 const issues = [];

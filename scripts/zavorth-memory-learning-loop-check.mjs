@@ -1,4 +1,5 @@
-import fs from 'fs';
+import fs from 'fs';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const requiredFiles = [
   'src/contracts/ZavorthMemoryLearningLoopContract.ts',
@@ -17,7 +18,7 @@ for (const file of requiredFiles) {
 const service = fs.existsSync('src/services/ZavorthMemoryLearningLoopService.ts')
   ? fs.readFileSync('src/services/ZavorthMemoryLearningLoopService.ts', 'utf8')
   : '';
-const packageJson = fs.existsSync('package.json') ? fs.readFileSync('package.json', 'utf8') : '';
+const packageJson = fs.existsSync('package.json') ? readPackageEntryPoints(process.cwd()) : '';
 const skillEvolution = fs.existsSync('src/skills/ZavorthSkillEvolutionService.ts')
   ? fs.readFileSync('src/skills/ZavorthSkillEvolutionService.ts', 'utf8')
   : '';

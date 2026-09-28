@@ -92,10 +92,10 @@ describe('MultiAgentPipeline', () => {
       }),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('O que vai acontecer:'),
+      expect.stringContaining('What will happen:'),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Workflow concluido com todas as etapas finalizadas.'),
+      expect.stringContaining('Workflow completed com todas as stages finalizadas.'),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
       expect.stringContaining('Entregas agregadas: 2'),
@@ -344,7 +344,7 @@ describe('MultiAgentPipeline', () => {
     expect(submit.mock.calls[0][1]).toEqual(
       expect.objectContaining({
         executor_recommendation: 'codex',
-        objective: expect.stringContaining('Voce esta operando o loop SDD da feature multisurface/shared-command-contract.'),
+        objective: expect.stringContaining('You are operating the SDD loop for feature multisurface/shared-command-contract.'),
         steps: [
           expect.objectContaining({
             file_targets: [
@@ -365,10 +365,10 @@ describe('MultiAgentPipeline', () => {
       summary: 'task do contrato executada com sucesso',
     }));
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Workflow preparado: Loop SDD orientado por papeis'),
+      expect.stringContaining('Workflow prepared: Loop SDD orientado por papeis'),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('SDD atualizado para multisurface/shared-command-contract.'),
+      expect.stringContaining('SDD updated for multisurface/shared-command-contract.'),
     );
   });
 
@@ -393,7 +393,7 @@ describe('MultiAgentPipeline', () => {
 
     expect(submit).not.toHaveBeenCalled();
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('ainda nao existe no workspace SDD oficial'),
+      expect.stringContaining('does not exist in the official SDD workspace yet'),
     );
   });
 
@@ -413,10 +413,10 @@ describe('MultiAgentPipeline', () => {
     await pipeline.runReviewPipeline(ctx, 'Revisar modulo', 'C:/repo');
 
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining("A etapa ExternalExecutor Maker foi bloqueada antes de executar."),
+      expect.stringContaining("Stage ExternalExecutor Maker was blocked before run."),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Workflow interrompido antes do fechamento completo.'),
+      expect.stringContaining('Workflow interrupted before do closure completo.'),
     );
   });
 
@@ -503,10 +503,10 @@ describe('MultiAgentPipeline', () => {
     );
 
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Contexto aproveitado:'),
+      expect.stringContaining('Reused context:'),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Foco ativo: Concluir briefing de posicionamento'),
+      expect.stringContaining('Foco active: Concluir briefing de posicionamento'),
     );
     expect(submit.mock.calls[0][0]).toEqual(
       expect.objectContaining({
@@ -521,7 +521,7 @@ describe('MultiAgentPipeline', () => {
     expect(submit.mock.calls[0][1]).toEqual(
       expect.objectContaining({
         context: expect.stringContaining('foco Concluir briefing de posicionamento'),
-        objective: expect.stringContaining('Contexto do workspace:'),
+        objective: expect.stringContaining('Workspace context:'),
         notes: expect.arrayContaining([
           expect.stringContaining('workspace_focus=Concluir briefing de posicionamento'),
           expect.stringContaining('workspace_recent_artifact=briefing-final.md'),
@@ -591,13 +591,13 @@ describe('MultiAgentPipeline', () => {
     expect(submit.mock.calls[0][1]).toEqual(
       expect.objectContaining({
         executor_recommendation: 'external_executor',
-        objective: expect.stringContaining('Use release-checklist.md como base e preserve consistencia com a entrega recente.'),
+        objective: expect.stringContaining('Use release-checklist.md as a base and preserve consistency with the recent delivery.'),
       }),
     );
     expect(submit.mock.calls[1][1]).toEqual(
       expect.objectContaining({
         executor_recommendation: 'codex',
-        objective: expect.stringContaining('Confirme se o resultado continua coerente com release-checklist.md.'),
+        objective: expect.stringContaining('Confirm that the result remains coherent with release-checklist.md.'),
       }),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
@@ -673,10 +673,10 @@ describe('MultiAgentPipeline', () => {
       }),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining(`Retomando workflow ${workflowRunId}.`),
+      expect.stringContaining(`Resuming workflow ${workflowRunId}.`),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Workflow concluido com todas as etapas finalizadas.'),
+      expect.stringContaining('Workflow completed com todas as stages finalizadas.'),
     );
     expect(workflowRuns.getRun(workflowRunId)?.status).toBe('completed');
   });
@@ -726,7 +726,7 @@ describe('MultiAgentPipeline', () => {
       expect.objectContaining({
         id: 'reviewer',
         executor: 'external_executor',
-        strategy_note: 'Mantendo contraste entre etapas para revisar com outro executor.',
+        strategy_note: 'Keeping contrast between stages by reviewing with a different executor.',
       }),
     );
 
@@ -777,7 +777,7 @@ describe('MultiAgentPipeline', () => {
       expect.objectContaining({
         metadata: expect.objectContaining({
           workflow_stage_id: 'reviewer',
-          workflow_stage_strategy_note: 'Mantendo contraste entre etapas para revisar com outro executor.',
+          workflow_stage_strategy_note: 'Keeping contrast between stages by reviewing with a different executor.',
         }),
       }),
     );
@@ -905,12 +905,12 @@ describe('MultiAgentPipeline', () => {
     expect(submit.mock.calls[1][0]).toEqual(
       expect.objectContaining({
         metadata: expect.objectContaining({
-          workflow_stage_strategy_note: expect.stringContaining('Workflow recente travou em ExternalExecutor Synthesizer'),
+          workflow_stage_strategy_note: expect.stringContaining('Recent workflow stalled at ExternalExecutor Synthesizer'),
         }),
       }),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Estrategia: Workflow recente travou em ExternalExecutor Synthesizer'),
+      expect.stringContaining('Strategy: Recent workflow stalled at ExternalExecutor Synthesizer'),
     );
   });
 
@@ -1036,7 +1036,7 @@ describe('MultiAgentPipeline', () => {
       expect.objectContaining({
         executor_used: 'external_executor',
         metadata: expect.objectContaining({
-          workflow_stage_strategy_note: expect.stringContaining('Workflow recente travou em Codex Maker'),
+          workflow_stage_strategy_note: expect.stringContaining('Recent workflow stalled at Codex Maker'),
         }),
       }),
     );
@@ -1121,7 +1121,7 @@ describe('MultiAgentPipeline', () => {
     expect(submit.mock.calls[1][0]).toEqual(
       expect.objectContaining({
         metadata: expect.objectContaining({
-          workflow_stage_strategy_note: expect.stringContaining('Historico desta etapa favorece Codex para synthesizer'),
+          workflow_stage_strategy_note: expect.stringContaining('History of this stage favors Codex for synthesizer'),
         }),
       }),
     );

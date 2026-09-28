@@ -147,7 +147,7 @@ export class OperationsReportNarrativeSupport {
       return 'no tenants observed';
     }
     return summary.pendingOnboardingCount > 0
-      ? `${summary.totalCount} observados | onboarding pending ${summary.pendingOnboardingCount}`
+      ? `${summary.totalCount} observed | onboarding pending ${summary.pendingOnboardingCount}`
       : `${summary.totalCount} observed | onboarding current`;
   }
 
@@ -273,7 +273,7 @@ export class OperationsReportNarrativeSupport {
       .filter((item) => item.status === 'passed')
       .map((item) => this.describeDoctorProvider(item.channelId, item.mode));
     const providerLabel = passedProviders.length
-      ? passedProviders.join(' e ')
+      ? passedProviders.join(' and ')
       : 'configured providers';
     return `Native channel doctor validated ${providerLabel} ${this.formatRelativeTime(doctor.checkedAt)}.`;
   }

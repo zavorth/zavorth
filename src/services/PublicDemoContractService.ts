@@ -97,7 +97,7 @@ export class PublicDemoContractService {
         gate: 'first-run-onboarding',
         title: 'Public Onboarding And First Run',
         reason:
-          'after da demo fixture-first provar a historia public, o next passo e transformar interesse at primeiro usage local guiado.',
+          'After the fixture-first demo proves the public story, the next step is turning interest into a guided local first run.',
       },
     };
   }
@@ -118,7 +118,7 @@ export class PublicDemoContractService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -127,9 +127,9 @@ export class PublicDemoContractService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'demo:website-root',
-      'base public zavorth-website',
+      'public zavorth-website base',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado para renderizar /demo.'
+      exists ? 'zavorth-website repository found to render /demo.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -141,10 +141,10 @@ export class PublicDemoContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `demo:website-script:${scriptName}`,
-        `script do site ${scriptName}`,
+        `site script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `site exposes "${scriptName}" para validate a demo public.`
-          : `site must expose "${scriptName}" no package.json.`,
+        command ? `site exposes "${scriptName}" to validate the public demo.`
+          : `site must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -157,10 +157,10 @@ export class PublicDemoContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `demo:core-script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `main repo exposes "${scriptName}" para o gate public-demo.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+        command ? `main repo exposes "${scriptName}" for the public-demo gate.`
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -172,11 +172,11 @@ export class PublicDemoContractService {
     const missing = required.filter((filePath) => !this.existsSync(path.join(this.websiteRoot, filePath)));
     return this.check(
       'demo:required-files',
-      'rota e fixture da demo',
+      'demo route and fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'rota /demo, fixture e gate local existem.'
-        : 'rota /demo, fixture ou gate local are missings.',
+        ? '/demo route, fixture, and local gate exist.'
+        : '/demo route, fixture, or local gate is missing.',
       undefined,
       missing,
     );
@@ -184,17 +184,17 @@ export class PublicDemoContractService {
 
   private checkFixtureContract(): PublicDemoCheck {
     const fixture = this.readWebsiteText('data/public-demo.ts') || '';
-    const required = [...PUBLIC_DEMO_REQUIRED_STATES, ...PUBLIC_DEMO_REQUIRED_ARTIFACTS, 'without rede external obrigatoria'];
+    const required = [...PUBLIC_DEMO_REQUIRED_STATES, ...PUBLIC_DEMO_REQUIRED_ARTIFACTS, 'without mandatory external network'];
     const missing = required.filter((phrase) => !fixture.includes(phrase));
     return this.check(
       'demo:fixture-contract',
-      'fixture safe da demo',
+      'safe demo fixture',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'fixture cobre estados, artifacts, replay e modo offline.'
-        : 'fixture perdeu estado, artifact ou garantia offline obrigatoria.',
+        ? 'fixture covers states, artifacts, replay, and offline mode.'
+        : 'fixture lost a required state, artifact, or offline guarantee.',
       'data/public-demo.ts',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -206,13 +206,13 @@ export class PublicDemoContractService {
     const missing = PUBLIC_DEMO_REQUIRED_COPY.filter((phrase) => !source.includes(phrase));
     return this.check(
       'demo:route-contract',
-      'rota /demo public',
+      'public /demo route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'rota /demo renderiza historia guiada, estados e comparison public.'
+        ? '/demo route renders guided story, states, and public comparison.'
         : '/demo route lost required copy or public block.',
       'app/demo/page.tsx',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -230,13 +230,13 @@ export class PublicDemoContractService {
     const missing = required.filter((href) => !source.includes(href));
     return this.check(
       'demo:public-links',
-      'links para a demo',
+      'demo links',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'public site points to /demo and demo guide.'
         : 'public /demo or guide links are absent.',
       undefined,
-      missing.map((href) => `faltando: ${href}`),
+      missing.map((href) => `missing: ${href}`),
     );
   }
 
@@ -255,7 +255,7 @@ export class PublicDemoContractService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'demo does not expose personal paths, tokens, or forbidden claims.'
-        : 'demo contains personal path, token ou claim proibido.',
+        : 'demo contains a personal path, token, or prohibited claim.',
       undefined,
       evidence,
     );
@@ -266,10 +266,10 @@ export class PublicDemoContractService {
     if (!this.existsSync(outRoot)) {
       return this.check(
         'demo:exported-route',
-        'rota /demo exportada',
+        'exported /demo route',
         this.requireExport ? 'fail' : 'pass',
         this.requireExport ? 'out/ must exist after website:build.'
-          : 'static export not required in this snapshot; qa:public-demo valida /demo after do build.',
+          : 'static export not required in this snapshot; qa:public-demo validates /demo after build.',
         'out',
       );
     }
@@ -277,7 +277,7 @@ export class PublicDemoContractService {
     if (!filePath) {
       return this.check(
         'demo:exported-route',
-        'rota /demo exportada',
+        'exported /demo route',
         'fail',
         'static build did not export /demo.',
         'out',
@@ -288,13 +288,13 @@ export class PublicDemoContractService {
     const missing = ['Build fix with approval and replay', 'Common chat', 'artifact'].filter((phrase) => !html.includes(phrase));
     return this.check(
       'demo:exported-route',
-      'rota /demo exportada',
+      'exported /demo route',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? '/demo exists in the static export with essential content.'
         : 'exported /demo lost essential content.',
       'out',
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 
@@ -302,9 +302,9 @@ export class PublicDemoContractService {
     if (!this.requireScreenshots) {
       return this.check(
         'demo:screenshots',
-        'screenshots da demo',
+        'demo screenshots',
         'pass',
-        'screenshots not required in this snapshot; qa:public-demo captura desktop e mobile.',
+        'screenshots not required in this snapshot; qa:public-demo captures desktop and mobile.',
         this.screenshotDir,
       );
     }
@@ -312,18 +312,18 @@ export class PublicDemoContractService {
     const missing = PUBLIC_DEMO_SCREENSHOTS.flatMap((screenshot) => {
       const target = path.join(this.screenshotDir, screenshot.fileName);
       if (!this.existsSync(target)) {
-        return [`faltando: ${screenshot.fileName}`];
+        return [`missing: ${screenshot.fileName}`];
       }
       const size = this.statSync(target).size;
-      return size > 10_000 ? [] : [`muito pequeno: ${screenshot.fileName} (${size} bytes)`];
+      return size > 10_000 ? [] : [`too small: ${screenshot.fileName} (${size} bytes)`];
     });
     return this.check(
       'demo:screenshots',
-      'screenshots da demo',
+      'demo screenshots',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'screenshots desktop e mobile da demo foram generated.'
-        : 'screenshots desktop/mobile da demo are missings ou invalids.',
+        ? 'desktop and mobile demo screenshots were generated.'
+        : 'desktop/mobile demo screenshots are missing or invalid.',
       this.screenshotDir,
       missing,
     );

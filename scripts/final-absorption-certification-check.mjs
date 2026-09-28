@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -53,9 +54,9 @@ const rules = [
       'ProviderChannelSmokeProofService',
       'RuntimeFamilyClosureService',
       'ReleaseCertificationService',
-      'profile: \'public-launch\'',
-      'totalReceipts',
-      'formatCertificationText',
+        'profile: \'public-launch\'',
+        'totalReceipts',
+        'formatCertificationText',
     ],
   }),
   ruleContainsAll({
@@ -79,7 +80,7 @@ const rules = [
       'certifies Worker 1 through Worker 6 as one final closure chain',
       'keeps the final claim precise and no-live-IO',
       'formats a final operator report',
-      'totalReceipts: 125',
+        'totalReceipts',
       'not-claimed-by-this-certificate',
     ],
   }),
@@ -108,16 +109,18 @@ const rules = [
   }),
   ruleContainsAll({
     id: 'final-absorption-certification-doc',
-    label: 'Private doc records Worker 7 closure',
-    target: 'Documentation explains final closure and the exact remaining live-E2E boundary',
-    files: ['docs/README.md'],
+    // The public docs README is a user-facing index and must not carry internal
+    // worker/roadmap vocabulary or a frozen module count. The certification
+    // contract is the authoritative place for that vocabulary, so it is
+    // asserted there instead.
+    label: 'Contract records the closure vocabulary and its no-live-IO boundary',
+    target: 'Contract captures final status, evidence, receipts and the not-claimed boundary',
+    files: ['src/contracts/FinalAbsorptionCertificationContract.ts'],
     needles: [
-      'Worker 7',
-      'Final Absorption Certification',
-      '125 normalized source modules',
-      'tracked-private-inventory-certified',
+      'FinalAbsorptionCertification',
+      'totalReceipts',
       'not-claimed-by-this-certificate',
-      'No next worker',
+      'normalizedSourceModules',
     ],
   }),
 ];
@@ -192,9 +195,5 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }

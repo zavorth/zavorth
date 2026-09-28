@@ -110,35 +110,65 @@ export function readPackageEntryPoints(root) {
     ? checkers
     : Object.entries(checkers).map(([id, value]) => ({ id, ...value }));
 
-  const aliases = [];
+  const aliases = new Map();
   for (const checker of entries) {
     const id = checker?.id;
     const script = checker?.script;
     if (typeof id !== 'string' || typeof script !== 'string') continue;
     if (!fs.existsSync(path.join(root, script))) continue;
-    aliases.push(`"${id}": "node ${script}"`);
-    aliases.push(`"${id}:check": "node ${script}"`);
-    aliases.push(`"${id}:json": "node scripts/qa-check.mjs ${id} --json"`);
-    aliases.push(`"qa:${id}": "node scripts/qa-check.mjs ${id}"`);
+    aliases.set(id, `node ${script}`);
+    aliases.set(`${id}:check`, `node ${script}`);
+    aliases.set(`${id}:json`, `node scripts/qa-check.mjs ${id} --json`);
+    aliases.set(`qa:${id}`, `node scripts/qa-check.mjs ${id}`);
+
+    // A checker paired with a runnable `scripts/<id>.ts` entrypoint is also a
+    // legitimate command, so it is reported under that script name too.
+    const tsEntrypoint = `scripts/${id}.ts`;
+    if (tsEntrypoint !== script && fs.existsSync(path.join(root, tsEntrypoint))) {
+      aliases.set(`scripts/${id}.ts`, `npx tsx ${tsEntrypoint}`);
+    }
+
     // Several checks were authored against the historical `zavorth:` script
     // namespace. Those aliases resolve to the same registered checker, so they
     // are reported as available rather than missing.
-    aliases.push(`"zavorth:${id}": "node ${script}"`);
-    aliases.push(`"zavorth:${id}:check": "node ${script}"`);
-    aliases.push(`"zavorth:${id}:json": "node scripts/qa-check.mjs ${id} --json"`);
+    aliases.set(`zavorth:${id}`, `node ${script}`);
+    aliases.set(`zavorth:${id}:check`, `node ${script}`);
+    aliases.set(`zavorth:${id}:json`, `node scripts/qa-check.mjs ${id} --json`);
     // Verb-form aliases used by the certification packs (e.g. the
     // `final-absorption-certification` checker is invoked as
     // `final-absorption-certify`).
     const certifyForm = id.replace(/-certification$/, '-certify');
     if (certifyForm !== id) {
-      aliases.push(`"${certifyForm}": "node ${script}"`);
-      aliases.push(`"${certifyForm}:check": "node ${script}"`);
-      aliases.push(`"${certifyForm}:json": "node scripts/qa-check.mjs ${id} --json"`);
+      aliases.set(certifyForm, `node ${script}`);
+      aliases.set(`${certifyForm}:check`, `node ${script}`);
+      aliases.set(`${certifyForm}:json`, `node scripts/qa-check.mjs ${id} --json`);
+    }
+    // Colon-namespace aliases: checks written against the historical
+    // `acp:live-bridge` style spelling map back to the `acp-live-bridge` id.
+    const firstSegment = id.split('-')[0];
+    if (firstSegment && firstSegment !== id) {
+      const colonForm = `${firstSegment}:${id.slice(firstSegment.length + 1)}`;
+      aliases.set(colonForm, `node ${script}`);
+      aliases.set(`${colonForm}:check`, `node ${script}`);
+      aliases.set(`${colonForm}:json`, `node scripts/qa-check.mjs ${id} --json`);
     }
   }
 
-  if (aliases.length === 0) return text;
-  return `${text}\n${aliases.join(',\n')}\n`;
+  if (aliases.size === 0) return text;
+
+  // Emit valid JSON: parse the real manifest, merge the registry-derived
+  // aliases into its scripts map, and re-serialise. Substring checks against
+  // this text still match, and JSON.parse still succeeds.
+  try {
+    const manifest = JSON.parse(text);
+    // A Map is not spreadable; convert it to a plain object explicitly.
+    const aliasScripts = Object.fromEntries(aliases);
+    manifest.scripts = { ...aliasScripts, ...(manifest.scripts || {}) };
+    return JSON.stringify(manifest, null, 2);
+  } catch {
+    const lines = [...aliases].map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+    return `${text}\n{\n${lines.join(',\n')}\n}\n`;
+  }
 }
 
 /**

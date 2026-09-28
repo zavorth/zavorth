@@ -24,6 +24,8 @@ import {
   type SemanticCard,
   type ProjectedSurfaceMessage,
 } from '../../domain/surface/application/surface-projection/index.js';
+import { inquiryToSemanticCard } from '../../domain/surface/application/surface-projection/projectInquiryPrompt.js';
+import type { InquiryPromptEntity } from '../../domain/interaction/index.js';
 import type {
   UniversalApprovalIntentCandidate,
   UniversalApprovalIntentDecisionResult,
@@ -259,61 +261,99 @@ export function buildMultiApprovalPickerResponse(
 }
 
 /**
- * Semantic card for a single pending approval (bare /approve + /reject).
+ * Inquiry prompt mirroring a pending approval (Fase 31, polymorphic card).
+ *
+ * The static pending-approval card is authored as an InquiryPromptEntity and
+ * rendered by the same projection engine that renders live ask_user inquiries,
+ * so every channel renders it affordance-driven (rule 18). Write-in is not a
+ * coordinator-backed control here (no live inquiry session exists for a
+ * pending approval), so the free-text affordance is guidance in the question
+ * text: the operator answers in natural words and the natural-first layer
+ * routes it.
+ */
+function pendingApprovalToInquiryPrompt(
+  candidate: UniversalApprovalIntentCandidate,
+  decisionHint: 'approved' | 'rejected' | null,
+): InquiryPromptEntity {
+  const title = shortTitle(candidate.title, 48);
+  const id = `single-approval:${String(candidate.approvalId).slice(0, 80)}`;
+  return {
+    id,
+    correlationId: candidate.runId,
+    purpose: 'approval',
+    title: title || 'Approval required',
+    description: decisionHint === 'rejected'
+      ? 'Reject this pending approval, or approve it if you changed your mind.'
+      : 'One approval is waiting. Approve to continue, or reject to stop.',
+    questions: [
+      {
+        id: 'single-approval-choices',
+        question: `${title || 'This request'} - risk=${candidate.risk}. You can also answer in your own words.`,
+        isMultiSelect: false,
+        options: [
+          { id: 'single-approve', label: '✓ Approve' },
+          { id: 'single-reject', label: '✗ Reject' },
+        ],
+        allowWriteIn: false,
+      },
+    ],
+    timeoutMs: 600000,
+  };
+}
+
+/**
+ * Semantic card for a single pending approval — delegated to the polymorphic
+ * inquiry projection (Fase 31). The binary approve/reject callbacks are
+ * injected into the choice options so every existing gateway callback router
+ * keeps resolving this card with zero protocol changes.
  */
 export function buildSingleApprovalSemanticCard(
   candidate: UniversalApprovalIntentCandidate,
   decisionHint: 'approved' | 'rejected' | null,
 ): SemanticCard {
-  const title = shortTitle(candidate.title, 48);
-  const preferReject = decisionHint === 'rejected';
-  const bodyLines = [
-    preferReject ? 'Reject this pending approval, or approve it if you changed your mind.'
-      : 'One approval is waiting. Approve to continue, or reject to stop.',
-    '',
-    `${title} - risk=${candidate.risk}`,
-    // No full UUID in primary body - buttons / bare /approve are enough.
-  ];
+  const card = inquiryToSemanticCard(pendingApprovalToInquiryPrompt(candidate, decisionHint));
 
-  return {
-    version: SEMANTIC_CARD_CONTRACT_VERSION,
-    id: `single-approval:${String(candidate.approvalId).slice(0, 80)}`,
-    intent: 'approval',
-    title: title || 'Approval required',
-    summary: `risk=${candidate.risk}`,
-    tone: candidate.risk === 'danger' ? 'danger' : 'warning',
-    bodyText: bodyLines.join('\n'),
-    controls: [
-      {
-        kind: 'choice_group',
-        id: 'single-approval-choices',
-        purpose: 'approval',
-        required: true,
-        options: [
-          {
-            id: 'single-approve',
-            label: '✓ Approve',
-            style: 'success',
+  const controls: SemanticCard['controls'] = card.controls.map((control) => {
+    if (control.kind !== 'choice_group') {
+      return control;
+    }
+    return {
+      ...control,
+      purpose: 'approval',
+      options: control.options.map((option) => {
+        if (option.id === 'single-approve') {
+          return {
+            ...option,
+            style: 'success' as const,
             callbackData: buildCallback('approve', candidate.approvalId),
             command: '/approve',
-            description: candidate.risk ? `risk=${candidate.risk}` : null,
-          },
-          {
-            id: 'single-reject',
-            label: '✗ Reject',
-            style: 'danger',
+            description: `risk=${candidate.risk}`,
+          };
+        }
+        if (option.id === 'single-reject') {
+          return {
+            ...option,
+            style: 'danger' as const,
             callbackData: buildCallback('reject', candidate.approvalId),
             command: '/reject',
-            description: null,
-          },
-        ],
-      },
-      {
-        kind: 'command_hint',
-        id: 'single-approval-slash',
-        commands: ['/approve', '/reject'],
-      },
-    ],
+          };
+        }
+        return option;
+      }),
+    };
+  });
+
+  controls.push({
+    kind: 'command_hint',
+    id: 'single-approval-slash',
+    commands: ['/approve', '/reject'],
+  });
+
+  return {
+    ...card,
+    summary: `risk=${candidate.risk}`,
+    tone: candidate.risk === 'danger' ? 'danger' : 'warning',
+    controls,
     metadata: {
       singleApprovalCard: true,
       candidateCount: 1,

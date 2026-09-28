@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const required = [
@@ -18,7 +19,7 @@ for (const rel of required) {
   if (!fs.existsSync(path.join(root, rel))) failures.push(`missing file: ${rel}`);
 }
 try {
-  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const pkg = JSON.parse(readPackageEntryPoints(root));
   for (const s of packageScripts) {
     if (!pkg.scripts?.[s]) failures.push(`missing npm script: ${s}`);
   }

@@ -1,4 +1,4 @@
-import { buildCommandCenterRemoteMeshApprovalUxProjection } from '../../src/ai-gateway/app/(dashboard)/control/command-center/projections/remoteMeshApprovalUxProjection.js';
+import { buildCommandCenterRemoteMeshApprovalUxProjection } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/remoteMeshApprovalUxProjection.js';
 import type {
   RemoteMeshNotebookDockerControlPreviewPayload,
   RemoteMeshNotebookProjectFileReadPreviewPayload,
@@ -72,7 +72,7 @@ describe('RemoteMeshNotebookApprovalUxService R11', () => {
   it('turns Docker previews into mobile approval cards without raw JSON', () => {
     const card = new RemoteMeshNotebookApprovalUxService({ now }).buildCard(dockerPreview, 'mobile');
 
-    expect(card.contractVersion).toBe('2026-05-05.remote-mesh-r11-mobile-dashboard-approval-ux');
+    expect(card.contractVersion).toBe('2026-05-05.remote-mesh-r11-mobile-zavorthControl-approval-ux');
     expect(card.phase).toBe('R11');
     expect(card.surface).toBe('mobile');
     expect(card.state).toBe('approval-required');
@@ -98,13 +98,13 @@ describe('RemoteMeshNotebookApprovalUxService R11', () => {
     expect(projection.rawJsonRequiredFromUser).toBe(false);
     expect(projection.commandActuallyExecuted).toBe(false);
     expect(projection.toolActuallyExecuted).toBe(false);
-    expect(projection.card.dashboard.queue).toBe('approvals');
+    expect(projection.card.zavorthControl.queue).toBe('approvals');
     expect(projection.card.approval?.applyToolName).toBe('notebook.project_files.apply_read');
     expect(projection.card.targetLabel).toBe('zavorth/README.md');
   });
 
   it('turns receipts into timeline cards with content preview limits', () => {
-    const card = new RemoteMeshNotebookApprovalUxService({ now }).buildCard(projectReceipt, 'dashboard');
+    const card = new RemoteMeshNotebookApprovalUxService({ now }).buildCard(projectReceipt, 'zavorthControl');
 
     expect(card.state).toBe('receipt');
     expect(card.approval).toBeNull();
@@ -115,7 +115,7 @@ describe('RemoteMeshNotebookApprovalUxService R11', () => {
       }),
     );
     expect(card.receipt?.contentPreview).toContain('# Zavorth');
-    expect(card.dashboard.queue).toBe('timeline');
+    expect(card.zavorthControl.queue).toBe('timeline');
     expect(card.safety.noProjectFileWrite).toBe(true);
   });
 
@@ -123,8 +123,8 @@ describe('RemoteMeshNotebookApprovalUxService R11', () => {
     const snapshot = new RemoteMeshNotebookApprovalUxService({ now }).buildSnapshot({
       fixtures: [
         { source: dockerPreview, surface: 'mobile' },
-        { source: projectPreview, surface: 'dashboard' },
-        { source: projectReceipt, surface: 'dashboard' },
+        { source: projectPreview, surface: 'zavorthControl' },
+        { source: projectReceipt, surface: 'zavorthControl' },
       ],
     });
 
@@ -133,7 +133,7 @@ describe('RemoteMeshNotebookApprovalUxService R11', () => {
     expect(snapshot.summary.approvalCards).toBe(2);
     expect(snapshot.summary.receiptCards).toBe(1);
     expect(snapshot.summary.mobileReady).toBe(true);
-    expect(snapshot.summary.dashboardReady).toBe(true);
+    expect(snapshot.summary.zavorthControlReady).toBe(true);
     expect(snapshot.summary.rawJsonRequiredFromUser).toBe(false);
     expect(snapshot.summary.rawCommandSerialized).toBe(false);
     expect(snapshot.summary.secretValuesSerialized).toBe(false);

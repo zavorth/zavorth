@@ -72,7 +72,7 @@ describe('RuntimeIsolatedShellSidecarService', () => {
       command: 'echo hello',
       timeoutMs: 5000,
       requiredLevel: 'container',
-    })).rejects.toThrow('container obrigatorio');
+    })).rejects.toThrow('container is required');
   });
 
   it('requires Firecracker when policy resolves to microvm', async () => {
@@ -90,7 +90,7 @@ describe('RuntimeIsolatedShellSidecarService', () => {
       command: 'sudo whoami',
       timeoutMs: 5000,
       requiredLevel: 'auto',
-    })).rejects.toThrow('MicroVM obrigatoria');
+    })).rejects.toThrow('MicroVM is required');
   });
 
   it('runs in Firecracker when microvm is explicitly required and available', async () => {

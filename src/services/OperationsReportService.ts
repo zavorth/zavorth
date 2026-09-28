@@ -87,20 +87,20 @@ export class OperationsReportService {
 
     const executiveSummary = [
       cockpit.headline,
-      ...(operatorBrief ? [`Briefing the operator: ${operatorBrief.headline}`] : []),
-      ...(continuity ? [`Continuidade: ${continuity.suggestedAction.reason}`] : []),
-      ...(overviews.operational ? [`Overview operational: ${overviews.operational.operatorSummary}`] : []),
-      ...(overviews.trust ? [`Overview de trust: ${overviews.trust.operatorSummary}`] : []),
-      ...(overviews.product ? [`Overview de produto: ${overviews.product.operatorSummary}`] : []),
+      ...(operatorBrief ? [`Operator briefing: ${operatorBrief.headline}`] : []),
+      ...(continuity ? [`Continuity: ${continuity.suggestedAction.reason}`] : []),
+      ...(overviews.operational ? [`Operational Overview: ${overviews.operational.operatorSummary}`] : []),
+      ...(overviews.trust ? [`Trust Overview: ${overviews.trust.operatorSummary}`] : []),
+      ...(overviews.product ? [`Product Overview: ${overviews.product.operatorSummary}`] : []),
       ...(productObservability ? this.overviewSupport.buildProductExecutiveSummary(productObservability) : []),
-      `${cockpit.summary.readySidecars}/${cockpit.summary.enabledSidecars} sidecars habilitados are ready.`,
+      `${cockpit.summary.readySidecars}/${cockpit.summary.enabledSidecars} enabled sidecars are ready.`,
       this.narrativeSupport.buildChannelSummary(cockpit),
       this.narrativeSupport.buildChannelProviderDoctorSummary(cockpit),
       this.narrativeSupport.buildRemoteTransportDoctorSummary(cockpit),
       this.narrativeSupport.buildTenantSummary(cockpit),
       this.narrativeSupport.buildNodeMeshSummary(cockpit),
       this.narrativeSupport.buildZavorthBridgeMobileSummary(cockpit),
-      `Host com ${cockpit.summary.freeDiskPercent}% de espaco livre e publish ${cockpit.summary.publishAgeLabel}.`,
+      `Host with ${cockpit.summary.freeDiskPercent}% free space and publish ${cockpit.summary.publishAgeLabel}.`,
       this.narrativeSupport.buildMaintenanceAutomationSummary(cockpit),
     ];
 
@@ -118,7 +118,7 @@ export class OperationsReportService {
       tenantsLabel: this.narrativeSupport.buildTenantLabel(cockpit),
       nodeMeshSmokeLabel: this.narrativeSupport.buildNodeMeshLabel(cockpit),
       publishLabel: cockpit.summary.publishAgeLabel,
-      storageLabel: `${cockpit.summary.freeDiskPercent}% livre`,
+      storageLabel: `${cockpit.summary.freeDiskPercent}% free`,
       automationLabel: this.narrativeSupport.buildMaintenanceAutomationLabel(cockpit),
     };
 
@@ -137,7 +137,7 @@ export class OperationsReportService {
     const normalizedPermissions = pendingPermissions.slice(0, 4).map((permission) => ({
       executor: String(permission.executor || 'n/d'),
       kind: String(permission.kind || 'n/d'),
-      reason: String(permission.reason || 'without detalhe.').slice(0, 120),
+      reason: String(permission.reason || 'without detail.').slice(0, 120),
     }));
 
     const productObservabilitySummary = productObservability

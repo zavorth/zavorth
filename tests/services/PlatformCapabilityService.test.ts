@@ -7,8 +7,9 @@ describe('PlatformCapabilityService', () => {
   const originalEnv = process.env;
   const tempDirs: string[] = [];
 
-  function loadService() {
-    return PlatformCapabilityService;
+  function loadService(): typeof PlatformCapabilityService {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('../../src/services/PlatformCapabilityService').PlatformCapabilityService as typeof PlatformCapabilityService;
   }
 
   beforeEach(() => {
@@ -131,10 +132,10 @@ describe('PlatformCapabilityService', () => {
     expect(service.describe('whatsapp').readiness).toBe('planned');
     expect(service.describe('instagram').readiness).toBe('planned');
     expect(service.describe('slack').readiness).toBe('planned');
-    expect(service.describe('discord').notes.join(' ')).toContain('Discord ja possui trilha de runtime no Zavorth');
-    expect(service.describe('whatsapp').notes.join(' ')).toContain('WhatsApp ja possui trilha de runtime no Zavorth');
-    expect(service.describe('instagram').notes.join(' ')).toContain('Instagram agora possui trilha de runtime no Zavorth');
-    expect(service.describe('slack').notes.join(' ')).toContain('Slack ja possui trilha de runtime no Zavorth');
+    expect(service.describe('discord').notes.join(' ')).toContain('Discord has a Zavorth runtime path');
+    expect(service.describe('whatsapp').notes.join(' ')).toContain('WhatsApp has a Zavorth runtime path');
+    expect(service.describe('instagram').notes.join(' ')).toContain('Instagram now has a Zavorth runtime path');
+    expect(service.describe('slack').notes.join(' ')).toContain('Slack has a Zavorth runtime path');
     expect(service.describe('signal').readiness).toBe('planned');
     expect(service.describe('imessage').readiness).toBe('planned');
     expect(service.describe('teams').readiness).toBe('planned');
@@ -213,7 +214,7 @@ describe('PlatformCapabilityService', () => {
       transport: 'local',
       configured: true,
     });
-    expect(capability.notes.join(' ')).toContain('WhatsApp runtime local supervisionado esta saudavel');
+    expect(capability.notes.join(' ')).toContain('WhatsApp supervised local runtime is healthy');
     expect(service.getSummary().ready).toContain('whatsapp');
   });
 
@@ -249,7 +250,7 @@ describe('PlatformCapabilityService', () => {
       transport: 'local',
       configured: true,
     });
-    expect(capability.notes.join(' ')).toContain('Slack runtime local supervisionado esta saudavel');
+    expect(capability.notes.join(' ')).toContain('Slack supervised local runtime is healthy');
     expect(service.getSummary().ready).toContain('slack');
   });
 
@@ -291,8 +292,8 @@ describe('PlatformCapabilityService', () => {
       transport: 'native',
       configured: true,
     });
-    expect(capability.notes.join(' ')).toContain('Slack nativo esta configurado');
-    expect(capability.notes.join(' ')).toContain('Slack Web API apontando para https://slack.test/api.');
+    expect(capability.notes.join(' ')).toContain('Slack native mode is configured');
+    expect(capability.notes.join(' ')).toContain('Slack Web API points to https://slack.test/api.');
     expect(service.getSummary().ready).toContain('slack');
   });
 
@@ -314,7 +315,7 @@ describe('PlatformCapabilityService', () => {
       transport: 'webhook',
       configured: true,
     });
-    expect(capability.notes.join(' ')).toContain('WhatsApp Cloud API foi escolhida como provider-alvo');
+    expect(capability.notes.join(' ')).toContain('WhatsApp Cloud API was selected as the target provider');
     expect(capability.envKeys).toEqual(
       expect.arrayContaining([
         'WHATSAPP_PROVIDER',
@@ -362,7 +363,7 @@ describe('PlatformCapabilityService', () => {
       transport: 'webhook',
       configured: true,
     });
-    expect(capability.notes.join(' ')).toContain('WhatsApp Cloud API esta saudavel');
+    expect(capability.notes.join(' ')).toContain('WhatsApp Cloud API is healthy');
     expect(service.getSummary().ready).toContain('whatsapp');
   });
 
@@ -384,7 +385,7 @@ describe('PlatformCapabilityService', () => {
       transport: 'webhook',
       configured: true,
     });
-    expect(capability.notes.join(' ')).toContain('Instagram Messaging API foi escolhida como provider-alvo');
+    expect(capability.notes.join(' ')).toContain('Instagram Messaging API was selected as the target provider');
     expect(capability.envKeys).toEqual(expect.arrayContaining([
       'INSTAGRAM_PROVIDER',
       'INSTAGRAM_BUSINESS_ACCOUNT_ID',
@@ -430,7 +431,7 @@ describe('PlatformCapabilityService', () => {
       transport: 'webhook',
       configured: true,
     });
-    expect(capability.notes.join(' ')).toContain('Instagram Messaging API esta configurada');
+    expect(capability.notes.join(' ')).toContain('Instagram Messaging API is configured');
     expect(service.getSummary().ready).toContain('instagram');
   });
 
@@ -477,8 +478,8 @@ describe('PlatformCapabilityService', () => {
     const capability = service.describe('discord');
 
     expect(capability.envKeys).toEqual(expect.arrayContaining(['DISCORD_ALLOWED_CHANNEL_IDS', 'DISCORD_COMMAND_EXPOSURE']));
-    expect(capability.notes.join(' ')).toContain('Rollout por canal ativo para 2 canal(is) do Discord.');
-    expect(capability.notes.join(' ')).toContain('Exposicao atual de slash commands: minimal.');
+    expect(capability.notes.join(' ')).toContain('Active channel rollout for 2 Discord channel(s).');
+    expect(capability.notes.join(' ')).toContain('Current slash command exposure: minimal.');
   });
 
   it('keeps Discord as partial in public-server mode until channel allowlists are configured', () => {
@@ -492,7 +493,7 @@ describe('PlatformCapabilityService', () => {
     const capability = service.describe('discord');
 
     expect(capability.readiness).toBe('partial');
-    expect(capability.notes.join(' ')).toContain('Modo de servidor publico ativo');
+    expect(capability.notes.join(' ')).toContain('Public server mode is active');
   });
 
   it('marks Discord bridge as ready only when the relay runtime snapshot is healthy', () => {

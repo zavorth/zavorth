@@ -174,7 +174,7 @@ describe('NaturalChannelSetupTurnService', () => {
 
     expect(result.channelId).toBeNull();
     expect(result.applyResult).toBeNull();
-    expect(result.naturalReply).toContain('Me diga qual canal voce quer conectar');
+    expect(result.naturalReply).toContain('Tell me which channel you want to connect');
   });
 
   it('previews requested mutations without writing secrets or running doctor/test', async () => {

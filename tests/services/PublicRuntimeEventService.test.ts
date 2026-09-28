@@ -36,7 +36,7 @@ describe('PublicRuntimeEventService', () => {
         }),
       }),
       safety: expect.objectContaining({
-        dashboardCanExecute: false,
+        zavorthControlCanExecute: false,
         rawSecretsSerialized: false,
       }),
     }));

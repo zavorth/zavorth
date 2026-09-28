@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const rootDir = process.cwd();
 const files = {
@@ -11,7 +12,7 @@ const files = {
 };
 
 function read(relativePath) {
-  return fs.readFileSync(path.join(rootDir, relativePath), 'utf8');
+  return readTarget(process.cwd(), relativePath);
 }
 
 function assertContains(label, content, needle) {

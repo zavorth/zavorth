@@ -455,9 +455,9 @@ describe('RuntimeAccessReadinessService', () => {
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('learning plane has 2 pending candidate(s)'),
-        expect.stringContaining('layered memory has 3 validated procedure(s)'),
-        expect.stringContaining('platform plane has 2 item(s) in review and 1 in quarantine'),
+        expect.stringContaining('The learning plane has 2 pending candidate(s)'),
+        expect.stringContaining('Layered memory has 3 validated procedure(s)'),
+        expect.stringContaining('The platform plane has 2 item(s) under review and 1 quarantined'),
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).toEqual(
@@ -556,13 +556,13 @@ describe('RuntimeAccessReadinessService', () => {
     expect(report.local.issues).toEqual(
       expect.arrayContaining([
         'The main Zavorth worker is not active.',
-        'The current host has not yet been authorized for mutable executions.',
+        'The current host has not been authorized for mutable execution yet.',
       ]),
     );
     expect(report.remote.issues).toEqual(
       expect.arrayContaining([
         'ZAVORTH_PUBLIC_BASE_URL has not been configured yet.',
-        'The current host has not yet been authorized for mutable executions.',
+        'The current host has not been authorized for mutable execution yet.',
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).toEqual(
@@ -576,11 +576,11 @@ describe('RuntimeAccessReadinessService', () => {
       ]),
     );
     expect(report.recommendations).toContain(
-      'The high-risk PIN remains reserved for critical confirmations; set a dedicated ZAVORTH_WEB_AUTH_TOKEN to unlock web access.',
+      'The high-risk PIN remains reserved for critical confirmations; set a dedicated ZAVORTH_WEB_AUTH_TOKEN to enable web access.',
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/Discord .*degraded|Discord .*has not yet entered ready state\./),
+        expect.stringMatching(/Discord .*degraded|Discord .*has not entered ready state yet\./),
       ]),
     );
   });
@@ -636,12 +636,12 @@ describe('RuntimeAccessReadinessService', () => {
 
     expect(report.local.ready).toBe(false);
     expect(report.local.issues).toEqual(
-      expect.arrayContaining(['No conversational provider is ready in the current runtime.']),
+      expect.arrayContaining(['No conversational provider is ready on the current runtime.']),
     );
     expect(report.nextSteps.map((step) => step.id)).toContain('configure-primary-provider');
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        'Nenhum provider pronto foi encontrado; configure ao menos uma rota cloud antes de tratar o runtime como operacional.',
+        'No ready provider was found; configure at least one cloud route before treating the runtime as operational.',
       ]),
     );
   });
@@ -742,12 +742,12 @@ describe('RuntimeAccessReadinessService', () => {
     expect(report.local.issues).toEqual([]);
     expect(report.remote.issues).toEqual(
       expect.arrayContaining([
-        'There are still shared tenants without complete onboarding/policy.',
+        'Shared tenants still need complete onboarding/policy.',
       ]),
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Close onboarding/policy for discord:guild:guild-1'),
+        expect.stringContaining('Complete onboarding/policy for discord:guild:guild-1'),
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).toContain('finish-tenant-onboarding');
@@ -828,8 +828,8 @@ describe('RuntimeAccessReadinessService', () => {
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Node Mesh passed real smoke'),
-        expect.stringContaining('System Overlord passed smoke'),
+        expect.stringContaining('Node Mesh passed the real smoke test'),
+        expect.stringContaining('System Overlord passed the smoke test'),
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).not.toContain('validate-node-mesh-smoke');
@@ -897,7 +897,7 @@ describe('RuntimeAccessReadinessService', () => {
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('report became stale'),
+        expect.stringContaining('report is stale'),
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).toContain('validate-node-mesh-smoke');
@@ -1030,7 +1030,7 @@ describe('RuntimeAccessReadinessService', () => {
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('report became stale'),
+        expect.stringContaining('report is stale'),
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).toContain('validate-channel-providers');
@@ -1093,17 +1093,17 @@ describe('RuntimeAccessReadinessService', () => {
     expect(report.local.ready).toBe(false);
     expect(report.local.issues).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Real Node Mesh smoke failed in last execution'),
+        expect.stringContaining('The real Node Mesh smoke failed on the last execution'),
       ]),
     );
     expect(report.remote.issues).toEqual(
       expect.arrayContaining([
-        'Last real Node Mesh smoke failed; review remote plan before trusting paired invokes.',
+        'The latest real Node Mesh smoke failed; review the remote plan before trusting paired invokes.',
       ]),
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        'Last real Node Mesh smoke failed; run npm run test:nodes:smoke before trusting remote invokes.',
+        'The latest real Node Mesh smoke failed; run npm run test:nodes:smoke before trusting remote invokes.',
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).toContain('validate-node-mesh-smoke');
@@ -1390,10 +1390,10 @@ describe('RuntimeAccessReadinessService', () => {
       res.writeHead(204);
       res.end();
     });
-    await new Promise<void>((_resolve) => reservedServer.listen(0, '127.0.0.1', () => path.resolve()));
+    await new Promise<void>((resolve) => reservedServer.listen(0, '127.0.0.1', () => resolve()));
     const reservedAddress = reservedServer.address();
     const unavailablePort = typeof reservedAddress === 'object' && reservedAddress ? reservedAddress.port : 33333;
-    await new Promise<void>((resolve, reject) => reservedServer.close((error) => (error ? reject(error) : path.resolve())));
+    await new Promise<void>((resolve, reject) => reservedServer.close((error) => (error ? reject(error) : resolve())));
 
     const service = new RuntimeAccessReadinessService({
       hostLockFilePath: hostLockFile,
@@ -1433,7 +1433,7 @@ describe('RuntimeAccessReadinessService', () => {
       ]),
     );
     expect(report.nextSteps.map((step) => step.id)).toContain('recover-web-surface');
-    expect(report.summary).toContain('Zavorth not yet ready for consistent use');
+    expect(report.summary).toContain('Zavorth is not ready yet for consistent use');
   });
 
   it('falls back to the Node HTTP probe when fetch fails but the local app responds', async () => {
@@ -1466,7 +1466,7 @@ describe('RuntimeAccessReadinessService', () => {
       res.end('missing');
     });
 
-    await new Promise<void>((_resolve) => server.listen(0, '127.0.0.1', () => path.resolve()));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 33333;
 
@@ -1504,7 +1504,7 @@ describe('RuntimeAccessReadinessService', () => {
       expect(report.local.ready).toBe(true);
       expect(report.summary).toBe('Zavorth ready for local and remote use.');
     } finally {
-      await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : path.resolve())));
+      await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
     }
   });
 
@@ -1540,7 +1540,7 @@ describe('RuntimeAccessReadinessService', () => {
       res.end('missing');
     });
 
-    await new Promise<void>((_resolve) => server.listen(0, '127.0.0.1', () => path.resolve()));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 33333;
 
@@ -1578,7 +1578,7 @@ describe('RuntimeAccessReadinessService', () => {
       expect(report.local.issues).toEqual([]);
       expect(report.summary).toBe('Zavorth ready for local and remote use.');
     } finally {
-      await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : path.resolve())));
+      await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
     }
   });
 
@@ -1685,7 +1685,7 @@ describe('RuntimeAccessReadinessService', () => {
     expect(report.runtime.mcp.summary.enabled).toBe(0);
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('O provider plane tem 1 rota(s) pronta(s)'),
+        expect.stringContaining('The provider plane has 1 ready route(s)'),
       ]),
     );
   });
@@ -1850,8 +1850,8 @@ describe('RuntimeAccessReadinessService', () => {
     );
     expect(report.recommendations).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Discord nativo degradado'),
-        expect.stringContaining('renovacao leve recomendada'),
+        expect.stringContaining('Native Discord degraded'),
+        expect.stringContaining('lightweight renewal recommended'),
       ]),
     );
   });

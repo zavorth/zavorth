@@ -8,7 +8,15 @@ import {
   type ZavorthCapabilityAtlasSnapshot,
   type ZavorthCapabilityAtlasStatus,
   type ZavorthCapabilityAtlasSurface,
+  type ZavorthRuntimeCapabilityEntry,
+  type ZavorthRuntimeCapabilityReadiness,
 } from '../contracts/ZavorthCapabilityAtlasContract.js';
+import type { RuntimeReadinessResult } from '../contracts/runtime/RuntimeCapabilityDescriptor.js';
+import {
+  defaultChannelGatewayRegistry,
+  type ChannelGatewayRegistry,
+  type SurfacePlatformDescriptor,
+} from '../gateways/ChannelGatewayRegistry.js';
 
 type AtlasDefinition = Omit<ZavorthCapabilityAtlasEntry, 'status' | 'statusReason' | 'missing'>;
 
@@ -16,6 +24,8 @@ export type ZavorthCapabilityAtlasRuntime = {
   projectRoot?: string | null;
   now?: () => Date;
   existsSync?: typeof fs.existsSync;
+  env?: Record<string, string | undefined>;
+  channelDescriptorRegistry?: Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'>;
 };
 
 export type ZavorthCapabilityAtlasInput = {
@@ -42,11 +52,15 @@ export class ZavorthCapabilityAtlasService {
   private readonly projectRoot: string;
   private readonly now: () => Date;
   private readonly existsSyncImpl: typeof fs.existsSync;
+  private readonly env: Record<string, string | undefined>;
+  private readonly channelDescriptorRegistry: Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'>;
 
   public constructor(runtime: ZavorthCapabilityAtlasRuntime = {}) {
     this.projectRoot = path.resolve(runtime.projectRoot || process.cwd());
     this.now = runtime.now || (() => new Date());
     this.existsSyncImpl = runtime.existsSync || fs.existsSync;
+    this.env = runtime.env || process.env;
+    this.channelDescriptorRegistry = runtime.channelDescriptorRegistry || defaultChannelGatewayRegistry;
   }
 
   public buildSnapshot(input: ZavorthCapabilityAtlasInput = {}): ZavorthCapabilityAtlasSnapshot {
@@ -82,6 +96,7 @@ export class ZavorthCapabilityAtlasService {
       },
       categories,
       entries,
+      runtimeCapabilities: this.buildRuntimeCapabilities(),
       llmContextBlock: this.buildLlmContextBlock(entries),
       commands: {
         status: 'zavorth atlas',
@@ -116,6 +131,15 @@ export class ZavorthCapabilityAtlasService {
       if (entry.missing.length) lines.push(`  missing: ${entry.missing.join(', ')}`);
       lines.push('');
     }
+    lines.push('Runtime capability spine (live boot view):');
+    for (const capability of snapshot.runtimeCapabilities) {
+      lines.push(
+        `  ${capability.id}: readiness=${capability.readiness.status}` +
+          `${capability.readiness.mode ? `/${capability.readiness.mode}` : ''}` +
+          `${capability.readiness.fixCommand ? `; activate: ${capability.readiness.fixCommand}` : ''}`,
+      );
+    }
+    lines.push('');
     return lines.join('\n');
   }
 
@@ -128,9 +152,62 @@ export class ZavorthCapabilityAtlasService {
       ...visible.map((entry) =>
         `- ${entry.shortName}: ${entry.dailyUse} [${entry.status}; surfaces=${surfaceList(entry.surfaces).join('/') || 'internal'}; actions=${entry.actionIds.join(',') || 'none'}].`,
       ),
+      ...this.buildRuntimeSpineContextLines(),
       '- Discovery rule: when a user asks what Zavorth can do, use the Capability Atlas before guessing from filenames.',
       '- Execution rule: Atlas explains abilities; mutations still go through Action Harness preview/apply/receipts.',
     ].join('\n');
+  }
+
+  private buildRuntimeSpineContextLines(): string[] {
+    const lines = ['Runtime capability spine (derived from the live registry; not hand-maintained):'];
+    for (const capability of this.buildRuntimeCapabilities()) {
+      const mode = capability.readiness.mode ? `/${capability.readiness.mode}` : '';
+      const reason = capability.readiness.reason ? ` (${capability.readiness.reason})` : '';
+      const activation = capability.readiness.fixCommand ? `; activate: ${capability.readiness.fixCommand}` : '';
+      lines.push(
+        `- ${capability.id} [${capability.category}; ${capability.riskPosture}; ${capability.isPublicSurface ? 'public' : 'local'}]: readiness=${capability.readiness.status}${mode}${reason}${activation}.`,
+      );
+    }
+    return lines;
+  }
+
+  public buildRuntimeCapabilities(): ZavorthRuntimeCapabilityEntry[] {
+    return this.channelDescriptorRegistry.listPlatformDescriptors().map((descriptor) => ({
+      id: descriptor.id,
+      label: descriptor.label,
+      category: descriptor.category,
+      riskPosture: descriptor.riskPosture ?? 'safe-read',
+      isPublicSurface: descriptor.isPublicSurface,
+      bootProgressStage: descriptor.boot?.progressStage,
+      readiness: this.resolveSyncReadiness(descriptor),
+    }));
+  }
+
+  private resolveSyncReadiness(descriptor: SurfacePlatformDescriptor): ZavorthRuntimeCapabilityReadiness {
+    let result: unknown;
+    try {
+      result = descriptor.probeReadiness(this.env);
+    } catch (error: unknown) {
+      return {
+        status: 'warn',
+        reason: `readiness probe failed: ${error instanceof Error ? error.message : String(error)}`,
+        fixCommand: 'zavorth channels atlas',
+      };
+    }
+    if (result && typeof (result as { then?: unknown }).then === 'function') {
+      return {
+        status: 'warn',
+        reason: 'readiness probe is async; consult the channel atlas for live status',
+        fixCommand: 'zavorth channels atlas',
+      };
+    }
+    const readiness = result as RuntimeReadinessResult;
+    return {
+      status: readiness.status,
+      mode: readiness.mode,
+      reason: readiness.reason,
+      fixCommand: readiness.fixCommand ?? null,
+    };
   }
 
   private buildEntries(): ZavorthCapabilityAtlasEntry[] {

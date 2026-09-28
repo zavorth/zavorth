@@ -405,14 +405,14 @@ describe('ProductObservabilityService', () => {
     });
     expect(snapshot.insights).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Rota dominante da janela'),
-        expect.stringContaining('Workflow com retomada pronta'),
-        expect.stringContaining('Workflow retomado com sucesso recentemente'),
-        expect.stringContaining('Melhor rota recente'),
-        expect.stringContaining('Maior custo operacional recente'),
-        expect.stringContaining('Custo medio para o operador na janela'),
-        expect.stringContaining('Executor mais efetivo recente'),
-        expect.stringContaining('Politica mais liberada recentemente'),
+        expect.stringContaining('Dominant route in window'),
+        expect.stringContaining('Workflow ready for resumption'),
+        expect.stringContaining('Workflow resumed successfully recently'),
+        expect.stringContaining('Best recent route'),
+        expect.stringContaining('Highest recent operational cost'),
+        expect.stringContaining('Average operator cost in window'),
+        expect.stringContaining('Most effective recent executor'),
+        expect.stringContaining('Most recently approved policy'),
       ]),
     );
   });
@@ -519,8 +519,8 @@ describe('ProductObservabilityService', () => {
     );
     expect(snapshot.insights).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('retomada(s) entregue(s)'),
-        expect.stringContaining('entrega(s) apos aprovacao'),
+        expect.stringContaining('delivered resumption(s)'),
+        expect.stringContaining('delivery/deliveries after approval'),
       ]),
     );
   });
@@ -648,7 +648,7 @@ describe('ProductObservabilityService', () => {
       workflow: 'ship',
       workflow_run_id: 'wf-ship-web',
     });
-    expect(snapshot.insights[0]).toContain('Leitura filtrada');
+    expect(snapshot.insights[0]).toContain('Filtered view');
   });
 
   it('keeps operator closed workflow context in recent workflow observability', async () => {

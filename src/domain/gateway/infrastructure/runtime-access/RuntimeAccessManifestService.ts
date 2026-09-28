@@ -189,8 +189,8 @@ export class RuntimeAccessManifestService {
       ready: officialRemoteReady,
       summary: String(
         officialRemote?.summary
-        || (readiness.remote.ready ? 'access remote oficial ready.'
-          : 'access remote oficial ainda pede rollout guiado.'),
+        || (readiness.remote.ready ? 'Official remote access ready.'
+          : 'Official remote access still requires guided rollout.'),
       ).trim(),
       appUrl: officialRemote?.remote?.appUrl || remoteControlUrl,
       command: officialRemoteCommand,
@@ -229,8 +229,8 @@ export class RuntimeAccessManifestService {
         ready: officialRemoteReady,
         summary: String(
           officialRemote?.summary
-          || (readiness.remote.ready ? 'access remote oficial ready.'
-            : 'access remote oficial ainda pede rollout guiado.'),
+          || (readiness.remote.ready ? 'Official remote access ready.'
+            : 'Official remote access still requires guided rollout.'),
         ).trim(),
         recommendedProvider: officialRemote?.rollout?.recommendedId || null,
         recommendedAction: officialRemote?.actions?.recommendedAction || null,
@@ -325,8 +325,8 @@ export class RuntimeAccessManifestService {
       journey: [
         {
           id: 'go',
-          title: 'official shortcut in one command',
-          description: readiness.local.ready ? `O shortcut oficial already deixaria o zavorthControl ready em ${localControlUrl}.`
+          title: 'Official shortcut in one command',
+          description: readiness.local.ready ? `The official shortcut would already leave zavorthControl ready at ${localControlUrl}.`
             : 'Use a single command to install, trust the host, open the best surface, and validate the runtime.',
           command: readiness.local.ready ? null : 'zavorth go',
           status: readiness.local.ready ? 'ready' : 'action',
@@ -340,8 +340,8 @@ export class RuntimeAccessManifestService {
         },
         {
           id: 'start',
-          title: 'Subir o runtime supervised',
-          description: readiness.local.ready ? `Runtime local ready em ${localControlUrl}.`
+          title: 'Start the supervised runtime',
+          description: readiness.local.ready ? `Local runtime ready at ${localControlUrl}.`
             : 'Opens the best official surface and waits for /zavorthControl to respond for real.',
           command: readiness.local.ready ? null : productGoCommand,
           status: readiness.local.ready ? 'ready' : 'action',
@@ -419,10 +419,10 @@ export class RuntimeAccessManifestService {
       guides: {
         local: [
           'Use zavorth go as the shortest official path to install, start, and open Zavorth.',
-          'Use npm run ops:journey para review a jornada oficial de installation e access.',
+          'Use npm run ops:journey to review the official installation and access journey.',
           'Start with the web-only journey in /zavorthControl and treat Telegram as the first recommended external channel.',
-          '/app e /classic foram removidas; use /zavorthControl e Runtime API para produto, maintenance e observabilidade.',
-          'Use npm run setup:channels para fechar a jornada web+Telegram before pensar em Discord, Slack ou WhatsApp.',
+          '/app and /classic have been removed; use /zavorthControl and Runtime API for product, maintenance, and observability.',
+          'Use npm run setup:channels to close the web+Telegram journey before considering Discord, Slack, or WhatsApp.',
           'Use npm run channels:install -- --json to inspect the current panorama and recommended modes for each channel.',
           'For the complete path with launcher, local trust, and automatic opening, use zavorth go.',
           `Use zavorth go to start the runtime and open ${localControlUrl}.`,
@@ -436,7 +436,7 @@ export class RuntimeAccessManifestService {
             : 'Configure the official Discord channel if an additional remote surface beyond Telegram and web is needed.',
           healthRenewal.status === 'renewal_recommended'
             ? `${healthRenewal.summary} Useful commands: ${healthRenewal.commands.slice(0, 3).join(' | ')}.`
-            : 'Os checks leves de health do gateway are frescos.',
+            : 'The lightweight gateway health checks are fresh.',
           readiness.runtime.hostAuthorized === false ? 'Authorize this host with /hostauth trust before running mutable actions.'
             : 'This host is already authorized for mutable executions.',
         ],
@@ -513,7 +513,7 @@ export class RuntimeAccessManifestService {
     if (!readiness.local.ready) {
       return {
         primaryAction: 'go',
-        primaryLabel: 'official shortcut in one command',
+        primaryLabel: 'Official shortcut in one command',
         primarySummary: 'Use the shortest official path to install, start the runtime, and open the best ready surface.',
         primaryCommand: 'zavorth go',
         openTarget: localControlUrl,
@@ -528,7 +528,7 @@ export class RuntimeAccessManifestService {
     if (readiness.runtime.hostAuthorized === false) {
       return {
         primaryAction: 'trust',
-        primaryLabel: 'enable este host',
+        primaryLabel: 'Authorize this host',
         primarySummary: 'Authorize this host before running mutable actions, local writes, or persisted deliveries.',
         primaryCommand: '/hostauth trust',
         openTarget: localControlUrl,
@@ -543,7 +543,7 @@ export class RuntimeAccessManifestService {
     if (!officialRemote.ready) {
       return {
         primaryAction: 'remote',
-        primaryLabel: 'Fechar access remote oficial',
+        primaryLabel: 'Complete official remote access',
         primarySummary: officialRemote.summary,
         primaryCommand: officialRemote.command,
         openTarget: officialRemote.appUrl || remoteControlUrl || readiness.remote.baseUrl || null,
@@ -557,8 +557,8 @@ export class RuntimeAccessManifestService {
 
     return {
       primaryAction: 'open-local',
-      primaryLabel: 'Abrir ZavorthControl',
-      primarySummary: `ZavorthControl ready em ${localControlUrl}.`,
+      primaryLabel: 'Open ZavorthControl',
+      primarySummary: `ZavorthControl ready at ${localControlUrl}.`,
       primaryCommand: null,
       openTarget: localControlUrl,
       launcherRecommendation: {

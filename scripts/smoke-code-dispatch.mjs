@@ -11,7 +11,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 120_000;
@@ -29,7 +30,7 @@ function assert(cond, msg) {
   if (!cond) fail(msg);
 }
 
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const pkg = JSON.parse(readPackageEntryPoints(root));
 assert(pkg.bin && pkg.bin.zavorth === './bin/zavorth.js', 'bin.zavorth mapping');
 assert(!pkg.bin['zavorth-code'], 'no public zavorth-code bin');
 assert(!fs.existsSync(path.join(root, 'bin', 'zavorth-code.js')), 'no bin/zavorth-code.js');

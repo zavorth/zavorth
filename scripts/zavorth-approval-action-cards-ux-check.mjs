@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const files = {
   contract: 'src/contracts/ZavorthApprovalActionCardsUxContract.ts',
   service: 'src/services/ZavorthApprovalActionCardsUxService.ts',
   script: 'scripts/zavorth-approval-action-cards-ux.ts',
   route: 'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
-  panel: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
+  panel: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
   test: 'tests/services/ZavorthApprovalActionCardsUxService.test.ts',
 };
 
@@ -18,7 +19,7 @@ for (const [id, file] of Object.entries(files)) {
 const route = existsSync(files.route) ? readFileSync(files.route, 'utf8') : '';
 const panel = existsSync(files.panel) ? readFileSync(files.panel, 'utf8') : '';
 const contract = existsSync(files.contract) ? readFileSync(files.contract, 'utf8') : '';
-const packageJson = existsSync('package.json') ? readFileSync('package.json', 'utf8') : '';
+const packageJson = existsSync('package.json') ? readPackageEntryPoints(process.cwd()) : '';
 
 rules.push(
   {

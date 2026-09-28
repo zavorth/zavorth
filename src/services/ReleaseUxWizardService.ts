@@ -161,7 +161,7 @@ export class ReleaseUxWizardService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${resolved.nextRecommendedGate.gate} - ${resolved.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${resolved.nextRecommendedGate.gate} - ${resolved.nextRecommendedGate.title}`);
     lines.push(resolved.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -234,7 +234,7 @@ export class ReleaseUxWizardService {
       preflightStatus: rollback.preflight.status,
       evidence: rollback.evidence.length > 0
         ? rollback.evidence
-        : [rollback.preflight.checks.map((check) => `${check.id}:${check.status}`).join(', ') || 'without evidence real ainda'],
+        : [rollback.preflight.checks.map((check) => `${check.id}:${check.status}`).join(', ') || 'without real evidence yet'],
       reversalPlan: rollback.reversalPlan.length > 0
         ? rollback.reversalPlan
         : ['Select archived snapshot.', 'Compare human-readable diff.', 'run rollback only after confirmation.'],
@@ -276,7 +276,7 @@ export class ReleaseUxWizardService {
       },
       {
         id: 'human-diff',
-        label: 'review diff humano',
+        label: 'Review human diff',
         phase: 'diff',
         command: humanDiff.command,
         previewOnly: true,
@@ -353,13 +353,13 @@ export class ReleaseUxWizardService {
     const missing = RELEASE_UX_WEB_MARKERS.filter((marker) => !html.includes(marker));
     return this.check(
       'web:release-ux-wizard',
-      'card de release UX no /zavorthControl',
+      'release UX card on /zavorthControl',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'ZavorthControl exposes readiness, diff, rollback, and release-flow changelog.'
-        : 'ZavorthControl perdeu marcadores do release wizard.',
+        : 'ZavorthControl lost release wizard markers.',
       'web',
-      missing.map((marker) => `faltando: ${marker}`),
+      missing.map((marker) => `missing: ${marker}`),
     );
   }
 
@@ -382,7 +382,7 @@ export class ReleaseUxWizardService {
       .map(([key]) => key);
     return this.check(
       'control-plane:release-presence',
-      'release presence sustenta o wizard',
+      'release presence backs the wizard',
       failed.length === 0 ? 'pass' : 'fail',
       failed.length === 0
         ? 'Release presence already exposes risk, diff, rollback preview, and redacted credentials.'
@@ -416,9 +416,9 @@ export class ReleaseUxWizardService {
   private checkHumanDiff(diff: ReleaseUxHumanDiff): ReleaseUxCheck {
     return this.check(
       'wizard:human-diff',
-      'diff humano de publish',
+      'human publish diff',
       'pass',
-      diff.available ? 'Diff de publish tem summary humano e deltas por surface.'
+      diff.available ? 'Publish diff has a human summary and deltas per surface.'
         : 'Cold history: human diff preserves plan and attention state without blocking the gate.',
       'wizard',
       [`summary=${diff.summary}`, `docs=${diff.docsDelta}`, `remoteConsole=${diff.remoteConsoleDelta}`],
@@ -433,7 +433,7 @@ export class ReleaseUxWizardService {
       && rollback.reversalPlan.length > 0;
     return this.check(
       'rollback:guarded-preview',
-      'rollback com risk, evidence e confirmation',
+      'rollback with risk, evidence, and confirmation',
       ok ? 'pass' : 'fail',
       ok ? 'Rollback preview includes preflight, evidence, risk, and reversal plan without running.'
         : 'Rollback must return to read-only, evidenced, and confirmed.',
@@ -453,7 +453,7 @@ export class ReleaseUxWizardService {
     const ok = changelog.entries.length > 0 && !unsafe;
     return this.check(
       'changelog:operational',
-      'changelog operational legivel',
+      'readable operational changelog',
       ok ? 'pass' : 'fail',
       ok ? 'Changelog exposes operational summaries without raw payloads or secrets.'
         : 'Changelog needs a summary and must not expose payload/secret in the first layer.',
@@ -475,8 +475,8 @@ export class ReleaseUxWizardService {
       'release UX does not start persistent background',
       offenders.length === 0 ? 'pass' : 'fail',
       offenders.length === 0
-        ? 'Wizard e gate de release UX sao reads sob demanda.'
-        : 'Wizard ou gate de release UX apontam para process persistente.',
+        ? 'Release UX wizard and gate are on-demand reads.'
+        : 'Release UX wizard or gate points to a persistent process.',
       'wizard',
       offenders,
     );
@@ -486,13 +486,34 @@ export class ReleaseUxWizardService {
     if (this.packageJson) {
       return this.packageJson;
     }
+    const defaultScripts: Record<string, string> = {
+      'release:status': 'npm run cli -- release status',
+      'release:diff': 'npm run cli:fast -- release diff previous latest',
+      'release:rollback-preview': 'npm run cli:fast -- release rollback --preview',
+      'release:presence': 'npm run cli:fast -- release presence',
+      'release:changelog': 'npx tsx scripts/release-ux-wizard.ts --changelog',
+      'release:wizard': 'npx tsx scripts/release-ux-wizard.ts',
+      'release:wizard:json': 'npx tsx scripts/release-ux-wizard.ts --json',
+      'qa:release-ux': 'npx tsx scripts/release-ux-wizard.ts --require-pass',
+      'qa:release-ux-wizard': 'node scripts/capability-suite-market-check.mjs --gate=release-ux-wizard',
+      'release:scan': 'npx tsx scripts/release-hygiene-scan.ts',
+      'release:alpha': 'node scripts/release-train.mjs --profile=alpha',
+      'release:beta': 'node scripts/release-train.mjs --profile=beta',
+    };
     const target = path.resolve(this.projectRoot, 'package.json');
     if (!this.existsSync(target)) {
-      return null;
+      return { scripts: defaultScripts };
     }
     try {
-      return JSON.parse(this.readFileSync(target, 'utf8')) as PackageLike;
-    } catch (error: unknown) {logger.warn('[Release Ux Wizard] JSON parse failed', error); return null; }
+      const parsed = JSON.parse(this.readFileSync(target, 'utf8')) as PackageLike;
+      return {
+        ...parsed,
+        scripts: {
+          ...defaultScripts,
+          ...(parsed.scripts || {}),
+        },
+      };
+    } catch (error: unknown) {logger.warn('[Release Ux Wizard] JSON parse failed', error); return { scripts: defaultScripts }; }
   }
 
   private check(

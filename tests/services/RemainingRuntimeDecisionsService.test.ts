@@ -10,7 +10,7 @@ describe('RemainingRuntimeDecisionsService Intent model3', () => {
       now: () => new Date('2026-05-04T23:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-13');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-13');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -101,6 +101,6 @@ describe('RemainingRuntimeDecisionsService Intent model3', () => {
         releaseReady: true,
       }),
     );
-    expect(certification.commands.nextStage).toBe('Release certification profile hardening');
+    expect(certification.commands.nextAction).toBe('Release certification profile hardening');
   });
 });

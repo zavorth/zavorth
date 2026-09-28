@@ -1,6 +1,6 @@
 import type { PermissionRequest } from '../../contracts/PermissionRequest.js';
 import type { Task } from '../../contracts/TaskContract.js';
-import type { WorkflowRunSnapshot } from '../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowRunSnapshot, WorkflowRunStageSnapshot } from '../../runtime/workflows/WorkflowRunService.js';
 import type {
   ApprovalExecutorStat,
   ApprovedPolicyStat,
@@ -257,16 +257,22 @@ export function collectArtifactStats(tasks: Task[]): {
 export function collectWorkflowOverviews(runs: WorkflowRunSnapshot[]): WorkflowOverview[] {
   return runs
     .map((run) => {
+      const legacyStages = (run as unknown as { stages?: WorkflowRunStageSnapshot[] }).stages;
+      const phases = Array.isArray(run.phases)
+        ? run.phases
+        : Array.isArray(legacyStages)
+          ? legacyStages
+          : [];
       const recentCheckpoints = Array.isArray(run.externalized_state?.recent_checkpoints)
         ? run.externalized_state.recent_checkpoints
         : [];
       const lastInterrupted = recentCheckpoints.find((checkpoint) => String(checkpoint?.event || '').trim() === 'stage_interrupted') || null;
       const lastInterruptedStageId = String(lastInterrupted?.resume_stage_id || '').trim() || null;
       const lastInterruptedStageLabel = lastInterruptedStageId
-        ? (run.phases.find((phase) => phase.id === lastInterruptedStageId)?.label || null)
+        ? (phases.find((phase) => phase.id === lastInterruptedStageId)?.label || null)
         : null;
       const recoveredFromInterruption = run.status === 'completed'
-        && Boolean(lastInterrupted || run.phases.some((phase) => Number(phase.attempt_count || 0) > 1));
+        && Boolean(lastInterrupted || phases.some((phase) => Number(phase.attempt_count || 0) > 1));
 
       return {
         workflow_run_id: run.workflow_run_id,
@@ -274,8 +280,8 @@ export function collectWorkflowOverviews(runs: WorkflowRunSnapshot[]): WorkflowO
         status: run.status,
         operator_state: (run.operator_state === 'closed' ? 'closed' : 'active') as 'active' | 'closed',
         operator_close_reason: String(run.operator_close_reason || '').trim() || null,
-        completed_stages: run.phases.filter((phase) => phase.status === 'completed').length,
-        total_stages: run.phases.length,
+        completed_stages: phases.filter((phase) => phase.status === 'completed').length,
+        total_stages: phases.length,
         resume_stage_id: run.resume_stage?.id || null,
         resume_stage_label: run.resume_stage?.label || null,
         recovered_from_interruption: recoveredFromInterruption,
@@ -493,15 +499,15 @@ export function collectRouteLearning(tasks: Task[], workflowRuns: WorkflowRunSna
       success_rate: successRate,
       friction_rate: frictionRate,
       rationale:
-        `${entry.completed}/${evaluableTotal || entry.total} completed(s) avaliaveis, ${entry.total} observado(s), ${entry.failed} failure(s), `
+        `${entry.completed}/${evaluableTotal || entry.total} evaluable completion(s), ${entry.total} observed, ${entry.failed} failure(s), `
         + `${entry.rejected} rejection(s), ${entry.waitingApproval} waiting for approval`
-        + `${entry.gatedCompletion > 0 ? `, ${entry.gatedCompletion} flow(s) approved completed(s)` : ''}`
-        + `${entry.gatedArtifactful > 0 ? ` com ${entry.gatedArtifactful} delivery/deliveries after approval` : ''}`
-        + `${entry.workflowRecoverySuccess > 0 ? `, ${entry.workflowRecoverySuccess} resumption(s) completed(s)` : ''}`
-        + `${entry.workflowRecoveryArtifactful > 0 ? ` com ${entry.workflowRecoveryArtifactful} delivery item(s) finais` : ''}`
-        + `${averageApprovalWaitMs > 0 ? `, espera media ${formatDurationMs(averageApprovalWaitMs)}` : ''}`
+        + `${entry.gatedCompletion > 0 ? `, ${entry.gatedCompletion} approved flow(s) completed` : ''}`
+        + `${entry.gatedArtifactful > 0 ? ` with ${entry.gatedArtifactful} delivery/deliveries after approval` : ''}`
+        + `${entry.workflowRecoverySuccess > 0 ? `, ${entry.workflowRecoverySuccess} resumption(s) completed` : ''}`
+        + `${entry.workflowRecoveryArtifactful > 0 ? ` with ${entry.workflowRecoveryArtifactful} final delivery item(s)` : ''}`
+        + `${averageApprovalWaitMs > 0 ? `, average wait ${formatDurationMs(averageApprovalWaitMs)}` : ''}`
         + `${averageRecoveryMs > 0 ? `, average resume time ${formatDurationMs(averageRecoveryMs)}` : ''}`
-        + `${averageArtifactDeliveryMs > 0 ? `, entrega final media ${formatDurationMs(averageArtifactDeliveryMs)}` : ''}`
+        + `${averageArtifactDeliveryMs > 0 ? `, average final delivery ${formatDurationMs(averageArtifactDeliveryMs)}` : ''}`
         + `${entry.source_surface ? ` via ${entry.source_surface}` : ''}.`,
     };
   });
@@ -592,7 +598,7 @@ export function collectApprovedPolicyLearning(permissions: PermissionRequest[]):
   return Array.from(buckets.values())
     .map((entry) => ({
       ...entry,
-      rationale: `${entry.count} recent approval(s) de ${entry.kind} para ${entry.executor}.`,
+      rationale: `${entry.count} recent approval(s) of ${entry.kind} for ${entry.executor}.`,
     }))
     .sort((left, right) =>
       right.count - left.count || right.last_seen_at.localeCompare(left.last_seen_at),
@@ -636,7 +642,7 @@ export function collectWorkflowResumeStages(runs: WorkflowRunSnapshot[]): Workfl
   return Array.from(buckets.values())
     .map((entry) => ({
       ...entry,
-      rationale: `${entry.count} run(s) recente(s) stopped at ${entry.stage_label}${entry.approval_pending ? `, ${entry.approval_pending} waiting for approval` : ''}.`,
+      rationale: `${entry.count} recent run(s) stopped at ${entry.stage_label}${entry.approval_pending ? `, ${entry.approval_pending} waiting for approval` : ''}.`,
     }))
     .sort((left, right) => {
       const leftWeight = left.count * 3 + left.approval_pending * 2 + left.blocked * 2 + left.failed * 3;

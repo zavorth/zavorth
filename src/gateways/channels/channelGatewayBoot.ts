@@ -1,6 +1,8 @@
 import type {
   RuntimeCapabilityBootContext,
+  RuntimeCapabilityRuntimeState,
   RuntimeCapabilityStartVerdict,
+  RuntimeCapabilityStatePublication,
 } from '../../contracts/runtime/RuntimeCapabilityDescriptor.js';
 import {
   defaultChannelGatewayRegistry,
@@ -11,12 +13,19 @@ import { logger } from '../../logger.js';
 
 export interface ChannelGatewayBootContext extends RuntimeCapabilityBootContext {
   shouldBootChannel(channelId: string): boolean;
-  markChannelState(channelId: string, state: 'dormant' | 'active', message: string): void;
+  markChannelState(channelId: string, state: 'dormant' | 'active' | 'degraded', message: string): void;
+  publishCapabilityState(publication: RuntimeCapabilityStatePublication): void;
+}
+
+export interface ChannelGatewayRuntimeProbe {
+  readonly running: boolean;
+  readonly detail?: string;
 }
 
 export interface ChannelGatewayWiringEntry {
   start?(): unknown;
   stop?(): unknown;
+  probeRuntime?(): ChannelGatewayRuntimeProbe | Promise<ChannelGatewayRuntimeProbe>;
 }
 
 export type ChannelGatewayWiring = Record<string, ChannelGatewayWiringEntry | undefined>;
@@ -52,6 +61,7 @@ async function startChannelGateway(
 
   if (!context.shouldBootChannel(descriptor.id)) {
     context.markChannelState(descriptor.id, 'dormant', dormantMessage);
+    context.publishCapabilityState(publishable(descriptor, 'dormant', dormantMessage));
     return;
   }
 
@@ -66,12 +76,56 @@ async function startChannelGateway(
   } catch (error: unknown) {
     const verdict: RuntimeCapabilityStartVerdict = descriptor.boot?.onStartError?.(error, context) ?? 'warn';
     if (verdict === 'fail-closed') {
+      context.publishCapabilityState(publishable(descriptor, 'fail-closed', describeError(error)));
       throw error;
     }
     context.log('warn', gatewayName, `Failed to start prepared gateway for ${descriptor.id}: ${describeError(error)}`);
+    const degradedMessage = `${descriptor.label} gateway failed to start on boot: ${describeError(error)}`;
+    context.markChannelState(descriptor.id, 'degraded', degradedMessage);
+    context.publishCapabilityState(publishable(descriptor, 'degraded', degradedMessage));
+    return;
+  }
+
+  const probe = await resolveRuntimeProbe(descriptor.id, gateway);
+  if (probe && !probe.running) {
+    const degradedMessage = probe.detail
+      ? `${descriptor.label} runtime probe reported not running: ${probe.detail}`
+      : `${descriptor.label} runtime probe reported not running.`;
+    context.markChannelState(descriptor.id, 'degraded', degradedMessage);
+    context.publishCapabilityState(publishable(descriptor, 'degraded', degradedMessage));
+    return;
   }
 
   context.markChannelState(descriptor.id, 'active', activeMessage);
+  context.publishCapabilityState(publishable(descriptor, 'active', probe?.detail));
+}
+
+async function resolveRuntimeProbe(
+  channelId: string,
+  gateway: ChannelGatewayWiringEntry,
+): Promise<ChannelGatewayRuntimeProbe | null> {
+  if (typeof gateway.probeRuntime !== 'function') {
+    return null;
+  }
+  try {
+    return await Promise.resolve(gateway.probeRuntime());
+  } catch (error: unknown) {
+    return { running: false, detail: `probe failed: ${describeError(error)}` };
+  }
+}
+
+function publishable(
+  descriptor: SurfacePlatformDescriptor,
+  state: RuntimeCapabilityRuntimeState,
+  detail?: string,
+): RuntimeCapabilityStatePublication {
+  return {
+    capabilityId: descriptor.id,
+    category: descriptor.category,
+    label: descriptor.label,
+    state,
+    detail,
+  };
 }
 
 function describeError(error: unknown): string {

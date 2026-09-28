@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -16,7 +17,7 @@ const rules = [
       'tests/runtime/agent/SkillMcpQuarantineService.test.ts',
       'tests/runtime/agent/AgentRunServiceSkillMcpQuarantine.test.ts',
       'tests/cli/ZavorthCliSkillMcpQuarantine.test.ts',
-      'tests/zavorth-control/zavorthControl/ZavorthControlSkillMcpQuarantine.test.ts',
+      'tests/ai-gateway/zavorthControl/ZavorthControlSkillMcpQuarantine.test.ts',
       'docs/README.md',
     ],
   }),
@@ -74,12 +75,12 @@ const rules = [
     label: 'ZavorthControl projects Skill/MCP Quarantine',
     target: '/zavorthControl reads skillMcpQuarantine from run metadata and renders quarantine in skills sector',
     files: [
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/contracts/zavorthControlZavorthControlContracts.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/adapters/zavorthControlZavorthControlAdapter.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
-      'tests/zavorth-control/zavorthControl/ZavorthControlSkillMcpQuarantine.test.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/contracts/ZavorthControlContracts.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
+      'tests/ai-gateway/zavorthControl/ZavorthControlSkillMcpQuarantine.test.ts',
     ],
     needles: [
       'ZavorthControlSkillMcpQuarantineSnapshot',
@@ -195,9 +196,5 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }

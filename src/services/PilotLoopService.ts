@@ -138,7 +138,7 @@ export class PilotLoopService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -163,8 +163,8 @@ export class PilotLoopService {
       'public feedback route and docs',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? '/feedback, data fixture e public docs existem.'
-        : '/feedback, data fixture ou public docs are missings.',
+        ? '/feedback, data fixture, and public docs exist.'
+        : '/feedback, data fixture, or public docs are missing.',
       undefined,
       missing,
     );
@@ -177,8 +177,8 @@ export class PilotLoopService {
         `pilot-loop:script:${scriptName}`,
         `script canonical ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `main repo exposes "${scriptName}" para o pilot loop.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+        command ? `main repo exposes "${scriptName}" for the pilot loop.`
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -233,19 +233,20 @@ export class PilotLoopService {
         issues.push(`${template.id}: insufficient required fields`);
       }
       if (template.redactionRules.length < 3) {
-        issues.push(`${template.id}: redaction insuficiente`);
+        issues.push(`${template.id}: insufficient redaction`);
       }
-      if (!template.safePrompt.toLowerCase().includes('redig')) {
+      const lowerPrompt = template.safePrompt.toLowerCase();
+      if (!lowerPrompt.includes('redact') && !lowerPrompt.includes('redig')) {
         issues.push(`${template.id}: prompt must ask for redacted data`);
       }
     }
     return this.check(
       'pilot-loop:templates',
-      'templates de issue e feedback',
+      'issue and feedback templates',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'templates separam bug, docs, install e feature request com redaction local.'
-        : 'public templates de feedback/support are incompletos.',
+        ? 'templates separate bug, docs, install, and feature request with local redaction.'
+        : 'public feedback/support templates are incomplete.',
       'src/contracts/PilotLoopContract.ts',
       issues,
     );
@@ -256,11 +257,11 @@ export class PilotLoopService {
     const areas = new Set(PILOT_TRIAGE_RULES.map((rule) => rule.area));
     for (const area of ['bug', 'docs', 'install', 'release', 'feature']) {
       if (!areas.has(area as never)) {
-        issues.push(`area without triagem: ${area}`);
+        issues.push(`area without triage: ${area}`);
       }
     }
     if (!PILOT_TRIAGE_RULES.some((rule) => rule.severity === 'high')) {
-      issues.push('without regra high');
+      issues.push('without high rule');
     }
     for (const rule of PILOT_TRIAGE_RULES) {
       if (!rule.responseTarget.trim()) {
@@ -272,11 +273,11 @@ export class PilotLoopService {
     }
     return this.check(
       'pilot-loop:triage',
-      'triagem por severidade e area',
+      'triage by severity and area',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
         ? 'triage covers areas and severities with owner, response, and next action.'
-        : 'matriz de triagem de feedback is incompleta.',
+        : 'feedback triage matrix is incomplete.',
       'src/contracts/PilotLoopContract.ts',
       issues,
     );
@@ -285,11 +286,11 @@ export class PilotLoopService {
   private checkPilotLedgerContract(): PilotLoopCheck {
     const issues: string[] = [];
     if (PILOT_LEDGER_ENTRIES.length < 3) {
-      issues.push(`pilotos insuficientes: ${PILOT_LEDGER_ENTRIES.length}/3`);
+      issues.push(`insufficient pilots: ${PILOT_LEDGER_ENTRIES.length}/3`);
     }
     for (const entry of PILOT_LEDGER_ENTRIES) {
       if (!entry.scope.trim()) {
-        issues.push(`${entry.id}: without escopo`);
+        issues.push(`${entry.id}: without scope`);
       }
       if (!entry.result.trim()) {
         issues.push(`${entry.id}: without result`);
@@ -298,16 +299,16 @@ export class PilotLoopService {
         issues.push(`${entry.id}: without follow-up`);
       }
       if (!['no-workspace-payload', 'redacted-only'].includes(entry.dataPolicy)) {
-        issues.push(`${entry.id}: dataPolicy invalid`);
+        issues.push(`${entry.id}: invalid dataPolicy`);
       }
     }
     return this.check(
       'pilot-loop:ledger-contract',
-      'ledger local de pilotos',
+      'local pilot ledger',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
         ? 'pilots have scope, status, result, follow-up, and data policy.'
-        : 'ledger local de pilotos is incompleto.',
+        : 'local pilot ledger is incomplete.',
       'src/contracts/PilotLoopContract.ts',
       issues,
     );
@@ -316,11 +317,11 @@ export class PilotLoopService {
   private checkSupportPolicy(): PilotLoopCheck {
     const issues: string[] = [];
     if (PILOT_SUPPORT_POLICY.length < 3) {
-      issues.push(`policys insuficientes: ${PILOT_SUPPORT_POLICY.length}/3`);
+      issues.push(`insufficient policies: ${PILOT_SUPPORT_POLICY.length}/3`);
     }
     for (const policy of PILOT_SUPPORT_POLICY) {
       if (policy.boundaries.length < 3) {
-        issues.push(`${policy.id}: boundaries insuficientes`);
+        issues.push(`${policy.id}: insufficient boundaries`);
       }
       if (!policy.escalation.toLowerCase().includes('preview') && !policy.escalation.toLowerCase().includes('fixture')) {
         issues.push(`${policy.id}: escalation must preserve preview/fixture`);
@@ -331,7 +332,7 @@ export class PilotLoopService {
       'response and support policy',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'suporte define channels, windows, boundaries e escalaction without capturar dado sensitive.'
+        ? 'support defines channels, windows, boundaries, and escalation without capturing sensitive data.'
         : 'support policy must include boundaries and safe escalation.',
       'src/contracts/PilotLoopContract.ts',
       issues,
@@ -351,7 +352,7 @@ export class PilotLoopService {
     });
     return this.check(
       'pilot-loop:zavorthControl-metrics',
-      'zavorthControl agregado without payload',
+      'aggregated zavorthControl without payload',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
         ? 'zavorthControl uses only aggregate metrics and excludes sensitive payload.'
@@ -371,24 +372,24 @@ export class PilotLoopService {
     const required = [
       'issue/report template',
       'product feedback ledger',
-      'agregador without payload sensitive',
+      'aggregator without sensitive payload',
       'feedback:preview',
       'feedback:revoke',
       'feedback:delete',
-      'triagem',
-      'pilotos',
-      'suporte',
+      'triage',
+      'pilots',
+      'support',
     ];
     const missing = required.filter((term) => !source.includes(term));
     return this.check(
       'pilot-loop:public-coverage',
-      'feedback, suporte e pilotos nas docs',
+      'feedback, support, and pilots in docs',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'site/docs conectam templates, ledger, agregaction, triagem, pilotos e suporte.'
+        ? 'site/docs connect templates, ledger, aggregation, triage, pilots, and support.'
         : 'public docs must link support templates, triage, and pilots.',
       'docs/product-direction.md',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
 
@@ -408,7 +409,7 @@ export class PilotLoopService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'pilot loop does not expose personal paths, tokens, or forbidden claims.'
-        : 'pilot loop contains path pessoal, token ou claim proibido.',
+        : 'pilot loop contains personal path, token, or forbidden claim.',
       undefined,
       evidence,
     );
@@ -434,7 +435,7 @@ export class PilotLoopService {
     if (artifact.telemetry !== 'disabled-by-default') {
       issues.push('telemetry must be disabled-by-default');
     }
-    for (const term of ['tokens', 'secrets', 'paths pessoais', 'payload bruto']) {
+    for (const term of ['tokens', 'secrets', 'personal paths', 'raw payload']) {
       if (!redactions.includes(term)) {
         issues.push(`redaction missing: ${term}`);
       }
@@ -444,7 +445,7 @@ export class PilotLoopService {
       'redacted feedback preview',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'preview de feedback redige dados sensitive e not envia nada.'
+        ? 'feedback preview redacts sensitive data and sends nothing.'
         : 'feedback preview must redact and remain unsent.',
       this.feedbackPreviewPath,
       issues,
@@ -456,7 +457,7 @@ export class PilotLoopService {
     if (!artifact) {
       return this.missingArtifactCheck(
         'pilot-loop:pilot-ledger',
-        'ledger local de pilotos',
+        'local pilot ledger',
         'pilot-ledger.json',
       );
     }
@@ -466,19 +467,19 @@ export class PilotLoopService {
       issues.push('ok must be true');
     }
     if (entries.length < 3) {
-      issues.push(`entries insuficientes: ${entries.length}/3`);
+      issues.push(`insufficient entries: ${entries.length}/3`);
     }
     for (const entry of entries) {
       if (!entry.scope || !entry.result || !entry.followUp) {
-        issues.push(`entry incompleta: ${String(entry.id || '<without id>')}`);
+        issues.push(`incomplete entry: ${String(entry.id || '<without id>')}`);
       }
       if (!['no-workspace-payload', 'redacted-only'].includes(String(entry.dataPolicy || ''))) {
-        issues.push(`entry com dataPolicy invalid: ${String(entry.id || '<without id>')}`);
+        issues.push(`entry with invalid dataPolicy: ${String(entry.id || '<without id>')}`);
       }
     }
     return this.check(
       'pilot-loop:pilot-ledger',
-      'ledger local de pilotos',
+      'local pilot ledger',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
         ? 'pilot ledger records scope, result, and follow-up without workspace payload.'
@@ -493,7 +494,7 @@ export class PilotLoopService {
     if (!artifact) {
       return this.missingArtifactCheck(
         'pilot-loop:zavorthControl',
-        'zavorthControl agregado de suporte',
+        'aggregated support zavorthControl',
         'support-zavorthControl.json',
       );
     }
@@ -510,16 +511,16 @@ export class PilotLoopService {
     }
     for (const metric of metrics) {
       if (metric.aggregateOnly !== true || metric.excludesPayload !== true) {
-        issues.push(`metrica insegura: ${String(metric.id || '<without id>')}`);
+        issues.push(`unsafe metric: ${String(metric.id || '<without id>')}`);
       }
     }
     return this.check(
       'pilot-loop:zavorthControl',
-      'zavorthControl agregado de suporte',
+      'aggregated support zavorthControl',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'zavorthControl agrega sinais without payload sensitive.'
-        : 'zavorthControl must be aggregated e without payload.',
+        ? 'zavorthControl aggregates signals without sensitive payload.'
+        : 'zavorthControl must be aggregated and without payload.',
       this.zavorthControlPath,
       issues,
     );
@@ -534,9 +535,9 @@ export class PilotLoopService {
       'feedback',
       'support',
       'pilot loop',
-      'triagem',
-      'ledger local',
-      'payload sensitive',
+      'triage',
+      'local ledger',
+      'sensitive payload',
       'qa:pilot-loop',
     ];
     const missing = required.filter((term) => !source.includes(term));
@@ -548,7 +549,7 @@ export class PilotLoopService {
         ? 'docs explain feedback, support, pilots, intake, ledger, and readiness gates.'
         : 'docs must explain how to operate the pilot loop.',
       'docs/product-direction.md',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
 

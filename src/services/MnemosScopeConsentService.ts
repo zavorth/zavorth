@@ -30,11 +30,14 @@ type CreateProposalInput = {
 };
 
 const WHOLE_COMPUTER_PATTERNS = [
-  /\b(pc|computer|machine|notebook)\s+(all|entire|whole)\b/i,
-  /\b(entire|whole)\s+(pc|computer|machine|disk|drive)\b/i,
+  /\b(pc|computador|computer|machine|maquina|notebook)\s+(all|entire|whole|inteiro|todo|completo)\b/i,
+  /\b(entire|whole|todo\s+o|inteiro)\s+(pc|computador|computer|machine|maquina|disk|disco|drive)\b/i,
 ];
 
-const CONFIRMATION_PATTERNS: RegExp[] = [];
+const CONFIRMATION_PATTERNS: RegExp[] = [
+  /\b(approve|approved|confirm|confirmed|accept|accepted|allow|allowed|yes|proceed|continue|go\s+ahead)\b/i,
+  /\b(aprovo|aprovado|confirmo|confirmado|aceito|autorizo|autorizado|pode\s+(continuar|seguir|indexar|ativar|procurar))\b/i,
+];
 
 export class MnemosScopeConsentService {
   public createProposal(input: CreateProposalInput): MnemosScopeProposal {

@@ -1,6 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { config } from '../../src/config/index';
+import { buildZavorthConfig } from '../../src/config/sections/configFactory';
 import { ChannelProviderDoctorService } from '../../src/services/ChannelProviderDoctorService';
 
 describe('ChannelProviderDoctorService', () => {
@@ -8,12 +10,11 @@ describe('ChannelProviderDoctorService', () => {
   const tempDirs: string[] = [];
 
   function loadService() {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('../../src/services/ChannelProviderDoctorService').ChannelProviderDoctorService;
+    Object.assign(config, buildZavorthConfig());
+    return ChannelProviderDoctorService;
   }
 
   beforeEach(() => {
-    jest.resetModules();
     process.env = { ...originalEnv };
     process.env.SLACK_ENABLED = '';
     process.env.SLACK_BOT_TOKEN = '';

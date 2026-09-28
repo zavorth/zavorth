@@ -242,7 +242,11 @@ export class IntegrationHealthService {
       };
     }
 
-    if (manifest.id === 'zavorth-terminal' && !runtimeReady && config.ZavorthTerminalSidecarEnabled) {
+    if (
+      manifest.id === 'zavorth-terminal'
+      && !runtimeReady
+      && (config.ZavorthTerminalSidecarEnabled || this.sidecarStatusService.readSummary().ZavorthTerminal?.enabled)
+    ) {
       return {
         label: 'Start ZavorthBridge Remote sidecar',
         command: 'use the Integration Hub assisted flow',
@@ -312,10 +316,10 @@ export class IntegrationHealthService {
 
     steps.push({
       id: 'onboarding',
-      label: unansweredQuestions.length > 0 ? 'Fechar onboarding' : 'Onboarding coberto',
+      label: unansweredQuestions.length > 0 ? 'Complete onboarding' : 'Onboarding covered',
       detail: unansweredQuestions.length > 0
         ? `Still missing ${unansweredQuestions.length} response(s): ${unansweredQuestions.map((entry) => entry.label).join(', ')}.`
-        : 'As perguntas basic desta integration already foram answered no hub.',
+        : 'The basic questions for this integration have already been answered in the hub.',
       kind: 'guided',
       status: unansweredQuestions.length > 0 ? 'next' : 'done',
       command: `/connect ${manifest.id}`,
@@ -325,16 +329,16 @@ export class IntegrationHealthService {
       steps.push({
         id: 'repair-runtime',
         label: 'Apply saved configuration to runtime',
-        detail: `O hub already recebeu ${repairableRuntimeBindings.map((entry) => entry.label).join(', ')} e pode try ativar esse binding without repetir o onboarding.`,
+        detail: `The hub already received ${repairableRuntimeBindings.map((entry) => entry.label).join(', ')} and can try to activate this binding without repeating onboarding.`,
         kind: 'automatic',
         status: runtimeReady ? 'done' : 'next',
         actionId: 'repair-runtime',
-        command: 'usar Assisted flow do Integration Hub',
+        command: 'use the Integration Hub assisted flow',
       });
     } else if (missingRequirements.length > 0) {
       steps.push({
         id: 'requirements',
-        label: 'Completar requisitos pending',
+        label: 'Complete pending requirements',
         detail: `Still missing ${missingRequirements.map((entry) => entry.label).join(', ')} for the runtime to become truly ready.`,
         kind: 'manual',
         status: runtimeReady ? 'optional' : (unansweredQuestions.length > 0 ? 'pending' : 'next'),
@@ -345,24 +349,28 @@ export class IntegrationHealthService {
     if (manifest.id === 'AIGateway' && !runtimeReady && config.AIGatewaySidecarEnabled) {
       steps.push({
         id: 'AIGateway-sidecar',
-        label: 'Subir sidecar AIGateway',
+        label: 'Start AIGateway sidecar',
         detail: 'The local gateway has not responded yet. The next safe step is starting the sidecar through the hub itself.',
         kind: 'automatic',
         status: 'next',
         actionId: 'recipe:AIGateway:start-sidecar',
-        command: 'usar Assisted flow do Integration Hub',
+        command: 'use the Integration Hub assisted flow',
       });
     }
 
-    if (manifest.id === 'zavorth-terminal' && !runtimeReady && config.ZavorthTerminalSidecarEnabled) {
+    if (
+      manifest.id === 'zavorth-terminal'
+      && !runtimeReady
+      && (config.ZavorthTerminalSidecarEnabled || this.sidecarStatusService.readSummary().ZavorthTerminal?.enabled)
+    ) {
       steps.push({
         id: 'zavorth-bridge-remote-sidecar',
-        label: 'Subir sidecar ZavorthBridge Remote',
+        label: 'Start ZavorthBridge Remote sidecar',
         detail: 'The ZavorthBridge remote has not responded yet. The next safe step is starting the remote sidecar through the hub itself.',
         kind: 'automatic',
         status: 'next',
         actionId: 'recipe:zavorth-bridge-remote:start-sidecar',
-        command: 'usar Assisted flow do Integration Hub',
+        command: 'use the Integration Hub assisted flow',
       });
     }
 
@@ -374,28 +382,28 @@ export class IntegrationHealthService {
         kind: 'automatic',
         status: 'next',
         actionId: 'recipe:ollama:prepare-host',
-        command: 'usar Assisted flow do Integration Hub',
+        command: 'use the Integration Hub assisted flow',
       });
     }
 
     steps.push({
       id: 'validate',
-      label: probe?.status === 'ok' ? 'Validation final completed' : 'run validation final',
+      label: probe?.status === 'ok' ? 'Final validation completed' : 'Run final validation',
       detail: probe?.status === 'ok'
-        ? `O latest probe real respondeu bem: ${probe.summary}.`
+        ? `The latest live probe responded well: ${probe.summary}.`
         : (probe?.status === 'failed'
-          ? `O latest probe real ainda failed: ${probe.summary}. Corrija o binding e valide de novo.`
+          ? `The latest live probe still failed: ${probe.summary}. Fix the binding and validate again.`
           : 'Use "Validate now" to confirm the integration really responds and does not merely look configured.'),
       kind: 'verification',
       status: probe?.status === 'ok' ? 'done' : ((unansweredQuestions.length > 0 || missingRequirements.length > 0) ? 'pending' : 'next'),
       actionId: 'validate-now',
-      command: 'usar Assisted flow do Integration Hub',
+      command: 'use the Integration Hub assisted flow',
     });
 
     if (status === 'ok') {
       steps.push({
         id: 'use-runtime',
-        label: 'Usar no Zavorth',
+        label: 'Use in Zavorth',
         detail: 'The integration is already ready to enter routing and be used in conversations and automations.',
         kind: 'guided',
         status: 'done',
@@ -407,9 +415,9 @@ export class IntegrationHealthService {
       ? 'Integration ready for use'
       : status === 'error'
         ? 'There is a real block to fix'
-        : 'missing alguns passos para fechar a integration';
+        : 'Missing a few steps to complete the integration';
     const summary = status === 'ok'
-      ? 'O hub enxerga binding e validation coerentes para is integration.'
+      ? 'The hub sees coherent binding and validation for this integration.'
       : status === 'error'
         ? 'Follow the step marked as "next" first; the others support integration stabilization.'
         : 'Start with the step marked as "next". When it is resolved, the rest of the path becomes simpler.';
@@ -463,7 +471,7 @@ export class IntegrationHealthService {
         if (!config.slackEnabled) {
           return false;
         }
-        if (config.slackTransport === 'local') {
+        if (config.slackTransport === 'local' || String(config.slackTransport) === 'stub') {
           return true;
         }
         return Boolean(

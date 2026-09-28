@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -46,7 +47,7 @@ function ruleFilesExist() {
     'scripts/zavorth-universal-skill-approved-zavorthControl-canary-check.mjs',
     'tests/services/UniversalSkillApprovedZavorthControlCanaryService.test.ts',
     'docs/README.md',
-    'src/zavorth-control/app/api/skills/scale-hardening/route.ts',
+    'src/ai-gateway/app/api/skills/scale-hardening/route.ts',
     'package.json',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
@@ -79,7 +80,7 @@ function ruleContainsMarkers() {
       '--approval-id',
       '--zavorthControl-items',
     ]],
-    ['src/zavorth-control/app/api/skills/scale-hardening/route.ts', [
+    ['src/ai-gateway/app/api/skills/scale-hardening/route.ts', [
       'requireManagementAuth',
       'UniversalSkillApprovedZavorthControlCanaryService',
       'persistCanaryReport: false',
@@ -273,8 +274,7 @@ function writeSkill(rootDir, name, description, body) {
 }
 
 function read(relativePath) {
-  const target = path.join(root, relativePath);
-  return fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  return readTarget(root, relativePath);
 }
 
 function compact(...values) {

@@ -153,11 +153,11 @@ export class ProjectConstitutionImportService {
       approval: {
         required: true,
         phrase: approvalPhrase,
-        reason: 'Importar orientactions de agentes para ZAVORTH_PROJECT.md altera contexto persistido do projeto.',
+        reason: 'Importing agent instructions into ZAVORTH_PROJECT.md modifies persisted project context.',
       },
       receiptPath,
       summary: status === 'no_sources'
-        ? 'No AGENTS.md ou CLAUDE.md encontrado no workspace.'
+        ? 'No AGENTS.md or CLAUDE.md found in workspace.'
         : `Preview ready to import ${sources.length} source(s) into ZAVORTH_PROJECT.md as advisory context.`,
     };
 
@@ -170,10 +170,10 @@ export class ProjectConstitutionImportService {
     const previewRecord = this.readPreview(workspaceRoot, input.previewId);
     const preview = previewRecord.preview;
     if (preview.status !== 'preview_ready') {
-      throw new Error('Preview without fontes importaveis; nada foi aplicado.');
+      throw new Error('Preview has no importable sources; nothing was applied.');
     }
     if (path.resolve(preview.workspaceRoot) !== workspaceRoot) {
-      throw new Error('Preview pertence a outro workspace.');
+      throw new Error('Preview belongs to another workspace.');
     }
     if (String(input.approvalPhrase || '').trim() !== preview.approval.phrase) {
       throw new Error(`Approval phrase invalid. Use: ${preview.approval.phrase}`);
@@ -197,13 +197,13 @@ export class ProjectConstitutionImportService {
       afterSha256: sha256(previewRecord.proposedContent),
       findings: preview.findings,
       safety: preview.safety,
-      summary: `Constituicao do projeto atualizada com ${preview.sources.length} source(s) advisory.`,
+      summary: `Project constitution updated with ${preview.sources.length} advisory source(s).`,
     };
 
     this.appendReceipt(preview.receiptPath, receipt);
     this.persistPreview({
       ...preview,
-      summary: `${preview.summary} Aplicado com receipt ${receipt.receiptId}.`,
+      summary: `${preview.summary} Applied with receipt ${receipt.receiptId}.`,
     }, previewRecord.proposedContent);
 
     return {
@@ -227,10 +227,10 @@ export class ProjectConstitutionImportService {
   private readSource(workspaceRoot: string, sourcePath: string): ProjectConstitutionImportSource {
     const fileName = path.basename(sourcePath);
     if (fileName !== 'AGENTS.md' && fileName !== 'CLAUDE.md') {
-      throw new Error('only AGENTS.md and CLAUDE.md can be imported by the safe import path.');
+      throw new Error('Only AGENTS.md and CLAUDE.md can be imported by the safe import path.');
     }
     if (!isInsidePath(workspaceRoot, sourcePath)) {
-      throw new Error(`source outside do workspace blocked: ${sourcePath}`);
+      throw new Error(`Source outside workspace blocked: ${sourcePath}`);
     }
     const stats = this.fsRuntime.statSync(sourcePath);
     if (!stats.isFile()) {
@@ -309,7 +309,7 @@ export class ProjectConstitutionImportService {
       severity: 'info',
       sourcePath: null,
       line: null,
-      message: 'No AGENTS.md ou CLAUDE.md foi encontrado no workspace informado.',
+      message: 'No AGENTS.md or CLAUDE.md was found in the provided workspace.',
     }];
   }
 
@@ -331,10 +331,10 @@ export class ProjectConstitutionImportService {
       : path.resolve(workspaceRoot, sourcePath);
     const fileName = path.basename(resolved);
     if (fileName !== 'AGENTS.md' && fileName !== 'CLAUDE.md') {
-      throw new Error('only AGENTS.md e CLAUDE.md podem ser informados como source.');
+      throw new Error('Only AGENTS.md and CLAUDE.md can be provided as sources.');
     }
     if (!isInsidePath(workspaceRoot, resolved)) {
-      throw new Error(`source outside do workspace blocked: ${sourcePath}`);
+      throw new Error(`Source outside workspace blocked: ${sourcePath}`);
     }
     return resolved;
   }
@@ -452,7 +452,7 @@ function analyzeSource(input: {
       severity: 'warning',
       sourcePath: input.relativePath,
       line: null,
-      message: 'Possiveis secrets foram redigidos before persistir a constituicao.',
+      message: 'Possible secrets were redacted before persisting the constitution.',
     });
   }
 

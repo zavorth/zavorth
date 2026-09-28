@@ -73,7 +73,7 @@ describe('RuntimeLauncherInstallService', () => {
         skipped: true,
         mode: 'startup',
         command: 'npm run launcher:startup:install',
-        output: 'dry-run: launcher de startup nao foi instalado.',
+        output: 'dry-run: launcher startup was not installed.',
       }),
     );
   });
@@ -97,7 +97,7 @@ describe('RuntimeLauncherInstallService', () => {
         applied: false,
         skipped: true,
         mode: 'startup',
-        output: expect.stringContaining('startup automatico continua bloqueado'),
+        output: expect.stringContaining('automatic startup remains blocked'),
       }),
     );
   });

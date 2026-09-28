@@ -254,14 +254,14 @@ export class RuntimeAccessReadinessReportService {
   }
 
   public buildSummary(localReady: boolean, remoteReady: boolean, localIssues: string[], remoteIssues: string[]): string {
-    if (localReady && remoteReady) return 'Zavorth ready for usage local and remote.';
+    if (localReady && remoteReady) return 'Zavorth ready for local and remote use.';
     if (localReady) return `Zavorth is ready for local use. remote pending: ${remoteIssues[0] || 'Remote access still needs adjustments.'}`;
     return `Zavorth is not ready yet for consistent use: ${localIssues[0] || 'Local pending items remain.'}`;
   }
 
   public describeLocalProbeFailure(localProbe: RuntimeAccessSurfaceProbe): string {
-    const targetUrl = localProbe.targetUrl || 'o /zavorthControl local';
-    if (localProbe.statusCode) return `The Zavorth web surface did not respond with a healthy status em ${targetUrl} (status ${localProbe.statusCode}).`;
+    const targetUrl = localProbe.targetUrl || 'local /zavorthControl';
+    if (localProbe.statusCode) return `The Zavorth web surface did not respond with a healthy status at ${targetUrl} (status ${localProbe.statusCode}).`;
     if (localProbe.error) return `The Zavorth web surface did not respond at ${targetUrl}: ${localProbe.error}`;
     return `The Zavorth web surface did not respond at ${targetUrl}.`;
   }
@@ -277,7 +277,7 @@ export class RuntimeAccessReadinessReportService {
       if (item.channelId === 'email') return item.mode === 'local-outbox' ? 'Email local-outbox' : 'Email';
       return item.mode === 'native' ? 'Slack native' : 'Slack';
     });
-    if (targets.length === 0) return 'os providers natives configurados';
+    if (targets.length === 0) return 'the configured native providers';
     if (targets.length === 1) return targets[0];
     if (targets.length === 2) return `${targets[0]} and ${targets[1]}`;
     return `${targets.slice(0, -1).join(', ')} and ${targets[targets.length - 1]}`;

@@ -15,7 +15,7 @@ describe('ReleaseTrainService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('release-train');
+    expect(snapshot.gate).toBe('release-train');
     expect(snapshot.surface).toBe('release-train');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
@@ -138,8 +138,7 @@ describe('ReleaseTrainService', () => {
 
   it('fails when cycle closure is removed from docs', () => {
     const service = serviceFromFixture({
-      'core:docs/product-direction.md': docs76Source().replaceAll('ciclo 53-59 fechado', 'ciclo em aberto'),
-      'core:docs/product-direction.md': roadmapSource().replaceAll('ciclo 53-59 fechado', 'ciclo em aberto'),
+      'core:docs/product-direction.md': [docs76Source(), roadmapSource()].join('\n').replaceAll('cycle 53-59 closed', 'cycle open'),
     }, { requireArtifacts: true });
 
     const snapshot = service.buildSnapshot();
@@ -158,8 +157,8 @@ describe('ReleaseTrainService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 9 - v1.x Release Train And LTS Policy');
-    expect(report).toContain('proxima acao recomendada: Ciclo 53-59 fechado');
+    expect(report).toContain('[release-train] Readiness gate - v1.x Release Train And LTS Policy');
+    expect(report).toContain('next recommended action: Cycle 53-59 closed; operate v1.0.x or plan v1.1.0');
   });
 });
 
@@ -204,8 +203,7 @@ function filesFixture(): Record<string, string> {
       version: '1.0.0',
       scripts: coreScriptsFixture(),
     }, null, 2),
-    'core:docs/product-direction.md': docs76Source(),
-    'core:docs/product-direction.md': roadmapSource(),
+    'core:docs/product-direction.md': [docs76Source(), roadmapSource()].join('\n'),
     'website:app/release/page.tsx': websiteReleaseSource(),
     'website:app/changelog/page.tsx': websiteReleaseSource(),
     'website:app/docs/page.tsx': websiteReleaseSource(),
@@ -260,19 +258,19 @@ function docs76Source() {
     'GitHub Releases',
     'qa:release-train',
     'qa:release-train',
-    'Nao Objetivos',
-    'ciclo 53-59 fechado',
+    'Non-Goals',
+    'cycle 53-59 closed',
   ].join('\n');
 }
 
 function roadmapSource() {
   return [
-    'Readiness checkpoint 9 - v1.x Release Train And LTS Policy: implementada.',
+    'Readiness checkpoint 9 - v1.x Release Train And LTS Policy: implemented.',
     'release train LTS v1.0.0 stable baseline v1.0.x v1.1.0 hotfix release candidate rollback GitHub Releases',
     'qa:release-train',
     'qa:release-train',
-    'Nao Objetivos',
-    'ciclo 53-59 fechado',
+    'Non-Goals',
+    'cycle 53-59 closed',
   ].join('\n');
 }
 

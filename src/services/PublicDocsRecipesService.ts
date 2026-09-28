@@ -117,7 +117,7 @@ export class PublicDocsRecipesService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -125,9 +125,9 @@ export class PublicDocsRecipesService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'public-docs-recipes:website-root',
-      'base public zavorth-website',
+      'public zavorth-website base',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado to validate docs e examples.'
+      exists ? 'zavorth-website repository found to validate docs and examples.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -151,10 +151,10 @@ export class PublicDocsRecipesService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `public-docs-recipes:script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
         command ? `main repo exposes "${scriptName}" for public docs and recipes.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -164,7 +164,7 @@ export class PublicDocsRecipesService {
     const issues: string[] = [];
     const fixtureRecipes = PUBLIC_DOCS_RECIPES.filter((recipe) => recipe.fixtureMode && !recipe.requiresSecrets);
     if (fixtureRecipes.length < 3) {
-      issues.push(`recipes fixture-safe insuficientes: ${fixtureRecipes.length}/3`);
+      issues.push(`insufficient fixture-safe recipes: ${fixtureRecipes.length}/3`);
     }
     const useCases = new Set(PUBLIC_DOCS_RECIPES.map((recipe) => recipe.useCase));
     for (const useCase of ['quickstart', 'engineering', 'release', 'replay-artifacts']) {
@@ -174,7 +174,7 @@ export class PublicDocsRecipesService {
     }
     for (const recipe of PUBLIC_DOCS_RECIPES) {
       if (recipe.prerequisites.length === 0) {
-        issues.push(`${recipe.id}: without pre-requisitos`);
+        issues.push(`${recipe.id}: without prerequisites`);
       }
       if (recipe.commands.length === 0) {
         issues.push(`${recipe.id}: without commands`);
@@ -191,10 +191,10 @@ export class PublicDocsRecipesService {
     }
     return this.check(
       'public-docs-recipes:recipes-contract',
-      'public cookbooks por caso de usage',
+      'public cookbooks by use case',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'recipes cobrem quickstart, engenharia, release e artifacts/replay com fixture-safe mode.'
+        ? 'recipes cover quickstart, engineering, release, and artifacts/replay with fixture-safe mode.'
         : 'public recipes are incomplete or missing guardrails.',
       'src/contracts/PublicDocsRecipesContract.ts',
       issues,
@@ -231,7 +231,7 @@ export class PublicDocsRecipesService {
         ? 'public site covers quickstart, examples, troubleshooting, artifacts/replay, fixture, and essential routes.'
         : 'public site must expose essential terms/links for docs and recipes.',
       'app/docs/page.tsx',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
   private checkTroubleshootingCoverage(): PublicDocsRecipesCheck {
@@ -245,7 +245,7 @@ export class PublicDocsRecipesService {
     });
     return this.check(
       'public-docs-recipes:troubleshooting',
-      'troubleshooting por sintomas',
+      'troubleshooting by symptom',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
         ? 'troubleshooting covers install, runtime, site, and feedback with safe commands.'
@@ -266,7 +266,7 @@ export class PublicDocsRecipesService {
         issues.push(`${item.id}: script missing ${scriptName}`);
       }
       if (item.runsWithoutSecrets && !item.fixtureAvailable) {
-        issues.push(`${item.id}: without fixture to modo without secrets`);
+        issues.push(`${item.id}: without fixture for secret-free mode`);
       }
     }
     return this.check(
@@ -295,7 +295,7 @@ export class PublicDocsRecipesService {
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
         ? 'docs and recipes do not expose personal paths, tokens, or forbidden claims.'
-        : 'docs or recipes contains path pessoal, token or claim proibido.',
+        : 'docs or recipes contain a personal path, token, or prohibited claim.',
       undefined,
       evidence,
     );
@@ -305,10 +305,10 @@ export class PublicDocsRecipesService {
     if (!artifact) {
       return this.check(
         'public-docs-recipes:fixture-smoke',
-        'smoke fixture dos recipes',
+        'recipes smoke fixture',
         this.requireArtifacts ? 'fail' : 'warn',
         this.requireArtifacts ? 'recipes-fixture-smoke.json must exist for qa:public-docs-recipes.'
-          : 'fixture smoke not required in this snapshot; qa:public-docs-recipes gera e valida o artifact.',
+          : 'fixture smoke not required in this snapshot; qa:public-docs-recipes generates and validates the artifact.',
         this.fixtureSmokePath,
       );
     }
@@ -333,33 +333,30 @@ export class PublicDocsRecipesService {
         issues.push(`recipe requires secret in fixture: ${recipe.id}`);
       }
       if (result.mutatesHost) {
-        issues.push(`recipe muta host no fixture: ${recipe.id}`);
+        issues.push(`recipe mutates host in fixture: ${recipe.id}`);
       }
     }
     const passedFixtureResults = results.filter((item) => item.status === 'pass' && !item.requiresSecrets && !item.mutatesHost);
     if (passedFixtureResults.length < 3) {
-      issues.push(`fixture recipes verdes insuficientes: ${passedFixtureResults.length}/3`);
+      issues.push(`insufficient passing fixture recipes: ${passedFixtureResults.length}/3`);
     }
     return this.check(
       'public-docs-recipes:fixture-smoke',
-      'smoke fixture dos recipes',
+      'recipes smoke fixture',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
         ? 'at least three recipes pass in fixture mode without secrets and without mutating the host.'
-        : 'fixture smoke dos recipes is missing, incompleto or inseguro.',
+        : 'recipes fixture smoke is missing, incomplete, or unsafe.',
       this.fixtureSmokePath,
       issues,
     );
   }
   private checkDocsRunbook(): PublicDocsRecipesCheck {
-    const source = [
-      this.readCoreText('docs/product-direction.md') || '',
-      this.readCoreText('docs/product-direction.md') || '',
-    ].join('\n').toLowerCase();
+    const source = (this.readCoreText('docs/product-direction.md') || '').toLowerCase();
     const required = [
       'public docs',
       'recipes',
-      'pre-requisitos',
+      'prerequisites',
       'fixture',
       'without secrets',
       'troubleshooting',
@@ -374,14 +371,11 @@ export class PublicDocsRecipesService {
         ? 'docs explain recipes, prerequisites, fixture mode, secret-free operation, troubleshooting, and readiness gates.'
         : 'docs must explain how to close and operate public docs recipes.',
       'docs/product-direction.md',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
   private checkNextPhasePlanning(): PublicDocsRecipesCheck {
-    const source = [
-      this.readCoreText('docs/product-direction.md') || '',
-      this.readCoreText('docs/product-direction.md') || '',
-    ].join('\n');
+    const source = this.readCoreText('docs/product-direction.md') || '';
     const missing = ['Readiness gate - Feedback, Support And Pilot Loop', 'qa:pilot-loop']
       .filter((term) => !source.includes(term));
     return this.check(
@@ -389,7 +383,7 @@ export class PublicDocsRecipesService {
       'recommendation for readiness gate',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'readiness gate aponta explicitmente to feedback, support e pilot loop.'
+        ? 'readiness gate explicitly points to feedback, support, and pilot loop.'
         : 'readiness gate must leave readiness gate as the next action.',
       'docs/product-direction.md',
       missing,

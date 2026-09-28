@@ -266,10 +266,10 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
     expect(snapshot.nextAction.actionId).toBe('zavorth-bridge-remote-doctor');
     expect(snapshot.nextAction.manualOnly).toBe(false);
     expect(snapshot.zavorthBridge.latestIncident).toBe('remote_mode_inactive');
-    expect(snapshot.highlights.join(' ')).toContain('Node Mesh failed last real smoke');
+    expect(snapshot.highlights.join(' ')).toContain('Node Mesh failed the latest real smoke');
     expect(snapshot.highlights.join(' ')).toContain('Native channel doctor found operational pending items.');
     expect(snapshot.highlights.join(' ')).toContain('Remote transport doctor failed.');
-    expect(snapshot.highlights.join(' ')).toContain('Last priority auto-trigger');
+    expect(snapshot.highlights.join(' ')).toContain('Latest priority auto-trigger');
     expect(snapshot.channelProviderDoctor).toEqual(
       expect.objectContaining({
         label: 'Doctor failed',
@@ -289,7 +289,7 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
     expect(snapshot.text).toContain('Native channels:');
     expect(snapshot.text).toContain('Doctor failed');
     expect(snapshot.text).toContain('npm run test:channels:smoke');
-    expect(snapshot.text).toContain('Transportes remotos:');
+    expect(snapshot.text).toContain('Remote transports:');
     expect(snapshot.text).toContain('npm run test:transports:smoke');
     expect(snapshot.text).toContain('Operator briefing');
   });
@@ -420,8 +420,8 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
     expect(snapshot.nextAction.command).toBe('npm run test:nodes:smoke');
     expect(snapshot.nextAction.actionId).toBe('validate-node-mesh-smoke');
     expect(snapshot.highlights.join(' ')).toContain('stale real smoke');
-    expect(snapshot.highlights.join(' ')).toContain('Native channel doctor stale');
-    expect(snapshot.highlights.join(' ')).toContain('Remote transport doctor stale');
+    expect(snapshot.highlights.join(' ')).toContain('Native channel doctor became stale');
+    expect(snapshot.highlights.join(' ')).toContain('Remote transport doctor became stale');
     expect(snapshot.channelProviderDoctor).toEqual(
       expect.objectContaining({
         label: 'Doctor stale',

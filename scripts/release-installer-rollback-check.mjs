@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -16,7 +17,7 @@ const rules = [
       'tests/runtime/agent/ReleaseInstallerRollbackPathService.test.ts',
       'tests/runtime/agent/AgentRunServiceReleaseInstallerRollbackPath.test.ts',
       'tests/cli/ZavorthCliReleaseInstallerRollback.test.ts',
-      'tests/zavorth-control/zavorthControl/ZavorthControlReleaseInstallerRollbackPath.test.ts',
+      'tests/ai-gateway/zavorthControl/ZavorthControlReleaseInstallerRollbackPath.test.ts',
       'docs/README.md',
     ],
   }),
@@ -78,12 +79,12 @@ const rules = [
     label: 'ZavorthControl projects release path',
     target: '/zavorthControl reads releaseInstallerRollbackPath and renders release/installer/rollback policy',
     files: [
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/contracts/zavorthControlZavorthControlContracts.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/adapters/zavorthControlZavorthControlAdapter.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
-      'tests/zavorth-control/zavorthControl/ZavorthControlReleaseInstallerRollbackPath.test.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/contracts/ZavorthControlContracts.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
+      'tests/ai-gateway/zavorthControl/ZavorthControlReleaseInstallerRollbackPath.test.ts',
     ],
     needles: [
       'ZavorthControlReleaseInstallerRollbackPathSnapshot',
@@ -199,9 +200,5 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }

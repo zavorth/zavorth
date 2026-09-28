@@ -145,7 +145,7 @@ export class ReleaseTrainService {
       }
     }
     lines.push('');
-    lines.push(`next action recomendada: ${snapshot.nextRecommendedAction.title}`);
+    lines.push(`next recommended action: ${snapshot.nextRecommendedAction.title}`);
     lines.push(snapshot.nextRecommendedAction.reason);
     return lines.join('\n');
   }
@@ -154,7 +154,7 @@ export class ReleaseTrainService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'release-train:website-root',
-      'base public zavorth-website',
+      'public zavorth-website base',
       exists ? 'pass' : 'fail',
       exists ? 'zavorth-website repository found to validate the public release train.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
@@ -167,11 +167,11 @@ export class ReleaseTrainService {
       .filter((filePath) => !this.existsSync(path.join(this.websiteRoot, filePath)));
     return this.check(
       'release-train:website-files',
-      'release, changelog e public docs',
+      'release, changelog, and public docs',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? '/release, /changelog, /docs e fixture de release existem.'
-        : 'public site must expose release train em release, changelog e docs.',
+        ? '/release, /changelog, /docs, and release fixture exist.'
+        : 'public site must expose release train in release, changelog, and docs.',
       undefined,
       missing,
     );
@@ -182,10 +182,10 @@ export class ReleaseTrainService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `release-train:script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `main repo exposes "${scriptName}" para release train v1.x.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+        command ? `main repo exposes "${scriptName}" for release train v1.x.`
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -196,24 +196,23 @@ export class ReleaseTrainService {
     const issues: string[] = [];
     const packageVersion = String(corePackage.version || '').trim();
     if (!isV1ReleaseTrainVersion(packageVersion)) {
-      issues.push(`package version esperada no release train v1.x, current ${packageVersion || '<missing>'}`);
+      issues.push(`expected package version in release train v1.x, current ${packageVersion || '<missing>'}`);
     }
     const source = [
-      this.readCoreText('docs/product-direction.md') || '',
       this.readCoreText('docs/product-direction.md') || '',
       this.websiteReleaseSource(),
     ].join('\n');
     for (const term of ['v1.0.0', 'baseline', 'stable']) {
       if (!source.toLowerCase().includes(term.toLowerCase())) {
-        issues.push(`baseline without termo: ${term}`);
+        issues.push(`baseline without term: ${term}`);
       }
     }
     return this.check(
       'release-train:baseline',
-      'baseline v1.0.0 documentado',
+      'documented baseline v1.0.0',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'v1.0.0 is documentado como baseline stable e o package is no release train v1.x.'
+        ? 'v1.0.0 is documented as the stable baseline and the package is on release train v1.x.'
         : 'baseline v1.0.0 must be documented and the package must be in release train v1.x.',
       'package.json',
       issues,
@@ -248,7 +247,7 @@ export class ReleaseTrainService {
       'patch/minor/breaking policy',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'v1.0.x, v1.1.0 e breaking changes tem escopo, planejamento e rollback definidos.'
+        ? 'v1.0.x, v1.1.0, and breaking changes have defined scope, planning, and rollback.'
         : 'version policy v1.x is incomplete.',
       'src/contracts/ReleaseTrainContract.ts',
       issues,
@@ -258,22 +257,22 @@ export class ReleaseTrainService {
   private checkCalendar(): ReleaseTrainCheck {
     const issues: string[] = [];
     if (RELEASE_TRAIN_CALENDAR.length < 4) {
-      issues.push(`calendario leve insuficiente: ${RELEASE_TRAIN_CALENDAR.length}/4`);
+      issues.push(`insufficient lightweight calendar: ${RELEASE_TRAIN_CALENDAR.length}/4`);
     }
     const alwaysOn = RELEASE_TRAIN_CALENDAR.filter((item) => item.alwaysOn).map((item) => item.id);
     issues.push(...alwaysOn.map((id) => `${id}: release train must not be an always-on process`));
     for (const required of ['rc-window', 'patch-hotfix', 'minor-planning', 'lts-review']) {
       if (!RELEASE_TRAIN_CALENDAR.some((item) => item.id === required)) {
-        issues.push(`item de calendario missing: ${required}`);
+        issues.push(`calendar item missing: ${required}`);
       }
     }
     return this.check(
       'release-train:calendar',
-      'calendario leve v1.x',
+      'lightweight v1.x calendar',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'calendario e sob demanda/per-release, without watcher ou process pesado sempre ligado.'
-        : 'calendario de release train is incompleto ou pesado demais.',
+        ? 'calendar is on-demand/per-release, without a watcher or always-on heavy process.'
+        : 'release train calendar is incomplete or too heavy.',
       'src/contracts/ReleaseTrainContract.ts',
       issues,
     );
@@ -296,11 +295,11 @@ export class ReleaseTrainService {
     }
     return this.check(
       'release-train:rc-checklist',
-      'checklist de release candidate',
+      'release candidate checklist',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'release candidate cobre status, bundle, distribution, integration smoke, rollback e changelog.'
-        : 'checklist de release candidate is incompleto.',
+        ? 'release candidate covers status, bundle, distribution, integration smoke, rollback, and changelog.'
+        : 'release candidate checklist is incomplete.',
       'src/contracts/ReleaseTrainContract.ts',
       issues,
     );
@@ -310,7 +309,7 @@ export class ReleaseTrainService {
     const issues: string[] = [];
     for (const required of ['classify', 'branch', 'validate', 'publish']) {
       if (!HOTFIX_PLAYBOOK.some((step) => step.id === required)) {
-        issues.push(`passo missing: ${required}`);
+        issues.push(`step missing: ${required}`);
       }
     }
     for (const step of HOTFIX_PLAYBOOK) {
@@ -323,11 +322,11 @@ export class ReleaseTrainService {
     }
     return this.check(
       'release-train:hotfix-playbook',
-      'rollback e hotfix playbook',
+      'rollback and hotfix playbook',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'hotfix v1.0.x tem classification, branch, validation, publish e rollback claro.'
-        : 'hotfix playbook is incompleto.',
+        ? 'hotfix v1.0.x has clear classification, branch, validation, publish, and rollback.'
+        : 'hotfix playbook is incomplete.',
       'src/contracts/ReleaseTrainContract.ts',
       issues,
     );
@@ -342,8 +341,8 @@ export class ReleaseTrainService {
       'previous gates preserved',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'release train parte de gates anteriores closeds e ainda executaveis.'
-        : 'algum gate anterior do ciclo de release is missing.',
+        ? 'release train builds on previous closed and still-executable gates.'
+        : 'some previous gate in the release cycle is missing.',
       'package.json',
       missing,
     );
@@ -360,14 +359,13 @@ export class ReleaseTrainService {
         ? 'public site covers v1.0.0, v1.0.x, v1.1.0, LTS, hotfix, RC, rollback, tags, and GitHub Releases.'
         : 'public site must document release train v1.x.',
       'app/release/page.tsx',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
 
   private checkForbiddenClaims(): ReleaseTrainCheck {
     const source = [
       this.websiteReleaseSource(),
-      this.readCoreText('docs/product-direction.md') || '',
       this.readCoreText('docs/product-direction.md') || '',
     ].join('\n');
     const forbiddenMatches = RELEASE_TRAIN_FORBIDDEN_CLAIMS
@@ -379,8 +377,8 @@ export class ReleaseTrainService {
       'prohibited release claims',
       evidence.length === 0 ? 'pass' : 'fail',
       evidence.length === 0
-        ? 'release train not promete publish without rollback, breaking silencioso ou process sempre ligado.'
-        : 'release train contains claim proibido.',
+        ? 'release train does not promise publish without rollback, silent breaking changes, or an always-on process.'
+        : 'release train contains a prohibited claim.',
       undefined,
       evidence,
     );
@@ -391,7 +389,7 @@ export class ReleaseTrainService {
     if (!artifact) {
       return this.check(
         'release-train:plan-artifact',
-        'artifact do release train',
+        'release train artifact',
         this.requireArtifacts ? 'fail' : 'warn',
         this.requireArtifacts ? 'release-train-plan.json must exist for qa:release-train.'
           : 'plan not required in this snapshot; qa:release-train generates and validates the artifact.',
@@ -402,11 +400,11 @@ export class ReleaseTrainService {
     const issues = this.checkArtifactBasics(artifact, results, ['baseline', 'patch', 'minor', 'breaking']);
     return this.check(
       'release-train:plan-artifact',
-      'artifact do release train',
+      'release train artifact',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'release-train-plan.json cobre baseline, patch, minor e breaking.'
-        : 'release-train-plan.json is incompleto.',
+        ? 'release-train-plan.json covers baseline, patch, minor, and breaking.'
+        : 'release-train-plan.json is incomplete.',
       this.planPath,
       issues,
     );
@@ -417,10 +415,10 @@ export class ReleaseTrainService {
     if (!artifact) {
       return this.check(
         'release-train:checklist-artifact',
-        'artifact de release candidate',
+        'release candidate artifact',
         this.requireArtifacts ? 'fail' : 'warn',
         this.requireArtifacts ? 'release-candidate-checklist.json must exist for qa:release-train.'
-          : 'checklist not exigido neste snapshot; qa:release-train gera e valida o artifact.',
+          : 'checklist not required in this snapshot; qa:release-train generates and validates the artifact.',
         this.checklistPath,
       );
     }
@@ -428,11 +426,11 @@ export class ReleaseTrainService {
     const issues = this.checkArtifactBasics(artifact, results, RELEASE_CANDIDATE_CHECKLIST.map((item) => item.id));
     return this.check(
       'release-train:checklist-artifact',
-      'artifact de release candidate',
+      'release candidate artifact',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'release-candidate-checklist.json cobre todos os checks de RC.'
-        : 'release-candidate-checklist.json is incompleto.',
+        ? 'release-candidate-checklist.json covers all RC checks.'
+        : 'release-candidate-checklist.json is incomplete.',
       this.checklistPath,
       issues,
     );
@@ -443,10 +441,10 @@ export class ReleaseTrainService {
     if (!artifact) {
       return this.check(
         'release-train:hotfix-artifact',
-        'artifact do hotfix playbook',
+        'hotfix playbook artifact',
         this.requireArtifacts ? 'fail' : 'warn',
         this.requireArtifacts ? 'hotfix-playbook.json must exist for qa:release-train.'
-          : 'hotfix playbook not exigido neste snapshot; qa:release-train gera e valida o artifact.',
+          : 'hotfix playbook not required in this snapshot; qa:release-train generates and validates the artifact.',
         this.hotfixPath,
       );
     }
@@ -454,21 +452,18 @@ export class ReleaseTrainService {
     const issues = this.checkArtifactBasics(artifact, results, HOTFIX_PLAYBOOK.map((item) => item.id));
     return this.check(
       'release-train:hotfix-artifact',
-      'artifact do hotfix playbook',
+      'hotfix playbook artifact',
       issues.length === 0 ? 'pass' : 'fail',
       issues.length === 0
-        ? 'hotfix-playbook.json cobre classify, branch, validate, and publish com rollback.'
-        : 'hotfix-playbook.json is incompleto.',
+        ? 'hotfix-playbook.json covers classify, branch, validate, and publish with rollback.'
+        : 'hotfix-playbook.json is incomplete.',
       this.hotfixPath,
       issues,
     );
   }
 
   private checkDocsRunbook(): ReleaseTrainCheck {
-    const source = [
-      this.readCoreText('docs/product-direction.md') || '',
-      this.readCoreText('docs/product-direction.md') || '',
-    ].join('\n').toLowerCase();
+    const source = (this.readCoreText('docs/product-direction.md') || '').toLowerCase();
     const required = [
       'release train',
       'lts',
@@ -490,24 +485,21 @@ export class ReleaseTrainService {
         ? 'docs explain release train, LTS, patch, minor, RC, hotfix, rollback, and readiness gates.'
         : 'docs must explain how to close and operate release train v1.x.',
       'docs/product-direction.md',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
 
   private checkCycleClosure(): ReleaseTrainCheck {
-    const source = [
-      this.readCoreText('docs/product-direction.md') || '',
-      this.readCoreText('docs/product-direction.md') || '',
-    ].join('\n').toLowerCase();
-    const required = ['release train', 'closed', 'not objetivos', 'v1.1.0'];
+    const source = (this.readCoreText('docs/product-direction.md') || '').toLowerCase();
+    const required = ['release train', 'closed', 'non-goals', 'v1.1.0'];
     const missing = required.filter((term) => !source.includes(term));
     return this.check(
       'release-train:cycle-closure',
       'release cycle ready for guided operation',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'documentaction marca o ciclo de release como closed e direciona new changes para v1.0.x/v1.1.0.'
-        : 'ciclo de release ainda not is claramente closed na documentaction.',
+        ? 'documentation marks the release cycle as closed and directs new changes to v1.0.x/v1.1.0.'
+        : 'release cycle is not yet clearly marked as closed in the documentation.',
       'docs/product-direction.md',
       missing,
     );

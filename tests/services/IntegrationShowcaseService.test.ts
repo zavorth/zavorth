@@ -15,7 +15,7 @@ describe('IntegrationShowcaseService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('integration-showcase');
+    expect(snapshot.gate).toBe('integration-showcase');
     expect(snapshot.surface).toBe('integration-showcase');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
@@ -26,7 +26,7 @@ describe('IntegrationShowcaseService', () => {
       'Figma',
     ]));
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '59',
+      gate: 'release-train',
       title: 'v1.x Release Train And LTS Policy',
     }));
   });
@@ -88,11 +88,11 @@ describe('IntegrationShowcaseService', () => {
 
   it('fails when the public route stops mentioning Trust Plane', () => {
     const service = serviceFromFixture({
-      'website:app/integrations/page.tsx': integrationsPageSource().replaceAll('Trust Plane', 'controle interno'),
-      'website:data/integration-showcase.ts': integrationDataSource().replaceAll('Trust Plane', 'controle interno'),
-      'website:scripts/integration-showcase-check.mjs': websiteCheckSource().replaceAll('Trust Plane', 'controle interno'),
-      'website:app/docs/page.tsx': docsPageSource().replaceAll('Trust Plane', 'controle interno'),
-      'website:components/ConnectsSection.tsx': 'Conexoes /integrations fixture controle interno',
+      'website:app/integrations/page.tsx': integrationsPageSource().replaceAll('Trust Plane', 'internal control'),
+      'website:data/integration-showcase.ts': integrationDataSource().replaceAll('Trust Plane', 'internal control'),
+      'website:scripts/integration-showcase-check.mjs': websiteCheckSource().replaceAll('Trust Plane', 'internal control'),
+      'website:app/docs/page.tsx': docsPageSource().replaceAll('Trust Plane', 'internal control'),
+      'website:components/ConnectsSection.tsx': 'Connections /integrations fixture internal control',
     }, { requireArtifacts: true });
 
     const snapshot = service.buildSnapshot();
@@ -146,12 +146,8 @@ describe('IntegrationShowcaseService', () => {
   it('fails when next phase planning is removed from docs', () => {
     const service = serviceFromFixture({
       'core:docs/product-direction.md': docs76Source().replace(
-        'Readiness checkpoint 9 - v1.x Release Train And LTS Policy',
-        'Etapa futura',
-      ),
-      'core:docs/product-direction.md': roadmapSource().replace(
-        'Readiness checkpoint 9 - v1.x Release Train And LTS Policy',
-        'Etapa futura',
+        'Readiness gate - v1.x Release Train And LTS Policy',
+        'Future stage',
       ),
     }, { requireArtifacts: true });
 
@@ -160,7 +156,7 @@ describe('IntegrationShowcaseService', () => {
     expect(snapshot.summary.ok).toBe(false);
     expect(snapshot.checks).toEqual(expect.arrayContaining([
       expect.objectContaining({
-        id: 'integration-showcase:next-phase',
+        id: 'integration-showcase:next-release-state',
         status: 'fail',
       }),
     ]));
@@ -171,8 +167,8 @@ describe('IntegrationShowcaseService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 8 - Integration Showcase And Partner Surface');
-    expect(report).toContain('proximo passo recomendada: 59 - v1.x Release Train And LTS Policy');
+    expect(report).toContain('[integration-showcase] Readiness gate - Integration Showcase And Partner Surface');
+    expect(report).toContain('recommended next step: release-train - v1.x Release Train And LTS Policy');
   });
 });
 
@@ -219,7 +215,6 @@ function filesFixture(): Record<string, string> {
       scripts: coreScriptsFixture(),
     }, null, 2),
     'core:docs/product-direction.md': docs76Source(),
-    'core:docs/product-direction.md': roadmapSource(),
     'website:package.json': JSON.stringify({
       scripts: websiteScriptsFixture(),
     }, null, 2),
@@ -227,7 +222,7 @@ function filesFixture(): Record<string, string> {
     'website:data/integration-showcase.ts': integrationDataSource(),
     'website:scripts/integration-showcase-check.mjs': websiteCheckSource(),
     'website:app/docs/page.tsx': docsPageSource(),
-    'website:components/ConnectsSection.tsx': 'Conexoes /integrations fixture Trust Plane',
+    'website:components/ConnectsSection.tsx': 'Connections /integrations fixture Trust Plane',
     'website:components/Navbar.tsx': '/integrations /docs#integration-showcase',
     'website:components/Footer.tsx': '/integrations /docs#integration-showcase',
     'website:components/CTASection.tsx': '/integrations',
@@ -262,13 +257,13 @@ function integrationsPageSource() {
     'Figma',
     'fixture',
     'local',
-    'credencial real',
-    'degradacao segura',
+    'real credential',
+    'safe degradation',
     'Trust Plane',
     'approval',
     'audit trail',
-    'partner surface auditavel',
-    'sem parceria formal prometida',
+    'auditable partner surface',
+    'no formal partnership promised',
     'npm run integration-showcase',
     'npm run qa:integration-showcase',
   ].join('\n');
@@ -288,7 +283,7 @@ function docsPageSource() {
 
 function docs76Source() {
   return [
-    'Readiness checkpoint 8 - Integration Showcase And Partner Surface',
+    'Readiness gate - Integration Showcase And Partner Surface',
     'integration showcase',
     'partner surface',
     'Slack',
@@ -296,22 +291,10 @@ function docs76Source() {
     'Vercel',
     'Figma',
     'fixture',
-    'degradacao segura',
+    'safe degradation',
     'Trust Plane',
     'qa:integration-showcase',
-    'qa:integration-showcase',
-    'Readiness checkpoint 9 - v1.x Release Train And LTS Policy',
-    'qa:release-train',
-  ].join('\n');
-}
-
-function roadmapSource() {
-  return [
-    'Readiness checkpoint 8 - Integration Showcase And Partner Surface: implementada.',
-    'integration showcase partner surface Slack GitHub Vercel Figma fixture degradacao segura Trust Plane',
-    'qa:integration-showcase',
-    'qa:integration-showcase',
-    'Readiness checkpoint 9 - v1.x Release Train And LTS Policy',
+    'Readiness gate - v1.x Release Train And LTS Policy',
     'qa:release-train',
   ].join('\n');
 }

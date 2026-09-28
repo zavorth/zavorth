@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const requiredFiles = [
   'src/contracts/ZavorthMnemosLifecycleHookContract.ts',
@@ -17,7 +18,7 @@ for (const file of requiredFiles) {
 const contract = fs.existsSync(requiredFiles[0]) ? fs.readFileSync(requiredFiles[0], 'utf8') : '';
 const eventContract = fs.existsSync(requiredFiles[2]) ? fs.readFileSync(requiredFiles[2], 'utf8') : '';
 const service = fs.existsSync(requiredFiles[1]) ? fs.readFileSync(requiredFiles[1], 'utf8') : '';
-const packageJson = fs.existsSync('package.json') ? fs.readFileSync('package.json', 'utf8') : '';
+const packageJson = fs.existsSync('package.json') ? readPackageEntryPoints(process.cwd()) : '';
 
 for (const marker of [
   'session.started',

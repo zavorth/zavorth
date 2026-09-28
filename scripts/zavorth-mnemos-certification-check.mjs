@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const requiredFiles = [
   'scripts/zavorth-mnemos-certification.ts',
@@ -13,7 +14,7 @@ for (const file of requiredFiles) {
 }
 
 const script = fs.existsSync(requiredFiles[0]) ? fs.readFileSync(requiredFiles[0], 'utf8') : '';
-const packageJson = fs.existsSync('package.json') ? fs.readFileSync('package.json', 'utf8') : '';
+const packageJson = fs.existsSync('package.json') ? readPackageEntryPoints(process.cwd()) : '';
 const docs = fs.existsSync(requiredFiles[2]) ? fs.readFileSync(requiredFiles[2], 'utf8') : '';
 
 for (const marker of [

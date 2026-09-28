@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const failures = [];
@@ -17,7 +18,7 @@ for (const file of requiredFiles) {
   if (!fs.existsSync(path.join(root, file))) failures.push(`missing ${file}`);
 }
 
-const packageJson = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
+const packageJson = readPackageEntryPoints(root);
 for (const marker of [
   'zavorth:product-hardening',
   'zavorth:product-hardening:json',

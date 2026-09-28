@@ -49,12 +49,12 @@ describe('REST API Leak Test', () => {
       } as unknown as http.ServerResponse & { getResponseBody: () => string; getStatusCode: () => number };
     };
 
-    const runRequest = async (method: string, path: string, bodyObj?: unknown) => {
+    const runRequest = async (method: string, path: string, bodyObj?: unknown, headers: Record<string, string> = {}) => {
       const res = mockRes();
       const req = {
         method,
         url: path,
-        headers: {},
+        headers,
         on: jest.fn(),
       } as unknown as http.IncomingMessage;
 
@@ -80,14 +80,31 @@ describe('REST API Leak Test', () => {
 
     // 2. POST /api/v2/providers (update/create)
     jest.spyOn(LocalEncryptedProviderSecretStore.getInstance(), 'saveSecret').mockResolvedValue({ secretRef: 'ref-123' });
+    jest.spyOn(ProviderConfigService.getInstance(), 'getProvider').mockResolvedValue({
+      providerId: 'fake-id', type: 'openai', displayName: 'Test', enabled: true, requiresApiKey: true, createdAt: '', updatedAt: ''
+    });
     jest.spyOn(ProviderConfigService.getInstance(), 'updateProvider').mockResolvedValue({
       providerId: 'fake-id', type: 'openai', displayName: 'Test', enabled: true, requiresApiKey: true, createdAt: '', updatedAt: ''
     });
     jest.spyOn(ProviderConfigService.getInstance(), 'setSecretRef').mockResolvedValue();
 
-    const postRes = await runRequest('POST', '/api/v2/providers', {
+    const providerPayload = {
       providerId: 'fake-id',
-      apiKey: testSecret
+      displayName: 'Test',
+      type: 'openai',
+      enabled: true,
+      requiresApiKey: true,
+      apiKey: testSecret,
+    };
+    const challengeResRaw = await runRequest('POST', '/api/v2/providers/credential-challenges', {
+      operation: 'save-secret',
+      providerId: 'fake-id',
+      provider: providerPayload,
+    });
+    const challengeRes = JSON.parse(challengeResRaw) as { challenge: { id: string } };
+
+    const postRes = await runRequest('POST', '/api/v2/providers', providerPayload, {
+      'x-zavorth-mutation-challenge': challengeRes.challenge.id,
     });
     expect(postRes).not.toContain(testSecret);
     expect(postRes).not.toContain('ref-123'); // Should NOT return the secret ref

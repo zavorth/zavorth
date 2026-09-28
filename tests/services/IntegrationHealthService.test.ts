@@ -64,8 +64,8 @@ describe('IntegrationHealthService', () => {
       const snapshot = service.buildDoctorSnapshot('openrouter');
 
       expect(snapshot.status).toBe('ok');
-      expect(snapshot.findings.some((entry) => entry.title === 'Runtime detectado')).toBe(true);
-      expect(snapshot.playbook?.headline).toBe('Integracao pronta para uso');
+      expect(snapshot.findings.some((entry) => entry.title === 'Runtime detected')).toBe(true);
+      expect(snapshot.playbook?.headline).toBe('Integration ready for use');
     } finally {
       (asPartial(config)).openRouterApiKey = previous;
       if (typeof previousEnv === 'string') {
@@ -85,8 +85,8 @@ describe('IntegrationHealthService', () => {
       const snapshot = service.buildDoctorSnapshot('minimax');
 
       expect(snapshot.status).toBe('ok');
-      expect(snapshot.findings.some((entry) => entry.title === 'Runtime detectado')).toBe(true);
-      expect(snapshot.playbook?.headline).toBe('Integracao pronta para uso');
+      expect(snapshot.findings.some((entry) => entry.title === 'Runtime detected')).toBe(true);
+      expect(snapshot.playbook?.headline).toBe('Integration ready for use');
     } finally {
       (asPartial(config)).minimaxApiKey = previous;
     }
@@ -116,7 +116,7 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('openai');
 
     expect(snapshot.status).toBe('warn');
-    expect(snapshot.findings.some((entry) => entry.title === 'Requisitos pendentes')).toBe(true);
+    expect(snapshot.findings.some((entry) => entry.title === 'Pending requirements')).toBe(true);
     expect(snapshot.playbook?.steps.some((entry) => entry.id === 'requirements')).toBe(true);
   });
 
@@ -141,8 +141,8 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('openrouter');
 
     expect(snapshot.status).toBe('warn');
-    expect(snapshot.nextAction.label).toBe('Reparar binding do runtime');
-    expect(snapshot.nextAction.command).toBe('usar fluxo assistido do Integration Hub');
+    expect(snapshot.nextAction.label).toBe('Repair runtime binding');
+    expect(snapshot.nextAction.command).toBe('use the Integration Hub assisted flow');
     expect(snapshot.playbook?.steps.some((entry) => entry.actionId === 'repair-runtime' && entry.status === 'next')).toBe(true);
   });
 
@@ -169,8 +169,8 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('slack');
 
     expect(snapshot.status).toBe('warn');
-    expect(snapshot.nextAction.label).toBe('Reparar binding do runtime');
-    expect(snapshot.findings.some((entry) => entry.title.includes('Configuracao guardada'))).toBe(true);
+    expect(snapshot.nextAction.label).toBe('Repair runtime binding');
+    expect(snapshot.findings.some((entry) => entry.title.includes('Configuration saved'))).toBe(true);
     expect(snapshot.playbook?.steps.some((entry) => entry.actionId === 'repair-runtime' && entry.status === 'next')).toBe(true);
   });
 
@@ -207,8 +207,8 @@ describe('IntegrationHealthService', () => {
         httpStatus: 401,
       }),
     );
-    expect(snapshot.findings.some((entry) => entry.title === 'Probe real falhou')).toBe(true);
-    expect(snapshot.nextAction.label).toContain('Revalidar');
+    expect(snapshot.findings.some((entry) => entry.title === 'Live probe failed')).toBe(true);
+    expect(snapshot.nextAction.label).toContain('Revalidate');
     expect(snapshot.playbook?.steps.some((entry) => entry.actionId === 'validate-now' && entry.detail.includes('failed'))).toBe(true);
   });
 
@@ -233,7 +233,7 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('openrouter');
 
     expect(snapshot.status).toBe('ok');
-    expect(snapshot.findings.some((entry) => entry.title === 'Probe real aprovado')).toBe(true);
+    expect(snapshot.findings.some((entry) => entry.title === 'Live probe passed')).toBe(true);
     expect(snapshot.playbook?.steps.some((entry) => entry.id === 'use-runtime' && entry.status === 'done')).toBe(true);
   });
 
@@ -265,7 +265,7 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('AIGateway');
 
     expect(snapshot.status).toBe('warn');
-    expect(snapshot.nextAction.label).toBe('Subir sidecar AIGateway');
+    expect(snapshot.nextAction.label).toBe('Start AIGateway sidecar');
     expect(snapshot.playbook?.steps.some((entry) => entry.actionId === 'recipe:AIGateway:start-sidecar')).toBe(true);
   });
 
@@ -295,7 +295,7 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('omni-zavorth-bridge-remote-chat');
 
     expect(snapshot.status).toBe('warn');
-    expect(snapshot.nextAction.label).toBe('Subir sidecar ZavorthBridge Remote');
+    expect(snapshot.nextAction.label).toBe('Start ZavorthBridge Remote sidecar');
     expect(snapshot.playbook?.steps.some((entry) => entry.actionId === 'recipe:zavorth-bridge-remote:start-sidecar')).toBe(true);
   });
 
@@ -318,7 +318,7 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('ollama');
 
     expect(snapshot.status).toBe('warn');
-    expect(snapshot.nextAction.label).toBe('Preparar host local do Ollama');
+    expect(snapshot.nextAction.label).toBe('Prepare local Ollama host');
     expect(snapshot.playbook?.steps.some((entry) => entry.actionId === 'recipe:ollama:prepare-host')).toBe(true);
   });
 
@@ -331,7 +331,7 @@ describe('IntegrationHealthService', () => {
     const snapshot = service.buildDoctorSnapshot('oracle-cloudflare-gemma');
 
     expect(snapshot.status).toBe('ok');
-    expect(snapshot.findings.some((entry) => entry.title === 'Runtime detectado')).toBe(true);
+    expect(snapshot.findings.some((entry) => entry.title === 'Runtime detected')).toBe(true);
     expect(snapshot.binding.status).toBe('ready');
   });
 });

@@ -155,7 +155,7 @@ describe('OperationsReportService', () => {
             maintenanceAutomation: {
               enabled: true,
               lastTriggerSource: 'priority',
-              lastPriorityReason: 'Prioridade operacional: renovar o Node Mesh smoke vencido.',
+              lastPriorityReason: 'Operational priority: renew stale Node Mesh smoke.',
               nextPlannedAt: '2026-03-30T04:30:00.000Z',
             },
           },
@@ -263,8 +263,8 @@ describe('OperationsReportService', () => {
           },
           suggestedAction: {
             kind: 'review-latest',
-            label: 'Revisar task-tel',
-            reason: 'A ultima tarefa conhecida veio de telegram.',
+            label: 'Review task-tel',
+            reason: 'The last known task came from telegram.',
           },
         })),
       }),
@@ -384,17 +384,17 @@ describe('OperationsReportService', () => {
     );
     expect(snapshot.productObservability).toEqual(
       expect.objectContaining({
-        routeHeadline: 'workspace_learning lidera com 4 pedido(s) recentes',
-        workflowHeadline: 'workflow:ship approval_pending | retomar em Aguardar aprovacao',
+        routeHeadline: 'workspace_learning leads with 4 recent request(s)',
+        workflowHeadline: 'workflow:ship approval_pending | resume at Aguardar aprovacao',
       }),
     );
     expect(snapshot.executiveSummary.join(' ')).toContain('Last priority auto-trigger');
-    expect(snapshot.executiveSummary.join(' ')).toContain('Doctor dos canais nativos validou');
+    expect(snapshot.executiveSummary.join(' ')).toContain('Native channel doctor validated');
     expect(snapshot.operations.channelProviderDoctorLabel).toContain('validated');
     expect(snapshot.operations.remoteTransportDoctorLabel).toContain('validated');
     expect(snapshot.operations.nodeMeshSmokeLabel).toContain('validated');
     expect(snapshot.operations.automationLabel).toContain('prioritized');
-    expect(text).toContain('Zavorth consolidated report');
+    expect(text).toContain('Consolidated Zavorth Report');
     expect(text).toContain('Operator briefing:');
     expect(text).toContain('Cross-surface continuity:');
     expect(text).toContain('The last known task came from telegram.');
@@ -411,10 +411,10 @@ describe('OperationsReportService', () => {
     expect(text).toContain('Tenants: 2 observed | onboarding pending 1');
     expect(text).toContain('Node Mesh: validated');
     expect(text).toContain('Operational priority: renew stale Node Mesh smoke.');
-    expect(text).toContain('Public: 1 | onboarding pending 1');
+    expect(text).toContain('Public: 1 | pending onboarding 1');
     expect(text).toContain('npm run zavorthBridge:remote:doctor');
     expect(text).toContain('Pending permissions:');
-    expect(text).toContain('Next recommended actions:');
+    expect(text).toContain('Recommended next actions:');
   });
 
   it('surfaces stale Node Mesh validation in the executive report', async () => {
@@ -507,9 +507,9 @@ describe('OperationsReportService', () => {
 
     const snapshot = await service.buildSnapshot(new Date('2026-03-30T12:00:00.000Z'));
 
-    expect(snapshot.operations.nodeMeshSmokeLabel).toContain('stale');
-    expect(snapshot.executiveSummary.join(' ')).toContain('stale real smoke');
-    expect(snapshot.text).toContain('Node Mesh: stale');
+    expect(snapshot.operations.nodeMeshSmokeLabel).toContain('expired');
+    expect(snapshot.executiveSummary.join(' ')).toContain('real smoke test expired');
+    expect(snapshot.text).toContain('Node Mesh: expired');
     expect(snapshot.text).toContain('npm run test:nodes:smoke');
   });
 
@@ -620,11 +620,11 @@ describe('OperationsReportService', () => {
     const snapshot = await service.buildSnapshot(new Date('2026-03-30T12:00:00.000Z'));
 
     expect(snapshot.executiveSummary.join(' ')).toContain('WhatsApp active in supervised local mode');
-    expect(snapshot.executiveSummary.join(' ')).toContain('Slack enabled but not yet in ready state.');
+    expect(snapshot.executiveSummary.join(' ')).toContain('Slack enabled, but has not yet reached ready state.');
     expect(snapshot.operations.channelsLabel).toContain('whatsapp ready | supervised local | chats 2');
     expect(snapshot.operations.channelsLabel).toContain('slack pending');
     expect(snapshot.text).toContain('WhatsApp active in supervised local mode; 2 chat(s) allowed.');
-    expect(snapshot.text).toContain('Slack enabled but not yet in ready state.');
+    expect(snapshot.text).toContain('Slack enabled, but has not yet reached ready state.');
   });
 
   it('describes native Slack and WhatsApp providers honestly in the channel narrative', async () => {
@@ -802,16 +802,16 @@ describe('OperationsReportService', () => {
     const snapshot = await service.buildSnapshot(new Date('2026-03-30T12:00:00.000Z'));
 
     expect(snapshot.executiveSummary.join(' ')).toContain('WhatsApp Cloud API active');
-    expect(snapshot.executiveSummary.join(' ')).toContain('Native Slack active');
-    expect(snapshot.executiveSummary.join(' ')).toContain('Doctor dos canais nativos validou');
+    expect(snapshot.executiveSummary.join(' ')).toContain('Slack native active');
+    expect(snapshot.executiveSummary.join(' ')).toContain('Native channel doctor validated');
     expect(snapshot.operations.channelsLabel).toContain('whatsapp ready | Cloud API | chats 1');
     expect(snapshot.operations.channelsLabel).toContain('slack ready | native | channels 2');
     expect(snapshot.operations.channelProviderDoctorLabel).toContain('validated');
     expect(snapshot.operations.remoteTransportDoctorLabel).toContain('validated');
     expect(snapshot.text).toContain('WhatsApp Cloud API active; 1 chat(s) allowed.');
-    expect(snapshot.text).toContain('Native Slack active; 2 channel(s) allowed.');
+    expect(snapshot.text).toContain('Slack native active; 2 channel(s) allowed.');
     expect(snapshot.text).toContain('Native channels: validated');
-    expect(text).toContain('Remote transports: validated');
+    expect(snapshot.text).toContain('Remote transports: validated');
   });
 
   it('embeds canonical overview sections when overview readers are provided', async () => {
@@ -907,13 +907,13 @@ describe('OperationsReportService', () => {
         summary: { posture: 'healthy' },
         narrative: {
           headline: 'Operational Overview',
-          operatorSummary: '1 canal pronto, 1 node online e replay sem pendencias.',
+          operatorSummary: '1 channel ready, 1 node online and replay without pending items.',
           nextAction: 'Revisar runtime distribuido apenas se o volume subir.',
         },
         actions: [
           {
             source: 'replay-learning',
-            label: 'Inspecionar replay',
+            label: 'Inspect replay',
             command: '/api/operations/replay',
             reason: 'Check latest reusable artifacts.',
           },
@@ -924,13 +924,13 @@ describe('OperationsReportService', () => {
         summary: { posture: 'attention' },
         narrative: {
           headline: 'Trust Overview',
-          operatorSummary: '1 tenant observado e nenhuma aprovacao pendente.',
+          operatorSummary: '1 tenant observed and no pending approvals.',
           nextAction: 'Revisar tenancy compartilhada antes do proximo rollout.',
         },
         actions: [
           {
             source: 'tenants',
-            label: 'Abrir tenants',
+            label: 'Open tenants',
             command: '/tenants',
             reason: 'Check shared boundary.',
           },
@@ -941,13 +941,13 @@ describe('OperationsReportService', () => {
         summary: { posture: 'healthy' },
         narrative: {
           headline: 'Product Overview',
-          operatorSummary: 'Hub e ecosystem estaveis, sem regressions relevantes.',
+          operatorSummary: 'Hub and ecosystem stable, no relevant regressions.',
           nextAction: 'Revalidar rollout readiness antes de promover para prod.',
         },
         actions: [
           {
             source: 'rollout',
-            label: 'Checar rollout',
+            label: 'Check rollout',
             command: 'npm run qa:phases:7-10',
             reason: 'Ensure green gate before promotion.',
           },

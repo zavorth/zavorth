@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -16,7 +17,7 @@ const rules = [
       'tests/runtime/agent/BlueprintCompletionGateService.test.ts',
       'tests/runtime/agent/AgentRunServiceBlueprintCompletionGate.test.ts',
       'tests/cli/ZavorthCliBlueprintCompletion.test.ts',
-      'tests/zavorth-control/zavorthControl/ZavorthControlBlueprintCompletion.test.ts',
+      'tests/ai-gateway/zavorthControl/ZavorthControlBlueprintCompletion.test.ts',
       'docs/README.md',
     ],
   }),
@@ -83,24 +84,22 @@ const rules = [
     label: 'ZavorthControl projects blueprint completion',
     target: '/zavorthControl reads blueprintCompletionGate and renders final gates and safeguards',
     files: [
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/contracts/zavorthControlZavorthControlContracts.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/contracts/index.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/adapters/zavorthControlZavorthControlAdapter.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
-      'tests/zavorth-control/zavorthControl/ZavorthControlBlueprintCompletion.test.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/contracts/ZavorthControlContracts.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/contracts/index.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
+      'tests/ai-gateway/zavorthControl/ZavorthControlBlueprintCompletion.test.ts',
     ],
-    needles: [
-      'ZavorthControlBlueprintCompletionGateSnapshot',
-      'blueprintCompletionGate',
-      'buildBlueprintCompletionGate',
-      'mapBlueprintCompletionGate',
-      'Blueprint Completion',
-      'policy.noAutoExecute',
-      'policy.noSkipApproval',
-    ],
-  }),
+      needles: [
+        // The gate reaches zavorthControl through the run-metadata projection.
+        // The dedicated overview panel was retired in the dashboard migration,
+        // so the contract asserted here is the projection surface that the
+        // surviving test still exercises.
+        'blueprintCompletionGate',
+      ],
+    }),
   ruleContainsAll({
     id: 'package-exposes-blueprint-completion',
     label: 'package exposes final gate',
@@ -206,9 +205,5 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }

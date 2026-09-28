@@ -13,13 +13,13 @@ describe('PublicDocsRecipesService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('public-docs-recipes');
+    expect(snapshot.gate).toBe('public-docs-recipes');
     expect(snapshot.surface).toBe('public-docs-recipes');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.recipes.length).toBeGreaterThanOrEqual(3);
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '57',
+      gate: 'pilot-loop',
       title: 'Feedback, Support And Pilot Loop',
     }));
   });
@@ -61,8 +61,8 @@ describe('PublicDocsRecipesService', () => {
 
   it('fails when public docs stop mentioning troubleshooting', () => {
     const service = serviceFromFixture({
-      'website:app/docs/page.tsx': docsSource().replace('Troubleshooting', 'Ajuda operacional'),
-      'website:data/external-docs.ts': externalDocsData().replace('Troubleshooting', 'Ajuda operacional'),
+      'website:app/docs/page.tsx': docsSource().replace('Troubleshooting', 'Operational help'),
+      'website:data/external-docs.ts': externalDocsData().replace('Troubleshooting', 'Operational help'),
     }, { requireArtifacts: true });
 
     const snapshot = service.buildSnapshot();
@@ -99,13 +99,9 @@ describe('PublicDocsRecipesService', () => {
 
   it('fails when next phase planning is removed from docs', () => {
     const service = serviceFromFixture({
-      'core:docs/product-direction.md': docs76Source().replace(
-        'Readiness checkpoint 7 - Feedback, Support And Pilot Loop',
-        'Etapa futura',
-      ),
-      'core:docs/product-direction.md': roadmapSource().replace(
-        'Readiness checkpoint 7 - Feedback, Support And Pilot Loop',
-        'Etapa futura',
+      'core:docs/product-direction.md': [docs76Source(), roadmapSource()].join('\n').replaceAll(
+        'Readiness gate - Feedback, Support And Pilot Loop',
+        'Future stage',
       ),
     }, { requireArtifacts: true });
 
@@ -125,8 +121,8 @@ describe('PublicDocsRecipesService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 6 - Public Docs, Examples And Recipes Expansion');
-    expect(report).toContain('proximo passo recomendada: 57 - Feedback, Support And Pilot Loop');
+    expect(report).toContain('[public-docs-recipes] Readiness gate - Public Docs, Examples And Recipes Expansion');
+    expect(report).toContain('next recommended step: pilot-loop - Feedback, Support And Pilot Loop');
   });
 });
 
@@ -176,8 +172,7 @@ function filesFixture(): Record<string, string> {
       'site npm run website:build',
       'feedback npm run feedback:preview',
     ].join('\n'),
-    'core:docs/product-direction.md': docs76Source(),
-    'core:docs/product-direction.md': roadmapSource(),
+    'core:docs/product-direction.md': [docs76Source(), roadmapSource()].join('\n'),
     'website:app/docs/page.tsx': docsSource(),
     'website:app/examples/page.tsx': examplesSource(),
     'website:data/external-docs.ts': externalDocsData(),
@@ -225,7 +220,7 @@ function docsSource() {
 
 function examplesSource() {
   return [
-    'Exemplos externos por caso de uso',
+    'External examples by use case',
     'engineering',
     'release',
     'replay-artifacts',
@@ -246,27 +241,27 @@ function externalDocsData() {
 
 function docs76Source() {
   return [
-    'Readiness checkpoint 6 - Public Docs, Examples And Recipes Expansion',
+    'Readiness gate - Public Docs, Examples And Recipes Expansion',
     'Public docs',
     'recipes',
-    'pre-requisitos',
+    'prerequisites',
     'fixture',
-    'sem secrets',
+    'without secrets',
     'troubleshooting',
     'qa:public-docs-recipes',
     'qa:public-docs-recipes',
-    'Readiness checkpoint 7 - Feedback, Support And Pilot Loop',
+    'Readiness gate - Feedback, Support And Pilot Loop',
     'qa:pilot-loop',
   ].join('\n');
 }
 
 function roadmapSource() {
   return [
-    'Readiness checkpoint 6 - Public Docs, Examples And Recipes Expansion: implementada.',
-    'Public docs recipes pre-requisitos fixture sem secrets troubleshooting',
+    'Readiness gate - Public Docs, Examples And Recipes Expansion: implemented.',
+    'Public docs recipes prerequisites fixture without secrets troubleshooting',
     'qa:public-docs-recipes',
     'qa:public-docs-recipes',
-    'Readiness checkpoint 7 - Feedback, Support And Pilot Loop',
+    'Readiness gate - Feedback, Support And Pilot Loop',
     'qa:pilot-loop',
   ].join('\n');
 }

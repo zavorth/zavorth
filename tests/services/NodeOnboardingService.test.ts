@@ -83,6 +83,6 @@ describe('NodeOnboardingService', () => {
     expect(snapshot.state).toBe('ready');
     expect(snapshot.progress).toBe(100);
     expect(snapshot.nextStep).toBeNull();
-    expect(snapshot.narrative.operatorSummary).toBe('Onboarding do node esta completo.');
+    expect(snapshot.narrative.operatorSummary).toBe('Node onboarding is complete.');
   });
 });

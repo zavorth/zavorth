@@ -15,9 +15,9 @@ describe('RuntimeEphemeralShellAdapter', () => {
         '-e',
         [
           "const fs = require('fs');",
-          "fs.writeFileSync('marker.txt', __dirname, 'utf8');",
+          "fs.writeFileSync('marker.txt', process.cwd(), 'utf8');",
           "console.log(process.env.ZAVORTH_EPHEMERAL_EXECUTION);",
-          "console.log(__dirname);",
+          "console.log(process.cwd());",
         ].join(''),
       ],
       timeoutMs: 5000,

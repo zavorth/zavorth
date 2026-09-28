@@ -72,7 +72,7 @@ export class MultiAgentPipeline {
       await ctx.reply(
         [
           `Feature ${featureId} does not exist in the official SDD workspace yet.`,
-          'Crie primeiro spec/plan/tasks via scaffold before run /workflow sdd nela.',
+          'Create spec/plan/tasks via scaffold first before running /workflow sdd on it.',
         ].join('\n'),
       );
       return;
@@ -80,7 +80,7 @@ export class MultiAgentPipeline {
 
     const workOrder = this.sddOrchestrator.inspect(featureId);
     const phase = this.workflowPlanner.buildSddWorkflowStage(workOrder, workspaceContext);
-    const objective = `run o loop SDD da feature ${workOrder.featureId}.`;
+    const objective = `Run the SDD loop for feature ${workOrder.featureId}.`;
 
     await this.runWorkflow(
       ctx,
@@ -148,8 +148,8 @@ export class MultiAgentPipeline {
     const phase = phases[resumeIndex];
     const persistedStage = run.phases.find((entry) => entry.id === phase.id) || null;
     const stageVerb = String(persistedStage?.status || '').trim().toLowerCase() === 'completed'
-      ? 'Reexecutando'
-      : 'Resumesndo';
+      ? 'Re-running'
+      : 'Resuming';
     await ctx.reply(
       [
         `${stageVerb} workflow ${run.workflow_run_id}.`,
@@ -193,9 +193,9 @@ export class MultiAgentPipeline {
 
     await ctx.reply(
       [
-        `Workflow ${workflowRunId} encerrado by the operator.`,
+        `Workflow ${workflowRunId} closed by the operator.`,
         `Flow: ${this.presentation.describeWorkflow(run.workflow_name)}`,
-        options.reason ? `Reason: ${options.reason}` : 'Esse run deixa de aparecer como resumption sugerida.',
+        options.reason ? `Reason: ${options.reason}` : 'This run no longer appears as a suggested resumption.',
       ].join('\n'),
     );
   }

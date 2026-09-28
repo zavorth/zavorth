@@ -747,7 +747,7 @@ describe('IntegrationActionService', () => {
     const record = await service.execute('openrouter', 'validate-now');
 
     expect(record.status).toBe('blocked');
-    expect(record.note).toContain('hook bloqueou');
+    expect(record.note).toContain('A hook blocked');
     expect(spawn).not.toHaveBeenCalled();
     expect(run).toHaveBeenCalledTimes(1);
   });

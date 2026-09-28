@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const requiredFiles = [
   '.zavorth/SCHEMA.md',
@@ -55,7 +56,7 @@ if (!failures.length) {
   }
 }
 
-const packageJson = fs.existsSync('package.json') ? fs.readFileSync('package.json', 'utf8') : '';
+const packageJson = fs.existsSync('package.json') ? readPackageEntryPoints(process.cwd()) : '';
 if (!packageJson.includes('zavorth:mnemos-wiki-baseline:check')) {
   failures.push('package script zavorth:mnemos-wiki-baseline:check missing');
 }

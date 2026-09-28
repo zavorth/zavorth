@@ -27,12 +27,12 @@ const requiredFreezeSnippets = [
 ];
 
 const requiredCompatibilityBoundaries = [
-  'src/zavorth-control/lib/db/storagePlane.ts',
-  'src/zavorth-control/lib/db/jsonBackupAdapters.ts',
-  'src/zavorth-control/lib/oauth/authPlane.ts',
+  'src/ai-gateway/lib/db/storagePlane.ts',
+  'src/ai-gateway/lib/db/jsonBackupAdapters.ts',
+  'src/ai-gateway/lib/oauth/authPlane.ts',
   'src/zavorth-control/mitm/proxyPlane.cjs',
-  'src/zavorth-control/sse/transportPlane.ts',
-  'src/zavorth-control/sse/compat/openSseCompat.ts',
+  'src/ai-gateway/sse/transportPlane.ts',
+  'src/ai-gateway/sse/compat/openSseCompat.ts',
 ];
 
 const scanExtensions = new Set([

@@ -56,7 +56,7 @@ function ruleFilesExist() {
 
 function ruleContainsMarkers() {
   const checks = [
-    ['src/zavorth-control/app/(dashboard)/dashboard/page.tsx', [
+    ['src/ai-gateway/app/(zavorthControl)/control/page.tsx', [
       'HomePageClient',
     ]],
     ['src/zavorth-control/app/(dashboard)/dashboard/HomePageClient.tsx', [
@@ -68,7 +68,7 @@ function ruleContainsMarkers() {
       'Approvals appear here',
       'swarmSnapshot',
     ]],
-    ['src/zavorth-control/shared/constants/sidebarVisibility.ts', [
+    ['src/ai-gateway/shared/constants/sidebarVisibility.ts', [
       'href: "/dashboard"',
       'href: "/dashboard/providers"',
       'href: "/dashboard/skills"',

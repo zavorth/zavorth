@@ -1,4 +1,5 @@
 import { RuntimeRecoveryService } from '../../src/services/RuntimeRecoveryService';
+import { DiscordGatewayRepairFlowService } from '../../src/services/DiscordGatewayRepairFlowService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -9,10 +10,15 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('RuntimeRecoveryService', () => {
   it('treats stale health and Discord degradation as warnings on readonly startup', () => {
-    const service = new RuntimeRecoveryService();
+    const service = new RuntimeRecoveryService({
+      discordRepairFlowService: new DiscordGatewayRepairFlowService({
+        capabilityLifecycleStateFile: '',
+        discordRequiredOnBoot: false,
+      }),
+    });
 
     const assessment = service.assess(asPartial({
-      summary: 'Zavorth pronto para uso local.',
+      summary: 'Zavorth ready for local use.',
       runtime: {
         hostSupervisor: { alive: true },
         telegramWorker: { alive: true },
@@ -25,7 +31,7 @@ describe('RuntimeRecoveryService', () => {
           allowedGuildIds: [],
           pendingInbox: 0,
           pendingOutbox: 0,
-          lastError: 'Gateway nativo ainda inicializando.',
+          lastError: 'Native gateway still initializing.',
           updatedAt: null,
         },
         nodeMeshSmoke: { status: 'passed', stale: true },
@@ -40,11 +46,12 @@ describe('RuntimeRecoveryService', () => {
     }), false);
 
     expect(assessment.readyForUse).toBe(true);
-    expect(assessment.discordRepair.status).toBe('not_applicable');
-    expect(assessment.discordRepair.summary).toContain('dormente no perfil atual');
+    expect(assessment.discordRepair.status).toBe('attention');
+    expect(assessment.discordRepair.summary).toContain('Native Discord degraded: Native gateway still initializing.');
     expect(assessment.warnings).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Existem 1 check(s) de health com renovacao leve recomendada'),
+        expect.stringContaining('Native Discord degraded: Native gateway still initializing.'),
+        expect.stringContaining('There are 1 health check(s) with lightweight renewal recommended'),
       ]),
     );
   });

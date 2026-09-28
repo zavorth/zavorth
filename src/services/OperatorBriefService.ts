@@ -171,7 +171,7 @@ export class OperatorBriefService {
     const latest = doctorHistory.latest;
     if (latest?.incidentSeverity === 'critical') {
       return {
-        label: 'Desbloquear Windows session',
+        label: 'Unlock Windows session',
         command: 'Unlock the local Windows session',
         reason: 'Without interactive session, remote ZavorthBridge cannot operate.',
         actionId: null,
@@ -181,9 +181,9 @@ export class OperatorBriefService {
 
     if (doctorHistory.stability.flappingLikely) {
       return {
-        label: 'Diagnosticar remote do ZavorthBridge',
+        label: 'Diagnose ZavorthBridge remote',
         command: 'npm run zavorthBridge:remote:history',
-        reason: 'Ha flapping recente no remote do ZavorthBridge; vale olhar a trend before insistir at repair.',
+        reason: 'Recent flapping in ZavorthBridge remote; check the trend before retrying repair.',
         actionId: 'zavorth-bridge-remote-history',
         manualOnly: false,
       };
@@ -191,9 +191,9 @@ export class OperatorBriefService {
 
     if (latest?.incidentSeverity === 'error' || latest?.incidentSeverity === 'warning') {
       return {
-        label: 'run doctor do remote',
+        label: 'Run remote doctor',
         command: 'npm run zavorthBridge:remote:doctor',
-        reason: `O latest incidente do ZavorthBridge foi ${latest.primaryIncidentCode}.`,
+        reason: `The latest ZavorthBridge incident was ${latest.primaryIncidentCode}.`,
         actionId: 'zavorth-bridge-remote-doctor',
         manualOnly: false,
       };
@@ -396,7 +396,7 @@ export class OperatorBriefService {
         item.mode as 'native' | 'cloud-api' | 'local' | 'baileys' | 'bridge' | 'signal-cli' | 'mac-bridge' | 'graph-bot' | 'smtp-imap' | 'unknown'
       ));
     const providerLabel = passedItems.length
-      ? passedItems.join(' e ')
+      ? passedItems.join(' and ')
       : 'the configured providers';
 
     return {
@@ -430,7 +430,7 @@ export class OperatorBriefService {
         stale: false,
         checkedAt: doctor.checkedAt || null,
         label: 'Doctor running',
-        summary: 'Doctor dos remote transports is at validation neste momento.',
+        summary: 'Remote transport doctor is validating right now.',
         command: doctor.command || 'npm run test:transports:smoke',
       };
     }
@@ -440,8 +440,8 @@ export class OperatorBriefService {
         status: 'skipped',
         stale: false,
         checkedAt: doctor.checkedAt || null,
-        label: 'Doctor pulado',
-        summary: doctor.summary || 'Doctor dos remote transports foi pulado on this host.',
+        label: 'Doctor skipped',
+        summary: doctor.summary || 'Remote transport doctor was skipped on this host.',
         command: doctor.command || 'npm run test:transports:smoke',
       };
     }
@@ -462,8 +462,8 @@ export class OperatorBriefService {
         status: 'passed',
         stale: true,
         checkedAt: doctor.checkedAt || null,
-        label: 'Doctor vencido',
-        summary: `Doctor dos remote transports venceu ${this.formatRelative(doctor.checkedAt)}; run ${doctor.recommendedAction || doctor.command || 'npm run test:transports:smoke'} before trusting paired sidecars, gateways, and nodes.`,
+        label: 'Doctor stale',
+        summary: `Remote transport doctor became stale ${this.formatRelative(doctor.checkedAt)}; run ${doctor.recommendedAction || doctor.command || 'npm run test:transports:smoke'} before trusting paired sidecars, gateways, and nodes.`,
         command: doctor.recommendedAction || doctor.command || 'npm run test:transports:smoke',
       };
     }
@@ -480,7 +480,7 @@ export class OperatorBriefService {
 
   private formatText(snapshot: OperatorBriefSnapshot): string {
     const lines = [
-      'Briefing the operator',
+      'Operator briefing',
       '',
       `Generated at: ${snapshot.generatedAt}`,
       `Posture: ${snapshot.posture}`,
@@ -492,16 +492,16 @@ export class OperatorBriefService {
         ? [
             '',
             'Operational automation:',
-            `- Estado: ${snapshot.maintenanceAutomation.label}`,
-            `- Resumo: ${snapshot.maintenanceAutomation.summary}`,
+            `- Status: ${snapshot.maintenanceAutomation.label}`,
+            `- Summary: ${snapshot.maintenanceAutomation.summary}`,
           ]
         : []),
       ...(snapshot.channelProviderDoctor
         ? [
             '',
             'Native channels:',
-            `- Estado: ${snapshot.channelProviderDoctor.label}`,
-            `- Resumo: ${snapshot.channelProviderDoctor.summary}`,
+            `- Status: ${snapshot.channelProviderDoctor.label}`,
+            `- Summary: ${snapshot.channelProviderDoctor.summary}`,
             ...(snapshot.channelProviderDoctor.command
               ? [`- Command: ${snapshot.channelProviderDoctor.command}`]
               : []),
@@ -510,26 +510,26 @@ export class OperatorBriefService {
       ...(snapshot.remoteTransportDoctor
         ? [
             '',
-            'Transportes remotos:',
-            `- Estado: ${snapshot.remoteTransportDoctor.label}`,
-            `- Resumo: ${snapshot.remoteTransportDoctor.summary}`,
+            'Remote transports:',
+            `- Status: ${snapshot.remoteTransportDoctor.label}`,
+            `- Summary: ${snapshot.remoteTransportDoctor.summary}`,
             ...(snapshot.remoteTransportDoctor.command
               ? [`- Command: ${snapshot.remoteTransportDoctor.command}`]
               : []),
           ]
         : []),
       '',
-      'next action recomendada:',
+      'Recommended next action:',
       `- ${snapshot.nextAction.label}`,
       `- Command: ${snapshot.nextAction.command}`,
-      `- Motivo: ${snapshot.nextAction.reason}`,
+      `- Reason: ${snapshot.nextAction.reason}`,
     ];
 
     if (snapshot.zavorthBridge.available) {
       lines.push(
         '',
         'ZavorthBridge remote:',
-        `- Incidente mais recente: ${snapshot.zavorthBridge.latestIncident || 'n/d'} (${snapshot.zavorthBridge.latestSeverity || 'n/d'})`,
+        `- Latest incident: ${snapshot.zavorthBridge.latestIncident || 'n/d'} (${snapshot.zavorthBridge.latestSeverity || 'n/d'})`,
         `- Flapping: ${snapshot.zavorthBridge.flappingLikely ? 'yes' : 'no'}`,
         `- Historical repair: ${snapshot.zavorthBridge.repairedRuns}/${snapshot.zavorthBridge.totalRuns}`,
       );
@@ -540,7 +540,7 @@ export class OperatorBriefService {
 
   private formatRelative(value: string | null): string {
     if (!value) {
-      return 'without agenda';
+      return 'no schedule';
     }
 
     const target = Date.parse(value);
@@ -551,21 +551,21 @@ export class OperatorBriefService {
     const diffMs = target - this.now().getTime();
     const absoluteMinutes = Math.round(Math.abs(diffMs) / 60000);
     if (absoluteMinutes < 1) {
-      return 'agora';
+      return 'now';
     }
     if (absoluteMinutes < 60) {
-      return diffMs >= 0 ? `em ${absoluteMinutes} min` : `ha ${absoluteMinutes} min`;
+      return diffMs >= 0 ? `in ${absoluteMinutes} min` : `${absoluteMinutes} min ago`;
     }
     const absoluteHours = Math.round(absoluteMinutes / 60);
     if (absoluteHours < 24) {
-      return diffMs >= 0 ? `em ${absoluteHours} h` : `ha ${absoluteHours} h`;
+      return diffMs >= 0 ? `in ${absoluteHours} h` : `${absoluteHours} h ago`;
     }
     const absoluteDays = Math.round(absoluteHours / 24);
-    return diffMs >= 0 ? `em ${absoluteDays} d` : `ha ${absoluteDays} d`;
+    return diffMs >= 0 ? `in ${absoluteDays} d` : `${absoluteDays} d ago`;
   }
 
   private describeDiscordChannel(mode: string | undefined): string {
-    return mode === 'native' ? 'Gateway nactive do Discord' : 'Discord bridge';
+    return mode === 'native' ? 'Native Discord gateway' : 'Discord bridge';
   }
 
   private describeDoctorProvider(

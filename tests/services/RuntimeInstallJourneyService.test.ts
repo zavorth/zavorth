@@ -389,10 +389,10 @@ describe('RuntimeInstallJourneyService', () => {
         expect.objectContaining({ id: 'remote-access', status: 'ready' }),
       ]),
     );
-    expect(report.phases.find((phase) => phase.id === 'product-mode')?.summary).toContain('Modo atual');
-    expect(report.phases.find((phase) => phase.id === 'profiles-and-packs')?.summary).toContain('Use core no dia a dia');
+    expect(report.phases.find((phase) => phase.id === 'product-mode')?.summary).toContain('Current mode');
+    expect(report.phases.find((phase) => phase.id === 'profiles-and-packs')?.summary).toContain('Use core for daily use');
     expect(report.phases.find((phase) => phase.id === 'channels')?.summary).toMatch(/web-only|web\+telegram/);
-    expect(report.phases.find((phase) => phase.id === 'channels')?.details.join(' ')).toContain('primeiro canal externo recomendado');
+    expect(report.phases.find((phase) => phase.id === 'channels')?.details.join(' ')).toContain('first recommended external channel');
   });
 
   it('builds launcher and access phases during dry-run', async () => {
@@ -575,7 +575,7 @@ describe('RuntimeInstallJourneyService', () => {
         }),
         expect.objectContaining({
           id: 'next-step',
-          title: 'Fechar acesso remoto oficial',
+          title: 'Complete official remote access',
           status: 'action',
           command: 'npm run ops:remote:go',
           summary: 'Acesso remoto oficial ainda pede rollout guiado.',
@@ -612,7 +612,7 @@ describe('RuntimeInstallJourneyService', () => {
           },
           recommendedPlan: {
             primaryAction: 'trust',
-            primaryLabel: 'Liberar este host',
+            primaryLabel: 'Authorize this host',
             primarySummary: 'Autorize este host antes de executar acoes mutaveis, escrita local ou entregas persistidas.',
             primaryCommand: '/hostauth trust',
             openTarget: 'http://127.0.0.1:33333/dashboard',
@@ -653,7 +653,7 @@ describe('RuntimeInstallJourneyService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: 'next-step',
-          title: 'Liberar este host',
+          title: 'Authorize this host',
           status: 'action',
           command: '/hostauth trust',
           summary: 'Autorize este host antes de executar acoes mutaveis, escrita local ou entregas persistidas.',

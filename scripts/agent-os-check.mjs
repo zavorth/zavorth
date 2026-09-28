@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
+import { readTarget } from './lib/resolve-source.mjs';
+
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
 const require = createRequire(import.meta.url);
@@ -127,7 +129,11 @@ function filesExist(id, files) {
 }
 
 function containsAll(id, files, needles) {
-  const haystack = files.map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
+  // Read through the shared helper so re-export barrels resolve to the real
+  // declarations; a naive read of a one-line shim reports false missing markers.
+  const haystack = files
+    .map((file) => readTarget(root, file) ?? '')
+    .join('\n');
   const missing = needles.filter((needle) => !haystack.includes(needle));
   return {
     id,

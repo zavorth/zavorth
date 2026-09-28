@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -323,8 +324,7 @@ function writeSkill(rootDir, name, description, body) {
 }
 
 function read(relativePath) {
-  const target = path.join(root, relativePath);
-  return fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  return readTarget(root, relativePath);
 }
 
 function compact(...values) {

@@ -5,7 +5,8 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const failures = [];
@@ -21,7 +22,7 @@ function fail(label, detail) {
 
 // 1) package.json contract
 try {
-  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const pkg = JSON.parse(readPackageEntryPoints(root));
   if (!pkg.name) fail('package.name', 'missing');
   else ok(`package.name=${pkg.name}`);
   if (!pkg.version) fail('package.version', 'missing');

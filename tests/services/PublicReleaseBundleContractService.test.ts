@@ -5,13 +5,13 @@ describe('PublicReleaseBundleContractService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('public-release-bundle');
+    expect(snapshot.gate).toBe('public-release-bundle');
     expect(snapshot.surface).toBe('release-bundle');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.route).toBe('/release');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '52',
+      gate: 'feedback-telemetry',
       title: 'Feedback, Telemetry Opt-In And Product Loop',
     }));
   });
@@ -91,8 +91,8 @@ describe('PublicReleaseBundleContractService', () => {
     const service = serviceFromFixture();
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 1 - Release Bundle And Installer Distribution');
-    expect(report).toContain('proximo passo recomendada: 52 - Feedback, Telemetry Opt-In And Product Loop');
+    expect(report).toContain('[release-bundle] Readiness gate - Release Bundle And Installer Distribution');
+    expect(report).toContain('next recommended step: feedback-telemetry - Feedback, Telemetry Opt-In And Product Loop');
   });
 });
 
@@ -148,11 +148,11 @@ function releaseText() {
     'zavorth-v0.1-preview.zip',
     'sha256:faae33f9400fdaf6a75a359a883d887cd5079ceff9f0b1011bc63f9078f74f91',
     'Installer preview',
-    'Aprovacao explicita',
-    'Sem cloud obrigatoria',
-    'Cleanup limitado',
-    'sem rede externa obrigatoria',
-    'changelog publico',
+    'Explicit approval',
+    'No required cloud',
+    'Limited cleanup',
+    'no required external network',
+    'public changelog',
     'npm run release:status:fast',
     'npm run doctor:fast',
     'npm run release:changelog',

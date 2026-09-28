@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
+import fs from 'node:fs';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const asJson = process.argv.includes('--json');
 const requiredFiles = [
@@ -57,7 +58,7 @@ function fileRule() {
 }
 
 function packageRule() {
-  const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  const packageJson = JSON.parse(readPackageEntryPoints(process.cwd()));
   const requiredScripts = [
     'acp:live-session',
     'acp:live-session:json',

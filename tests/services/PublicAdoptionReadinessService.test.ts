@@ -6,7 +6,7 @@ describe('PublicAdoptionReadinessService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('public-adoption-readiness');
+    expect(snapshot.gate).toBe('public-adoption-readiness');
     expect(snapshot.surface).toBe('public-adoption-readiness');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.summary.failed).toBe(0);
@@ -18,7 +18,7 @@ describe('PublicAdoptionReadinessService', () => {
       }),
     ]));
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '54',
+      gate: 'hosted-site-operations',
       title: 'Hosted Website And Demo Operations',
     }));
   });
@@ -41,7 +41,7 @@ describe('PublicAdoptionReadinessService', () => {
 
   it('fails when a public claim loses evidence', () => {
     const service = serviceFromFixture({
-      'core:scripts/feedback-loop.ts': 'telemetry opt-in preview redigido',
+      'core:scripts/feedback-loop.ts': 'telemetry opt-in redacted preview',
     });
 
     const snapshot = service.buildSnapshot();
@@ -76,9 +76,9 @@ describe('PublicAdoptionReadinessService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 3 - Public Adoption Readiness');
+    expect(report).toContain('[public-adoption] Readiness gate - Public Adoption Readiness');
     expect(report).toContain('runbook demo 10min');
-    expect(report).toContain('proximo passo recomendada: 54 - Hosted Website And Demo Operations');
+    expect(report).toContain('next recommended step: hosted-site-operations - Hosted Website And Demo Operations');
   });
 });
 
@@ -106,28 +106,23 @@ function filesFixture(
       version: '1.0.0',
       scripts: coreScriptsFixture(scriptOverrides),
     }, null, 2),
-    'core:README.md': 'Zavorth runtime governado local-first com approvals e artefatos.',
+    'core:README.md': 'Zavorth governed local-first runtime with approvals and artifacts.',
     'core:docs/product-direction.md': [
       'Public Adoption And Release Operations 53-59',
-      'Readiness checkpoint 3 - Public Adoption Readiness',
-    ].join('\n'),
-    'core:docs/product-direction.md': [
-      'Readiness checkpoint 2',
-      'Local-first como confianca.',
-      'recurso local-first deve continuar funcional sem cloud obrigatoria.',
-      'preview obrigatorio',
-    ].join('\n'),
-    'core:docs/product-direction.md': [
-      'Readiness checkpoint 3 - Public Adoption Readiness',
-      'Readiness checkpoint 4 - Hosted Website And Demo Operations',
-      'gate qa:release:54',
-      'Readiness checkpoint 9 - v1.x Release Train And LTS Policy',
+      'Readiness item 2',
+      'Local-first as trust.',
+      'local-first capability must remain functional without mandatory cloud.',
+      'mandatory preview',
+      'Readiness item 3 - Public Adoption Readiness',
+      'Readiness item 4 - Hosted Website And Demo Operations',
+      'gate qa:hosted-site-operations',
+      'Readiness item 9 - v1.x Release Train And LTS Policy',
     ].join('\n'),
     'core:src/services/WebsitePublicContractService.ts': 'forbiddenClaims public contract',
     'core:src/services/PublicDemoContractService.ts': 'fixture demo contract',
     'core:scripts/public-demo.ts': 'PublicDemoContractService',
     'core:src/services/FeedbackTelemetryContractService.ts': 'telemetry opt-in consent opt',
-    'core:scripts/feedback-loop.ts': 'telemetry disabled-by-default preview redigido',
+    'core:scripts/feedback-loop.ts': 'telemetry disabled-by-default redacted preview',
     'core:src/services/PublicReleaseBundleContractService.ts': 'release bundle digest',
     'core:scripts/release-bundle.ts': 'PublicReleaseBundleContractService',
     'core:scripts/website-public.ts': 'website public contract',

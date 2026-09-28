@@ -13,13 +13,13 @@ describe('RuntimeIdleBudgetService', () => {
     const service = new RuntimeIdleBudgetService();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('runtime-idle-budget');
+    expect(snapshot.gate).toBe('runtime-idle-budget');
     expect(snapshot.surface).toBe('runtime-idle-budget');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.metrics.length).toBeGreaterThanOrEqual(7);
     expect(snapshot.commands.inspect).toBe('npm run idle:budget');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '40',
+      gate: 'web-app-polish',
       title: 'Web/App Polish',
     }));
   });
@@ -125,8 +125,8 @@ describe('RuntimeIdleBudgetService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Gate runtime-idle-budget - Runtime Performance And Idle Budget');
-    expect(report).toContain('proximo passo recomendada: 40 - Web/App Polish');
+    expect(report).toContain('[idle-budget] Runtime Performance And Idle Budget');
+    expect(report).toContain('next recommended step: web-app-polish - Web/App Polish');
   });
 });
 

@@ -86,7 +86,7 @@ describe('SmartDefaultsService', () => {
 });
 
 describe('ProgressiveDisclosureService', () => {
-  const service = new ProgressiveDisclosureService();
+  const service = new ProgressiveDisclosureService({ persistToDisk: false });
 
   it('starts at basic level', () => {
     const state = service.getState('user-1', 'personal');

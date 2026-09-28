@@ -59,7 +59,7 @@ describe('RuntimeCompositionService integration', () => {
             finishReason: 'stop',
           })
           .mockResolvedValueOnce({
-            content: 'APROVADO',
+            content: 'APPROVED',
             toolCalls: [],
             finishReason: 'stop',
           }),
@@ -69,10 +69,10 @@ describe('RuntimeCompositionService integration', () => {
     const graphRuntime = composition.getGraphRuntime();
     const result = await graphRuntime.runAutonomousTask('analisar o README');
     const graphStartedEvent = telemetryRuntime.record.mock.calls.find(
-      ([event]: [string, Record<string, unknown>]) => event[1].eventType === 'graph.started',
+      ([event]: [Record<string, unknown>]) => event.eventType === 'graph.started',
     )?.[0];
     const toolStartedEvent = telemetryRuntime.record.mock.calls.find(
-      ([event]: [string, Record<string, unknown>]) => event[1].eventType === 'tool.started',
+      ([event]: [Record<string, unknown>]) => event.eventType === 'tool.started',
     )?.[0];
 
     expect(result.ok).toBe(true);

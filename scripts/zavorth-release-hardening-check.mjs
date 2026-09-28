@@ -21,7 +21,8 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -189,7 +190,7 @@ function exists(relPath) {
  */
 function loadPackageScripts() {
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    const pkg = JSON.parse(readPackageEntryPoints(root));
     return pkg.scripts && typeof pkg.scripts === 'object' ? pkg.scripts : {};
   } catch {
     return {};

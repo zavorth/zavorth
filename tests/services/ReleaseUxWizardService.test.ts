@@ -13,7 +13,7 @@ describe('ReleaseUxWizardService', () => {
     expect(snapshot.surface).toBe('release-ux');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.summary.heavyRuntimesStarted).toBe(false);
-    expect(snapshot.wizard.steps.some((step) => step.stage === 'publish' && step.requiresApproval)).toBe(true);
+    expect(snapshot.wizard.steps.some((step) => step.phase === 'publish' && step.requiresApproval)).toBe(true);
     expect(snapshot.wizard.rollback.previewOnly).toBe(true);
   });
 
@@ -126,8 +126,8 @@ describe('ReleaseUxWizardService', () => {
 
     const report = await service.renderReport();
 
-    expect(report).toContain('Gate release-ux-wizard - Release UX');
-    expect(report).toContain('proximo passo recomendada: 42 - Tenant/Team Ops');
+    expect(report).toContain('[release-ux] Release UX');
+    expect(report).toContain('next recommended step: tenant-team-ops - Tenant/Team Ops');
   });
 });
 
@@ -165,7 +165,7 @@ function scriptCommandFixture(scriptName: string): string {
 function releasePresenceFixture(overrides: Partial<ZavorthReleasePresenceSnapshot> = {}): ZavorthReleasePresenceSnapshot {
   const base: ZavorthReleasePresenceSnapshot = {
     generatedAt: '2026-04-24T17:00:00.000Z',
-    stage: '31',
+    gate: 'release-presence-control-plane',
     surface: 'release-presence-control-plane',
     mode: 'status',
     status: 'ready',

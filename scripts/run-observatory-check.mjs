@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -59,11 +60,11 @@ const rules = [
     label: 'ZavorthControl projects Run Observatory',
     target: '/zavorthControl preserves receipts, sidecars, timeline, replay and health from the runtime snapshot',
     files: [
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/contracts/zavorthControlZavorthControlContracts.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/adapters/zavorthControlZavorthControlRunObservatory.ts',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
-      'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOverviewSector.tsx',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/contracts/ZavorthControlContracts.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlRunObservatory.ts',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
+      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOverviewSector.tsx',
       'src/domain/surface/presentation/web-app/WebAppRuntimeInteractionRouteService.ts',
       'tests/ai-gateway/zavorthControl/ZavorthControlRunObservatory.test.ts',
       'tests/services/WebAppRuntimeInteractionRouteService.test.ts',
@@ -207,9 +208,5 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }

@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
+
 const files = {
-  panel: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
+  panel: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
   packageJson: 'package.json',
 };
 
@@ -16,7 +18,7 @@ for (const [id, file] of Object.entries(files)) {
 }
 
 const panel = existsSync(files.panel) ? readFileSync(files.panel, 'utf8') : '';
-const packageJson = existsSync(files.packageJson) ? readFileSync(files.packageJson, 'utf8') : '';
+const packageJson = readPackageEntryPoints(process.cwd()) ?? '';
 
 const order = [
   '<ZavorthControlActiveMissionPanel',
@@ -57,7 +59,7 @@ rules.push(
   },
   {
     id: 'workspace:gate',
-    status: packageJson.includes('zavorth:zavorthControl-daily-use-polish:check') ? 'passed' : 'failed',
+    status: packageJson.includes('zavorth:zavorth-dashboard-daily-use-polish:check') ? 'passed' : 'failed',
     summary: 'Package scripts expose the daily-use polish certification gate.',
   },
 );

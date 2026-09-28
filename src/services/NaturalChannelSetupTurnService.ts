@@ -199,7 +199,7 @@ export class NaturalChannelSetupTurnService {
 
   private extractEntries(text: string, channelId: string): Array<{ key: string; value: string }> {
     const entries = new Map<string, string>();
-    for (const match of text.matchAll(/\b([A-Z0-9_]{3})\s*=\s*([^\s]+)/g)) {
+    for (const match of text.matchAll(/\b([A-Z0-9_]{3,})\s*=\s*([^\s]+)/g)) {
       entries.set(String(match[1]), this.cleanExtractedValue(match[2]));
     }
     const add = (key: string, labels: string[]) => {
@@ -230,8 +230,8 @@ export class NaturalChannelSetupTurnService {
   private extractValue(text: string, labels: string[]): string | null {
     const canonical = String(text || '').replace(/\s+(?:\u00e9|eh|is)\s+/gi, ' = ');
     for (const label of labels) {
-      const escaped = label.replace(/[.*+...^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-      const pattern = new RegExp(`(?:${escaped})\\s*(?:=|:)...\\s*(?:"([^"]+)"|'([^']+)'|([^\\s]+))`, 'i');
+      const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+      const pattern = new RegExp(`(?:${escaped})\\s*(?:=|:)?\\s*(?:"([^"]+)"|'([^']+)'|([^\\s]+))`, 'i');
       const match = canonical.match(pattern);
       const value = [match?.[1], match?.[2], match?.[3]].map((entry) => String(entry || '').trim()).find(Boolean);
       if (value) {

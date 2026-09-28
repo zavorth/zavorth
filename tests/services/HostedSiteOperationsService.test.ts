@@ -9,14 +9,14 @@ describe('HostedSiteOperationsService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('hosted-site-operations');
+    expect(snapshot.gate).toBe('hosted-site-operations');
     expect(snapshot.surface).toBe('hosted-site-operations');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.summary.failed).toBe(0);
     expect(snapshot.summary.warnings).toBeGreaterThanOrEqual(1);
     expect(snapshot.release.expectedVersion).toBe('v1.0.0');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '55',
+      gate: 'distribution-hardening',
       title: 'Installer And Distribution Hardening',
     }));
   });
@@ -82,9 +82,9 @@ describe('HostedSiteOperationsService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 4 - Hosted Website And Demo Operations');
+    expect(report).toContain('[hosted-site] Readiness gate - Hosted Website And Demo Operations');
     expect(report).toContain('runbook publish/rollback');
-    expect(report).toContain('proximo passo recomendada: 55 - Installer And Distribution Hardening');
+    expect(report).toContain('recommended next step: distribution-hardening - Installer And Distribution Hardening');
   });
 });
 
@@ -112,13 +112,13 @@ function filesFixture(overrides: Record<string, string> = {}) {
       scripts: coreScriptsFixture(),
     }, null, 2),
     'core:docs/product-direction.md': [
-      'Readiness checkpoint 4 - Hosted Website And Demo Operations',
+      'Readiness gate - Hosted Website And Demo Operations',
       'qa:hosted-site',
       'preview',
       'publish',
       'rollback',
       'smoke',
-      'Readiness checkpoint 5 - Installer And Distribution Hardening',
+      'Readiness gate - Installer And Distribution Hardening',
       'qa:distribution-hardening',
     ].join('\n'),
     'website:package.json': JSON.stringify({
@@ -139,9 +139,9 @@ function filesFixture(overrides: Record<string, string> = {}) {
     'website:components/Hero.tsx': 'Zavorth Agent Runtime /demo /start',
     'website:components/DemoSection.tsx': 'Local-first Zavorth',
     'website:components/RuntimeSection.tsx': 'runtime',
-    'website:components/CTASection.tsx': 'Comecar localmente',
+    'website:components/CTASection.tsx': 'Start locally',
     'website:app/demo/page.tsx': 'Public demo Guided story',
-    'website:data/public-demo.ts': 'fixture sem secrets',
+    'website:data/public-demo.ts': 'fixture no secrets',
     'website:app/start/page.tsx': 'First run preview cleanup',
     'website:data/first-run.ts': 'First run preview cleanup',
     'website:app/docs/page.tsx': 'Quickstart npm run go release feedback',

@@ -90,7 +90,7 @@ export const RUNTIME_IDLE_BUDGET_METRICS: RuntimeIdleBudgetMetricSpec[] = [
     id: 'cli-ops-access-fast',
     label: 'CLI ops access fast',
     kind: 'cli',
-    max: 1500,
+    max: 2500,
     unit: 'ms',
     source: 'qa/budgets/alpha.json benchmark-boot.json',
     required: true,

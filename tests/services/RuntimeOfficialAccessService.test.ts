@@ -148,7 +148,7 @@ describe('RuntimeOfficialAccessService', () => {
       }),
     );
     expect(report.remote.issues).toEqual([]);
-    expect(report.summary).toContain('caminho oficial');
+    expect(report.summary).toContain('official path');
     expect(report.tokenSource).toBe('env');
     expect(report.nextSteps[0] || '').not.toContain('ops:remote:official');
   });
@@ -411,7 +411,7 @@ describe('RuntimeOfficialAccessService', () => {
     expect(report.remote.ready).toBe(false);
     expect(report.remote.issues).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Home remoto falhou'),
+        expect.stringContaining('remote Home probe failed'),
         expect.stringContaining('/api/auth/validate'),
       ]),
     );
@@ -495,7 +495,7 @@ describe('RuntimeOfficialAccessService', () => {
 
     expect(report.remote.ready).toBe(true);
     expect(report.remote.issues).toEqual([]);
-    expect(report.summary).toContain('local e remoto');
+    expect(report.summary).toContain('local and remote');
     expect(report.nextSteps[0] || '').not.toContain('ops:remote:go');
   });
 });

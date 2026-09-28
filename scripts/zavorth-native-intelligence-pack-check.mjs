@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -288,8 +289,7 @@ function runPackRule(input) {
 }
 
 function read(relativePath) {
-  const target = path.join(root, relativePath);
-  return fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  return readTarget(root, relativePath);
 }
 
 function compact(...values) {

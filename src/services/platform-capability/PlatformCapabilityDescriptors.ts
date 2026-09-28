@@ -1,4 +1,4 @@
-﻿import { config } from '../../config/index.js';
+import { config } from '../../config/index.js';
 import {
   PlatformCapability,
   PlatformKey,
@@ -194,10 +194,10 @@ function describeDiscord(runtime: PlatformCapabilityRuntime): CapabilityDescript
           runtimeStatus?.lastError ? `Latest Discord runtime error: ${runtimeStatus.lastError}`
             : 'Runtime readiness depends on the Discord status snapshot on disk.',
           config.discordAllowedChannelIds.length > 0
-            ? `Active channel rollout for ${config.discordAllowedChannelIds.length} channel(s) do Discord.`
+            ? `Active channel rollout for ${config.discordAllowedChannelIds.length} Discord channel(s).`
             : config.discordPublicServerMode ? 'Public server mode is active: configure DISCORD_ALLOWED_CHANNEL_IDS before enabling Discord.'
               : 'No channel allowlist; prefer DISCORD_ALLOWED_CHANNEL_IDS in busy servers.',
-          `current slash command exposure: ${config.discordCommandExposure}.`,
+          `Current slash command exposure: ${config.discordCommandExposure}.`,
           config.discordRequireOwnerForOperational
             ? config.discordOwnerUserIds.length > 0
               ? `Sensitive Discord operation is owner-only for ${config.discordOwnerUserIds.length} owner(s).`

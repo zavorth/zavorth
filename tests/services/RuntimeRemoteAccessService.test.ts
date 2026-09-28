@@ -55,7 +55,7 @@ describe('RuntimeRemoteAccessService', () => {
     const report = await service.inspect();
 
     expect(report.recommendedPathId).toBe('official');
-    expect(report.summary).toContain('Acesso remoto oficial pronto');
+    expect(report.summary).toContain('Official remote access ready');
     expect(report.paths.find((path) => path.id === 'official')?.status).toBe('ready');
   });
 

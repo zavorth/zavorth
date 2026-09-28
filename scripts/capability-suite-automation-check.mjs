@@ -54,6 +54,8 @@ for (const gate of gates) {
     const isJsonRead = label.includes('json');
     const commandLine = buildSpawnCommand(command, args);
     const result = spawnSync(commandLine.executable, commandLine.args, {
+      // .cmd shims are not executable images and need a command interpreter.
+      shell: process.platform === 'win32',
       stdio: isJsonRead ? 'pipe' : 'inherit',
       encoding: isJsonRead ? 'utf8' : undefined,
       timeout: 180_000,

@@ -239,6 +239,19 @@ export class IdentityContainmentService {
       notes: 'Mostly logs and comments. Low risk, outside launch-facing surfaces.',
       zone: 'compatibility-quarantine',
     });
+
+    this.addSurface({
+      id: 'historical-release-packs',
+      category: 'file-path',
+      description: 'Archived historical release packs and retired migration artifacts.',
+      location: 'docs/archive/',
+      occurrences: 0,
+      status: 'migrated',
+      nativeReplacement: null,
+      migrationRisk: 1,
+      notes: 'Retained only in private archive history; excluded from launch-facing bundles.',
+      zone: 'private-archive',
+    });
   }
 
   private registerIdentityMappings(): void {

@@ -31,7 +31,7 @@ export class GatewayHealthRenewalService {
         id: 'node-mesh-smoke',
         label: 'Node Mesh smoke',
         command: 'npm run test:nodes:smoke',
-        summary: 'O smoke real do Node Mesh ficou velho e merece renovaction leve.',
+        summary: 'The real Node Mesh smoke is stale and should be renewed lightly.',
       });
     }
 
@@ -40,7 +40,7 @@ export class GatewayHealthRenewalService {
         id: 'system-overlord-smoke',
         label: 'System Overlord smoke',
         command: 'npm run test:overlord:smoke',
-        summary: 'O smoke do System Overlord ficou velho e merece renovaction leve.',
+        summary: 'The System Overlord smoke is stale and should be renewed lightly.',
       });
     }
 
@@ -56,9 +56,9 @@ export class GatewayHealthRenewalService {
     if (remoteTransportDoctor?.status === 'passed' && remoteTransportDoctor.stale) {
       items.push({
         id: 'remote-transport-doctor',
-        label: 'Doctor de remote transports',
+        label: 'Remote transport doctor',
         command: 'npm run test:transports:smoke',
-        summary: 'O doctor dos remote transports ficou velho e merece renovaction leve.',
+        summary: 'The remote transport doctor is stale and should be renewed lightly.',
       });
     }
 
@@ -73,7 +73,7 @@ export class GatewayHealthRenewalService {
 
     return {
       status: 'renewal_recommended',
-      summary: `Existem ${items.length} check(s) de health com renovaction leve recomendada.`,
+      summary: `There are ${items.length} health check(s) with lightweight renewal recommended.`,
       items,
       commands: Array.from(new Set(items.map((entry) => entry.command))),
     };

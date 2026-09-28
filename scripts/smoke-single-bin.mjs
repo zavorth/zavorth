@@ -7,7 +7,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -20,7 +21,7 @@ function pass(msg) {
   console.log(`PASS: ${msg}`);
 }
 
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const pkg = JSON.parse(readPackageEntryPoints(root));
 const bins = pkg.bin && typeof pkg.bin === 'object' ? Object.keys(pkg.bin) : [];
 if (bins.length !== 1 || bins[0] !== 'zavorth') {
   fail(`expected only bin.zavorth, got: ${JSON.stringify(pkg.bin)}`);

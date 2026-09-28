@@ -138,7 +138,7 @@ export class IntegrationShowcaseService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`recommended next step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -496,7 +496,6 @@ export class IntegrationShowcaseService {
   private checkDocsRunbook(): IntegrationShowcaseCheck {
     const source = [
       this.readCoreText('docs/product-direction.md') || '',
-      this.readCoreText('docs/product-direction.md') || '',
     ].join('\n').toLowerCase();
     const required = [
       'integration showcase',
@@ -506,7 +505,7 @@ export class IntegrationShowcaseService {
       'vercel',
       'figma',
       'fixture',
-      'degradaction safe',
+      'safe degradation',
       'trust plane',
       'qa:integration-showcase',
     ];
@@ -519,13 +518,12 @@ export class IntegrationShowcaseService {
         ? 'docs explain showcase, vendors, fixtures, Trust Plane, partner surface, and readiness gates.'
         : 'docs must explain how to close and operate integration showcase.',
       'docs/product-direction.md',
-      missing.map((term) => `faltando: ${term}`),
+      missing.map((term) => `missing: ${term}`),
     );
   }
 
   private checkNextPhasePlanning(): IntegrationShowcaseCheck {
     const source = [
-      this.readCoreText('docs/product-direction.md') || '',
       this.readCoreText('docs/product-direction.md') || '',
     ].join('\n');
     const missing = ['Readiness gate - v1.x Release Train And LTS Policy', 'qa:release-train']
@@ -535,7 +533,7 @@ export class IntegrationShowcaseService {
       'recommendation for readiness gate',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'readiness gate aponta explicitmente to release train v1.x e LTS.'
+        ? 'readiness gate points explicitly to release train v1.x and LTS.'
         : 'the readiness gate must leave the next readiness gate as the next action.',
       'docs/product-direction.md',
       missing,

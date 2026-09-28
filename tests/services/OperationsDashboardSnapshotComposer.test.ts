@@ -104,13 +104,13 @@ describe('OperationsCockpitSnapshotComposer', () => {
 
     expect(snapshot.generatedAt).toBe(now.toISOString());
     expect(snapshot.status).toBe('healthy');
-    expect(snapshot.headline).toBe('Runtime estavel, 2/2 sidecars prontos e nenhum alerta critico.');
+    expect(snapshot.headline).toBe('Runtime stable, 2/2 sidecars ready and no critical alerts.');
     expect(snapshot.summary).toEqual({
       enabledSidecars: 2,
       readySidecars: 2,
       recentErrorCount: 0,
       freeDiskPercent: 80,
-      publishAgeLabel: 'agora',
+      publishAgeLabel: 'just now',
     });
     expect(snapshot.runtime).toEqual({
       uptimeLabel: '2h 1m',
@@ -123,13 +123,13 @@ describe('OperationsCockpitSnapshotComposer', () => {
     expect(snapshot.actions).toEqual([
       {
         id: 'maintenance-keepalive',
-        label: 'Manter o host saudavel',
+        label: 'Keep the host healthy',
         command: 'npm run ops:maintain',
-        reason: 'Fluxo padrao para manter trim, backup e verificacoes em dia.',
+        reason: 'Default flow keeps trim, backup, and verification current.',
         priority: 'normal',
       },
     ]);
-    expect(snapshot.highlights).toContain('2/2 sidecars habilitados estao prontos.');
+    expect(snapshot.highlights).toContain('2/2 enabled sidecars are ready.');
     expect(snapshot.operations).toBe(operationsSnapshot);
   });
 });

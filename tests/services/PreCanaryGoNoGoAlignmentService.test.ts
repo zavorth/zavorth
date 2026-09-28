@@ -6,7 +6,7 @@ describe('PreCanaryGoNoGoAlignmentService Intent model8', () => {
       now: () => new Date('2026-05-05T02:10:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-18');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-18');
     expect(snapshot.status).toBe('aligned');
     expect(snapshot.releaseCandidate).toEqual(
       expect.objectContaining({
@@ -110,7 +110,7 @@ describe('PreCanaryGoNoGoAlignmentService Intent model8', () => {
         releaseCandidatePreCanary: 'npm run release-candidate-pre-canary:check --silent',
         publicAdoptionPilot: 'npm run public-adoption-pilot-loop:check --silent',
         rollbackPreview: 'npm run release:rollback-preview',
-        nextStage: 'Canary plan dry-run and hold',
+        nextAction: 'Canary plan dry-run and hold',
       }),
     );
     expect(snapshot.policy).toEqual(

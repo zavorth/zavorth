@@ -1,8 +1,11 @@
+import type { RuntimeCapabilityStatePublication } from '../../contracts/runtime/RuntimeCapabilityDescriptor.js';
+
 export type SystemLifecycleEvents = {
   'subsystem:registered': {
     readonly subsystemId: string;
     readonly sensitivity: string;
   };
+  'capability:state': RuntimeCapabilityStatePublication;
   'config:proposed': {
     readonly proposalId: string;
     readonly subsystemId: string;
@@ -62,6 +65,7 @@ export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;
 
 export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'subsystem:registered',
+  'capability:state',
   'config:proposed',
   'config:applied',
   'config:rolled_back',

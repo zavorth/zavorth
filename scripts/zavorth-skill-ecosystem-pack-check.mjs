@@ -30,7 +30,7 @@ if (asJson) {
   for (const rule of rules) {
     const marker = rule.status === 'passed' ? 'ok' : 'fail';
     console.log(`[zavorth-skill-ecosystem-pack] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
-    for (const detail of rule.details.slice(0, 12)) {
+    for (const detail of (rule.details ?? []).slice(0, 12)) {
       console.log(`  - ${detail}`);
     }
   }

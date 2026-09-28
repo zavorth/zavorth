@@ -9,12 +9,14 @@ import {
   type ChannelGatewayWiring,
 } from '../gateways/channels/channelGatewayBoot.js';
 import { startWhatsAppBridgeAutostart } from '../gateways/channels/whatsappBridgeAutostart.js';
+import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
 
 export async function startChannelGateways(
   foundation: BootstrapFoundation,
   surfaceRuntime: BootstrapSurfaceRuntime,
   supervisor: BootstrapSupervisor,
 ): Promise<void> {
+  const lifecycleBus = getSystemLifecycleBus();
   await startRegisteredChannelGateways(surfaceRuntime.gateways as unknown as ChannelGatewayWiring, {
     profile: foundation.runtimeProfileService.getProfile(),
     updateProgress: (stage) => supervisor.updateProgress(stage),
@@ -22,6 +24,9 @@ export async function startChannelGateways(
     shouldBootChannel: (channelId) => foundation.capabilityLifecycleService.shouldBootCapability(channelId),
     markChannelState: (channelId, state, message) =>
       foundation.capabilityLifecycleService.markCapabilityState(channelId, state, message),
+    publishCapabilityState: (publication) => {
+      void lifecycleBus.publish('capability:state', publication);
+    },
   });
 
   await startWhatsAppBridgeAutostart({

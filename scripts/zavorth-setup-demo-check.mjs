@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const runner = process.platform === 'win32' ? 'cmd.exe' : 'npx';
@@ -17,7 +18,7 @@ for (const file of [
   }
 }
 
-const packageJson = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+const packageJson = JSON.parse(readPackageEntryPoints(root));
 for (const scriptName of [
   'zavorth:setup-demo',
   'zavorth:setup-demo:json',

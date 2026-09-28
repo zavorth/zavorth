@@ -85,7 +85,7 @@ describe('MemoryService', () => {
     const context = await service.getMemoryContext('u3', 'me ajude com o dashboard do zavorth');
 
     expect(relevant.map((entry) => entry.key)).toContain('projeto_atual');
-    expect(context).toContain('Memorias mais relevantes para esta conversa');
+    expect(context).toContain('Most relevant memories for this conversation');
     expect(context).toContain('Zavorth Dashboard');
   });
 

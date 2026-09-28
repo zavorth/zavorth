@@ -26,6 +26,17 @@ export interface RuntimeReadinessResult {
 
 export type RuntimeCapabilityStartVerdict = 'fail-closed' | 'warn';
 
+export type RuntimeCapabilityRuntimeState = 'dormant' | 'active' | 'degraded' | 'fail-closed';
+
+export interface RuntimeCapabilityStatePublication {
+  readonly capabilityId: string;
+  readonly category: string;
+  readonly label: string;
+  readonly state: RuntimeCapabilityRuntimeState;
+  readonly detail?: string;
+  readonly fixCommand?: string | null;
+}
+
 export interface RuntimeCapabilityBootContext {
   readonly profile: string;
   updateProgress(stage: string): void;

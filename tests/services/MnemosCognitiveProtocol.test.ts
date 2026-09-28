@@ -45,9 +45,9 @@ describe('MnemosCognitiveProtocol', () => {
 
     it('menciona os tres estagios', () => {
       const instruction = buildMnemosCognitiveInstruction();
-      expect(instruction).toContain('ESTÁGIO 1');
-      expect(instruction).toContain('ESTÁGIO 2');
-      expect(instruction).toContain('ESTÁGIO 3');
+      expect(instruction).toContain('STAGE 1');
+      expect(instruction).toContain('STAGE 2');
+      expect(instruction).toContain('STAGE 3');
     });
 
     it('menciona as tools por nome', () => {
@@ -60,7 +60,7 @@ describe('MnemosCognitiveProtocol', () => {
 
     it('menciona a regra de privacidade', () => {
       const instruction = buildMnemosCognitiveInstruction();
-      expect(instruction).toContain('NUNCA');
+      expect(instruction).toContain('NEVER');
     });
   });
 

@@ -164,20 +164,20 @@ export class RuntimeInstallJourneyService {
     return [
       {
         id: 'go',
-        title: 'official shortcut in one command',
+        title: 'Official shortcut in one command',
         status: manifest.local.ready ? 'ready' : 'action',
-        summary: manifest.local.ready ? `O shortcut oficial already deixaria o shell web do runtime ready em ${manifest.local.appUrl}.`
+        summary: manifest.local.ready ? `The official shortcut would already leave the runtime web shell ready at ${manifest.local.appUrl}.`
           : 'Use a single command to install, trust the host, open the best surface, and review access.',
         command: manifest.local.ready ? null : manifest.commands.go,
         details: [
-          `Shell web do runtime: ${manifest.local.appUrl}`,
-          manifest.remote.appUrl ? `Shell web remote: ${manifest.remote.appUrl}`
-            : 'Shell web remote ainda depende de URL public HTTPS.',
+          `Runtime web shell: ${manifest.local.appUrl}`,
+          manifest.remote.appUrl ? `Remote web shell: ${manifest.remote.appUrl}`
+            : 'Remote web shell still depends on a public HTTPS URL.',
         ],
       },
       {
         id: 'bootstrap',
-        title: dryRun ? 'Bootstrap plan' : 'Bootstrap e correcoes seguras',
+        title: dryRun ? 'Bootstrap plan' : 'Bootstrap and safe repairs',
         status: failedRepair ? 'failed'
           : (repair.final.actions.length === 0 ? 'ready' : (dryRun ? 'action' : 'ready')),
         summary: repair.summary,
@@ -186,7 +186,7 @@ export class RuntimeInstallJourneyService {
       },
       {
         id: 'startup',
-        title: 'Subida do runtime',
+        title: 'Runtime startup',
         status: manifest.local.ready ? 'ready'
           : (dryRun ? 'action' : (startup?.ok ? 'ready' : 'failed')),
         summary: manifest.local.ready ? `local runtime ready at ${manifest.local.appUrl}.`
@@ -197,7 +197,7 @@ export class RuntimeInstallJourneyService {
       },
       {
         id: 'gateway-ui',
-        title: 'Gateway e ZavorthControl',
+        title: 'Gateway and ZavorthControl',
         status: manifest.local.ready ? 'ready' : 'action',
         summary: manifest.local.ready ? 'local Gateway and ZavorthControl session-first ready at /zavorthControl, with WebSocket as the main plane.'
           : 'Start the runtime to unlock the local Gateway, ZavorthControl and the real-time control plane.',
@@ -301,7 +301,7 @@ export class RuntimeInstallJourneyService {
         details: [
           `Main product entry: ${manifest.local.appUrl}`,
           `Recommended journey: ${channelExperience.recommendedJourney}.`,
-          telegramPlan ? `Telegram: ${telegramPlan.readiness} em ${telegramPlan.currentMode || telegramPlan.recommendedMode}.`
+          telegramPlan ? `Telegram: ${telegramPlan.readiness} in ${telegramPlan.currentMode || telegramPlan.recommendedMode}.`
             : 'Telegram has not been set up on this host yet.',
           'Telegram is the first recommended external channel to resume, approve and trigger workflows.',
           this.productMode.id === 'chat' || this.productMode.id === 'assistant'
@@ -360,7 +360,7 @@ export class RuntimeInstallJourneyService {
     if (blockingAction) {
       return {
         id: 'next-step',
-        title: 'next passo',
+        title: 'Next step',
         status: 'action',
         summary: `${blockingAction.title}: ${blockingAction.reason}`,
         command: blockingAction.command,
@@ -371,16 +371,16 @@ export class RuntimeInstallJourneyService {
     if (manifest.local.ready && !manifest.remote.ready) {
       return {
         id: 'next-step',
-        title: 'Fechar access remote oficial',
+        title: 'Complete official remote access',
         status: 'action',
         summary:
           manifest.officialRemote?.summary
           || recommendedPlan?.remoteRecommendation.summary
           || remoteIssues[0]
-          || 'Feche o access remote oficial para enable o shell remote outside da machine local.',
+          || 'Complete official remote access to enable the remote shell outside the local machine.',
         command: officialRemoteCommand,
         details: [
-          manifest.remote.appUrl ? `Shell web remote previsto: ${manifest.remote.appUrl}`
+          manifest.remote.appUrl ? `Expected remote web shell: ${manifest.remote.appUrl}`
             : 'Still missing a public HTTPS URL for the runtime.',
           ...(recommendedPlan?.remoteRecommendation.nextSteps || officialRemoteNextSteps).slice(0, 2),
           ...officialRemoteIssues.slice(0, 2),
@@ -411,9 +411,9 @@ export class RuntimeInstallJourneyService {
 
     return {
       id: 'next-step',
-      title: 'next passo',
+      title: 'Next step',
       status: manifest.local.ready ? 'ready' : 'action',
-      summary: manifest.summary || 'Continue o path oficial do Zavorth.',
+      summary: manifest.summary || 'Continue the official Zavorth path.',
       command: manifest.local.ready ? null : manifest.commands.go,
       details: manifest.nextSteps.slice(0, 3).map((entry) => `${entry.title}: ${entry.description}`),
     };
@@ -430,8 +430,8 @@ export class RuntimeInstallJourneyService {
   ): string[] {
     if (recommendedPlan.primaryAction === 'remote') {
       return [
-        recommendedPlan.openTarget ? `Shell web remote: ${recommendedPlan.openTarget}`
-          : (manifest.remote.appUrl ? `Shell web remote previsto: ${manifest.remote.appUrl}`
+        recommendedPlan.openTarget ? `Remote web shell: ${recommendedPlan.openTarget}`
+          : (manifest.remote.appUrl ? `Expected remote web shell: ${manifest.remote.appUrl}`
             : 'Still missing a public HTTPS URL for the runtime.'),
         ...(recommendedPlan.remoteRecommendation.nextSteps || officialRemoteNextSteps).slice(0, 2),
         ...officialRemoteIssues.slice(0, 2),
@@ -441,8 +441,8 @@ export class RuntimeInstallJourneyService {
 
     if (recommendedPlan.primaryAction === 'trust') {
       return [
-        `Shell web do runtime: ${manifest.local.appUrl}`,
-        'after disso, o host current volta a poder run write local e entregas persistidas.',
+        `Runtime web shell: ${manifest.local.appUrl}`,
+        'After that, the current host can run local writes and persisted deliveries again.',
         ...localIssues.slice(0, 1),
       ];
     }
@@ -450,16 +450,16 @@ export class RuntimeInstallJourneyService {
     if (recommendedPlan.primaryAction === 'go') {
       return [
         `Official command: ${recommendedPlan.primaryCommand || manifest.commands.go}`,
-        `Shell web do runtime: ${manifest.local.appUrl}`,
-        recommendedPlan.remoteRecommendation.appUrl ? `Shell web remote: ${recommendedPlan.remoteRecommendation.appUrl}`
+        `Runtime web shell: ${manifest.local.appUrl}`,
+        recommendedPlan.remoteRecommendation.appUrl ? `Remote web shell: ${recommendedPlan.remoteRecommendation.appUrl}`
           : 'The remote web shell will still be validated by the same flow.',
       ];
     }
 
     if (recommendedPlan.primaryAction === 'open-local') {
       return [
-        `Shell web do runtime: ${recommendedPlan.openTarget || manifest.local.appUrl}`,
-        `Shell remote: ${recommendedPlan.remoteRecommendation.ready ? 'ready' : 'pending'}${recommendedPlan.remoteRecommendation.appUrl ? ` em ${recommendedPlan.remoteRecommendation.appUrl}` : ''}.`,
+        `Runtime web shell: ${recommendedPlan.openTarget || manifest.local.appUrl}`,
+        `Remote shell: ${recommendedPlan.remoteRecommendation.ready ? 'ready' : 'pending'}${recommendedPlan.remoteRecommendation.appUrl ? ` at ${recommendedPlan.remoteRecommendation.appUrl}` : ''}.`,
         `To review the remote rollout, use ${officialRemoteCommand}.`,
       ];
     }
@@ -471,18 +471,18 @@ export class RuntimeInstallJourneyService {
     action: NonNullable<RuntimeAccessManifest['recommendedPlan']>['primaryAction'],
   ): string {
     if (action === 'go') {
-      return 'Seguir path oficial';
+      return 'Follow official path';
     }
     if (action === 'trust') {
-      return 'enable este host';
+      return 'Authorize this host';
     }
     if (action === 'remote') {
-      return 'Fechar access remote oficial';
+      return 'Complete official remote access';
     }
     if (action === 'open-local') {
-      return 'Abrir shell web do runtime';
+      return 'Open runtime web shell';
     }
-    return 'next passo';
+    return 'Next step';
   }
 
   private buildSummary(

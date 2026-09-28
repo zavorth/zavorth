@@ -6,7 +6,7 @@ describe('PublicLaunchSmokeEvidenceLedgerService Intent model5', () => {
       now: () => new Date('2026-05-05T00:10:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-15');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-15');
     expect(snapshot.status).toBe('ready');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -125,7 +125,7 @@ describe('PublicLaunchSmokeEvidenceLedgerService Intent model5', () => {
         runJson: 'npm run public-launch-smoke-ledger:json --silent',
         check: 'npm run public-launch-smoke-ledger:check --silent',
         requireReady: 'npm run public-launch-smoke-ledger --silent -- --require-ready',
-        nextStage: 'Release candidate package freeze',
+        nextAction: 'Release candidate package freeze',
       }),
     );
     expect(snapshot.commands.drySmokeCommands).toEqual(

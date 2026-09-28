@@ -8,7 +8,7 @@ describe('NativeCapabilityClosureService Intent model2', () => {
       now: () => new Date('2026-05-04T22:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-12');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-12');
     expect(snapshot.status).toBe('closed');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
@@ -92,12 +92,12 @@ describe('NativeCapabilityClosureService Intent model2', () => {
 
     expect(capabilitySnapshot.summary).toEqual(
       expect.objectContaining({
-        sourceModules: 125,
-        normalized: 125,
+        sourceModules: 132,
+        normalized: 132,
         needsReview: 0,
         unmapped: 0,
         primitives: 24,
-        manifestTemplates: 125,
+        manifestTemplates: 132,
       }),
     );
     expect(capabilitySnapshot.mappings.filter((entry) => entry.status === 'needs-review')).toEqual([]);
@@ -119,6 +119,6 @@ describe('NativeCapabilityClosureService Intent model2', () => {
         releaseReady: true,
       }),
     );
-    expect(certification.commands.nextStage).toBe('Release certification profile hardening');
+    expect(certification.commands.nextAction).toBe('Release certification profile hardening');
   });
 });

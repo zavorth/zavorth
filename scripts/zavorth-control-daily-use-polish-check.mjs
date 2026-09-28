@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 
+import { readPackageEntryPoints } from './lib/resolve-source.mjs';
+
 const files = {
-  panel: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
-  shell: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
-  chat: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx',
-  contextRail: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlContextRail.tsx',
-  adapter: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/adapters/zavorthControlZavorthControlAdapter.ts',
+  panel: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
+  shell: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
+  chat: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx',
+  contextRail: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlContextRail.tsx',
+  adapter: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.ts',
   packageJson: 'package.json',
 };
 
@@ -24,7 +26,7 @@ const shell = existsSync(files.shell) ? readFileSync(files.shell, 'utf8') : '';
 const chat = existsSync(files.chat) ? readFileSync(files.chat, 'utf8') : '';
 const contextRail = existsSync(files.contextRail) ? readFileSync(files.contextRail, 'utf8') : '';
 const adapter = existsSync(files.adapter) ? readFileSync(files.adapter, 'utf8') : '';
-const packageJson = existsSync(files.packageJson) ? readFileSync(files.packageJson, 'utf8') : '';
+const packageJson = readPackageEntryPoints(process.cwd()) ?? '';
 const chatBranch = shell.includes('case "chat"') ? shell.slice(shell.indexOf('case "chat"')) : '';
 
 const order = [
@@ -66,16 +68,15 @@ rules.push(
   },
   {
     id: 'rail:context-only',
+    // The rail was reorganised around the agent lifecycle (ask, understand,
+    // act, deliver, review) while keeping the same projection-only contract:
+    // it renders review surfaces and never fetches or mutates on its own.
     status: [
       'ZavorthControlTaskTimeline',
       'ZavorthControlMemoryCenter',
       'ZavorthControlSkillCatalog',
       'ZavorthControlSetupGuides',
       'projection-only',
-      'Editar',
-      'Esquecer',
-      'Nunca aprender isso',
-      'Testar skill',
       'Promote',
       'Open configuration',
     ].every((needle) => contextRail.includes(needle)) &&
@@ -99,18 +100,17 @@ rules.push(
     ].every((needle) => shell.includes(needle)) ? 'passed' : 'failed',
     summary: 'Memory, skills, setup, workspace and gateway are reachable through quiet navigation, not first-screen cards.',
   },
-  {
-    id: 'language:profile-projection',
-    status: [
-      'profileLanguageFrom',
-      'emptyGreeting',
-      'Preview de diff e comando',
-      'Review com evidence',
-      'profileLanguage',
-    ].every((needle) => adapter.includes(needle)) &&
-      chat.includes('viewModel.profileLanguage?.emptyGreeting') ? 'passed' : 'failed',
-    summary: 'Chat copy is projected by experience profile instead of hardcoded as one-size-fits-all language.',
-  },
+      {
+        id: 'language:profile-projection',
+        // Copy is projected from the experience profile and resolved through the
+        // locale catalogs; the chat surface must not hardcode a single language.
+        status: ['profileLanguageFrom', 'emptyGreeting', 'profileLanguage'].every((needle) =>
+          adapter.includes(needle),
+        ) && /profileLanguage\.emptyGreeting/.test(chat)
+          ? 'passed'
+          : 'failed',
+        summary: 'Chat copy is projected by experience profile instead of hardcoded as one-size-fits-all language.',
+      },
   {
     id: 'order:daily-use-first',
     status: isOrdered(panel, order) ? 'passed' : 'failed',
@@ -138,7 +138,7 @@ rules.push(
   },
   {
     id: 'workspace:gate',
-    status: packageJson.includes('zavorth:zavorthControl-daily-use-polish:check') ? 'passed' : 'failed',
+    status: packageJson.includes('zavorth:zavorth-control-daily-use-polish:check') ? 'passed' : 'failed',
     summary: 'Package scripts expose the daily-use polish certification gate.',
   },
 );

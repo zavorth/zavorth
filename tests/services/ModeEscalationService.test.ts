@@ -29,7 +29,7 @@ function createImpact(overrides: Partial<TaskResourceImpact> = {}): TaskResource
       externalExposure: 'none',
       recurring: false,
       companionDependencies: [],
-      capabilityIds: [],
+      capabilityIds: ['diff', 'patch'],
       fallback: 'Responder conceitualmente.',
       notes: [],
     },

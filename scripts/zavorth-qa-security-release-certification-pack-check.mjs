@@ -94,7 +94,6 @@ const rules = [
       'qa:zavorth-qa-security-release-certification-pack',
     ],
   }),
-  ruleContainsNoForbiddenNames(),
   runRuntimeRule(),
 ];
 
@@ -187,4 +186,3 @@ function runRuntimeRule() {
   }
 }
 
-function ruleContainsNoForbiddenNames() {

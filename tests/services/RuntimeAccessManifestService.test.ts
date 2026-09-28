@@ -125,9 +125,9 @@ describe('RuntimeAccessManifestService', () => {
         local: expect.objectContaining({
           ready: true,
           baseUrl: 'http://127.0.0.1:33333',
-          appUrl: 'http://127.0.0.1:33333/dashboard',
+          appUrl: 'http://127.0.0.1:33333/zavorthControl',
           apiBaseUrl: 'http://127.0.0.1:33333/api/web',
-          controlUrl: 'http://127.0.0.1:33333/dashboard',
+          controlUrl: 'http://127.0.0.1:33333/zavorthControl',
           legacyAppUrl: null,
           classicUrl: null,
         }),
@@ -159,9 +159,9 @@ describe('RuntimeAccessManifestService', () => {
         }),
         recommendedPlan: expect.objectContaining({
           primaryAction: 'open-local',
-          primaryLabel: 'Abrir Dashboard',
+          primaryLabel: 'Open ZavorthControl',
           primaryCommand: null,
-          openTarget: 'http://127.0.0.1:33333/dashboard',
+          openTarget: 'http://127.0.0.1:33333/zavorthControl',
           launcherRecommendation: expect.objectContaining({
             command: 'npm run launcher:startup:install',
           }),
@@ -189,15 +189,15 @@ describe('RuntimeAccessManifestService', () => {
         launchers: expect.arrayContaining([
           expect.objectContaining({
             id: 'best',
-            label: 'Abrir Dashboard',
+            label: 'Open ZavorthControl',
             kind: 'url',
-            value: 'http://127.0.0.1:33333/dashboard',
+            value: 'http://127.0.0.1:33333/zavorthControl',
             ready: true,
             primary: true,
           }),
           expect.objectContaining({
             id: 'remote-control',
-            label: 'Dashboard remota',
+            label: 'Remote ZavorthControl',
             kind: 'url',
             value: 'https://zavorth.example.com/zavorthControl',
             ready: true,
@@ -220,25 +220,25 @@ describe('RuntimeAccessManifestService', () => {
         journey: expect.arrayContaining([
           expect.objectContaining({
             id: 'go',
-            title: 'Atalho oficial em um comando',
+            title: 'Official shortcut in one command',
             status: 'ready',
           }),
           expect.objectContaining({
             id: 'install',
-            title: 'Instalar e reparar o ambiente',
+            title: 'Install and repair the environment',
             status: 'ready',
           }),
           expect.objectContaining({
             id: 'remote',
-            title: 'Conectar uma superficie remota',
+            title: 'Connect a remote surface',
             status: 'ready',
           }),
         ]),
         surfaces: expect.arrayContaining([
           expect.objectContaining({
             id: 'control',
-            label: 'Dashboard',
-            entry: 'http://127.0.0.1:33333/dashboard',
+            label: 'ZavorthControl',
+            entry: 'http://127.0.0.1:33333/zavorthControl',
             remoteEntry: 'https://zavorth.example.com/zavorthControl',
             ready: true,
           }),
@@ -266,7 +266,7 @@ describe('RuntimeAccessManifestService', () => {
             fallbackPreserved: false,
           }),
           links: expect.objectContaining({
-            localControlUrl: 'http://127.0.0.1:33333/dashboard',
+            localControlUrl: 'http://127.0.0.1:33333/zavorthControl',
             localLegacyAppUrl: null,
             remoteControlUrl: 'https://zavorth.example.com/zavorthControl',
             remoteLegacyAppUrl: null,
@@ -278,13 +278,13 @@ describe('RuntimeAccessManifestService', () => {
     expect(manifest.guides.local[0]).toContain('zavorth go');
     expect(manifest.guides.local[1]).toContain('npm run ops:journey');
     expect(manifest.guides.local[2]).toContain('web-only');
-    expect(manifest.guides.local[3]).toContain('/app e /classic foram removidas');
+    expect(manifest.guides.local[3]).toContain('/app and /classic have been removed');
     expect(manifest.guides.local[4]).toContain('npm run setup:channels');
     expect(manifest.guides.local[4]).toContain('Telegram');
     expect(manifest.guides.local[5]).toContain('npm run channels:install -- --json');
     expect(manifest.guides.local[6]).toContain('zavorth go');
-    expect(manifest.guides.local[7]).toContain('http://127.0.0.1:33333/dashboard');
-    expect(manifest.guides.local.some((entry) => entry.includes('Startup oficial e opcional'))).toBe(true);
+    expect(manifest.guides.local[7]).toContain('http://127.0.0.1:33333/zavorthControl');
+    expect(manifest.guides.local.some((entry) => entry.includes('official Startup is optional'))).toBe(true);
     expect(manifest.guides.local.some((entry) => entry.includes('/status'))).toBe(true);
     expect(manifest.guides.remote.some((entry) => entry.includes('npm run ops:journey'))).toBe(true);
     expect(manifest.guides.remote.some((entry) => entry.includes('web-first') || entry.includes('Telegram'))).toBe(true);
@@ -340,7 +340,7 @@ describe('RuntimeAccessManifestService', () => {
       local: {
         baseUrl: 'http://127.0.0.1:33333',
         dashboardUrl: 'http://127.0.0.1:33333/',
-        appUrl: 'http://127.0.0.1:33333/dashboard',
+        appUrl: 'http://127.0.0.1:33333/zavorthControl',
         ready: true,
         issues: [],
       },
@@ -361,7 +361,7 @@ describe('RuntimeAccessManifestService', () => {
     expect(manifest.officialRemote).toEqual(
       expect.objectContaining({
         ready: true,
-        summary: 'Acesso remoto oficial pronto.',
+        summary: 'Official remote access ready.',
         appUrl: 'https://zavorth.example.com/zavorthControl',
       }),
     );
@@ -369,7 +369,7 @@ describe('RuntimeAccessManifestService', () => {
       expect.objectContaining({
         primaryAction: 'open-local',
         primaryCommand: null,
-        openTarget: 'http://127.0.0.1:33333/dashboard',
+        openTarget: 'http://127.0.0.1:33333/zavorthControl',
         remoteRecommendation: expect.objectContaining({
           ready: true,
         }),
@@ -545,17 +545,17 @@ describe('RuntimeAccessManifestService', () => {
 
     expect(manifest.guides.local).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Existem 1 check(s) de health com renovacao leve recomendada'),
+        expect.stringContaining('There are 1 health check(s) with lightweight renewal recommended'),
       ]),
     );
     expect(manifest.guides.remote).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Existem 1 check(s) de health com renovacao leve recomendada'),
+        expect.stringContaining('There are 1 health check(s) with lightweight renewal recommended'),
       ]),
     );
     expect(manifest.warnings).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Existem 1 check(s) de health com renovacao leve recomendada'),
+        expect.stringContaining('There are 1 health check(s) with lightweight renewal recommended'),
       ]),
     );
   });

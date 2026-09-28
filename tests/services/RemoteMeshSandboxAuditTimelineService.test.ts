@@ -63,7 +63,7 @@ describe('RemoteMeshSandboxAuditTimelineService R6', () => {
     }).buildSnapshot();
 
     expect(snapshot.contractVersion).toBe('2026-05-05.remote-mesh-sandbox-r6-audit-timeline');
-    expect(snapshot.phase).toBe('R6');
+    expect(snapshot.lifecycleStep).toBe('R6');
     expect(snapshot.status).toBe('timeline-attention');
     expect(snapshot.summary.entries).toBeGreaterThan(0);
     expect(snapshot.summary.timelineHasExecutionReceipt).toBe(true);

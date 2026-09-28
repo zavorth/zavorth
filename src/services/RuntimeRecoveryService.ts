@@ -35,10 +35,11 @@ export class RuntimeRecoveryService {
 
     const readonlyReady =
       readiness.runtime.telegramWorker.alive
-      && (readiness.runtime.hostSupervisor.alive || readiness.runtime.zavorthControl?.active === true)
       && readiness.runtime.hostSupervisor.alive
-      && readiness.runtime.telegramWorker.alive
-      && readiness.runtime.zavorthControl?.active === true;
+      && (
+        readiness.runtime.zavorthControl?.active === true
+        || (readiness.runtime as { dashboard?: { active?: boolean } }).dashboard?.active === true
+      );
 
     const readyForUse = readiness.local.ready || (!requireMutableAccess && readonlyReady);
 
@@ -55,7 +56,7 @@ export class RuntimeRecoveryService {
 
     const summary = readyForUse
       ? warnings.length > 0
-        ? `${readiness.summary} Avisos: ${warnings.join(' | ')}`
+        ? `${readiness.summary} Warnings: ${warnings.join(' | ')}`
         : readiness.summary
       : blockingReasons[0] || readiness.summary;
 

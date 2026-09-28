@@ -34,13 +34,13 @@ export function buildInsights(input: {
       input.scope.workflow ? `workflow ${input.scope.workflow}` : null,
     ].filter((value): value is string => Boolean(value));
     if (parts.length > 0) {
-      lines.push(`Leitura filtrada for ${parts.join(' | ')}.`);
+      lines.push(`Filtered view for ${parts.join(' | ')}.`);
     }
   } else if (input.workspaceStats[0]) {
-    lines.push(`Workspace mais active recente: ${input.workspaceStats[0].label} (${input.workspaceStats[0].count} evento(s)).`);
+    lines.push(`Most active recent workspace: ${input.workspaceStats[0].label} (${input.workspaceStats[0].count} event(s)).`);
   }
   if (input.routeStrategies[0]) {
-    lines.push(`Route dominante da window: ${input.routeStrategies[0].label} (${input.routeStrategies[0].count} request(s)).`);
+    lines.push(`Dominant route in window: ${input.routeStrategies[0].label} (${input.routeStrategies[0].count} request(s)).`);
   }
   const resumable = input.workflowOverviews.find((run) => Boolean(run.resume_stage_label));
   if (resumable) {
@@ -59,17 +59,17 @@ export function buildInsights(input: {
   if (input.routeLearning.topSuccessful[0]) {
     const topRoute = input.routeLearning.topSuccessful[0];
     lines.push(
-      `Melhor rota recente: ${topRoute.executor} for ${topRoute.kind}/${topRoute.subtype} `
-      + `(${topRoute.completed}/${topRoute.total} completed(s))`
-      + `${topRoute.gatedArtifactful > 0 ? `, com ${topRoute.gatedArtifactful} delivery/deliveries after approval` : ''}`
-      + `${topRoute.workflowRecoveryArtifactful > 0 ? `, com ${topRoute.workflowRecoveryArtifactful} resumption(s) entregue(s)` : ''}.`,
+      `Best recent route: ${topRoute.executor} for ${topRoute.kind}/${topRoute.subtype} `
+      + `(${topRoute.completed}/${topRoute.total} completed)`
+      + `${topRoute.gatedArtifactful > 0 ? `, with ${topRoute.gatedArtifactful} delivery/deliveries after approval` : ''}`
+      + `${topRoute.workflowRecoveryArtifactful > 0 ? `, with ${topRoute.workflowRecoveryArtifactful} delivered resumption(s)` : ''}.`,
     );
   }
   if (input.routeLearning.highestOperatorCost[0]) {
     const costlyRoute = input.routeLearning.highestOperatorCost[0];
     lines.push(
       `Highest recent operational cost: ${costlyRoute.executor} in ${costlyRoute.kind}/${costlyRoute.subtype}`
-      + `${costlyRoute.average_approval_wait_ms > 0 ? `, espera media ${formatDurationMs(costlyRoute.average_approval_wait_ms)}` : ''}`
+      + `${costlyRoute.average_approval_wait_ms > 0 ? `, average wait ${formatDurationMs(costlyRoute.average_approval_wait_ms)}` : ''}`
       + `${costlyRoute.average_post_approval_recovery_ms > 0 ? `, average resume time ${formatDurationMs(costlyRoute.average_post_approval_recovery_ms)}` : ''}.`,
     );
   }
@@ -79,29 +79,29 @@ export function buildInsights(input: {
     || input.operatorCost.averageArtifactDeliveryMs > 0
   ) {
     lines.push(
-      `Custo medio for o operador na window:`
+      `Average operator cost in window:`
       + `${input.operatorCost.averageApprovalWaitMs > 0 ? ` approval in ${formatDurationMs(input.operatorCost.averageApprovalWaitMs)}` : ''}`
       + `${input.operatorCost.averageRecoveryMs > 0 ? `${input.operatorCost.averageApprovalWaitMs > 0 ? ',' : ''} resumption in ${formatDurationMs(input.operatorCost.averageRecoveryMs)}` : ''}`
-      + `${input.operatorCost.averageArtifactDeliveryMs > 0 ? `${input.operatorCost.averageApprovalWaitMs > 0 || input.operatorCost.averageRecoveryMs > 0 ? ',' : ''} entrega final in ${formatDurationMs(input.operatorCost.averageArtifactDeliveryMs)}` : ''}.`,
+      + `${input.operatorCost.averageArtifactDeliveryMs > 0 ? `${input.operatorCost.averageApprovalWaitMs > 0 || input.operatorCost.averageRecoveryMs > 0 ? ',' : ''} final delivery in ${formatDurationMs(input.operatorCost.averageArtifactDeliveryMs)}` : ''}.`,
     );
   }
   if (input.approvalExecutorStats[0]) {
     const friction = input.approvalExecutorStats[0];
     if (friction.pending + friction.rejected + friction.high_risk + friction.permissions > 0) {
-      lines.push(`Maior operational friction recente: ${friction.executor} (${friction.pending} pending(s), ${friction.rejected} rejection(s)).`);
+      lines.push(`Highest recent operational friction: ${friction.executor} (${friction.pending} pending, ${friction.rejected} rejection(s)).`);
     }
   }
   if (input.approvedPolicyLearning[0]) {
-    lines.push(`Politica mais liberada recentemente: ${input.approvedPolicyLearning[0].kind} for ${input.approvedPolicyLearning[0].executor}.`);
+    lines.push(`Most recently approved policy: ${input.approvedPolicyLearning[0].kind} for ${input.approvedPolicyLearning[0].executor}.`);
   }
   if (input.surfaceSources[0]) {
-    lines.push(`surface mais active recente: ${input.surfaceSources[0].label} (${input.surfaceSources[0].count} evento(s)).`);
+    lines.push(`Most active recent surface: ${input.surfaceSources[0].label} (${input.surfaceSources[0].count} event(s)).`);
   }
   if (input.workflowResumeStages[0]) {
     lines.push(`Stage that keeps the most workflows safe: ${input.workflowResumeStages[0].workflow} in ${input.workflowResumeStages[0].stage_label}.`);
   }
   if (input.totals.artifacts > 0) {
-    lines.push(`Entregas observadas na window: ${input.totals.artifacts}.`);
+    lines.push(`Observed deliveries in window: ${input.totals.artifacts}.`);
   }
   if (input.approvals.permissionPending > 0) {
     lines.push(`There are still ${input.approvals.permissionPending} pending permission(s) in the observed period.`);

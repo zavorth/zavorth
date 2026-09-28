@@ -5,13 +5,13 @@ describe('PublicDemoContractService', () => {
     const service = serviceFromFixture();
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('public-demo');
+    expect(snapshot.gate).toBe('public-demo');
     expect(snapshot.surface).toBe('public-demo');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.route).toBe('/demo');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '48',
+      gate: 'first-run-onboarding',
       title: 'Public Onboarding And First Run',
     }));
   });
@@ -34,11 +34,11 @@ describe('PublicDemoContractService', () => {
 
   it('fails when the site no longer links to /demo', () => {
     const service = serviceFromFixture({
-      'website:components/Hero.tsx': '<a href="/docs#quickstart">Comecar</a>',
+      'website:components/Hero.tsx': '<a href="/docs#quickstart">Start</a>',
       'website:components/Navbar.tsx': '',
       'website:components/CTASection.tsx': '',
       'website:components/Footer.tsx': '',
-      'website:app/docs/page.tsx': '<section id="demo">roteiro</section>',
+      'website:app/docs/page.tsx': '<section id="demo">script</section>',
       'website:app/changelog/page.tsx': 'Gate public-demo',
     });
 
@@ -57,8 +57,8 @@ describe('PublicDemoContractService', () => {
     const service = serviceFromFixture();
     const report = service.renderReport();
 
-    expect(report).toContain('Gate public-demo - Public Demo And Guided Story');
-    expect(report).toContain('proximo passo recomendada: 48 - Public Onboarding And First Run');
+    expect(report).toContain('[public-demo] Public Demo And Guided Story');
+    expect(report).toContain('next recommended step: first-run-onboarding - Public Onboarding And First Run');
   });
 });
 
@@ -98,7 +98,7 @@ function filesFixture(overrides: Record<string, string> = {}) {
     ].join('\n'),
     'website:data/public-demo.ts': fixtureText(),
     'website:scripts/public-demo-check.mjs': 'public demo gate',
-    'website:components/Hero.tsx': '<a href="/demo">Ver demo</a>',
+    'website:components/Hero.tsx': '<a href="/demo">View demo</a>',
     'website:components/Navbar.tsx': '<a href="/demo">Demo</a>',
     'website:components/CTASection.tsx': '<a href="/demo">Demo</a>',
     'website:components/Footer.tsx': '<a href="/demo">Demo</a>',
@@ -124,6 +124,6 @@ function fixtureText() {
     'demo-build-fix-report.md',
     'demo-run-2026-04-25.json',
     'fixture/zavorth-demo-workspace',
-    'sem rede externa obrigatoria',
+    'without mandatory external network',
   ].join('\n');
 }

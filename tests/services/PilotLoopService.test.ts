@@ -3,7 +3,7 @@ import {
   type PilotLoopServiceOptions,
 } from '../../src/services/PilotLoopService';
 import {
-  PILOT_DASHBOARD_METRICS,
+  PILOT_ZAVORTH_CONTROL_METRICS,
   PILOT_LEDGER_ENTRIES,
   PILOT_LOOP_REQUIRED_CORE_SCRIPTS,
   PILOT_SUPPORT_POLICY,
@@ -16,12 +16,12 @@ describe('PilotLoopService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.phase).toBe('pilot-loop');
+    expect(snapshot.gate).toBe('pilot-loop');
     expect(snapshot.surface).toBe('pilot-loop');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
-      stage: '58',
+      gate: 'integration-showcase',
       title: 'Integration Showcase And Partner Surface',
     }));
   });
@@ -30,7 +30,7 @@ describe('PilotLoopService', () => {
     const service = serviceFromFixture({
       'artifact:feedback-preview-redacted.json': undefined,
       'artifact:pilot-ledger.json': undefined,
-      'artifact:support-dashboard.json': undefined,
+      'artifact:support-zavorthControl.json': undefined,
     });
 
     const snapshot = service.buildSnapshot();
@@ -105,13 +105,9 @@ describe('PilotLoopService', () => {
 
   it('fails when docs no longer point to Credential vault8', () => {
     const service = serviceFromFixture({
-      'core:docs/product-direction.md': docs76Source().replace(
-        'Readiness checkpoint 8 - Integration Showcase And Partner Surface',
-        'Etapa futura',
-      ),
       'core:docs/product-direction.md': roadmapSource().replace(
-        'Readiness checkpoint 8 - Integration Showcase And Partner Surface',
-        'Etapa futura',
+        'Readiness gate - Integration Showcase And Partner Surface',
+        'Future step',
       ),
     }, { requireArtifacts: true });
 
@@ -131,8 +127,8 @@ describe('PilotLoopService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Readiness checkpoint 7 - Feedback, Support And Pilot Loop');
-    expect(report).toContain('proximo passo recomendada: 58 - Integration Showcase And Partner Surface');
+    expect(report).toContain('Readiness gate - Feedback, Support And Pilot Loop');
+    expect(report).toContain('next recommended step: integration-showcase - Integration Showcase And Partner Surface');
   });
 });
 
@@ -178,15 +174,13 @@ function filesFixture(): Record<string, string> {
     'core:src/contracts/FeedbackTelemetryContract.ts': 'Feedback opt-in feedback-preview-redacted.json',
     'core:src/services/FeedbackTelemetryContractService.ts': 'export class FeedbackTelemetryContractService {}',
     'core:scripts/feedback-loop.ts': 'feedback-preview-redacted.json product-feedback-ledger.json',
-    'core:docs/product-direction.md': 'Readiness checkpoint 2 - Feedback, Telemetry Opt-In And Product Loop',
-    'core:docs/product-direction.md': docs76Source(),
     'core:docs/product-direction.md': roadmapSource(),
     'website:app/feedback/page.tsx': feedbackSource(),
     'website:data/feedback-loop.ts': feedbackSource(),
     'website:app/docs/page.tsx': docsSource(),
     'artifact:feedback-preview-redacted.json': JSON.stringify(feedbackPreviewArtifact()),
     'artifact:pilot-ledger.json': JSON.stringify(pilotLedgerArtifact()),
-    'artifact:support-dashboard.json': JSON.stringify(dashboardArtifact()),
+    'artifact:support-zavorthControl.json': JSON.stringify(zavorthControlArtifact()),
   };
 }
 
@@ -202,48 +196,33 @@ function feedbackSource() {
   return [
     'issue/report template',
     'Product feedback ledger',
-    'agregador sem payload sensivel',
+    'aggregator without sensitive payload',
     'feedback:preview',
     'feedback:revoke',
     'feedback:delete',
-    'Telemetry desligada por padrao',
-    'preview redigido',
-    'sem depender de cloud obrigatoria',
+    'Telemetry disabled by default',
+    'redacted preview',
+    'without mandatory cloud dependency',
   ].join('\n');
 }
 
 function docsSource() {
   return [
     feedbackSource(),
-    'triagem',
-    'pilotos',
-    'suporte',
-  ].join('\n');
-}
-
-function docs76Source() {
-  return [
-    'Readiness checkpoint 7 - Feedback, Support And Pilot Loop',
-    'feedback',
+    'triage',
+    'pilots',
     'support',
-    'pilot loop',
-    'triagem',
-    'ledger local',
-    'payload sensivel',
-    'qa:pilot-loop',
-    'qa:pilot-loop',
-    'Readiness checkpoint 8 - Integration Showcase And Partner Surface',
-    'qa:integration-showcase',
   ].join('\n');
 }
 
 function roadmapSource() {
   return [
-    'Readiness checkpoint 7 - Feedback, Support And Pilot Loop: implementada.',
-    'feedback support pilot loop triagem ledger local payload sensivel',
+    'Readiness gate - Feedback, Telemetry Opt-In And Product Loop',
+    'Readiness gate - Feedback, Support And Pilot Loop: implemented.',
+    'feedback support pilot loop triage local ledger sensitive payload',
     'qa:pilot-loop',
     'qa:pilot-loop',
-    'Readiness checkpoint 8 - Integration Showcase And Partner Surface',
+    'Readiness gate - Integration Showcase And Partner Surface',
     'qa:integration-showcase',
   ].join('\n');
 }
@@ -255,7 +234,7 @@ function feedbackPreviewArtifact() {
     ok: true,
     telemetry: 'disabled-by-default',
     sendsData: false,
-    redactions: ['tokens', 'secrets', 'paths pessoais', 'payload bruto'],
+    redactions: ['tokens', 'secrets', 'personal paths', 'raw payload'],
   };
 }
 
@@ -270,12 +249,12 @@ function pilotLedgerArtifact() {
   };
 }
 
-function dashboardArtifact() {
+function zavorthControlArtifact() {
   return {
     schemaVersion: '1.0.0',
     stage: '57',
     ok: true,
     containsPayload: false,
-    metrics: PILOT_DASHBOARD_METRICS.map((metric) => ({ ...metric, value: 0 })),
+    metrics: PILOT_ZAVORTH_CONTROL_METRICS.map((metric) => ({ ...metric, value: 0 })),
   };
 }

@@ -567,12 +567,12 @@ export class IntegrationProbeService {
 
   private describeFailure(status: number): string {
     if (status === 401 || status === 403) {
-      return 'Probe real failed por authentication';
+      return 'Live probe failed due to authentication';
     }
     if (status >= 500) {
       return 'Live probe found a remote error';
     }
-    return 'Probe real failed';
+    return 'Live probe failed';
   }
 
   private createSnapshot(
@@ -631,7 +631,7 @@ export class IntegrationProbeService {
     if (mode === 'native' || mode === 'cloud-api') {
       return 'api';
     }
-    if (mode === 'local' || mode === 'baileys' || mode === 'bridge') {
+    if (mode === 'local' || mode === 'baileys' || mode === 'bridge' || String(mode) === 'stub') {
       return 'runtime';
     }
     return 'unsupported';

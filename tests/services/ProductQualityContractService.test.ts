@@ -18,7 +18,7 @@ describe('ProductQualityContractService', () => {
     ]);
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
       gate: 'deterministic-qa',
-      title: 'QA Deterministico',
+      title: 'Deterministic QA',
     }));
   });
 
@@ -69,7 +69,7 @@ describe('ProductQualityContractService', () => {
     const readme = snapshot.checks.find((check) => check.id === 'doc:README.md');
 
     expect(readme?.status).toBe('fail');
-    expect(readme?.evidence?.join('\n')).toContain('npm run ops:* aparece antes');
+    expect(readme?.evidence?.join('\n')).toContain('npm run ops:* appears before');
   });
 
   it('renders a human report with the next gate recommendation', () => {
@@ -84,7 +84,7 @@ describe('ProductQualityContractService', () => {
     const report = service.renderReport();
 
     expect(report).toContain('[product-quality] Product Quality Contract');
-    expect(report).toContain('proximo passo recomendada: deterministic-qa - QA Deterministico');
+    expect(report).toContain('next recommended step: deterministic-qa - Deterministic QA');
   });
 });
 
@@ -141,9 +141,9 @@ function filesFixture(overrides: Record<string, string> = {}) {
     'Happy Path',
     'Human Output Vs JSON',
     'CLI Quality Checklist',
-    'Sem `--json`, a CLI deve ser produto',
-    'Com `--json`, a CLI deve ser previsivel para automacao',
-    'Regra: humano bonito; JSON limpo.',
+    'without `--json`, the CLI must be product-grade',
+    'With `--json`, the CLI must be predictable for automation',
+    'Rule: human output stays clean; JSON output stays parseable.',
     'zavorth setup',
     'zavorth go',
     'zavorth chat',

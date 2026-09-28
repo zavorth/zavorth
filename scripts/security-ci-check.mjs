@@ -24,7 +24,7 @@ const requiredSecurityTests = [
   "tests/services/SecureStorageService.test.ts",
   "tests/services/WebAppSecurityService.test.ts",
   "tests/zavorth-control/api/AuthBoundary.security.test.ts",
-  "tests/zavorth-control/zavorthControl/ControlWebSocketTicketWiring.test.ts",
+  "tests/ai-gateway/zavorthControl/ControlWebSocketTicketWiring.test.ts",
   "tests/tools/RemoteShellTool.test.ts",
   "tests/tools/ToolRegistrySecurityCatalog.test.ts",
   "tests/execution/LocalExecutor.test.ts",

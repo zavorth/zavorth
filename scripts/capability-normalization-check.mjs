@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
+import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
@@ -38,7 +39,9 @@ const rules = [
     id: 'normalization-service-primitives',
     label: 'Service defines canonical Zavorth primitives',
     target: 'Service covers media, search, provider, channel, voice, memory, file, document, diagnostics and QA primitives',
-    files: ['src/services/CapabilityNormalizationService.ts'],
+    // The primitive catalog was extracted into its own module, so the
+    // capability ids are asserted against the catalog that defines them.
+    files: ['src/services/CapabilityNormalizationCatalog.ts'],
     needles: [
       'provider.call',
       'agent.runtime',
@@ -54,14 +57,21 @@ const rules = [
       'memory.vector',
       'diagnostics.trace',
       'qa.scenario',
-      'buildManifestTemplate',
     ],
+  }),
+  ruleContainsAll({
+    id: 'normalization-service-manifest-template',
+    label: 'Service builds manifest templates',
+    target: 'Service exposes the manifest template builder over the canonical primitives',
+    files: ['src/services/CapabilityNormalizationService.ts'],
+    needles: ['buildManifestTemplate'],
   }),
   ruleContainsAll({
     id: 'normalization-service-inventory',
     label: 'Service maps private module inventory',
     target: 'Service maps representative provider, channel, media, search, memory, diagnostics and QA source modules',
-    files: ['src/services/CapabilityNormalizationService.ts'],
+    // The private module inventory lives in the extracted catalog module.
+    files: ['src/services/CapabilityNormalizationCatalog.ts'],
     needles: [
       'amazon-bedrock',
       'codex',
@@ -172,9 +182,5 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }

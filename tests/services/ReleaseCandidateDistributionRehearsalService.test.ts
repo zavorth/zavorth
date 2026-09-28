@@ -6,7 +6,7 @@ describe('ReleaseCandidateDistributionRehearsalService Intent model7', () => {
       now: () => new Date('2026-05-05T01:10:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-04.checkpoint-17');
+    expect(snapshot.contractVersion).toBe('2026-05-04.gate-17');
     expect(snapshot.status).toBe('rehearsed');
     expect(snapshot.releaseCandidate).toEqual(
       expect.objectContaining({
@@ -99,7 +99,7 @@ describe('ReleaseCandidateDistributionRehearsalService Intent model7', () => {
         freeze: 'npm run release-candidate-freeze --silent -- --require-frozen',
         packDryRun: 'npm pack --dry-run',
         npmPublishDryRun: 'npm publish --dry-run --tag rc',
-        nextStage: 'Pre-canary go/no-go alignment',
+        nextAction: 'Pre-canary go/no-go alignment',
       }),
     );
     expect(snapshot.policy).toEqual(

@@ -2,6 +2,7 @@ import {
   presentUniversalApprovalIntentDecision,
   buildMultiApprovalPickerResponse,
   buildSingleApprovalResponse,
+  buildSingleApprovalSemanticCard,
   buildWaitingApprovalCard,
 } from '../../../src/runtime/agent/index.js';
 import {
@@ -217,5 +218,40 @@ describe('UniversalApprovalPickerPresentation (surface-agnostic buttons)', () =>
     const presented = presentUniversalApprovalIntentDecision(result, 'telegram');
     expect(presented.surfaceResponse).toBeNull();
     expect(presented.usedNativeButtons).toBe(false);
+  });
+
+  it('single card is delegated to the inquiry projection (polymorphic, Fase 31)', () => {
+    const card = buildSingleApprovalSemanticCard(candidate({ approvalId: 'inq-1', title: 'Install package' }), null);
+    expect(card.intent).toBe('approval');
+    expect(card.bodyText).toContain('risk=attention');
+    expect(card.bodyText).toContain('own words');
+    const choice = card.controls.find((c) => c.kind === 'choice_group');
+    expect(choice && choice.kind === 'choice_group' ? choice.purpose : null).toBe('approval');
+    expect(card.metadata?.singleApprovalCard).toBe(true);
+  });
+
+  it('single card body carries the own-words guidance on text-fallback channels', () => {
+    const built = buildSingleApprovalResponse(
+      candidate({ approvalId: 'inq-cli', title: 'Sensitive action' }),
+      null,
+      resolveSurfaceProfileForChannel('cli'),
+    );
+    const textBlock = built.response.blocks.find((b) => b.kind === 'text');
+    const text = textBlock && textBlock.kind === 'text' ? textBlock.text : '';
+    expect(text).toContain('own words');
+    expect(text).toMatch(/\/approve/);
+    expect(text).toMatch(/\/reject/);
+  });
+
+  it('single card choice options keep the binary approval protocol after inquiry projection', () => {
+    const card = buildSingleApprovalSemanticCard(candidate({ approvalId: 'proto-1' }), 'rejected');
+    const choice = card.controls.find((c) => c.kind === 'choice_group');
+    const options = choice && choice.kind === 'choice_group' ? choice.options : [];
+    const approve = options.find((o) => o.id === 'single-approve');
+    const reject = options.find((o) => o.id === 'single-reject');
+    expect(approve?.callbackData).toBe('approval:approve:proto-1');
+    expect(approve?.command).toBe('/approve');
+    expect(reject?.callbackData).toBe('approval:reject:proto-1');
+    expect(reject?.command).toBe('/reject');
   });
 });

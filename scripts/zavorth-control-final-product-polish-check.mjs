@@ -56,11 +56,11 @@ function ruleFilesExist() {
 
 function ruleContainsMarkers() {
   const checks = [
-    ['src/zavorth-control/app/(zavorthControl)/control/page.tsx', [
+    ['src/ai-gateway/app/(zavorthControl)/control/page.tsx', [
       'ControlPageClient',
       'force-dynamic',
     ]],
-    ['src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx', [
+    ['src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx', [
       'activeSectorId === "chat"',
       'ZavorthControlChatSurface',
       'handleSelectSector',
@@ -68,13 +68,13 @@ function ruleContainsMarkers() {
       'sectorId === "config"',
       'sectorId === "docs"',
     ]],
-    ['src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx', [
+    ['src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx', [
       'bcc-compose',
       'onResolveApproval',
       'Message for Zavorth',
       'bcc-event-stream',
     ]],
-    ['src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlContextRail.tsx', [
+    ['src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlContextRail.tsx', [
       'ZavorthControlTaskTimeline',
       'Waiting for your review',
       'View receipt',
@@ -85,7 +85,7 @@ function ruleContainsMarkers() {
       '@media (max-width: 700px)',
       'bcc-dock',
     ]],
-    ['src/zavorth-control/proxy.ts', [
+    ['src/ai-gateway/./proxy.ts', [
       'redirectZavorthControlPathToControl',
       'zavorthControlSectorForPath',
     ]],

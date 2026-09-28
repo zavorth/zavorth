@@ -55,12 +55,12 @@ describe('RuntimeOfficialRemoteAccessService', () => {
     const report = await service.prepare();
 
     expect(report.rollout.recommendedId).toBe('local-cloudflare');
-    expect(report.summary).toContain('melhor caminho agora');
+    expect(report.summary).toContain('best path right now');
     expect(report.nextSteps).toEqual(
       expect.arrayContaining([
         expect.stringContaining('npm run ops:remote:go'),
         expect.stringContaining('npm run ops:local-cloudflare'),
-        expect.stringContaining('35-windows-cloudflare-gemma.md'),
+        expect.stringContaining('operations.md'),
       ]),
     );
   });
