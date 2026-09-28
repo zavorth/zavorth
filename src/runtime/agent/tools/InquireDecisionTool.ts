@@ -200,7 +200,8 @@ export class InquireDecisionTool {
     }
 
     const decision = await this.coordinator.awaitDecision(prompt.id);
-    return this.toResult(decision);
+    const lease = this.coordinator.getLease(prompt.id) ?? undefined;
+    return this.toResult(decision, lease);
   }
 
   public resolveFromOutside(params: {

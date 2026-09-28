@@ -8,6 +8,10 @@
 
 import { InquireDecisionTool } from './InquireDecisionTool.js';
 import {
+  InteractiveInquiryCoordinator,
+  InquiryLeaseBridge,
+} from '../../../application/interaction/index.js';
+import {
   createReceiptAuditToolDefinition,
   createCapabilityUpdateToolDefinition,
   executeReceiptAudit,
@@ -18,6 +22,8 @@ import {
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 
 export interface InquireDecisionWiringOptions {
+  coordinator?: InteractiveInquiryCoordinator;
+  leaseBridge?: InquiryLeaseBridge;
   subjectId?: string;
   workspaceId?: string;
   autonomyLevel?: string;
@@ -33,6 +39,8 @@ export type WiredTool = {
 
 export function wireInquiryTools(options: InquireDecisionWiringOptions = {}): WiredTool[] {
   const inquireTool = new InquireDecisionTool({
+    coordinator: options.coordinator,
+    leaseBridge: options.leaseBridge,
     subjectId: options.subjectId,
     workspaceId: options.workspaceId,
     autonomyLevel: options.autonomyLevel,

@@ -38,6 +38,7 @@ export class InteractiveInquiryCoordinator {
   private readonly deps: InteractiveInquiryCoordinatorDeps;
   private readonly active = new Map<string, { prompt: InquiryPromptEntity; resolve: (result: InquiryDecisionResult) => void; timer: ReturnType<typeof setTimeout> | null }>();
   private readonly resolved = new Set<string>();
+  private readonly leases = new Map<string, InquiryLeaseOutcome | null>();
 
   constructor(deps: InteractiveInquiryCoordinatorDeps) {
     this.deps = deps;
@@ -115,6 +116,7 @@ export class InteractiveInquiryCoordinator {
       autonomyLevel: params.autonomyLevel,
       postureCeilingMinutes: params.postureCeilingMinutes,
     });
+    this.leases.set(params.promptId, lease);
 
     return { decision, lease };
   }
@@ -151,6 +153,19 @@ export class InteractiveInquiryCoordinator {
     return this.active.has(promptId);
   }
 
+  public getActivePrompt(promptId: string): InquiryPromptEntity | null {
+    const entry = this.active.get(promptId);
+    return entry ? entry.prompt : null;
+  }
+
+  public listActivePromptIds(): string[] {
+    return [...this.active.keys()];
+  }
+
+  public getLease(promptId: string): InquiryLeaseOutcome | null | undefined {
+    return this.leases.get(promptId);
+  }
+
   private timeoutPrompt(promptId: string): void {
     const entry = this.active.get(promptId);
     if (!entry) {
@@ -174,6 +189,7 @@ export class InteractiveInquiryCoordinator {
       this.active.delete(promptId);
     }
     this.resolved.add(promptId);
+    this.leases.set(promptId, null);
   }
 
   private findFirstOption(

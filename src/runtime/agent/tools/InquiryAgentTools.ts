@@ -6,14 +6,20 @@
  * capability_update are deterministic governance queries.
  */
 
-import { BaseTool } from '../../tools/BaseTool.js';
+import { BaseTool } from '../../../tools/BaseTool.js';
 import { InquireDecisionTool } from './InquireDecisionTool.js';
+import {
+  InteractiveInquiryCoordinator,
+  InquiryLeaseBridge,
+} from '../../../application/interaction/index.js';
 import {
   executeReceiptAudit,
   executeCapabilityUpdate,
 } from './GovernanceTools.js';
 
 export interface InquiryAgentToolsOptions {
+  coordinator?: InteractiveInquiryCoordinator;
+  leaseBridge?: InquiryLeaseBridge;
   subjectId?: string;
   workspaceId?: string;
   autonomyLevel?: string;
@@ -46,6 +52,8 @@ export class AskUserTool extends BaseTool {
   constructor(options: InquiryAgentToolsOptions = {}) {
     super();
     this.tool = new InquireDecisionTool({
+      coordinator: options.coordinator,
+      leaseBridge: options.leaseBridge,
       subjectId: options.subjectId,
       workspaceId: options.workspaceId,
       autonomyLevel: options.autonomyLevel,
