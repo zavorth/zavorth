@@ -4,6 +4,7 @@ import { TelegramResponse } from '../contracts/TelegramResponse.js';
 import { TaskRepository } from '../storage/TaskRepository.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { StateMachine } from './StateMachine.js';
+import { DurableProgressCardService } from '../services/progress/DurableProgressCardService.js';
 import { ArtifactPipelineService } from '../runtime/artifacts/ArtifactPipelineService.js';
 import { TaskSecurityPostureService } from '../services/TaskSecurityPostureService.js';
 import { asRecordLike, readString } from '../utils/metadataAccess.js';
@@ -239,6 +240,19 @@ export class TaskManager {
     this.saveTask(task);
     const reasonSuffix = options.reason ? ` | reason: ${options.reason}` : '';
     this.logRepo.log('info', 'StateMachine', `Task ${task.task_id} transitioned: ${oldStatus} -> ${task.status}${reasonSuffix}`);
+    try {
+      DurableProgressCardService.getDefault().recordTaskProgress({
+        taskId: task.task_id,
+        sessionId: task.chat_id,
+        userId: task.user_id,
+        title: task.normalized_message || task.command_type,
+        status: DurableProgressCardService.mapTaskStatus(task.status),
+        touchedFiles: Array.isArray(task.target_files) ? task.target_files : [],
+        executor: task.executor_used,
+      });
+    } catch (err: unknown) {
+      this.logRepo.log('warn', 'TaskManager', `Durable progress card update failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
     try {
       const lifecycleService = TaskLifecycleAffordanceService.getInstance();
       if (lifecycleService.hasAnchor(task.task_id)) {
