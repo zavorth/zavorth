@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { readTarget } from './lib/resolve-source.mjs';
+
 const root = process.cwd();
 const asJson = process.argv.includes('--json');
 
@@ -44,8 +46,8 @@ const rules = [
       'ZavorthCapabilityConsoleService',
       'ZavorthCapabilitySetupQueueService',
       'ZavorthCapabilitySetupExecutorService',
-      'inferPackId',
-      'extractTicketId',
+      'decision.action === \'create_setup_ticket\'',
+      'input.targetItemId',
       'liveActivationApplied: false',
     ],
   }),
@@ -146,10 +148,6 @@ function exists(relativePath) {
 }
 
 function read(relativePath) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) {
-    return null;
-  }
-  return fs.readFileSync(absolute, 'utf8');
+  return readTarget(root, relativePath);
 }
 
