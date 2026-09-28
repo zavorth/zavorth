@@ -5,17 +5,14 @@ import {
   defaultChannelDeliveryLedgerService,
   type ChannelDeliveryLedgerService,
 } from '../channels/ledger/ChannelDeliveryLedgerService.js';
+import type {
+  RuntimeCapabilityDescriptor,
+  RuntimeReadinessResult,
+} from '../contracts/runtime/RuntimeCapabilityDescriptor.js';
 
-export interface SurfaceReadinessResult {
-  readonly ready: boolean;
-  readonly reason?: string;
-  readonly status: 'pass' | 'warn' | 'fail';
-  readonly mode?: 'live' | 'degraded' | 'unavailable' | 'outbox-ready';
-  readonly evidence?: string[];
-  readonly fixCommand?: string | null;
-}
+export type SurfaceReadinessResult = RuntimeReadinessResult;
 
-export interface SurfacePlatformDescriptor {
+export interface SurfacePlatformDescriptor extends RuntimeCapabilityDescriptor {
   readonly id: string;
   readonly label: string;
   readonly isPublicSurface: boolean;
@@ -67,7 +64,10 @@ export class ChannelGatewayRegistry {
 
   registerPlatformDescriptor(descriptor: SurfacePlatformDescriptor): void {
     const normalized = this.normalizeId(descriptor.id);
-    this.platformDescriptors.set(normalized, descriptor);
+    const withContractDefaults: SurfacePlatformDescriptor = descriptor.category
+      ? descriptor
+      : { ...descriptor, category: 'channels' };
+    this.platformDescriptors.set(normalized, withContractDefaults);
     this.readinessCache.delete(normalized);
   }
 

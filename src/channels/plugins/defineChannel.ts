@@ -149,6 +149,8 @@ export function defineChannel(options: DefineChannelOptions): DefinedChannel {
   const descriptor: SurfacePlatformDescriptor = {
     id,
     label,
+    category: 'channels',
+    riskPosture: 'external-gated',
     isPublicSurface,
     maxMessageLength,
     supportsMedia,

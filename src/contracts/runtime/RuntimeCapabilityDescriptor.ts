@@ -1,0 +1,55 @@
+export const RUNTIME_CAPABILITY_DESCRIPTOR_CONTRACT_VERSION = '2026-09-27.runtime-capability-descriptor.v1';
+
+export type RuntimeCapabilityCategory =
+  | 'agent-core'
+  | 'memory'
+  | 'voice'
+  | 'channels'
+  | 'providers'
+  | 'skills'
+  | 'automation'
+  | 'execution'
+  | 'interfaces'
+  | 'extensions'
+  | 'governance';
+
+export type RuntimeCapabilityRiskPosture = 'safe-read' | 'approval-gated' | 'external-gated' | 'sandboxed';
+
+export interface RuntimeReadinessResult {
+  readonly ready: boolean;
+  readonly reason?: string;
+  readonly status: 'pass' | 'warn' | 'fail';
+  readonly mode?: 'live' | 'degraded' | 'unavailable' | 'outbox-ready';
+  readonly evidence?: string[];
+  readonly fixCommand?: string | null;
+}
+
+export type RuntimeCapabilityStartVerdict = 'fail-closed' | 'warn';
+
+export interface RuntimeCapabilityBootContext {
+  readonly profile: string;
+  updateProgress(stage: string): void;
+  log(level: 'info' | 'warn' | 'error', source: string, message: string): void;
+}
+
+export interface RuntimeCapabilityBootSpec<C extends RuntimeCapabilityBootContext = RuntimeCapabilityBootContext> {
+  readonly progressStage?: string;
+  readonly dependsOn?: readonly string[];
+  readonly onStartError?: (error: unknown, context: C) => RuntimeCapabilityStartVerdict;
+}
+
+export interface RuntimeCapabilityDescriptor<C extends RuntimeCapabilityBootContext = RuntimeCapabilityBootContext> {
+  readonly id: string;
+  readonly label: string;
+  readonly category: RuntimeCapabilityCategory;
+  readonly riskPosture?: RuntimeCapabilityRiskPosture;
+  readonly isPublicSurface: boolean;
+  readonly transportType?: 'native-api' | 'bridge-http' | 'webhook' | 'local-outbox' | 'in-process';
+  readonly probeReadiness: (
+    env?: Record<string, string | undefined>,
+  ) => Promise<RuntimeReadinessResult> | RuntimeReadinessResult;
+  readonly boot?: RuntimeCapabilityBootSpec<C>;
+  readonly commands?: readonly string[];
+  readonly docs?: readonly string[];
+  readonly metadata?: Record<string, unknown>;
+}

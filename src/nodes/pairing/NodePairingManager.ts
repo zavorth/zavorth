@@ -428,6 +428,8 @@ export function createCompanionSurfaceDescriptor(options: {
   return {
     id: `companion-${normalizedId}`,
     label,
+    category: 'channels',
+    riskPosture: 'external-gated',
     isPublicSurface: false,
     maxMessageLength: 16384,
     supportsMedia: true,

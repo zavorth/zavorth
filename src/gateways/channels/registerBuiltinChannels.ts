@@ -1,13 +1,26 @@
 import type { ChannelGatewayRegistry, SurfacePlatformDescriptor, SurfaceReadinessResult } from '../ChannelGatewayRegistry.js';
+import { config } from '../../config/index.js';
+import { DiscordBootPolicyService } from '../../services/DiscordBootPolicyService.js';
+
+const discordBootPolicy = new DiscordBootPolicyService();
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 export const telegramDescriptor: SurfacePlatformDescriptor = {
   id: 'telegram',
   label: 'Telegram',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 4096,
   supportsMedia: true,
   supportsInteractiveApprovals: true,
   transportType: 'native-api',
+  boot: {
+    progressStage: 'telegram-gateway',
+  },
   probeReadiness: (env = process.env) => {
     const hasToken = Boolean(env.TELEGRAM_BOT_TOKEN);
     const hasAllowlist = Boolean(env.TELEGRAM_ALLOWED_USER_IDS);
@@ -29,11 +42,30 @@ export const telegramDescriptor: SurfacePlatformDescriptor = {
 export const discordDescriptor: SurfacePlatformDescriptor = {
   id: 'discord',
   label: 'Discord',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 2000,
   supportsMedia: true,
   supportsInteractiveApprovals: true,
   transportType: 'webhook',
+  boot: {
+    onStartError: (error, context) => {
+      const message = `Failed to start Discord gateway: ${describeError(error)}`;
+      if (
+        discordBootPolicy.shouldFailClosed({
+          requiredOnBoot: config.discordRequiredOnBoot,
+          nativeTokenConfigured: Boolean(config.discordBotToken),
+          bridgeConfigured: config.discordBridgeEnabled,
+        })
+      ) {
+        context.log('error', 'DiscordGateway', `${message} Boot is running in fail-closed mode.`);
+        return 'fail-closed';
+      }
+      context.log('warn', 'DiscordGateway', message);
+      return 'warn';
+    },
+  },
   probeReadiness: (env = process.env) => {
     const hasBot = Boolean(env.DISCORD_BOT_TOKEN);
     const hasHook = Boolean(env.DISCORD_WEBHOOK_URL);
@@ -50,6 +82,8 @@ export const discordDescriptor: SurfacePlatformDescriptor = {
 export const whatsappDescriptor: SurfacePlatformDescriptor = {
   id: 'whatsapp',
   label: 'WhatsApp',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 4096,
   supportsMedia: true,
@@ -70,6 +104,8 @@ export const whatsappDescriptor: SurfacePlatformDescriptor = {
 export const slackDescriptor: SurfacePlatformDescriptor = {
   id: 'slack',
   label: 'Slack',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 4000,
   supportsMedia: true,
@@ -90,6 +126,8 @@ export const slackDescriptor: SurfacePlatformDescriptor = {
 export const signalDescriptor: SurfacePlatformDescriptor = {
   id: 'signal',
   label: 'Signal',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 4096,
   supportsMedia: true,
@@ -110,6 +148,8 @@ export const signalDescriptor: SurfacePlatformDescriptor = {
 export const imessageDescriptor: SurfacePlatformDescriptor = {
   id: 'imessage',
   label: 'iMessage',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 4000,
   supportsMedia: true,
@@ -130,6 +170,8 @@ export const imessageDescriptor: SurfacePlatformDescriptor = {
 export const teamsDescriptor: SurfacePlatformDescriptor = {
   id: 'teams',
   label: 'Microsoft Teams',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 4000,
   supportsMedia: true,
@@ -150,6 +192,8 @@ export const teamsDescriptor: SurfacePlatformDescriptor = {
 export const emailDescriptor: SurfacePlatformDescriptor = {
   id: 'email',
   label: 'Email',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 65535,
   supportsMedia: true,
@@ -170,6 +214,8 @@ export const emailDescriptor: SurfacePlatformDescriptor = {
 export const instagramDescriptor: SurfacePlatformDescriptor = {
   id: 'instagram',
   label: 'Instagram',
+  category: 'channels',
+  riskPosture: 'external-gated',
   isPublicSurface: true,
   maxMessageLength: 1000,
   supportsMedia: true,
@@ -190,6 +236,8 @@ export const instagramDescriptor: SurfacePlatformDescriptor = {
 export const cliDescriptor: SurfacePlatformDescriptor = {
   id: 'cli',
   label: 'CLI',
+  category: 'channels',
+  riskPosture: 'safe-read',
   isPublicSurface: false,
   maxMessageLength: 100000,
   supportsMedia: false,
@@ -206,6 +254,8 @@ export const cliDescriptor: SurfacePlatformDescriptor = {
 export const webDescriptor: SurfacePlatformDescriptor = {
   id: 'web',
   label: 'Web',
+  category: 'channels',
+  riskPosture: 'safe-read',
   isPublicSurface: false,
   maxMessageLength: 100000,
   supportsMedia: true,

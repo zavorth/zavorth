@@ -17,6 +17,7 @@ export * from './PracticalAgencyContract.js';
 export * from './RuntimeAdapterClosureContract.js';
 export * from './RuntimeFamilyClosureContract.js';
 export * from './RuntimeIdleBudgetContract.js';
+export * from './RuntimeCapabilityDescriptor.js';
 export * from './RuntimeProfilePlaybookContract.js';
 export * from './StructuredAgentRunContract.js';
 export * from './TaskRouteContract.js';

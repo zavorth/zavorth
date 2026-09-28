@@ -88,18 +88,6 @@ export interface SurfaceGatewayMap {
 
 export type SurfaceGatewayKey = keyof SurfaceGatewayMap;
 
-export const SURFACE_GATEWAY_KEYS: readonly SurfaceGatewayKey[] = [
-  'telegram',
-  'discord',
-  'whatsapp',
-  'instagram',
-  'slack',
-  'signal',
-  'imessage',
-  'teams',
-  'email',
-];
-
 export interface BootstrapSurfaceRuntime {
   botGateway: BotGateway;
   coreOrchestrator: CoreOrchestrator;

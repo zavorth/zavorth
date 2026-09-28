@@ -55,9 +55,9 @@ import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandSer
 import type {
   BootstrapFoundation,
   BootstrapSurfaceRuntime,
+  SurfaceGatewayKey,
   SurfaceGatewayMap,
 } from './bootstrapTypes.js';
-import { SURFACE_GATEWAY_KEYS } from './bootstrapTypes.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
 export function composeSurfaceRuntime(
@@ -256,7 +256,7 @@ export function composeSurfaceRuntime(
   const gateways = buildSurfaceGateways(coreOrchestrator, foundation, botGateway);
 
   if (typeof centralChannelRuntime.registerChannelAdapter === 'function') {
-    for (const gatewayKey of SURFACE_GATEWAY_KEYS) {
+    for (const gatewayKey of Object.keys(gateways) as SurfaceGatewayKey[]) {
       const gw = gateways[gatewayKey];
       if (gw && 'attachCentralChannelRuntime' in gw && typeof (gw as { attachCentralChannelRuntime?: unknown }).attachCentralChannelRuntime === 'function') {
         centralChannelRuntime.registerChannelAdapter(gw as unknown as IChannelGatewayAdapter);
@@ -285,7 +285,7 @@ export function composeSurfaceRuntime(
     teams: gateways.teams,
   });
 
-  for (const gatewayKey of SURFACE_GATEWAY_KEYS) {
+  for (const gatewayKey of Object.keys(gateways) as SurfaceGatewayKey[]) {
     coreOrchestrator.registerGateway(gatewayKey, gateways[gatewayKey]);
   }
 

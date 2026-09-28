@@ -322,6 +322,8 @@ async function loadDiskChannelPlugins(
         const descriptor: SurfacePlatformDescriptor = (channelPlugin.descriptor as SurfacePlatformDescriptor) || {
           id: channelId,
           label: String(channelPlugin.label || manifestRaw.label || channelId),
+          category: 'channels',
+          riskPosture: 'external-gated',
           isPublicSurface: Boolean(channelPlugin.isPublicSurface ?? manifestRaw.isPublicSurface ?? false),
           maxMessageLength: Number(channelPlugin.maxMessageLength || manifestRaw.maxMessageLength || 4000),
           supportsMedia: Boolean(channelPlugin.supportsMedia ?? manifestRaw.supportsMedia ?? false),
