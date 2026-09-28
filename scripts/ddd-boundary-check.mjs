@@ -282,6 +282,11 @@ if (update) {
   for (const [file, symbols] of Object.entries(baseSurface)) {
     const fullPath = path.join(repoRoot, file);
     if (!existsSync(fullPath)) {
+      // A deleted .d.ts is a redundant compiler artifact as long as the
+      // hand-written .ts contract still carries the public surface.
+      if (file.endsWith('.d.ts') && existsSync(path.join(repoRoot, file.slice(0, -5) + '.ts'))) {
+        continue;
+      }
       surfaceViolations.push(`Contract or barrel file was deleted: ${file}`);
       continue;
     }

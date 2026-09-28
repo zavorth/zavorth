@@ -4,6 +4,8 @@ import {
   type ZavorthControlCanvasPanelProps,
 } from "./zavorth-control/components/ZavorthControlCanvasPanel.js";
 import { CanvasWorkspaceClient } from "./zavorth-control/components/CanvasWorkspaceClient.js";
+import { defaultChannelGatewayRegistry } from "../../../../gateways/ChannelGatewayRegistry.js";
+import type { SurfacePlatformDescriptor } from "../../../../gateways/ChannelGatewayRegistry.js";
 
 type MetricProps = {
   label: string;
@@ -299,15 +301,50 @@ export function ProofSurface() {
 }
 
 /** Channels surface. */
+type ChannelRow = {
+  name: string;
+  detail: string;
+  tone: "ok" | "warn" | "info";
+};
+
+function buildChannelRows(): ChannelRow[] {
+  return defaultChannelGatewayRegistry
+    .listPlatformDescriptors()
+    .filter((descriptor) => descriptor.isPublicSurface)
+    .map((descriptor) => channelRowFromReadiness(descriptor, resolveChannelReadiness(descriptor)));
+}
+
+function resolveChannelReadiness(
+  descriptor: SurfacePlatformDescriptor,
+): { status: string; reason?: string } {
+  let result: unknown;
+  try {
+    result = descriptor.probeReadiness(process.env);
+  } catch (error: unknown) {
+    return { status: "warn", reason: `readiness probe failed: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (result && typeof (result as { then?: unknown }).then === "function") {
+    return { status: "warn", reason: "readiness probe is async; consult the channel atlas for live status" };
+  }
+  const readiness = result as { status: string; reason?: string };
+  return { status: readiness.status, reason: readiness.reason };
+}
+
+function channelRowFromReadiness(
+  descriptor: SurfacePlatformDescriptor,
+  readiness: { status: string; reason?: string },
+): ChannelRow {
+  const tone: ChannelRow["tone"] = readiness.status === "pass" ? "ok" : readiness.status === "fail" ? "info" : "warn";
+  const reason = readiness.reason || `${descriptor.label} is ${readiness.status}.`;
+  return {
+    name: descriptor.label,
+    detail: `${reason} - ${readiness.status}`,
+    tone,
+  };
+}
+
 export function ChannelsSurface() {
-  const channels = [
-    { name: "Dashboard", need: "local", status: "Ready", tone: "ok" as const },
-    { name: "Telegram", need: "Bot token", status: "Set up", tone: "warn" as const },
-    { name: "Discord", need: "Bot / app", status: "Set up", tone: "warn" as const },
-    { name: "Slack", need: "Workspace", status: "Set up", tone: "warn" as const },
-    { name: "WhatsApp", need: "Bridge", status: "Set up", tone: "warn" as const },
-    { name: "Email", need: "Mailbox", status: "Set up", tone: "warn" as const },
-  ];
+  const channels = buildChannelRows();
   return (
     <Surface
       id="sector-channels"
@@ -335,7 +372,7 @@ export function ChannelsSurface() {
           <Action
             key={channel.name}
             title={channel.name}
-            detail={`${channel.need} - ${channel.status}`}
+            detail={channel.detail}
             prompt={`Connect ${channel.name}. Show only missing credentials.`}
             className={`platform-action platform-action--${channel.tone}`}
           />

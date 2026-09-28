@@ -1,6 +1,7 @@
 import path from 'path';
 import { config } from '../../config/index.js';
 import type { CapabilityManifest } from '../CapabilityLifecycleService.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../../gateways/channels/registerBuiltinChannels.js';
 
 const DEFAULT_TTLS = {
   remoteSidecar: 15 * 60 * 1000,
@@ -8,6 +9,79 @@ const DEFAULT_TTLS = {
   sandbox: 5 * 60 * 1000,
   visualQa: 24 * 60 * 60 * 1000,
 };
+
+type ChannelManifestOverrides = {
+  description?: string;
+  footprintNotes?: string;
+  ramIdleMb?: number;
+};
+
+const CHANNEL_MANIFEST_OVERRIDES: Record<string, ChannelManifestOverrides> = {
+  telegram: {
+    description: 'Telegram control surface and bot gateway.',
+    footprintNotes: 'Control surface boots in-process; the polling bot lifecycle is owned by the AI gateway sidecar.',
+    ramIdleMb: 32,
+  },
+  discord: {
+    description: 'First-class Discord gateway.',
+    footprintNotes: 'Optional gateway through token/bridge.',
+  },
+  whatsapp: {
+    description: 'First-class WhatsApp gateway.',
+    footprintNotes: 'Optional WhatsApp channel gateway.',
+  },
+  instagram: {
+    description: 'First-class Instagram gateway.',
+    footprintNotes: 'Optional Instagram channel gateway.',
+  },
+  slack: {
+    description: 'First-class Slack gateway.',
+    footprintNotes: 'Optional Slack channel gateway.',
+  },
+  signal: {
+    description: 'First-class Signal bridge via signal-cli.',
+    footprintNotes: 'Local bridge with supervised outbox.',
+  },
+  imessage: {
+    description: 'Experimental iMessage bridge through macOS Node Host.',
+    footprintNotes: 'Local/macOS bridge with guardrails.',
+  },
+  teams: {
+    description: 'First-class Microsoft Teams gateway.',
+    footprintNotes: 'Supervised webhook/outbox for Teams.',
+  },
+  email: {
+    description: 'Email channel fallback for notifications and approvals.',
+    footprintNotes: 'SMTP/IMAP with supervised outbox.',
+    ramIdleMb: 20,
+  },
+};
+
+function buildChannelCapabilityManifests(): CapabilityManifest[] {
+  return BUILTIN_SURFACE_DESCRIPTORS
+    .filter((descriptor) => descriptor.isPublicSurface)
+    .map((descriptor) => {
+      const overrides = CHANNEL_MANIFEST_OVERRIDES[descriptor.id] || {};
+      return {
+        id: descriptor.id,
+        label: `${descriptor.label} gateway`,
+        description: overrides.description || `First-class ${descriptor.label} gateway.`,
+        availability: 'optional' as const,
+        activationMode: 'lazy' as const,
+        approvalRequired: false,
+        enabledByDefaultProfiles: ['full' as const],
+        idleTtlMs: null,
+        estimatedFootprint: {
+          ramIdleMb: overrides.ramIdleMb ?? 28,
+          diskMb: 8,
+          processCount: 0,
+          notes: overrides.footprintNotes || `Optional ${descriptor.label} channel gateway.`,
+        },
+        provisioningRecipe: null,
+        fallbackBehavior: 'Keeps the other channels online.',
+      };
+    });
+}
 
 export function buildCapabilityManifests(): CapabilityManifest[] {
   return [
@@ -271,96 +345,6 @@ export function buildCapabilityManifests(): CapabilityManifest[] {
       ],
       fallbackBehavior: 'In core, creates preview and leaves recurring execution dormant.',
     },
-    {
-      id: 'discord',
-      label: 'Discord gateway',
-      description: 'First-class Discord gateway.',
-      availability: 'optional',
-      activationMode: 'lazy',
-      approvalRequired: false,
-      enabledByDefaultProfiles: ['full'],
-      idleTtlMs: null,
-      estimatedFootprint: { ramIdleMb: 36, diskMb: 12, processCount: 0, notes: 'Optional gateway through token/bridge.' },
-      provisioningRecipe: null,
-      fallbackBehavior: 'Keeps Telegram and zavorthControl as primary surfaces.',
-    },
-    {
-      id: 'whatsapp',
-      label: 'WhatsApp gateway',
-      description: 'First-class WhatsApp gateway.',
-      availability: 'optional',
-      activationMode: 'lazy',
-      approvalRequired: false,
-      enabledByDefaultProfiles: ['full'],
-      idleTtlMs: null,
-      estimatedFootprint: { ramIdleMb: 28, diskMb: 8, processCount: 0, notes: 'Optional WhatsApp channel gateway.' },
-      provisioningRecipe: null,
-      fallbackBehavior: 'Keeps the other channels online.',
-    },
-    {
-      id: 'slack',
-      label: 'Slack gateway',
-      description: 'First-class Slack gateway.',
-      availability: 'optional',
-      activationMode: 'lazy',
-      approvalRequired: false,
-      enabledByDefaultProfiles: ['full'],
-      idleTtlMs: null,
-      estimatedFootprint: { ramIdleMb: 28, diskMb: 8, processCount: 0, notes: 'Optional Slack channel gateway.' },
-      provisioningRecipe: null,
-      fallbackBehavior: 'Keeps the other channels online.',
-    },
-    {
-      id: 'signal',
-      label: 'Signal gateway',
-      description: 'First-class Signal bridge via signal-cli.',
-      availability: 'optional',
-      activationMode: 'lazy',
-      approvalRequired: false,
-      enabledByDefaultProfiles: ['full'],
-      idleTtlMs: null,
-      estimatedFootprint: { ramIdleMb: 24, diskMb: 8, processCount: 0, notes: 'Local bridge with supervised outbox.' },
-      provisioningRecipe: null,
-      fallbackBehavior: 'Keeps the other channels online.',
-    },
-    {
-      id: 'imessage',
-      label: 'iMessage gateway',
-      description: 'Experimental iMessage bridge through macOS Node Host.',
-      availability: 'optional',
-      activationMode: 'lazy',
-      approvalRequired: false,
-      enabledByDefaultProfiles: ['full'],
-      idleTtlMs: null,
-      estimatedFootprint: { ramIdleMb: 24, diskMb: 8, processCount: 0, notes: 'Local/macOS bridge with guardrails.' },
-      provisioningRecipe: null,
-      fallbackBehavior: 'Keeps the other channels online.',
-    },
-    {
-      id: 'teams',
-      label: 'Teams gateway',
-      description: 'First-class Microsoft Teams gateway.',
-      availability: 'optional',
-      activationMode: 'lazy',
-      approvalRequired: false,
-      enabledByDefaultProfiles: ['full'],
-      idleTtlMs: null,
-      estimatedFootprint: { ramIdleMb: 28, diskMb: 8, processCount: 0, notes: 'Supervised webhook/outbox for Teams.' },
-      provisioningRecipe: null,
-      fallbackBehavior: 'Keeps the other channels online.',
-    },
-    {
-      id: 'email',
-      label: 'Email gateway',
-      description: 'Email channel fallback for notifications and approvals.',
-      availability: 'optional',
-      activationMode: 'lazy',
-      approvalRequired: false,
-      enabledByDefaultProfiles: ['full'],
-      idleTtlMs: null,
-      estimatedFootprint: { ramIdleMb: 20, diskMb: 8, processCount: 0, notes: 'SMTP/IMAP with supervised outbox.' },
-      provisioningRecipe: null,
-      fallbackBehavior: 'Keeps the other channels online.',
-    },
+    ...buildChannelCapabilityManifests(),
   ];
 }

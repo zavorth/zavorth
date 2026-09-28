@@ -18,8 +18,11 @@ export const telegramDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: true,
   transportType: 'native-api',
+  supportsMessageEditing: true,
+  supportsDrafts: true,
   boot: {
     progressStage: 'telegram-gateway',
+    externallyManaged: true,
   },
   probeReadiness: (env = process.env) => {
     const hasToken = Boolean(env.TELEGRAM_BOT_TOKEN);
@@ -49,6 +52,8 @@ export const discordDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: true,
   transportType: 'webhook',
+  supportsMessageEditing: true,
+  supportsDrafts: true,
   boot: {
     onStartError: (error, context) => {
       const message = `Failed to start Discord gateway: ${describeError(error)}`;
@@ -111,6 +116,8 @@ export const slackDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: true,
   transportType: 'native-api',
+  supportsMessageEditing: true,
+  supportsDrafts: true,
   probeReadiness: (env = process.env) => {
     const hasHook = Boolean(env.SLACK_WEBHOOK_URL || env.SLACK_BOT_TOKEN);
     return {
@@ -177,6 +184,7 @@ export const teamsDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: true,
   transportType: 'webhook',
+  supportsMessageEditing: true,
   probeReadiness: (env = process.env) => {
     const hasHook = Boolean(env.TEAMS_WEBHOOK_URL || env.MSTEAMS_WEBHOOK_URL || env.TEAMS_APP_ID);
     return {

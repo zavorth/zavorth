@@ -5,6 +5,7 @@ import type {
   BootstrapSupervisor,
 } from './bootstrapTypes.js';
 import { logger } from '../logger.js';
+import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
 
 export async function startZavorthControlSurface(
   foundation: BootstrapFoundation,
@@ -28,8 +29,30 @@ export async function startZavorthControlSurface(
 
   supervisor.updateProgress('web-surface');
   logger.info('[BOOT] web-surface');
-  await botGateway.startZavorthControlSurface();
+  try {
+    await botGateway.startZavorthControlSurface();
+  } catch (error: unknown) {
+    const degradedMessage = `Telegram control surface failed to start on boot: ${describeError(error)}`;
+    foundation.capabilityLifecycleService.markCapabilityState('telegram', 'degraded', degradedMessage);
+    void getSystemLifecycleBus().publish('capability:state', {
+      capabilityId: 'telegram',
+      category: 'channels',
+      label: 'Telegram',
+      state: 'degraded',
+      detail: degradedMessage,
+    });
+    throw error;
+  }
   logger.info('[BOOT] web-surface-ready');
+  const activeMessage = 'Telegram control surface gateway active on boot.';
+  foundation.capabilityLifecycleService.markCapabilityState('telegram', 'active', activeMessage);
+  void getSystemLifecycleBus().publish('capability:state', {
+    capabilityId: 'telegram',
+    category: 'channels',
+    label: 'Telegram',
+    state: 'active',
+    detail: activeMessage,
+  });
 
   setTimeout(() => {
     void foundation.configVersioningService.snapshot('bootstrap').catch((error: unknown) => {

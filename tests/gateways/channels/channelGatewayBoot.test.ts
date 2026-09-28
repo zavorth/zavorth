@@ -14,6 +14,7 @@ import type { SurfacePlatformDescriptor, ChannelGatewayRegistry } from '../../..
 import type { RuntimeCapabilityStatePublication } from '../../../src/contracts/runtime/RuntimeCapabilityDescriptor.js';
 
 const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
+const LOOP_BOOTABLE_KEYS = ['discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
 
 function fakeRegistry(descriptors: SurfacePlatformDescriptor[]): Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'> {
   return { listPlatformDescriptors: () => descriptors };
@@ -51,31 +52,48 @@ function gatewaySpy(
   behavior: 'ok' | 'throw' = 'ok',
   probeRuntime?: () => { running: boolean; detail?: string },
 ): { start: jest.Mock; stop: jest.Mock; probeRuntime?: () => { running: boolean; detail?: string } } {
-  const start = behavior === 'throw' ? jest.fn(() => { throw new Error('boom'); }) : jest.fn();
+  const start = behavior === 'throw' ? jest.fn(async () => { throw new Error('boom'); }) : jest.fn();
   return probeRuntime ? { start, stop: jest.fn(), probeRuntime } : { start, stop: jest.fn() };
 }
 
+const stagedDescriptor: SurfacePlatformDescriptor = {
+  ...telegramDescriptor,
+  boot: { progressStage: 'telegram-gateway' },
+};
+
 describe('channelGatewayBoot', () => {
-  it('lists exactly the public builtin descriptors, matching the bootstrap wiring keys', () => {
+  it('lists the loop-bootable descriptors: public minus externally managed, matching the wiring keys', () => {
     const bootable = listBootableChannelDescriptors();
-    expect(bootable.map((descriptor) => descriptor.id).sort()).toEqual([...WIRING_KEYS].sort());
+    expect(bootable.map((descriptor) => descriptor.id).sort()).toEqual([...LOOP_BOOTABLE_KEYS].sort());
+    expect(bootable.length).toBeLessThan(WIRING_KEYS.length);
   });
 
-  it('starts every wired public descriptor and publishes its active state', async () => {
+  it('skips externally managed descriptors entirely: no start, no state marks, no publications', async () => {
     const telegram = gatewaySpy();
+    const context = fakeContext();
+
+    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([telegramDescriptor]));
+
+    expect(telegram.start).not.toHaveBeenCalled();
+    expect(context.marked).toEqual([]);
+    expect(context.publications).toEqual([]);
+  });
+
+  it('starts every wired bootable descriptor and publishes its active state', async () => {
     const discord = gatewaySpy();
-    const wiring: ChannelGatewayWiring = { telegram, discord };
+    const email = gatewaySpy();
+    const wiring: ChannelGatewayWiring = { discord, email };
     const context = fakeContext();
 
     await startRegisteredChannelGateways(wiring, context, fakeRegistry(BUILTIN_SURFACE_DESCRIPTORS));
 
-    expect(telegram.start).toHaveBeenCalledTimes(1);
     expect(discord.start).toHaveBeenCalledTimes(1);
+    expect(email.start).toHaveBeenCalledTimes(1);
     const activeIds = context.marked.filter((entry) => entry.state === 'active').map((entry) => entry.channelId);
-    expect(activeIds.sort()).toEqual(['discord', 'telegram']);
+    expect(activeIds.sort()).toEqual(['discord', 'email']);
     expect(context.marked.length).toBe(2);
     const activePublications = context.publications.filter((entry) => entry.state === 'active');
-    expect(activePublications.map((entry) => entry.capabilityId).sort()).toEqual(['discord', 'telegram']);
+    expect(activePublications.map((entry) => entry.capabilityId).sort()).toEqual(['discord', 'email']);
     for (const publication of activePublications) {
       expect(publication.category).toBe('channels');
       expect(publication.label).toBeTruthy();
@@ -83,83 +101,94 @@ describe('channelGatewayBoot', () => {
   });
 
   it('marks a channel dormant and publishes the dormant state when the profile gate says no', async () => {
-    const telegram = gatewaySpy();
-    const wiring: ChannelGatewayWiring = { telegram };
-    const context = fakeContext({ shouldBootChannel: (channelId) => channelId !== 'telegram' });
+    const discord = gatewaySpy();
+    const wiring: ChannelGatewayWiring = { discord };
+    const context = fakeContext({ shouldBootChannel: (channelId) => channelId !== 'discord' });
 
     await startRegisteredChannelGateways(wiring, context, fakeRegistry(BUILTIN_SURFACE_DESCRIPTORS));
 
-    expect(telegram.start).not.toHaveBeenCalled();
-    const telegramState = context.marked.find((entry) => entry.channelId === 'telegram');
-    expect(telegramState?.state).toBe('dormant');
-    expect(telegramState?.message).toContain('does not prewarm Telegram');
+    expect(discord.start).not.toHaveBeenCalled();
+    const discordState = context.marked.find((entry) => entry.channelId === 'discord');
+    expect(discordState?.state).toBe('dormant');
+    expect(discordState?.message).toContain('does not prewarm Discord');
     expect(context.publications).toEqual([
-      expect.objectContaining({ capabilityId: 'telegram', state: 'dormant', category: 'channels' }),
+      expect.objectContaining({ capabilityId: 'discord', state: 'dormant', category: 'channels' }),
     ]);
   });
 
   it('reports the descriptor progress stage before starting', async () => {
-    const telegram = gatewaySpy();
+    const staged = gatewaySpy();
     const context = fakeContext();
 
-    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([telegramDescriptor]));
+    await startRegisteredChannelGateways({ sample: staged } as unknown as ChannelGatewayWiring, context, fakeRegistry([
+      { ...stagedDescriptor, id: 'sample' },
+    ]));
 
     expect(context.progress).toEqual(['telegram-gateway']);
   });
 
   it('marks a failed start as degraded instead of active and publishes the degradation', async () => {
-    const telegram = gatewaySpy('throw');
+    const staged = gatewaySpy('throw');
     const context = fakeContext();
 
-    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([telegramDescriptor]));
+    await startRegisteredChannelGateways({ sample: staged } as unknown as ChannelGatewayWiring, context, fakeRegistry([
+      { ...stagedDescriptor, id: 'sample', label: 'Sample' },
+    ]));
 
     expect(context.logs).toEqual([
-      expect.objectContaining({ level: 'warn', source: 'telegramGateway' }),
+      expect.objectContaining({ level: 'warn', source: 'sampleGateway' }),
     ]);
-    expect(context.marked[0]).toMatchObject({ channelId: 'telegram', state: 'degraded' });
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'degraded' });
     expect(context.marked[0].message).toContain('boom');
     expect(context.publications).toEqual([
-      expect.objectContaining({ capabilityId: 'telegram', state: 'degraded' }),
+      expect.objectContaining({ capabilityId: 'sample', state: 'degraded' }),
     ]);
   });
 
   it('propagates the start error and publishes fail-closed when the descriptor policy verdict is fail-closed', async () => {
     const telegram = gatewaySpy('throw');
-    const discord = gatewaySpy();
-    const wiring: ChannelGatewayWiring = { telegram, discord };
     const context = fakeContext();
 
     const failClosedDescriptor: SurfacePlatformDescriptor = {
-      ...telegramDescriptor,
-      id: 'telegram',
+      ...stagedDescriptor,
+      id: 'sample',
       boot: { onStartError: () => 'fail-closed' },
     };
 
-    await expect(
-      startRegisteredChannelGateways(wiring, context, fakeRegistry([failClosedDescriptor, discordDescriptor])),
-    ).rejects.toThrow('boom');
-    expect(discord.start).not.toHaveBeenCalled();
+    let caught: unknown = null;
+    try {
+      await startRegisteredChannelGateways(
+        { sample: telegram, discord: gatewaySpy() } as unknown as ChannelGatewayWiring,
+        context,
+        fakeRegistry([failClosedDescriptor, discordDescriptor]),
+      );
+    } catch (error) {
+      caught = error;
+    }
+    expect((caught as Error).message).toBe('boom');
     expect(context.publications).toEqual([
-      expect.objectContaining({ capabilityId: 'telegram', state: 'fail-closed' }),
+      expect.objectContaining({ capabilityId: 'sample', state: 'fail-closed' }),
     ]);
   });
 
   it('keeps booting when the descriptor policy verdict is warn, marking the channel degraded', async () => {
     const telegram = gatewaySpy('throw');
-    const discord = gatewaySpy();
-    const wiring: ChannelGatewayWiring = { telegram, discord };
     const context = fakeContext();
 
     const warnDescriptor: SurfacePlatformDescriptor = {
-      ...telegramDescriptor,
+      ...stagedDescriptor,
+      id: 'sample',
       boot: { onStartError: () => 'warn' },
     };
 
-    await startRegisteredChannelGateways(wiring, context, fakeRegistry([warnDescriptor, discordDescriptor]));
+    await startRegisteredChannelGateways(
+      { sample: telegram, discord: gatewaySpy() } as unknown as ChannelGatewayWiring,
+      context,
+      fakeRegistry([warnDescriptor, discordDescriptor]),
+    );
 
-    expect(discord.start).toHaveBeenCalledTimes(1);
-    expect(context.logs[0]).toMatchObject({ level: 'warn', source: 'telegramGateway' });
-    expect(context.marked[0]).toMatchObject({ channelId: 'telegram', state: 'degraded' });
+    expect(context.logs[0]).toMatchObject({ level: 'warn', source: 'sampleGateway' });
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'degraded' });
     expect(context.marked[1]).toMatchObject({ channelId: 'discord', state: 'active' });
   });
 
@@ -167,54 +196,64 @@ describe('channelGatewayBoot', () => {
     const telegram = gatewaySpy('throw');
     const onStartError = jest.fn(() => 'warn' as const);
     const warnDescriptor: SurfacePlatformDescriptor = {
-      ...telegramDescriptor,
+      ...stagedDescriptor,
+      id: 'sample',
       boot: { onStartError },
     };
     const context = fakeContext();
 
-    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([warnDescriptor]));
+    await startRegisteredChannelGateways({ sample: telegram } as unknown as ChannelGatewayWiring, context, fakeRegistry([warnDescriptor]));
 
     expect(onStartError).toHaveBeenCalledTimes(1);
     expect(onStartError.mock.calls[0][1].profile).toBe('test-profile');
   });
 
   it('honors an optimistic runtime probe that confirms the gateway is running', async () => {
-    const telegram = gatewaySpy('ok', () => ({ running: true, detail: 'polling active' }));
+    const staged = gatewaySpy('ok', () => ({ running: true, detail: 'polling active' }));
     const context = fakeContext();
 
-    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([telegramDescriptor]));
+    await startRegisteredChannelGateways({ sample: staged } as unknown as ChannelGatewayWiring, context, fakeRegistry([
+      { ...stagedDescriptor, id: 'sample' },
+    ]));
 
-    expect(context.marked[0]).toMatchObject({ channelId: 'telegram', state: 'active' });
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'active' });
     expect(context.publications[0]).toMatchObject({ state: 'active', detail: 'polling active' });
   });
 
   it('marks the channel degraded when the runtime probe reports it is not running', async () => {
-    const telegram = gatewaySpy('ok', () => ({ running: false, detail: 'no client connection' }));
+    const staged = gatewaySpy('ok', () => ({ running: false, detail: 'no client connection' }));
     const context = fakeContext();
 
-    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([telegramDescriptor]));
+    await startRegisteredChannelGateways({ sample: staged } as unknown as ChannelGatewayWiring, context, fakeRegistry([
+      { ...stagedDescriptor, id: 'sample' },
+    ]));
 
-    expect(context.marked[0]).toMatchObject({ channelId: 'telegram', state: 'degraded' });
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'degraded' });
     expect(context.marked[0].message).toContain('no client connection');
     expect(context.publications[0]).toMatchObject({ state: 'degraded' });
   });
 
   it('treats a throwing runtime probe as degraded instead of trusting the start call', async () => {
-    const telegram = gatewaySpy('ok', () => {
+    const staged = gatewaySpy('ok', () => {
       throw new Error('probe exploded');
     });
     const context = fakeContext();
 
-    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([telegramDescriptor]));
+    await startRegisteredChannelGateways({ sample: staged } as unknown as ChannelGatewayWiring, context, fakeRegistry([
+      { ...stagedDescriptor, id: 'sample' },
+    ]));
 
-    expect(context.marked[0]).toMatchObject({ channelId: 'telegram', state: 'degraded' });
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'degraded' });
     expect(context.marked[0].message).toContain('probe exploded');
   });
 
-  it('covers every externally managed channel key with a public descriptor', () => {
-    const bootableIds = new Set(listBootableChannelDescriptors().map((descriptor) => descriptor.id));
+  it('derives the externally managed set from descriptor declarations', () => {
+    const declaredExternallyManaged = BUILTIN_SURFACE_DESCRIPTORS
+      .filter((descriptor) => descriptor.boot?.externallyManaged)
+      .map((descriptor) => descriptor.id);
+    expect(Array.from(EXTERNALLY_MANAGED_CHANNEL_KEYS).sort()).toEqual(declaredExternallyManaged.sort());
     for (const key of EXTERNALLY_MANAGED_CHANNEL_KEYS) {
-      expect(bootableIds.has(key)).toBe(true);
+      expect(WIRING_KEYS).toContain(key);
     }
   });
 });

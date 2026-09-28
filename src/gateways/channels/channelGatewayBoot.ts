@@ -33,7 +33,9 @@ export type ChannelGatewayWiring = Record<string, ChannelGatewayWiringEntry | un
 export function listBootableChannelDescriptors(
   registry: Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'> = defaultChannelGatewayRegistry,
 ): SurfacePlatformDescriptor[] {
-  return registry.listPlatformDescriptors().filter((descriptor) => descriptor.isPublicSurface);
+  return registry
+    .listPlatformDescriptors()
+    .filter((descriptor) => descriptor.isPublicSurface && !descriptor.boot?.externallyManaged);
 }
 
 export async function startRegisteredChannelGateways(

@@ -4,6 +4,7 @@ import path from 'path';
 import { randomUUID } from 'node:crypto';
 
 import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
+import { defaultChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
 import { logger } from '../logger.js';
 import type {
 ChannelProgressCapability,
@@ -47,18 +48,15 @@ type ChannelProgressSurfaceRuntime = {
   minEditIntervalMs?: number;
 };
 
-const EDIT_CAPABLE_CHANNELS = new Set<CanonicalChannelPlatform>([
-  'telegram',
-  'discord',
-  'slack',
-  'teams',
-]);
-
-const DRAFT_CAPABLE_CHANNELS = new Set<CanonicalChannelPlatform>([
-  'telegram',
-  'discord',
-  'slack',
-]);
+function buildDescriptorCapabilitySet(
+  predicate: (capability: { supportsMessageEditing?: boolean; supportsDrafts?: boolean }) => boolean,
+): Set<CanonicalChannelPlatform> {
+  const channels = defaultChannelGatewayRegistry
+    .listPlatformDescriptors()
+    .filter((descriptor) => predicate(descriptor))
+    .map((descriptor) => descriptor.id as CanonicalChannelPlatform);
+  return new Set<CanonicalChannelPlatform>(channels);
+}
 
 const CHANNEL_TEXT_LIMITS: Partial<Record<CanonicalChannelPlatform, number>> = {
   telegram: 3900,
@@ -138,6 +136,8 @@ export class ChannelProgressSurfaceService {
   private readonly stateFile: string | null;
   private readonly sender: ChannelProgressSender | null;
   private readonly minEditIntervalMs: number;
+  private readonly editCapableChannels: Set<CanonicalChannelPlatform>;
+  private readonly draftCapableChannels: Set<CanonicalChannelPlatform>;
   private readonly sessions = new Map<string, ChannelProgressSession>();
   private readonly receipts: ChannelProgressReceipt[] = [];
 
@@ -148,6 +148,8 @@ export class ChannelProgressSurfaceService {
       ? createDefaultSender(runtime.env || process.env, runtime.fetchImpl || fetch)
       : runtime.sender;
     this.minEditIntervalMs = Math.max(0, runtime.minEditIntervalMs ?? 800);
+    this.editCapableChannels = buildDescriptorCapabilitySet((capability) => capability.supportsMessageEditing === true);
+    this.draftCapableChannels = buildDescriptorCapabilitySet((capability) => capability.supportsDrafts === true);
     this.loadState();
   }
 
@@ -167,8 +169,8 @@ export class ChannelProgressSurfaceService {
   }
 
   public capabilityFor(channel: CanonicalChannelPlatform): ChannelProgressCapability {
-    const canEdit = EDIT_CAPABLE_CHANNELS.has(channel);
-    const canDraft = DRAFT_CAPABLE_CHANNELS.has(channel);
+    const canEdit = this.editCapableChannels.has(channel);
+    const canDraft = this.draftCapableChannels.has(channel);
     return {
       channel,
       canSend: true,

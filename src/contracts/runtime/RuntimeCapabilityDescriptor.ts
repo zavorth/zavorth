@@ -46,6 +46,7 @@ export interface RuntimeCapabilityBootContext {
 export interface RuntimeCapabilityBootSpec<C extends RuntimeCapabilityBootContext = RuntimeCapabilityBootContext> {
   readonly progressStage?: string;
   readonly dependsOn?: readonly string[];
+  readonly externallyManaged?: boolean;
   readonly onStartError?: (error: unknown, context: C) => RuntimeCapabilityStartVerdict;
 }
 
@@ -56,6 +57,8 @@ export interface RuntimeCapabilityDescriptor<C extends RuntimeCapabilityBootCont
   readonly riskPosture?: RuntimeCapabilityRiskPosture;
   readonly isPublicSurface: boolean;
   readonly transportType?: 'native-api' | 'bridge-http' | 'webhook' | 'local-outbox' | 'in-process';
+  readonly supportsMessageEditing?: boolean;
+  readonly supportsDrafts?: boolean;
   readonly probeReadiness: (
     env?: Record<string, string | undefined>,
   ) => Promise<RuntimeReadinessResult> | RuntimeReadinessResult;
