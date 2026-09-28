@@ -99,17 +99,17 @@ export class DurableProgressCardSqliteStore {
 
   public getByTaskId(taskId: string): DurableProgressCard | null {
     const row = this.db
-      .prepare('SELECT * FROM durable_progress_cards WHERE task_id = ?')
-      .get(taskId) as ProgressCardRow | undefined;
+      .prepare<[string], ProgressCardRow>('SELECT * FROM durable_progress_cards WHERE task_id = ?')
+      .get(taskId);
     return row ? this.parseRow(row) : null;
   }
 
   public listBySession(sessionId: string, limit: number = 50): DurableProgressCard[] {
     const rows = this.db
-      .prepare(
+      .prepare<[string, number], ProgressCardRow>(
         'SELECT * FROM durable_progress_cards WHERE session_id = ? ORDER BY updated_at DESC, rowid DESC LIMIT ?',
       )
-      .all(sessionId, Math.max(1, Math.min(200, limit))) as ProgressCardRow[];
+      .all(sessionId, Math.max(1, Math.min(200, limit)));
     return rows.map((row) => this.parseRow(row)).filter((card): card is DurableProgressCard => card !== null);
   }
 
