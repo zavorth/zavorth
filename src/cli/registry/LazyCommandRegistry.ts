@@ -201,6 +201,27 @@ export class LazyCommandRegistry {
       },
     });
 
+    // Package settings namespace
+    this.register({
+      id: 'package',
+      aliases: ['pkg'],
+      summary: 'Render and apply package settings from a UPC manifest; secrets go to the vault.',
+      category: 'ai',
+      jsonCapable: true,
+      flags: [
+        { name: 'manifest', description: 'Path to the package manifest JSON', valueType: 'string' },
+        { name: 'set', description: 'Apply a setting (key=value, repeatable)', valueType: 'array' },
+      ],
+      load: async () => {
+        const { handleZavorthPackageCliCommand } = await import('../commands/ZavorthPackageCliCommand.js');
+        return async (params) => handleZavorthPackageCliCommand({
+          args: params.args,
+          flags: params.flags,
+          writer: params.writer,
+        });
+      },
+    });
+
     // Channels namespace
     this.register({
       id: 'channels',
