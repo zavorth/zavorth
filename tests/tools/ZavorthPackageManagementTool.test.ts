@@ -92,6 +92,44 @@ function makeSettingsService(): { service: PackageSettingsService; cleanup: () =
 }
 
 describe('ZavorthPackageManagementTool', () => {
+  it('searches the unified catalog across package kinds', async () => {
+    const tool = new ZavorthPackageManagementTool({
+      registry: new PluginSdkRegistry(),
+      settings: makeSettingsService().service,
+      catalogSearch: {
+        search: (query: string) => ({
+          ok: true,
+          query,
+          rows: [
+            { kind: 'channel', id: 'telegram', name: 'Telegram', source: 'gateway' },
+            { kind: 'provider', id: 'openai', name: 'OpenAI', source: 'provider-catalog' },
+          ],
+          counts: { capability: 0, skill: 0, provider: 1, channel: 1 },
+          findings: [],
+        }),
+      },
+    });
+
+    const result = JSON.parse(await tool.execute({ action: 'search', query: 'mess' })) as {
+      ok: boolean;
+      query: string;
+      rows: Array<{ kind: string; id: string }>;
+      counts: { provider: number; channel: number };
+    };
+    expect(result.ok).toBe(true);
+    expect(result.query).toBe('mess');
+    expect(result.rows.map((row) => row.kind)).toEqual(['channel', 'provider']);
+    expect(result.counts.provider).toBe(1);
+    expect(result.counts.channel).toBe(1);
+  });
+
+  it('requires a query for the search action', async () => {
+    const tool = new ZavorthPackageManagementTool({ registry: new PluginSdkRegistry() });
+
+    const result = JSON.parse(await tool.execute({ action: 'search' })) as { error: string };
+    expect(result.error).toBe('The search action requires a query.');
+  });
+
   it('lists installed packages with status and tools', async () => {
     const { registry } = await makeRegistryWithPlugin();
     const tool = new ZavorthPackageManagementTool({

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 import { ZavorthPackageManifestValidator } from '../../contracts/package/ZavorthPackageManifestValidator.js';
 import { PackageSettingsService } from '../../services/package-manifests/PackageSettingsService.js';
+import { PackageCatalogSearchService } from '../../services/package-manifests/PackageCatalogSearchService.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
 
@@ -71,22 +72,67 @@ function renderForm(
 
 function usage(): string[] {
   return [
-    'Usage: zavorth package config <id> --manifest <path> [--set key=value ...]',
+    'Usage:',
+    '  zavorth package search <query> [--json]',
+    '  zavorth package config <id> --manifest <path> [--set key=value ...]',
     '',
-    '  <id>       Package identifier from the manifest.',
-    '  --manifest Path to the package manifest JSON (UPC).',
-    '  --set      Apply a setting; secret-typed values go to the vault, only the vault reference is stored.',
+    '  search       One query across capabilities, skills, providers and channels.',
+    '  <id>         Package identifier from the manifest (config).',
+    '  --manifest   Path to the package manifest JSON (UPC).',
+    '  --set        Apply a setting; secret-typed values go to the vault, only the vault reference is stored.',
     '',
-    'Without --set the command renders the settings form and current values.',
+    'Without --set, config renders the settings form and current values.',
   ];
+}
+
+function renderSearch(result: ReturnType<PackageCatalogSearchService['search']>): string[] {
+  const lines: string[] = [];
+  lines.push(paintCliBadge(`PACKAGE SEARCH — ${result.query}`, 'brand'));
+  lines.push(paintCliDivider(60, 'muted'));
+  if (result.rows.length === 0) {
+    lines.push(TerminalTheme.colors.dim(`No packages matched "${result.query}".`));
+  } else {
+    const kinds = ['capability', 'skill', 'provider', 'channel'] as const;
+    for (const kind of kinds) {
+      const rows = result.rows.filter((row) => row.kind === kind);
+      if (rows.length === 0) continue;
+      lines.push(` ${TerminalTheme.colors.bold(`${kind} (${rows.length})`)}`);
+      for (const row of rows) {
+        const description = row.description ? ` — ${row.description}` : '';
+        lines.push(`   ${TerminalTheme.symbols.dot} ${row.id}${TerminalTheme.colors.dim(description)}`);
+      }
+    }
+  }
+  for (const finding of result.findings) {
+    lines.push(TerminalTheme.colors.dim(`note: ${finding}`));
+  }
+  lines.push(paintCliDivider(60, 'muted'));
+  return lines;
 }
 
 export async function handleZavorthPackageCliCommand(params: {
   args: string[];
   flags: ZavorthCliFlags;
   writer: CliWriter;
+  searchService?: PackageCatalogSearchService;
 }): Promise<CliExecutionResult> {
   const subCommand = (params.args[0] || '').trim().toLowerCase();
+  if (subCommand === 'search') {
+    const query = params.args.slice(1).find((token) => !token.startsWith('-')) ?? '';
+    const result = (params.searchService ?? new PackageCatalogSearchService()).search(query);
+    if (params.flags.json) {
+      const body = JSON.stringify(result, null, 2);
+      params.writer.line(body);
+      return result.ok
+        ? { ok: true, handled: true, output: [body], error: null }
+        : { ok: false, handled: true, output: [body], error: result.findings.join(' ') };
+    }
+    const lines = renderSearch(result);
+    params.writer.line(lines.join('\n'));
+    return result.ok
+      ? { ok: true, handled: true, output: lines, error: null }
+      : { ok: false, handled: true, output: lines, error: result.findings.join(' ') };
+  }
   if (subCommand !== 'config') {
     const lines = usage();
     const out = lines.join('\n');

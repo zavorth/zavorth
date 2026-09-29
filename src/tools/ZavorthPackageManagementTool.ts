@@ -3,12 +3,14 @@ import { BaseTool } from './BaseTool.js';
 import { PluginSdkRegistry } from '../plugin-sdk/registry.js';
 import { PackageManifestAdapterService } from '../services/package-manifests/PackageManifestAdapterService.js';
 import { PackageSettingsService } from '../services/package-manifests/PackageSettingsService.js';
+import { PackageCatalogSearchService } from '../services/package-manifests/PackageCatalogSearchService.js';
 import { ZavorthPackageManifestValidator } from '../contracts/package/ZavorthPackageManifestValidator.js';
 import { PluginScaffoldService } from '../services/PluginScaffoldService.js';
 import { loadDiskProviderPlugins } from '../providers/plugins/PluginLoader.js';
 
 export const PACKAGE_MANAGE_ACTIONS = [
   'list',
+  'search',
   'inspect',
   'configure',
   'uninstall',
@@ -23,6 +25,7 @@ export interface ZavorthPackageManagementToolDeps {
   registry?: PluginSdkRegistry;
   settings?: PackageSettingsService;
   scaffold?: PluginScaffoldService;
+  catalogSearch?: Pick<PackageCatalogSearchService, 'search'>;
 }
 
 /**
@@ -38,12 +41,13 @@ export interface ZavorthPackageManagementToolDeps {
 export class ZavorthPackageManagementTool extends BaseTool {
   public readonly name = 'package_manage';
   public readonly description =
-    'Manage Zavorth packages: list installed packages, inspect one through the universal manifest, configure settings conversationally (secrets go to the vault and the package hot-reloads), verify the manifest, scaffold a new package, install provider packages from a directory, or uninstall with explicit confirmation.';
+    'Manage Zavorth packages: list installed packages, search the unified catalog (capabilities, skills, providers and channels), inspect one through the universal manifest, configure settings conversationally (secrets go to the vault and the package hot-reloads), verify the manifest, scaffold a new package, install provider packages from a directory, or uninstall with explicit confirmation.';
   public readonly parameters = {
     type: 'object' as const,
     properties: {
-      action: { type: 'string', description: 'One of: list, inspect, configure, uninstall, verify, create, install' },
+      action: { type: 'string', description: 'One of: list, search, inspect, configure, uninstall, verify, create, install' },
       id: { type: 'string', description: 'Package id (required for inspect, configure, uninstall, verify)' },
+      query: { type: 'string', description: 'Catalog search text (required for search)' },
       values: { type: 'object', description: 'Setting values for the configure action (key/value pairs)' },
       confirmed: { type: 'boolean', description: 'Explicit operator confirmation for uninstall' },
       root: { type: 'string', description: 'Workspace root for the create action' },
@@ -55,12 +59,14 @@ export class ZavorthPackageManagementTool extends BaseTool {
   private readonly registry: PluginSdkRegistry;
   private readonly settings: PackageSettingsService;
   private readonly scaffold: PluginScaffoldService;
+  private readonly catalogSearch: Pick<PackageCatalogSearchService, 'search'>;
 
   constructor(deps: ZavorthPackageManagementToolDeps = {}) {
     super();
     this.registry = deps.registry ?? PluginSdkRegistry.getInstance();
     this.settings = deps.settings ?? PackageSettingsService.getDefault();
     this.scaffold = deps.scaffold ?? new PluginScaffoldService();
+    this.catalogSearch = deps.catalogSearch ?? new PackageCatalogSearchService();
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -69,13 +75,15 @@ export class ZavorthPackageManagementTool extends BaseTool {
       return JSON.stringify({ error: `Unknown action "${action}". Use one of: ${PACKAGE_MANAGE_ACTIONS.join(', ')}.` });
     }
     const id = typeof args.id === 'string' ? args.id.trim() : '';
-    if (action !== 'list' && action !== 'create' && action !== 'install' && !id) {
+    if (action !== 'list' && action !== 'search' && action !== 'create' && action !== 'install' && !id) {
       return JSON.stringify({ error: `Action "${action}" requires a package id.` });
     }
 
     switch (action) {
       case 'list':
         return this.listPackages();
+      case 'search':
+        return this.searchPackages(args.query);
       case 'inspect':
         return this.inspectPackage(id);
       case 'configure':
@@ -102,6 +110,14 @@ export class ZavorthPackageManagementTool extends BaseTool {
       loadedAt: record.loadedAt,
     }));
     return JSON.stringify({ count: packages.length, packages });
+  }
+
+  private searchPackages(rawQuery: unknown): string {
+    const query = typeof rawQuery === 'string' ? rawQuery.trim() : '';
+    if (!query) {
+      return JSON.stringify({ error: 'The search action requires a query.' });
+    }
+    return JSON.stringify(this.catalogSearch.search(query));
   }
 
   private inspectPackage(id: string): string {
