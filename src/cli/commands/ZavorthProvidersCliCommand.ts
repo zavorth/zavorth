@@ -22,11 +22,32 @@ import { LlmRuntimeService } from '../../services/llm/LlmRuntimeService.js';
 import { loadZavorthYaml } from '../../config/zavorthYaml.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
+import { ZavorthProviderFuzzyResolver } from '../../services/providers/catalog/ZavorthProviderFuzzyResolver.js';
+import { providerCatalogRegistry } from '../../services/providers/catalog/ProviderCatalogRegistry.js';
+
+/**
+ * Non-blocking typo nudge for `provider add`: when the new id fails to
+ * exact-match but closely resembles a registered/built-in id (similarity at
+ * or above 0.70, strictly below 1.0), surface the near match so the user can
+ * correct it. Pure suggestion — the registration itself is never re-routed.
+ */
+export function describeProviderTypoNudge(
+  providerId: string,
+  resolver: ZavorthProviderFuzzyResolver,
+): string | null {
+  const close = resolver.suggestCloseProviderId(providerId);
+  if (!close) {
+    return null;
+  }
+  return `Note: '${providerId}' did not match an existing provider; if you meant '${close.id}', use that id`;
+}
 
 export async function handleZavorthProvidersCliCommand(params: {
   args: string[];
   flags: ZavorthCliFlags;
   writer: CliWriter;
+  /** Test seam: override the resolver so nudge assertions stay hermetic. */
+  resolver?: ZavorthProviderFuzzyResolver;
 }): Promise<CliExecutionResult> {
   const { args, flags, writer } = params;
   const interviewService = new ProviderInterviewService();
@@ -101,6 +122,32 @@ export async function handleZavorthProvidersCliCommand(params: {
     if (!baseUrl) {
       writer.line(TerminalTheme.colors.error('Error: --base-url <url> is required.'));
       return { ok: false, handled: true, output: [], error: 'Missing base URL' };
+    }
+
+    // Typo nudge: catch near-miss ids before anything is registered.
+    const typoSuggestion = describeProviderTypoNudge(
+      providerId,
+      params.resolver ?? new ZavorthProviderFuzzyResolver(() => providerCatalogRegistry.getAll()),
+    );
+    if (typoSuggestion) {
+      const interactive = Boolean(process.stdout.isTTY) && !flags.headless && !flags.json;
+      if (interactive) {
+        const rl = readline.createInterface({ input, output });
+        try {
+          const answer = await rl.question(
+            `${TerminalTheme.colors.warning(typoSuggestion)}\nRegister '${providerId}' anyway? [y/N] `,
+          );
+          if (!/^\s*y(es)?\s*$/i.test(answer)) {
+            writer.line(TerminalTheme.colors.warning(`Aborted before registration: ${typoSuggestion}`));
+            return { ok: false, handled: true, output: [typoSuggestion], error: `Provider add aborted for '${providerId}'` };
+          }
+        } finally {
+          rl.close();
+        }
+      } else {
+        // Non-TTY: never block — log the suggestion and complete the registration.
+        writer.line(TerminalTheme.colors.warning(typoSuggestion));
+      }
     }
 
     writer.line(TerminalTheme.colors.dim(`Probing provider "${providerId}" at ${baseUrl}...`));

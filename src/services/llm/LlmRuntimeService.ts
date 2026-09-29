@@ -183,6 +183,62 @@ function toLegacyRunOptions(request: NormalizedModelRequest): LlmRunOptions {
   };
 }
 
+export type ProviderModelAttemptOrderInput = {
+  /** Whether this hop is the primary provider (the user's chosen provider). */
+  readonly isPrimaryHop: boolean;
+  /** Explicit model requested by the caller (run options), when any. */
+  readonly requestModelName: string | null;
+  /** Provider-resolved default model for this hop's provider (when no explicit request). */
+  readonly resolvedDefaultModelName: string | null;
+  /** User-selected secondary model on the same provider. */
+  readonly secondaryModelId: string | null;
+  /** Models pinned on this provider by the user stack (null = unpinned hop). */
+  readonly hopModels: readonly (string | null)[];
+};
+
+/**
+ * Honest model-attempt precedence for one provider hop. On the primary hop
+ * the explicit request model goes first, then the user-stack pin
+ * (ZAVORTH_MODEL_ID / preferences file), and only then the provider default —
+ * a default must never preempt an explicit user model. An unpinned fallback
+ * hop keeps that provider's resolved default and never inherits the primary
+ * provider's model.
+ */
+export function orderProviderModelAttempts(
+  input: ProviderModelAttemptOrderInput,
+): Array<string | null> {
+  const models: Array<string | null> = [];
+  const seen = new Set<string>();
+  const push = (m: string | null | undefined) => {
+    const key = m || '*';
+    if (seen.has(key)) return;
+    seen.add(key);
+    models.push(m || null);
+  };
+
+  if (!input.isPrimaryHop) {
+    // An unpinned fallback hop must use that provider's resolved default model,
+    // never inherit the primary provider's model and never drop to null.
+    for (const m of input.hopModels) push(m || input.resolvedDefaultModelName || input.requestModelName);
+    if (models.length === 0) push(input.resolvedDefaultModelName || input.requestModelName);
+    return models;
+  }
+
+  if (input.requestModelName) {
+    // Explicit pin is exclusive: never fold the provider default in as a silent
+    // substitute. If the pinned model fails, the caller must see the failure.
+    push(input.requestModelName);
+    for (const m of input.hopModels) push(m || input.requestModelName);
+    if (input.secondaryModelId) push(input.secondaryModelId);
+    return models;
+  }
+  for (const m of input.hopModels) push(m || input.resolvedDefaultModelName);
+  if (input.resolvedDefaultModelName) push(input.resolvedDefaultModelName);
+  if (input.secondaryModelId) push(input.secondaryModelId);
+  if (models.length === 0) push(null);
+  return models;
+}
+
 export type LlmRuntimeServiceDeps = {
   routeResolver?: RuntimeRouteResolver;
   failurePolicy?: RuntimeFailurePolicy;
@@ -361,7 +417,8 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
         stackHops,
         providerName,
         primaryProviderName,
-        providerOptions?.modelName || options?.modelName || null,
+        options?.modelName || null,
+        providerOptions?.modelName || null,
         secondaryModelId,
       );
 
@@ -1241,40 +1298,21 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     providerName: string,
     primaryProviderName: string,
     requestModelName: string | null,
+    resolvedDefaultModelName: string | null,
     secondaryModelId: string | null,
   ): Array<string | null> {
-    const fromHops = modelsForProvider(
-      hops,
-      providerName,
-      (n) => this.normalizeProviderName(n),
-    );
-    const models: Array<string | null> = [];
-    const seen = new Set<string>();
-    const push = (m: string | null | undefined) => {
-      const key = m || '*';
-      if (seen.has(key)) return;
-      seen.add(key);
-      models.push(m || null);
-    };
-
-    // Prefer request model when this is the primary provider hop
-    if (
-      this.normalizeProviderName(providerName) === this.normalizeProviderName(primaryProviderName)
-      && requestModelName
-    ) {
-      push(requestModelName);
-    }
-    // An unpinned fallback hop must use that provider's resolved default model,
-    // never inherit the primary provider's model and never drop to null.
-    for (const m of fromHops) push(m || requestModelName);
-    if (
-      this.normalizeProviderName(providerName) === this.normalizeProviderName(primaryProviderName)
-      && secondaryModelId
-    ) {
-      push(secondaryModelId);
-    }
-    if (models.length === 0) push(requestModelName);
-    return models;
+    return orderProviderModelAttempts({
+      isPrimaryHop:
+        this.normalizeProviderName(providerName) === this.normalizeProviderName(primaryProviderName),
+      requestModelName,
+      resolvedDefaultModelName,
+      secondaryModelId,
+      hopModels: modelsForProvider(
+        hops,
+        providerName,
+        (n) => this.normalizeProviderName(n),
+      ),
+    });
   }
 
   private normalizeProviderName(name: string): string {

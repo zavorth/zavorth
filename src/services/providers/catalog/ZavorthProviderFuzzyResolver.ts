@@ -1,5 +1,6 @@
 import { UNIVERSAL_PROVIDER_CATALOG } from './UniversalProviderCatalog';
 import type { RegisteredProvider } from './ProviderCatalogRegistry';
+import { logger } from '../../../logger.js';
 
 const CURATED_REGISTERED_PROVIDERS: readonly RegisteredProvider[] = UNIVERSAL_PROVIDER_CATALOG.map((entry) => ({
   ...entry,
@@ -32,6 +33,20 @@ export type FuzzyResolutionDecision =
   | { kind: 'none' };
 
 /**
+ * Env-var NAME a provider id implies under the registry's `${ID}_API_KEY`
+ * convention (the same normalization custom registrations use). Name only —
+ * this helper never touches env values.
+ */
+export function deriveApiKeyEnvNameFromId(id: string): string {
+  const normalized = String(id ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return normalized ? `${normalized}_API_KEY` : '';
+}
+
+/**
  * Two-zone announce-first fuzzy policy:
  * - score >= 0.90: auto-correct, always announced in `explanation`.
  * - score >= 0.65 with a single clear winner (margin >= 0.15 over runner-up): auto-correct, announced.
@@ -61,6 +76,7 @@ export class ZavorthProviderFuzzyResolver {
   private readonly source: () => readonly RegisteredProvider[];
   private readonly idToProvider = new Map<string, RegisteredProvider>();
   private readonly fuzzyCandidates = new Map<string, string[]>();
+  private readonly announcedReroutes = new Set<string>();
 
   constructor(source?: () => readonly RegisteredProvider[]) {
     this.source = source || (() => CURATED_REGISTERED_PROVIDERS);
@@ -98,7 +114,7 @@ export class ZavorthProviderFuzzyResolver {
 
     const rawDecision = decideFuzzyResolution(trimmed, this.rankFuzzyCandidates(trimmed));
     if (rawDecision.kind === 'auto_select') {
-      return this.toFuzzyAliasMatch(rawDecision);
+      return this.toFuzzyAliasMatch(trimmed, rawDecision);
     }
 
     let strippedDecision: FuzzyResolutionDecision | null = null;
@@ -110,7 +126,7 @@ export class ZavorthProviderFuzzyResolver {
       }
       strippedDecision = decideFuzzyResolution(stripped, this.rankFuzzyCandidates(stripped));
       if (strippedDecision.kind === 'auto_select') {
-        return this.toFuzzyAliasMatch(strippedDecision);
+        return this.toFuzzyAliasMatch(trimmed, strippedDecision);
       }
     }
 
@@ -123,13 +139,81 @@ export class ZavorthProviderFuzzyResolver {
     return this.notFound();
   }
 
-  private toFuzzyAliasMatch(decision: { candidate: ProviderMatchSuggestion; explanation: string[] }): ProviderMatch {
+  /**
+   * Registration-time near-match query for `provider add`: returns the single
+   * clear-winner provider the resolver's own fuzzy policy would auto-select
+   * for this input (similarity at or above 0.90, or at or above 0.65 with a
+   * 0.15 margin over the runner-up), with score strictly below 1.0 — a perfect
+   * match is an existing provider, not a typo. Pure query — it never re-routes
+   * and never emits re-route warnings; callers present the suggestion and the
+   * user decides.
+   */
+  suggestCloseProviderId(input: string): ProviderMatchSuggestion | null {
+    const trimmed = input.trim().toLowerCase();
+    if (!trimmed || this.resolveId(trimmed)) {
+      return null;
+    }
+    const decisions: FuzzyResolutionDecision[] = [
+      decideFuzzyResolution(trimmed, this.rankFuzzyCandidates(trimmed)),
+    ];
+    const stripped = this.stripModelSuffix(trimmed);
+    if (stripped !== trimmed) {
+      decisions.push(decideFuzzyResolution(stripped, this.rankFuzzyCandidates(stripped)));
+    }
+    for (const decision of decisions) {
+      if (decision.kind === 'auto_select' && decision.candidate.score < 1) {
+        return decision.candidate;
+      }
+    }
+    return null;
+  }
+
+  private toFuzzyAliasMatch(
+    typedInput: string,
+    decision: { candidate: ProviderMatchSuggestion; explanation: string[] },
+  ): ProviderMatch {
+    const provider = this.idToProvider.get(decision.candidate.id)!;
+    this.announceReroute(typedInput, decision.candidate, provider);
     return {
-      provider: this.idToProvider.get(decision.candidate.id)!,
+      provider,
       matchKind: 'fuzzy_alias',
       matchScore: decision.candidate.score,
       explanation: decision.explanation,
     };
+  }
+
+  /**
+   * Resolution-time transparency for the announce-first policy: every
+   * non-exact auto-correction is WARNED once per (typed → resolved) pair,
+   * naming the typed id, the routed-to id, the similarity, and the credential
+   * env NAME the runtime will read — never a value. When the routed provider's
+   * env name also diverges from the typed id's `${ID}_API_KEY` convention,
+   * a second one-line warn makes the credential mismatch impossible to miss.
+   */
+  private announceReroute(
+    typedInput: string,
+    candidate: ProviderMatchSuggestion,
+    provider: RegisteredProvider | null,
+  ): void {
+    if (!provider) {
+      return;
+    }
+    const announceKey = `${typedInput}|${candidate.id}`;
+    if (this.announcedReroutes.has(announceKey)) {
+      return;
+    }
+    this.announcedReroutes.add(announceKey);
+    const credentialEnvName = provider.apiKeyEnv || provider.envKey || provider.envKeys?.[0] || null;
+    logger.warn(
+      `[ProviderFuzzyResolver] re-routed "${typedInput}" to provider "${candidate.id}" (similarity ${candidate.score.toFixed(2)})`
+      + (credentialEnvName ? `; credentials are read from ${credentialEnvName}` : ''),
+    );
+    const expectedEnvName = deriveApiKeyEnvNameFromId(typedInput);
+    if (credentialEnvName && expectedEnvName && credentialEnvName !== expectedEnvName) {
+      logger.warn(
+        `[ProviderFuzzyResolver] api-key env divergence: expected ${expectedEnvName} for "${typedInput}" but resolved provider "${candidate.id}" reads ${credentialEnvName}`,
+      );
+    }
   }
 
   private notFound(suggestions?: ProviderMatchSuggestion[]): ProviderMatch {

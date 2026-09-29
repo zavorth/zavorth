@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../logger.js';
 
 /**
  * Single source of truth for user-chosen provider/model/channel.
@@ -76,6 +77,36 @@ function parseFallbackList(raw: string | undefined | null): string[] {
     out.push(id);
   }
   return out;
+}
+
+const announcedModelShadowWarns = new Set<string>();
+
+/**
+ * Model id with the existing preference/env precedence — plus honesty: when
+ * the persisted preference file shadows a model set through ZAVORTH_MODEL_ID /
+ * ZAVORTH_MODEL, the override is WARNED once per (preference, env) pair
+ * instead of silently winning. The precedence itself is unchanged.
+ */
+function resolveModelIdWithEnvShadowWarn(
+  preference: ProviderPreferenceFile | null,
+  env: NodeJS.ProcessEnv,
+): string | null {
+  const fromPreference = normalizeId(preference?.modelId);
+  if (!fromPreference) {
+    return envFirst(env, 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL');
+  }
+  const fromEnv = envFirst(env, 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL');
+  if (
+    fromEnv
+    && fromEnv !== fromPreference
+    && !announcedModelShadowWarns.has(`${fromPreference}|${fromEnv}`)
+  ) {
+    announcedModelShadowWarns.add(`${fromPreference}|${fromEnv}`);
+    logger.warn(
+      `[UserSelectionResolver] preferences file modelId "${fromPreference}" overrides ZAVORTH_MODEL_ID "${fromEnv}"; clear the stale modelId in data/runtime/provider-selection-preferences.json to let the env value serve`,
+    );
+  }
+  return fromPreference;
 }
 
 export function readProviderPreference(projectRoot?: string): ProviderPreferenceFile | null {
@@ -250,9 +281,7 @@ export function resolveUserProviderSelection(input: {
   if (preferred) {
     return {
       providerId: preferred,
-      modelId: normalizeId(preference?.modelId)
-        || envFirst(env, 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL')
-        || null,
+      modelId: resolveModelIdWithEnvShadowWarn(preference, env),
       routeId: normalizeId(preference?.routeId)
         || envFirst(env, 'ZAVORTH_MODEL_ROUTE_ID', 'ZAVORTH_MODEL_ROUTE')
         || null,
@@ -297,9 +326,7 @@ function completeProviderSelection(
   const preference = readProviderPreference(projectRoot);
   return {
     providerId,
-    modelId: normalizeId(preference?.modelId)
-      || envFirst(env, 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL')
-      || null,
+    modelId: resolveModelIdWithEnvShadowWarn(preference, env),
     routeId: normalizeId(preference?.routeId)
       || envFirst(env, 'ZAVORTH_MODEL_ROUTE_ID', 'ZAVORTH_MODEL_ROUTE')
       || null,

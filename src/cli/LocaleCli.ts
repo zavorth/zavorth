@@ -29,6 +29,18 @@ import {
   type SupportedLocale,
 } from '../services/localization/localeContracts.js';
 
+/**
+ * Every LLM call this namespace makes (locale identification, catalog
+ * synthesis, single-leaf refinement) goes through one bridge wiring so
+ * ZAVORTH_I18N_PROVIDER / ZAVORTH_I18N_MODEL always reach the runtime.
+ */
+function createLocaleCliTranslationBridge(): ZavorthLlmTranslationBridge {
+  return new ZavorthLlmTranslationBridge(
+    process.env.ZAVORTH_I18N_PROVIDER || undefined,
+    process.env.ZAVORTH_I18N_MODEL || undefined,
+  );
+}
+
 export async function runLocaleCli(argv: string[], printFn: (line: string) => void = (l) => process.stdout.write(`${l}\n`)): Promise<number> {
   const sub = String(argv[0] || 'list').toLowerCase();
   const target = String(argv[1] || '').trim();
@@ -47,7 +59,7 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
       return null;
     }
     const identified = await identifyLocaleTag(cleaned, {
-      bridge: identificationBridge ?? new ZavorthLlmTranslationBridge(),
+      bridge: identificationBridge ?? createLocaleCliTranslationBridge(),
     });
     return identified?.canonical ?? null;
   };
@@ -104,10 +116,7 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
       }
       // One identification pass per input: the shared bridge observes every
       // provider call this command makes, identification included.
-      const providerBridge = new ZavorthLlmTranslationBridge(
-        process.env.ZAVORTH_I18N_PROVIDER || undefined,
-        process.env.ZAVORTH_I18N_MODEL || undefined,
-      );
+      const providerBridge = createLocaleCliTranslationBridge();
       const resolved = await resolveCliTarget(target, providerBridge);
       const registryTag = resolved ? resolveLocaleTag(resolved) : null;
       if (!registryTag) {
@@ -204,7 +213,7 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
       }
       printFn(`\x1b[33mRefining ${locale} leaf "${leaf.path}" with your feedback...\x1b[0m`);
       const service = new ZavorthOnDemandTranslationService({
-        providerBridge: new ZavorthLlmTranslationBridge(),
+        providerBridge: createLocaleCliTranslationBridge(),
         translationMemory: new TranslationMemory(),
         coverageCollector: new TranslationCoverageCollector(),
       });
