@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as pathMod from 'node:path';
 import { Readable, Writable } from 'node:stream';
+import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
 import { asErrorLike } from '../utils/errorLike';
 import { AcpApprovalQueue } from './AcpApprovalQueue.js';
 import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../services/approval/UnifiedApprovalHarnessService.js';
@@ -29,7 +30,7 @@ type AcpJsonRpcRequest = {
 
 type AcpJsonRpcResponse = {
   jsonrpc: '2.0';
-  id: string | number | null;
+  id?: string | number | null;
   result?: unknown;
   error?: { code: number; message: string; data?: unknown };
   method?: string;
@@ -92,6 +93,7 @@ export class ZavorthAcpServer {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private heartbeatIntervalMs: number = 0;
   private status: AcpServerSnapshot['status'] = 'starting';
+  private officialClient = false;
   private totalSessions = 0;
   private lastError: string | null = null;
   private buffer = '';
@@ -214,13 +216,38 @@ export class ZavorthAcpServer {
       toolName: context.toolName,
     });
     try {
-      const response = await this.sendRequest('client:requestElevatedApproval', {
-        approvalId: approval.id,
-        type,
-        message,
-        metadata,
-      });
-      const approved = Boolean(response && typeof response === 'object' && 'approved' in response && (response as Record<string, unknown>).approved === true);
+      const requests: Array<Promise<unknown>> = [];
+      const sessionId = context.sessionId ?? this.findActiveSessionId();
+      if (this.officialClient) {
+        if (sessionId) {
+          requests.push(
+            this.sendRequest('session/request_permission', {
+              sessionId,
+              toolCall: {
+                toolCallId: approval.id,
+                title: context.toolName ? `${context.toolName}: ${type}` : type,
+                kind: 'execute',
+              },
+              options: [
+                { optionId: 'allow_once', kind: 'allow_once', name: 'Allow once' },
+                { optionId: 'allow_always', kind: 'allow_always', name: 'Always allow' },
+                { optionId: 'reject_once', kind: 'reject_once', name: 'Deny' },
+              ],
+            }),
+          );
+        }
+      } else {
+        requests.push(
+          this.sendRequest('client:requestElevatedApproval', {
+            approvalId: approval.id,
+            type,
+            message,
+            metadata,
+          }),
+        );
+      }
+      const response = await firstAnsweredRequest(requests);
+      const approved = isApprovalResponseGranted(response);
       this.approvalQueue.decide(approval.id, approved);
       const unified = surfaceChoiceToUnified(approved ? 'once' : 'deny');
       harness.recordDecisionReceipt({
@@ -237,6 +264,13 @@ export class ZavorthAcpServer {
       this.log(`Elevated approval request failed: ${err instanceof Error ? err.message : String(err)}`);
       return false;
     }
+  }
+
+  private findActiveSessionId(): string | null {
+    for (const session of this.sessions.values()) {
+      if (session.status === 'active') return session.id;
+    }
+    return null;
   }
 
   getSnapshot(): AcpServerSnapshot {
@@ -288,9 +322,10 @@ export class ZavorthAcpServer {
         !('method' in msg)
       ) {
         const responseMsg = msg as AcpJsonRpcResponse;
-        if (responseMsg.id !== null && this.pendingRequests.has(responseMsg.id)) {
-          const pending = this.pendingRequests.get(responseMsg.id)!;
-          this.pendingRequests.delete(responseMsg.id);
+        const responseId = responseMsg.id;
+        if (responseId !== null && responseId !== undefined && this.pendingRequests.has(responseId)) {
+          const pending = this.pendingRequests.get(responseId)!;
+          this.pendingRequests.delete(responseId);
           if (responseMsg.error) {
             pending.reject(new Error(responseMsg.error.message || 'JSON-RPC request failed'));
           } else {
@@ -332,8 +367,10 @@ export class ZavorthAcpServer {
         this.handleSessionPing(id, params);
         break;
       case 'message/send':
-      case 'session/prompt':
         await this.handleMessageSend(id, params);
+        break;
+      case 'session/prompt':
+        await this.handleSessionPrompt(id, params);
         break;
       case 'fs/read_text_file':
         await this.handleFsReadTextFile(id, params);
@@ -360,9 +397,23 @@ export class ZavorthAcpServer {
 
   private handleInitialize(id: string | number, params?: Record<string, unknown>): void {
     const clientInfo = (params?.clientInfo as Record<string, unknown>) || {};
+    this.officialClient = typeof params?.protocolVersion === 'number';
     this.log(`Client connected: ${clientInfo.name || 'unknown'} v${clientInfo.version || '...'}`);
 
     this.sendResult(id, {
+      protocolVersion: PROTOCOL_VERSION,
+      agentInfo: {
+        name: this.manifest.serverName,
+        version: this.manifest.serverVersion,
+      },
+      agentCapabilities: {
+        loadSession: true,
+        fs: {
+          readTextFile: true,
+          writeTextFile: false,
+        },
+      },
+      authMethods: [],
       serverInfo: {
         name: this.manifest.serverName,
         version: this.manifest.serverVersion,
@@ -375,7 +426,7 @@ export class ZavorthAcpServer {
         search: true,
         shell: true,
       },
-      protocolVersion: ZAVORTH_ACP_SERVER_CONTRACT_VERSION,
+      zavorthProtocolVersion: ZAVORTH_ACP_SERVER_CONTRACT_VERSION,
     });
   }
 
@@ -414,7 +465,12 @@ export class ZavorthAcpServer {
       });
     }
 
-    this.sendResult(id, { sessionId, status: 'started', replayedApprovals: replayed.map((approval) => approval.id) });
+    this.sendResult(id, {
+      sessionId,
+      status: 'started',
+      updateSession: { cwd, mcpServers: [] },
+      replayedApprovals: replayed.map((approval) => approval.id),
+    });
   }
 
   private handleSessionEnd(id: string | number, params?: Record<string, unknown>): void {
@@ -608,6 +664,48 @@ export class ZavorthAcpServer {
       });
 
       this.sendResult(id, { sessionId, status: 'completed' });
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      session.status = 'failed';
+      session.error = err instanceof Error ? err.message : 'Unknown error';
+      this.sendError(id, JSONRPC_INTERNAL_ERROR, session.error);
+    }
+  }
+
+  private async handleSessionPrompt(id: string | number, params?: Record<string, unknown>): Promise<void> {
+    const sessionId = String(params?.sessionId || '');
+    const session = this.sessions.get(sessionId);
+
+    if (!session || session.status !== 'active') {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, `No active session: ${sessionId}`);
+      return;
+    }
+
+    const blocks = Array.isArray(params?.prompt) ? (params?.prompt as Array<Record<string, unknown>>) : [];
+    const content = blocks
+      .map((block) => (block?.type === 'text' ? String(block.text ?? '') : ''))
+      .join('\n')
+      .trim();
+
+    if (!content) {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, 'Prompt requires at least one text block');
+      return;
+    }
+
+    session.messagesProcessed++;
+
+    try {
+      const response = await this.processMessage(content, session);
+
+      this.sendEvent('session/update', {
+        sessionId,
+        update: {
+          sessionUpdate: 'agent_message_chunk',
+          content: { type: 'text', text: response },
+        },
+      });
+
+      this.sendResult(id, { stopReason: 'end_turn' });
     } catch (error: unknown) {
       const err = asErrorLike(error);
       session.status = 'failed';
@@ -960,7 +1058,8 @@ export class ZavorthAcpServer {
   }
 
   private sendEvent(method: string, params: Record<string, unknown>): void {
-    const event: AcpJsonRpcResponse = { jsonrpc: '2.0', id: null, method, params };
+    if (this.officialClient && NATIVE_ONLY_EVENTS.has(method)) return;
+    const event: AcpJsonRpcResponse = { jsonrpc: '2.0', method, params };
     this.send(event);
   }
 
@@ -980,4 +1079,47 @@ export class ZavorthAcpServer {
       // ignore
     }
   }
+}
+
+const NATIVE_ONLY_EVENTS = new Set(['message/event', 'tool/event', 'approval/event']);
+
+async function firstAnsweredRequest(requests: Array<Promise<unknown>>): Promise<unknown> {
+  return new Promise((resolve) => {
+    if (requests.length === 0) {
+      resolve(undefined);
+      return;
+    }
+    let remaining = requests.length;
+    let settled = false;
+    for (const request of requests) {
+      request.then(
+        (value) => {
+          if (!settled) {
+            settled = true;
+            resolve(value);
+          }
+        },
+        () => {
+          remaining--;
+          if (!settled && remaining === 0) {
+            resolve(undefined);
+          }
+        },
+      );
+    }
+  });
+}
+
+function isApprovalResponseGranted(response: unknown): boolean {
+  if (!response || typeof response !== 'object') return false;
+  const record = response as Record<string, unknown>;
+  if (record.approved === true) return true;
+  const outcome = record.outcome as Record<string, unknown> | null | undefined;
+  if (outcome && typeof outcome === 'object') {
+    if (outcome.outcome === 'selected' && typeof outcome.optionId === 'string') {
+      return outcome.optionId.startsWith('allow');
+    }
+    return false;
+  }
+  return false;
 }
