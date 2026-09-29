@@ -1,11 +1,10 @@
 /**
- * Inquiry prompt projection (Fase 31, F31.4).
+ * Inquiry prompt projection.
  *
- * Converts an InquiryPromptEntity into a SemanticCard so the existing
- * affordance-driven projection engine (projectSemanticCard) renders the
- * same inquiry natively on every surface — inline buttons on Telegram,
- * checkboxes on desktop modal, numbered menu on CLI headless.
- * Zero hardcoded channel checks (rule 18).
+ * Converts an InquiryPromptEntity into a SemanticCard so the affordance
+ * engine renders the same inquiry natively on every surface — inline
+ * buttons where buttons exist, checkboxes on modal surfaces, numbered
+ * menus on headless terminals. Zero hardcoded channel checks.
  */
 
 import type { InquiryPromptEntity, InquiryQuestion } from '../../../interaction/index.js';

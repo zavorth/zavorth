@@ -367,6 +367,42 @@ function registerProviderPackage(manifest: ZavorthPackageManifest, factory: Prov
   });
 }
 
-export { registerPlugin, registerBatch, registerProviderPackage, loadDiskProviderPlugins, loadDiskChannelPlugins };
+export interface RegisterChannelPackageOptions {
+  registry?: ChannelGatewayRegistry;
+  ledger?: ChannelDeliveryLedgerService;
+}
+
+function registerChannelPackage(
+  manifest: ZavorthPackageManifest,
+  options: RegisterChannelPackageOptions = {},
+): void {
+  const channel = PackageManifestAdapterService.asChannelPlugin(manifest);
+  const channelId = channel.id ?? channel.name;
+  const registry = options.registry ?? defaultChannelGatewayRegistry;
+  const ledger = options.ledger ?? defaultChannelDeliveryLedgerService;
+
+  const descriptor: SurfacePlatformDescriptor = {
+    id: channelId,
+    label: channel.label ?? channelId,
+    category: 'channels',
+    riskPosture: 'external-gated',
+    isPublicSurface: Boolean(channel.isPublicSurface),
+    maxMessageLength: Number(channel.maxMessageLength || 4000),
+    supportsMedia: Boolean(channel.supportsMedia),
+    supportsInteractiveApprovals: Boolean(channel.supportsInteractiveApprovals),
+    probeReadiness: async () => ({ ready: true, status: 'pass', mode: 'live' }),
+  };
+
+  registry.registerPlatformDescriptor(descriptor);
+  ledger.record({
+    channel: channelId,
+    status: 'sent',
+    reason: `Channel package "${channelId}" registered from UPC manifest`,
+    transport: 'native-api',
+    confirmedDelivery: true,
+  });
+}
+
+export { registerPlugin, registerBatch, registerProviderPackage, registerChannelPackage, loadDiskProviderPlugins, loadDiskChannelPlugins };
 
 
