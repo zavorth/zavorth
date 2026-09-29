@@ -22,7 +22,10 @@ import { ProviderSecretStore } from '../../src/services/ProviderSecretStore.js';
 import { PackageSecretVault } from '../../src/services/package-manifests/PackageSecretVault.js';
 import { PackageSettingsService } from '../../src/services/package-manifests/PackageSettingsService.js';
 import { PackageSettingsSqliteStore } from '../../src/storage/PackageSettingsSqliteStore.js';
-import { PackageManifestAdapterService } from '../../src/services/package-manifests/PackageManifestAdapterService.js';
+import {
+  ZAVORTH_PACKAGE_CONTRACT_VERSION,
+  type ZavorthPackageManifest,
+} from '../../src/contracts/package/ZavorthPackageManifest.js';
 import { registerChannelPackage } from '../../src/providers/plugins/PluginLoader.js';
 import type { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
 import type { ChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
@@ -268,16 +271,41 @@ describe('registerChannelPackage facade', () => {
       },
     } as unknown as ChannelDeliveryLedgerService;
 
-    const upc = PackageManifestAdapterService.fromChannelPluginManifest({
-      name: 'acme-chat',
-      type: 'channel',
+    const upc: ZavorthPackageManifest = {
+      schemaVersion: ZAVORTH_PACKAGE_CONTRACT_VERSION,
       id: 'acme-chat',
+      version: '0.0.0',
       label: 'Acme Chat',
-      maxMessageLength: 2048,
-      supportsMedia: true,
-      supportsInteractiveApprovals: true,
-      isPublicSurface: false,
-    });
+      summary: 'Acme chat channel',
+      description: 'Acme chat channel',
+      kind: 'channel',
+      kinds: ['channel'],
+      tags: [],
+      author: null,
+      license: null,
+      homepage: null,
+      source: { kind: 'local', locator: 'acme-chat', digest: null, trusted: false },
+      compatibility: null,
+      capabilities: [],
+      permissions: [],
+      entrypoint: null,
+      lifecycle: null,
+      policy: null,
+      settingsSchema: null,
+      governance: null,
+      activation: null,
+      requirements: null,
+      provider: null,
+      channel: {
+        maxMessageLength: 2048,
+        supportsMedia: true,
+        supportsInteractiveApprovals: true,
+        isPublicSurface: false,
+      },
+      skill: null,
+      capability: null,
+      extensions: {},
+    };
 
     registerChannelPackage(upc, { registry, ledger });
 

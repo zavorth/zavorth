@@ -7,16 +7,16 @@
 
 import { ZavorthPackageManifestValidator } from '../../../src/contracts/package/ZavorthPackageManifestValidator.js';
 import { PackageManifestAdapterService } from '../../../src/services/package-manifests/PackageManifestAdapterService.js';
-import { ZAVORTH_PACKAGE_CONTRACT_VERSION } from '../../../src/contracts/package/ZavorthPackageManifest.js';
+import {
+  ZAVORTH_PACKAGE_CONTRACT_VERSION,
+  type ZavorthPackageManifest,
+} from '../../../src/contracts/package/ZavorthPackageManifest.js';
 import type { PluginManifest } from '../../../src/plugin-sdk/manifest.js';
 import {
   ZAVORTH_PLUGIN_OS_API_VERSION,
   type ZavorthPluginManifest,
 } from '../../../src/contracts/core/PluginManifestContract.js';
-import type {
-  ProviderPluginManifest,
-  ChannelPluginManifest,
-} from '../../../src/providers/plugins/ProviderPluginManifest.js';
+import type { ProviderPluginManifest } from '../../../src/providers/plugins/ProviderPluginManifest.js';
 import type { CapabilityImportManifest } from '../../../src/contracts/capability/CapabilityImportContract.js';
 
 const SDK_MANIFEST: PluginManifest = {
@@ -84,17 +84,40 @@ const PROVIDER_MANIFEST: ProviderPluginManifest = {
   defaultModel: 'acme-large',
 };
 
-const CHANNEL_MANIFEST: ChannelPluginManifest = {
-  name: 'acme-chat',
-  type: 'channel',
+const CHANNEL_PACKAGE: ZavorthPackageManifest = {
+  schemaVersion: ZAVORTH_PACKAGE_CONTRACT_VERSION,
   id: 'acme-chat',
+  version: '0.0.0',
   label: 'Acme Chat',
+  summary: 'Acme channel',
   description: 'Acme channel',
-  main: 'dist/channel.js',
-  maxMessageLength: 4096,
-  supportsMedia: true,
-  supportsInteractiveApprovals: true,
-  isPublicSurface: false,
+  kind: 'channel',
+  kinds: ['channel'],
+  tags: [],
+  author: null,
+  license: null,
+  homepage: null,
+  source: { kind: 'local', locator: 'dist/channel.js', digest: null, trusted: false },
+  compatibility: null,
+  capabilities: [],
+  permissions: [],
+  entrypoint: { module: 'dist/channel.js', exportName: 'default', runtime: 'node' },
+  lifecycle: null,
+  policy: null,
+  settingsSchema: null,
+  governance: null,
+  activation: null,
+  requirements: null,
+  provider: null,
+  channel: {
+    maxMessageLength: 4096,
+    supportsMedia: true,
+    supportsInteractiveApprovals: true,
+    isPublicSurface: false,
+  },
+  skill: null,
+  capability: null,
+  extensions: {},
 };
 
 const CAPABILITY_MANIFEST: CapabilityImportManifest = {
@@ -255,19 +278,19 @@ describe('PackageManifestAdapterService parity', () => {
     expect(back.defaultModel).toBe(PROVIDER_MANIFEST.defaultModel);
   });
 
-  it('roundtrips the channel dialect without losing a single field', () => {
-    const upc = PackageManifestAdapterService.fromChannelPluginManifest(CHANNEL_MANIFEST);
-    const back = PackageManifestAdapterService.asChannelPlugin(upc);
+  it('carries the channel section through validation without losing a field', () => {
+    const result = ZavorthPackageManifestValidator.validate(CHANNEL_PACKAGE);
 
-    expect(back.name).toBe(CHANNEL_MANIFEST.name);
-    expect(back.type).toBe('channel');
-    expect(back.id).toBe(CHANNEL_MANIFEST.id);
-    expect(back.label).toBe(CHANNEL_MANIFEST.label);
-    expect(back.main).toBe(CHANNEL_MANIFEST.main);
-    expect(back.maxMessageLength).toBe(CHANNEL_MANIFEST.maxMessageLength);
-    expect(back.supportsMedia).toBe(CHANNEL_MANIFEST.supportsMedia);
-    expect(back.supportsInteractiveApprovals).toBe(CHANNEL_MANIFEST.supportsInteractiveApprovals);
-    expect(back.isPublicSurface).toBe(CHANNEL_MANIFEST.isPublicSurface);
+    expect(result.valid).toBe(true);
+    expect(result.manifest?.kind).toBe('channel');
+    expect(result.manifest?.label).toBe('Acme Chat');
+    expect(result.manifest?.entrypoint?.module).toBe('dist/channel.js');
+    expect(result.manifest?.channel).toEqual({
+      maxMessageLength: 4096,
+      supportsMedia: true,
+      supportsInteractiveApprovals: true,
+      isPublicSurface: false,
+    });
   });
 
   it('adapts the capability pack preserving items and approval governance', () => {
@@ -282,7 +305,6 @@ describe('PackageManifestAdapterService parity', () => {
       PackageManifestAdapterService.fromPluginManifest(SDK_MANIFEST),
       PackageManifestAdapterService.fromZavorthPluginManifest(PLUGIN_OS_MANIFEST),
       PackageManifestAdapterService.fromProviderPluginManifest(PROVIDER_MANIFEST),
-      PackageManifestAdapterService.fromChannelPluginManifest(CHANNEL_MANIFEST),
       PackageManifestAdapterService.fromCapabilityImportManifest(CAPABILITY_MANIFEST),
     ];
     for (const candidate of candidates) {

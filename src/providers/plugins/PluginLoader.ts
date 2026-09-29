@@ -376,20 +376,20 @@ function registerChannelPackage(
   manifest: ZavorthPackageManifest,
   options: RegisterChannelPackageOptions = {},
 ): void {
-  const channel = PackageManifestAdapterService.asChannelPlugin(manifest);
-  const channelId = channel.id ?? channel.name;
+  const channelId = manifest.id;
+  const channel = manifest.channel;
   const registry = options.registry ?? defaultChannelGatewayRegistry;
   const ledger = options.ledger ?? defaultChannelDeliveryLedgerService;
 
   const descriptor: SurfacePlatformDescriptor = {
     id: channelId,
-    label: channel.label ?? channelId,
+    label: manifest.label || channelId,
     category: 'channels',
     riskPosture: 'external-gated',
-    isPublicSurface: Boolean(channel.isPublicSurface),
-    maxMessageLength: Number(channel.maxMessageLength || 4000),
-    supportsMedia: Boolean(channel.supportsMedia),
-    supportsInteractiveApprovals: Boolean(channel.supportsInteractiveApprovals),
+    isPublicSurface: Boolean(channel?.isPublicSurface),
+    maxMessageLength: Number(channel?.maxMessageLength || 4000),
+    supportsMedia: Boolean(channel?.supportsMedia),
+    supportsInteractiveApprovals: Boolean(channel?.supportsInteractiveApprovals),
     probeReadiness: async () => ({ ready: true, status: 'pass', mode: 'live' }),
   };
 

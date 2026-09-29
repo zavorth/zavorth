@@ -10,10 +10,7 @@ import type { PluginManifest, PluginSettingField } from '../../plugin-sdk/manife
 import type {
   ZavorthPluginManifest,
 } from '../../contracts/core/PluginManifestContract.js';
-import type {
-  ProviderPluginManifest,
-  ChannelPluginManifest,
-} from '../../providers/plugins/ProviderPluginManifest.js';
+import type { ProviderPluginManifest } from '../../providers/plugins/ProviderPluginManifest.js';
 import type { CapabilityImportManifest } from '../../contracts/capability/CapabilityImportContract.js';
 import {
   ZAVORTH_PACKAGE_CONTRACT_VERSION,
@@ -290,52 +287,6 @@ export class PackageManifestAdapterService {
     };
   }
 
-  /** ChannelPluginManifest (dialect 4) -> UPC. */
-  public static fromChannelPluginManifest(manifest: ChannelPluginManifest): ZavorthPackageManifest {
-    return {
-      schemaVersion: ZAVORTH_PACKAGE_CONTRACT_VERSION,
-      id: manifest.id ?? manifest.name,
-      version: '0.0.0',
-      label: manifest.label ?? manifest.name,
-      summary: manifest.description ?? `${manifest.name} channel plugin`,
-      description: manifest.description ?? `${manifest.name} channel plugin`,
-      kind: 'channel',
-      kinds: ['channel'],
-      tags: [],
-      author: null,
-      license: null,
-      homepage: null,
-      source: {
-        kind: 'local',
-        locator: manifest.main ?? manifest.name,
-        digest: null,
-        trusted: false,
-      },
-      compatibility: null,
-      capabilities: [],
-      permissions: [],
-      entrypoint: manifest.main
-        ? { module: manifest.main, exportName: 'default', runtime: 'node' }
-        : null,
-      lifecycle: null,
-      policy: null,
-      settingsSchema: null,
-      governance: null,
-      activation: null,
-      requirements: null,
-      provider: null,
-      channel: {
-        maxMessageLength: manifest.maxMessageLength ?? null,
-        supportsMedia: manifest.supportsMedia ?? false,
-        supportsInteractiveApprovals: manifest.supportsInteractiveApprovals ?? false,
-        isPublicSurface: manifest.isPublicSurface ?? false,
-      },
-      skill: null,
-      capability: null,
-      extensions: {},
-    };
-  }
-
   /** CapabilityImportManifest (the capability import lineage) -> UPC. */
   public static fromCapabilityImportManifest(manifest: CapabilityImportManifest): ZavorthPackageManifest {
     const requiresApproval = manifest.items.some((item) => item.governance?.requiresApproval === true);
@@ -404,22 +355,6 @@ export class PackageManifestAdapterService {
       baseUrl: manifest.provider?.baseUrl ?? undefined,
       authType: manifest.provider?.authType ?? 'none',
       defaultModel: manifest.provider?.defaultModel ?? undefined,
-    };
-  }
-
-  /** Reverse facade: a UPC package speaks the ChannelPluginManifest shape. */
-  public static asChannelPlugin(manifest: ZavorthPackageManifest): ChannelPluginManifest {
-    return {
-      name: manifest.id,
-      type: 'channel',
-      id: manifest.id,
-      label: manifest.label,
-      description: manifest.summary,
-      main: manifest.entrypoint?.module ?? undefined,
-      maxMessageLength: manifest.channel?.maxMessageLength ?? undefined,
-      supportsMedia: manifest.channel?.supportsMedia ?? false,
-      supportsInteractiveApprovals: manifest.channel?.supportsInteractiveApprovals ?? false,
-      isPublicSurface: manifest.channel?.isPublicSurface ?? false,
     };
   }
 }
