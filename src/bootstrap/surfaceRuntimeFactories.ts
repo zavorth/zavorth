@@ -1,0 +1,254 @@
+import path from 'node:path';
+import { config } from '../config/index.js';
+import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
+import { WorkspaceOperationalMemoryService } from '../runtime/context/WorkspaceOperationalMemoryService.js';
+import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
+import { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
+import { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
+import { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
+import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
+import { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
+import { CentralChannelRuntimeService } from '../runtime/channel-core/CentralChannelRuntimeService.js';
+import { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
+import {
+  ActorRegistryService,
+  ActorAccessService,
+  TriggerPolicyService,
+  CouponService,
+  ActorAuditService,
+  ActorCommandDispatcher,
+} from '../application/actors/index.js';
+import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProjectionService.js';
+import { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
+import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
+import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
+import { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
+import { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
+import { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
+import { MemoryService } from '../services/MemoryService.js';
+import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
+import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
+import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
+import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
+import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
+import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
+import type { BootstrapFoundation } from './bootstrapTypes.js';
+import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
+import type { MessageChannel } from '../contracts/PlatformContract.js';
+import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
+
+export type SurfaceRuntimeFactoryDeps = {
+  readonly foundation: BootstrapFoundation;
+  readonly botGateway: BotGateway;
+};
+
+export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps): void {
+  const { foundation, botGateway } = deps;
+
+  if (!ServiceRegistry.has(ServiceTokens.BotGateway)) {
+    ServiceRegistry.register(ServiceTokens.BotGateway, botGateway);
+  }
+  registerOnce(ServiceTokens.DiscordSurfacePolicyService, () =>
+    new DiscordSurfacePolicyService());
+  registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
+    new CoreOrchestrator(
+      foundation.logRepo,
+      resolver.get(ServiceTokens.DiscordSurfacePolicyService),
+    ));
+  registerOnce(ServiceTokens.RuntimeDiagnosticsService, () =>
+    new RuntimeDiagnosticsService(foundation.taskManager, foundation.logRepo));
+  registerOnce(ServiceTokens.GatewaySessionStoreService, () =>
+    new GatewaySessionStoreService());
+  registerOnce(ServiceTokens.GatewaySessionService, () =>
+    new GatewaySessionService({
+      taskManager: foundation.taskManager,
+      permissionService: botGateway.getPermissionService(),
+    }));
+  registerOnce(ServiceTokens.GatewaySessionReadModelService, (resolver) =>
+    new GatewaySessionReadModelService(
+      resolver.get(ServiceTokens.GatewaySessionService),
+      { sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService) },
+    ));
+  registerOnce(ServiceTokens.GatewayChannelRegistryService, () =>
+    new GatewayChannelRegistryService({ hasDispatcher: true, canSpawnWeb: false }));
+  registerOnce(ServiceTokens.GatewayChannelRouterService, (resolver) =>
+    new GatewayChannelRouterService({
+      sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService),
+      sessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
+      channelRegistryService: resolver.get(ServiceTokens.GatewayChannelRegistryService),
+      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
+    }));
+  registerOnce(ServiceTokens.MemoryService, () => new MemoryService());
+  registerOnce(ServiceTokens.GatewaySessionToolsService, (resolver) =>
+    new GatewaySessionToolsService(
+      resolver.get(ServiceTokens.GatewaySessionService),
+      {
+        sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService),
+        sessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
+        channelRouterService: resolver.get(ServiceTokens.GatewayChannelRouterService),
+      },
+    ));
+  registerOnce(ServiceTokens.ZavorthSessionToolsService, (resolver) =>
+    new ZavorthSessionToolsService({
+      taskManager: foundation.taskManager,
+      gatewaySessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
+    }));
+  registerOnce(ServiceTokens.ZavorthSessionPlaneService, (resolver) =>
+    new ZavorthSessionPlaneService({
+      sessionToolsService: resolver.get(ServiceTokens.ZavorthSessionToolsService),
+      gatewaySessionToolsService: resolver.get(ServiceTokens.GatewaySessionToolsService),
+      sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService),
+      channelRegistryService: resolver.get(ServiceTokens.GatewayChannelRegistryService),
+    }));
+  registerOnce(ServiceTokens.ZavorthMemoryPlaneService, (resolver) =>
+    new ZavorthMemoryPlaneService({
+      gatewaySessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
+      memoryService: resolver.get(ServiceTokens.MemoryService),
+      trustLedgerPersistencePath: path.join(config.dataDir, 'memory', 'trust-ledger.json'),
+      workspaceOperationalMemoryService: new WorkspaceOperationalMemoryService(
+        foundation.taskManager,
+        botGateway.getPermissionService(),
+      ),
+    }));
+  registerOnce(ServiceTokens.ZavorthToolSurfaceService, (resolver) =>
+    new ZavorthToolSurfaceService({
+      sessionToolsService: resolver.get(ServiceTokens.ZavorthSessionToolsService),
+      runtimeToolCatalogService: foundation.runtimeToolCatalogService,
+    }));
+  registerOnce(ServiceTokens.ZavorthGatewayService, (resolver) =>
+    new ZavorthGatewayService({
+      memoryPlaneService: resolver.get(ServiceTokens.ZavorthMemoryPlaneService),
+      sessionToolsService: resolver.get(ServiceTokens.ZavorthSessionToolsService),
+      toolSurfaceService: resolver.get(ServiceTokens.ZavorthToolSurfaceService),
+      goalLoopStatusService: new GoalLoopStatusProjectionService({
+        taskStorePath: `${config.runtimeDir}/task-plane.json`,
+        goalStorePath: `${config.runtimeDir}/goal-plane.json`,
+        stateDbPath: config.dbPath,
+        daemonId: 'bootstrap-goal-loop-daemon',
+        daemonEnabled: config.goalLoopDaemonEnabled,
+        intervalMs: config.goalLoopDaemonIntervalMs,
+        leaseMs: config.goalLoopDaemonLeaseMs,
+        staleAfterMs: config.goalLoopDaemonStaleAfterMs,
+      }),
+    }));
+  registerOnce(ServiceTokens.SelfModificationCommandService, () =>
+    new SelfModificationCommandService());
+  registerOnce(ServiceTokens.SharedSurfaceCommandService, (resolver) =>
+    new SharedSurfaceCommandService(
+      sharedSurfaceCommandDeps(resolver, deps),
+    ));
+  registerOnce(ServiceTokens.InternalSurfaceApiService, (resolver) =>
+    new InternalSurfaceApiService({
+      commandService: resolver.get(ServiceTokens.SharedSurfaceCommandService),
+    }));
+  registerOnce(ServiceTokens.ActorSqliteStore, () => new ActorSqliteStore());
+  registerOnce(ServiceTokens.ActorRegistryService, (resolver) =>
+    new ActorRegistryService(resolver.get(ServiceTokens.ActorSqliteStore)));
+  registerOnce(ServiceTokens.ActorAccessService, (resolver) =>
+    new ActorAccessService(
+      resolver.get(ServiceTokens.ActorRegistryService),
+      resolver.get(ServiceTokens.ActorSqliteStore),
+    ));
+  registerOnce(ServiceTokens.TriggerPolicyService, () => new TriggerPolicyService());
+  registerOnce(ServiceTokens.CouponService, (resolver) =>
+    new CouponService(
+      resolver.get(ServiceTokens.ActorSqliteStore),
+      resolver.get(ServiceTokens.ActorRegistryService),
+    ));
+  registerOnce(ServiceTokens.ActorAuditService, (resolver) =>
+    new ActorAuditService(resolver.get(ServiceTokens.ActorSqliteStore)));
+  registerOnce(ServiceTokens.ActorCommandDispatcher, (resolver) =>
+    new ActorCommandDispatcher(
+      resolver.get(ServiceTokens.ActorRegistryService),
+      resolver.get(ServiceTokens.CouponService),
+      resolver.get(ServiceTokens.ActorSqliteStore),
+      resolver.get(ServiceTokens.ActorAuditService),
+    ));
+  registerOnce(ServiceTokens.CentralChannelRuntime, (resolver) =>
+    new CentralChannelRuntimeService(centralChannelRuntimeDeps(resolver, deps)));
+}
+
+function registerOnce<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {
+  if (!ServiceRegistry.has(token)) {
+    ServiceRegistry.registerFactory(token, factory);
+  }
+}
+
+function sharedSurfaceCommandDeps(
+  resolver: ServiceResolver,
+  deps: SurfaceRuntimeFactoryDeps,
+): SharedSurfaceCommandServiceDeps {
+  const { foundation, botGateway } = deps;
+  return {
+    runtimeDiagnostics: resolver.get(ServiceTokens.RuntimeDiagnosticsService),
+    taskManager: foundation.taskManager as unknown as SharedSurfaceCommandServiceDeps['taskManager'],
+    memoryPlaneService: resolver.get(ServiceTokens.ZavorthMemoryPlaneService),
+    sessionPlaneService: resolver.get(ServiceTokens.ZavorthSessionPlaneService),
+    toolSurfaceService: resolver.get(ServiceTokens.ZavorthToolSurfaceService),
+    gatewayService: resolver.get(ServiceTokens.ZavorthGatewayService),
+    discordSurfacePolicyService: resolver.get(ServiceTokens.DiscordSurfacePolicyService),
+    permissionService: botGateway.getPermissionService(),
+    taskApprovalController: botGateway.getPermissionController() as unknown as SharedSurfaceCommandServiceDeps['taskApprovalController'],
+    taskExecutionController: botGateway.getExecutionController() as unknown as SharedSurfaceCommandServiceDeps['taskExecutionController'],
+    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
+    selfModificationCommandService: resolver.get(ServiceTokens.SelfModificationCommandService),
+    formatPermissionCreatedMessage: botGateway.formatPermissionCreatedMessage.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['formatPermissionCreatedMessage'],
+    buildPermissionKeyboard: botGateway.buildPermissionKeyboard.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['buildPermissionKeyboard'],
+    workflowController: botGateway.getWorkflowController() as unknown as SharedSurfaceCommandServiceDeps['workflowController'],
+    opsController: botGateway.getOpsController(),
+    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine(),
+  };
+}
+
+function centralChannelRuntimeDeps(
+  resolver: ServiceResolver,
+  deps: SurfaceRuntimeFactoryDeps,
+) {
+  const { botGateway } = deps;
+  const coreOrchestrator = resolver.get(ServiceTokens.CoreOrchestrator);
+  const surfaceDecisionSpine = botGateway.getSurfaceDecisionSpine();
+  return {
+    actorRegistry: resolver.get(ServiceTokens.ActorRegistryService),
+    actorAccessService: resolver.get(ServiceTokens.ActorAccessService),
+    triggerPolicyService: resolver.get(ServiceTokens.TriggerPolicyService),
+    actorCommandDispatcher: resolver.get(ServiceTokens.ActorCommandDispatcher),
+    orchestrator: {
+      processMessage: async (context: { channelId?: string; userId: string; sessionId: string; text: string }) => {
+        let replyText = '';
+        await coreOrchestrator.processMessage({
+          platform: (context.channelId || 'cli') as MessageChannel,
+          userId: context.userId,
+          chatId: context.sessionId,
+          isGroup: false,
+          rawText: context.text,
+          reply: async (text: string) => {
+            replyText = text;
+          },
+          editMessage: async () => {},
+        });
+        return { text: replyText || 'Message processed.' };
+      },
+    },
+    decisionSpine: {
+      resolveApproval: async (intent: { requiresApproval: boolean; intentId: string }) => {
+        if (!intent.requiresApproval) {
+          return {
+            approved: true,
+            reason: 'Approved by policy (no approval required).',
+          };
+        }
+        const claimingType = surfaceDecisionSpine.findClaimingType(intent.intentId);
+        if (claimingType) {
+          return {
+            approved: true,
+            reason: `Dispatched to surface decision spine for ${claimingType}.`,
+          };
+        }
+        return {
+          approved: false,
+          reason: 'Approval required by channel policy.',
+        };
+      },
+    },
+  };
+}

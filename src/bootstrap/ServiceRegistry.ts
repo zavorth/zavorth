@@ -4,17 +4,27 @@ import { logger } from '../logger.js';
 
 export type ServiceDisposer = () => void;
 
+export interface ServiceResolver {
+  get<T>(token: ServiceToken<T>): T;
+  has<T>(token: ServiceToken<T>): boolean;
+}
+
+export type ServiceFactory<T> = (resolver: ServiceResolver) => T;
+
 export class ServiceRegistry {
   private static readonly services = new Map<symbol, unknown>();
+  private static readonly factories = new Map<symbol, ServiceFactory<never>>();
   private static readonly disposables = new Map<symbol, ServiceDisposer>();
+  private static readonly resolving = new Set<symbol>();
+  private static readonly resolver: ServiceResolver = {
+    get: <T>(token: ServiceToken<T>): T => ServiceRegistry.get(token),
+    has: <T>(token: ServiceToken<T>): boolean => ServiceRegistry.has(token),
+  };
 
   private constructor() {
     // Prevent instantiation
   }
 
-  /**
-   * Validates if the given token object is a known token registered in ServiceTokens.
-   */
   private static validateToken<T>(token: ServiceToken<T>): void {
     if (!token || !token.id || !token.description) {
       throw new Error('Rejected: Invalid or empty service token.');
@@ -32,18 +42,23 @@ export class ServiceRegistry {
     if (instance === undefined || instance === null) {
       throw new Error(`Cannot register null or undefined instance for service "${token.description}".`);
     }
-    if (this.services.has(token.id)) {
+    if (this.services.has(token.id) || this.factories.has(token.id)) {
       throw new Error(`Duplicate service registration: Service "${token.description}" is already registered.`);
     }
     this.services.set(token.id, instance);
   }
 
-  /**
-   * Registers an instance together with a reversible teardown handle.
-   * The returned disposer is idempotent: the first call removes the service and
-   * runs the optional custom cleanup; subsequent calls do nothing.
-   * Duplicate registration fails loud, matching register() semantics.
-   */
+  public static registerFactory<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {
+    this.validateToken(token);
+    if (!factory || typeof factory !== 'function') {
+      throw new Error(`Rejected: Service factory for "${token.description}" must be a function.`);
+    }
+    if (this.services.has(token.id) || this.factories.has(token.id)) {
+      throw new Error(`Duplicate service registration: Service "${token.description}" is already registered.`);
+    }
+    this.factories.set(token.id, factory as ServiceFactory<never>);
+  }
+
   public static registerDisposable<T>(
     token: ServiceToken<T>,
     instance: T,
@@ -71,13 +86,35 @@ export class ServiceRegistry {
     return disposer;
   }
 
+  public static attachDisposable<T>(token: ServiceToken<T>, onDispose: () => void): void {
+    if (!this.disposables.has(token.id)) {
+      this.disposables.set(token.id, onDispose);
+    }
+  }
+
   public static get<T>(token: ServiceToken<T>): T {
     this.validateToken(token);
-    const service = this.services.get(token.id);
-    if (service === undefined) {
-      throw new Error(`Service not found: "${token.description}" has not been registered in the container.`);
+    const instance = this.services.get(token.id);
+    if (instance !== undefined) {
+      return instance as T;
     }
-    return service as T;
+    const factory = this.factories.get(token.id);
+    if (factory) {
+      if (this.resolving.has(token.id)) {
+        throw new Error(`Circular service dependency while resolving "${token.description}".`);
+      }
+      this.resolving.add(token.id);
+      let resolved: unknown;
+      try {
+        resolved = factory(this.resolver);
+      } finally {
+        this.resolving.delete(token.id);
+      }
+      this.factories.delete(token.id);
+      this.services.set(token.id, resolved);
+      return resolved as T;
+    }
+    throw new Error(`Service not found: "${token.description}" has not been registered in the container.`);
   }
 
   public static has<T>(token: ServiceToken<T>): boolean {
@@ -86,28 +123,20 @@ export class ServiceRegistry {
     }
     try {
       this.validateToken(token);
-      return this.services.has(token.id);
-    } catch (error: unknown) {return false;
+      return this.services.has(token.id) || this.factories.has(token.id);
+    } catch {
+      return false;
     }
   }
 
-  /**
-   * Unwinds every disposable registration in reverse registration order so that
-   * dependents tear down before their dependencies. A failing disposer is logged
-   * with context and does not prevent the remaining services from unwinding.
-   */
   public static disposeAll(): void {
     const ordered = Array.from(this.disposables.values()).reverse();
     for (const disposer of ordered) {
       disposer();
     }
+    this.factories.clear();
   }
 
-  /**
-   * Clears the service registry.
-   * This method is intended for test isolation only and throws if called outside of test environments.
-   * Disposable registrations are unwound in reverse order before the remaining entries are dropped.
-   */
   public static resetForTests(): void {
     if (process.env.NODE_ENV !== 'test') {
       throw new Error('resetForTests is only allowed in test environment');
@@ -115,5 +144,7 @@ export class ServiceRegistry {
     this.disposeAll();
     this.services.clear();
     this.disposables.clear();
+    this.factories.clear();
+    this.resolving.clear();
   }
 }
