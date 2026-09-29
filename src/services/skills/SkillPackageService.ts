@@ -97,6 +97,7 @@ export class SkillPackageService {
     return all
       .filter((skill) =>
         !normalized ||
+        skill.id.toLowerCase().includes(normalized) ||
         skill.name.toLowerCase().includes(normalized) ||
         skill.description.toLowerCase().includes(normalized))
       .map((skill) => ({ ...skill, duplicated: (byName.get(skill.name) ?? 0) > 1 }));
