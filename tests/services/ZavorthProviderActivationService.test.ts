@@ -24,7 +24,7 @@ describe('ZavorthProviderActivationService', () => {
       noHiddenLiveNetworkCalls: true,
       liveProofRequiresExplicitOperatorAction: true,
       nonCompatibleProvidersNeedTypedConnector: true,
-      dashboardCannotExecuteProviderCalls: true,
+      zavorthControlCannotExecuteProviderCalls: true,
     });
   });
 });
