@@ -1,7 +1,28 @@
 ﻿import { ZavorthCapabilityAtlasService } from '../../src/services/ZavorthCapabilityAtlasService.js';
 import type { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
 import type { SurfacePlatformDescriptor } from '../../src/gateways/ChannelGatewayRegistry.js';
+import type { ZavorthProviderActivationRoute } from '../../src/services/ZavorthProviderActivationService.js';
 import path from 'node:path';
+
+function fakeProviderRoute(overrides: Partial<ZavorthProviderActivationRoute> = {}): ZavorthProviderActivationRoute {
+  return {
+    id: 'sample-provider-a',
+    label: 'Sample Provider A',
+    status: 'ready',
+    liveReady: true,
+    catalogReady: true,
+    defaultRouteAllowed: true,
+    adapterKind: 'native',
+    executionReady: true,
+    liveProofCommand: 'zavorth providers doctor sample-provider-a',
+    setupAction: 'Configure credentials for Sample Provider A.',
+    connectorAction: 'Install the Sample Provider A connector.',
+    credentialRefs: ['SAMPLE_PROVIDER_TOKEN'],
+    modalities: ['text'],
+    modelCount: 3,
+    ...overrides,
+  };
+}
 
 function fakeRegistry(descriptors: SurfacePlatformDescriptor[]): Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'> {
   return { listPlatformDescriptors: () => descriptors };
@@ -131,5 +152,86 @@ describe('ZavorthCapabilityAtlasService runtime spine', () => {
 
     expect(text).toContain('Runtime capability spine (live boot view):');
     expect(text).toContain('sample-channel: readiness=warn/unavailable; activate: zavorth channels sample-channel');
+  });
+
+  it('maps provider activation routes onto the runtime spine with honest readiness', () => {
+    const service = new ZavorthCapabilityAtlasService({
+      projectRoot,
+      now,
+      env: { SAMPLE_TOKEN: 'configured' },
+      channelDescriptorRegistry: fakeRegistry([]),
+      providerActivationRoutes: [
+        fakeProviderRoute(),
+        fakeProviderRoute({
+          id: 'sample-provider-b',
+          label: 'Sample Provider B',
+          status: 'attention',
+          liveReady: false,
+          executionReady: false,
+          setupAction: 'Set the base URL to complete the route.',
+        }),
+        fakeProviderRoute({
+          id: 'sample-provider-c',
+          label: 'Sample Provider C',
+          status: 'blocked',
+          liveReady: false,
+          catalogReady: false,
+          executionReady: false,
+          adapterKind: 'aggregator',
+          connectorAction: 'Install the Sample Provider C connector.',
+        }),
+      ],
+    });
+
+    const [a, b, c] = service.buildSnapshot().runtimeCapabilities;
+
+    expect(a).toMatchObject({
+      id: 'sample-provider-a',
+      category: 'providers',
+      riskPosture: 'external-gated',
+      isPublicSurface: false,
+      readiness: { status: 'pass', mode: 'live', fixCommand: 'zavorth providers doctor sample-provider-a' },
+    });
+    expect(b.readiness).toMatchObject({ status: 'warn', mode: 'degraded', reason: 'Set the base URL to complete the route.' });
+    expect(c.readiness).toMatchObject({ status: 'fail', mode: 'unavailable', reason: 'Install the Sample Provider C connector.' });
+  });
+
+  it('summarizes ready providers and details only the actionable ones in the LLM context block', () => {
+    const service = new ZavorthCapabilityAtlasService({
+      projectRoot,
+      now,
+      env: {},
+      channelDescriptorRegistry: fakeRegistry([]),
+      providerActivationRoutes: [
+        fakeProviderRoute(),
+        fakeProviderRoute({
+          id: 'sample-provider-b',
+          label: 'Sample Provider B',
+          status: 'attention',
+          liveReady: false,
+          executionReady: false,
+          setupAction: 'Fill the API key.',
+        }),
+      ],
+    });
+
+    const block = service.buildSnapshot().llmContextBlock;
+
+    expect(block).toContain('providers: 1 execution-ready (sample-provider-a).');
+    expect(block).toContain('sample-provider-b [providers; external-gated]: readiness=warn (Fill the API key.); prove with: zavorth providers doctor sample-provider-a.');
+    expect(block).not.toContain('sample-provider-a [providers; external-gated]');
+  });
+
+  it('omits the provider section when no activation routes were provided', () => {
+    const service = new ZavorthCapabilityAtlasService({
+      projectRoot,
+      now,
+      env: {},
+      channelDescriptorRegistry: fakeRegistry([fakeDescriptor()]),
+    });
+
+    const block = service.buildSnapshot().llmContextBlock;
+
+    expect(block).not.toContain('providers:');
   });
 });

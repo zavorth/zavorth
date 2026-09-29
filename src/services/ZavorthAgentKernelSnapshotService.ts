@@ -111,6 +111,7 @@ export class ZavorthAgentKernelSnapshotService {
     const capabilityAtlas = new ZavorthCapabilityAtlasService({
       projectRoot,
       now: this.now,
+      providerActivationRoutes: input.providerActivation?.routes ?? null,
     }).buildSnapshot({ limit: 18 });
     const passport = this.buildPassport({
       generatedAt,

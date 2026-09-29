@@ -33,13 +33,26 @@ import {
 type JsonObject = Record<string, unknown>;
 
 export async function runCapabilityAtlas(root: string, args: string[]): Promise<{ exitCode: number; output: string }> {
-  const service = new ZavorthCapabilityAtlasService({ projectRoot: root });
+  const service = new ZavorthCapabilityAtlasService({
+    projectRoot: root,
+    providerActivationRoutes: await resolveProviderActivationRoutes(),
+  });
   const snapshot = service.buildSnapshot({
     query: readFlag(args, 'query') || args.filter((arg) => !arg.startsWith('--')).join(' '),
     category: (readFlag(args, 'category') as ZavorthCapabilityAtlasCategory | null) || null,
     limit: Number(readFlag(args, 'limit') || 200),
   });
   return render(args, 'Zavorth Capability Atlas', service.renderText(snapshot).split('\n'), snapshot as unknown as JsonObject);
+}
+
+async function resolveProviderActivationRoutes() {
+  try {
+    const { ZavorthProviderActivationService } = await import('../../services/ZavorthProviderActivationService.js');
+    const snapshot = await new ZavorthProviderActivationService().buildSnapshot();
+    return snapshot.routes;
+  } catch {
+    return null;
+  }
 }
 
 export async function runDailyProduct(_root: string, args: string[]): Promise<{ exitCode: number; output: string }> {
