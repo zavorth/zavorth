@@ -8,6 +8,7 @@
 import { logger } from '../logger.js';
 import { PluginUrlInstallService, type PluginUrlDownloadResult } from '../services/PluginUrlInstallService.js';
 import { PluginSignatureService, type PluginVerifyResult } from '../services/PluginSignatureService.js';
+import { scanPluginForSecurity, type PluginSecurityScanResult } from './staticScan.js';
 
 export interface RemoteInstallOptions {
   url: string;
@@ -23,6 +24,8 @@ export interface RemoteInstallResult {
   verified: boolean;
   checksum?: string;
   error?: string;
+  /** Static source scan performed on the extracted package. */
+  scan?: PluginSecurityScanResult;
 }
 
 export class PluginRemoteInstaller {
@@ -77,6 +80,30 @@ export class PluginRemoteInstaller {
         isVerified = verifyCheck.ok;
       }
 
+      // Static source scan before the package is considered installable
+      const scan = scanPluginForSecurity(downloadResult.packageDir);
+      if (!scan.safe) {
+        const topIssues = scan.issues
+          .filter((issue) => issue.severity === 'error')
+          .slice(0, 3)
+          .map((issue) => issue.message)
+          .join('; ');
+        logger.error(
+          `[PluginInstaller] Static scan blocked plugin "${downloadResult.pluginId}" (risk: ${scan.riskLevel}): ${topIssues}`,
+        );
+        return {
+          ok: false,
+          error: `Plugin blocked by static security scan (risk: ${scan.riskLevel}).`,
+          verified: isVerified,
+          scan,
+        };
+      }
+      if (scan.issues.length > 0) {
+        logger.warn(
+          `[PluginInstaller] Static scan reported ${scan.issues.length} finding(s) for "${downloadResult.pluginId}" (risk: ${scan.riskLevel}).`,
+        );
+      }
+
       logger.info(`[PluginInstaller] Successfully installed plugin "${downloadResult.pluginId}" (verified: ${isVerified}).`);
 
       return {
@@ -85,6 +112,7 @@ export class PluginRemoteInstaller {
         packageDir: downloadResult.packageDir,
         verified: isVerified,
         checksum: downloadResult.verify?.packageChecksum,
+        scan,
       };
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : String(err);
