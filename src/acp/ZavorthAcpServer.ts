@@ -59,6 +59,8 @@ type ZavorthAcpServerOptions = {
   toolRegistry?: Pick<ToolRegistry, 'getTool' | 'getAllTools' | 'getToolSecurityDefinition'>;
   toolExecutor?: Pick<ToolExecutor, 'executeTool'>;
   harness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval' | 'recordDecisionReceipt' | 'concedeGrant'> | null;
+  approvalQueue?: AcpApprovalQueue;
+  heartbeatIntervalMs?: number;
 };
 
 const JSONRPC_PARSE_ERROR = -32700;
@@ -87,6 +89,8 @@ export class ZavorthAcpServer {
   private readonly approvalQueue: AcpApprovalQueue;
   private readonly abortControllers = new Map<string, AbortController>();
   private readonly lastSeenAt = new Map<string, number>();
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  private heartbeatIntervalMs: number = 0;
   private status: AcpServerSnapshot['status'] = 'starting';
   private totalSessions = 0;
   private lastError: string | null = null;
@@ -103,7 +107,10 @@ export class ZavorthAcpServer {
     this.toolRegistry = options.toolRegistry;
     this.toolExecutor = options.toolExecutor;
     this.harness = options.harness || null;
-    this.approvalQueue = new AcpApprovalQueue({ now: this.now });
+    this.approvalQueue = options.approvalQueue ?? new AcpApprovalQueue({ now: this.now });
+    if (options.heartbeatIntervalMs && options.heartbeatIntervalMs > 0) {
+      this.startHeartbeat(options.heartbeatIntervalMs);
+    }
 
     for (const entry of this.manifest.entries) {
       if (entry.enabled !== false) {
@@ -146,6 +153,7 @@ export class ZavorthAcpServer {
   }
 
   stop(): void {
+    this.stopHeartbeat();
     this.listening = false;
     this.status = 'stopped';
     for (const [_id, session] of this.sessions) {
@@ -310,6 +318,8 @@ export class ZavorthAcpServer {
         this.handleInitialize(id, params);
         break;
       case 'session/start':
+      case 'session/new':
+      case 'session/load':
         await this.handleSessionStart(id, params);
         break;
       case 'session/end':
@@ -322,7 +332,11 @@ export class ZavorthAcpServer {
         this.handleSessionPing(id, params);
         break;
       case 'message/send':
+      case 'session/prompt':
         await this.handleMessageSend(id, params);
+        break;
+      case 'fs/read_text_file':
+        await this.handleFsReadTextFile(id, params);
         break;
       case 'tools/list':
         this.handleToolsList(id);
@@ -454,6 +468,73 @@ export class ZavorthAcpServer {
     });
     // Periodic heartbeat event to keep the client informed about session liveness.
     this.sendEvent('session/heartbeat', { sessionId, seenAt, idleMs: Math.max(0, seenAt - lastSeen) });
+  }
+
+  startHeartbeat(intervalMs: number): void {
+    this.stopHeartbeat();
+    if (intervalMs <= 0) {
+      return;
+    }
+    this.heartbeatIntervalMs = intervalMs;
+    this.heartbeatTimer = setInterval(() => this.sweepStaleSessions(), intervalMs);
+  }
+
+  stopHeartbeat(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+  }
+
+  private sweepStaleSessions(): void {
+    const now = Date.now();
+    for (const session of this.sessions.values()) {
+      if (session.status !== 'active') {
+        continue;
+      }
+      const lastSeen = this.lastSeenAt.get(session.id) ?? now;
+      const idleMs = now - lastSeen;
+      this.sendEvent('session/heartbeat', { sessionId: session.id, seenAt: now, idleMs });
+      if (this.heartbeatIntervalMs > 0 && idleMs > 2 * this.heartbeatIntervalMs) {
+        this.abortControllers.get(session.id)?.abort();
+        this.abortControllers.delete(session.id);
+        session.status = 'stale';
+        session.endedAt = this.now();
+        this.log(`Session dropped after missing heartbeats: ${session.id}`);
+        this.sendEvent('session/event', { sessionId: session.id, status: 'stale' });
+      }
+    }
+  }
+
+  private async handleFsReadTextFile(id: string | number, params?: Record<string, unknown>): Promise<void> {
+    const sessionId = String(params?.sessionId || '');
+    const session = sessionId ? this.sessions.get(sessionId) : undefined;
+    const relativePath = String(params?.path || '').trim();
+    if (!relativePath) {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, 'path is required');
+      return;
+    }
+    if (pathMod.isAbsolute(relativePath)) {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, 'path must be relative to the session cwd');
+      return;
+    }
+    const root = session?.cwd || process.cwd();
+    const target = pathMod.resolve(root, relativePath);
+    if (!target.startsWith(pathMod.resolve(root))) {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, 'path escapes the session cwd');
+      return;
+    }
+    if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, `file not found: ${relativePath}`);
+      return;
+    }
+    const size = fs.statSync(target).size;
+    if (size > 2 * 1024 * 1024) {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, 'file exceeds the 2MB read limit');
+      return;
+    }
+    if (sessionId) this.lastSeenAt.set(sessionId, Date.now());
+    this.sendResult(id, { content: fs.readFileSync(target, 'utf-8') });
   }
 
   private handleApprovalList(id: string | number, params?: Record<string, unknown>): void {
@@ -673,6 +754,28 @@ export class ZavorthAcpServer {
       return `Tool not found: ${toolName}. Available: ${available}`;
     }
 
+    const securityDefinition = this.toolRegistry?.getToolSecurityDefinition(toolName);
+    const requiresConfirmation = securityDefinition?.requiresConfirmation === true
+      || manifestTool?.requiresApproval === true;
+    if (requiresConfirmation) {
+      const approved = await this.requestElevatedApproval(
+        'tool_call',
+        `Tool "${toolName}" requires operator confirmation before running.`,
+        { toolName },
+        { sessionId: session.id, toolName },
+      );
+      if (!approved) {
+        session.toolCalls.push({
+          name: toolName,
+          approved: false,
+          result: 'DENIED: operator did not confirm the tool call',
+          durationMs: 0,
+        });
+        this.sendEvent('tool/event', { sessionId: session.id, name: toolName, status: 'denied' });
+        return `Tool "${toolName}" was not confirmed by the operator and did not run.`;
+      }
+    }
+
     const startTime = Date.now();
 
     this.sendEvent('tool/event', {
@@ -682,13 +785,15 @@ export class ZavorthAcpServer {
       args,
     });
 
+    const signal = this.abortControllers.get(session.id)?.signal ?? null;
+
     try {
       let result: string;
       if (registryTool && !manifestTool) {
         if (!this.toolExecutor) {
           throw new Error(`Tool "${toolName}" is registered in the ToolRegistry but no executor is wired to this ACP server.`);
         }
-        result = await this.toolExecutor.executeTool(toolName, args);
+        result = await this.toolExecutor.executeTool(toolName, args, { signal: signal ?? undefined });
       } else if (this.onToolCall) {
         result = await this.onToolCall(toolName, args);
       } else {
@@ -698,7 +803,7 @@ export class ZavorthAcpServer {
       const durationMs = Date.now() - startTime;
       session.toolCalls.push({
         name: toolName,
-        approved: !(manifestTool?.requiresApproval ?? false),
+        approved: true,
         result: result.slice(0, 1000),
         durationMs,
       });
@@ -715,23 +820,24 @@ export class ZavorthAcpServer {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const durationMs = Date.now() - startTime;
+      const cancelled = err.name === 'AbortError' || signal?.aborted === true;
       const errorText = err.message || 'Tool execution failed';
       session.toolCalls.push({
         name: toolName,
         approved: false,
-        result: `ERROR: ${errorText}`,
+        result: cancelled ? `CANCELLED: ${errorText}` : `ERROR: ${errorText}`,
         durationMs,
       });
 
       this.sendEvent('tool/event', {
         sessionId: session.id,
         name: toolName,
-        status: 'failed',
+        status: cancelled ? 'cancelled' : 'failed',
         error,
         durationMs,
       });
 
-      return `Tool ${toolName} failed: ${error}`;
+      return cancelled ? `Tool ${toolName} cancelled: ${errorText}` : `Tool ${toolName} failed: ${error}`;
     }
   }
 

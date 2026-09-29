@@ -38,7 +38,8 @@ export type AcpServerSessionStatus =
   | 'completed'
   | 'failed'
   | 'blocked'
-  | 'cancelled';
+  | 'cancelled'
+  | 'stale';
 
 export type AcpServerSessionReceipt = {
   contractVersion: typeof ZAVORTH_ACP_SERVER_CONTRACT_VERSION;

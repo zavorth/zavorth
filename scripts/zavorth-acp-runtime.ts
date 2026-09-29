@@ -10,6 +10,7 @@ import { asErrorLike } from '../src/utils/errorLike';
  */
 
 import { ZavorthAcpServer } from '../src/acp/ZavorthAcpServer.js';
+import { AcpApprovalQueue, defaultAcpApprovalStatePath } from '../src/acp/AcpApprovalQueue.js';
 import { ToolRegistry } from '../src/tools/ToolRegistry.js';
 import { LogRepository } from '../src/storage/LogRepository.js';
 import { ToolExecutor } from '../src/execution/ToolExecutor.js';
@@ -64,6 +65,8 @@ async function bootstrapAcpRuntimeServer() {
   const server = new ZavorthAcpServer({
     toolRegistry,
     toolExecutor,
+    approvalQueue: new AcpApprovalQueue({ statePath: defaultAcpApprovalStatePath() }),
+    heartbeatIntervalMs: 30000,
     onToolCall: async (name: string, args: Record<string, unknown>) => {
       console.error(`[TOOL] Executing: ${name} with ${JSON.stringify(args).slice(0, 200)}`);
       try {

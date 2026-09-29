@@ -168,9 +168,19 @@ export class ToolExecutor {
   }
 
   /**
-   * Executes a specific tool from the plan.
+   * Executes a specific tool from the plan. An optional AbortSignal
+   * cancels a tool already in flight: the executor races the signal
+   * against the tool execution and surfaces a cancellation error.
    */
-  public async executeTool(toolName: string, args: unknown): Promise<string> {
+  public async executeTool(
+    toolName: string,
+    args: unknown,
+    options?: { signal?: AbortSignal },
+  ): Promise<string> {
+    const signal = options?.signal ?? null;
+    if (signal?.aborted) {
+      throw new DOMException(`Tool "${toolName}" execution cancelled before dispatch.`, 'AbortError');
+    }
     const input = args && typeof args === 'object' && !Array.isArray(args)
       ? args as Record<string, unknown>
       : {};
@@ -585,7 +595,8 @@ export class ToolExecutor {
     });
 
     try {
-      const result = await tool.execute(effectiveInput);
+      const execution = tool.execute(effectiveInput);
+      const result = await raceToolAbort(execution, signal, toolName);
       let finalResult = result;
       try {
         finalResult = await PluginSdkRegistry.getInstance().executeWaterfall<string>(
@@ -1198,4 +1209,33 @@ Return only the corrected TypeScript file content.`;
     } catch (error: unknown) {// telemetry should never break tool execution
     }
   }
+}
+
+function raceToolAbort(execution: Promise<string>, signal: AbortSignal | null, toolName: string): Promise<string> {
+  if (!signal) {
+    return execution;
+  }
+  return new Promise<string>((resolve, reject) => {
+    let settled = false;
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      reject(new DOMException(`Tool "${toolName}" execution cancelled while in flight.`, 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    execution.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
 }
