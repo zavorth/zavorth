@@ -8,6 +8,7 @@ import { SurfaceAffordancePortRegistry } from '../domain/surface/application/sur
 import { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import { RuntimeCapabilityStateTracker } from '../services/lifecycle/RuntimeCapabilityStateTracker.js';
 import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
+import { registerOperatorSurfaceFactories } from './operatorSurfaceFactories.js';
 
 export class ServiceCompositionRoot {
   private static bootstrapped = false;
@@ -72,6 +73,8 @@ export class ServiceCompositionRoot {
         () => tracker.stop(),
       );
     }
+
+    registerOperatorSurfaceFactories();
 
     this.bootstrapped = true;
   }

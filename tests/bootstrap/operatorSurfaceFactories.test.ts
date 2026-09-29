@@ -1,0 +1,58 @@
+import { registerOperatorSurfaceFactories } from '../../src/bootstrap/operatorSurfaceFactories.js';
+import { ServiceCompositionRoot } from '../../src/bootstrap/ServiceCompositionRoot.js';
+import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
+import { PermissionService } from '../../src/services/PermissionService.js';
+import { OperatorModeService } from '../../src/services/OperatorModeService.js';
+import { HostIdentityService } from '../../src/services/HostIdentityService.js';
+import { EchoOutputStageService } from '../../src/services/EchoOutputStageService.js';
+
+describe('operatorSurfaceFactories', () => {
+  beforeEach(() => {
+    ServiceRegistry.resetForTests();
+  });
+
+  afterEach(() => {
+    ServiceRegistry.resetForTests();
+  });
+
+  it('declares every standalone operator surface service in the container', () => {
+    registerOperatorSurfaceFactories();
+
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceModeService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceHostIdentityService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)).toBe(true);
+  });
+
+  it('resolves the real services and caches one instance per token', () => {
+    registerOperatorSurfaceFactories();
+
+    const permission = ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService);
+    const mode = ServiceRegistry.get(ServiceTokens.OperatorSurfaceModeService);
+    const hostIdentity = ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService);
+    const echoStage = ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService);
+
+    expect(permission).toBeInstanceOf(PermissionService);
+    expect(mode).toBeInstanceOf(OperatorModeService);
+    expect(hostIdentity).toBeInstanceOf(HostIdentityService);
+    expect(echoStage).toBeInstanceOf(EchoOutputStageService);
+    expect(ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)).toBe(permission);
+  });
+
+  it('stays idempotent under recomposition', () => {
+    registerOperatorSurfaceFactories();
+
+    expect(() => registerOperatorSurfaceFactories()).not.toThrow();
+    expect(ServiceRegistry.get(ServiceTokens.OperatorSurfaceModeService)).toBeInstanceOf(OperatorModeService);
+  });
+
+  it('reaches the operator surface home through the composition root bootstrap', () => {
+    ServiceCompositionRoot.resetForTests();
+    ServiceCompositionRoot.bootstrap();
+
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)).toBe(true);
+    expect(ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService)).toBeInstanceOf(HostIdentityService);
+  });
+});

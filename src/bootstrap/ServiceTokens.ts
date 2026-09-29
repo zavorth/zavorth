@@ -6,6 +6,10 @@ import type { TaskLifecycleAffordanceService } from '../domain/surface/applicati
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import type { RuntimeCapabilityStateTracker } from '../services/lifecycle/RuntimeCapabilityStateTracker.js';
+import type { PermissionService } from '../services/PermissionService.js';
+import type { OperatorModeService } from '../services/OperatorModeService.js';
+import type { HostIdentityService } from '../services/HostIdentityService.js';
+import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';
 import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
@@ -74,6 +78,22 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.RuntimeCapabilityStateTracker'),
     description: 'RuntimeCapabilityStateTracker',
   } as ServiceToken<RuntimeCapabilityStateTracker>,
+  OperatorSurfacePermissionService: {
+    id: Symbol.for('zavorth.OperatorSurfacePermissionService'),
+    description: 'OperatorSurfacePermissionService',
+  } as ServiceToken<PermissionService>,
+  OperatorSurfaceModeService: {
+    id: Symbol.for('zavorth.OperatorSurfaceModeService'),
+    description: 'OperatorSurfaceModeService',
+  } as ServiceToken<OperatorModeService>,
+  OperatorSurfaceHostIdentityService: {
+    id: Symbol.for('zavorth.OperatorSurfaceHostIdentityService'),
+    description: 'OperatorSurfaceHostIdentityService',
+  } as ServiceToken<HostIdentityService>,
+  OperatorSurfaceEchoOutputStageService: {
+    id: Symbol.for('zavorth.OperatorSurfaceEchoOutputStageService'),
+    description: 'OperatorSurfaceEchoOutputStageService',
+  } as ServiceToken<EchoOutputStageService>,
   BotGateway: {
     id: Symbol.for('zavorth.BotGateway'),
     description: 'BotGateway',
