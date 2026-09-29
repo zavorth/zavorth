@@ -95,4 +95,44 @@ describe('PluginManifestValidator', () => {
     expect(result.valid).toBe(true);
     expect(result.manifest?.license).toBeUndefined();
   });
+
+  it('should accept and preserve declared trust tiers', () => {
+    const base = {
+      version: '1.0.0',
+      description: 'Plugin with declared trust',
+      main: 'dist/index.js',
+      capabilities: ['tools'],
+      permissions: [],
+    };
+
+    const firstParty = PluginManifestValidator.validate({ ...base, name: 'first-party-plugin', trust: 'first_party' });
+    expect(firstParty.valid).toBe(true);
+    expect(firstParty.errors).toHaveLength(0);
+    expect(firstParty.manifest?.trust).toBe('first_party');
+
+    const thirdParty = PluginManifestValidator.validate({ ...base, name: 'third-party-plugin', trust: 'third_party' });
+    expect(thirdParty.valid).toBe(true);
+    expect(thirdParty.errors).toHaveLength(0);
+    expect(thirdParty.manifest?.trust).toBe('third_party');
+  });
+
+  it('should reject an invented trust tier', () => {
+    const raw = {
+      name: 'untrusted-plugin',
+      version: '1.0.0',
+      description: 'Plugin with invented trust tier',
+      main: 'dist/index.js',
+      capabilities: ['tools'],
+      permissions: [],
+      trust: 'maybe',
+    };
+
+    const result = PluginManifestValidator.validate(raw);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('Manifest "trust" must be "first_party" or "third_party"'),
+      ]),
+    );
+  });
 });
