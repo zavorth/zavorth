@@ -46,6 +46,7 @@ export const MCP_SAFE_TOOLS = [
 export const MCP_TRUSTED_TOOLS = [
   ...MCP_SAFE_TOOLS,
   'create_file',
+  'package_manage',
   'query_external_ai',
 ] as const;
 

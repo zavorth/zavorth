@@ -38,6 +38,7 @@ async function bootstrapAcpRuntimeServer() {
     '../src/tools/RemoteShellTool.js',
     '../src/tools/QueryExternalAiTool.js',
     '../src/tools/SandboxExecutionTool.js',
+    '../src/tools/ZavorthPackageManagementTool.js',
   ];
 
   for (const mod of toolModules) {
@@ -75,8 +76,8 @@ async function bootstrapAcpRuntimeServer() {
         return result;
       } catch (error: unknown) {
         const err = asErrorLike(error);
-        const error = err instanceof Error ? err.message : String(err);
-        console.error(`[TOOL] ${name} failed: ${error}`);
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(`[TOOL] ${name} failed: ${message}`);
         throw err;
       }
     },

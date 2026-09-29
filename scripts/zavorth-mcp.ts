@@ -10,6 +10,7 @@ import { QueryExternalAiTool } from '../src/tools/QueryExternalAiTool.js';
 import { SandboxExecutionTool } from '../src/tools/SandboxExecutionTool.js';
 import { Mem0Tool } from '../src/tools/Mem0Tool.js';
 import { DesktopAutomationTool } from '../src/tools/DesktopAutomationTool.js';
+import { ZavorthPackageManagementTool } from '../src/tools/ZavorthPackageManagementTool.js';
 import { ZavorthMcpServer } from '../src/mcp/ZavorthMcpServer.js';
 import { McpToolPolicy } from '../src/mcp/McpToolPolicy.js';
 import { ToolExecutor } from '../src/execution/ToolExecutor.js';
@@ -36,6 +37,7 @@ async function bootstrapMcpServer() {
   toolRegistry.register(new SandboxExecutionTool());
   toolRegistry.register(new Mem0Tool());
   toolRegistry.register(new DesktopAutomationTool());
+  toolRegistry.register(new ZavorthPackageManagementTool());
 
   console.error(`[BOOT] Registered ${toolRegistry.getAllTools().length} tools into the registry.`);
 
