@@ -53,6 +53,12 @@ export interface PluginManifest {
   main: string;
   capabilities: PluginCapability[];
   permissions: PluginPermission[];
+  /**
+   * Execution trust tier: `first_party` runs in-process with the host;
+   * `third_party` runs brokered through the sandbox worker. Absent is
+   * treated as `third_party`.
+   */
+  trust?: 'first_party' | 'third_party';
   settingsSchema?: Record<string, PluginSettingField>;
   minZavorthVersion?: string;
   /** Vendor extensions (`x-*` fields), preserved verbatim. */
@@ -78,6 +84,7 @@ const KNOWN_MANIFEST_FIELDS = new Set([
   'main',
   'capabilities',
   'permissions',
+  'trust',
   'settingsSchema',
   'minZavorthVersion',
 ]);
@@ -142,6 +149,10 @@ export class PluginManifestValidator {
       });
     }
 
+    if (raw.trust !== undefined && raw.trust !== 'first_party' && raw.trust !== 'third_party') {
+      errors.push('Manifest "trust" must be "first_party" or "third_party"');
+    }
+
     const extensions: Record<string, unknown> = {};
     for (const key of Object.keys(raw)) {
       if (KNOWN_MANIFEST_FIELDS.has(key)) continue;
@@ -168,6 +179,7 @@ export class PluginManifestValidator {
       main: String(raw.main).trim(),
       capabilities: (raw.capabilities as PluginCapability[]) || [],
       permissions: (raw.permissions as PluginPermission[]) || [],
+      trust: raw.trust === 'first_party' || raw.trust === 'third_party' ? raw.trust : undefined,
       settingsSchema: typeof raw.settingsSchema === 'object' && raw.settingsSchema !== null
         ? (raw.settingsSchema as Record<string, PluginSettingField>)
         : undefined,
