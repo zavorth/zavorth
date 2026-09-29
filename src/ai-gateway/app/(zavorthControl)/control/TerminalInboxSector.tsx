@@ -259,7 +259,7 @@ const dailyCapabilityCards: DailyCapabilityCard[] = [
   {
     id: "channel-wizard",
     title: "Channels",
-    summary: "Connect Telegram, Slack, WhatsApp, Signal, Email or Discord with proof.",
+    summary: "Connect any messaging channel with setup steps, live proof and status.",
     prompt: "Open channel setup. Show each channel status, required credentials, live proof and next step.",
     Icon: IconSend,
   },

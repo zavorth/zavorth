@@ -44,6 +44,19 @@ export async function startZavorthControlSurface(
     throw error;
   }
   logger.info('[BOOT] web-surface-ready');
+  const controlSurfaceStarted = botGateway.isStarted();
+  if (!controlSurfaceStarted) {
+    const degradedMessage = 'Telegram control surface start resolved but the gateway reports not started.';
+    foundation.capabilityLifecycleService.markCapabilityState('telegram', 'degraded', degradedMessage);
+    void getSystemLifecycleBus().publish('capability:state', {
+      capabilityId: 'telegram',
+      category: 'channels',
+      label: 'Telegram',
+      state: 'degraded',
+      detail: degradedMessage,
+    });
+    return botGateway;
+  }
   const activeMessage = 'Telegram control surface gateway active on boot.';
   foundation.capabilityLifecycleService.markCapabilityState('telegram', 'active', activeMessage);
   void getSystemLifecycleBus().publish('capability:state', {
@@ -51,7 +64,7 @@ export async function startZavorthControlSurface(
     category: 'channels',
     label: 'Telegram',
     state: 'active',
-    detail: activeMessage,
+    detail: 'control surface reports started',
   });
 
   setTimeout(() => {

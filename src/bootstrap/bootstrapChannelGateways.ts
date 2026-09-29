@@ -5,8 +5,9 @@ import type {
   BootstrapSurfaceRuntime,
 } from './bootstrapTypes.js';
 import {
+  buildChannelGatewayBootWiring,
   startRegisteredChannelGateways,
-  type ChannelGatewayWiring,
+  type ChannelGatewayProbeSource,
 } from '../gateways/channels/channelGatewayBoot.js';
 import { startWhatsAppBridgeAutostart } from '../gateways/channels/whatsappBridgeAutostart.js';
 import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
@@ -17,7 +18,10 @@ export async function startChannelGateways(
   supervisor: BootstrapSupervisor,
 ): Promise<void> {
   const lifecycleBus = getSystemLifecycleBus();
-  await startRegisteredChannelGateways(surfaceRuntime.gateways as unknown as ChannelGatewayWiring, {
+  const bootWiring = buildChannelGatewayBootWiring(
+    surfaceRuntime.gateways as unknown as Record<string, ChannelGatewayProbeSource | undefined>,
+  );
+  await startRegisteredChannelGateways(bootWiring, {
     profile: foundation.runtimeProfileService.getProfile(),
     updateProgress: (stage) => supervisor.updateProgress(stage),
     log: (level, source, message) => foundation.logRepo.log(level, source, message),

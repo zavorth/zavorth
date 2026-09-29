@@ -30,6 +30,32 @@ export interface ChannelGatewayWiringEntry {
 
 export type ChannelGatewayWiring = Record<string, ChannelGatewayWiringEntry | undefined>;
 
+export interface ChannelGatewayProbeSource {
+  start?(): unknown;
+  stop?(): unknown;
+  isStarted?(): boolean;
+}
+
+export function buildChannelGatewayBootWiring(
+  gateways: Record<string, ChannelGatewayProbeSource | undefined>,
+): ChannelGatewayWiring {
+  const wiring: ChannelGatewayWiring = {};
+  for (const [channelId, gateway] of Object.entries(gateways)) {
+    if (!gateway) {
+      continue;
+    }
+    wiring[channelId] = {
+      start: () => gateway.start?.(),
+      stop: () => gateway.stop?.(),
+      probeRuntime: () => ({
+        running: gateway.isStarted?.() ?? true,
+        detail: 'gateway reported its own started state',
+      }),
+    };
+  }
+  return wiring;
+}
+
 export function listBootableChannelDescriptors(
   registry: Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'> = defaultChannelGatewayRegistry,
 ): SurfacePlatformDescriptor[] {

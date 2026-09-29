@@ -1,4 +1,5 @@
 import {
+  buildChannelGatewayBootWiring,
   listBootableChannelDescriptors,
   startRegisteredChannelGateways,
   type ChannelGatewayBootContext,
@@ -255,5 +256,46 @@ describe('channelGatewayBoot', () => {
     for (const key of EXTERNALLY_MANAGED_CHANNEL_KEYS) {
       expect(WIRING_KEYS).toContain(key);
     }
+  });
+
+  it('builds boot wiring that probes each gateway through its own started state', async () => {
+    const startedGateway = { start: jest.fn(), stop: jest.fn(), isStarted: () => true };
+    const neverStartedGateway = { start: jest.fn(), stop: jest.fn(), isStarted: () => false };
+    const probelessGateway = { start: jest.fn(), stop: jest.fn() };
+
+    const wiring = buildChannelGatewayBootWiring({
+      'started-one': startedGateway,
+      'never-started': neverStartedGateway,
+      'probeless': probelessGateway,
+      'absent': undefined,
+    });
+
+    expect(Object.keys(wiring).sort()).toEqual(['never-started', 'probeless', 'started-one']);
+    expect(wiring['started-one']?.probeRuntime?.()).toEqual({
+      running: true,
+      detail: 'gateway reported its own started state',
+    });
+    expect(wiring['never-started']?.probeRuntime?.()).toMatchObject({ running: false });
+    expect(wiring.probeless?.probeRuntime?.()).toMatchObject({ running: true });
+  });
+
+  it('marks a gateway degraded when its own started state contradicts a resolved start', async () => {
+    const neverStarted = {
+      start: jest.fn(),
+      stop: jest.fn(),
+      isStarted: () => false,
+    };
+    const context = fakeContext();
+
+    await startRegisteredChannelGateways(
+      buildChannelGatewayBootWiring({ sample: neverStarted }),
+      context,
+      fakeRegistry([{ ...stagedDescriptor, id: 'sample', label: 'Sample' }]),
+    );
+
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'degraded' });
+    expect(context.marked[0].message).toContain('runtime probe reported not running');
+    expect(context.marked[0].message).toContain('gateway reported its own started state');
+    expect(context.publications[0]).toMatchObject({ state: 'degraded' });
   });
 });
