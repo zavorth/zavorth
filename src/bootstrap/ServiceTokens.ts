@@ -6,6 +6,35 @@ import type { TaskLifecycleAffordanceService } from '../domain/surface/applicati
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import type { RuntimeCapabilityStateTracker } from '../services/lifecycle/RuntimeCapabilityStateTracker.js';
+import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
+import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
+import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
+import type { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
+import type { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
+import type { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
+import type { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
+import type { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
+import type { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
+import type { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
+import type { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
+import type { MemoryService } from '../services/MemoryService.js';
+import type { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
+import type { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
+import type { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
+import type { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
+import type { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
+import type { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
+import type { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
+import type { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
+import type {
+  ActorRegistryService,
+  ActorAccessService,
+  TriggerPolicyService,
+  CouponService,
+  ActorAuditService,
+  ActorCommandDispatcher,
+} from '../application/actors/index.js';
+import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -45,4 +74,112 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.RuntimeCapabilityStateTracker'),
     description: 'RuntimeCapabilityStateTracker',
   } as ServiceToken<RuntimeCapabilityStateTracker>,
+  BotGateway: {
+    id: Symbol.for('zavorth.BotGateway'),
+    description: 'BotGateway',
+  } as ServiceToken<BotGateway>,
+  CoreOrchestrator: {
+    id: Symbol.for('zavorth.CoreOrchestrator'),
+    description: 'CoreOrchestrator',
+  } as ServiceToken<CoreOrchestrator>,
+  DiscordSurfacePolicyService: {
+    id: Symbol.for('zavorth.DiscordSurfacePolicyService'),
+    description: 'DiscordSurfacePolicyService',
+  } as ServiceToken<DiscordSurfacePolicyService>,
+  RuntimeDiagnosticsService: {
+    id: Symbol.for('zavorth.RuntimeDiagnosticsService'),
+    description: 'RuntimeDiagnosticsService',
+  } as ServiceToken<RuntimeDiagnosticsService>,
+  GatewaySessionStoreService: {
+    id: Symbol.for('zavorth.GatewaySessionStoreService'),
+    description: 'GatewaySessionStoreService',
+  } as ServiceToken<GatewaySessionStoreService>,
+  GatewaySessionService: {
+    id: Symbol.for('zavorth.GatewaySessionService'),
+    description: 'GatewaySessionService',
+  } as ServiceToken<GatewaySessionService>,
+  GatewaySessionReadModelService: {
+    id: Symbol.for('zavorth.GatewaySessionReadModelService'),
+    description: 'GatewaySessionReadModelService',
+  } as ServiceToken<GatewaySessionReadModelService>,
+  GatewaySessionToolsService: {
+    id: Symbol.for('zavorth.GatewaySessionToolsService'),
+    description: 'GatewaySessionToolsService',
+  } as ServiceToken<GatewaySessionToolsService>,
+  ZavorthSessionToolsService: {
+    id: Symbol.for('zavorth.ZavorthSessionToolsService'),
+    description: 'ZavorthSessionToolsService',
+  } as ServiceToken<ZavorthSessionToolsService>,
+  GatewayChannelRegistryService: {
+    id: Symbol.for('zavorth.GatewayChannelRegistryService'),
+    description: 'GatewayChannelRegistryService',
+  } as ServiceToken<GatewayChannelRegistryService>,
+  GatewayChannelRouterService: {
+    id: Symbol.for('zavorth.GatewayChannelRouterService'),
+    description: 'GatewayChannelRouterService',
+  } as ServiceToken<GatewayChannelRouterService>,
+  MemoryService: {
+    id: Symbol.for('zavorth.MemoryService'),
+    description: 'MemoryService',
+  } as ServiceToken<MemoryService>,
+  ZavorthSessionPlaneService: {
+    id: Symbol.for('zavorth.ZavorthSessionPlaneService'),
+    description: 'ZavorthSessionPlaneService',
+  } as ServiceToken<ZavorthSessionPlaneService>,
+  ZavorthMemoryPlaneService: {
+    id: Symbol.for('zavorth.ZavorthMemoryPlaneService'),
+    description: 'ZavorthMemoryPlaneService',
+  } as ServiceToken<ZavorthMemoryPlaneService>,
+  ZavorthToolSurfaceService: {
+    id: Symbol.for('zavorth.ZavorthToolSurfaceService'),
+    description: 'ZavorthToolSurfaceService',
+  } as ServiceToken<ZavorthToolSurfaceService>,
+  ZavorthGatewayService: {
+    id: Symbol.for('zavorth.ZavorthGatewayService'),
+    description: 'ZavorthGatewayService',
+  } as ServiceToken<ZavorthGatewayService>,
+  SelfModificationCommandService: {
+    id: Symbol.for('zavorth.SelfModificationCommandService'),
+    description: 'SelfModificationCommandService',
+  } as ServiceToken<SelfModificationCommandService>,
+  SharedSurfaceCommandService: {
+    id: Symbol.for('zavorth.SharedSurfaceCommandService'),
+    description: 'SharedSurfaceCommandService',
+  } as ServiceToken<SharedSurfaceCommandService>,
+  InternalSurfaceApiService: {
+    id: Symbol.for('zavorth.InternalSurfaceApiService'),
+    description: 'InternalSurfaceApiService',
+  } as ServiceToken<InternalSurfaceApiService>,
+  ActorSqliteStore: {
+    id: Symbol.for('zavorth.ActorSqliteStore'),
+    description: 'ActorSqliteStore',
+  } as ServiceToken<ActorSqliteStore>,
+  ActorRegistryService: {
+    id: Symbol.for('zavorth.ActorRegistryService'),
+    description: 'ActorRegistryService',
+  } as ServiceToken<ActorRegistryService>,
+  ActorAccessService: {
+    id: Symbol.for('zavorth.ActorAccessService'),
+    description: 'ActorAccessService',
+  } as ServiceToken<ActorAccessService>,
+  TriggerPolicyService: {
+    id: Symbol.for('zavorth.TriggerPolicyService'),
+    description: 'TriggerPolicyService',
+  } as ServiceToken<TriggerPolicyService>,
+  CouponService: {
+    id: Symbol.for('zavorth.CouponService'),
+    description: 'CouponService',
+  } as ServiceToken<CouponService>,
+  ActorAuditService: {
+    id: Symbol.for('zavorth.ActorAuditService'),
+    description: 'ActorAuditService',
+  } as ServiceToken<ActorAuditService>,
+  ActorCommandDispatcher: {
+    id: Symbol.for('zavorth.ActorCommandDispatcher'),
+    description: 'ActorCommandDispatcher',
+  } as ServiceToken<ActorCommandDispatcher>,
+  CentralChannelRuntime: {
+    id: Symbol.for('zavorth.CentralChannelRuntime'),
+    description: 'CentralChannelRuntime',
+  } as ServiceToken<CentralChannelRuntimeContract>,
 } as const;

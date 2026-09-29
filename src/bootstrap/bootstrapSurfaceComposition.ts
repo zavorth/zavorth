@@ -58,6 +58,7 @@ import type {
   SurfaceGatewayKey,
   SurfaceGatewayMap,
 } from './bootstrapTypes.js';
+import { registerSurfaceRuntimeServices } from './registerSurfaceRuntimeServices.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
 export function composeSurfaceRuntime(
@@ -296,6 +297,36 @@ export function composeSurfaceRuntime(
     'Bootstrap',
     `CoreOrchestrator ready with registered gateways: ${coreOrchestrator.getRegisteredPlatforms().join(', ')}`,
   );
+
+  registerSurfaceRuntimeServices({
+    botGateway,
+    coreOrchestrator,
+    discordSurfacePolicyService,
+    runtimeDiagnosticsService: sharedRuntimeDiagnostics,
+    gatewaySessionStoreService: sharedGatewaySessionStore,
+    gatewaySessionService: sharedGatewaySessionService,
+    gatewaySessionReadModelService: sharedGatewaySessionReadModel,
+    gatewaySessionToolsService: sharedGatewaySessionTools,
+    sessionToolsService: sharedSessionToolsService,
+    gatewayChannelRegistryService: sharedGatewayChannelRegistry,
+    gatewayChannelRouterService: sharedGatewayChannelRouter,
+    memoryService: sharedMemoryService,
+    sessionPlaneService: sharedSessionPlaneService,
+    memoryPlaneService: sharedMemoryPlaneService,
+    toolSurfaceService: sharedToolSurfaceService,
+    gatewayService: sharedGatewayService,
+    selfModificationCommandService: sharedSelfModificationCommandService,
+    sharedSurfaceCommandService,
+    internalSurfaceApiService: sharedSurfaceApi,
+    actorSqliteStore: actorStore,
+    actorRegistryService: actorRegistry,
+    actorAccessService,
+    triggerPolicyService,
+    couponService,
+    actorAuditService,
+    actorCommandDispatcher,
+    centralChannelRuntime,
+  });
 
   return {
     botGateway,
