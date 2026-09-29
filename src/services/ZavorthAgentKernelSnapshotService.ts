@@ -1,6 +1,7 @@
 import { ZavorthProviderActivationService } from './ZavorthProviderActivationService.js';
 import path from 'node:path';
-
+import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
 import type { UniversalAgentModelProfile } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
 import {
   ZAVORTH_AGENT_KERNEL_SNAPSHOT_VERSION,
@@ -108,10 +109,14 @@ export class ZavorthAgentKernelSnapshotService {
       })
       : null;
     const providerSummary = this.buildProviderSummary(input.providerActivation || null, input.modelProfile || null);
+    const capabilityStates = ServiceRegistry.has(ServiceTokens.RuntimeCapabilityStateTracker)
+      ? ServiceRegistry.get(ServiceTokens.RuntimeCapabilityStateTracker).snapshot()
+      : null;
     const capabilityAtlas = new ZavorthCapabilityAtlasService({
       projectRoot,
       now: this.now,
       providerActivationRoutes: input.providerActivation?.routes ?? null,
+      capabilityStates,
     }).buildSnapshot({ limit: 18 });
     const passport = this.buildPassport({
       generatedAt,

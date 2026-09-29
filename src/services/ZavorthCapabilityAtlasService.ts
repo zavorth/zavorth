@@ -18,6 +18,12 @@ import {
   type SurfacePlatformDescriptor,
 } from '../gateways/ChannelGatewayRegistry.js';
 import type { ZavorthProviderActivationRoute } from './ZavorthProviderActivationService.js';
+import type {
+  RuntimeCapabilityStateRecord,
+} from './lifecycle/RuntimeCapabilityStateTracker.js';
+import type {
+  ZavorthRuntimeCapabilityLiveState,
+} from '../contracts/ZavorthCapabilityAtlasContract.js';
 
 type AtlasDefinition = Omit<ZavorthCapabilityAtlasEntry, 'status' | 'statusReason' | 'missing'>;
 
@@ -28,6 +34,7 @@ export type ZavorthCapabilityAtlasRuntime = {
   env?: Record<string, string | undefined>;
   channelDescriptorRegistry?: Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'>;
   providerActivationRoutes?: readonly ZavorthProviderActivationRoute[] | null;
+  capabilityStates?: readonly RuntimeCapabilityStateRecord[] | null;
 };
 
 export type ZavorthCapabilityAtlasInput = {
@@ -57,6 +64,7 @@ export class ZavorthCapabilityAtlasService {
   private readonly env: Record<string, string | undefined>;
   private readonly channelDescriptorRegistry: Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'>;
   private readonly providerActivationRoutes: readonly ZavorthProviderActivationRoute[];
+  private readonly capabilityStates: Map<string, RuntimeCapabilityStateRecord>;
 
   public constructor(runtime: ZavorthCapabilityAtlasRuntime = {}) {
     this.projectRoot = path.resolve(runtime.projectRoot || process.cwd());
@@ -65,6 +73,9 @@ export class ZavorthCapabilityAtlasService {
     this.env = runtime.env || process.env;
     this.channelDescriptorRegistry = runtime.channelDescriptorRegistry || defaultChannelGatewayRegistry;
     this.providerActivationRoutes = runtime.providerActivationRoutes ?? [];
+    this.capabilityStates = new Map(
+      (runtime.capabilityStates ?? []).map((record) => [record.capabilityId, record]),
+    );
   }
 
   public buildSnapshot(input: ZavorthCapabilityAtlasInput = {}): ZavorthCapabilityAtlasSnapshot {
@@ -172,8 +183,9 @@ export class ZavorthCapabilityAtlasService {
       const mode = capability.readiness.mode ? `/${capability.readiness.mode}` : '';
       const reason = capability.readiness.reason ? ` (${capability.readiness.reason})` : '';
       const activation = capability.readiness.fixCommand ? `; activate: ${capability.readiness.fixCommand}` : '';
+      const live = capability.runtimeState ? `; runtime=${capability.runtimeState.state}` : '';
       lines.push(
-        `- ${capability.id} [${capability.category}; ${capability.riskPosture}; ${capability.isPublicSurface ? 'public' : 'local'}]: readiness=${capability.readiness.status}${mode}${reason}${activation}.`,
+        `- ${capability.id} [${capability.category}; ${capability.riskPosture}; ${capability.isPublicSurface ? 'public' : 'local'}]: readiness=${capability.readiness.status}${mode}${reason}${activation}${live}.`,
       );
     }
     const providers = capabilities.filter((capability) => capability.category === 'providers');
@@ -202,12 +214,13 @@ export class ZavorthCapabilityAtlasService {
         isPublicSurface: descriptor.isPublicSurface,
         bootProgressStage: descriptor.boot?.progressStage,
         readiness: this.resolveSyncReadiness(descriptor),
+        runtimeState: this.liveStateFor(descriptor.id),
       })),
       ...this.providerActivationRoutes.map((route): ZavorthRuntimeCapabilityEntry => ({
         id: route.id,
         label: route.label,
-        category: 'providers' as const,
-        riskPosture: 'external-gated' as const,
+        category: 'providers',
+        riskPosture: 'external-gated',
         isPublicSurface: false,
         readiness: {
           status: route.status === 'ready' ? 'pass' : route.status === 'attention' ? 'warn' : 'fail',
@@ -217,8 +230,17 @@ export class ZavorthCapabilityAtlasService {
             : route.status === 'attention' ? route.setupAction : route.connectorAction || route.setupAction,
           fixCommand: route.liveProofCommand || null,
         },
+        runtimeState: this.liveStateFor(route.id),
       })),
     ];
+  }
+
+  private liveStateFor(capabilityId: string): ZavorthRuntimeCapabilityLiveState | undefined {
+    const record = this.capabilityStates.get(capabilityId);
+    if (!record) {
+      return undefined;
+    }
+    return { state: record.state, detail: record.detail, recordedAt: record.recordedAt };
   }
 
   private resolveSyncReadiness(descriptor: SurfacePlatformDescriptor): ZavorthRuntimeCapabilityReadiness {

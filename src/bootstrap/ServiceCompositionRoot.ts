@@ -6,6 +6,8 @@ import { MessageActionRegistry } from '../domain/surface/application/surface-res
 import { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { RuntimeCapabilityStateTracker } from '../services/lifecycle/RuntimeCapabilityStateTracker.js';
+import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
 
 export class ServiceCompositionRoot {
   private static bootstrapped = false;
@@ -59,6 +61,15 @@ export class ServiceCompositionRoot {
         ServiceTokens.ChannelCapabilityEvidenceStore,
         store,
         () => store.close(),
+      );
+    }
+    if (!ServiceRegistry.has(ServiceTokens.RuntimeCapabilityStateTracker)) {
+      const tracker = new RuntimeCapabilityStateTracker({ lifecycleBus: getSystemLifecycleBus() });
+      tracker.start();
+      ServiceRegistry.registerDisposable(
+        ServiceTokens.RuntimeCapabilityStateTracker,
+        tracker,
+        () => tracker.stop(),
       );
     }
 

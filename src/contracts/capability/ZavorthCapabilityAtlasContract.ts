@@ -51,6 +51,12 @@ export type ZavorthRuntimeCapabilityReadiness = {
   fixCommand?: string | null;
 };
 
+export type ZavorthRuntimeCapabilityLiveState = {
+  state: 'dormant' | 'active' | 'degraded' | 'fail-closed';
+  detail?: string;
+  recordedAt: string;
+};
+
 export type ZavorthRuntimeCapabilityEntry = {
   id: string;
   label: string;
@@ -59,6 +65,7 @@ export type ZavorthRuntimeCapabilityEntry = {
   isPublicSurface: boolean;
   bootProgressStage?: string;
   readiness: ZavorthRuntimeCapabilityReadiness;
+  runtimeState?: ZavorthRuntimeCapabilityLiveState;
 };
 
 export type ZavorthCapabilityAtlasSnapshot = {

@@ -234,4 +234,26 @@ describe('ZavorthCapabilityAtlasService runtime spine', () => {
 
     expect(block).not.toContain('providers:');
   });
+
+  it('annotates spine entries with the live runtime state when records were provided', () => {
+    const service = new ZavorthCapabilityAtlasService({
+      projectRoot,
+      now,
+      env: { SAMPLE_TOKEN: 'configured' },
+      channelDescriptorRegistry: fakeRegistry([fakeDescriptor()]),
+      capabilityStates: [
+        { capabilityId: 'sample-channel', state: 'active', detail: 'gateway reported its own started state', recordedAt: '2026-09-28T12:00:00.000Z' },
+      ],
+    });
+
+    const [capability] = service.buildSnapshot().runtimeCapabilities;
+
+    expect(capability.runtimeState).toEqual({
+      state: 'active',
+      detail: 'gateway reported its own started state',
+      recordedAt: '2026-09-28T12:00:00.000Z',
+    });
+    const block = service.buildSnapshot().llmContextBlock;
+    expect(block).toContain('; runtime=active.');
+  });
 });

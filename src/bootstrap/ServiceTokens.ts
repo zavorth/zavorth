@@ -5,6 +5,7 @@ import type { MessageActionRegistry } from '../domain/surface/application/surfac
 import type { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import type { RuntimeCapabilityStateTracker } from '../services/lifecycle/RuntimeCapabilityStateTracker.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -40,4 +41,8 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.ChannelCapabilityEvidenceStore'),
     description: 'ChannelCapabilityEvidenceStore',
   } as ServiceToken<ChannelCapabilityEvidenceStore>,
+  RuntimeCapabilityStateTracker: {
+    id: Symbol.for('zavorth.RuntimeCapabilityStateTracker'),
+    description: 'RuntimeCapabilityStateTracker',
+  } as ServiceToken<RuntimeCapabilityStateTracker>,
 } as const;
