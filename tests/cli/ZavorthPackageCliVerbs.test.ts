@@ -14,6 +14,8 @@ import path from 'node:path';
 import { handleZavorthPackageCliCommand } from '../../src/cli/commands/ZavorthPackageCliCommand.js';
 import { runSkills } from '../../src/cli/skills/ZavorthCliSkillsNamespace.js';
 import { runPlugins } from '../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { ZavorthPackageManagementTool } from '../../src/tools/ZavorthPackageManagementTool.js';
+import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
 import type { ZavorthCliFlags, CliWriter } from '../../src/cli/ZavorthCliContract.js';
 
 function makeFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {
@@ -139,6 +141,30 @@ describe('package CLI verbs', () => {
 
     expect(result.ok).toBe(false);
     expect(result.error).toBe('install requires a package spec.');
+  });
+
+  it('installs a provider directory to identical state via CLI and agent tool', async () => {
+    const dir = makeTempDir('package-parity-');
+    try {
+      const tool = new ZavorthPackageManagementTool({ registry: new PluginSdkRegistry() });
+      const viaAgent = JSON.parse(await tool.execute({ action: 'install', dir })) as {
+        installed: unknown[];
+        failed: unknown[];
+      };
+
+      const { writer, lines } = makeWriter();
+      const viaCli = await handleZavorthPackageCliCommand({
+        args: ['install', '--dir', dir],
+        flags: makeFlags(),
+        writer,
+      });
+
+      expect(viaCli.ok).toBe(true);
+      const cliResult = JSON.parse(lines.join('\n')) as typeof viaAgent;
+      expect(cliResult).toEqual(viaAgent);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
