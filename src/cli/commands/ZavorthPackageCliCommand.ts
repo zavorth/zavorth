@@ -1,10 +1,17 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 import { ZavorthPackageManifestValidator } from '../../contracts/package/ZavorthPackageManifestValidator.js';
 import { PackageSettingsService } from '../../services/package-manifests/PackageSettingsService.js';
 import { PackageCatalogSearchService } from '../../services/package-manifests/PackageCatalogSearchService.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
+import { runPlugins } from '../plugins/ZavorthCliPluginsNamespace.js';
+import { handleInstall } from '../skills/ZavorthCliSkillsLifecycleHandler.js';
+import { handlePublish, handleSkillVerify } from '../skills/ZavorthCliSkillsSecurityHandler.js';
+import { SkillLocalRegistry } from '../../skills/marketplace/SkillLocalRegistry.js';
+import { SkillGitRegistry } from '../../skills/marketplace/SkillGitRegistry.js';
+import { loadDiskProviderPlugins } from '../../providers/plugins/PluginLoader.js';
 
 type ParsedConfigArgs = {
   packageId: string | null;
@@ -74,15 +81,74 @@ function usage(): string[] {
   return [
     'Usage:',
     '  zavorth package search <query> [--json]',
+    '  zavorth package install <spec> [--kind skill|capability|provider|channel] [--dir <dir>] [--yes]',
+    '  zavorth package publish <path> [--kind skill] [--dry-run]',
+    '  zavorth package verify <id-or-path> [--kind skill]',
     '  zavorth package config <id> --manifest <path> [--set key=value ...]',
     '',
     '  search       One query across capabilities, skills, providers and channels.',
-    '  <id>         Package identifier from the manifest (config).',
+    '  install      Same install path the agent tool uses (skill dir, plugin path/URL/marketplace, provider --dir).',
+    '  publish      Publish a skill package; capabilities ship through the curated catalog.',
+    '  verify       Validate an installed package (capability) or a skill package.',
+    '  config       <id> is the package identifier from the manifest (UPC).',
     '  --manifest   Path to the package manifest JSON (UPC).',
     '  --set        Apply a setting; secret-typed values go to the vault, only the vault reference is stored.',
     '',
     'Without --set, config renders the settings form and current values.',
   ];
+}
+
+function readValueFlag(args: string[], name: string): string | null {
+  const index = args.indexOf(`--${name}`);
+  if (index >= 0 && index + 1 < args.length) {
+    return args[index + 1] ?? null;
+  }
+  const inline = args.find((token) => token.startsWith(`--${name}=`));
+  if (inline) {
+    return inline.slice(name.length + 3);
+  }
+  return null;
+}
+
+function stripValueFlags(args: string[], names: string[]): string[] {
+  const kept: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const token = args[i];
+    const match = names.find((name) => token === `--${name}` || token.startsWith(`--${name}=`));
+    if (match && token === `--${match}`) {
+      i += 1;
+      continue;
+    }
+    if (match) continue;
+    kept.push(token);
+  }
+  return kept;
+}
+
+const PLUGIN_MANIFEST_FILES = ['manifest.json', 'zavorth.plugin.json', 'plugin.json'];
+
+function detectTargetKind(spec: string): 'skill' | 'capability' | null {
+  if (!spec || spec.includes('://') || spec.startsWith('marketplace:')) {
+    return 'capability';
+  }
+  const dir = path.resolve(process.cwd(), spec);
+  if (fs.existsSync(path.join(dir, 'SKILL.md'))) {
+    return 'skill';
+  }
+  if (PLUGIN_MANIFEST_FILES.some((file) => fs.existsSync(path.join(dir, file)))) {
+    return 'capability';
+  }
+  return null;
+}
+
+function delegatedToNamespace(result: { exitCode: number; output: string }): CliExecutionResult {
+  const ok = result.exitCode === 0;
+  return {
+    ok,
+    handled: true,
+    output: [result.output],
+    error: ok ? null : result.output,
+  };
 }
 
 function renderSearch(result: ReturnType<PackageCatalogSearchService['search']>): string[] {
@@ -133,6 +199,84 @@ export async function handleZavorthPackageCliCommand(params: {
       ? { ok: true, handled: true, output: lines, error: null }
       : { ok: false, handled: true, output: lines, error: result.findings.join(' ') };
   }
+  if (subCommand === 'install') {
+    const rawArgs = params.args.slice(1);
+    const dir = readValueFlag(rawArgs, 'dir');
+    if (dir) {
+      const result = await loadDiskProviderPlugins({ customDir: dir });
+      const body = JSON.stringify({ installed: result.loaded, failed: result.failed });
+      params.writer.line(body);
+      return { ok: true, handled: true, output: [body], error: null };
+    }
+    const kindFlag = readValueFlag(rawArgs, 'kind');
+    const forwardArgs = stripValueFlags(rawArgs, ['kind', 'dir']);
+    const spec = forwardArgs.find((token) => !token.startsWith('-')) ?? '';
+    if (!spec) {
+      const lines = usage();
+      params.writer.line(lines.join('\n'));
+      return { ok: false, handled: true, output: lines, error: 'install requires a package spec.' };
+    }
+    const kind = kindFlag ?? detectTargetKind(spec) ?? 'capability';
+    const skillsDir = path.join(process.cwd(), 'skills');
+    if (kind === 'skill') {
+      return handleInstall(forwardArgs, skillsDir, new SkillLocalRegistry(), new SkillGitRegistry(), params.writer);
+    }
+    if (kind === 'provider') {
+      const lines = ['Provider packages install from a directory: zavorth package install --dir <dir>.'];
+      params.writer.line(lines.join('\n'));
+      return { ok: false, handled: true, output: lines, error: lines[0] };
+    }
+    if (kind === 'channel') {
+      const lines = ['Channels are runtime adapters, not installable packages. Configure them with: zavorth channels.'];
+      params.writer.line(lines.join('\n'));
+      return { ok: false, handled: true, output: lines, error: lines[0] };
+    }
+    const delegated = await runPlugins(process.cwd(), ['install', ...forwardArgs]);
+    return delegatedToNamespace(delegated);
+  }
+
+  if (subCommand === 'verify') {
+    const rawArgs = params.args.slice(1);
+    const kindFlag = readValueFlag(rawArgs, 'kind');
+    const forwardArgs = stripValueFlags(rawArgs, ['kind']);
+    const spec = forwardArgs.find((token) => !token.startsWith('-')) ?? '';
+    if (!spec) {
+      const lines = usage();
+      params.writer.line(lines.join('\n'));
+      return { ok: false, handled: true, output: lines, error: 'verify requires a package id or path.' };
+    }
+    const skillsDir = path.join(process.cwd(), 'skills');
+    const kind = kindFlag ?? detectTargetKind(spec) ?? (fs.existsSync(path.join(skillsDir, spec)) ? 'skill' : 'capability');
+    if (kind === 'skill') {
+      return handleSkillVerify([spec], skillsDir, params.writer);
+    }
+    const delegated = await runPlugins(process.cwd(), ['doctor', spec, ...forwardArgs.slice(1)]);
+    return delegatedToNamespace(delegated);
+  }
+
+  if (subCommand === 'publish') {
+    const rawArgs = params.args.slice(1);
+    const kindFlag = readValueFlag(rawArgs, 'kind');
+    const forwardArgs = stripValueFlags(rawArgs, ['kind']);
+    const spec = forwardArgs.find((token) => !token.startsWith('-')) ?? '';
+    if (!spec) {
+      const lines = usage();
+      params.writer.line(lines.join('\n'));
+      return { ok: false, handled: true, output: lines, error: 'publish requires a package path.' };
+    }
+    const kind = kindFlag ?? detectTargetKind(spec);
+    if (kind === 'skill') {
+      const skillsDir = path.join(process.cwd(), 'skills');
+      return handlePublish(forwardArgs, skillsDir, new SkillLocalRegistry(), new SkillGitRegistry(), params.writer);
+    }
+    const lines = [
+      'Capability packages ship through the curated catalog: add the entry under plugin-catalog/ in the repository.',
+      'Skill packages publish with: zavorth package publish <skill-dir>.',
+    ];
+    params.writer.line(lines.join('\n'));
+    return { ok: false, handled: true, output: lines, error: lines[0] };
+  }
+
   if (subCommand !== 'config') {
     const lines = usage();
     const out = lines.join('\n');

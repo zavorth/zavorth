@@ -1,0 +1,169 @@
+/**
+ * Unified package CLI verbs and marketplace deprecation notices.
+ *
+ * The package namespace owns install/publish/verify next to search:
+ * skill targets route to the existing skill handlers, capability targets
+ * route to the plugins namespace, channels and providers explain their
+ * install path, and the superseded marketplace commands keep answering
+ * while printing a deprecation notice that points at the package search.
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { handleZavorthPackageCliCommand } from '../../src/cli/commands/ZavorthPackageCliCommand.js';
+import { runSkills } from '../../src/cli/skills/ZavorthCliSkillsNamespace.js';
+import { runPlugins } from '../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import type { ZavorthCliFlags, CliWriter } from '../../src/cli/ZavorthCliContract.js';
+
+function makeFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {
+  return {
+    command: null,
+    repl: false,
+    json: false,
+    live: false,
+    userId: 'test-user',
+    platform: 'web',
+    chatId: 'chat-1',
+    sessionId: 'session-1',
+    workspaceHint: null,
+    commandText: null,
+    headless: false,
+    approvalMode: null,
+    ...overrides,
+  };
+}
+
+function makeWriter(): { writer: CliWriter; lines: string[]; errors: string[] } {
+  const lines: string[] = [];
+  const errors: string[] = [];
+  const writer: CliWriter = {
+    line: (text: string) => {
+      lines.push(text);
+    },
+    error: (text: string) => {
+      errors.push(text);
+    },
+  };
+  return { writer, lines, errors };
+}
+
+function makeTempDir(prefix: string): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+function outputOf(result: { output: unknown }): string {
+  return Array.isArray(result.output) ? result.output.join('\n') : String(result.output ?? '');
+}
+
+describe('package CLI verbs', () => {
+  it('routes skill verify to the skill verifier', async () => {
+    const root = makeTempDir('package-verify-');
+    try {
+      const skillDir = path.join(root, 'fixture-skill');
+      fs.mkdirSync(skillDir);
+      fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# Fixture Skill\n\nA fixture skill for verify routing.\n');
+      const { writer, lines } = makeWriter();
+
+      const result = await handleZavorthPackageCliCommand({
+        args: ['verify', skillDir],
+        flags: makeFlags(),
+        writer,
+      });
+
+      expect(lines.join('\n')).toContain('Skill verify:');
+      expect(result.handled).toBe(true);
+      expect(result.ok).toBe(result.error === null);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('points capability publish at the curated catalog', async () => {
+    const root = makeTempDir('package-publish-');
+    try {
+      const capabilityDir = path.join(root, 'fixture-capability');
+      fs.mkdirSync(capabilityDir);
+      fs.writeFileSync(path.join(capabilityDir, 'manifest.json'), '{}\n');
+      const { writer, lines } = makeWriter();
+
+      const result = await handleZavorthPackageCliCommand({
+        args: ['publish', capabilityDir],
+        flags: makeFlags(),
+        writer,
+      });
+
+      const output = lines.join('\n');
+      expect(result.ok).toBe(false);
+      expect(output).toContain('plugin-catalog/');
+      expect(output).toContain('zavorth package publish <skill-dir>');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('explains that channels are runtime adapters', async () => {
+    const { writer, lines } = makeWriter();
+
+    const result = await handleZavorthPackageCliCommand({
+      args: ['install', 'telegram', '--kind', 'channel'],
+      flags: makeFlags(),
+      writer,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(lines.join('\n')).toContain('zavorth channels');
+  });
+
+  it('sends provider installs to the --dir loader', async () => {
+    const { writer, lines } = makeWriter();
+
+    const result = await handleZavorthPackageCliCommand({
+      args: ['install', 'fixture', '--kind', 'provider'],
+      flags: makeFlags(),
+      writer,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(lines.join('\n')).toContain('zavorth package install --dir <dir>');
+  });
+
+  it('requires a package spec for install', async () => {
+    const { writer } = makeWriter();
+
+    const result = await handleZavorthPackageCliCommand({
+      args: ['install'],
+      flags: makeFlags(),
+      writer,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe('install requires a package spec.');
+  });
+});
+
+describe('marketplace aliases deprecation', () => {
+  it('skills marketplace still answers with the deprecation notice', async () => {
+    const root = makeTempDir('skills-marketplace-');
+    try {
+      const result = await runSkills(root, ['marketplace']);
+      const output = outputOf(result);
+      expect(output).toContain('Deprecated:');
+      expect(output).toContain('zavorth package search');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('plugins marketplace still answers with the deprecation notice', async () => {
+    const root = makeTempDir('plugins-marketplace-');
+    try {
+      const result = await runPlugins(root, ['marketplace', '--local']);
+      expect(result.exitCode).toBe(0);
+      expect(result.output).toContain('Deprecated:');
+      expect(result.output).toContain('zavorth package search');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

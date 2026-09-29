@@ -19,6 +19,7 @@ import {
   splitList
 } from '../ZavorthCliSharedHelpers.js';
 import { logger } from '../../logger.js';
+import { MARKETPLACE_SEARCH_DEPRECATION } from '../ZavorthCliDeprecations.js';
 
 import {
 normalizeRequirements,
@@ -72,7 +73,8 @@ export async function runSkills(root: string, args: string[]) {
   if (action === 'marketplace' || action === 'search') {
     const query = args[1] || readFlag(args, 'query') || '';
     const matches = query ? catalog.filter((skill) => JSON.stringify(skill).toLowerCase().includes(query.toLowerCase())) : catalog;
-    return render(args, 'Zavorth skills marketplace', matches.length ? matches.slice(0, 30).map(formatSkillRow) : ['No skills matched.'], { skills: matches.map(sanitizeSkillRecord) });
+    const rows = matches.length ? matches.slice(0, 30).map(formatSkillRow) : ['No skills matched.'];
+    return render(args, 'Zavorth skills marketplace', [MARKETPLACE_SEARCH_DEPRECATION, ...rows], { skills: matches.map(sanitizeSkillRecord) });
   }
   if (action === 'install') {
     const id = args[1] || readFlag(args, 'id') || '';

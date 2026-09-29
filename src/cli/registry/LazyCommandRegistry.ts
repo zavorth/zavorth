@@ -205,12 +205,15 @@ export class LazyCommandRegistry {
     this.register({
       id: 'package',
       aliases: ['pkg'],
-      summary: 'Render and apply package settings from a UPC manifest; secrets go to the vault.',
+      summary: 'Search, install, publish, verify and configure packages from one catalog.',
       category: 'ai',
       jsonCapable: true,
       flags: [
         { name: 'manifest', description: 'Path to the package manifest JSON', valueType: 'string' },
         { name: 'set', description: 'Apply a setting (key=value, repeatable)', valueType: 'array' },
+        { name: 'kind', description: 'Package kind for install/publish/verify (skill, capability, provider, channel)', valueType: 'string' },
+        { name: 'dir', description: 'Directory to install provider packages from', valueType: 'string' },
+        { name: 'json', description: 'Emit machine-readable JSON (search)', valueType: 'boolean' },
       ],
       load: async () => {
         const { handleZavorthPackageCliCommand } = await import('../commands/ZavorthPackageCliCommand.js');

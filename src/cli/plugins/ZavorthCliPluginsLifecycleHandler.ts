@@ -14,6 +14,7 @@ import {
   isInside,
 } from '../ZavorthCliSharedHelpers.js';
 import { idFromSpec, resolveNpmCommand } from '../ZavorthCliLiveNamespaces.js';
+import { MARKETPLACE_SEARCH_DEPRECATION } from '../ZavorthCliDeprecations.js';
 import { PluginStateBridgeService } from '../../services/PluginStateBridgeService.js';
 import { PluginUrlInstallService } from '../../services/PluginUrlInstallService.js';
 import { PluginOsMarketplaceService } from '../../services/PluginOsMarketplaceService.js';
@@ -541,13 +542,13 @@ export async function handlePluginsLifecycle(
     const sub = String(args[1] || '').trim().toLowerCase();
     if (sub === 'show' || sub === 'preview' || sub === 'info') {
       const id = String(args[2] || readFlag(args, 'id') || '').trim();
-      if (!id) return render(args, 'Zavorth plugin marketplace', ['Usage: zavorth plugins marketplace show <id>'], { ok: false });
+      if (!id) return render(args, 'Zavorth plugin marketplace', [MARKETPLACE_SEARCH_DEPRECATION, 'Usage: zavorth plugins marketplace show <id>'], { ok: false });
       const preview = market.preview(id, { root });
-      return render(args, 'Zavorth plugin marketplace show', [preview.formatText()], { ok: preview.ok, preview });
+      return render(args, 'Zavorth plugin marketplace show', [MARKETPLACE_SEARCH_DEPRECATION, preview.formatText()], { ok: preview.ok, preview });
     }
     const query = String(args.slice(1).find((p) => p && !p.startsWith('--')) || readFlag(args, 'query') || '').trim();
     const listed = market.list({ root, query: query || undefined, includeRemote: !args.includes('--local'), limit: 200 });
-    return render(args, 'Zavorth plugin marketplace', [listed.formatText()], {
+    return render(args, 'Zavorth plugin marketplace', [MARKETPLACE_SEARCH_DEPRECATION, listed.formatText()], {
       ok: listed.ok,
       plugins: listed.entries,
       sources: listed.sources,
