@@ -7,8 +7,10 @@ import { logger } from '../../logger.js';
 
 const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 import { ProviderRegistry } from '../ProviderRegistry.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin, ProviderPluginFactory } from './ProviderPluginManifest.js';
 import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
+import { PackageManifestAdapterService } from '../../services/package-manifests/PackageManifestAdapterService.js';
+import type { ZavorthPackageManifest } from '../../contracts/package/ZavorthPackageManifest.js';
 import { toProviderProtocol } from '../../contracts/runtime/model/index.js';
 import type { ILlmProvider } from '../ILlmProvider.js';
 import {
@@ -358,6 +360,13 @@ async function loadDiskChannelPlugins(
   return result;
 }
 
-export { registerPlugin, registerBatch, loadDiskProviderPlugins, loadDiskChannelPlugins };
+function registerProviderPackage(manifest: ZavorthPackageManifest, factory: ProviderPluginFactory): void {
+  registerPlugin({
+    manifest: PackageManifestAdapterService.asProviderPlugin(manifest),
+    create: factory,
+  });
+}
+
+export { registerPlugin, registerBatch, registerProviderPackage, loadDiskProviderPlugins, loadDiskChannelPlugins };
 
 

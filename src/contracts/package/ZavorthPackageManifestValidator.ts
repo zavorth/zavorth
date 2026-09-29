@@ -1,10 +1,10 @@
 /**
- * Zavorth Package Manifest validator (Fase 27, U0.1).
+ * Zavorth Package Manifest validator.
  *
- * Hardened validation: unknown top-level fields warn (never silently pass),
- * vendor `x-*` fields are preserved verbatim with a warning per field, and
- * mixed kinds are legal — a package may carry several kinds at once. The
- * validator is the only place raw JSON becomes a ZavorthPackageManifest.
+ * Unknown top-level fields warn, vendor `x-*` fields are preserved verbatim
+ * with a warning per field, and mixed kinds are legal — a package may carry
+ * several kinds at once. This validator is the only place raw JSON becomes
+ * a ZavorthPackageManifest.
  */
 
 import {

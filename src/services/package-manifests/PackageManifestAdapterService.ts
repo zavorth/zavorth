@@ -1,11 +1,9 @@
 /**
- * Package manifest adapters (Fase 27, U0.1 — migration by facade, rule 9).
+ * Package manifest adapters.
  *
- * Each legacy dialect becomes a ZavorthPackageManifest through a pure
- * adapter; the reverse facades (as*) let existing loaders consume UPC
- * manifests without touching their call sites. Nothing here mutates inputs —
- * adapters translate, callers migrate, and the final sweep deletes the
- * dialects once every caller speaks UPC.
+ * Each extension dialect becomes a ZavorthPackageManifest through a pure
+ * adapter; the reverse facades let existing loaders consume UPC manifests
+ * without touching their call sites. Adapters translate, never mutate inputs.
  */
 
 import type { PluginManifest, PluginSettingField } from '../../plugin-sdk/manifest.js';
@@ -61,7 +59,7 @@ function richPermissionFromFlat(kind: string): ZavorthPackagePermission {
   return {
     kind: kind as ZavorthPackagePermissionKind,
     scope: FLAT_PERMISSION_SCOPE_BY_KIND[kind] ?? DEFAULT_FLAT_PERMISSION_SCOPE,
-    reason: 'Inherited from the plugin-sdk manifest during UPC migration',
+    reason: 'Inherited from the plugin-sdk manifest',
     required: true,
   };
 }
@@ -338,7 +336,7 @@ export class PackageManifestAdapterService {
     };
   }
 
-  /** CapabilityImportManifest (F26.0 pack, the lineage UPC extends) -> UPC. */
+  /** CapabilityImportManifest (the capability import lineage) -> UPC. */
   public static fromCapabilityImportManifest(manifest: CapabilityImportManifest): ZavorthPackageManifest {
     const requiresApproval = manifest.items.some((item) => item.governance?.requiresApproval === true);
     return {

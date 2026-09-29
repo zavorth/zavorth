@@ -1,16 +1,11 @@
 /**
- * Zavorth Package Manifest (UPC) — the single spine contract (Fase 27, U0.1).
+ * Zavorth Package Manifest (UPC).
  *
- * One manifest for everything that enters Zavorth: skills (declarative),
- * capabilities (executable), providers, and channels. This contract is the
- * superset of the four legacy dialects (plugin-sdk PluginManifest,
- * ZavorthPluginManifest, ProviderPluginManifest, ChannelPluginManifest) and
- * extends the F26.0 Capability Package lineage: governance, activation, and
- * requirements come directly from the capability import contract.
- *
- * Self-contained by design: it must not import the legacy dialect types that
- * die in the final sweep — adapters in PackageManifestAdapterService own the
- * translation. Vendor `x-*` fields are preserved verbatim with warnings.
+ * One manifest for everything that enters Zavorth: skills are declarative
+ * documents, capabilities are executable, providers and channels carry their
+ * sections. The vocabulary is the richest of the extension dialects and the
+ * governance follows the capability import lineage; adapters own the
+ * translation from legacy shapes.
  */
 
 import type {
@@ -196,7 +191,7 @@ export type ZavorthPackageSkillSection = {
 };
 
 export type ZavorthPackageCapabilitySection = {
-  /** Items in the F26.0 Capability Package lineage. */
+  /** Capability items in the capability import lineage. */
   items: CapabilityImportManifestItem[];
 };
 

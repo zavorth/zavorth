@@ -1,11 +1,8 @@
 /**
- * Zavorth Package Manifest (UPC) behavior contracts (Fase 27, U0.1).
- *
- * The validator is hardened: mixed kinds are legal (the "crazy" manifest),
- * vendor x-* fields are preserved verbatim with one warning each, unknown
- * fields warn and are ignored, and a permission without a reason is an
- * error. Every legacy dialect must roundtrip into UPC without losing a
- * single field — the parity core that makes the facade migration safe.
+ * The validator is hardened: mixed kinds are legal, vendor x-* fields are
+ * preserved verbatim with one warning each, unknown fields warn and are
+ * ignored, and a permission without a reason is an error. Every extension
+ * dialect must roundtrip into UPC without losing a single field.
  */
 
 import { ZavorthPackageManifestValidator } from '../../../src/contracts/package/ZavorthPackageManifestValidator.js';
@@ -115,7 +112,7 @@ const CAPABILITY_MANIFEST: CapabilityImportManifest = {
   ],
 };
 
-describe('ZavorthPackageManifestValidator (U0.1)', () => {
+describe('ZavorthPackageManifestValidator', () => {
   it('accepts a crazy manifest with mixed kinds, x-* extensions, and unknown fields', () => {
     const result = ZavorthPackageManifestValidator.validate({
       id: 'mixed-thing',
@@ -213,7 +210,7 @@ describe('ZavorthPackageManifestValidator (U0.1)', () => {
   });
 });
 
-describe('PackageManifestAdapterService parity (U0.1)', () => {
+describe('PackageManifestAdapterService parity', () => {
   it('adapts the plugin-sdk dialect preserving permissions, kinds, and secret settings', () => {
     const upc = PackageManifestAdapterService.fromPluginManifest(SDK_MANIFEST);
     expect(upc.schemaVersion).toBe(ZAVORTH_PACKAGE_CONTRACT_VERSION);
@@ -273,7 +270,7 @@ describe('PackageManifestAdapterService parity (U0.1)', () => {
     expect(back.isPublicSurface).toBe(CHANNEL_MANIFEST.isPublicSurface);
   });
 
-  it('adapts the F26.0 capability pack preserving items and approval governance', () => {
+  it('adapts the capability pack preserving items and approval governance', () => {
     const upc = PackageManifestAdapterService.fromCapabilityImportManifest(CAPABILITY_MANIFEST);
     expect(upc.kind).toBe('capability');
     expect(upc.capability?.items).toEqual(CAPABILITY_MANIFEST.items);
