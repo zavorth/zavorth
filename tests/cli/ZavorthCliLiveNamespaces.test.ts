@@ -224,7 +224,10 @@ describe('Zavorth live CLI namespaces', () => {
     // Plugin OS scaffolds under plugins/<id> by default (not workspace root).
     expect(fs.existsSync(path.join(root, 'plugins', 'my-plugin'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'plugins', 'my-plugin', 'zavorth.plugin.json'))).toBe(true);
-    expect(payload.plugin.manifest.permissions).toContain('workspace:read');
+    expect(payload.plugin.manifest.permissions).toContain('filesystem.read');
+    expect(payload.plugin.manifest.permissionDescriptors).toEqual([
+      expect.objectContaining({ kind: 'filesystem.read' }),
+    ]);
   }, 30000);
 
   test('registers local plugin manifests with checksum and permissions', async () => {

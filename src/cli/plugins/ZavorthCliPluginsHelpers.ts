@@ -13,7 +13,6 @@ import {
 import { idFromSpec } from '../ZavorthCliLiveNamespaces.js';
 import {
   PluginScaffoldService,
-  toLegacyPluginPermissionId,
 } from '../../services/PluginScaffoldService.js';
 
 type JsonObject = Record<string, unknown>;
@@ -57,7 +56,14 @@ export function buildPluginRecord(spec: string, manifest: JsonObject, checksum: 
 }
 
 export function normalizePermissions(value: unknown): string[] {
-  const source = Array.isArray(value) ? value : splitList(String(value || ''));
+  const source = Array.isArray(value)
+    ? value.map((entry) => {
+        if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+          return String((entry as JsonObject).kind || '');
+        }
+        return entry;
+      })
+    : splitList(String(value || ''));
   return Array.from(new Set(source.map((entry) => String(entry || '').trim().toLowerCase()).filter(Boolean))).sort();
 }
 
@@ -120,7 +126,7 @@ export async function scaffoldPlugin(
     files: created.files,
     manifest: {
       ...created.manifest,
-      permissions: created.manifest.permissions.map(toLegacyPluginPermissionId),
+      permissions: created.manifest.permissions.map((permission: { kind: string }) => permission.kind),
       permissionDescriptors: created.manifest.permissions,
     },
     checksum: await calculatePluginChecksum(root, path.relative(root, targetDir)),
