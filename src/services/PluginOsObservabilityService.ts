@@ -206,7 +206,7 @@ export class PluginOsObservabilityService {
     const deepLinks = [
       'zavorth plugins plane',
       'zavorth plugins metrics',
-      'zavorth plugins marketplace --curated',
+      'zavorth package search <query>',
       'zavorth plugins recommend "search the web"',
       'zavorth plugins doctor',
       'GET /api/plugin-os',

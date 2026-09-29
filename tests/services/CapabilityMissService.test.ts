@@ -76,7 +76,7 @@ describe('CapabilityMissService', () => {
     expect(result.ok).toBe(true);
     expect(result.suggestions.length).toBeGreaterThan(0);
     expect(result.primary).toBeTruthy();
-    expect(result.primary!.previewCommand).toMatch(/preview|marketplace show/i);
+    expect(result.primary!.previewCommand).toMatch(/preview|install marketplace/i);
     expect(result.primary!.installCommand).toMatch(/consent|--yes/i);
     expect(result.primary!.previewAction.tool).toBeTruthy();
     expect(result.primary!.installAction.tool).toBeTruthy();

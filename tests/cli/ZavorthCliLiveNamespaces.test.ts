@@ -339,7 +339,7 @@ describe('Zavorth live CLI namespaces', () => {
     expect(hook.output).toContain('Add --yes');
   });
 
-  test('lists bundled and local plugin marketplace entries', async () => {
+  test('plugins marketplace falls back to the local plugin list', async () => {
     const root = makeRoot();
     const result = await runZavorthLiveNamespaceCommand({
       projectRoot: root,
@@ -347,7 +347,8 @@ describe('Zavorth live CLI namespaces', () => {
       args: ['marketplace', 'workspace'],
     });
 
-    expect(result.output).toContain('Workspace Inspector');
+    expect(result.output).toContain('local plugin records:');
+    expect(result.output).not.toContain('Workspace Inspector');
   });
 
   test('searches and indexes local docs with excerpts', async () => {
@@ -1022,20 +1023,14 @@ describe('Zavorth live CLI namespaces', () => {
     expect(fs.existsSync(path.join(root, '.zavorth', 'nodes.json'))).toBe(false);
   });
 
-  test('lists skill marketplace entries and filters by requirements', async () => {
+  test('filters skills by requirements', async () => {
     const root = makeRoot();
-    const marketplace = await runZavorthLiveNamespaceCommand({
-      projectRoot: root,
-      command: 'skills',
-      args: ['marketplace', 'security'],
-    });
     const requirements = await runZavorthLiveNamespaceCommand({
       projectRoot: root,
       command: 'skills',
       args: ['requirements', 'WEB_SEARCH_PROVIDER'],
     });
 
-    expect(marketplace.output).toContain('security-review');
     expect(requirements.output).toContain('web-research');
     expect(requirements.output).toContain('WEB_SEARCH_PROVIDER');
   });

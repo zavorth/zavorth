@@ -99,4 +99,4 @@ console.log('');
 console.log('Host example:');
 console.log('  # upload catalog to CDN, then:');
 console.log(`  export ZAVORTH_PLUGIN_MARKETPLACE_URL=https://your.cdn/plugin-catalog.json`);
-console.log('  zavorth plugins marketplace refresh-remote');
+console.log('  zavorth package search <query>   (reads the remote catalog on demand)');

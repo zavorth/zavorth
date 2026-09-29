@@ -3,13 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
-
-type AnyAsPartial = {
-  /** Wraps a structural mock that satisfies a subset of a service contract. */
-  <T>(input: unknown): T;
-};
-const asPartial = ((input: unknown) => input) as AnyAsPartial;
-
+import { PackageCatalogSearchService } from '../../../src/services/package-manifests/PackageCatalogSearchService.js';
 
 describe('ZavorthCliPluginsNamespace forge + mcp', () => {
   const tempRoots: string[] = [];
@@ -78,7 +72,7 @@ describe('ZavorthCliPluginsNamespace forge + mcp', () => {
     expect(fs.existsSync(path.join(root, '.zavorth', 'plugins', 'mcp-filesystem', 'index.js'))).toBe(true);
   });
 
-  it('marketplace --curated reads curated catalog when present', async () => {
+  it('package search reads the curated catalog config when present', () => {
     const root = makeRoot();
     fs.writeFileSync(
       path.join(root, 'config', 'plugin-marketplace-curated.json'),
@@ -96,15 +90,16 @@ describe('ZavorthCliPluginsNamespace forge + mcp', () => {
       ], null, 2),
       'utf8',
     );
-    const result = await runPlugins(root, ['marketplace', '--curated']);
-    const payload = asPartial(result);
-    const plugins = payload?.plugins || payload?.data?.plugins || [];
-    if (Array.isArray(plugins) && plugins.length) {
-      expect(plugins.some((entry: unknown) => entry.id === 'gmail')).toBe(true);
-    } else {
-      // soft assert via text lines if render shape differs
-      const text = JSON.stringify(result);
-      expect(text).toContain('gmail');
-    }
+
+    const search = new PackageCatalogSearchService({
+      root,
+      skillCatalog: { list: () => ({ entries: [] }) },
+      providerRegistry: { getAll: () => [] },
+      channelRegistry: { listChannels: () => [] },
+    });
+    const result = search.search('gmail');
+
+    expect(result.ok).toBe(true);
+    expect(result.rows.some((row) => row.kind === 'capability' && row.id === 'gmail')).toBe(true);
   });
 });

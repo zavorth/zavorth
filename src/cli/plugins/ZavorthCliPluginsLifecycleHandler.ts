@@ -14,7 +14,6 @@ import {
   isInside,
 } from '../ZavorthCliSharedHelpers.js';
 import { idFromSpec, resolveNpmCommand } from '../ZavorthCliLiveNamespaces.js';
-import { MARKETPLACE_SEARCH_DEPRECATION } from '../ZavorthCliDeprecations.js';
 import { PluginStateBridgeService } from '../../services/PluginStateBridgeService.js';
 import { PluginUrlInstallService } from '../../services/PluginUrlInstallService.js';
 import { PluginOsMarketplaceService } from '../../services/PluginOsMarketplaceService.js';
@@ -36,14 +35,6 @@ import {
 } from './ZavorthCliPluginsHelpers.js';
 
 type JsonObject = Record<string, unknown>;
-
-export function isPluginsLifecycleAction(action: string): boolean {
-  return [
-    'install', 'uninstall', 'remove', 'manifest', 'doctor', 'preview',
-    'permissions', 'inspect', 'os', 'runtime', 'trust', 'marketplace',
-    'search', 'hooks', 'run-hook', 'enable', 'disable', 'list',
-  ].includes(action);
-}
 
 export async function resolvePluginManifest(root: string, spec: string, args: string[]): Promise<JsonObject> {
   const candidates: string[] = [];
@@ -186,8 +177,8 @@ export async function handlePluginsLifecycle(
           'Zavorth plugins',
           [
             `Marketplace plugin not found: ${marketplaceId}`,
-            'Use: zavorth plugins marketplace',
-            '     zavorth plugins marketplace show <id>',
+            'Use: zavorth package search <query>',
+            '     zavorth plugins install marketplace:<id> --yes',
           ],
           { ok: false },
         );
@@ -535,25 +526,6 @@ export async function handlePluginsLifecycle(
     bridge.syncRuntimeIndex();
     const updated = bridge.resolve(id);
     return render(args, 'Zavorth plugin trust', [`Updated trust for ${id}: ${updated.trust}`], { ok: true, bridged: updated });
-  }
-
-  if (action === 'marketplace' || action === 'search') {
-    const market = new PluginOsMarketplaceService({ projectRoot: root, stateBridge: bridge });
-    const sub = String(args[1] || '').trim().toLowerCase();
-    if (sub === 'show' || sub === 'preview' || sub === 'info') {
-      const id = String(args[2] || readFlag(args, 'id') || '').trim();
-      if (!id) return render(args, 'Zavorth plugin marketplace', [MARKETPLACE_SEARCH_DEPRECATION, 'Usage: zavorth plugins marketplace show <id>'], { ok: false });
-      const preview = market.preview(id, { root });
-      return render(args, 'Zavorth plugin marketplace show', [MARKETPLACE_SEARCH_DEPRECATION, preview.formatText()], { ok: preview.ok, preview });
-    }
-    const query = String(args.slice(1).find((p) => p && !p.startsWith('--')) || readFlag(args, 'query') || '').trim();
-    const listed = market.list({ root, query: query || undefined, includeRemote: !args.includes('--local'), limit: 200 });
-    return render(args, 'Zavorth plugin marketplace', [MARKETPLACE_SEARCH_DEPRECATION, listed.formatText()], {
-      ok: listed.ok,
-      plugins: listed.entries,
-      sources: listed.sources,
-      total: listed.total,
-    });
   }
 
   if (action === 'hooks') {

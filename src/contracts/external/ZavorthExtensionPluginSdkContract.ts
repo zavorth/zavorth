@@ -190,7 +190,7 @@ export type ZavorthExtensionPluginSdkSnapshot = {
   commands: {
     status: 'zavorth plugins sdk';
     validate: 'zavorth plugins sdk --action manifest.validate --manifest <path>';
-    marketplace: 'zavorth plugins marketplace';
+    marketplace: 'zavorth package search';
     lifecyclePlan: 'zavorth plugins sdk --action lifecycle.plan --plugin <id> --lifecycle enable';
     lifecycleApply: 'zavorth plugins sdk --action lifecycle.apply --plugin <id> --lifecycle enable --approval-id <id>';
     check: 'npm run zavorth:extension-plugin-sdk:check --silent';

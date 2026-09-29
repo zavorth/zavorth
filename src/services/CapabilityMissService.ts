@@ -266,10 +266,10 @@ function pluginSuggestion(
     match,
     installed: entry.installed === true,
     enabled: entry.enabled === true,
-    previewCommand: `zavorth plugins marketplace show ${id}`,
+    previewCommand: `zavorth plugins install marketplace:${id}`,
     installCommand: entry.enabled ? `zavorth plugins status ${id}`
       : entry.installed ? `zavorth plugins enable ${id} --yes`
-        : `zavorth plugins marketplace install ${id} --yes`,
+        : `zavorth plugins install marketplace:${id} --yes`,
     previewAction: {
       tool: 'plugin_recommend',
       args: { explainPluginId: id },

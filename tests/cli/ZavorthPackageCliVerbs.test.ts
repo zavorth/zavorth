@@ -1,11 +1,11 @@
 /**
- * Unified package CLI verbs and marketplace deprecation notices.
+ * Unified package CLI verbs.
  *
- * The package namespace owns install/publish/verify next to search:
- * skill targets route to the existing skill handlers, capability targets
- * route to the plugins namespace, channels and providers explain their
- * install path, and the superseded marketplace commands keep answering
- * while printing a deprecation notice that points at the package search.
+ * The package namespace owns search/install/publish/verify: skill targets
+ * route to the existing skill handlers, capability targets route to the
+ * plugins namespace, channels and providers explain their install path,
+ * and the superseded marketplace search commands no longer answer from the
+ * old shop windows.
  */
 
 import fs from 'node:fs';
@@ -168,26 +168,27 @@ describe('package CLI verbs', () => {
   });
 });
 
-describe('marketplace aliases deprecation', () => {
-  it('skills marketplace still answers with the deprecation notice', async () => {
+describe('retired marketplace verbs', () => {
+  it('skills marketplace no longer runs the old shop window', async () => {
     const root = makeTempDir('skills-marketplace-');
     try {
       const result = await runSkills(root, ['marketplace']);
       const output = outputOf(result);
-      expect(output).toContain('Deprecated:');
-      expect(output).toContain('zavorth package search');
+      expect(output).not.toContain('Deprecated:');
+      expect(output).not.toContain('Zavorth skills marketplace');
+      expect(output).toContain('debugging');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it('plugins marketplace still answers with the deprecation notice', async () => {
+  it('plugins marketplace falls back to the local plugin list', async () => {
     const root = makeTempDir('plugins-marketplace-');
     try {
       const result = await runPlugins(root, ['marketplace', '--local']);
       expect(result.exitCode).toBe(0);
-      expect(result.output).toContain('Deprecated:');
-      expect(result.output).toContain('zavorth package search');
+      expect(result.output).not.toContain('Deprecated:');
+      expect(result.output).toContain('local plugin records:');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
