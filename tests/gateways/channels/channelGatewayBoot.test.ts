@@ -15,7 +15,7 @@ import type { SurfacePlatformDescriptor, ChannelGatewayRegistry } from '../../..
 import type { RuntimeCapabilityStatePublication } from '../../../src/contracts/runtime/RuntimeCapabilityDescriptor.js';
 
 const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
-const LOOP_BOOTABLE_KEYS = ['discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
+const LOOP_BOOTABLE_KEYS = WIRING_KEYS;
 
 function fakeRegistry(descriptors: SurfacePlatformDescriptor[]): Pick<ChannelGatewayRegistry, 'listPlatformDescriptors'> {
   return { listPlatformDescriptors: () => descriptors };
@@ -63,19 +63,23 @@ const stagedDescriptor: SurfacePlatformDescriptor = {
 };
 
 describe('channelGatewayBoot', () => {
-  it('lists the loop-bootable descriptors: public minus externally managed, matching the wiring keys', () => {
+  it('lists every public descriptor as loop-bootable, matching the wiring keys', () => {
     const bootable = listBootableChannelDescriptors();
     expect(bootable.map((descriptor) => descriptor.id).sort()).toEqual([...LOOP_BOOTABLE_KEYS].sort());
-    expect(bootable.length).toBeLessThan(WIRING_KEYS.length);
   });
 
   it('skips externally managed descriptors entirely: no start, no state marks, no publications', async () => {
-    const telegram = gatewaySpy();
+    const externallyManagedDescriptor: SurfacePlatformDescriptor = {
+      ...telegramDescriptor,
+      id: 'sidecar-channel',
+      boot: { externallyManaged: true },
+    };
+    const gateway = gatewaySpy();
     const context = fakeContext();
 
-    await startRegisteredChannelGateways({ telegram }, context, fakeRegistry([telegramDescriptor]));
+    await startRegisteredChannelGateways({ 'sidecar-channel': gateway }, context, fakeRegistry([externallyManagedDescriptor]));
 
-    expect(telegram.start).not.toHaveBeenCalled();
+    expect(gateway.start).not.toHaveBeenCalled();
     expect(context.marked).toEqual([]);
     expect(context.publications).toEqual([]);
   });

@@ -22,7 +22,6 @@ export const telegramDescriptor: SurfacePlatformDescriptor = {
   supportsDrafts: true,
   boot: {
     progressStage: 'telegram-gateway',
-    externallyManaged: true,
   },
   probeReadiness: (env = process.env) => {
     const hasToken = Boolean(env.TELEGRAM_BOT_TOKEN);

@@ -62,6 +62,16 @@ describe('runtime capability consistency gate', () => {
     }
   });
 
+  it('treats every builtin channel as loop-bootable: no channel owns a private boot path', () => {
+    expect(Array.from(EXTERNALLY_MANAGED_CHANNEL_KEYS)).toEqual([]);
+    expect(listBootableChannelDescriptors().map((descriptor) => descriptor.id).sort()).toEqual([...WIRING_KEYS].sort());
+  });
+
+  it('boots the telegram control surface on every runtime profile', () => {
+    const telegramManifest = manifests.find((manifest) => manifest.id === telegramDescriptor.id);
+    expect(telegramManifest?.enabledByDefaultProfiles).toEqual(['core', 'ops', 'full']);
+  });
+
   it('declares channel feature flags on descriptors instead of parallel service tables', () => {
     const editingCapable = BUILTIN_SURFACE_DESCRIPTORS
       .filter((descriptor) => descriptor.supportsMessageEditing === true)

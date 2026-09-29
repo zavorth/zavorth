@@ -8,6 +8,7 @@ import {
   buildChannelGatewayBootWiring,
   startRegisteredChannelGateways,
   type ChannelGatewayProbeSource,
+  type ChannelGatewayWiring,
 } from '../gateways/channels/channelGatewayBoot.js';
 import { startWhatsAppBridgeAutostart } from '../gateways/channels/whatsappBridgeAutostart.js';
 import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
@@ -18,9 +19,7 @@ export async function startChannelGateways(
   supervisor: BootstrapSupervisor,
 ): Promise<void> {
   const lifecycleBus = getSystemLifecycleBus();
-  const bootWiring = buildChannelGatewayBootWiring(
-    surfaceRuntime.gateways as unknown as Record<string, ChannelGatewayProbeSource | undefined>,
-  );
+  const bootWiring = composeChannelBootWiring(surfaceRuntime);
   await startRegisteredChannelGateways(bootWiring, {
     profile: foundation.runtimeProfileService.getProfile(),
     updateProgress: (stage) => supervisor.updateProgress(stage),
@@ -111,6 +110,20 @@ export async function startChannelGateways(
   }
 
   supervisor.markBootReady();
+}
+
+function composeChannelBootWiring(surfaceRuntime: BootstrapSurfaceRuntime): ChannelGatewayWiring {
+  const wiring = buildChannelGatewayBootWiring(
+    surfaceRuntime.gateways as unknown as Record<string, ChannelGatewayProbeSource | undefined>,
+  );
+  wiring.telegram = {
+    start: () => surfaceRuntime.botGateway.startZavorthControlSurface(),
+    probeRuntime: () => ({
+      running: surfaceRuntime.botGateway.isStarted(),
+      detail: 'control surface reports its own started state',
+    }),
+  };
+  return wiring;
 }
 
 function describeError(error: unknown): string {

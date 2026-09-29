@@ -1,6 +1,7 @@
 import path from 'path';
 import { config } from '../../config/index.js';
 import type { CapabilityManifest } from '../CapabilityLifecycleService.js';
+import type { ZavorthProfile } from '../RuntimeProfileService.js';
 import { BUILTIN_SURFACE_DESCRIPTORS } from '../../gateways/channels/registerBuiltinChannels.js';
 
 const DEFAULT_TTLS = {
@@ -14,6 +15,7 @@ type ChannelManifestOverrides = {
   description?: string;
   footprintNotes?: string;
   ramIdleMb?: number;
+  enabledByDefaultProfiles?: ZavorthProfile[];
 };
 
 const CHANNEL_MANIFEST_OVERRIDES: Record<string, ChannelManifestOverrides> = {
@@ -21,6 +23,7 @@ const CHANNEL_MANIFEST_OVERRIDES: Record<string, ChannelManifestOverrides> = {
     description: 'Telegram control surface and bot gateway.',
     footprintNotes: 'Control surface boots in-process; the polling bot lifecycle is owned by the AI gateway sidecar.',
     ramIdleMb: 32,
+    enabledByDefaultProfiles: ['core', 'ops', 'full'],
   },
   discord: {
     description: 'First-class Discord gateway.',
@@ -69,7 +72,7 @@ function buildChannelCapabilityManifests(): CapabilityManifest[] {
         availability: 'optional' as const,
         activationMode: 'lazy' as const,
         approvalRequired: false,
-        enabledByDefaultProfiles: ['full' as const],
+        enabledByDefaultProfiles: overrides.enabledByDefaultProfiles ?? ['full' as const],
         idleTtlMs: null,
         estimatedFootprint: {
           ramIdleMb: overrides.ramIdleMb ?? 28,
