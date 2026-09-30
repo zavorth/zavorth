@@ -44,12 +44,12 @@ function buildApprovalFrictionRationale(bucket: MutableApprovalFrictionAggregate
 
   return [
     bucket.rejected_count ? `${bucket.rejected_count} rejection(s)` : null,
-    bucket.pending_count ? `${bucket.pending_count} wait(s) de confirmation` : null,
-    bucket.high_risk_count ? `${bucket.high_risk_count} gate(s) de alto risk` : null,
+    bucket.pending_count ? `${bucket.pending_count} confirmation wait(s)` : null,
+    bucket.high_risk_count ? `${bucket.high_risk_count} high-risk gate(s)` : null,
     bucket.permission_count ? `${bucket.permission_count} permission request(s)` : null,
-    bucket.granted_count ? `${bucket.granted_count} liberaction(oes) completed(s)` : null,
+    bucket.granted_count ? `${bucket.granted_count} completed grant(s)` : null,
     bucket.delivered_after_approval_count ? `${bucket.delivered_after_approval_count} delivery/deliveries after approval` : null,
-    averageWaitMs > 0 ? `espera media ${formatWorkspaceMemoryDurationMs(averageWaitMs)}` : null,
+    averageWaitMs > 0 ? `average wait ${formatWorkspaceMemoryDurationMs(averageWaitMs)}` : null,
     averageRecoveryMs > 0 ? `average resume time ${formatWorkspaceMemoryDurationMs(averageRecoveryMs)}` : null,
   ].filter(Boolean).join(', ');
 }

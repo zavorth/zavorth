@@ -81,7 +81,7 @@ describe('WebConsoleAssetService', () => {
       };
       const blockedJson = jest.fn();
 
-      expect(service.handleStaticRoute('/dashboard/review', asPartial(blockedResponse), blockedJson)).toBe(true);
+      expect(service.handleStaticRoute('/zavorthControl/review', asPartial(blockedResponse), blockedJson)).toBe(true);
       expect(blockedResponse.writeHead).toHaveBeenCalledWith(302, {
         Location: '/zavorthControl',
         'Cache-Control': 'no-store',
@@ -96,12 +96,12 @@ describe('WebConsoleAssetService', () => {
       };
       const allowedJson = jest.fn();
 
-      expect(service.handleStaticRoute('/dashboard/review', asPartial(allowedResponse), allowedJson)).toBe(true);
+      expect(service.handleStaticRoute('/zavorthControl/review', asPartial(allowedResponse), allowedJson)).toBe(true);
       expect(allowedJson).not.toHaveBeenCalled();
       expect(allowedResponse.writeHead).toHaveBeenCalledWith(200, {
         'Content-Type': 'text/html; charset=utf-8',
       });
-      expect(String(allowedResponse.end.mock.calls[0][0])).toContain('Dashboard Review');
+      expect(String(allowedResponse.end.mock.calls[0][0])).toContain('ZavorthControl Review');
     } finally {
       if (previousNodeEnv === undefined) {
         delete process.env.NODE_ENV;
@@ -135,7 +135,7 @@ describe('WebConsoleAssetService', () => {
     expect(service.handleStaticRoute('/app', asPartial(response), writeJson)).toBe(true);
     expect(writeJson).toHaveBeenCalledWith(response, expect.objectContaining({
       ok: false,
-      dashboardUrl: '/zavorthControl',
+      zavorthControlUrl: '/zavorthControl',
     }), 410);
     expect(response.end).not.toHaveBeenCalled();
   });
@@ -159,7 +159,7 @@ describe('WebConsoleAssetService', () => {
       expect(service.handleStaticRoute('/app', asPartial(response), writeJson)).toBe(true);
       expect(writeJson).toHaveBeenCalledWith(response, expect.objectContaining({
         ok: false,
-        dashboardUrl: '/zavorthControl',
+        zavorthControlUrl: '/zavorthControl',
       }), 410);
       expect(response.end).not.toHaveBeenCalled();
     } finally {

@@ -313,7 +313,7 @@ describe('ZavorthHardwareActionPlaneService', () => {
     const snapshot = await service.buildSnapshot();
 
     expect(planned.status).toBe('blocked');
-    expect(planned.blockers.join(' ')).toContain('Emergency stop ativo');
+    expect(planned.blockers.join(' ')).toContain('Emergency stop active');
     expect(snapshot.summary.emergencyStopActive).toBe(true);
     expect(snapshot.audit[0]).toEqual(expect.objectContaining({
       event: 'hardware.action.blocked',

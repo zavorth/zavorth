@@ -209,6 +209,7 @@ export class DesktopTurnLoopBridgeService {
     let completedError: string | null = null;
     let surfaceResponse: SurfaceResponse | null = null;
     let actions: readonly string[] = [];
+    let outcome: DesktopTurnExecutionReceipt;
 
     try {
       if (abortController.signal.aborted) {
@@ -346,7 +347,7 @@ export class DesktopTurnLoopBridgeService {
         });
       }
 
-      return {
+      outcome = {
         turnId,
         sessionId,
         status: isInterrupted ? 'interrupted' : completedStatus === 'ok' ? 'succeeded' : 'failed',
@@ -356,6 +357,8 @@ export class DesktopTurnLoopBridgeService {
         error: completedError,
       };
     }
+
+    return outcome;
   }
 
   public steerTurn(input: DesktopTurnSteerInput): boolean {

@@ -26,7 +26,7 @@ export class EmailChannelAdapter implements GatewayChannelAdapter {
   type = 'async' as const;
   readonly messageCharLimit = 4096;
   public get isLocalOutboxOnly(): boolean {
-    return !Boolean(process.env.EMAIL_SMTP_HOST || process.env.SMTP_HOST);
+    return !(process.env.EMAIL_SMTP_HOST || process.env.SMTP_HOST);
   }
   private readonly outboxDir: string;
   private readonly now: () => Date;

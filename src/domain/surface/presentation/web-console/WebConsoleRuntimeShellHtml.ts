@@ -15,7 +15,7 @@ export function buildRuntimeShellHtml(pathname: string = '/zavorthControl'): str
         <a href="/zavorthControl">Open zavorthControl</a>
       </section>`
     : `<section id="canonical-surface-banner" class="canonical-containment-banner" role="status">
-        <strong>Canonical zavorthControl</strong>
+        <strong>Canonical ZavorthControl</strong>
         <span>/zavorthControl is the main web entry. Retired web shells are not served publicly anymore.</span>
       </section>`;
 

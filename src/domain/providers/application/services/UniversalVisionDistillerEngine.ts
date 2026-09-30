@@ -109,84 +109,99 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
       return { ...cached, cached: true };
     }
 
+    const sessionDirsToClean = new Set<string>();
     let audioTranscript: string | undefined;
     const warnings: string[] = [];
 
-    // 1. Audio transcription extraction
-    if (request.extractAudio !== false && this.audioTranscriber) {
-      try {
-        audioTranscript = await this.audioTranscriber.transcribeAudioFromVideo(request.videoPathOrUrl);
-      } catch (audioErr: unknown) {
-        logger.warn('[VisionDistiller] Audio transcription from video failed', audioErr);
-        warnings.push('Audio track transcription was unavailable or silent.');
-      }
-    }
-
-    // 2. Visual keyframe extraction with intelligent scene change detection
-    const keyframes: VisualKeyframeScene[] = [];
-    if (this.frameExtractor) {
-      try {
-        const rawFrames = await this.frameExtractor.extractFrames(request.videoPathOrUrl, {
-          maxFrames: request.maxFrames ?? 6,
-          intervalSeconds: request.frameIntervalSeconds ?? 5,
-          detectSceneChanges: request.detectSceneChanges !== false,
-        });
-
-        for (let i = 0; i < rawFrames.length; i++) {
-          const frame = rawFrames[i];
-          let sceneDesc = `Keyframe at ${this.formatTimestamp(frame.timestampSeconds)}`;
-
-          if (this.visionAdapter && this.visionAdapter.isAvailable()) {
-            try {
-              const frameData = frame.frameFilePath && fs.existsSync(frame.frameFilePath)
-                ? frame.frameFilePath
-                : frame.frameBase64 || '';
-              if (frameData) {
-                const framePrompt = `Describe what is occurring in this video frame at timestamp ${this.formatTimestamp(frame.timestampSeconds)}. Identify visible actions, text, or scene shifts.`;
-                sceneDesc = await this.visionAdapter.describeImage(frameData, 'image/png', framePrompt);
-              }
-            } catch (frameErr: unknown) {
-              logger.warn(`[VisionDistiller] Keyframe ${i + 1} analysis failed`, frameErr);
-            }
-          }
-
-          keyframes.push({
-            frameIndex: i + 1,
-            timestampSeconds: frame.timestampSeconds,
-            description: sceneDesc,
-            frameFilePath: frame.frameFilePath,
-          });
+    try {
+      // 1. Audio transcription extraction
+      if (request.extractAudio !== false && this.audioTranscriber) {
+        try {
+          audioTranscript = await this.audioTranscriber.transcribeAudioFromVideo(request.videoPathOrUrl);
+        } catch (audioErr: unknown) {
+          logger.warn('[VisionDistiller] Audio transcription from video failed', audioErr);
+          warnings.push('Audio track transcription was unavailable or silent.');
         }
-      } catch (frameErr: unknown) {
-        logger.warn('[VisionDistiller] Frame extraction failed', frameErr);
-        warnings.push('Keyframe visual extraction could not complete for this media format.');
       }
-    }
 
-    // 3. Synthesize unified scene narrative
-    const description = this.formatVideoNarrative({
-      videoSource: request.videoPathOrUrl,
-      audioTranscript,
-      keyframes,
-      warnings,
-      promptHint: request.promptHint,
-    });
+      // 2. Visual keyframe extraction with intelligent scene change detection
+      const keyframes: VisualKeyframeScene[] = [];
+      if (this.frameExtractor) {
+        try {
+          const rawFrames = await this.frameExtractor.extractFrames(request.videoPathOrUrl, {
+            maxFrames: request.maxFrames ?? 6,
+            intervalSeconds: request.frameIntervalSeconds ?? 5,
+            detectSceneChanges: request.detectSceneChanges !== false,
+          });
 
-    const result: MediaDistillationResult = {
-      kind: 'video',
-      description,
-      source: 'universal_video_distiller',
-      cached: false,
-      metadata: {
-        mimeType: request.mimeType || 'video/mp4',
-        frameCount: keyframes.length,
+          for (let i = 0; i < rawFrames.length; i++) {
+            const frame = rawFrames[i];
+            if (frame.frameFilePath) {
+              sessionDirsToClean.add(path.dirname(frame.frameFilePath));
+            }
+            let sceneDesc = `Keyframe at ${this.formatTimestamp(frame.timestampSeconds)}`;
+
+            if (this.visionAdapter && this.visionAdapter.isAvailable()) {
+              try {
+                const frameData = frame.frameFilePath && fs.existsSync(frame.frameFilePath)
+                  ? frame.frameFilePath
+                  : frame.frameBase64 || '';
+                if (frameData) {
+                  const framePrompt = `Describe what is occurring in this video frame at timestamp ${this.formatTimestamp(frame.timestampSeconds)}. Identify visible actions, text, or scene shifts.`;
+                  sceneDesc = await this.visionAdapter.describeImage(frameData, 'image/png', framePrompt);
+                }
+              } catch (frameErr: unknown) {
+                logger.warn(`[VisionDistiller] Keyframe ${i + 1} analysis failed`, frameErr);
+              }
+            }
+
+            keyframes.push({
+              frameIndex: i + 1,
+              timestampSeconds: frame.timestampSeconds,
+              description: sceneDesc,
+              frameFilePath: frame.frameFilePath,
+            });
+          }
+        } catch (frameErr: unknown) {
+          logger.warn('[VisionDistiller] Frame extraction failed', frameErr);
+          warnings.push('Keyframe visual extraction could not complete for this media format.');
+        }
+      }
+
+      // 3. Synthesize unified scene narrative
+      const description = this.formatVideoNarrative({
+        videoSource: request.videoPathOrUrl,
         audioTranscript,
         keyframes,
-      },
-    };
+        warnings,
+        promptHint: request.promptHint,
+      });
 
-    this.saveToCache(cacheKey, result);
-    return result;
+      const result: MediaDistillationResult = {
+        kind: 'video',
+        description,
+        source: 'universal_video_distiller',
+        cached: false,
+        metadata: {
+          mimeType: request.mimeType || 'video/mp4',
+          frameCount: keyframes.length,
+          audioTranscript,
+          keyframes,
+        },
+      };
+
+      this.saveToCache(cacheKey, result);
+      return result;
+    } finally {
+      // Guaranteed cleanup: remove all temporary extracted frame artifacts from disk
+      for (const dir of sessionDirsToClean) {
+        try {
+          fs.rmSync(dir, { recursive: true, force: true });
+        } catch {
+          // Non-blocking cleanup suppression
+        }
+      }
+    }
   }
 
   /**
@@ -322,6 +337,9 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
       this.cache.delete(key);
       return null;
     }
+    // Refresh LRU order: delete and re-insert so accessed keys stay fresh
+    this.cache.delete(key);
+    this.cache.set(key, entry);
     return entry.result;
   }
 

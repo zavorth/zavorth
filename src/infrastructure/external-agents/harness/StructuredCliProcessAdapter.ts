@@ -91,6 +91,8 @@ export class StructuredCliProcessAdapter implements ExternalAgentHarnessAdapter 
   }
 
   public stripAnsiCodes(text: string): string {
+    // The ESC control byte is the mechanism: ANSI sequences start with \u001b.
+    // eslint-disable-next-line no-control-regex
     return text.replaceAll(/\u001b\[[0-9;]*[a-zA-Z]/g, '');
   }
 }

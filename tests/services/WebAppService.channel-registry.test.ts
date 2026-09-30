@@ -1,4 +1,4 @@
-import { DashboardAuthService } from '../../src/services/DashboardAuthService.js';
+import { ZavorthControlAuthService } from '../../src/services/ZavorthControlAuthService.js';
 import { WebAppService } from '../../src/services/WebAppService.js';
 
 type AnyAsPartial = {
@@ -42,7 +42,7 @@ function createRuntime() {
 
 describe('WebAppService runtime channel registry sync', () => {
   it('syncs runtime channel adapters from dashboard operations into the web runtime registry', () => {
-    const service = new WebAppService(new DashboardAuthService());
+    const service = new WebAppService(new ZavorthControlAuthService());
 
     service.attachRuntime(asPartial(createRuntime()));
     service.attachOperationsServices({

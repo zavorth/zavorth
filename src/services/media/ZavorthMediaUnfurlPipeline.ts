@@ -579,7 +579,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     const chunks: Uint8Array[] = [];
     let total = 0;
     try {
-      while (true) {
+      for (;;) {
         if (Date.now() > deadline) throw new Error('Media download timed out.');
         const next = await reader.read();
         if (next.done) break;

@@ -283,6 +283,6 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
     expect(policy.cooldownActive).toBe(true);
     expect(policy.flappingLikely).toBe(true);
     expect(policy.matchingRecentFailures).toBe(3);
-    expect(policy.reason).toContain('Cooldown ativo');
+    expect(policy.reason).toContain('Cooldown active');
   });
 });

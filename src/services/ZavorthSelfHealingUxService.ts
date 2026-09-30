@@ -467,7 +467,7 @@ function firstSentence(text: string): string {
 }
 
 export function sanitize(value: unknown): string {
-  let text = redactSecrets(String(value || ''), '[redacted]');
+  const text = redactSecrets(String(value || ''), '[redacted]');
   // eslint-disable-next-line no-control-regex
   return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, 4000);
 }

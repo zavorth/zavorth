@@ -30,7 +30,7 @@ describe('SourcePluginOsAbsorptionService Intent model', () => {
       digest: 'sha256:test',
     });
 
-    expect(snapshot.contractVersion).toBe('2026-05-05.checkpoint-1');
+    expect(snapshot.contractVersion).toBe('2026-05-05.gate-1');
     expect(snapshot.status).toBe('converted');
     expect(snapshot.manifest).toEqual(
       expect.objectContaining({
@@ -149,7 +149,7 @@ describe('SourcePluginOsAbsorptionService Intent model', () => {
     const text = service.formatSnapshotText(snapshot);
 
     expect(snapshot.status).toBe('passed');
-    expect(snapshot.phase).toBe(1);
+    expect(snapshot.gate).toBe('source-plugin-package');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
         packagesFound: 4,
@@ -168,7 +168,7 @@ describe('SourcePluginOsAbsorptionService Intent model', () => {
         artifactFirstReceipts: true,
       }),
     );
-    expect(snapshot.commands.nextStage).toBe('Preview engine - Agent Runtime Bridge Pack');
+    expect(snapshot.commands.nextAction).toBe('Preview engine - Agent Runtime Bridge Pack');
     expect(text).toContain('Zavorth Source Plugin OS Absorption - Intent model');
     expect(text).toContain('Next: Preview engine - Agent Runtime Bridge Pack');
   });

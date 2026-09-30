@@ -8,6 +8,7 @@ import crypto from "crypto";
 import { assertPublicHttpTargetAllowed } from "./security/egressGuard.ts";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
 
 export type WebhookEvent =
   | "request.completed"
@@ -116,7 +117,7 @@ export async function deliverWebhook(
 
       // Server error — retry with exponential backoff
       if (attempt < maxRetries) {
-        await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
+        await new Promise((r) => setTimeout(r, computeRetryDelayMs({ baseDelayMs: 1000, attempt })));
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);

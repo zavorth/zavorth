@@ -84,7 +84,7 @@ export class ZavorthChannelActionService {
           selected.loginQr?.supported ? `QR: ${selected.loginQr.state}. ${selected.loginQr.nextStep}` : '',
         ].filter(Boolean));
       case 'policy':
-        return this.finish(actionId, selected, snapshot, 'manual', `${selected.label} resumido at policy operational.`, [
+        return this.finish(actionId, selected, snapshot, 'manual', `${selected.label} operational policy summary.`, [
           `Readiness: ${selected.readiness}.`,
           `Transport: ${selected.transport}.`,
           `Inbound: ${selected.features.inbound ? 'yes' : 'no'} | Outbound: ${selected.features.outbound ? 'yes' : 'no'}.`,
@@ -100,7 +100,7 @@ export class ZavorthChannelActionService {
       case 'send-test':
         return this.executeBroadcastTest(selected, snapshot, input.requestedBy || null, 'send-test');
       case 'doctor':
-        return this.finish(actionId, selected, snapshot, 'manual', `Doctor de ${selected.label} prepared.`, [
+        return this.finish(actionId, selected, snapshot, 'manual', `Doctor for ${selected.label} prepared.`, [
           selected.doctorCommand || 'npm run test:channels:smoke',
           selected.lastHealth ? `Latest health read: ${selected.lastHealth}.` : 'Latest health read unavailable.',
           selected.operatorNextStep || selected.actionHint,
@@ -151,8 +151,8 @@ export class ZavorthChannelActionService {
       details: [
         `source: ${receipt.source}.`,
         `Requested by: ${receipt.actor}.`,
-        `Policies carregadas: ${receipt.previousPolicyCount} -> ${receipt.nextPolicyCount}.`,
-        `Canais alterados: ${changedChannels}.`,
+        `Policies loaded: ${receipt.previousPolicyCount} -> ${receipt.nextPolicyCount}.`,
+        `Changed channels: ${changedChannels}.`,
       ],
       selected: result.snapshot.selected,
       snapshot: result.snapshot,
@@ -165,7 +165,7 @@ export class ZavorthChannelActionService {
     snapshot: ChannelMeshSnapshot,
   ): ChannelMeshActionExecution {
     const details = [
-      `next passo oficial: ${selected.actionHint}`,
+      `Official next step: ${selected.actionHint}`,
       ...(selected.notes || []).slice(0, 4),
       ...this.buildPrepareChecklist(selected),
     ];
@@ -273,7 +273,7 @@ export class ZavorthChannelActionService {
           'manual',
           `${selected.label} does not expose QR through the active gateway yet.`,
           [
-            'Conecte o runtime local que public qr.txt na session ou implemente requestLoginQr no gateway.',
+            'Connect the local runtime that publishes qr.txt in the session or implement requestLoginQr in the gateway.',
             selected.loginQr?.nextStep || selected.actionHint,
           ],
         ),
@@ -288,7 +288,7 @@ export class ZavorthChannelActionService {
       actionId: 'login-qr',
       status: receipt.ok ? 'applied' : 'manual',
       ok: receipt.ok === true,
-      summary: receipt.summary || `QR de ${selected.label} consultado.`,
+      summary: receipt.summary || `QR for ${selected.label} queried.`,
       details: Array.isArray(receipt.details) && receipt.details.length > 0
         ? receipt.details
         : [selected.loginQr?.nextStep || selected.actionHint],
@@ -319,7 +319,7 @@ export class ZavorthChannelActionService {
         [
           selected.defaultBlockReason || 'Channel has no sufficient live proof to change the session cycle.',
           `Proof: ${selected.readinessProof || 'unknown'}.`,
-          'Use prepare/doctor/login-qr before run ciclo de bridge at runtime real.',
+          'Use prepare/doctor/login-qr before running the bridge cycle in a real runtime.',
         ],
       );
     }
@@ -331,7 +331,7 @@ export class ZavorthChannelActionService {
         selected,
         snapshot,
         receipt.ok === false ? 'manual' : 'applied',
-        receipt.summary || `${selected.label} atualizou ciclo de session.`,
+        receipt.summary || `${selected.label} updated session cycle.`,
         Array.isArray(receipt.details) && receipt.details.length > 0
           ? receipt.details
           : [selected.operatorNextStep || selected.actionHint],
@@ -344,8 +344,8 @@ export class ZavorthChannelActionService {
       snapshot,
       'manual',
       actionId === 'relink'
-        ? `Pareamento de ${selected.label} prepared.`
-        : `Encerramento de session de ${selected.label} prepared.`,
+        ? `Pairing for ${selected.label} prepared.`
+        : `Session termination for ${selected.label} prepared.`,
       actionId === 'relink'
         ? [
             'Stop the local channel runtime.',
@@ -428,7 +428,7 @@ export class ZavorthChannelActionService {
     const channelId = this.normalizeChannelId(selected.id);
     switch (channelId) {
       case 'slack':
-        if (selected.transport === 'native' || (selected.notes || []).some((note) => /slack web api|slack nactive/i.test(String(note || '')))) {
+        if (selected.transport === 'native' || (selected.notes || []).some((note) => /slack web api|slack nactive|slack nativo/i.test(String(note || '')))) {
           return [
             'Confirm SLACK_BOT_TOKEN and SLACK_SIGNING_SECRET before receiving real events.',
             'Point Slack to /api/webhooks/slack and validate the webhook signature.',
@@ -437,7 +437,7 @@ export class ZavorthChannelActionService {
           ];
         }
         return [
-          'set the initial Slack transport before opening sessions_send in the mesh.',
+          'Set the initial Slack transport before opening sessions_send in the mesh.',
           'Map workspace/channel/thread policy and attachments before rollout.',
           'Promote the Slack adapter to supervised runtime only after credential bootstrap.',
         ];
@@ -466,7 +466,7 @@ export class ZavorthChannelActionService {
         }
         return [
           'Confirm INSTAGRAM_ALLOWED_RECIPIENT_IDS for recipients that will receive tests.',
-          'set INSTAGRAM_PROVIDER=meta-messaging to activate real Meta DM.',
+          'Set INSTAGRAM_PROVIDER=meta-messaging to activate real Meta DM.',
           'Validate the supervised local outbox with /channels broadcast-test instagram before connecting official credentials.',
         ];
       case 'discord':
@@ -482,7 +482,7 @@ export class ZavorthChannelActionService {
       case 'imessage':
         return [
           'Start a macOS Node Host and confirm the Mac bridge snapshot.',
-          'Comece with IMESSAGE_READ_ONLY=true e exija approval/trust before enviar.',
+          'Start with IMESSAGE_READ_ONLY=true and require approval/trust before sending.',
           'Use a recipient allowlist to prevent invisible automation in personal conversations.',
         ];
       case 'teams':

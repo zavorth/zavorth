@@ -50,7 +50,7 @@ describe('TrustDecisionService', () => {
     });
 
     expect(decision.decision).toBe('blocked');
-    expect(decision.reason).toContain('Perfil core');
+    expect(decision.reason).toContain('Core profile');
   });
 
   it('creates canonical approval when dormant Watch Mode is requested', async () => {

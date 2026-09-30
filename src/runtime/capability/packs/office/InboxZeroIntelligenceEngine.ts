@@ -80,7 +80,7 @@ export class InboxZeroIntelligenceEngine {
       // Extract rough financial details if present
       let amount: number | undefined;
       let currency = 'USD';
-      const amountMatch = text.match(/(?:[$€£R\$]|usd|eur|brl)\s*([0-9]+(?:[.,][0-9]{2})?)/i);
+      const amountMatch = text.match(/(?:[$€£R$]|usd|eur|brl)\s*([0-9]+(?:[.,][0-9]{2})?)/i);
       if (amountMatch && amountMatch[1]) {
         amount = parseFloat(amountMatch[1].replace(',', '.'));
         if (text.includes('r$') || text.includes('brl')) currency = 'BRL';

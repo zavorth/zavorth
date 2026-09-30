@@ -385,6 +385,7 @@ describe('WebAppRuntimeCanonicalStateService', () => {
     );
 
     expect(buildSnapshot).toHaveBeenCalledWith({
+      activeRunId: null,
       activeTraceId: 'trace-7',
       runStatus: 'failed',
       runLimit: 5,

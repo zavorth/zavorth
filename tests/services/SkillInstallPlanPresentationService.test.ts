@@ -135,11 +135,11 @@ describe('SkillInstallPlanPresentationService', () => {
       id: 'security-hardening',
     }));
     expect(snapshot.steps).toEqual(expect.arrayContaining([
-      expect.objectContaining({ label: 'Abrir recipe', command: '/skills recipe security-hardening' }),
-      expect.objectContaining({ label: 'Passo 1', detail: 'Modele ameacas.' }),
-      expect.objectContaining({ label: 'Preparar Zavorth Bridge Remote Chat', optional: true }),
+      expect.objectContaining({ label: 'Open recipe', command: '/skills recipe security-hardening' }),
+      expect.objectContaining({ label: 'Stage 1', detail: 'Modele ameacas.' }),
+      expect.objectContaining({ label: 'Prepare Zavorth Bridge Remote Chat', optional: true }),
     ]));
-    expect(snapshot.narrative.caution).toContain('permanece isolado por licenca');
-    expect(service.renderReport({ recipeId: 'security-hardening' })).toContain('Plano de instalacao de skills');
+    expect(snapshot.narrative.caution).toContain('remains isolated by license');
+    expect(service.renderReport({ recipeId: 'security-hardening' })).toContain('Skill installation plan');
   });
 });

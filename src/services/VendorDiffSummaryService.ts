@@ -78,16 +78,16 @@ export class VendorDiffSummaryService {
       return `${input.displayName} exists locally but has not been promoted to the official vendor-plane lock yet.`;
     }
     if (input.status === 'update_available') {
-      return `${input.displayName} is em ${current}, com upstream em ${target}; existe update pending para review.`;
+      return `${input.displayName} is at ${current}, with upstream at ${target}; a pending update is available for review.`;
     }
 
     if (input.lastActionType === 'rollback') {
-      return `${input.displayName} is alinhado em ${target} after do latest rollback conhecido.`;
+      return `${input.displayName} is aligned at ${target} after the latest known rollback.`;
     }
     if (input.lastActionType === 'update' && input.trimmed) {
-      return `${input.displayName} is alinhado em ${target} e a ultima promotion limpou ${input.trimmed} de cache local.`;
+      return `${input.displayName} is aligned at ${target} and the latest promotion cleaned ${input.trimmed} of local cache.`;
     }
-    return `${input.displayName} is alinhado em ${target}.`;
+    return `${input.displayName} is aligned at ${target}.`;
   }
 
   private shorten(commit: string | null | undefined): string | null {

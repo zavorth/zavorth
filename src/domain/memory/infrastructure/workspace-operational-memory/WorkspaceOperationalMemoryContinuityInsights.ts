@@ -23,8 +23,8 @@ export function buildContinuityRecommendations(input: ContinuityRecommendationIn
   if (approvalFocus) {
     recommendations.push({
       kind: 'resolve_approval',
-      label: `Resolver ${approvalFocus.short_id}`,
-      reason: 'Existe uma stage waiting for human confirmation in this workspace.',
+      label: `Resolve ${approvalFocus.short_id}`,
+      reason: 'There is a stage waiting for human confirmation in this workspace.',
       task_id: approvalFocus.task_id,
       artifact_name: null,
       executor: approvalFocus.executor,
@@ -35,8 +35,8 @@ export function buildContinuityRecommendations(input: ContinuityRecommendationIn
   if (activeFocus) {
     recommendations.push({
       kind: 'resume_active',
-      label: `resume ${activeFocus.short_id}`,
-      reason: `Ha um foco active de ${activeFocus.kind}${activeFocus.subtype !== 'general' ? `/${activeFocus.subtype}` : ''} ainda running.`,
+      label: `Resume ${activeFocus.short_id}`,
+      reason: `There is an active focus of ${activeFocus.kind}${activeFocus.subtype !== 'general' ? `/${activeFocus.subtype}` : ''} still running.`,
       task_id: activeFocus.task_id,
       artifact_name: null,
       executor: activeFocus.executor,
@@ -105,7 +105,7 @@ export function buildContinuityRecommendations(input: ContinuityRecommendationIn
   if (input.lastSuccessfulTask) {
     recommendations.push({
       kind: 'continue_from_success',
-      label: `Continuar de ${input.lastSuccessfulTask.task_id.substring(0, 8)}`,
+      label: `Continue from ${input.lastSuccessfulTask.task_id.substring(0, 8)}`,
       reason: input.lastSuccessfulTask.summary || 'There is a recent successful execution in this workspace.',
       task_id: input.lastSuccessfulTask.task_id,
       artifact_name: null,
@@ -117,7 +117,7 @@ export function buildContinuityRecommendations(input: ContinuityRecommendationIn
   if (workflowRecommendation && !recommendations.some((entry) => entry.kind === 'resume_workflow')) {
     recommendations.push({
       kind: 'continue_from_success',
-      label: `Seguir com workflow ${workflowRecommendation.workflow}`,
+      label: `Follow workflow ${workflowRecommendation.workflow}`,
       reason: workflowRecommendation.rationale,
       task_id: null,
       artifact_name: null,

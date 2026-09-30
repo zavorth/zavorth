@@ -135,9 +135,9 @@ export class ZavorthDailyCapabilityFlowService {
       'Zavorth Daily Capability Flow',
       snapshot.headline,
       '',
-      `${snapshot.selfImprovement.title}: ${snapshot.selfImprovement.status}; candidato=${snapshot.selfImprovement.bestCandidateId || 'none'}`,
+      `${snapshot.selfImprovement.title}: ${snapshot.selfImprovement.status}; candidate=${snapshot.selfImprovement.bestCandidateId || 'none'}`,
       `${snapshot.runtimeSetup.title}: ${snapshot.runtimeSetup.selectedProfile} for ${snapshot.runtimeSetup.target}`,
-      `${snapshot.mcpCatalog.title}: ${snapshot.mcpCatalog.needsReview} for review, ${snapshot.mcpCatalog.blocked} blocked(s)`,
+      `${snapshot.mcpCatalog.title}: ${snapshot.mcpCatalog.needsReview} for review, ${snapshot.mcpCatalog.blocked} blocked`,
       `${snapshot.continuousEvals.title}: ${snapshot.continuousEvals.status}; ${snapshot.continuousEvals.summary}`,
       '',
       'Next steps:',
@@ -178,13 +178,13 @@ const DEFAULT_PROMPT = 'Use evidence, previews, receipts and approval for sensit
 function buildImprovementStages(promptStatus: 'ready' | 'blocked' | 'needs-review'): ZavorthDailyCapabilityFlowStage[] {
   const blocked = promptStatus === 'blocked';
   return [
-    stage('observe', 'Observar usage', 'done', 'Read local receipts and aggregate outcomes without prompt text.', null),
+    stage('observe', 'Observe usage', 'done', 'Read local receipts and aggregate outcomes without prompt text.', null),
     stage('draft', 'Create draft', blocked ? 'blocked' : 'next', 'Prepare a behavior candidate without changing runtime behavior.', 'npm run zavorth:prompt-evolution-lab -- --profile <profile>'),
     stage('evaluate', 'Test draft', blocked ? 'blocked' : 'pending', 'Run regression, safety and sandbox smoke before promotion.', 'npm run zavorth:native-evolution-runtime-mcp:check --silent'),
-    stage('approve', 'review e approve', blocked ? 'blocked' : 'pending', 'Promotion needs explicit scoped approval.', 'zavorth prompt-evolution promote <candidate> --approval-id <id>'),
+    stage('approve', 'Review and approve', blocked ? 'blocked' : 'pending', 'Promotion needs explicit scoped approval.', 'zavorth prompt-evolution promote <candidate> --approval-id <id>'),
     stage('apply', 'Apply change', 'pending', 'Apply only the approved candidate and keep rollback metadata.', null),
     stage('measure', 'Measure result', 'pending', 'Measure aggregate outcome, approval fatigue and user correction rate.', 'npm run zavorth:operational-rollout-eval:check --silent'),
-    stage('rollback', 'Desfazer se need', 'pending', 'Return to previous behavior if evals or user feedback regress.', 'zavorth prompt-evolution rollback <receipt-id>'),
+    stage('rollback', 'Rollback if needed', 'pending', 'Return to previous behavior if evals or user feedback regress.', 'zavorth prompt-evolution rollback <receipt-id>'),
   ];
 }
 

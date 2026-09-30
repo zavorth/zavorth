@@ -63,8 +63,8 @@ describe('WebsitePublicContractService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Gate website-public - Website/Landing Real');
-    expect(report).toContain('proximo passo recomendada: 47 - Public Demo And Guided Story');
+    expect(report).toContain('[website-public] Website/Landing Real');
+    expect(report).toContain('Next recommended gate: public-demo - Public Demo And Guided Story');
   });
 });
 
@@ -111,15 +111,15 @@ function filesFixture(overrides: Record<string, string> = {}) {
       '<Footer />',
     ].join('\n'),
     'website:app/docs/page.tsx': 'Quickstart npm install npm run go npm run chat replay',
-    'website:app/changelog/page.tsx': 'v0.1 Preview Gate website-public',
-    'website:app/security/page.tsx': 'Seguranca Aprovacoes opt-in preview',
-    'website:app/privacy/page.tsx': 'Privacidade local-first Telemetria opt-in',
-    'website:app/terms/page.tsx': 'Termos preview publico',
+    'website:app/changelog/page.tsx': 'v0.1 Preview Website website-public',
+    'website:app/security/page.tsx': 'Security Approvals opt-in preview',
+    'website:app/privacy/page.tsx': 'Privacy local-first Telemetry opt-in',
+    'website:app/terms/page.tsx': 'Terms public preview',
     'website:components/Hero.tsx': [
       '<section id="hero">',
-      'A IA local com execucao real.',
-      '<a href="/docs#quickstart">Comecar localmente</a>',
-      '<a href="#product">Ver demo</a>',
+      'Local AI with real execution.',
+      '<a href="/docs#quickstart">Start locally</a>',
+      '<a href="#product">View demo</a>',
       '</section>',
     ].join('\n'),
     'website:components/Navbar.tsx': [
@@ -130,10 +130,10 @@ function filesFixture(overrides: Record<string, string> = {}) {
       '/docs',
       '/docs#quickstart',
     ].join('\n'),
-    'website:components/DemoSection.tsx': '<section id="product">Local-first Preview aprovacao evidencia</section>',
-    'website:components/RuntimeSection.tsx': '<section id="runtime">runtime unico</section>',
-    'website:components/FeaturesSection.tsx': '<section id="governance">Preview e aprovacao</section>',
-    'website:components/ConnectsSection.tsx': '<section id="connects">Conexoes</section>',
+    'website:components/DemoSection.tsx': '<section id="product">local-first Preview approval evidence</section>',
+    'website:components/RuntimeSection.tsx': '<section id="runtime">single runtime</section>',
+    'website:components/FeaturesSection.tsx': '<section id="governance">Preview and approval</section>',
+    'website:components/ConnectsSection.tsx': '<section id="connects">Connections</section>',
     'website:components/CTASection.tsx': [
       '<section id="get-started">',
       'npm run go',

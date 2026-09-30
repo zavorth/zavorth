@@ -65,7 +65,7 @@ describe('ZavorthBridgeRemoteNativeService', () => {
           status: jest.fn().mockResolvedValue({
             active: true,
             changed: false,
-            message: 'Modo remoto ativo.',
+            message: 'Remote mode active.',
           }),
         }),
         windowsSessionService: asPartial({
@@ -73,7 +73,7 @@ describe('ZavorthBridgeRemoteNativeService', () => {
             accessible: true,
             lockedLikely: false,
             desktopName: 'Default',
-            message: 'Sessao acessivel.',
+            message: 'Session accessible.',
           }),
         }),
       });

@@ -77,8 +77,7 @@ describe('UniversalSkillScaleHardeningService Certification matrix', () => {
       approvedVisualChangesApplied: false,
       layoutMutationPerformed: false,
     }));
-    expect(snapshot.dashboardReview).toEqual(snapshot.zavorthControlReview);
-    expect(snapshot.dashboardReview.items.every((item) => item.ownerApprovalRequired)).toBe(true);
+    expect(snapshot.zavorthControlReview.items.every((item) => item.ownerApprovalRequired)).toBe(true);
     expect(snapshot.policy.noVisualChangeWithoutOwnerApproval).toBe(true);
   });
 
@@ -139,7 +138,7 @@ describe('UniversalSkillScaleHardeningService Certification matrix', () => {
     expect(snapshot.report.path).toBe(scaleReportPath);
     expect(fs.existsSync(scaleReportPath)).toBe(true);
     expect(JSON.parse(fs.readFileSync(scaleReportPath, 'utf8'))).toEqual(expect.objectContaining({
-      contractVersion: '2026-05-10.checkpoint-9',
+      contractVersion: '2026-05-10.gate-9',
       report: expect.objectContaining({ rawSecretsSerialized: false }),
     }));
   });

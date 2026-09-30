@@ -854,7 +854,7 @@ export class ZavorthGatewayRuntimeService {
         requiresApproval: false,
         status: 'available',
         source: 'provider-control-plane',
-        summary: 'Lista providers com secrets redigidos via ProviderControlPlaneService.',
+        summary: 'Lists providers with redacted secrets via ProviderControlPlaneService.',
       },
       {
         id: 'models.list',
@@ -874,7 +874,7 @@ export class ZavorthGatewayRuntimeService {
         requiresApproval: false,
         status: 'available',
         source: 'zavorth-runtime',
-        summary: 'Resume health do AIGateway e do control plane anexado.',
+        summary: 'Summarizes health of AIGateway and the attached control plane.',
       },
       {
         id: 'combos.list',
@@ -884,7 +884,7 @@ export class ZavorthGatewayRuntimeService {
         requiresApproval: false,
         status: 'available',
         source: 'ai-gateway-route',
-        summary: 'Lista combos publicados pela Gateway Control API without run testes.',
+        summary: 'Lists combos published by the Gateway Control API without running tests.',
       },
       {
         id: 'cache.stats',

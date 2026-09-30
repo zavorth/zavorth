@@ -28,7 +28,7 @@ export type NaturalCapabilityDiscoveryIntentCategory =
   | 'channel-or-node'
   | 'policy-or-session'
   | 'unknown'
-  | (string & {});
+  | (string & NonNullable<unknown>);
 
 export type NaturalCapabilityDiscoveryRecommendation = {
   id: string;

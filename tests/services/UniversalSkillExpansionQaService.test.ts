@@ -110,7 +110,7 @@ describe('UniversalSkillExpansionQaService Surface controls', () => {
       executionPerformed: false,
     }));
     expect(snapshot.rollout.recommendedMode).toBe('dry-run-rollout');
-    expect(snapshot.rollout.stages).toEqual(expect.arrayContaining([
+    expect(snapshot.rollout.phases).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'bridge-dry-run', status: 'passed' }),
       expect.objectContaining({ id: 'live-controlled', status: 'waiting' }),
     ]));
@@ -133,6 +133,6 @@ describe('UniversalSkillExpansionQaService Surface controls', () => {
     expect(snapshot.expansion.summary.materialized).toBe(0);
     expect(snapshot.rollout.recommendedMode).toBe('hold');
     expect(snapshot.certification.passed).toBe(false);
-    expect(snapshot.certification.reasons.join('\n')).toContain('gates exigem revisao');
+    expect(snapshot.certification.reasons.join('\n')).toContain('gates require review');
   });
 });

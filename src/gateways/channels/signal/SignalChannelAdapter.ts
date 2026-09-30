@@ -26,7 +26,7 @@ export class SignalChannelAdapter implements GatewayChannelAdapter {
   type = 'async' as const;
   readonly messageCharLimit = 4096;
   public get isLocalOutboxOnly(): boolean {
-    return !Boolean(this.bridgeTarget || process.env.SIGNAL_JSONRPC_URL || process.env.SIGNAL_CLI_PATH);
+    return !(this.bridgeTarget || process.env.SIGNAL_JSONRPC_URL || process.env.SIGNAL_CLI_PATH);
   }
   private readonly outboxDir: string;
   private readonly now: () => Date;

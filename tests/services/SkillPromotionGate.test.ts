@@ -402,7 +402,7 @@ describe('SkillPromotionGate', () => {
 
     expect(blocked.status).toBe('blocked');
     expect(blocked.ok).toBe(false);
-    expect(blocked.summary).toContain('aguarda approval');
+    expect(blocked.summary).toContain('waiting for approval');
     expect(blocked.details).toEqual(expect.arrayContaining([
       expect.stringContaining('silentInstallBlocked'),
     ]));

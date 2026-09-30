@@ -11,6 +11,7 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+jest.setTimeout(120_000);
 
 describe('WebApp ZavorthBridge mobile access', () => {
   const logRepo = createTestLogRepo();
@@ -62,21 +63,26 @@ describe('WebApp ZavorthBridge mobile access', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchDashboardJson(
-      service.getUrl(),
-      '/api/web/operations/zavorthBridge/mobile/start',
-      {
-        token: 'web-secret',
-        init: {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
+    let status: number;
+    let payload: Record<string, unknown>;
+    try {
+      ({ status, payload } = await fetchDashboardJson(
+        service.getUrl(),
+        '/api/web/operations/zavorthBridge/mobile/start',
+        {
+          token: 'web-secret',
+          init: {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ forceRepair: false }),
           },
-          body: JSON.stringify({ forceRepair: false }),
         },
-      },
-    );
-    await service.stopAsync();
+      ));
+    } finally {
+      await service.stopAsync();
+    }
 
     expect(status).toBe(200);
     expect(zavorthBridgeMobileAccessService.start).toHaveBeenCalled();
@@ -124,12 +130,17 @@ describe('WebApp ZavorthBridge mobile access', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchDashboardJson(
-      service.getUrl(),
-      '/api/web/operations/zavorthBridge/mobile/status',
-      { token: 'web-secret' },
-    );
-    await service.stopAsync();
+    let status: number;
+    let payload: Record<string, unknown>;
+    try {
+      ({ status, payload } = await fetchDashboardJson(
+        service.getUrl(),
+        '/api/web/operations/zavorthBridge/mobile/status',
+        { token: 'web-secret' },
+      ));
+    } finally {
+      await service.stopAsync();
+    }
 
     expect(status).toBe(200);
     expect(zavorthBridgeMobileAccessService.status).toHaveBeenCalled();

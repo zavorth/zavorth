@@ -1,5 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 
+import { computeRetryDelayMs } from '../providers/protocols/RetryPolicyEngine.js';
+
 export type BackgroundJobStatus =
   | 'pending'
   | 'running'
@@ -266,7 +268,7 @@ export class UniversalBackgroundTaskPlane {
     const baseBackoffMs = definition.retryPolicy?.backoffMs ?? 100;
     const backoffMultiplier = definition.retryPolicy?.backoffMultiplier ?? 2;
 
-    while (true) {
+    for (;;) {
       if (this.isTerminal(record.status)) {
         return;
       }
@@ -355,7 +357,11 @@ export class UniversalBackgroundTaskPlane {
 
         if (record.retryCount < maxRetries) {
           record.retryCount++;
-          const currentBackoff = baseBackoffMs * Math.pow(backoffMultiplier, record.retryCount - 1);
+          const currentBackoff = computeRetryDelayMs({
+            baseDelayMs: baseBackoffMs,
+            attempt: record.retryCount - 1,
+            multiplier: backoffMultiplier,
+          });
 
           if (record.expiresAt !== undefined && Date.now() + currentBackoff >= record.expiresAt) {
             this.finalizeJob(
@@ -457,19 +463,15 @@ export class UniversalBackgroundTaskPlane {
         return;
       }
 
-      let timeout: NodeJS.Timeout | undefined;
-
       const onAbort = () => {
-        if (timeout) {
-          clearTimeout(timeout);
-          this.activeTimeouts.delete(timeout);
-        }
+        clearTimeout(timeout);
+        this.activeTimeouts.delete(timeout);
         signal.removeEventListener('abort', onAbort);
         resolve(false);
       };
 
-      timeout = setTimeout(() => {
-        this.activeTimeouts.delete(timeout!);
+      const timeout = setTimeout(() => {
+        this.activeTimeouts.delete(timeout);
         signal.removeEventListener('abort', onAbort);
         resolve(true);
       }, ms);

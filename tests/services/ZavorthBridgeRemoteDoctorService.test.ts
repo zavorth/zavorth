@@ -216,7 +216,7 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
       expect(report.readyAfter).toBe(true);
       expect(report.repaired).toBe(true);
       expect(report.repairPolicy.cooldownActive).toBe(false);
-      expect(report.playbook.title).toContain('saudavel');
+      expect(report.playbook.title).toContain('healthy');
       expect(report.actions).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -342,8 +342,8 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
       expect(activate).not.toHaveBeenCalled();
       expect(report.repairPolicy.cooldownActive).toBe(true);
       expect(report.actions).toEqual([]);
-      expect(report.summary).toContain('Cooldown ativo');
-      expect(report.playbook.retryGuidance).toContain('Cooldown ativo');
+      expect(report.summary).toContain('Cooldown active');
+      expect(report.playbook.retryGuidance).toContain('Cooldown active');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

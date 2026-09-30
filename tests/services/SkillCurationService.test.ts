@@ -104,7 +104,7 @@ describe('SkillCurationService', () => {
     const customService = serviceWithCatalog(testSkillId, testSkillDir, 'zavorth-native');
 
     await expect(customService.archiveSkill(testSkillId)).rejects.toThrow(
-      'Nao e permitido arquivar a skill nativa do core',
+      'Archiving the native core skill is not allowed',
     );
   });
 
@@ -126,7 +126,7 @@ describe('SkillCurationService', () => {
     fs.rmSync(testSkillDir, { recursive: true, force: true });
     fs.rmSync(outsidePath, { force: true });
 
-    await expect(curationService.restoreSkill(testSkillId)).rejects.toThrow('caminho inseguro');
+    await expect(curationService.restoreSkill(testSkillId)).rejects.toThrow('unsafe path');
     expect(fs.existsSync(outsidePath)).toBe(false);
   });
 });

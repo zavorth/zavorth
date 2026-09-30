@@ -16,9 +16,9 @@ describe('SmartOutputService', () => {
     await SmartOutputService.reply(ctx, 'A'.repeat(8000), { includeDeleteAction: false });
 
     expect(ctx.reply).toHaveBeenCalledTimes(3);
-    expect(ctx.reply.mock.calls[0][0]).toContain('Parte 1/3');
-    expect(ctx.reply.mock.calls[1][0]).toContain('Parte 2/3');
-    expect(ctx.reply.mock.calls[2][0]).toContain('Parte 3/3');
+    expect(ctx.reply.mock.calls[0][0]).toContain('Part 1/3');
+    expect(ctx.reply.mock.calls[1][0]).toContain('Part 2/3');
+    expect(ctx.reply.mock.calls[2][0]).toContain('Part 3/3');
   });
 
   it('retries without parse mode when Telegram rejects malformed markdown', async () => {

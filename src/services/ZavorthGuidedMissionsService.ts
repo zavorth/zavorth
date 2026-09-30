@@ -371,7 +371,44 @@ export class ZavorthGuidedMissionsService {
       };
     }
 
-    normalize(input.intent);
+const NATURAL_ALIASES: Record<ZavorthGuidedMissionId, string[]> = {
+  'organize-my-day': ['day', 'routine', 'schedule', 'organize my day'],
+  'summarize-document': ['pdf', 'document', 'summarize'],
+  'organize-files-preview': ['organize files', 'folder', 'files'],
+  'review-this-repository': ['repo', 'repository', 'code review', 'review project', 'code', 'risky code'],
+  'fix-a-bug-safely': ['bug', 'fix', 'patch', 'error'],
+  'prepare-release-notes': ['release', 'changelog', 'notes', 'release notes'],
+  'business-status-report': ['status report', 'business report', 'report'],
+  'audit-sensitive-change': ['audit', 'security', 'sensitive', 'risk'],
+  'connect-a-channel': ['telegram', 'whatsapp', 'email', 'channel', 'connect'],
+  'create-safe-routine': ['schedule', 'routine', 'cron', 'automation'],
+  'check-my-computer': ['computer', 'pc', 'screen', 'screenshot'],
+  'look-at-my-phone': ['phone', 'android', 'adb', 'cellphone'],
+};
+
+    const intent = normalize(input.intent);
+    if (intent) {
+      const scored = input.catalog
+        .map((mission) => {
+          const aliases = NATURAL_ALIASES[mission.id] || [];
+          const matchedSignals = aliases.filter((alias) => intent.includes(normalize(alias)));
+          return {
+            mission,
+            matchedSignals,
+            score: matchedSignals.reduce((total, signal) => total + Math.max(1, normalize(signal).split(' ').length), 0),
+          };
+        })
+        .sort((a, b) => b.score - a.score);
+      const winner = scored[0];
+      if (winner && winner.score > 0) {
+        return {
+          missionId: winner.mission.id,
+          confidence: winner.score >= 2 ? 'high' : 'medium',
+          reason: `Intent matched "${winner.mission.title}" mission signals.`,
+          matchedSignals: winner.matchedSignals,
+        };
+      }
+    }
 
     const fallback = input.catalog.find((mission) => mission.audience.includes(input.selectedProfile))
       || input.catalog[0]

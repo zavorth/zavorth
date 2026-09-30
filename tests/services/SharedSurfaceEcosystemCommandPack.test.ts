@@ -313,12 +313,12 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
         renderReport: jest.fn((snapshot: unknown) => `Subagents ${snapshot.status}`),
       }),
     });
-    const ctx = buildCtx('/agents spawn --mock-live --roles planner,qa revisar canais');
+    const ctx = buildCtx('/agents spawn --dry-live --roles planner,qa revisar canais');
 
     const handled = await pack.maybeHandle(
       asPartial(ctx),
       '/agents',
-      'spawn --mock-live --roles planner,qa revisar canais',
+      'spawn --dry-live --roles planner,qa revisar canais',
     );
 
     expect(handled).toBe(true);
@@ -326,7 +326,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       expect.objectContaining({
         source: 'channel',
         live: true,
-        mockLive: true,
+        dryLive: true,
         roleIds: ['planner', 'qa'],
         text: 'revisar canais',
       }),

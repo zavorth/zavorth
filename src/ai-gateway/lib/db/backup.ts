@@ -1,4 +1,5 @@
 import { asErrorLike } from '../../../utils/errorLike';
+import { computeRetryDelayMs } from '../../../providers/protocols/RetryPolicyEngine.js';
 import { resetAllDbModuleState } from "./stateReset";
 /**
  * db/backup.js — Database backup/restore operations.
@@ -63,7 +64,7 @@ export async function unlinkFileWithRetry(
         err && typeof err === "object" && "code" in err ? (err as NodeJS.ErrnoException).code : "";
       if (code === "ENOENT") return;
       if (retryableCodes.has(String(code)) && attempt < maxAttempts - 1) {
-        await sleep(baseDelayMs * (attempt + 1));
+        await sleep(computeRetryDelayMs({ baseDelayMs, attempt, mode: 'linear' }));
       } else {
         throw err;
       }

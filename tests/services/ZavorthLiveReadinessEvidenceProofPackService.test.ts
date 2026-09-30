@@ -152,7 +152,7 @@ describe('ZavorthLiveReadinessEvidenceProofPackService Certification matrix', ()
       },
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-9-live-readiness-evidence-proof-pack');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-9-live-readiness-evidence-proof-pack');
     expect(snapshot.status).toBe('passed');
     expect(snapshot.summary.providerLiveReady).toBe(1);
     expect(snapshot.summary.providerDefaultRouteAllowed).toBe(1);

@@ -14,10 +14,10 @@ describe('ZavorthLlmRuntimeService', () => {
   beforeEach(() => { tmpDir = makeTmpDir(); });
   afterEach(() => { fs.rmSync(tmpDir, { recursive: true, force: true }); });
 
-  it('should create instance with default provider', () => {
+  it('should create instance without hardcoded default provider', () => {
     const svc = new ZavorthLlmRuntimeService();
     expect(svc).toBeDefined();
-    expect(svc.getPreferredProviderName()).toBeTruthy();
+    expect(() => svc.getPreferredProviderName()).toThrow('No provider selected');
   });
 
   it('should create instance with custom provider', () => {

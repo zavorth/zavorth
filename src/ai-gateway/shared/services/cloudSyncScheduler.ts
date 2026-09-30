@@ -1,7 +1,8 @@
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { isCloudEnabled } from "@/lib/localDb";
 import { getRuntimePorts } from "@/lib/runtime/ports";
-import { logger } from '@/shared/utils/logger';const { zavorthControlPort } = getRuntimePorts();
+import { logger } from '@/shared/utils/logger';
+import { computeRetryDelayMs } from '../../../providers/protocols/RetryPolicyEngine.js';const { zavorthControlPort } = getRuntimePorts();
 
 const INTERNAL_BASE_URL =
   process.env.BASE_URL ||
@@ -78,7 +79,7 @@ export class CloudSyncScheduler {
           return null;
         }
 
-        const delay = Math.min(1000 * Math.pow(2, attempt), 10000); // Max 10s
+        const delay = computeRetryDelayMs({ baseDelayMs: 1000, attempt, maxDelayMs: 10000 });
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }

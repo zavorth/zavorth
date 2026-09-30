@@ -58,19 +58,26 @@ export function readDefaultOnFlag(
  * Env kill switches are accepted for metrics/compat but do not re-enable free-text NLU packs.
  */
 export function isTelegramAgentFirstFreeTextEnabled(
-  _env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return true;
+  if (!readDefaultOnFlag(env, 'ZAVORTH_SURFACE_AGENT_FIRST', true)) {
+    return false;
+  }
+  return readDefaultOnFlag(env, 'ZAVORTH_TELEGRAM_AGENT_FIRST', true);
 }
 
 /**
- * Free text goes to agent on every surface.
+ * Free text goes to agent on every surface unless explicitly disabled via env flag.
  */
 export function isSurfaceAgentFirstEnabled(
-  _platform?: string | null,
-  _env: NodeJS.ProcessEnv = process.env,
+  platform?: string | null,
+  env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return true;
+  const normalized = String(platform || '').trim().toLowerCase();
+  if (normalized === 'telegram') {
+    return isTelegramAgentFirstFreeTextEnabled(env);
+  }
+  return readDefaultOnFlag(env, 'ZAVORTH_SURFACE_AGENT_FIRST', true);
 }
 
 export function shouldPassNaturalTextToAgent(
@@ -79,14 +86,13 @@ export function shouldPassNaturalTextToAgent(
     rawText: string;
     hasParsedSlashCommand?: boolean;
   },
-  _env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const text = String(input.rawText || '').trim();
   if (!text) return false;
   if (input.hasParsedSlashCommand) return false;
   if (text.startsWith('/')) return false;
-  // Always agent for free text (agent-first). Env kept only so tests can still call this API.
-  return true;
+  return isSurfaceAgentFirstEnabled(input.platform, env);
 }
 
 export function recordAgentFirstMetric(

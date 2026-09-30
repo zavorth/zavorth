@@ -134,7 +134,7 @@ describe('SharedSurfaceRuntimeMaintenanceCommandPack', () => {
         requestedBy: 'telegram-user',
       }),
     );
-    expect(ctx.reply).toHaveBeenNthCalledWith(1, 'Montando um plano seguro de autoreparo agora.');
+    expect(ctx.reply).toHaveBeenNthCalledWith(1, 'Building a safe autorepair plan right now.');
     expect(ctx.reply).toHaveBeenNthCalledWith(2, expect.stringContaining('Plano de autoreparo montado.'));
     expect(ctx.reply).toHaveBeenNthCalledWith(2, expect.stringContaining('shared-autorepair-dry_run'));
   });

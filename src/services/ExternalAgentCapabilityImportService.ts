@@ -15,6 +15,7 @@ import {
   type ExternalAgentCapabilityImportResult,
   type ExternalAgentListCapabilitiesResult,
 } from '../contracts/external/ZavorthExternalAgentCapabilityImportContract.js';
+import { FORMAT_VERSIONS } from '../core/formatVersions.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentProfile,
@@ -459,7 +460,7 @@ function baseReceipt(input: {
   nextCommands: string[];
 }): ExternalAgentCapabilityImportReceipt {
   return {
-    schemaVersion: 'zavorth.external-agent-capability-import-receipt.v1',
+    schemaVersion: `zavorth.external-agent-capability-import-receipt.v${FORMAT_VERSIONS['external-agent-capability-import-receipt']}`,
     contractVersion: ZAVORTH_EXTERNAL_AGENT_CAPABILITY_IMPORT_CONTRACT_VERSION,
     id: input.id,
     generatedAt: input.generatedAt,

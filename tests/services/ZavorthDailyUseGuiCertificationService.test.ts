@@ -83,7 +83,7 @@ describe('ZavorthDailyUseGuiCertificationService', () => {
         total: 10,
       }),
       safety: expect.objectContaining({
-        dashboardCanExecute: false,
+        zavorthControlCanExecute: false,
         desktopCanBypassRuntime: false,
         policyBrokerRequiredForMutableActions: true,
         previewFirstChat: true,

@@ -286,7 +286,7 @@ export class ZavorthCapabilityCatalogService {
         id: capability.id,
         label: capability.label,
         description: capability.description,
-        routingReason: capability.routing_reason || capability.intent || 'Rota automatica without additional summary.',
+      routingReason: capability.routing_reason || capability.intent || 'Automatic route without additional summary.',
         executorPreference: capability.executor_preference ?? null,
         confidence: Number.isFinite(Number(capability.routing_confidence))
           ? Number(capability.routing_confidence)
@@ -429,12 +429,12 @@ export class ZavorthCapabilityCatalogService {
       ? `Zavorth exposes ${summary.total} capabilities across core and plugins.`
       : `Zavorth exposes ${summary.total} capabilities loaded in core.`;
     const operatorSummary = [
-      `${summary.commands} comandos diretos e ${summary.implicitRoutes} rotas automaticas.`,
-      `${platformSummary.ready} plataforma(s) ready e ${platformSummary.partial} em preparo.`,
+      `${summary.commands} direct commands and ${summary.implicitRoutes} automatic routes.`,
+      `${platformSummary.ready} platform(s) ready and ${platformSummary.partial} in preparation.`,
       `${integrationSummary.ready} ready integration(s) in the hub, ${integrationSummary.needsConfiguration} waiting for configuration.`,
       `${providerSummary.ready} provider(s) ready; active ${providerSummary.activeProviderName}/${providerSummary.activeModelName}.`,
-      `${mcpSummary.connected}/${mcpSummary.enabled} capability(ies) MCP conectada(s) com ${mcpSummary.tools} tool(s) registradas.`,
-      `${agentOsSummary.activeLoops} loop(s) active and ${agentOsSummary.resumableLoops} resumiveis no agent OS limitado.`,
+      `${mcpSummary.connected}/${mcpSummary.enabled} MCP capability(ies) connected with ${mcpSummary.tools} registered tool(s).`,
+      `${agentOsSummary.activeLoops} loop(s) active and ${agentOsSummary.resumableLoops} resumable in the bounded agent OS.`,
     ].join(' ');
 
     return {

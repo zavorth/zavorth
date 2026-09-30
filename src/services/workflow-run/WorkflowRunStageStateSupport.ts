@@ -105,7 +105,7 @@ export class WorkflowRunStageStateSupport {
     if (status === 'blocked') {
       return 'was blocked and needs to be unlocked';
     }
-    return 'failed e pode ser resumption a partir daqui';
+    return 'failed and can be resumed from here';
   }
 
   public static resolveActionableStages(run: WorkflowRunSnapshot): WorkflowRunActionableStageSnapshot[] {

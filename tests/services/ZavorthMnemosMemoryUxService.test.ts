@@ -35,13 +35,13 @@ describe('ZavorthMnemosMemoryUxService', () => {
         providerCall: false,
         networkCall: false,
         durableMutation: false,
-        dashboardCanWriteMemory: false,
+        zavorthControlCanWriteMemory: false,
         cliWriteRequiresApproval: true,
         telegramWriteRequiresApproval: true,
         rawJsonHiddenByDefault: true,
       }),
     }));
-    expect(snapshot.summary.surfaces).toEqual(['dashboard', 'cli', 'telegram']);
+    expect(snapshot.summary.surfaces).toEqual(['zavorthControl', 'cli', 'telegram']);
     expect(snapshot.panels.map((panel) => panel.title)).toEqual(expect.arrayContaining([
       'Memory Health',
       'Procedural Rules',

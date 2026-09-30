@@ -262,7 +262,7 @@ export class WorkspaceRoutingAdvisor {
         ),
         rationale: appendApprovalFrictionRationale(
           workflowExecutorRecommendation?.rationale
-            || `Historico recente dworkflow ${preliminaryWorkflowRecommendation?.workflow || 'principal'} favorece ${workflowExecutor}.`,
+            || `Recent history for workflow ${preliminaryWorkflowRecommendation?.workflow || 'main'} favors ${workflowExecutor}.`,
           workflowFriction,
         ),
       });
@@ -295,7 +295,7 @@ export class WorkspaceRoutingAdvisor {
         ),
         rationale: appendApprovalFrictionRationale(
           workflowStageExecutorRecommendation?.rationale
-            || `Historico recente da stage ${workflowStageRole} dworkflow ${preliminaryWorkflowRecommendation?.workflow || 'principal'} favorece ${workflowStageExecutor}.`,
+            || `Recent history for stage ${workflowStageRole} of workflow ${preliminaryWorkflowRecommendation?.workflow || 'main'} favors ${workflowStageExecutor}.`,
           workflowStageFriction,
         ),
       });
@@ -314,7 +314,7 @@ export class WorkspaceRoutingAdvisor {
         source: 'success_history',
         confidence: applyApprovalFrictionPenalty(0.58, historyFriction),
         rationale: appendApprovalFrictionRationale(
-          `Executor com melhor desempenho recente no workspace: ${topSuccessfulExecutor}.`,
+          `Executor with the best recent performance in the workspace: ${topSuccessfulExecutor}.`,
           historyFriction,
         ),
       });
@@ -361,7 +361,7 @@ export class WorkspaceRoutingAdvisor {
         );
         if (avoidedRouteOutcome) {
           rationale.push(
-            `Evitei ${avoidedRejectedRoute.executor} porque essa rota acumulou rejeicoes recentes (${avoidedRouteOutcome.rejected_count}) in this workspace.`,
+            `Avoided ${avoidedRejectedRoute.executor} because this route accumulated recent rejections (${avoidedRouteOutcome.rejected_count}) in this workspace.`,
           );
         }
       }
@@ -370,7 +370,7 @@ export class WorkspaceRoutingAdvisor {
         && dominantApprovalFriction.executor !== selectedCandidate.executor
       ) {
         rationale.push(
-          `Evitei ${dominantApprovalFriction.executor} por operational friction recente com ${dominantApprovalFriction.executor} (${dominantApprovalFriction.rationale}).`,
+          `Avoided ${dominantApprovalFriction.executor} due to recent operational friction with ${dominantApprovalFriction.executor} (${dominantApprovalFriction.rationale}).`,
         );
       }
     }
@@ -391,7 +391,7 @@ export class WorkspaceRoutingAdvisor {
     if (blockedExecutorReasons.length > 0) {
       rationale.push(...blockedExecutorReasons);
     } else if (!selectedCandidate && blockedExecutors.length > 0) {
-      rationale.push(`Executores evitados por friction ou failures recorrentes: ${blockedExecutors.join(', ')}.`);
+      rationale.push(`Executors avoided due to friction or recurring failures: ${blockedExecutors.join(', ')}.`);
     }
 
     const responseStyleRecommendation = directResponseStyleRecommendations.find((entry) => {
@@ -426,7 +426,7 @@ export class WorkspaceRoutingAdvisor {
     }) || null;
     const llmRecommendation = buildLlmRecommendation(subtypeLlmRecommendation, kindLlmRecommendation);
     if (llmRecommendation) {
-      rationale.push(`LLM recomendado: ${llmRecommendation.provider}${llmRecommendation.model ? `/${llmRecommendation.model}` : ''}.`);
+      rationale.push(`Recommended LLM: ${llmRecommendation.provider}${llmRecommendation.model ? `/${llmRecommendation.model}` : ''}.`);
     }
 
     let workflowRecommendation = buildWorkflowRecommendation({
@@ -453,10 +453,10 @@ export class WorkspaceRoutingAdvisor {
         confidence: applyWorkflowFrictionPenalty(workflowRecommendation.confidence, workflowFriction),
         rationale: `${workflowRecommendation.rationale} ${workflowFriction.rationale}`.trim(),
       };
-      rationale.push(`Workflow ${workflowRecommendation.workflow} pede mais controle in this workspace (${workflowFriction.rationale}).`);
+      rationale.push(`Workflow ${workflowRecommendation.workflow} requires more control in this workspace (${workflowFriction.rationale}).`);
       if (Number(workflowFriction.recovered_count || 0) > 0) {
         rationale.push(
-          `Also considerei que esse workflow already se recuperou ${Number(workflowFriction.recovered_count || 0)} vez(es) recentemente${workflowFriction.last_recovered_stage_label ? ` via ${workflowFriction.last_recovered_stage_label}` : ''}.`,
+          `Also considered that this workflow already recovered ${Number(workflowFriction.recovered_count || 0)} time(s) recently${workflowFriction.last_recovered_stage_label ? ` via ${workflowFriction.last_recovered_stage_label}` : ''}.`,
         );
       }
       if (!responseStyleRecommendation?.rationale && shouldUseCheckpointedWorkflowStyle(workflowFriction)) {
@@ -483,7 +483,7 @@ export class WorkspaceRoutingAdvisor {
       workflowRecommendation = null;
     }
     if (workflowRecommendation) {
-      rationale.push(`Workflow recomendado: ${workflowRecommendation.workflow} (${workflowRecommendation.rationale}).`);
+      rationale.push(`Recommended workflow: ${workflowRecommendation.workflow} (${workflowRecommendation.rationale}).`);
     }
 
     return {

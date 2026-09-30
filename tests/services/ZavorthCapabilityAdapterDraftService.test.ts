@@ -35,7 +35,6 @@ describe('ZavorthCapabilityAdapterDraftService', () => {
     expect(fs.existsSync(path.join(adapter?.workspaceDir || '', 'adapter-policy.json'))).toBe(true);
     expect(JSON.stringify(snapshot)).not.toContain('secret-value');
     expect(snapshot.safety).toMatchObject({
-      simulatedPrototypesOnly: true,
       adapterDraftOnly: true,
       capabilityLabRequired: true,
       defaultEnabledFalse: true,

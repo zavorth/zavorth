@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { v4 as randomUUID } from 'uuid';
 import type { Database as BetterSqliteDatabase } from 'better-sqlite3';
+import { FORMAT_VERSIONS } from '../../core/formatVersions.js';
 
 export interface SessionState {
   id: string;
@@ -94,7 +95,7 @@ export interface SessionPersistenceOptions {
   maxMemoryChunks?: number;
 }
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = FORMAT_VERSIONS['session-persistence'];
 
 type SqliteConstructor = new (
   filename: string,

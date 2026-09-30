@@ -69,7 +69,7 @@ type WorkflowTaskMetadata = {
   workflow_status: WorkflowRunSnapshot['status'];
   traceId: string;
   runId: string;
-  sessionId: string;
+  sessionId: string | null;
   workflow_resume_stage_id: string | null;
   workflow_resume_stage_label: string | null;
   workflow_resume_stage_status: string | null;
@@ -102,31 +102,36 @@ export class WorkflowRunSupport {
   }
 
   public normalizeRun(run: WorkflowRunSnapshot): WorkflowRunSnapshot {
+    const rawStages = Array.isArray(run?.phases)
+      ? run.phases
+      : Array.isArray(run?.stages)
+        ? run.stages
+        : [];
+    const normalizedPhases = rawStages.map((stage, index) => ({
+      id: String(stage?.id || '').trim(),
+      label: String(stage?.label || '').trim(),
+      executor: String(stage?.executor || 'codex').trim() as WorkflowRunStageSnapshot['executor'],
+      role: String(stage?.role || '').trim(),
+      strategy_note: this.normalizeNullableString(stage?.strategy_note),
+      index: Number.isFinite(stage?.index) ? Number(stage.index) : index,
+      status: String(stage?.status || 'pending').trim() as WorkflowStageStatus,
+      task_id: this.normalizeNullableString(stage?.task_id),
+      attempt_count: Math.max(0, Number(stage?.attempt_count || 0)),
+      objective: this.normalizeNullableString(stage?.objective),
+      handoff_summary: this.normalizeNullableString(stage?.handoff_summary),
+      started_at: this.normalizeNullableString(stage?.started_at),
+      finished_at: this.normalizeNullableString(stage?.finished_at),
+      result_summary: this.normalizeNullableString(stage?.result_summary),
+      artifact_count: Math.max(0, Number(stage?.artifact_count || 0)),
+    }));
     const normalized = {
       ...run,
       operator_state: run?.operator_state === 'closed' ? 'closed' : 'active',
       operator_closed_at: this.normalizeNullableString(run?.operator_closed_at),
       operator_close_reason: this.normalizeNullableString(run?.operator_close_reason),
       operator_closed_by_surface: this.normalizeNullableString(run?.operator_closed_by_surface),
-      phases: Array.isArray(run?.phases)
-        ? run.phases.map((stage, index) => ({
-            id: String(stage?.id || '').trim(),
-            label: String(stage?.label || '').trim(),
-            executor: String(stage?.executor || 'codex').trim() as WorkflowRunStageSnapshot['executor'],
-            role: String(stage?.role || '').trim(),
-            strategy_note: this.normalizeNullableString(stage?.strategy_note),
-            index: Number.isFinite(stage?.index) ? Number(stage.index) : index,
-            status: String(stage?.status || 'pending').trim() as WorkflowStageStatus,
-            task_id: this.normalizeNullableString(stage?.task_id),
-            attempt_count: Math.max(0, Number(stage?.attempt_count || 0)),
-            objective: this.normalizeNullableString(stage?.objective),
-            handoff_summary: this.normalizeNullableString(stage?.handoff_summary),
-            started_at: this.normalizeNullableString(stage?.started_at),
-            finished_at: this.normalizeNullableString(stage?.finished_at),
-            result_summary: this.normalizeNullableString(stage?.result_summary),
-            artifact_count: Math.max(0, Number(stage?.artifact_count || 0)),
-          }))
-        : [],
+      phases: normalizedPhases,
+      stages: normalizedPhases,
       artifacts: Array.isArray(run?.artifacts) ? run.artifacts : [],
       origin: this.normalizeOrigin(run?.origin),
       trigger: this.normalizeTrigger(run?.trigger),
@@ -311,7 +316,7 @@ export class WorkflowRunSupport {
         kind: 'approval',
         id: this.buildStageApprovalId(run, stage),
         status: input.action === 'approve' ? 'approved' : 'blocked',
-        summary: String(input.summary || '').trim() || `Approval da step ${stage.label} registrada.`,
+        summary: String(input.summary || '').trim() || `Approval for stage ${stage.label} recorded.`,
         at: now,
         parentId: run.workflow_run_id,
         approvalId: this.buildStageApprovalId(run, stage),
@@ -363,7 +368,7 @@ export class WorkflowRunSupport {
     const now = this.runtime.now().toISOString();
     run.operator_state = 'closed';
     run.operator_closed_at = now;
-    run.operator_close_reason = String(input.reason || '').trim() || 'workflow encerrado by the operator';
+    run.operator_close_reason = String(input.reason || '').trim() || 'workflow closed by the operator';
     run.operator_closed_by_surface = String(input.surface || '').trim() || null;
     run.updated_at = now;
     this.syncRunDerivedState(run);
@@ -391,7 +396,7 @@ export class WorkflowRunSupport {
       } catch (error: unknown) {
         const err = asErrorLike(error);
         const errorMessage = error instanceof Error ? err.message : String(error);
-        this.runtime.logRepo?.log('error', 'BotGateway', `error ao enviar broadcast: ${errorMessage}`);
+        this.runtime.logRepo?.log('error', 'BotGateway', `error sending broadcast: ${errorMessage}`);
       }
     }
   }
@@ -447,7 +452,7 @@ export class WorkflowRunSupport {
       workflow_status: run.status,
       traceId: correlation.traceId,
       runId: correlation.runId,
-      sessionId: correlation.sessionId || '',
+      sessionId: correlation.sessionId || null,
       workflow_resume_stage_id: run.resume_stage?.id || null,
       workflow_resume_stage_label: run.resume_stage?.label || null,
       workflow_resume_stage_status: run.resume_stage?.status || null,
@@ -484,18 +489,18 @@ export class WorkflowRunSupport {
   public buildCompletionSummary(run: WorkflowRunSnapshot): { lead: string; details: string[] } {
     const lead =
       run.status === 'completed'
-        ? 'Workflow completed com todas as stages finalizadas.'
+        ? 'Workflow completed with all stages finished.'
         : run.status === 'approval_pending'
-        ? 'Workflow pausado waiting for approval.'
-        : 'Workflow interrupted before do closure completo.';
+        ? 'Workflow paused waiting for approval.'
+        : 'Workflow interrupted before full closure.';
 
     const details = [
       `Run: ${run.workflow_run_id}`,
       `Completed steps: ${run.phases.filter((stage) => stage.status === 'completed').length}/${run.phases.length}`,
-      run.resume_stage ? `Resumesda sugerida: ${run.resume_stage.label}` : null,
-      run.resume_stage?.reason ? `Motivo: ${run.resume_stage.reason}` : null,
-      run.artifacts.length > 0 ? `Entregas agregadas: ${run.artifacts.length}` : null,
-      run.artifacts_manifest?.primary_artifact_name ? `Entrega principal: ${String(run.artifacts_manifest.primary_artifact_name)}`
+      run.resume_stage ? `Suggested resume: ${run.resume_stage.label}` : null,
+      run.resume_stage?.reason ? `Reason: ${run.resume_stage.reason}` : null,
+      run.artifacts.length > 0 ? `Aggregated deliverables: ${run.artifacts.length}` : null,
+      run.artifacts_manifest?.primary_artifact_name ? `Primary deliverable: ${String(run.artifacts_manifest.primary_artifact_name)}`
         : null,
     ].filter((value): value is string => Boolean(value));
 

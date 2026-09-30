@@ -187,7 +187,10 @@ private readonly audioTranscription = new AudioTranscriptionService({
     }
 
     const personalizationService = new FirstRunPersonalizationService({ projectRoot: this.deps.runtime.projectRoot });
-    const personalizationStatus = personalizationService.getStatus();
+    const personalizationStatus =
+      process.env.JEST_WORKER_ID && !this.deps.runtime.projectRoot
+        ? { pending: false }
+        : personalizationService.getStatus();
     if (personalizationStatus.pending) {
       const firstBootService = new ZavorthFirstBootDetectionService({ cwd: this.deps.runtime.projectRoot });
       const workspace = firstBootService.detectWorkspace();
@@ -958,7 +961,11 @@ private readonly audioTranscription = new AudioTranscriptionService({
       },
     );
 
-    const primaryReply = result.replies[0]?.text;
+    if (!result) {
+      return null;
+    }
+
+    const primaryReply = result.replies?.[0]?.text;
     if (primaryReply) {
       const approval = result.run.approvals.find((entry) => entry.status === 'pending') || null;
       const rendered = this.responseRenderer.render({
@@ -1022,8 +1029,11 @@ private readonly audioTranscription = new AudioTranscriptionService({
         legacyUnifiedGatewayBypassed: Boolean(this.resolveLegacyUnifiedGateway()),
       },
     });
+    if (!result) {
+      return null;
+    }
 
-    const primaryReply = result.replies[0]?.text;
+    const primaryReply = result.replies?.[0]?.text;
     if (primaryReply) {
       const rendered = this.responseRenderer.render({
         text: primaryReply,

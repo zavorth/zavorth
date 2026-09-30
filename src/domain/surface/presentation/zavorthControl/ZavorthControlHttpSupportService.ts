@@ -7,6 +7,16 @@ export type ZavorthControlHttpCorsDeps = {
   publicBaseUrl: string | null;
 };
 
+export class ZavorthControlHttpBodyError extends Error {
+  public readonly statusCode: number;
+
+  constructor(message: string, statusCode = 400) {
+    super(message);
+    this.name = 'ZavorthControlHttpBodyError';
+    this.statusCode = statusCode;
+  }
+}
+
 export class ZavorthControlHttpSupportService {
   public normalizePath(pathname: string): string {
     if (!pathname || pathname === '/') {
@@ -62,25 +72,63 @@ export class ZavorthControlHttpSupportService {
     return true;
   }
 
-  public readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
-    return this.readRawBody(req).then((body) => {
-      if (!body.trim()) {
-        return {};
+  public async readJsonBody(req: http.IncomingMessage, byteLimit?: number): Promise<Record<string, unknown>> {
+    const body = await this.readRawBody(req, byteLimit);
+    if (!body.trim()) {
+      return {};
+    }
+    const parsed: unknown = JSON.parse(body);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      throw new ZavorthControlHttpBodyError('Request body must be an object', 400);
+    }
+    const checkComplexity = (value: unknown, depth = 1): void => {
+      if (depth > 30) {
+        throw new ZavorthControlHttpBodyError('Request body structure is too complex', 400);
       }
-      return JSON.parse(body);
-    });
+      if (typeof value === 'object' && value !== null) {
+        for (const item of Object.values(value)) {
+          checkComplexity(item, depth + 1);
+        }
+      }
+    };
+    checkComplexity(parsed);
+    return parsed as Record<string, unknown>;
   }
 
-  public readRawBody(req: http.IncomingMessage): Promise<string> {
+  public readRawBody(req: http.IncomingMessage, byteLimit = 1_048_576): Promise<string> {
+    const declaredLength = Number.parseInt(String(req.headers['content-length'] || ''), 10);
+    if (Number.isFinite(declaredLength) && declaredLength > byteLimit) {
+      return Promise.reject(new ZavorthControlHttpBodyError('Payload too large', 413));
+    }
+
     return new Promise((resolve, reject) => {
       let body = '';
-      req.on('data', (chunk) => {
+      let totalBytes = 0;
+      let rejected = false;
+
+      req.on('data', (chunk: Buffer | string) => {
+        if (rejected) return;
+        const chunkSize = Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk);
+        totalBytes += chunkSize;
+        if (totalBytes > byteLimit) {
+          rejected = true;
+          reject(new ZavorthControlHttpBodyError('Payload too large', 413));
+          return;
+        }
         body += chunk.toString();
       });
+
       req.on('end', () => {
-        resolve(body);
+        if (!rejected) {
+          resolve(body);
+        }
       });
-      req.on('error', reject);
+
+      req.on('error', (err) => {
+        if (!rejected) {
+          reject(err);
+        }
+      });
     });
   }
 }

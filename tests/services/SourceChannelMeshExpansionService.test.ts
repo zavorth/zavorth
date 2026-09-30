@@ -142,7 +142,7 @@ describe('SourceChannelMeshExpansionService Connector registry', () => {
     const text = service.formatSnapshotText(snapshot);
 
     expect(snapshot.status).toBe('passed');
-    expect(snapshot.phase).toBe(4);
+    expect(snapshot.gate).toBe('source-channel-mesh-expansion');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
         packagesTracked: 8,
@@ -189,7 +189,7 @@ describe('SourceChannelMeshExpansionService Connector registry', () => {
         whatsappBaileysRequiresPatchRiskOwnerDecision: true,
       }),
     );
-    expect(snapshot.commands.nextStage).toBe('Credential vault - Memory, Document, Search And Terminal Pack');
+    expect(snapshot.commands.nextAction).toBe('Credential vault - Memory, Document, Search And Terminal Pack');
     expect(text).toContain('Zavorth Source Channel Mesh Expansion - Connector registry');
     expect(text).toContain('Next: Credential vault - Memory, Document, Search And Terminal Pack');
   });

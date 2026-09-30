@@ -573,6 +573,7 @@ describe('WorkboardService', () => {
 
       service.createColumn(board1.id, 'Col A', '#fff');
       service.createColumn(board1.id, 'Col B', '#fff');
+      service.createColumn(board2.id, 'Col X', '#fff');
 
       const updated1 = service.getBoard(board1.id)!;
       const updated2 = service.getBoard(board2.id)!;

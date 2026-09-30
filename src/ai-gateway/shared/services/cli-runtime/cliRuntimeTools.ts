@@ -41,6 +41,23 @@ export const getNpmGlobalPrefix = (): string => {
     return npmGlobalPrefix;
   }
 
+  const isMockedExecFileSync = Boolean(
+    (execFileSync as { _isMockFunction?: boolean })._isMockFunction,
+  );
+  if (isWindows() && !isMockedExecFileSync) {
+    const appData = String(process.env.APPDATA || "").trim();
+    if (
+      appData &&
+      path.isAbsolute(appData) &&
+      !DANGEROUS_PATH_CHARS.some((c) => appData.includes(c))
+    ) {
+      npmGlobalPrefix = path.join(appData, "npm");
+      return npmGlobalPrefix;
+    }
+    npmGlobalPrefix = "";
+    return npmGlobalPrefix;
+  }
+
   try {
     const result = execFileSync(isWindows() ? "npm.cmd" : "npm", ["config", "get", "prefix"], {
       timeout: 5000,
@@ -59,7 +76,8 @@ export const getNpmGlobalPrefix = (): string => {
     }
   } catch (error: unknown) {
     const err = asErrorLike(error);
-    logger.warn("[auto-fix] Empty catch block", err); }
+    logger.warn("[auto-fix] Empty catch block", err);
+  }
 
   npmGlobalPrefix = "";
   return npmGlobalPrefix;

@@ -87,10 +87,11 @@ export class WebAppPolishContractService {
         webQa: 'npm run test:web:qa',
       },
       nextRecommendedGate: {
+        stage: '43',
         gate: 'artifact-replay',
         title: 'Artifact And Replay Workbench',
         reason:
-          'after de polir a web/app como surface de produto, a next passo combinada aprofunda artifacts, replay e comparison de runs.',
+          'After polishing the web/app as a product surface, the next recommended step deepens artifacts, replay, and run comparison.',
       },
     };
   }
@@ -109,7 +110,7 @@ export class WebAppPolishContractService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`Next recommended step: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -125,7 +126,7 @@ export class WebAppPolishContractService {
         ? requirement.reason
         : `${requirement.reason} Missing markers must return to the surface.`,
       requirement.asset,
-      missing.map((marker) => `faltando: ${marker}`),
+      missing.map((marker) => `missing: ${marker}`),
     );
   }
 

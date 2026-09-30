@@ -384,7 +384,7 @@ export class GoalLoopWorkerService {
   }
 }
 
-function summarizeAgentRun(result: UniversalAgentRunResult): GoalLoopWorkerAgentRunSummary {
+export function summarizeAgentRun(result: UniversalAgentRunResult): GoalLoopWorkerAgentRunSummary {
   const replyText = result.replies[0]?.text || result.run.summary || null;
   return {
     ok: result.ok,
@@ -396,7 +396,7 @@ function summarizeAgentRun(result: UniversalAgentRunResult): GoalLoopWorkerAgent
   };
 }
 
-function resolveTaskStatus(result: UniversalAgentRunResult): TaskPlaneStatus {
+export function resolveTaskStatus(result: UniversalAgentRunResult): TaskPlaneStatus {
   if (result.run.status === 'waiting_approval') return 'waiting_approval';
   if (result.run.status === 'failed') return 'failed';
   if (result.run.status === 'cancelled') return 'cancelled';
@@ -424,17 +424,17 @@ function payloadForTask(task: TaskPlaneItem, extra: Record<string, unknown>): Re
   };
 }
 
-function normalize(value: unknown, fallback = ''): string {
+export function normalize(value: unknown, fallback = ''): string {
   const text = String(value ?? '').trim();
   return text || fallback;
 }
 
-function clampInt(value: number, min: number, max: number): number {
+export function clampInt(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.max(min, Math.min(max, Math.floor(value)));
 }
 
-function claimExpired(task: TaskPlaneItem, now: Date): boolean {
+export function claimExpired(task: TaskPlaneItem, now: Date): boolean {
   if (!task.claim?.leaseUntil) return false;
   const leaseUntil = Date.parse(task.claim.leaseUntil);
   return Number.isFinite(leaseUntil) && leaseUntil <= now.getTime();

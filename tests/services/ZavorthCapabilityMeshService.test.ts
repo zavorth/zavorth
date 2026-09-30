@@ -75,7 +75,7 @@ describe('ZavorthCapabilityMeshService', () => {
       candidate.kind === 'external-agent' && candidate.metadata.externalProfileId === 'rust-reviewer',
     )).toBe(true);
     expect(snapshot.selected.decision).toBe('delegate-external-agent');
-    expect(snapshot.selected.summary).toContain('aprovacao por chamada');
+    expect(snapshot.selected.summary).toContain('requires approval per call');
     expect(snapshot.selected.nextCommand).toContain('zavorth external-agent run');
     expect(snapshot.selected.nextCommand).not.toContain('--approve-external-execution');
     expect(snapshot.safety.perRunApprovalStillRequired).toBe(true);

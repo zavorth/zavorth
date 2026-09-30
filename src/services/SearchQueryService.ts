@@ -150,10 +150,12 @@ export class SearchQueryService {
       ? policyDecision.sanitizedQuery
       : request.query;
 
-    const augmentation = augmentSearchQuery(effectiveQuery, request.evidenceDomain || 'auto');
+    const augmentation = mode === 'deep'
+      ? augmentSearchQuery(effectiveQuery, request.evidenceDomain || 'auto')
+      : { augmentationApplied: false, effectiveQuery };
     const augmentedRequest = augmentation.augmentationApplied
       ? { ...request, query: augmentation.effectiveQuery }
-      : request;
+      : { ...request, query: effectiveQuery };
 
     const intent = await this.intentClassifier.classify({
       query: augmentedRequest.query,
@@ -171,7 +173,7 @@ export class SearchQueryService {
       return this.buildAdapterErrorResult(err, request, policyDecision, processedAt);
     }
 
-    const seedItems = buildSeedSourceItems(request, intent);
+    const seedItems = mode === 'deep' ? buildSeedSourceItems(request, intent) : [];
     const resolvedSeedItems = seedItems.length > 0 ? await resolveSeedSourceRedirects(seedItems) : [];
 
     // 5. Normalize results with evidence scoring + relevance filtering.
@@ -290,9 +292,11 @@ export class SearchQueryService {
     intent: SemanticIntent,
   ): Promise<AdapterSearchOutput> {
     const requestedProvider = this.requestedProviderId(request);
-    if (requestedProvider || mode === 'grounded') {
-      const groundingAdapter = (requestedProvider ? this.findAdapterForMode('grounded', requestedProvider) : null)
-        || this.findAdapterForMode('grounded');
+    if (requestedProvider && mode !== 'grounded' && !this.findAdapterForMode(mode, requestedProvider)) {
+      const groundingAdapter = this.findAdapterForMode('grounded', requestedProvider)
+        || (requestedProvider === 'google' || requestedProvider === 'gemini'
+          ? this.findAdapterForMode('grounded')
+          : null);
       if (groundingAdapter) {
         return this.invokeAdapter(groundingAdapter, request, intent);
       }
@@ -317,11 +321,15 @@ export class SearchQueryService {
     }
 
     if (mode === 'grounded') {
-      const groundingAdapter = this.findAdapterForMode('grounded', requestedProvider);
+      const groundingAdapter = (requestedProvider ? this.findAdapterForMode('grounded', requestedProvider) : null)
+        || this.findAdapterForMode('grounded');
       if (groundingAdapter) {
         try {
           const result = await this.invokeAdapter(groundingAdapter, request, intent);
-          if (result.groundedSynthesis?.synthesizedText && result.groundedSynthesis.synthesizedText.length > 50) {
+          if (
+            (result.groundedSynthesis?.synthesizedText && result.groundedSynthesis.synthesizedText.length > 50)
+            || result.items.length > 0
+          ) {
             return result;
           }
         } catch (error: unknown) {
@@ -381,7 +389,9 @@ export class SearchQueryService {
     intent: SemanticIntent,
   ): Promise<AdapterSearchOutput> {
     const candidate = adapter as unknown as { search: (req: SearchQueryRequest, intent?: SemanticIntent) => Promise<AdapterSearchOutput> };
-    return candidate.search(request, intent);
+    return adapter.adapterId === NEWS_RSS_ADAPTER_ID
+      ? candidate.search(request, intent)
+      : candidate.search(request);
   }
 
   private mergeAdapterOutputs(

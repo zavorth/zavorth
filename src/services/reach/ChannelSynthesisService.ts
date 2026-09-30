@@ -214,8 +214,8 @@ export class ChannelSynthesisService {
       '',
     ].join('\n'));
 
-    write('adapter.local.ts', [
-      `/** Auto-generated Tier C adapter local for ${channelId} */`,
+    const adapterStubContent = [
+      `/** Auto-generated Tier C adapter stub for ${channelId} */`,
       `export const channelId = ${JSON.stringify(channelId)};`,
       `export const webhookPath = ${JSON.stringify(pack.webhookPath)};`,
       `export const requiredEnvKeys = ${JSON.stringify(requiredEnvKeys)} as const;`,
@@ -233,7 +233,9 @@ export class ChannelSynthesisService {
       '  return { userId, chatId, rawText, isGroup: false };',
       '}',
       '',
-    ].join('\n'));
+    ].join('\n');
+    write('adapter.stub.ts', adapterStubContent);
+    write('adapter.local.ts', adapterStubContent);
 
     write('allowlist.policy.json', JSON.stringify({
       channelId,

@@ -158,8 +158,8 @@ describe('TenantTeamOpsService', () => {
 
     const report = service.renderReport();
 
-    expect(report).toContain('Gate tenant-team-ops - Tenant/Team Ops');
-    expect(report).toContain('proximo passo recomendada: complete - Ciclo 39-45 fechado');
+    expect(report).toContain('[tenant-team-ops] Tenant/Team Ops');
+    expect(report).toContain('Recommended next step: complete - Cycle 39-45 closed');
   });
 });
 

@@ -41,9 +41,9 @@ describe('SddOrchestratorService', () => {
     expect(workOrder.lifecycle).toBe('active');
     expect(workOrder.nextRole).toBe('execution');
     expect(workOrder.currentTask).toBe('Ajustar readiness');
-    expect(workOrder.runState.note).toContain('Proxima execucao sugerida');
+    expect(workOrder.runState.note).toContain('Suggested next execution');
     expect(workOrder.brief.label).toBe('Execution Agent');
-    expect(workOrder.brief.checklist[0]).toContain('Executar a task ativa');
+    expect(workOrder.brief.checklist[0]).toContain('run the active task');
   });
 
   it('records a handoff and moves the feature to review when no tasks remain abertas', () => {

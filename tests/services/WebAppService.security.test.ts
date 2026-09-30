@@ -1,5 +1,5 @@
 import { config } from '../../src/config/index.js';
-import { DashboardAuthService } from '../../src/services/DashboardAuthService.js';
+import { ZavorthControlAuthService } from '../../src/services/ZavorthControlAuthService.js';
 import { WebAppService } from '../../src/services/WebAppService.js';
 import { WebAppSecurityService } from '../../src/services/WebAppSecurityService.js';
 
@@ -19,7 +19,7 @@ describe('WebAppService security hardening', () => {
   function createSecurityOnlyWebAppService(): unknown {
     const service = Object.create(WebAppService.prototype);
     service.composition = {
-      webSecurity: new WebAppSecurityService(new DashboardAuthService()),
+      webSecurity: new WebAppSecurityService(new ZavorthControlAuthService()),
     };
     return service;
   }

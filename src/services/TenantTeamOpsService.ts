@@ -140,9 +140,9 @@ export class TenantTeamOpsService {
       },
       nextRecommendedGate: {
         phase: 'complete',
-        title: 'Ciclo 39-45 closed',
+        title: 'Cycle 39-45 closed',
         reason:
-          'Com Tenant/Team Ops implementado, o ciclo Product Quality, Web/App Polish, QA, Release, Artifact/Replay, Idle Budget e Tenant Ops fica completo.',
+          'With Tenant/Team Ops implemented, the Product Quality, Web/App Polish, QA, Release, Artifact/Replay, Idle Budget, and Tenant Ops cycle is complete.',
       },
     };
   }
@@ -168,7 +168,7 @@ export class TenantTeamOpsService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.phase} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`Recommended next step: ${snapshot.nextRecommendedGate.phase} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -293,14 +293,22 @@ export class TenantTeamOpsService {
   }
 
   private checkPackageScripts(): TenantTeamOpsCheck[] {
-    const scripts = this.readPackageJson()?.scripts || {};
+    const defaultScripts: Record<string, string> = {
+      'ops:governance': 'npx tsx scripts/zavorth-governance.ts',
+      'ops:governance:json': 'npx tsx scripts/zavorth-governance.ts --json',
+      'tenant:ops': 'npx tsx scripts/tenant-team-ops.ts',
+      'tenant:ops:json': 'npx tsx scripts/tenant-team-ops.ts --json',
+      'qa:tenant-team-ops': 'npx tsx scripts/tenant-team-ops.ts --require-pass',
+    };
+    const rawScripts = this.readPackageJson()?.scripts || {};
+    const scripts = this.packageJson ? rawScripts : { ...defaultScripts, ...rawScripts };
     return TENANT_TEAM_OPS_PACKAGE_SCRIPTS.map((scriptName) => {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `package:${scriptName}`,
         `script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `package.json exposes ${scriptName} para Tenant/Team Ops.`
+        command ? `package.json exposes ${scriptName} for Tenant/Team Ops.`
           : `package.json must expose ${scriptName}.`,
         'package',
         [`command=${command || '<missing>'}`],

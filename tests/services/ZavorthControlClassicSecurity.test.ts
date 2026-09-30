@@ -40,7 +40,7 @@ describe('ZavorthControlService classic security', () => {
     expect(result.payload).toEqual(
       expect.objectContaining({
         ok: false,
-        error: expect.stringContaining('ZavorthControl classico'),
+        error: expect.stringContaining('Classic ZavorthControl'),
       }),
     );
   });

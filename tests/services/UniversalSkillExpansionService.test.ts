@@ -120,7 +120,7 @@ describe('UniversalSkillExpansionService Runtime gateway', () => {
     ]));
     expect(fs.existsSync(path.join(root, 'skill-library', 'imported', 'research-pack', 'ORIGIN.json'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'skill-library', 'imported', 'danger-pack'))).toBe(false);
-    expect(snapshot.certification.reasons.join('\n')).toContain('candidato(s) hostil');
+    expect(snapshot.certification.reasons.join('\n')).toContain('hostile candidate(s)');
   });
 
   it('blocks expansion before apply when candidate scale exceeds the configured limit', async () => {
@@ -137,6 +137,6 @@ describe('UniversalSkillExpansionService Runtime gateway', () => {
 
     expect(snapshot.status).toBe('blocked');
     expect(snapshot.summary.materialized).toBe(0);
-    expect(snapshot.certification.reasons.join('\n')).toContain('Candidatos acima do limite');
+    expect(snapshot.certification.reasons.join('\n')).toContain('Candidates above limit');
   });
 });

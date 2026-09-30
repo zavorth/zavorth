@@ -92,6 +92,7 @@ export class WebsitePublicContractService {
 
     return {
       gate: 'website-public',
+      phase: 'website-public',
       surface: 'website-public',
       generatedAt: this.now().toISOString(),
       status: failed > 0 ? 'blocked' : warnings > 0 ? 'attention' : 'ready',
@@ -122,7 +123,7 @@ export class WebsitePublicContractService {
         gate: 'public-demo',
         title: 'Public Demo And Guided Story',
         reason:
-          'Com a landing real protegida por build, links, narractive e screenshots, o next passo e provar a promessa em uma demo public fixture-first.',
+          'With the real landing page protected by build, links, narrative, and screenshots, the next step is to prove the promise in a fixture-first public demo.',
       },
     };
   }
@@ -143,7 +144,7 @@ export class WebsitePublicContractService {
       }
     }
     lines.push('');
-    lines.push(`next passo recomendada: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
+    lines.push(`Next recommended gate: ${snapshot.nextRecommendedGate.gate} - ${snapshot.nextRecommendedGate.title}`);
     lines.push(snapshot.nextRecommendedGate.reason);
     return lines.join('\n');
   }
@@ -152,9 +153,9 @@ export class WebsitePublicContractService {
     const exists = this.existsSync(this.websiteRoot);
     return this.check(
       'website:root',
-      'base public zavorth-website',
+      'public zavorth-website base',
       exists ? 'pass' : 'fail',
-      exists ? 'repositorio zavorth-website encontrado como base public oficial.'
+      exists ? 'zavorth-website repository found as official public base.'
         : 'zavorth-website repository was not found. Configure ZAVORTH_WEBSITE_REPO_ROOT.',
       this.websiteRoot,
     );
@@ -168,7 +169,7 @@ export class WebsitePublicContractService {
     const ok = packageName === 'zavorth-website' && lockName === 'zavorth-website';
     return this.check(
       'website:package-name',
-      'package oficial do site',
+      'official site package',
       ok ? 'pass' : 'fail',
       ok ? 'package.json and package-lock.json point to zavorth-website.'
         : 'website package.json and package-lock.json must use name=zavorth-website.',
@@ -183,10 +184,10 @@ export class WebsitePublicContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `website:script:${scriptName}`,
-        `script do site ${scriptName}`,
+        `site script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `site exposes "${scriptName}" to build/contrato local.`
-          : `site must expose "${scriptName}" no package.json.`,
+        command ? `site exposes "${scriptName}" for local build/contract.`
+          : `site must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -199,10 +200,10 @@ export class WebsitePublicContractService {
       const command = String(scripts[scriptName] || '').trim();
       return this.check(
         `core:script:${scriptName}`,
-        `script canonical ${scriptName}`,
+        `canonical script ${scriptName}`,
         command ? 'pass' : 'fail',
-        command ? `main repository exposes "${scriptName}" to o gate website-public.`
-          : `main repo must expose "${scriptName}" no package.json.`,
+        command ? `main repository exposes "${scriptName}" for the website-public gate.`
+          : `main repo must expose "${scriptName}" in package.json.`,
         'package.json',
         [`script=${command || '<missing>'}`],
       );
@@ -216,10 +217,10 @@ export class WebsitePublicContractService {
     const ok = hasExport && hasUnoptimized;
     return this.check(
       'website:static-export',
-      'export estatico do Next',
+      'Next static export',
       ok ? 'pass' : 'fail',
-      ok ? 'site is configured to build/export estatico without server persistente.'
-        : 'next.config.js must keep output export e images.unoptimized=true.',
+      ok ? 'site is configured for static build/export without a persistent server.'
+        : 'next.config.js must keep output export and images.unoptimized=true.',
       'next.config.js',
       [`outputExport=${hasExport}`, `imagesUnoptimized=${hasUnoptimized}`],
     );
@@ -243,10 +244,10 @@ export class WebsitePublicContractService {
         route.label,
         missing.length === 0 ? 'pass' : 'fail',
         missing.length === 0
-          ? `rota ${route.route} preserva a copy/estrutura public esperada.`
-          : `rota ${route.route} perdeu copy ou estrutura obrigatoria.`,
+          ? `route ${route.route} preserves expected public copy and structure.`
+          : `route ${route.route} lost required copy or structure.`,
         route.sourcePath,
-        missing.map((phrase) => `faltando: ${phrase}`),
+        missing.map((phrase) => `missing: ${phrase}`),
       );
     });
   }
@@ -260,13 +261,13 @@ export class WebsitePublicContractService {
     const ok = missing.length === 0 && isOrdered;
     return this.check(
       'website:landing-composition',
-      'composicao da landing',
+      'landing composition',
       ok ? 'pass' : 'fail',
-      ok ? 'landing segue a ordem public: nav, hero, demo, runtime, capabilitys, conexoes, CTA e footer.'
-        : 'landing perdeu componente required ou ordem public.',
+      ok ? 'landing follows public order: nav, hero, demo, runtime, capabilities, connections, CTA, and footer.'
+        : 'landing lost required component or public order.',
       'app/page.tsx',
       [
-        ...missing.map((name) => `faltando: ${name}`),
+        ...missing.map((name) => `missing: ${name}`),
         `ordered=${isOrdered}`,
       ],
     );
@@ -275,13 +276,13 @@ export class WebsitePublicContractService {
   private checkNarrativeCopy(): WebsitePublicCheck {
     const source = this.readPublicSourceBundle();
     const required = [
-      'A IA local',
+      'Local AI',
       'real execution',
       'local-first',
       'Preview',
       'approval',
       'evidence',
-      'runtime single',
+      'single runtime',
       'replay',
       'opt-in',
     ];
@@ -291,10 +292,10 @@ export class WebsitePublicContractService {
       'public narrative allowed',
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0
-        ? 'copy public cobre produto, local-first, approvals, evidence, replay e opt-in.'
+        ? 'public copy covers product, local-first, approvals, evidence, replay, and opt-in.'
         : 'public copy does not yet cover the minimum public website narrative.',
       undefined,
-      missing.map((phrase) => `faltando: ${phrase}`),
+      missing.map((phrase) => `missing: ${phrase}`),
     );
   }
 

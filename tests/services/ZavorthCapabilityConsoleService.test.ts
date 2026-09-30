@@ -88,10 +88,10 @@ describe('ZavorthCapabilityConsoleService', () => {
     });
 
     expect(output).toContain('Zavorth Capability Console');
-    expect(output).toContain('Catalogo:');
-    expect(output).toContain('Preview e approval:');
-    expect(output).toContain('aplicar rascunho <planId>');
-    expect(output).toContain('Comandos uteis:');
+    expect(output).toContain('Catalog:');
+    expect(output).toContain('Preview and approval:');
+    expect(output).toContain('apply draft <planId>');
+    expect(output).toContain('Useful commands:');
   });
 
   function runtime() {

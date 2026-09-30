@@ -6,7 +6,7 @@ import type { CanonicalChannelEvent } from '../../../src/runtime/channel-core/Ce
 describe('CentralChannelRuntimeService - Session Affinity & Sync Recovery (F17.4)', () => {
   it('honors session affinity header/metadata and binds to pinned session key', async () => {
     let capturedSessionId = '';
-    let capturedAffinity: string | null | undefined = undefined;
+    const capturedAffinity: string | null | undefined = undefined;
 
     const mockOrchestrator = {
       processMessage: async (ctx: { sessionId: string }) => {

@@ -40,6 +40,7 @@ export type WebAppPolishSnapshot = {
     webQa: string;
   };
   nextRecommendedGate: {
+    stage?: string;
     gate: 'artifact-replay';
     title: string;
     reason: string;
@@ -64,12 +65,12 @@ export const WEB_APP_POLISH_REQUIREMENTS: WebAppPolishRequirementSpec[] = [
     asset: 'html',
     requiredMarkers: [
       'id="product-command-rail-card"',
-      'id="product-command-setup"',
+      'id="product-command-onboard"',
       'id="product-command-go"',
       'id="product-command-chat"',
       'id="product-command-status"',
       'id="product-command-doctor"',
-      'zavorth setup',
+      'zavorth onboard',
       'zavorth chat',
       'zavorth doctor',
     ],

@@ -219,7 +219,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
     const publishHistory: PublishHistoryEntry[] = publish.history || [];
 
     const dockerBadgeClass = docker.canRun ? 'badge-allowed' : docker.required ? 'badge-blocked' : 'badge-warning';
-    const dockerBadgeLabel = docker.canRun ? 'ready' : docker.required ? 'blocked' : 'degradado';
+    const dockerBadgeLabel = docker.canRun ? 'ready' : docker.required ? 'blocked' : 'degraded';
     const securityBadgeClass = security.needsAttention ? 'badge-warning' : 'badge-allowed';
     const securityBadgeLabel = security.needsAttention ? 'attention' : 'ok';
     const publishPublishedAt = publish.publishedAt
@@ -238,12 +238,12 @@ function zavorthControlClassicClientOverviewOperationsHost() {
         '/' +
         String(maintenance.stepCount || 0) +
         ' steps'
-      : 'No maintenance consolidada registrada.';
+      : 'No consolidated maintenance registered.';
     const maintenanceAutomationSummary = maintenanceAutomation.enabled ? 'Active | next window ' +
         escapeHtml(formatRelativeTime(maintenanceAutomation.nextPlannedAt)) +
         ' | last trigger ' +
         escapeHtml(formatRelativeTime(maintenanceAutomation.lastTriggeredAt))
-      : 'Desactiveda on this host.';
+      : 'Disabled on this host.';
     const maintenanceAutomationBadgeClass = maintenanceAutomation.enabled
       ? maintenanceAutomation.lastTriggerSource === 'priority'
         ? 'badge-warning'
@@ -251,7 +251,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
       : 'badge-warning';
     const maintenanceAutomationBadgeLabel = maintenanceAutomation.enabled
       ? maintenanceAutomation.lastTriggerSource === 'priority'
-        ? 'priorizada'
+        ? 'prioritized'
         : 'active'
       : 'off';
     const maintenanceAutomationPrioritySummary =
@@ -267,7 +267,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
           : 'badge-warning';
     const nodeMeshSmokeBadgeLabel =
       nodeMeshSmoke.status === 'passed' && !nodeMeshSmoke.stale ? 'validated'
-        : nodeMeshSmoke.status === 'passed' && nodeMeshSmoke.stale ? 'vencido'
+        : nodeMeshSmoke.status === 'passed' && nodeMeshSmoke.stale ? 'expired'
           : nodeMeshSmoke.status === 'failed'
             ? 'failed'
             : nodeMeshSmoke.status === 'running'
@@ -287,7 +287,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
           : 'badge-warning';
     const channelProviderDoctorBadgeLabel =
       channelProviderDoctor.status === 'passed' && !channelProviderDoctor.stale ? 'validated'
-        : channelProviderDoctor.status === 'passed' && channelProviderDoctor.stale ? 'vencido'
+        : channelProviderDoctor.status === 'passed' && channelProviderDoctor.stale ? 'expired'
           : channelProviderDoctor.status === 'failed'
             ? 'failed'
             : channelProviderDoctor.status === 'skipped'
@@ -327,7 +327,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
           : 'badge-warning';
     const remoteTransportDoctorBadgeLabel =
       remoteTransportDoctor.status === 'passed' && !remoteTransportDoctor.stale ? 'validated'
-        : remoteTransportDoctor.status === 'passed' && remoteTransportDoctor.stale ? 'vencido'
+        : remoteTransportDoctor.status === 'passed' && remoteTransportDoctor.stale ? 'expired'
           : remoteTransportDoctor.status === 'failed'
             ? 'failed'
             : remoteTransportDoctor.status === 'running'
@@ -472,7 +472,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
       '<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><strong>Latest publish</strong><span class="badge ' +
       (publish.available ? 'badge-allowed' : 'badge-warning') +
       '">' +
-      (publish.available ? 'registrado' : 'pending') +
+      (publish.available ? 'registered' : 'pending') +
       '</span></div>' +
       publishSummary +
       '<small>' +
@@ -556,7 +556,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
       '</small>' +
       '</div>' +
       '<div class="sidecar-card">' +
-      '<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><strong>Doctor dos remote transports</strong><span class="badge ' +
+      '<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><strong>Remote transport doctor</strong><span class="badge ' +
       remoteTransportDoctorBadgeClass +
       '">' +
       escapeHtml(remoteTransportDoctorBadgeLabel) +
@@ -605,7 +605,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
       '</small>' +
       '</div>' +
       '<div class="sidecar-card">' +
-      '<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><strong>Espaco em disco</strong><span class="badge ' +
+      '<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><strong>Disk space</strong><span class="badge ' +
       ((storage.freePercent || 0) >= 20
         ? 'badge-allowed'
         : (storage.freePercent || 0) >= 10
@@ -613,10 +613,10 @@ function zavorthControlClassicClientOverviewOperationsHost() {
           : 'badge-blocked') +
       '">' +
       escapeHtml(String(storage.freePercent || 0)) +
-      '% livre</span></div>' +
+      '% free</span></div>' +
       '<small>' +
       escapeHtml(formatBytes(storage.freeBytes)) +
-      ' livres de ' +
+      ' free of ' +
       escapeHtml(formatBytes(storage.totalBytes)) +
       '</small>' +
       '<small>' +
@@ -625,7 +625,7 @@ function zavorthControlClassicClientOverviewOperationsHost() {
       '</div>' +
       '</div>' +
       '<div style="margin-top:16px; display:grid; gap:12px;">' +
-      '<strong>Historico recente de publish</strong>' +
+      '<strong>Recent publish history</strong>' +
       publishHistoryItems +
       '</div>' +
       '<div style="margin-top:16px; display:grid; gap:12px;">' +

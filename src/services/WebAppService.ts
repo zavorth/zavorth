@@ -30,6 +30,10 @@ export type { WebAppOperationsDeps } from '../domain/surface/presentation/web-ap
 export type WebAppServiceOptions = {
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
+  skillCatalogApi?: import('./SkillCatalogApiService.js').SkillCatalogApiService | null;
+  skillMcpSidecar?: import('./SkillMcpSidecarService.js').SkillMcpSidecarService | null;
+  skillLibraryPresentation?: import('./SkillLibraryPresentationService.js').SkillLibraryPresentationService | null;
+  skillInstallPlanPresentation?: import('./SkillInstallPlanPresentationService.js').SkillInstallPlanPresentationService | null;
 };
 
 export class WebAppService {
@@ -61,6 +65,10 @@ export class WebAppService {
       isComputerUseEnabled: this.isComputerUseEnabled.bind(this),
       agentGateway: options.agentGateway || null,
       toolRuntime: options.toolRuntime || null,
+      skillCatalogApi: options.skillCatalogApi || null,
+      skillMcpSidecar: options.skillMcpSidecar || null,
+      skillLibraryPresentation: options.skillLibraryPresentation || null,
+      skillInstallPlanPresentation: options.skillInstallPlanPresentation || null,
     });
     configureCanonicalPublicApi(this.composition.publicApiRouter, this.composition.publicApi);
   }

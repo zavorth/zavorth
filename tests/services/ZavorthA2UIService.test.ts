@@ -38,7 +38,7 @@ describe('ZavorthA2UIService', () => {
     const assets = service.listAssets('cockpit');
 
     expect(snapshot.protocolVersion).toBe('a2ui.v1');
-    expect(snapshot.capabilities).toEqual(['snapshot', 'action', 'event', 'stream', 'asset', 'risk-simulation']);
+    expect(snapshot.capabilities).toEqual(['snapshot', 'action', 'event', 'stream', 'asset', 'risk-dry-run']);
     expect(snapshot.security).toEqual(expect.objectContaining({
       hostAccess: 'blocked',
       tokenAccess: 'blocked',

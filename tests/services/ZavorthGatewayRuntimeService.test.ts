@@ -216,7 +216,7 @@ describe('ZavorthGatewayRuntimeService', () => {
 
     expect(snapshot.contractVersion).toBe(GATEWAY_CONTROL_API_CONTRACT_VERSION);
     expect(snapshot.boundary).toEqual(expect.objectContaining({
-      currentCut: 'P2-006h',
+      currentCut: 'gateway-control-api',
     }));
     expect(snapshot.health).toEqual(expect.objectContaining({
       status: 'ready',

@@ -23,7 +23,7 @@ describe('ZavorthExternalAgentOnboardingService', () => {
     }));
     expect(snapshot.inspection.performed).toBe(false);
     expect(snapshot.candidates).toEqual([]);
-    expect(service.renderText(snapshot)).toContain('Quer me dizer se existe algum agente externo');
+    expect(service.renderText(snapshot)).toContain('Do you want to tell me if there is any external agent');
   });
 
   it('blocks a declared path until explicit read-only consent exists', () => {

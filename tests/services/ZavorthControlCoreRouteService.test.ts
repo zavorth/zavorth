@@ -1,10 +1,6 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
 import { ProviderConfigService } from '../../src/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
-
-import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
 import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
 import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger';
 
@@ -46,13 +42,14 @@ describe('ZavorthControlCoreRouteService Security Tests (provider secrets)', () 
     });
   });
 
-  const runRoute = async (method: string, path: string, body?: unknown) => {
+  const runRoute = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
     let responseBody = '';
     let responseStatus = 200;
     
     const req = {
       method,
       url: path,
+      headers,
       on: (event: string, cb: (data?: unknown) => void) => {
         if (event === 'data' && body) cb(Buffer.from(JSON.stringify(body)));
         if (event === 'end') cb();
@@ -78,7 +75,7 @@ describe('ZavorthControlCoreRouteService Security Tests (provider secrets)', () 
     return { handled, responseStatus, responseBody };
   };
 
-  it('GET /api/v2/providers nao retorna API keys brutas', async () => {
+  it('GET /api/v2/providers does not return raw API keys', async () => {
     const result = await runRoute('GET', '/api/v2/providers');
     expect(result.handled).toBe(true);
     expect(result.responseBody).toContain('test-123');
@@ -86,11 +83,22 @@ describe('ZavorthControlCoreRouteService Security Tests (provider secrets)', () 
     expect(result.responseBody).not.toContain('apiKey');
   });
 
-  it('POST /api/v2/providers nao retorna raw key apos salvar', async () => {
-    const result = await runRoute('POST', '/api/v2/providers', {
-      type: 'openai',
-      apiKey: 'sk-new-super-secret-key-123'
+  it('POST /api/v2/providers does not return raw key after saving', async () => {
+    const challengeRes = await runRoute('POST', '/api/v2/providers/credential-challenges', {
+      operation: 'save-secret',
     });
+    const challengeData = JSON.parse(challengeRes.responseBody) as { challenge: { id: string } };
+    const result = await runRoute(
+      'POST',
+      '/api/v2/providers',
+      {
+        type: 'openai',
+        apiKey: 'sk-new-super-secret-key-123'
+      },
+      {
+        'x-zavorth-mutation-challenge': challengeData.challenge.id,
+      },
+    );
     
     expect(result.handled).toBe(true);
     expect(result.responseBody).toContain('new-123');
@@ -124,6 +132,7 @@ describe('ZavorthControlCoreRouteService Security Tests (workspace audit)', () =
     const req = {
       method,
       url: path,
+      headers: {},
       on: (event: string, cb: (data?: unknown) => void) => {
         if (event === 'data' && body) cb(Buffer.from(JSON.stringify(body)));
         if (event === 'end') cb();
@@ -152,7 +161,7 @@ describe('ZavorthControlCoreRouteService Security Tests (workspace audit)', () =
     return { handled, responseStatus, responseBody };
   };
 
-  it('GET agent-config com workspaceId diferente do ativo retorna 403 e gera audit', async () => {
+  it('GET agent-config with different workspaceId returns 403 and emits audit', async () => {
     const result = await runRoute('GET', '/api/v2/workspace/agent-config?workspaceId=unauthorized-workspace');
     expect(result.handled).toBe(true);
     expect(result.responseStatus).toBe(403);
@@ -173,7 +182,7 @@ describe('ZavorthControlCoreRouteService Security Tests (workspace audit)', () =
     expect(stringified).not.toContain('secretRef');
   });
 
-  it('PATCH agent-config com workspaceId diferente do ativo retorna 403', async () => {
+  it('PATCH agent-config with different workspaceId returns 403', async () => {
     const result = await runRoute('PATCH', '/api/v2/workspace/agent-config', {
       workspaceId: 'unauthorized-workspace',
       config: { allowPty: true }
@@ -188,10 +197,10 @@ describe('ZavorthControlCoreRouteService Security Tests (workspace audit)', () =
     
     const callArgs = mockLogWorkspaceEvent.mock.calls[0][0];
     const stringified = JSON.stringify(callArgs);
-    expect(stringified).not.toContain('allowPty'); // Does not contain raw body
+    expect(stringified).not.toContain('allowPty');
   });
 
-  it('workspaceId com path traversal (..) retorna 400', async () => {
+  it('workspaceId with path traversal (..) returns 400', async () => {
     const result = await runRoute('GET', '/api/v2/workspace/agent-config?workspaceId=../other-workspace');
     expect(result.handled).toBe(true);
     expect(result.responseStatus).toBe(400);
@@ -202,7 +211,7 @@ describe('ZavorthControlCoreRouteService Security Tests (workspace audit)', () =
     }));
   });
 
-  it('workspaceId absoluto arbitrario retorna 400', async () => {
+  it('arbitrary absolute workspaceId returns 400', async () => {
     const result = await runRoute('GET', '/api/v2/workspace/agent-config?workspaceId=C:/Windows/System32');
     expect(result.handled).toBe(true);
     expect(result.responseStatus).toBe(400);
@@ -213,11 +222,10 @@ describe('ZavorthControlCoreRouteService Security Tests (workspace audit)', () =
     }));
   });
 
-  it('rootPath arbitrario vindo do client e rejeitado na rota de trust/resolve', async () => {
-    // rootPath 'C:/Pasta/Secreta/Do/Usuario' does not match active session workspace → 403
+  it('arbitrary client rootPath is rejected on trust/resolve route', async () => {
     const result = await runRoute('POST', '/api/v2/workspace/trust/resolve', {
       workspaceId: 'allowed-workspace',
-      rootPath: 'C:/Pasta/Secreta/Do/Usuario',
+      rootPath: 'C:/Secret/User/Folder',
       trusted: true
     });
     expect(result.handled).toBe(true);

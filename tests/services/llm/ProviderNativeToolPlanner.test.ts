@@ -89,6 +89,8 @@ describe('ProviderNativeToolPlanner', () => {
   });
 
   it('resolves fallbackCodeTool to agent_code_mode in agent_pipeline execution mode', () => {
+    // Intentionally lazy require: keeps the capability-matrix import out of module load.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const matrix = new (require('../../../src/services/llm/ProviderNativeCapabilityMatrixService.js').ProviderNativeCapabilityMatrixService)();
     const decision = matrix.resolve({
       providerName: 'gemini',

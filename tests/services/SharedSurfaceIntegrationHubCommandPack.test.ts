@@ -98,7 +98,7 @@ describe('SharedSurfaceIntegrationHubCommandPack', () => {
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(
-      'Use /connect <integracao>. Exemplos: /connect discord, /connect slack, /connect whatsapp, /connect openrouter.',
+      'Use /connect <integration>. Examples: /connect discord, /connect slack, /connect whatsapp, /connect openrouter.',
     );
   });
 

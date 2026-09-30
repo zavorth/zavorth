@@ -213,7 +213,7 @@ describe('WorkflowRunService', () => {
       objective: 'Revisar modulo de pagamentos',
       task_id: 'task-maker-1',
       result_summary: 'Aguardando sua decisao.',
-      reason: 'aguarda sua confirmacao para seguir',
+      reason: 'waits for your confirmation before continuing',
     }));
     expect(restored?.actionable_stages).toEqual(
       expect.arrayContaining([
@@ -225,9 +225,9 @@ describe('WorkflowRunService', () => {
         }),
       ]),
     );
-    expect(restored?.resume_prompt).toContain('pela etapa ExternalExecutor Maker');
-    expect(restored?.resume_prompt).toContain('Objetivo: Revisar modulo de pagamentos.');
-    expect(restored?.resume_prompt).toContain('Estrategia original: Manter o maker atual porque o fluxo recente foi estavel.');
+    expect(restored?.resume_prompt).toContain('at step ExternalExecutor Maker');
+    expect(restored?.resume_prompt).toContain('Objective: Revisar modulo de pagamentos.');
+    expect(restored?.resume_prompt).toContain('Original strategy: Manter o maker atual porque o fluxo recente foi estavel.');
     expect(restored?.execution_lifecycle).toEqual(expect.arrayContaining([
       expect.objectContaining({
         kind: 'approval',
@@ -581,7 +581,7 @@ describe('WorkflowRunService', () => {
         expect.objectContaining({
           id: 'maker',
           status: 'blocked',
-          action: 'destravar',
+          action: 'unlock',
         }),
       ]),
     }));

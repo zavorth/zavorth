@@ -77,7 +77,7 @@ describe('16.2.3 ACP Pattern - Structured Auth Redaction and Session Lineage', (
     it('propagates lineage and interactionMode from event metadata into ChannelSessionContext', async () => {
       const runtime = new CentralChannelRuntimeService();
 
-      let capturedSession: ChannelSessionContext | null = null;
+      const capturedSession: ChannelSessionContext | null = null;
       runtime.attachOrchestrator({
         processMessage: async (ctx) => {
           return { text: `Echo: ${ctx.text}` };

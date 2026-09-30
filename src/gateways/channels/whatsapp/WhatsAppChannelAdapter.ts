@@ -62,7 +62,7 @@ export class WhatsAppChannelAdapter implements GatewayChannelAdapter {
   type = 'async' as const;
   readonly messageCharLimit = 4096;
   public get isLocalOutboxOnly(): boolean {
-    return !Boolean(this.apiKey || process.env.WHATSAPP_BRIDGE_URL || process.env.WHATSAPP_WEBHOOK_URL);
+    return !(this.apiKey || process.env.WHATSAPP_BRIDGE_URL || process.env.WHATSAPP_WEBHOOK_URL);
   }
   private readonly outboxDir: string;
   private readonly now: () => Date;

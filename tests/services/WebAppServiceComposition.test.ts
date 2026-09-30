@@ -3,13 +3,13 @@ import {
   createWebAppOperationsState,
   createWebAppRuntimeServiceState,
 } from '../../src/domain/surface/presentation/web-app/WebAppServiceState.js';
-import { DashboardAuthService } from '../../src/services/DashboardAuthService.js';
+import { ZavorthControlAuthService } from '../../src/services/ZavorthControlAuthService.js';
 
 import type { WatchModeRunSnapshot } from '../../src/services/ComputerUseWatchModeService.js';
 
 function createComposition() {
   return createWebAppServiceComposition({
-    auth: new DashboardAuthService(),
+    auth: new ZavorthControlAuthService(),
     operations: createWebAppOperationsState(),
     runtimeServices: createWebAppRuntimeServiceState(),
     getRuntime: () => null,

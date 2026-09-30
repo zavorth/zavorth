@@ -28,7 +28,7 @@ export class IMessageMacBridgeAdapter implements GatewayChannelAdapter {
   type = 'async' as const;
   readonly messageCharLimit = 4096;
   public get isLocalOutboxOnly(): boolean {
-    return !Boolean(this.nodeHostId || process.env.IMESSAGE_BRIDGE_URL || process.env.IMESSAGE_SCRIPT_PATH);
+    return !(this.nodeHostId || process.env.IMESSAGE_BRIDGE_URL || process.env.IMESSAGE_SCRIPT_PATH);
   }
   private readonly outboxDir: string;
   private readonly now: () => Date;

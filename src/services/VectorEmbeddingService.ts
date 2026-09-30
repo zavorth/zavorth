@@ -182,7 +182,7 @@ export class VectorEmbeddingService {
     const maxDelayMs = options?.maxDelayMs ?? this.defaultMaxDelayMs;
 
     let attempt = 0;
-    while (true) {
+    for (;;) {
       try {
         return await operation();
       } catch (rawError: unknown) {

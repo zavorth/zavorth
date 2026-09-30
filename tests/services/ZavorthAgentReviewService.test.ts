@@ -82,7 +82,7 @@ describe('ZavorthAgentReviewService', () => {
         file: 'src/auth.ts',
       }),
     ]));
-    expect(snapshot.dashboard.actions).toEqual(expect.arrayContaining([
+    expect(snapshot.zavorthControl.actions).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'show-findings', enabled: true, requiresApproval: false }),
       expect.objectContaining({ id: 'apply-patch', enabled: false, requiresApproval: true }),
     ]));

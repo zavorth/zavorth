@@ -81,7 +81,7 @@ export class EchoExecutionLoop {
 
   public async run(input: EchoExecutionLoopInput): Promise<EchoExecutionLoopResult> {
     const tools = this.listTools(input.options.category);
-    const messages = this.buildInitialMessages(input.prompt);
+    const messages = this.buildInitialMessages(input.prompt, (input.options as { lang?: string }).lang);
     const llmResponse = await this.llmRuntime.chat(messages, tools, {
       ...this.buildLlmRunOptions(),
       telemetry: this.buildTelemetry(input),
@@ -295,14 +295,18 @@ export class EchoExecutionLoop {
       : this.orchestrator.listAllTools();
   }
 
-  private buildInitialMessages(prompt: string): ChatMessage[] {
+  private buildInitialMessages(prompt: string, lang?: string): ChatMessage[] {
+    const systemParts = [
+      'You are Zavorth Echo, an intelligent automation assistant. Analyze the request and use tools when a local action is required.',
+      buildUntrustedContentFirewallInstruction(),
+    ];
+    if (lang && lang !== 'auto') {
+      systemParts.push(`Obligatorily, you must respond in the language code '${lang.toLowerCase()}'.`);
+    }
     return [
       {
         role: 'system',
-        content: [
-          'You are Zavorth Echo, an intelligent automation assistant. Analyze the request and use tools when a local action is required.',
-          buildUntrustedContentFirewallInstruction(),
-        ].join(' '),
+        content: systemParts.join(' '),
       },
       { role: 'user', content: prompt },
     ];

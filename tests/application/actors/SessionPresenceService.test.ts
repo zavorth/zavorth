@@ -7,7 +7,7 @@ import type { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorS
 describe('SessionPresenceService & Session Invite Sharing', () => {
   describe('SessionPresenceService', () => {
     it('records heartbeat, derives deterministic color, and tracks operator presence', () => {
-      let currentTime = new Date('2026-09-23T12:00:00.000Z');
+      const currentTime = new Date('2026-09-23T12:00:00.000Z');
       const service = new SessionPresenceService({
         now: () => currentTime,
       });
@@ -148,7 +148,7 @@ describe('SessionPresenceService & Session Invite Sharing', () => {
     } as unknown as ActorSqliteStore;
 
     it('issues, verifies, and revokes scoped session invite tokens', () => {
-      let currentTime = new Date('2026-09-23T12:00:00.000Z');
+      const currentTime = new Date('2026-09-23T12:00:00.000Z');
       const grantService = new ScopedCapabilityGrantService({
         now: () => currentTime,
       });

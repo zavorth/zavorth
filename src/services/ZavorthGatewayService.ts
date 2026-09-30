@@ -519,24 +519,24 @@ export class ZavorthGatewayService {
       remoteTransports,
       goalLoop,
       narrative: {
-        headline: 'Zavorth Gateway consolida channels, session, tools, plugins, runtime e remote transports em um single snapshot.',
+        headline: 'Zavorth Gateway consolidates channels, sessions, tools, plugins, runtime, and remote transports into a single snapshot.',
         operatorSummary: hasSessionContext ? `${channels.filter((entry) => entry.readiness === 'ready').length} channel(s) ready, `
             + `${runtimeModes.summary.ready} runtime mode(s) ready and `
-            + `postura ${securityMesh.posture.label.toLowerCase()}. `
-            + `${memoryPlane.summary.artifacts} recent artifact(s) no memory plane. `
+            + `posture ${securityMesh.posture.label.toLowerCase()}. `
+            + `${memoryPlane.summary.artifacts} recent artifact(s) in the memory plane. `
             + `${sessionTools?.sessions.length || 0} visible session target(s) now. `
-            + `${nodeMesh.summary.paired} node(s) paired(s) e `
-            + `${remoteTransports.summary.ready} transport(s) remote(s) ready.`
+            + `${nodeMesh.summary.paired} node(s) paired and `
+            + `${remoteTransports.summary.ready} remote transport(s) ready.`
             + this.buildNodeHostMaintenanceNarrative(nodeMesh)
-            + (effectiveWorkspace ? ` Workspace em foco: ${effectiveWorkspace}.` : '')
+            + (effectiveWorkspace ? ` Focused workspace: ${effectiveWorkspace}.` : '')
           : `${channelMesh.summary.ready} channel(s) ready, `
-            + `${runtimeModes.summary.ready} modo(s) de runtime ready, `
+            + `${runtimeModes.summary.ready} runtime mode(s) ready, `
             + `${securityMesh.posture.label.toLowerCase()} in the security mesh, `
-            + `${memoryPlane.summary.artifacts} recent artifact(s) no memory plane, `
-            + `${toolSurface.summary.families} familia(s) de tools e `
+            + `${memoryPlane.summary.artifacts} recent artifact(s) in the memory plane, `
+            + `${toolSurface.summary.families} tool family(ies) and `
             + `${pluginRegistry.summary.total} item(s) in the registry. `
-            + `${nodeMesh.summary.total} visible node(s) in the mesh e `
-            + `${remoteTransports.summary.total} transport(s) remote(s) catalogado(s).`
+            + `${nodeMesh.summary.total} visible node(s) in the mesh and `
+            + `${remoteTransports.summary.total} remote transport(s) cataloged.`
             + this.buildNodeHostMaintenanceNarrative(nodeMesh),
       },
     };
@@ -589,8 +589,8 @@ export class ZavorthGatewayService {
         headline: 'Gateway / Hooks / Runtime / Transports',
         operatorSummary: `${Number(input.runtimeModes.summary.ready || 0)} runtime(s) ready, `
           + `${Number(input.hookPlane.summary.registeredHooks || 0)} hook(s) registered, `
-          + `${Number(input.remoteTransports.summary.attentionRequired || 0)} transport(s) remote(s) needing attention e `
-          + `${Number(input.remoteTransports.summary.pendingWork || 0)} item(s) pending(s) in the remote plan.`
+          + `${Number(input.remoteTransports.summary.attentionRequired || 0)} remote transport(s) needing attention and `
+          + `${Number(input.remoteTransports.summary.pendingWork || 0)} pending item(s) in the remote plan.`
           + this.buildNodeHostMaintenanceNarrative(input.nodeMesh),
       },
     };
@@ -606,15 +606,15 @@ export class ZavorthGatewayService {
     }
 
     if (maintenance.recoverKind === 'queue-node-host-maintenance') {
-      return ` Maintenance do node host ${target.label} pede repair para limpar a queue.`;
+      return ` Maintenance of node host ${target.label} requires repair to clear the queue.`;
     }
 
     if (maintenance.latestStatus === 'failed') {
-      return ` Maintenance do node host ${target.label} failed: ${maintenance.latestResultSummary || 'repair recente without summary.'}`;
+      return ` Maintenance of node host ${target.label} failed: ${maintenance.latestResultSummary || 'recent repair without summary.'}`;
     }
 
     if (maintenance.latestStatus === 'pending' || maintenance.latestStatus === 'claimed') {
-      return ` Maintenance do node host ${target.label} running.`;
+      return ` Maintenance of node host ${target.label} running.`;
     }
 
     return '';
@@ -632,13 +632,13 @@ export class ZavorthGatewayService {
     return [
       {
         id: 'node-host-repair',
-        label: 'Trigger repair do node host',
+        label: 'Trigger node host repair',
         command: '/transports repair node-host',
         severity: 'warn',
         reason: target.nextAction
           || maintenance.latestResultSummary
           || target.operatorSummary
-          || 'Fila stale pede repair no node host.',
+          || 'Stale queue requires repair on the node host.',
       },
     ];
   }

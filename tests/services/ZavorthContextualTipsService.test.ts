@@ -52,7 +52,7 @@ describe('ZavorthContextualTipsService', () => {
     expect(firstCall).not.toBeNull();
     expect(firstCall?.flag).toBe(flag);
     expect(firstCall?.emoji).toBe('💡');
-    expect(firstCall?.message).toContain('Dica: use `/loop --grill`');
+    expect(firstCall?.message).toContain('Tip: use `/loop --grill`');
 
     const secondCall = await service.getTipIfUnseen(flag);
     expect(secondCall).toBeNull();

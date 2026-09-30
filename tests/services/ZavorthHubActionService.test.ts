@@ -57,7 +57,7 @@ describe('ZavorthHubActionService', () => {
     expect(sync).toHaveBeenCalled();
     expect(execution.ok).toBe(true);
     expect(execution.status).toBe('completed');
-    expect(execution.summary).toContain('sincronizado');
+    expect(execution.summary).toContain('synced');
   });
 
   it('opens an integration draft from a Hub action', async () => {
@@ -115,7 +115,7 @@ describe('ZavorthHubActionService', () => {
     });
     expect(execution.ok).toBe(true);
     expect(execution.summary).toContain('Discord');
-    expect(execution.details.join(' ')).toContain('pergunta');
+    expect(execution.details.join(' ')).toContain('question');
   });
 
   it('keeps skills actions as guided/manual when no direct mutator exists', async () => {

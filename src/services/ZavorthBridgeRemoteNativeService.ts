@@ -115,11 +115,11 @@ export class ZavorthBridgeRemoteNativeService {
     }
 
     const summaryParts = [
-      sidecar?.ready && sidecarHealth.ok ? 'sidecar ready' : 'sidecar incompleto',
+      sidecar?.ready && sidecarHealth.ok ? 'sidecar ready' : 'sidecar incomplete',
       bridgeStatus?.online ? 'bridge online' : 'bridge offline',
-      remoteMode?.active === false ? 'modo remote inactive' : 'modo remote ok',
+      remoteMode?.active === false ? 'remote mode inactive' : 'remote mode ok',
       session?.accessible === false ? 'session blocked' : 'session ok',
-      localUrl ? `url local ${localUrl}` : 'without url local',
+      localUrl ? `local url ${localUrl}` : 'without local url',
     ];
 
     return {

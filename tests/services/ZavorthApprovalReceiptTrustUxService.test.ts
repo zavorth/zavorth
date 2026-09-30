@@ -21,7 +21,7 @@ describe('ZavorthApprovalReceiptTrustUxService', () => {
       visualReceipts,
     });
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-5-approval-receipt-trust-ux');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-5-approval-receipt-trust-ux');
     expect(snapshot.status).toBe('attention');
     expect(snapshot.summary.pendingApprovals).toBe(1);
     expect(snapshot.simpleMode.primaryText).toContain('Approval is scoped to the exact action shown');
@@ -32,8 +32,8 @@ describe('ZavorthApprovalReceiptTrustUxService', () => {
       targetActionRequiresRuntimeGate: true,
     }));
     expect(snapshot.safety).toEqual(expect.objectContaining({
-      dashboardCanExecuteTargetAction: false,
-      dashboardCanResolveApprovalOnlyThroughGateway: true,
+      zavorthControlCanExecuteTargetAction: false,
+      zavorthControlCanResolveApprovalOnlyThroughGateway: true,
       approvalScopedToExactAction: true,
       rawSecretsSerialized: false,
     }));

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { AgentState, SessionEventMap } from './AgentState.js';
+import { FORMAT_VERSIONS } from '../../../core/formatVersions.js';
 
 type RecordableSession = {
   getState(): AgentState;
@@ -19,7 +20,7 @@ type AsciiFrame = [number, 'o' | 'i', string];
  * Asciinema v2 header metadata.
  */
 interface AsciinemaHeader {
-  version: 2;
+  version: typeof FORMAT_VERSIONS['session-recorder'];
   width: number;
   height: number;
   timestamp: number;
@@ -133,7 +134,7 @@ export class SessionRecorder {
     if (this.frames.length === 0) return null;
 
     const header: AsciinemaHeader = {
-      version: 2,
+      version: FORMAT_VERSIONS['session-recorder'],
       width: 120,
       height: 40,
       timestamp: Math.floor(this.startTime / 1000),

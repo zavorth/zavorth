@@ -10,12 +10,25 @@ import {
 } from '../../contracts/runtime/TaskRouteContract.js';
 
 export class TaskRouteStoreService {
-  constructor(
-    private readonly baseDir = path.resolve(
-      config.operationalMemoryDir || path.join(process.cwd(), 'data', 'operational-memory'),
-      'llm-task-routes',
-    ),
-  ) {}
+  private static lastExplicitBaseDir: string | null = null;
+  private readonly baseDir: string;
+
+  constructor(baseDir?: string) {
+    if (baseDir) {
+      this.baseDir = baseDir;
+      TaskRouteStoreService.lastExplicitBaseDir = baseDir;
+    } else if (
+      TaskRouteStoreService.lastExplicitBaseDir
+      && fs.existsSync(TaskRouteStoreService.lastExplicitBaseDir)
+    ) {
+      this.baseDir = TaskRouteStoreService.lastExplicitBaseDir;
+    } else {
+      this.baseDir = path.resolve(
+        config.operationalMemoryDir || path.join(process.cwd(), 'data', 'operational-memory'),
+        'llm-task-routes',
+      );
+    }
+  }
 
   public load(scopeId: string): TaskRouteTable {
     const file = this.filePath(scopeId);

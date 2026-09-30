@@ -56,7 +56,6 @@ function buildRouteRecord(builder: RouteRecordBuilder): (sessionId: string) => P
   return async (sessionId: string) => toRouteRecord(await builder(sessionId));
 }
 
-
 // Derive option prop types from the destination contracts so the factory
 // compiles without casts: each prop mirrors the route deps it feeds.
 type RuntimeRouteDepsLike = Pick<
@@ -156,113 +155,164 @@ export class WebAppRouteDepsFactoryService {
   public buildSurfaceRouteDeps(): WebAppSurfaceRouteDeps {
     const runtime = this.options.getRuntime();
     const realtime = this.options.getRealtime();
-    const evalControlPlane = this.options.operations.productObservability
-      ? new ZavorthEvalControlPlaneService({
-          productObservabilityService: this.options.operations.productObservability,
-          operatorBriefService: this.options.operations.operatorBrief || undefined,
-          operationsHealthService: this.options.operations.operationsHealth || undefined,
-          telemetryLedgerService: new ZavorthTelemetryLedgerService(),
-          evalHistoryService: new ZavorthEvalHistoryFileService(),
-        })
-      : null;
-    const mcpToolPolicyFileService = new McpToolPolicyFileService();
-    const skillTrustPolicyService = new SkillTrustPolicyService();
-    const trustPlaneService = new ZavorthTrustPlaneService({
-      securityMeshService: this.options.operations.securityMesh || undefined,
-      systemOverlordControlService: this.options.systemOverlordControl,
-      mcpToolPolicy: McpToolPolicy.fromEnv(),
-      mcpCapabilityControlPlaneService: this.options.operations.mcpCapabilityControlPlane || undefined,
-      skillTrustPolicyService,
-      pluginRegistryService: this.options.operations.pluginRegistry || undefined,
-      workspaceExtensionsService: this.options.operations.workspaceExtensions || undefined,
-      nodeMeshService: this.options.operations.nodeMesh || undefined,
-    });
+    const options = this.options;
+    let cachedTrustPlaneService: ZavorthTrustPlaneService | null = null;
+    let cachedMcpToolPolicyFileService: McpToolPolicyFileService | null = null;
+    let cachedSkillTrustPolicyService: SkillTrustPolicyService | null = null;
+    const ensureTrustPlaneDeps = () => {
+      if (!cachedMcpToolPolicyFileService) {
+        cachedMcpToolPolicyFileService = new McpToolPolicyFileService();
+      }
+      if (!cachedSkillTrustPolicyService) {
+        cachedSkillTrustPolicyService = new SkillTrustPolicyService();
+      }
+      if (!cachedTrustPlaneService) {
+        cachedTrustPlaneService = new ZavorthTrustPlaneService({
+          securityMeshService: options.operations.securityMesh || undefined,
+          systemOverlordControlService: options.systemOverlordControl,
+          mcpToolPolicy: McpToolPolicy.fromEnv(),
+          mcpCapabilityControlPlaneService: options.operations.mcpCapabilityControlPlane || undefined,
+          skillTrustPolicyService: cachedSkillTrustPolicyService,
+          pluginRegistryService: options.operations.pluginRegistry || undefined,
+          workspaceExtensionsService: options.operations.workspaceExtensions || undefined,
+          nodeMeshService: options.operations.nodeMesh || undefined,
+        });
+      }
+      return {
+        trustPlaneService: cachedTrustPlaneService,
+        mcpToolPolicyFileService: cachedMcpToolPolicyFileService,
+        skillTrustPolicyService: cachedSkillTrustPolicyService,
+      };
+    };
 
     return {
-      operatorBrief: this.options.operations.operatorBrief || undefined,
-      productObservability: this.options.operations.productObservability || undefined,
-      evalControlPlane: evalControlPlane || undefined,
-      qaControlPlane: this.options.buildQaControlPlane() || undefined,
-      governanceControlPlane: this.options.buildGovernanceControlPlane() || undefined,
-      replayLearningControlPlane: this.options.buildReplayLearningControlPlane() || undefined,
-      ecosystemControlPlane: this.options.buildEcosystemControlPlane() || undefined,
-      distributedRuntimeControlPlane: this.options.buildDistributedRuntimeControlPlane() || undefined,
-      runtimeStabilityControlPlane: this.options.buildRuntimeStabilityControlPlane() || undefined,
-      rolloutReadinessControlPlane: this.options.buildRolloutReadinessControlPlane() || undefined,
-      naturalSetupControlPlane: this.options.buildNaturalSetupControlPlane() || undefined,
-      automationControlPlane: this.options.buildAutomationControlPlane() || undefined,
-      automationActions: this.options.buildAutomationActionService() || undefined,
-      watchModeControlPlane: this.options.buildWatchModeControlPlane() || undefined,
-      hubControlPlane: this.options.buildHubControlPlane() || undefined,
-      hubActions: this.options.buildHubActionService() || undefined,
-      capabilityCatalog: this.options.operations.capabilityCatalog || undefined,
-      gatewayRuntime: this.options.gatewayRuntime,
-      runtimeGateway: this.options.runtimeServices.gateway,
-      gateway: this.options.operations.gateway,
-      gatewayChannelRouter: this.options.runtimeServices.gatewayChannelRouter as WebAppSurfaceRouteDeps["gatewayChannelRouter"],
+      operatorBrief: options.operations.operatorBrief || undefined,
+      productObservability: options.operations.productObservability || undefined,
+      get evalControlPlane() {
+        return options.operations.productObservability
+          ? new ZavorthEvalControlPlaneService({
+              productObservabilityService: options.operations.productObservability,
+              operatorBriefService: options.operations.operatorBrief || undefined,
+              operationsHealthService: options.operations.operationsHealth || undefined,
+              telemetryLedgerService: new ZavorthTelemetryLedgerService(),
+              evalHistoryService: new ZavorthEvalHistoryFileService(),
+            })
+          : undefined;
+      },
+      get qaControlPlane() {
+        return options.buildQaControlPlane() || undefined;
+      },
+      get governanceControlPlane() {
+        return options.buildGovernanceControlPlane() || undefined;
+      },
+      get replayLearningControlPlane() {
+        return options.buildReplayLearningControlPlane() || undefined;
+      },
+      get ecosystemControlPlane() {
+        return options.buildEcosystemControlPlane() || undefined;
+      },
+      get distributedRuntimeControlPlane() {
+        return options.buildDistributedRuntimeControlPlane() || undefined;
+      },
+      get runtimeStabilityControlPlane() {
+        return options.buildRuntimeStabilityControlPlane() || undefined;
+      },
+      get rolloutReadinessControlPlane() {
+        return options.buildRolloutReadinessControlPlane() || undefined;
+      },
+      get naturalSetupControlPlane() {
+        return options.buildNaturalSetupControlPlane() || undefined;
+      },
+      get automationControlPlane() {
+        return options.buildAutomationControlPlane() || undefined;
+      },
+      get automationActions() {
+        return options.buildAutomationActionService() || undefined;
+      },
+      get watchModeControlPlane() {
+        return options.buildWatchModeControlPlane() || undefined;
+      },
+      get hubControlPlane() {
+        return options.buildHubControlPlane() || undefined;
+      },
+      get hubActions() {
+        return options.buildHubActionService() || undefined;
+      },
+      capabilityCatalog: options.operations.capabilityCatalog || undefined,
+      gatewayRuntime: options.gatewayRuntime,
+      runtimeGateway: options.runtimeServices.gateway,
+      gateway: options.operations.gateway,
+      gatewayChannelRouter: options.runtimeServices.gatewayChannelRouter as WebAppSurfaceRouteDeps["gatewayChannelRouter"],
       runtime,
       realtime,
       buildMemoryPlaneSnapshot: buildRouteRecord(
-        this.options.runtimeContext.buildMemoryPlaneSnapshot.bind(this.options.runtimeContext),
+        options.runtimeContext.buildMemoryPlaneSnapshot.bind(options.runtimeContext),
       ),
-      resolveSessionId: this.options.runtimeContext.resolveSessionId.bind(this.options.runtimeContext),
-      channelMesh: this.options.operations.channelMesh || undefined,
-      channelActions: this.options.operations.channelActions || undefined,
-      channelInstall: this.options.channelInstall,
-      channelProviderDoctor: this.options.channelProviderDoctor,
-      channelSetupAssistant: (this.options.channelSetupAssistant || undefined) as WebAppSurfaceRouteDeps["channelSetupAssistant"],
-      naturalChannelSetupTurn: new NaturalChannelSetupTurnService({
-        assistant: this.options.channelSetupAssistant as import("../../../../services/ChannelSetupAssistantService.js").ChannelSetupAssistantService,
-        channelActions: this.options.operations.channelActions || undefined,
-      }),
-      remoteTransports: this.options.operations.remoteTransports || undefined,
-      remoteTransportActions: this.options.operations.remoteTransportActions || undefined,
-      remoteTransportDoctor: this.options.operations.remoteTransportDoctor || undefined,
-      runtimeToolSurface: this.options.runtimeServices.toolSurface || undefined,
-      toolSurface: this.options.operations.toolSurface || undefined,
-      pluginRegistry: this.options.operations.pluginRegistry || undefined,
-      platformRegistry: this.options.operations.platformRegistry || undefined,
-      pluginActions: this.options.operations.pluginActions || undefined,
-      platformActions: this.options.operations.platformActions || undefined,
-      platformCatalogSync: this.options.operations.platformCatalogSync || undefined,
-      platformPublisher: this.options.operations.platformPublisher || undefined,
-      hookPipeline: this.options.operations.hookPipeline || undefined,
-      hookPlane: this.options.operations.hookPlane || undefined,
-      workspaceExtensions: this.options.operations.workspaceExtensions || undefined,
-      runtimeModes: this.options.operations.runtimeModes || undefined,
-      securityMesh: this.options.operations.securityMesh || undefined,
-      trustPlane: trustPlaneService,
-      trustPlaneActions: new ZavorthTrustPlaneActionService({
-        trustPlaneService,
-        mcpToolPolicyFileService,
-        skillTrustPolicyService,
-      }),
-      teamCatalog: this.options.operations.teamCatalog || undefined,
-      tenantGovernance: this.options.operations.tenantGovernance || undefined,
-      tenantGovernanceActions: this.options.operations.tenantGovernanceActions || undefined,
-      codexRemote: this.options.operations.codexRemote || undefined,
-      codexRemoteActions: (this.options.operations.codexRemoteActions || undefined) as WebAppSurfaceRouteDeps["codexRemoteActions"],
-      agentOperatingSystem: this.options.operations.agentOperatingSystem || undefined,
-      agentOperatingSystemActions: this.options.operations.agentOperatingSystemActions || undefined,
-      operationsActions: this.options.operations.operationsActions || undefined,
-      integrationHub: this.options.operations.integrationHub || undefined,
-      skillCatalogApi: this.options.skillCatalogApi,
-      skillMcpSidecar: this.options.skillMcpSidecar,
-      skillLibraryPresentation: this.options.skillLibraryPresentation,
-      skillInstallPlanPresentation: this.options.skillInstallPlanPresentation,
-      skillBridgeActivation: this.options.skillBridgeActivation,
-      mcpCapabilityControlPlane: this.options.operations.mcpCapabilityControlPlane || undefined,
-      mcpRuntime: this.options.operations.mcpRuntime || undefined,
-      mcpBrowserDoctor: this.options.operations.mcpBrowserDoctor || undefined,
-      providerControlPlane: this.options.operations.providerControlPlane || undefined,
-      zavorthBridgeMobileAccess: this.options.operations.zavorthBridgeMobileAccess || undefined,
-      AIGatewayGateway: this.options.operations.AIGatewayGateway || undefined,
-      AIGatewayGatewayLauncher: this.options.operations.AIGatewayGatewayLauncher || undefined,
-      AIGatewayCompatibilityDoctor: this.options.operations.AIGatewayCompatibilityDoctor || undefined,
-      AIGatewayUpstreamSync: this.options.operations.AIGatewayUpstreamSync || undefined,
-      writeJson: this.options.runtimeContext.writeJson.bind(this.options.runtimeContext),
-      readJsonBody: this.options.runtimeContext.readJsonBody.bind(this.options.runtimeContext),
-      workspaceRoot: this.options.workspaceRoot,
+      resolveSessionId: options.runtimeContext.resolveSessionId.bind(options.runtimeContext),
+      channelMesh: options.operations.channelMesh || undefined,
+      channelActions: options.operations.channelActions || undefined,
+      channelInstall: options.channelInstall,
+      channelProviderDoctor: options.channelProviderDoctor,
+      channelSetupAssistant: (options.channelSetupAssistant || undefined) as WebAppSurfaceRouteDeps["channelSetupAssistant"],
+      get naturalChannelSetupTurn() {
+        return new NaturalChannelSetupTurnService({
+          assistant: options.channelSetupAssistant as import("../../../../services/ChannelSetupAssistantService.js").ChannelSetupAssistantService,
+          channelActions: options.operations.channelActions || undefined,
+        });
+      },
+      remoteTransports: options.operations.remoteTransports || undefined,
+      remoteTransportActions: options.operations.remoteTransportActions || undefined,
+      remoteTransportDoctor: options.operations.remoteTransportDoctor || undefined,
+      runtimeToolSurface: options.runtimeServices.toolSurface || undefined,
+      toolSurface: options.operations.toolSurface || undefined,
+      pluginRegistry: options.operations.pluginRegistry || undefined,
+      platformRegistry: options.operations.platformRegistry || undefined,
+      pluginActions: options.operations.pluginActions || undefined,
+      platformActions: options.operations.platformActions || undefined,
+      platformCatalogSync: options.operations.platformCatalogSync || undefined,
+      platformPublisher: options.operations.platformPublisher || undefined,
+      hookPipeline: options.operations.hookPipeline || undefined,
+      hookPlane: options.operations.hookPlane || undefined,
+      workspaceExtensions: options.operations.workspaceExtensions || undefined,
+      runtimeModes: options.operations.runtimeModes || undefined,
+      securityMesh: options.operations.securityMesh || undefined,
+      get trustPlane() {
+        return ensureTrustPlaneDeps().trustPlaneService;
+      },
+      get trustPlaneActions() {
+        const deps = ensureTrustPlaneDeps();
+        return new ZavorthTrustPlaneActionService({
+          trustPlaneService: deps.trustPlaneService,
+          mcpToolPolicyFileService: deps.mcpToolPolicyFileService,
+          skillTrustPolicyService: deps.skillTrustPolicyService,
+        });
+      },
+      teamCatalog: options.operations.teamCatalog || undefined,
+      tenantGovernance: options.operations.tenantGovernance || undefined,
+      tenantGovernanceActions: options.operations.tenantGovernanceActions || undefined,
+      codexRemote: options.operations.codexRemote || undefined,
+      codexRemoteActions: (options.operations.codexRemoteActions || undefined) as WebAppSurfaceRouteDeps["codexRemoteActions"],
+      agentOperatingSystem: options.operations.agentOperatingSystem || undefined,
+      agentOperatingSystemActions: options.operations.agentOperatingSystemActions || undefined,
+      operationsActions: options.operations.operationsActions || undefined,
+      integrationHub: options.operations.integrationHub || undefined,
+      skillCatalogApi: options.skillCatalogApi,
+      skillMcpSidecar: options.skillMcpSidecar,
+      skillLibraryPresentation: options.skillLibraryPresentation,
+      skillInstallPlanPresentation: options.skillInstallPlanPresentation,
+      skillBridgeActivation: options.skillBridgeActivation,
+      mcpCapabilityControlPlane: options.operations.mcpCapabilityControlPlane || undefined,
+      mcpRuntime: options.operations.mcpRuntime || undefined,
+      mcpBrowserDoctor: options.operations.mcpBrowserDoctor || undefined,
+      providerControlPlane: options.operations.providerControlPlane || undefined,
+      zavorthBridgeMobileAccess: options.operations.zavorthBridgeMobileAccess || undefined,
+      AIGatewayGateway: options.operations.AIGatewayGateway || undefined,
+      AIGatewayGatewayLauncher: options.operations.AIGatewayGatewayLauncher || undefined,
+      AIGatewayCompatibilityDoctor: options.operations.AIGatewayCompatibilityDoctor || undefined,
+      AIGatewayUpstreamSync: options.operations.AIGatewayUpstreamSync || undefined,
+      writeJson: options.runtimeContext.writeJson.bind(options.runtimeContext),
+      readJsonBody: options.runtimeContext.readJsonBody.bind(options.runtimeContext),
+      workspaceRoot: options.workspaceRoot,
     };
   }
 
@@ -504,5 +554,3 @@ export class WebAppRouteDepsFactoryService {
     };
   }
 }
-
-

@@ -34,6 +34,7 @@ export type WebsitePublicScreenshotSpec = {
 
 export type WebsitePublicContractSnapshot = {
   gate: 'website-public';
+  phase?: 'website-public';
   surface: 'website-public';
   generatedAt: string;
   status: 'ready' | 'attention' | 'blocked';

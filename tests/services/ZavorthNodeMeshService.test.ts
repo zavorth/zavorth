@@ -369,7 +369,7 @@ describe('ZavorthNodeMeshService', () => {
     );
     expect(snapshot.suggestedActions[0]).toEqual(
       expect.objectContaining({
-        label: expect.stringContaining('Regenerar pairing'),
+        label: expect.stringContaining('Regenerate pairing'),
       }),
     );
   });
@@ -410,7 +410,7 @@ describe('ZavorthNodeMeshService', () => {
         surface: 'desktop',
       },
       notes: [],
-      operatorSummary: 'Aguardando pairing.',
+      operatorSummary: 'Waiting for pairing.',
     });
     registry.upsertNode({
       id: 'oracle-node',
@@ -478,7 +478,7 @@ describe('ZavorthNodeMeshService', () => {
     );
     expect(snapshot.suggestedActions[0]).toEqual(
       expect.objectContaining({
-        label: expect.stringContaining('Regenerar pairing'),
+        label: expect.stringContaining('Regenerate pairing'),
         actionHint: expect.stringContaining('regenerate-pairing-draft'),
       }),
     );
@@ -653,7 +653,7 @@ describe('ZavorthNodeMeshService', () => {
 
     expect(snapshot.suggestedActions[0]).toEqual(
       expect.objectContaining({
-        label: expect.stringContaining('Revisar fila antiga'),
+        label: expect.stringContaining('Review stale queue'),
         actionHint: expect.stringContaining('release-stale-claims'),
       }),
     );
@@ -723,7 +723,7 @@ describe('ZavorthNodeMeshService', () => {
       claimedAt: '2026-04-03T02:55:10.000Z',
       completedAt: '2026-04-03T02:55:20.000Z',
       ok: true,
-      resultSummary: 'Repair do node host removeu 2 resultado(s) invalido(s).',
+      resultSummary: 'Node host repair removed 2 invalid result(s).',
       output: null,
       staleAt: null,
       staleReason: null,
@@ -756,14 +756,14 @@ describe('ZavorthNodeMeshService', () => {
     const activity = service.buildActivitySnapshot('oracle-node');
     const capabilities = service.buildCapabilitiesSnapshot('oracle-node');
 
-    expect(snapshot.narrative.operatorSummary).toContain('1 host(s) com node.maintenance');
+    expect(snapshot.narrative.operatorSummary).toContain('1 host(s) with node.maintenance');
     expect(activity).toEqual(
       expect.objectContaining({
         maintenance: expect.objectContaining({
           supported: true,
           latestAction: 'repair',
           latestStatus: 'completed',
-          latestResultSummary: expect.stringContaining('removeu 2 resultado'),
+          latestResultSummary: expect.stringContaining('removed 2 invalid result'),
           recoverKind: null,
         }),
         narrative: expect.objectContaining({
@@ -777,10 +777,10 @@ describe('ZavorthNodeMeshService', () => {
           supported: true,
           latestAction: 'repair',
           latestStatus: 'completed',
-          latestResultSummary: expect.stringContaining('removeu 2 resultado'),
+          latestResultSummary: expect.stringContaining('removed 2 invalid result'),
         }),
         narrative: expect.objectContaining({
-          operatorSummary: expect.stringContaining('Maintenance local disponivel via node.maintenance'),
+          operatorSummary: expect.stringContaining('Local maintenance available via node.maintenance'),
         }),
       }),
     );

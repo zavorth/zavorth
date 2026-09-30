@@ -100,7 +100,6 @@ import type { TaskManagerLike } from '../../../../../services/product-observabil
 import type { PermissionServiceLike } from '../../../../../services/product-observability/types.js';
 import type { ZavorthAgentGateway, UniversalAgentToolRuntime } from '../../../../../runtime/agent/index.js';
 import {
-  attachChatRuntime,
   buildChannelActionService,
   buildChannelMeshService,
   buildGatewayService,
@@ -204,9 +203,27 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
     trustedDevices: service.trustedDeviceAccess,
   });
   service.agentGateway = deps.agentGateway || null;
+  service.skillBridgeRegistry = new UniversalSkillBridgeRegistryService();
+  service.skillCatalogApi = new SkillCatalogApiService({
+    skillBridgeRegistryService: service.skillBridgeRegistry,
+  });
+  service.skillMcpSidecar = new SkillMcpSidecarService({
+    skillCatalogApiService: service.skillCatalogApi,
+  });
+  service.skillLibraryPresentation = new SkillLibraryPresentationService({
+    skillCatalogApiService: service.skillCatalogApi,
+    skillMcpSidecarService: service.skillMcpSidecar,
+  });
+  service.skillInstallPlanPresentation = new SkillInstallPlanPresentationService({
+    skillLibraryPresentationService: service.skillLibraryPresentation,
+  });
   service.webApp = new WebAppService(service.authService, {
     agentGateway: service.agentGateway || null,
     toolRuntime: deps.toolRuntime || null,
+    skillCatalogApi: service.skillCatalogApi,
+    skillMcpSidecar: service.skillMcpSidecar,
+    skillLibraryPresentation: service.skillLibraryPresentation,
+    skillInstallPlanPresentation: service.skillInstallPlanPresentation,
   });
   service.classicAccess = new ZavorthControlClassicAccessService();
   service.classicAssets = new ZavorthControlClassicAssetService();
@@ -222,20 +239,6 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
     permissionService: service.proactivePermissions,
   });
   service.echoRoutes = new ZavorthControlEchoRouteService();
-  service.skillBridgeRegistry = new UniversalSkillBridgeRegistryService();
-  service.skillCatalogApi = new SkillCatalogApiService({
-    skillBridgeRegistryService: service.skillBridgeRegistry,
-  });
-  service.skillMcpSidecar = new SkillMcpSidecarService({
-    skillCatalogApiService: service.skillCatalogApi,
-  });
-  service.skillLibraryPresentation = new SkillLibraryPresentationService({
-    skillCatalogApiService: service.skillCatalogApi,
-    skillMcpSidecarService: service.skillMcpSidecar,
-  });
-  service.skillInstallPlanPresentation = new SkillInstallPlanPresentationService({
-    skillLibraryPresentationService: service.skillLibraryPresentation,
-  });
   service.presentationDepsBridge = new ZavorthControlPresentationDepsBridgeService();
   service.operationalSnapshots = new ZavorthControlOperationalSnapshotService();
   service.operationsDepsBridge = new ZavorthControlOperationsDepsBridgeService();
@@ -480,7 +483,7 @@ function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps:
     deps.taskOrchestrationController &&
     deps.permissionController
   ) {
-    attachChatRuntime(service, {
+    service.webApp.attachRuntime({
       permissionService: deps.permissionService,
       taskManager: deps.taskManager,
       parser: deps.parser,
@@ -491,6 +494,7 @@ function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps:
       permissionController: deps.permissionController,
       hostIdentityService: deps.hostIdentityService,
       webUserId: continuityUserId,
-    });
+      workflowRunService: service.workflowRuns,
+    } as unknown as Parameters<typeof service.webApp.attachRuntime>[0]);
   }
 }

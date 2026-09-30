@@ -148,7 +148,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: {
-        intent: 'hybrid_task',
+        intent: 'comparison',
         target: null,
         workspace_hint: 'core',
         requires_planning: false,
@@ -282,7 +282,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         workflow: 'review',
       }),
     );
-    expect(advice.rationale.join(' ')).toContain('foco ativo semelhante');
+    expect(advice.rationale.join(' ')).toContain('similar active focus');
   });
 
   it('uses workflow stage memory to prefer the best executor for the current step', () => {
@@ -295,7 +295,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: {
-        intent: 'hybrid_task',
+        intent: 'review',
         target: null,
         workspace_hint: 'core',
         requires_planning: false,
@@ -408,7 +408,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: {
-        intent: 'hybrid_task',
+        intent: 'review',
         target: null,
         workspace_hint: 'core',
         requires_planning: false,
@@ -744,7 +744,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: {
-        intent: 'hybrid_task',
+        intent: 'review',
         target: null,
         workspace_hint: 'core',
         requires_planning: false,
@@ -842,7 +842,7 @@ describe('WorkspaceRoutingAdvisor', () => {
     expect(advice.executor).toBe('codex');
     expect(advice.source).toBe('kind_memory');
     expect(advice.blocked_executors).toContain('external_executor');
-    expect(advice.rationale.join(' ')).toContain('friccao operacional recente com external_executor');
+    expect(advice.rationale.join(' ')).toContain('recent operational friction with external_executor');
   });
 
   it('switches to checkpointed responses when the chosen route still has approval friction', () => {
@@ -855,7 +855,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: {
-        intent: 'hybrid_task',
+        intent: 'review',
         target: null,
         workspace_hint: 'core',
         requires_planning: false,
@@ -999,7 +999,7 @@ describe('WorkspaceRoutingAdvisor', () => {
     expect(advice.source).toBe('subtype_memory');
     expect(advice.blocked_executors).not.toContain('external_executor');
     expect(advice.response_style).not.toBe('checkpointed');
-    expect(advice.rationale.join(' ')).toContain('entrega(s) apos aprovacao');
+    expect(advice.rationale.join(' ')).toContain('delivery/deliveries after approval');
   });
 
   it('uses workflow friction to keep resumable workflows in checkpointed mode', () => {
@@ -1126,7 +1126,7 @@ describe('WorkspaceRoutingAdvisor', () => {
       }),
     );
     expect(advice.response_style).toBe('checkpointed');
-    expect(advice.rationale.join(' ')).toContain('Workflow ship pede mais controle');
+    expect(advice.rationale.join(' ')).toContain('Workflow ship requires more control');
   });
 
   it('keeps a workflow recommendation more direct when recent interruptions were recovered successfully', () => {
@@ -1253,7 +1253,7 @@ describe('WorkspaceRoutingAdvisor', () => {
       }),
     );
     expect(advice.response_style).not.toBe('checkpointed');
-    expect(advice.rationale.join(' ')).toContain('ja se recuperou 2 vez(es)');
+    expect(advice.rationale.join(' ')).toContain('already recovered 2 time(s)');
   });
 
   it('keeps a route viable when repeated recoveries still deliver the final artifact', () => {
@@ -1266,7 +1266,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: {
-        intent: 'hybrid_task',
+        intent: 'review',
         target: null,
         workspace_hint: 'core',
         requires_planning: false,
@@ -1407,9 +1407,9 @@ describe('WorkspaceRoutingAdvisor', () => {
 
     expect(advice.executor).toBe('external_executor');
     expect(advice.blocked_executors).not.toContain('external_executor');
-    expect(advice.rationale.join(' ')).toContain('recuperou interrupcoes recentes');
-    expect(advice.rationale.join(' ')).toContain('artefato(s) final(is)');
-    expect(advice.rationale.join(' ')).toContain('gate humano');
+    expect(advice.rationale.join(' ')).toContain('recovered recent interruptions');
+    expect(advice.rationale.join(' ')).toContain('final artifact(s)');
+    expect(advice.rationale.join(' ')).toContain('human gate');
   });
 
   it('backs off a workflow recommendation when friction stays high and the route keeps failing without approved policies', () => {
@@ -1422,7 +1422,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: {
-        intent: 'hybrid_task',
+        intent: 'implementation',
         target: null,
         workspace_hint: 'core',
         requires_planning: false,
@@ -1547,7 +1547,7 @@ describe('WorkspaceRoutingAdvisor', () => {
 
     expect(advice.executor).toBe('external_executor');
     expect(advice.workflow_recommendation).toBeNull();
-    expect(advice.rationale.join(' ')).toContain('Evitei o workflow ship');
+    expect(advice.rationale.join(' ')).toContain('I avoided workflow ship');
   });
 
   it('penalizes route memories with repeated rejections even when the executor has completions', () => {
@@ -1560,7 +1560,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: asPartial({
-        intent: 'hybrid_task',
+        intent: 'implementation',
         executor_preference: null,
       }),
       workspaceProfile: asPartial({
@@ -1693,7 +1693,7 @@ describe('WorkspaceRoutingAdvisor', () => {
 
     expect(advice.executor).toBe('codex');
     expect(advice.blocked_executors).toContain('external_executor');
-    expect(advice.rationale.join(' ')).toContain('rejeicoes recentes');
+    expect(advice.rationale.join(' ')).toContain('recent rejections');
   });
 
   it('prefers the route that clears approvals faster and recovers with delivery', () => {
@@ -1706,7 +1706,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         references_last_task: false,
       },
       route: asPartial({
-        intent: 'hybrid_task',
+        intent: 'implementation',
         executor_preference: null,
       }),
       workspaceProfile: null,
@@ -1832,7 +1832,7 @@ describe('WorkspaceRoutingAdvisor', () => {
     });
 
     expect(advice.executor).toBe('external_executor');
-    expect(advice.rationale.join(' ')).toContain('gate humano');
-    expect(advice.rationale.join(' ')).toContain('recuperou interrupcoes recentes');
+    expect(advice.rationale.join(' ')).toContain('human gate');
+    expect(advice.rationale.join(' ')).toContain('recovered recent interruptions');
   });
 });

@@ -265,7 +265,7 @@ export class PlaywrightActionTool implements IZavorthTool {
                 }
                 case 'close_tab': {
                     const pages = session.context.pages();
-                    let targetIndex = typeof args.tabIndex === 'number' ? args.tabIndex : pages.indexOf(session.page);
+                    const targetIndex = typeof args.tabIndex === 'number' ? args.tabIndex : pages.indexOf(session.page);
                     if (targetIndex < 0 || targetIndex >= pages.length) {
                         return {
                             success: false,

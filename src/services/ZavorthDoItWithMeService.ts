@@ -100,6 +100,7 @@ export class ZavorthDoItWithMeService {
         mission: useCapability ? null : mission,
         zavorthControlRoute: '/control',
         zavorthControlCanExecute: false,
+        dashboardCanExecute: false,
       },
       safety: {
         projectionOnly: true,

@@ -128,14 +128,14 @@ describe('SourceProviderMeshExpansionService Approval gate', () => {
     expect(ProviderFactory.resolveRuntimeTarget('lmstudio')).toEqual(
       expect.objectContaining({
         providerName: 'lmstudio',
-        adapterKind: 'local_openai_compatible',
+        adapterKind: 'openai_compatible',
         runtimeSupported: true,
       }),
     );
     expect(ProviderFactory.resolveRuntimeTarget('vllm')).toEqual(
       expect.objectContaining({
         providerName: 'vllm',
-        adapterKind: 'local_openai_compatible',
+        adapterKind: 'openai_compatible',
         runtimeSupported: true,
       }),
     );
@@ -151,7 +151,7 @@ describe('SourceProviderMeshExpansionService Approval gate', () => {
     const text = service.formatSnapshotText(snapshot);
 
     expect(snapshot.status).toBe('passed');
-    expect(snapshot.phase).toBe(3);
+    expect(snapshot.gate).toBe('source-provider-mesh-expansion');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
         packagesTracked: 7,
@@ -196,7 +196,7 @@ describe('SourceProviderMeshExpansionService Approval gate', () => {
       }),
     );
     expect(snapshot.policy.noAnthropicApiImpersonation).toBe(true);
-    expect(snapshot.commands.nextStage).toBe('Connector registry - Channel Mesh Expansion Pack');
+    expect(snapshot.commands.nextAction).toBe('Connector registry - Channel Mesh Expansion Pack');
     expect(text).toContain('Zavorth Source Provider Mesh Expansion - Approval gate');
     expect(text).toContain('Next: Connector registry - Channel Mesh Expansion Pack');
   });

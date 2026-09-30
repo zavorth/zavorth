@@ -58,6 +58,7 @@ export type ZavorthDoItWithMeContract = {
     mission: ZavorthGuidedMissionCard | null;
     zavorthControlRoute: '/zavorthControl' | '/control';
     zavorthControlCanExecute: false;
+    dashboardCanExecute: false;
   };
   safety: {
     projectionOnly: true;

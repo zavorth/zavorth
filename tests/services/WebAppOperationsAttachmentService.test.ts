@@ -92,6 +92,7 @@ describe('WebAppOperationsAttachmentService', () => {
     expect(state.runtimeChannelAdapters).toEqual(adapters);
     expect(state.runtimeChannelAdapters).not.toBe(adapters);
     expect(gatewayAttachment).toEqual({
+      aiGatewayGateway: null,
       capabilityCatalog: null,
       channelMesh: deps.channelMeshService,
       memoryPlane: deps.memoryPlaneService,

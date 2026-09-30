@@ -17,7 +17,7 @@ describe('VendorDiffSummaryService', () => {
 
     expect(summary.status).toBe('update_available');
     expect(summary.changed).toBe(true);
-    expect(summary.summary).toContain('update pendente');
+    expect(summary.summary).toContain('pending update');
   });
 
   it('marks vendors without lock as unlocked', () => {
@@ -32,6 +32,6 @@ describe('VendorDiffSummaryService', () => {
     });
 
     expect(summary.status).toBe('unlocked');
-    expect(summary.summary).toContain('ainda nao foi promovido');
+    expect(summary.summary).toContain('has not been promoted');
   });
 });

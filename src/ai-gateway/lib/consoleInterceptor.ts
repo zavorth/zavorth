@@ -19,6 +19,8 @@ const logToFile = getAppLogToFile();
 const logFilePath = resolve(getAppLogFilePath());
 
 declare global {
+  // Ambient globalThis declaration; var is the binding form for mutable globals.
+  // eslint-disable-next-line no-var
   var __ZavorthGatewayConsoleInterceptorInit: boolean | undefined;
 }
 

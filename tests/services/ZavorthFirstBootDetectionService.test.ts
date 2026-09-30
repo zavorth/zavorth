@@ -287,7 +287,7 @@ describe('ZavorthFirstBootDetectionService', () => {
       const hint = service.detectWorkspace();
 
       expect(hint.type).toBe('nodejs');
-      expect(hint.suggestedMission).toBe('Analise este projeto Node.js e resuma sua estrutura');
+      expect(hint.suggestedMission).toBe('Analyze this Node.js project and summarize its structure');
       expect(hint.readOnly).toBe(true);
     });
 
@@ -346,7 +346,7 @@ describe('ZavorthFirstBootDetectionService', () => {
       const hint = service.detectWorkspace();
 
       expect(hint.type).toBe('docs_only');
-      expect(hint.suggestedMission).toContain('documentação');
+      expect(hint.suggestedMission).toContain('documentation');
       expect(hint.readOnly).toBe(true);
     });
 

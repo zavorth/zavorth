@@ -117,7 +117,7 @@ describe('SelfModificationService', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.reason).toContain('fora da raiz do projeto');
+    expect(result.reason).toContain('outside the project root');
     expect(provider.chat).not.toHaveBeenCalled();
     expect(safeModificationService.safeApply).not.toHaveBeenCalled();
   });
@@ -135,6 +135,6 @@ describe('SelfModificationService', () => {
 
     expect(result.success).toBe(true);
     expect(result.proposedContent).toBe('export const value = 3;');
-    expect(result.summary).toContain('texto bruto');
+    expect(result.summary).toContain('raw text');
   });
 });

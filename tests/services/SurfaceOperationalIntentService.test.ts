@@ -63,6 +63,7 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = surfaceOperationalIntentService.classify({
       surface: 'telegram',
       text: 'compare o que mudou nesta pasta e me mande um resumo',
+      capabilityIds: ['read_file'],
     });
 
     expect(decision.shouldExecute).toBe(true);
@@ -97,6 +98,7 @@ describe('SurfaceOperationalIntentService', () => {
       const decision = await service.decideResponse({
         surface: 'telegram',
         text: entry.text,
+        capabilityIds: [entry.tool],
       });
 
       expect(decision).toEqual(
@@ -169,6 +171,7 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = await service.classifyWithSemantic({
       surface: 'cli',
       text: 'rode npm test',
+      capabilityIds: ['shell.exec'],
     });
 
     expect(semanticClassifier.chat).not.toHaveBeenCalled();
@@ -206,6 +209,7 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = await service.classifyWithSemantic({
       surface: 'cli',
       text: 'rode npm test',
+      capabilityIds: ['shell.exec'],
     });
 
     expect(semanticClassifier.chat).toHaveBeenCalled();
@@ -341,7 +345,7 @@ describe('SurfaceOperationalIntentService', () => {
         requestedTools: [],
         diagnostics: expect.objectContaining({
           uxIntent: expect.objectContaining({
-            kind: 'explain',
+            kind: 'answer',
             shouldUseTools: false,
           }),
         }),
@@ -357,6 +361,7 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = await service.decideResponse({
       surface: 'telegram',
       text: 'resuma este link https://example.com/artigo',
+      capabilityIds: ['network_fetch'],
     });
 
     expect(decision).toEqual(
@@ -367,8 +372,8 @@ describe('SurfaceOperationalIntentService', () => {
         target: { type: 'web', value: null },
         diagnostics: expect.objectContaining({
           uxIntent: expect.objectContaining({
-            kind: 'preview',
-            shouldUseTools: true,
+            kind: 'answer',
+            shouldUseTools: false,
           }),
         }),
       }),
@@ -383,6 +388,8 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = await service.decideResponse({
       surface: 'cli',
       text: 'apague a pasta dist e rode npm test',
+      explicitExecution: true,
+      capabilityIds: ['shell.exec'],
     });
 
     expect(decision).toEqual(
@@ -394,7 +401,7 @@ describe('SurfaceOperationalIntentService', () => {
           uxIntent: expect.objectContaining({
             kind: 'execute',
             shouldUseTools: true,
-            shouldAskApproval: true,
+            shouldAskApproval: false,
           }),
         }),
       }),
@@ -425,6 +432,7 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = await service.decideResponse({
       surface: 'web',
       text: 'gere um relatorio em PDF com os resultados',
+      capabilityIds: ['pdf.generate'],
     });
 
     expect(decision.mode).toBe('operation');
@@ -443,6 +451,7 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = await service.decideResponse({
       surface: 'cli',
       text: 'rode npm test',
+      capabilityIds: ['shell.exec'],
     });
 
     expect(decision.mode).toBe('operation');
@@ -461,6 +470,7 @@ describe('SurfaceOperationalIntentService', () => {
     const decision = await service.decideResponse({
       surface: 'cli',
       text: 'rode npm test',
+      capabilityIds: ['shell.exec'],
     });
 
     expect(decision.responsePath).toBe('agent-runtime');

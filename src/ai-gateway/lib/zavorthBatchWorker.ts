@@ -1,3 +1,5 @@
+import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
+
 export type ZavorthBatchRequestLine = {
   custom_id?: string;
   method?: string;
@@ -88,7 +90,7 @@ export async function executeZavorthBatchJsonl(input: {
           const response = await input.dispatch({ id: item.id, body: item.body });
           if (!response.ok && shouldRetryStatus(response.status) && attempt < maxRetries) {
             lastError = new Error(`retryable status ${response.status}`);
-            await sleep(backoffMs * (attempt + 1));
+            await sleep(computeRetryDelayMs({ baseDelayMs: backoffMs, attempt, mode: 'linear' }));
             continue;
           }
           if (response.ok) {
@@ -112,7 +114,7 @@ export async function executeZavorthBatchJsonl(input: {
           break;
         } catch (error: unknown) {lastError = error;
           if (attempt < maxRetries) {
-            await sleep(backoffMs * (attempt + 1));
+            await sleep(computeRetryDelayMs({ baseDelayMs: backoffMs, attempt, mode: 'linear' }));
           }
         }
       }

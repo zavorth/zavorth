@@ -38,7 +38,8 @@ describe('ZavorthAgentKernelSnapshotService', () => {
 
     const snapshot = service.buildSnapshotSync({
       projectRoot: root,
-      text: 'mude o skill governance para governed',
+      text: 'change skill governance to governed',
+      kind: 'zavorth_action',
       channel: 'cli',
       profileId: 'personal',
       providerActivation: providerActivationStub(),
@@ -81,7 +82,7 @@ describe('ZavorthAgentKernelSnapshotService', () => {
     });
     const snapshot = service.buildSnapshotSync({
       projectRoot: root,
-      text: 'analise todo o repo',
+      text: 'analyze the entire repository',
       providerActivation: providerActivationStub(),
     });
 

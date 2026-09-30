@@ -106,7 +106,7 @@ describe('ZavorthCapabilitySetupExecutorService', () => {
     expect(snapshot.summary.totalRequests).toBe(1);
     expect(snapshot.policy.requestLedgerAppendOnly).toBe(true);
     expect(snapshot.policy.liveActivationApplied).toBe(false);
-    expect(report).toContain('Executor governado');
+    expect(report).toContain('Governed setup queue executor');
   });
 
   function createReadyReleaseTicket(): string {

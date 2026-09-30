@@ -35,7 +35,7 @@ describe('ZavorthDailyCapabilityFlowService', () => {
 
     expect(snapshot.version).toBe('daily-capability-flow/v1');
     expect(snapshot.status).toBe('attention');
-    expect(snapshot.headline).toContain('pronto para revisar');
+    expect(snapshot.headline).toContain('ready for review');
     expect(snapshot.selfImprovement.stages.map((stage) => stage.id)).toEqual([
       'observe',
       'draft',
@@ -102,7 +102,7 @@ describe('ZavorthDailyCapabilityFlowService', () => {
       executableToolsExposed: 0,
       nextAction: 'Review block reason before retrying this source.',
     }));
-    expect(snapshot.nextBestActions[0]).toContain('corrigir ou remover');
+    expect(snapshot.nextBestActions[0]).toContain('fix or remove');
   });
 
   it('renders user-facing setup language without exposing internal governance jargon', async () => {
@@ -112,10 +112,10 @@ describe('ZavorthDailyCapabilityFlowService', () => {
 
     const text = new ZavorthDailyCapabilityFlowService({ now }).renderText(snapshot);
 
-    expect(text).toContain('Melhorar comportamento');
-    expect(text).toContain('Rodar leve');
-    expect(text).toContain('Adicionar ferramenta');
-    expect(text).toContain('Rodar avaliacoes');
+    expect(text).toContain('Improve behavior');
+    expect(text).toContain('Light runtime');
+    expect(text).toContain('Add tool');
+    expect(text).toContain('Run evaluations');
     expect(text).not.toMatch(/transaction plane|policy broker|ledger|quarantine/i);
   });
 
@@ -124,9 +124,9 @@ describe('ZavorthDailyCapabilityFlowService', () => {
       runtimeTarget: 'safe-8gb-desktop',
     });
 
-    expect(snapshot.dashboardProjection.route).toBe('/control');
-    expect(snapshot.dashboardProjection.renderMode).toBe('daily-capability-flow');
-    expect(snapshot.dashboardProjection.cards.map((card) => card.id)).toEqual([
+    expect(snapshot.zavorthControlProjection.route).toBe('/control');
+    expect(snapshot.zavorthControlProjection.renderMode).toBe('daily-capability-flow');
+    expect(snapshot.zavorthControlProjection.cards.map((card) => card.id)).toEqual([
       'improve-behavior',
       'memory-learning',
       'mcp-catalog',
@@ -136,17 +136,17 @@ describe('ZavorthDailyCapabilityFlowService', () => {
       'backend-wizard',
       'continuous-evals',
     ]);
-    expect(snapshot.dashboardProjection.cards.every((card) => card.href.startsWith('/control'))).toBe(true);
-    expect(snapshot.dashboardProjection.cards.every((card) => card.executionAuthority === false)).toBe(true);
-    expect(snapshot.dashboardProjection.cards.every((card) => card.mutatesState === false)).toBe(true);
-    expect(snapshot.dashboardProjection.cards.find((card) => card.id === 'memory-learning')?.summary).toContain('editar, esquecer e expirar');
-    expect(snapshot.dashboardProjection.cards.find((card) => card.id === 'channel-wizard')?.command).toContain('zavorth:channel-connection-playbook');
-    expect(snapshot.dashboardProjection.cards.find((card) => card.id === 'backend-wizard')?.command).toContain('zavorth:execution-backend-playbook');
-    expect(snapshot.dashboardProjection.safety).toEqual({
+    expect(snapshot.zavorthControlProjection.cards.every((card) => card.href.startsWith('/control'))).toBe(true);
+    expect(snapshot.zavorthControlProjection.cards.every((card) => card.executionAuthority === false)).toBe(true);
+    expect(snapshot.zavorthControlProjection.cards.every((card) => card.mutatesState === false)).toBe(true);
+    expect(snapshot.zavorthControlProjection.cards.find((card) => card.id === 'memory-learning')?.summary).toContain('edit, forget, and expire');
+    expect(snapshot.zavorthControlProjection.cards.find((card) => card.id === 'channel-wizard')?.command).toContain('zavorth:channel-connection-playbook');
+    expect(snapshot.zavorthControlProjection.cards.find((card) => card.id === 'backend-wizard')?.command).toContain('zavorth:execution-backend-playbook');
+    expect(snapshot.zavorthControlProjection.safety).toEqual({
       projectionOnly: true,
       rawSecretsSerialized: false,
       liveActionsRemainApprovalBound: true,
     });
-    expect(JSON.stringify(snapshot.dashboardProjection)).not.toMatch(/transaction plane|policy broker|quarantine/i);
+    expect(JSON.stringify(snapshot.zavorthControlProjection)).not.toMatch(/transaction plane|policy broker|quarantine/i);
   });
 });

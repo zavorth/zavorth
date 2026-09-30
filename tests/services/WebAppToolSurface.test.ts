@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { DashboardService } from '../../src/services/DashboardService.js';
+import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
 type AnyAsPartial = {
@@ -112,14 +112,15 @@ describe('WebApp tool surface endpoint', () => {
   it('serves the tool surface with selectedId/query through the web endpoint', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-web-tool-surface-'));
     tempDirs.push(root);
-    config.zavorthWebAuthToken = 'web-secret';
+    const token = 'web-secret-token-with-at-least-32-chars';
+    config.zavorthWebAuthToken = token;
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const toolSurfaceService = {
-      buildSnapshot: jest.fn(({ selectedId, query }: unknown = {}) => buildToolSurfaceSnapshot(selectedId || 'read_file', query || null)),
+      buildSnapshot: jest.fn(({ selectedId, query }: { selectedId?: string | null; query?: string | null } = {}) => buildToolSurfaceSnapshot(selectedId || 'read_file', query || null)),
     };
 
-    const service = new DashboardService(logRepo, {
+    const service = new ZavorthControlService(logRepo, {
       toolSurfaceService: asPartial(toolSurfaceService),
     });
 
@@ -127,7 +128,7 @@ describe('WebApp tool surface endpoint', () => {
     const { status, payload } = await fetchDashboardJson(
       service.getUrl(),
       '/api/web/tools?selectedId=read_file&q=read_file',
-      { token: 'web-secret' },
+      { token },
     );
     await service.stopAsync();
 

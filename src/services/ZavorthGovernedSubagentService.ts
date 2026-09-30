@@ -151,7 +151,7 @@ const PROFILE_DEFINITIONS: ZavorthGovernedSubagentProfile[] = [
     id: 'qa',
     label: 'QA',
     objective: 'Verify behavior, tests, regressions, receipts, and release readiness.',
-    nativeSkillIds: ['code-review', 'incident-triage', 'zavorthControl-ops'],
+    nativeSkillIds: ['code-review', 'incident-triage', 'dashboard-ops'],
     permissionProfileId: 'workspace-read',
     riskLevel: 'medium',
     scopeMode: 'tool_limited',
@@ -174,7 +174,7 @@ const PROFILE_DEFINITIONS: ZavorthGovernedSubagentProfile[] = [
     id: 'operator',
     label: 'Operator',
     objective: 'Inspect providers, channels, zavorthControl state, and operational recovery steps.',
-    nativeSkillIds: ['provider-doctor', 'zavorthControl-ops', 'incident-triage', 'channel-response-design', 'user-onboarding'],
+    nativeSkillIds: ['provider-doctor', 'dashboard-ops', 'incident-triage', 'channel-response-design', 'user-onboarding'],
     permissionProfileId: 'connector-live-secretref',
     riskLevel: 'medium',
     scopeMode: 'tool_limited',
@@ -375,8 +375,28 @@ export class ZavorthGovernedSubagentService {
     return selected.slice(0, maxRoles);
   }
 
-  private rolesFromTask(_task: string | null): ZavorthGovernedSubagentProfileId[] {
-    return [];
+  private rolesFromTask(task: string | null): ZavorthGovernedSubagentProfileId[] {
+    const text = String(task || '').toLowerCase();
+    const roles: ZavorthGovernedSubagentProfileId[] = [];
+    if (/\b(vulnerab|seguran|security|audit|brecha|prompt injection|ssrf)\b/.test(text)) {
+      roles.push('auditor');
+    }
+    if (/\b(skill|absor|biblioteca|library|research|pesquis|document|web)\b/.test(text)) {
+      roles.push('researcher');
+    }
+    if (/\b(codigo|code|implementar|patch|editar|fix|corrigir|build)\b/.test(text)) {
+      roles.push('coder');
+    }
+    if (/\b(test|qa|valid|verific|regress|smoke)\b/.test(text)) {
+      roles.push('qa');
+    }
+    if (/\b(provider|canal|channel|zavorthControl|dashboard|runtime|operac|whatsapp|telegram|discord|signal|imessage)\b/.test(text)) {
+      roles.push('operator');
+    }
+    if (/\b(memoria|memory|retenc|forget|lembrar|contexto)\b/.test(text)) {
+      roles.push('memory-curator');
+    }
+    return roles;
   }
 
   private prepareRole(input: {

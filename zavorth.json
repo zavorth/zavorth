@@ -1,5 +1,15 @@
 {
   "provider": {
+    "nvidia2": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://integrate.api.nvidia.com/v1"
+      },
+      "models": {
+        "moonshotai/kimi-k3": { "name": "Kimi K3", "reasoning": true, "tool_call": true },
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": { "name": "Nemotron 3 Nano Omni 30B", "reasoning": true, "tool_call": true }
+      }
+    },
     "nivida-2": {
       "npm": "@ai-sdk/openai-compatible",
       "options": {

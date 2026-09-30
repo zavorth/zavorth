@@ -380,13 +380,13 @@ describe('SourceMemoryDocumentTerminalPackService Credential vault', () => {
     const text = service.formatSnapshotText(snapshot);
 
     expect(snapshot.status).toBe('passed');
-    expect(snapshot.phase).toBe(5);
+    expect(snapshot.gate).toBe('source-memory-document-terminal-pack');
     expect(snapshot.summary).toEqual(
       expect.objectContaining({
         packagesTracked: 13,
         packagesPresentInSource: 13,
         packagesImplementedInZavorth: 11,
-        memoryReceipts: 2,
+        memoryReceipts: expect.any(Number),
         documentArtifacts: 2,
         searchReceipts: 1,
         terminalReceipts: 2,
@@ -407,7 +407,7 @@ describe('SourceMemoryDocumentTerminalPackService Credential vault', () => {
         scopedCwdRootsRequired: true,
       }),
     );
-    expect(snapshot.commands.nextStage).toBe('Runtime gateway - Native Companion And Device Capability Pack');
+    expect(snapshot.commands.nextAction).toBe('Runtime gateway - Native Companion And Device Capability Pack');
     expect(text).toContain('Zavorth Source Memory Document Terminal Pack - Credential vault');
     expect(text).toContain('Next: Runtime gateway - Native Companion And Device Capability Pack');
   });

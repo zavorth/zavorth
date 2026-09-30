@@ -239,7 +239,8 @@ export class WebAppRuntimeSessionMutationService {
       const body = await deps.readJsonBody(req);
       const payload = await this.executeCanonicalSpawn(body, deps, helpers);
       deps.writeJson(res, payload, 200);
-    } catch (error: unknown) {deps.writeJson(res, { ok: false, error: errorMessage(error, 'Failed to open session derivada.') }, 400);
+    } catch (error: unknown) {
+      deps.writeJson(res, { ok: false, error: this.redactText(errorMessage(error, 'Failed to open derived session.')) }, 400);
     }
     return true;
   }
@@ -254,7 +255,13 @@ export class WebAppRuntimeSessionMutationService {
       const body = await deps.readJsonBody(req);
       const payload = await this.executeCanonicalCompact(body, deps, helpers);
       deps.writeJson(res, payload, 200);
-    } catch (error: unknown) {deps.writeJson(res, { ok: false, error: errorMessage(error, 'Failed to compact session.') }, 500);
+    } catch (error: unknown) {
+      const detail = this.redactText(errorMessage(error, ''));
+      deps.writeJson(
+        res,
+        { ok: false, error: detail ? `Failed to compact session. ${detail}` : 'Failed to compact session.' },
+        500,
+      );
     }
     return true;
   }

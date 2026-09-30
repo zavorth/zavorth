@@ -19,7 +19,7 @@ describe('SafeModificationService', () => {
     const result = await service.safeApply('../outside.ts', 'export const value = 1;');
 
     expect(result.success).toBe(false);
-    expect(result.reason).toContain('fora da raiz do projeto');
+    expect(result.reason).toContain('outside the project root');
     expect(validateSyntax).not.toHaveBeenCalled();
   });
 

@@ -124,12 +124,17 @@ describe('WebApp memory plane endpoints', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchDashboardJson(
-      service.getUrl(),
-      '/api/web/memory-plane?sessionId=session-web-1',
-      { token: 'web-secret' },
-    );
-    await service.stopAsync();
+    let status: number;
+    let payload: Record<string, unknown>;
+    try {
+      ({ status, payload } = await fetchDashboardJson(
+        service.getUrl(),
+        '/api/web/memory-plane?sessionId=session-web-1',
+        { token: 'web-secret' },
+      ));
+    } finally {
+      await service.stopAsync();
+    }
 
     expect(status).toBe(200);
     expect(payload).toEqual(

@@ -74,7 +74,7 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
 
     expect(handled).toBe(true);
     expect(setStrictApprovalDefault).toHaveBeenCalledWith(true);
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Policy do Watch Mode atualizada.'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Watch Mode policy updated.'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Watch Mode strict policy on'));
   });
 
@@ -104,7 +104,7 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
     expect(handled).toBe(true);
     expect(setStrictApprovalDefault).not.toHaveBeenCalled();
     expect(permissionService.createRequest).toHaveBeenCalled();
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Watch Mode em preview'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Watch Mode preview'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('/watchmode apply'));
   });
 
@@ -115,7 +115,7 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
     const handled = await pack.maybeHandle(asPartial(ctx), '/watchmode', 'allow-app');
 
     expect(handled).toBe(true);
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('/watchmode <janela>'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('allow-app <window-or-application>'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('allow-app'));
   });
 
@@ -136,7 +136,7 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
 
     expect(handled).toBe(true);
     expect(permissionService.createRequest).toHaveBeenCalled();
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Watch Mode em preview'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Watch Mode preview'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('allow-app Chrome'));
   });
 

@@ -257,8 +257,8 @@ export class WebAppSharedSurfaceFactoryService {
 
   private buildTaskManagerAdapter(taskManager: TaskManager): NonNullable<SharedSurfaceCommandServiceDeps['taskManager']> {
     return {
-      getRecentTasks: taskManager.getRecentTasks.bind(taskManager),
-      getTask: taskManager.getTask.bind(taskManager),
+      getRecentTasks: typeof taskManager.getRecentTasks === 'function' ? taskManager.getRecentTasks.bind(taskManager) : () => [],
+      getTask: typeof taskManager.getTask === 'function' ? taskManager.getTask.bind(taskManager) : () => undefined,
       advanceState: (task, nextStatus, options) => {
         taskManager.advanceState(
           task as Parameters<TaskManager['advanceState']>[0],

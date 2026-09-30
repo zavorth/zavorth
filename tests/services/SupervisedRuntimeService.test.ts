@@ -106,12 +106,12 @@ describe('SupervisedRuntimeService', () => {
 
     const summary = service.summarizeRecentChanges();
 
-    expect(summary).toContain('Branch atual: main.');
-    expect(summary).toContain('Git local: 1 staged | 1 modificados | 1 novos.');
-    expect(summary).toContain('Dependencias: precisam de npm install.');
-    expect(summary).toContain('Build: desatualizado, precisa recompilar.');
-    expect(summary).toContain('Ultimo reload supervisionado: success em 2026-03-31T15:20:00.000Z.');
-    expect(summary).toContain('novo scripts/new-script.ps1');
+    expect(summary).toContain('Current branch: main.');
+    expect(summary).toContain('Local git: 1 staged | 1 modified | 1 untracked.');
+    expect(summary).toContain('Dependencies: need npm install.');
+    expect(summary).toContain('Build: outdated, needs rebuild.');
+    expect(summary).toContain('Latest supervised reload: success at 2026-03-31T15:20:00.000Z.');
+    expect(summary).toContain('new scripts/new-script.ps1');
   });
 
   it('does not flag npm install when only package scripts changed after the last install stamp', () => {
@@ -346,7 +346,7 @@ describe('SupervisedRuntimeService', () => {
     });
 
     expect(result.accepted).toBe(false);
-    expect(result.summary).toContain('ja parece saudavel');
+    expect(result.summary).toContain('already appears healthy');
     expect(processRef.send).not.toHaveBeenCalled();
   });
 });

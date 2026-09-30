@@ -144,7 +144,7 @@ export class SessionHandoffService {
     return {
       kind: 'fresh',
       id: null,
-      label: 'Iniciar nova session',
+      label: 'Start new session',
       source: null,
     };
   }
@@ -167,12 +167,12 @@ export class SessionHandoffService {
     status: SessionHandoffSnapshot['status'],
   ): string {
     if (canonicalTarget.kind === 'fresh') {
-      return 'No handoff forte encontrado entre as surfaces.';
+      return 'No strong handoff found across surfaces.';
     }
     if (status === 'resume-required') {
-      return `Handoff ready for resume ${canonicalTarget.label}.`;
+      return `Handoff ready to resume ${canonicalTarget.label}.`;
     }
-    return `Session shared session aligned in ${canonicalTarget.label}.`;
+    return `Shared session aligned in ${canonicalTarget.label}.`;
   }
 
   private buildOperatorSummary(
@@ -181,7 +181,7 @@ export class SessionHandoffService {
     continuity: SessionContinuitySnapshot | null,
   ): string {
     const parts = [
-      status === 'fresh' ? 'without handoff pending' : (status === 'resume-required' ? 'resumption sugerida' : 'contexto alinhado'),
+      status === 'fresh' ? 'no pending handoff' : (status === 'resume-required' ? 'resume suggested' : 'aligned context'),
       `${checkpoints.tasks} task(s)`,
       `${checkpoints.workflowRuns} workflow(s)`,
       `${checkpoints.pendingPermissions} confirmation(s)`,
@@ -190,7 +190,7 @@ export class SessionHandoffService {
       parts.push(`current focus: ${continuity.focusTask.source}`);
     }
     if (checkpoints.linkedSurfaces > 0) {
-      parts.push(`${checkpoints.linkedSurfaces} surface(s) ligada(s)`);
+      parts.push(`${checkpoints.linkedSurfaces} linked surface(s)`);
     }
     return parts.join(' | ');
   }
@@ -207,8 +207,8 @@ export class SessionHandoffService {
 
     if (canonicalTarget.kind === 'workflow' && resumableWorkflow) {
       return [
-        `Resume workflow ${String(resumableWorkflow.workflow_name || 'composto').trim()} for run ${resumableWorkflow.workflow_run_id}.`,
-        resumableWorkflow.resume_stage?.label ? `Comece da stage ${String(resumableWorkflow.resume_stage.label).trim()}.`
+        `Resume workflow ${String(resumableWorkflow.workflow_name || 'composite').trim()} for run ${resumableWorkflow.workflow_run_id}.`,
+        resumableWorkflow.resume_stage?.label ? `Start from stage ${String(resumableWorkflow.resume_stage.label).trim()}.`
           : '',
         resumableWorkflow.resume_stage?.reason || '',
       ].filter(Boolean).join(' ');
@@ -218,7 +218,7 @@ export class SessionHandoffService {
       return [
         `Resume ${continuity.focusTask.shortId} in ${String(continuity.focusTask.source || 'runtime').trim()}.`,
         continuity.focusTask.summary || '',
-        'Explique o que already foi feito, o que is in aberto e o next passo mais util.',
+        'Explain what has already been done, what is open, and the most useful next step.',
       ].filter(Boolean).join(' ');
     }
 
@@ -236,7 +236,7 @@ export class SessionHandoffService {
     if (canonicalTarget.kind === 'task' && canonicalTarget.id) {
       return `Resume task ${canonicalTarget.id} and continue from the current point.`;
     }
-    return 'Inicie uma nova session com contexto limpo.';
+    return 'Start a new session with a clean context.';
   }
 
   private buildCarryForward(
@@ -253,10 +253,10 @@ export class SessionHandoffService {
       items.push({ label, detail: normalized });
     };
 
-    add('Foco current', continuity?.focusTask?.summary || this.describeTask(continuity?.focusTask || null));
+    add('Current focus', continuity?.focusTask?.summary || this.describeTask(continuity?.focusTask || null));
     add('Latest Telegram', continuity?.latestTelegramTask?.summary || this.describeTask(continuity?.latestTelegramTask || null));
     add('Latest Web', continuity?.latestWebTask?.summary || this.describeTask(continuity?.latestWebTask || null));
-    add('Workflow retomavel', resumableWorkflow?.resume_stage?.reason || resumableWorkflow?.objective || null);
+    add('Resumable workflow', resumableWorkflow?.resume_stage?.reason || resumableWorkflow?.objective || null);
     add('Replay', replay?.operatorSummary || null);
 
     return items.slice(0, 4);

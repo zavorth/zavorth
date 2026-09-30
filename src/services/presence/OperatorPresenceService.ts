@@ -1,4 +1,4 @@
-export type OperatorSurfaceKind = 'web' | 'desktop' | 'cli' | 'chat_channel' | 'companion' | (string & {});
+export type OperatorSurfaceKind = 'web' | 'desktop' | 'cli' | 'chat_channel' | 'companion' | (string & NonNullable<unknown>);
 
 export type TurnControllerKind = 'agent' | 'human_operator' | 'shared';
 

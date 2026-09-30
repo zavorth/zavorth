@@ -75,7 +75,7 @@ describe('EchoHandsService', () => {
     });
 
     expect(result.ok).toBe(false);
-    expect(result.message).toContain('alto risco');
+    expect(result.message).toContain('High-risk');
   });
 
   it('runs browser searches through the browser adapter', async () => {

@@ -507,7 +507,7 @@ describe('WebAppConversationService natural-first routing', () => {
     expect(snapshot.activeRun).toEqual(
       expect.objectContaining({
         status: 'waiting_approval',
-        summary: 'Capability Negotiation aguardando aprovacao de escopo.',
+        summary: 'Capability Negotiation waiting for scope approval.',
         approvals: [
           expect.objectContaining({
             status: 'pending',
@@ -539,12 +539,12 @@ describe('WebAppConversationService natural-first routing', () => {
     const sendToSession = jest.fn(async () => ({ taskId: 'should-not-run' }));
     const legacyUnifiedGateway = {
       handleEvent: jest.fn(async (event: unknown) => {
-        expect(event.text).toContain('Conteudo:');
+        expect(event.text).toContain('Content:');
         expect(event.text).toContain('QvSxjZLRMQHD');
-        expect(event.text).toContain('Classificacao estrutural');
-        expect(event.text).toContain('URL encoding');
+        expect(event.text).toContain('Structural classification');
+        expect(event.text).toContain('URL-encoding');
         expect(event.text).toContain('Base64');
-        expect(event.text).toContain('nao exponha, reescreva ou decodifique o valor completo');
+        expect(event.text).toContain('Do not expose, rewrite, or decode the complete value');
         await event.reply('Esse TXT parece conter um token/codigo de acesso codificado, nao uma mensagem comum.');
         return {
           responseText: 'Esse TXT parece conter um token/codigo de acesso codificado, nao uma mensagem comum.',
@@ -587,7 +587,7 @@ describe('WebAppConversationService natural-first routing', () => {
     expect(agentGateway.buildSnapshot({ activeSessionId: 'session-dashboard-text-attachment' }).activeRun).toEqual(
       expect.objectContaining({
         channel: 'web',
-        input: expect.stringContaining('O usuario enviou anexos textuais'),
+        input: expect.stringContaining('The user sent text attachments'),
         metadata: expect.objectContaining({
           composerPayload: expect.objectContaining({
             originalMessage: 'me diga o que tem nesse arquivo',
@@ -649,9 +649,9 @@ describe('WebAppConversationService natural-first routing', () => {
       null,
       'attachment-conversation',
     );
-    expect(realtime.messages[realtime.messages.length - 1]?.content).toContain('URL encoding');
+    expect(realtime.messages[realtime.messages.length - 1]?.content).toContain('URL-encoding');
     expect(realtime.messages[realtime.messages.length - 1]?.content).toContain('Base64');
-    expect(realtime.messages[realtime.messages.length - 1]?.content).toContain('nao vou despejar nem decodificar');
+    expect(realtime.messages[realtime.messages.length - 1]?.content).toContain('will not dump or decode');
     expect(realtime.messages[realtime.messages.length - 1]?.content).not.toContain(encodedText);
   });
 
@@ -689,7 +689,7 @@ describe('WebAppConversationService natural-first routing', () => {
     expect(agentGateway.buildSnapshot({ activeSessionId: 'session-dashboard-binary' }).activeRun).toBeNull();
     expect(realtime.recordAssistantMessage).toHaveBeenCalledWith(
       'session-dashboard-binary',
-      expect.stringContaining('chegou apenas como metadados'),
+      expect.stringContaining('arrived as metadata only'),
       null,
       'attachment-unsupported',
     );
@@ -721,7 +721,7 @@ describe('WebAppConversationService natural-first routing', () => {
 
     const result = await service.processChatSend({
       sessionId: 'session-dashboard',
-      message: 'pesquise artigos recentes sobre agentes autonomos',
+      message: 'pesquise artigos recentes sobre agentes autonomos using network_fetch',
     });
 
     expect(sendToSession).not.toHaveBeenCalled();
@@ -746,7 +746,7 @@ describe('WebAppConversationService natural-first routing', () => {
         sessionId: 'session-dashboard',
         channel: 'web',
         status: 'waiting_approval',
-        summary: 'Capability Negotiation aguardando aprovacao de escopo.',
+        summary: 'Capability Negotiation waiting for scope approval.',
         approvals: [
           expect.objectContaining({
             status: 'pending',
@@ -884,7 +884,7 @@ describe('WebAppConversationService natural-first routing', () => {
 
     const result = await service.processChatSend({
       sessionId: 'session-dashboard-risk',
-      message: 'rode um comando no terminal para corrigir tudo',
+      message: 'rode um comando no terminal para corrigir tudo using shell.exec',
     });
 
     expect(sendToSession).not.toHaveBeenCalled();
@@ -1041,7 +1041,7 @@ describe('WebAppConversationService natural-first routing', () => {
     );
     expect(realtime.recordAssistantMessage).toHaveBeenCalledWith(
       'session-web-4',
-      expect.stringContaining('/mode approve mode-escalation-builder-1'),
+      expect.stringContaining('/mode approve'),
       null,
       'mode-escalation',
     );

@@ -72,7 +72,9 @@ describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
     }));
 
     (PtySessionService.getInstance as jest.Mock).mockReturnValue({
-      terminateSession: jest.fn()
+      terminateSession: jest.fn(),
+      getAttachToken: jest.fn().mockReturnValue('mock-attach-token'),
+      getRegistryEntry: jest.fn().mockReturnValue({ sessionId: 'session-id', status: 'active' }),
     });
 
     (WorkspaceWriteApprovalService as jest.Mock).mockImplementation(() => ({
@@ -370,7 +372,7 @@ describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
     it('POST /api/v2/permissions/resolve - invalid approved type fails', async () => {
       const result = await runRoute('POST', '/api/v2/permissions/resolve', {
         id: 'perm-1',
-        approved: 'true' // should be boolean
+        approved: 'not-a-boolean'
       });
       expect(result.handled).toBe(true);
       expect(result.responseStatus).toBe(400);

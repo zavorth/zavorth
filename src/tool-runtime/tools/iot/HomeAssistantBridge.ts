@@ -17,6 +17,7 @@ import {
 } from '../../../domain/surface/infrastructure/EchoVoiceAssetStoreService.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike';
+import { computeRetryDelayMs } from '../../../providers/protocols/RetryPolicyEngine.js';
 
 
 import type {
@@ -218,7 +219,7 @@ export class HomeAssistantBridge implements IZavorthTool {
                     return;
                 }
 
-                const timeoutMs = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 300000);
+                const timeoutMs = computeRetryDelayMs({ baseDelayMs: 1000, attempt: this.reconnectAttempts, maxDelayMs: 300000 });
                 this.reconnectAttempts++;
                 this.updateState({
                     reconnectAttempts: this.reconnectAttempts,

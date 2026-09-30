@@ -65,7 +65,7 @@ describe('TaskResourcePlannerService', () => {
     expect(impact.budget.capabilityIds).toEqual(expect.arrayContaining(['qa', 'sandbox']));
     expect(impact.budget.companionDependencies).toEqual(expect.arrayContaining(['wsl', 'docker-desktop']));
     expect(impact.userFacingSummary).toContain('QA visual');
-    expect(impact.warnings.join(' ')).toContain('Host em pressao high');
+    expect(impact.warnings.join(' ')).toContain('Host under high pressure');
   });
 
   it('builds a capability impact plan with fallback and dependency details', async () => {

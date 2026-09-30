@@ -96,7 +96,7 @@ describe('SharedSurfaceZavorthBridgeMobileCommandPack', () => {
 
     expect(start).toHaveBeenCalledWith({ requestedBy: 'telegram-user' });
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('https://ag.example.com'));
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Senha: mobile-secret'));
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Confirmacao final: yes.'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Password: mobile-secret'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Final confirmation: yes.'));
   });
 });

@@ -8,7 +8,9 @@ describe('PlatformCapabilityService', () => {
   const tempDirs: string[] = [];
 
   function loadService(): typeof PlatformCapabilityService {
+    // Intentionally lazy require: keeps service init out of the module-load path.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
     return require('../../src/services/PlatformCapabilityService').PlatformCapabilityService as typeof PlatformCapabilityService;
   }
 

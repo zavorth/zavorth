@@ -360,7 +360,7 @@ export class PeerReviewAdvisoryService implements IMemoryDialecticDebater {
     const isHighConfidence = candidate.confidence >= 0.8;
 
     let outcome: 'adopt' | 'reject' | 'refine' = 'adopt';
-    let advocateArgument = `Candidate represents useful observed knowledge for category '${candidate.category || 'general'}' with confidence ${candidate.confidence.toFixed(2)}.`;
+    const advocateArgument = `Candidate represents useful observed knowledge for category '${candidate.category || 'general'}' with confidence ${candidate.confidence.toFixed(2)}.`;
     let skepticArgument = 'No critical contradictions or fragility detected.';
     let arbiterSynthesis = 'Approved for promotion into candidate/long-term memory.';
     let finalConfidence = candidate.confidence;

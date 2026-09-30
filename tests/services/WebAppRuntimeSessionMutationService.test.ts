@@ -169,7 +169,7 @@ describe('WebAppRuntimeSessionMutationService compact', () => {
       expect.anything(),
       expect.objectContaining({
         ok: false,
-        error: expect.stringContaining('Falha ao compactar sessao.'),
+        error: expect.stringContaining('Failed to compact session.'),
       }),
       500,
     );

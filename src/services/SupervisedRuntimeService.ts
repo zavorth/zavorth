@@ -158,32 +158,32 @@ export class SupervisedRuntimeService {
 
   public summarizeRecentChanges(): string {
     const inspection = this.inspect();
-    const lines: string[] = ['changes e estado do Zavorth', ''];
+    const lines: string[] = ['Zavorth changes and state', ''];
 
     if (inspection.gitAvailable) {
-      lines.push(`Branch current: ${inspection.branch || 'unavailable'}.`);
+      lines.push(`Current branch: ${inspection.branch || 'unavailable'}.`);
       lines.push(
-        `Git local: ${inspection.stagedFiles.length} staged | ${inspection.modifiedFiles.length} modificados | ${inspection.untrackedFiles.length} novos.`,
+        `Local git: ${inspection.stagedFiles.length} staged | ${inspection.modifiedFiles.length} modified | ${inspection.untrackedFiles.length} untracked.`,
       );
     } else {
-      lines.push('local git: unavailable or repo not detected in this folder.');
+      lines.push('Local git: unavailable or repo not detected in this folder.');
     }
 
     lines.push(
-      `Runtime supervised: host ${inspection.hostSupervisor.alive ? inspection.hostSupervisor.pid : 'offline'} | worker ${
+      `Supervised runtime: host ${inspection.hostSupervisor.alive ? inspection.hostSupervisor.pid : 'offline'} | worker ${
         inspection.telegramWorker.alive ? inspection.telegramWorker.pid : 'offline'
       }.`,
     );
     lines.push(
-      `access: local ${inspection.accessReadiness.local.ready ? 'ready' : 'pending'} | remote ${
+      `Access: local ${inspection.accessReadiness.local.ready ? 'ready' : 'pending'} | remote ${
         inspection.accessReadiness.remote.ready ? 'ready' : 'pending'
       }.`,
     );
-    lines.push(`dependencies: ${inspection.installRequired ? 'need npm install' : 'synced'}.`);
+    lines.push(`Dependencies: ${inspection.installRequired ? 'need npm install' : 'synced'}.`);
     lines.push(`Build: ${inspection.buildRequired ? 'outdated, needs rebuild' : 'up to date'}.`);
 
     if (inspection.recentCommits.length > 0) {
-      lines.push('', 'Latests commits:');
+      lines.push('', 'Recent commits:');
       for (const commit of inspection.recentCommits.slice(0, 3)) {
         lines.push(`- ${commit.hash} (${commit.relativeDate}): ${commit.subject}`);
       }
@@ -192,7 +192,7 @@ export class SupervisedRuntimeService {
     const changeLines = [
       ...inspection.stagedFiles.map((entry) => `staged ${entry}`),
       ...inspection.modifiedFiles.map((entry) => `mod ${entry}`),
-      ...inspection.untrackedFiles.map((entry) => `novo ${entry}`),
+      ...inspection.untrackedFiles.map((entry) => `new ${entry}`),
     ].slice(0, 8);
 
     if (changeLines.length > 0) {
@@ -212,24 +212,24 @@ export class SupervisedRuntimeService {
         : '';
       lines.push(
         '',
-        `Latest reload supervised: ${status}${finishedAt ? ` em ${finishedAt}` : ''}.`,
+        `Latest supervised reload: ${status}${finishedAt ? ` at ${finishedAt}` : ''}.`,
       );
       if (actions) {
         lines.push(`Actions: ${actions}`);
       }
       if (inspection.lastReloadReport.errorMessage) {
-        lines.push(`Failure registrada: ${inspection.lastReloadReport.errorMessage}`);
+        lines.push(`Recorded failure: ${inspection.lastReloadReport.errorMessage}`);
       }
     }
 
     if (inspection.accessReadiness.nextSteps.length > 0) {
-      lines.push('', 'Prontos passos de access:');
+      lines.push('', 'Access next steps:');
       for (const step of inspection.accessReadiness.nextSteps.slice(0, 3)) {
         lines.push(`- ${step.title}: ${step.description}`);
       }
     }
 
-    lines.push('', 'shortcuts: /changes for this summary | /selfupdate to recycle the supervised runtime | /autorepair to diagnose, fix, and validate.');
+    lines.push('', 'Shortcuts: /changes for this summary | /selfupdate to recycle the supervised runtime | /autorepair to diagnose, fix, and validate.');
     return lines.join('\n');
   }
 
@@ -287,7 +287,7 @@ export class SupervisedRuntimeService {
           requestId,
           summary:
             String(message?.summary || '').trim() ||
-            'O host supervisor recebeu o request de reload.',
+            'The host supervisor received the reload request.',
         });
       };
 

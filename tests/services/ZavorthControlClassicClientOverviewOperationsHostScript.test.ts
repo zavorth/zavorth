@@ -6,15 +6,15 @@ describe('ZavorthControlClassicClientOverviewOperationsHostScript', () => {
 
     expect(script).toContain('maintenanceAutomation.lastTriggerSource === \'priority\'');
     expect(script).toContain('maintenanceAutomation.lastPriorityReason');
-    expect(script).toContain('priorizada');
-    expect(script).toContain('Prioridade: ');
+    expect(script).toContain('prioritized');
+    expect(script).toContain('Priority: ');
   });
 
   it('renders native channel doctor status in the operations host card', () => {
     const script = getZavorthControlClassicClientOverviewOperationsHostScript();
 
     expect(script).toContain('channelProviderDoctor');
-    expect(script).toContain('Doctor dos canais nativos');
+    expect(script).toContain('Native channel doctor');
     expect(script).toContain('npm run test:channels:smoke');
     expect(script).toContain('Slack native');
     expect(script).toContain('WhatsApp Cloud API');
@@ -24,8 +24,8 @@ describe('ZavorthControlClassicClientOverviewOperationsHostScript', () => {
     const script = getZavorthControlClassicClientOverviewOperationsHostScript();
 
     expect(script).toContain('remoteTransportDoctor');
-    expect(script).toContain('Doctor dos transportes remotos');
+    expect(script).toContain('Remote transport doctor');
     expect(script).toContain('npm run test:transports:smoke');
-    expect(script).toContain('Fluxos: ');
+    expect(script).toContain('Flows: ');
   });
 });

@@ -112,7 +112,7 @@ describe('ZavorthAutomationActionService', () => {
         }),
       }),
       validationPlan: expect.arrayContaining([
-        expect.stringContaining('outbox idempotente'),
+        expect.stringContaining('outbox idempotently'),
       ]),
     }));
     expect(execution.mutationPlan?.id).toBe('plan-automation-1');

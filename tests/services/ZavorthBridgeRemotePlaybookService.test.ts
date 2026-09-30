@@ -33,20 +33,20 @@ describe('ZavorthBridgeRemotePlaybookService', () => {
         cooldownUntil: '2026-03-29T23:50:00.000Z',
         flappingLikely: true,
         matchingRecentFailures: 3,
-        reason: 'Cooldown ativo ate 2026-03-29T23:50:00.000Z; o reparo automatico foi suprimido para evitar loop.',
+        reason: 'Cooldown active until 2026-03-29T23:50:00.000Z; automatic repair was suppressed to prevent loops.',
       },
       actions: [],
       readyBefore: false,
       readyAfter: false,
       repaired: false,
-      remainingRecommendations: ['Ative o modo remoto'],
-      summary: 'Cooldown ativo',
+      remainingRecommendations: ['Enable remote mode'],
+      summary: 'Cooldown active',
       playbook: asPartial({}),
     });
 
-    expect(playbook.title).toContain('Modo remoto');
+    expect(playbook.title).toContain('remote mode');
     expect(playbook.urgency).toBe('warning');
-    expect(playbook.retryGuidance).toContain('Cooldown ativo');
-    expect(playbook.automaticActions).toEqual(['reparo automatico suprimido por cooldown']);
+    expect(playbook.retryGuidance).toContain('Cooldown active');
+    expect(playbook.automaticActions).toEqual(['automatic repair suppressed by cooldown']);
   });
 });

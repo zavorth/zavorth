@@ -11,6 +11,7 @@ import type {
 import { EmailThreadHydratorService } from '../EmailThreadHydratorService.js';
 import { MimeCodec } from './MimeCodec.js';
 import { logger } from '../../../../../logger.js';
+import { computeRetryDelayMs } from '../../../../../providers/protocols/RetryPolicyEngine.js';
 
 export interface LiveImapSmtpConfig {
   imapHost: string;
@@ -297,7 +298,7 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
         socket.on('close', () => {
           if (!this.idleStopRequested && reconnectAttempts < maxReconnectAttempts) {
             reconnectAttempts++;
-            const backoff = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+            const backoff = computeRetryDelayMs({ baseDelayMs: 1000, attempt: reconnectAttempts, maxDelayMs: 30000 });
             logger.warn(`[LiveImapSmtpAdapter] IDLE socket disconnected, reconnecting in ${backoff}ms (attempt ${reconnectAttempts}/${maxReconnectAttempts})...`);
             setTimeout(() => {
               void establishIdle();
@@ -784,7 +785,7 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
 
       const onConnect = (socket: net.Socket | tls.TLSSocket) => {
         let step = 0;
-        let recipients = [...input.to, ...(input.cc || [])];
+        const recipients = [...input.to, ...(input.cc || [])];
         let rcptIdx = 0;
 
         socket.on('data', (data) => {

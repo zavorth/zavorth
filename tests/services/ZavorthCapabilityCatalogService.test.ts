@@ -429,10 +429,10 @@ describe('ZavorthCapabilityCatalogService', () => {
         summary: expect.objectContaining({ exposed: 1, receipts: 1 }),
       }),
     );
-    expect(snapshot.narrative.headline).toContain('3 capacidades');
-    expect(snapshot.narrative.operatorSummary).toContain('2 comandos diretos');
-    expect(snapshot.narrative.operatorSummary).toContain('1 provider(s) pronto(s)');
-    expect(snapshot.narrative.operatorSummary).toContain('1/1 capability(ies) MCP conectada(s)');
-    expect(snapshot.narrative.operatorSummary).toContain('1 loop(s) ativos');
+    expect(snapshot.narrative.headline).toContain('3 capabilities');
+    expect(snapshot.narrative.operatorSummary).toContain('2 direct commands');
+    expect(snapshot.narrative.operatorSummary).toContain('1 provider(s) ready');
+    expect(snapshot.narrative.operatorSummary).toContain('1/1 MCP capability(ies) connected');
+    expect(snapshot.narrative.operatorSummary).toContain('1 loop(s) active');
   });
 });

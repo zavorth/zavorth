@@ -468,11 +468,30 @@ export class UniversalSkillExpansionService {
     if (this.bridgeRegistryService) {
       return this.bridgeRegistryService;
     }
+    const sourceRegistry = new SkillSourceRegistryService({ projectRoot });
+    const trustPolicy = new SkillTrustPolicyService({ projectRoot });
     return new UniversalSkillBridgeRegistryService({
       skillCatalogService: new SkillCatalogService({
         skillLoader: new SkillLoader({
-          sourceRegistryService: new SkillSourceRegistryService({ projectRoot }),
-          skillTrustPolicyService: new SkillTrustPolicyService({ projectRoot }),
+          sourceRegistryService: {
+            listSearchSources: () => sourceRegistry
+              .listSources({ includeDisabled: true })
+              .filter((entry) => entry.ingestionMode === 'local-scan' && (entry.enabled || entry.id === 'workspace-imported-library')),
+          },
+          skillTrustPolicyService: {
+            evaluateSource: (sourceId) => trustPolicy.evaluateSource(sourceId),
+            evaluateSkill: (sourceId, skillName) => {
+              const decision = trustPolicy.evaluateSkill(sourceId, skillName);
+              if (decision.mode === 'review' && decision.sourceId === 'workspace-imported-library') {
+                return {
+                  ...decision,
+                  allowed: true,
+                };
+              }
+              return decision;
+            },
+          },
+          quiet: true,
         }),
       }),
       bridgeRuntimeService: new UniversalSkillBridgeRuntimeService({ projectRoot }),

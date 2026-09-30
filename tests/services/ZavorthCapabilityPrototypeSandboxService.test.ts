@@ -17,7 +17,7 @@ describe('ZavorthCapabilityPrototypeSandboxService', () => {
     expect(snapshot.surface).toBe('capability-prototype-sandbox');
     expect(snapshot.summary.prototypes).toBe(1);
     expect(prototype?.candidateId).toBe(runtime.readyCandidateId);
-    expect(prototype?.status).toBe('simulated');
+    expect(prototype?.status).toBe('dryRun');
     expect(prototype?.sandboxReceipt.backend).toBe('preview-only');
     expect(prototype?.sandboxReceipt.safety.previewOnlyFallback).toBe(true);
     expect(prototype?.workspaceDir.startsWith(path.join(runtime.home, 'runtime', 'capability-prototypes'))).toBe(true);

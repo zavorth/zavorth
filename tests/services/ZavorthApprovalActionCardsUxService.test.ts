@@ -38,10 +38,9 @@ describe('ZavorthApprovalActionCardsUxService', () => {
     expect(snapshot.cards[0]?.actions.map((action) => action.kind)).toEqual(
       expect.arrayContaining(['view_preview', 'allow_once', 'deny', 'view_rollback', 'view_receipt']),
     );
-    expect(snapshot.cards[0]?.actions.find((action) => action.kind === 'allow_once')?.dashboardCanResolveApproval).toBe(true);
-    expect(snapshot.cards[0]?.actions.every((action) => action.dashboardCanExecuteTargetAction === false)).toBe(true);
+    expect(snapshot.cards[0]?.actions.find((action) => action.kind === 'allow_once')?.zavorthControlCanResolveApproval).toBe(true);
     expect(snapshot.cards[0]?.actions.every((action) => action.zavorthControlCanExecuteTargetAction === false)).toBe(true);
-    expect(snapshot.dashboardProjection.zavorthControlCanExecuteTargetAction).toBe(false);
+    expect(snapshot.zavorthControlProjection.zavorthControlCanExecuteTargetAction).toBe(false);
   });
 
   it('can build from sensitive flow even when gateway approvals are absent', () => {

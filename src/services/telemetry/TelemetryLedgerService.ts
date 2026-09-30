@@ -320,7 +320,9 @@ export class TelemetryLedgerService {
             }
           }
         }
-      } catch {}
+      } catch {
+        // Non-fatal telemetry read: malformed ledger rows are skipped on purpose.
+      }
     }
 
     const sorted: ToolUsageStat[] = Array.from(counts.entries())

@@ -87,8 +87,8 @@ describe('SourceSurfaceLedgerService Security contract', () => {
     const receipt = service.buildReceipt();
 
     expect(receipt.status).toBe('passed');
-    expect(receipt.contractVersion).toBe('2026-05-05.checkpoint-0');
-    expect(receipt.stage).toBe(0);
+    expect(receipt.contractVersion).toBe('2026-05-05.gate-0');
+    expect(receipt.gate).toBe('source-surface-ledger');
     expect(receipt.summary.total).toBe(20);
     expect(receipt.summary.unclassifiedSurfaces).toBe(0);
     expect(receipt.summary.validationErrors).toBe(0);
@@ -100,7 +100,7 @@ describe('SourceSurfaceLedgerService Security contract', () => {
         failOnUnclassifiedSurfaces: true,
       }),
     );
-    expect(receipt.commands.nextStage).toBe('Intent model - Plugin OS And Package SDK Absorption');
+    expect(receipt.commands.nextAction).toBe('Intent model - Plugin OS And Package SDK Absorption');
   });
 
   it('fails the receipt when a new app or important runtime dependency is unclassified', () => {

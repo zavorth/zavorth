@@ -35,7 +35,7 @@ describe('WebAppGatewayControlService', () => {
       sessionId: 'session-web-1',
       query: 'como ficou a ultima task?',
       warnings: expect.arrayContaining([
-        'Hybrid Memory Service indisponivel neste runtime.',
+        'Hybrid Memory Service unavailable in this runtime.',
       ]),
     }));
   });

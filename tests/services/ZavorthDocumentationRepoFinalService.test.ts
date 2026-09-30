@@ -8,14 +8,14 @@ describe('ZavorthDocumentationRepoFinalService', () => {
     });
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-15-documentation-repo-final');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-15-documentation-repo-final');
     expect(snapshot.source).toBe('ZavorthDocumentationRepoFinalService');
-    expect(snapshot.guarantees.dashboardIsPrimarySurface).toBe(true);
+    expect(snapshot.guarantees.zavorthControlIsPrimarySurface).toBe(true);
     expect(snapshot.guarantees.satelliteAndCliRemainValidSurfaces).toBe(true);
     expect(snapshot.guarantees.retiredVisualSurfacesAreNotUserFacing).toBe(true);
     expect(snapshot.guarantees.publicIdentityIsZavorthNative).toBe(true);
     expect(snapshot.guarantees.openSourceDistributionIsExplicit).toBe(true);
-    expect(snapshot.guarantees.dashboardCanExecute).toBe(false);
+    expect(snapshot.guarantees.zavorthControlCanExecute).toBe(false);
     expect(snapshot.summary.rawSecretsSerialized).toBe(false);
     expect(snapshot.summary.workspaceMutationPerformed).toBe(false);
     expect(snapshot.summary.externalIoPerformed).toBe(false);

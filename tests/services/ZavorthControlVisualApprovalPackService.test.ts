@@ -16,7 +16,7 @@ describe('ZavorthControlVisualApprovalPackService', () => {
     });
 
     expect(pack).toEqual(expect.objectContaining({
-      contractVersion: '2026-05-13.checkpoint-7',
+      contractVersion: '2026-05-13.gate-7',
       surface: 'zavorthControl-visual-approval-pack',
       approvalRequired: true,
       approved: false,

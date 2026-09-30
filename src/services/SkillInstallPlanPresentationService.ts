@@ -418,7 +418,7 @@ export class SkillInstallPlanPresentationService {
       return 'The focused skill is blocked by trust policy and must remain outside the core.';
     }
     if (skill?.sourceTrust === 'review') {
-      return 'A skill in foco ainda pede review manual de trust before virar dependencia rotineira.';
+      return 'The focused skill still requires manual trust review before becoming a routine dependency.';
     }
 
     const restrictedVendor = vendors.find((vendor) => !vendor.licenseDecision.allowCoreCopy);

@@ -17,6 +17,7 @@ import type {
   WorkflowRunResumeStageSnapshot,
   WorkflowRunServiceRuntime,
   WorkflowRunSnapshot,
+  WorkflowRunStageSnapshot,
   WorkflowRunTriggerSnapshot,
   WorkflowStageDecisionAction,
   WorkflowStageDefinition,
@@ -83,6 +84,24 @@ export class WorkflowRunService {
     const now = this.now().toISOString();
     const workflowRunId = this.buildRunId(workflow);
 
+    const mappedStages: WorkflowRunStageSnapshot[] = stages.map((stage, index) => ({
+      id: stage.id,
+      label: stage.label,
+      executor: stage.executor,
+      role: stage.role,
+      strategy_note: stage.strategy_note || null,
+      index,
+      status: "pending",
+      task_id: null,
+      attempt_count: 0,
+      objective: null,
+      handoff_summary: null,
+      started_at: null,
+      finished_at: null,
+      result_summary: null,
+      artifact_count: 0,
+    }));
+
     const run: WorkflowRunSnapshot = {
       workflow_run_id: workflowRunId,
       workflow_name: workflow,
@@ -98,23 +117,8 @@ export class WorkflowRunService {
       operator_closed_at: null,
       operator_close_reason: null,
       operator_closed_by_surface: null,
-      phases: stages.map((stage, index) => ({
-        id: stage.id,
-        label: stage.label,
-        executor: stage.executor,
-        role: stage.role,
-        strategy_note: stage.strategy_note || null,
-        index,
-        status: "pending",
-        task_id: null,
-        attempt_count: 0,
-        objective: null,
-        handoff_summary: null,
-        started_at: null,
-        finished_at: null,
-        result_summary: null,
-        artifact_count: 0,
-      })),
+      phases: mappedStages,
+      stages: mappedStages,
       resume_stage: null,
       actionable_stages: [],
       resume_prompt: null,

@@ -13,6 +13,8 @@ describe('UniversalAssetSettlementEngine (F18.2)', () => {
 
   beforeEach(() => {
     customRegistry = new CardIssuanceProviderRegistry();
+    // Intentionally lazy require: keeps the card-issuance import out of module load.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const cardService = new (require('../../../src/services/transaction/UniversalCardIssuanceService.js').UniversalCardIssuanceService)(
       customRegistry,
     );

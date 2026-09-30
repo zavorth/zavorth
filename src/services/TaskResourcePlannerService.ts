@@ -48,7 +48,7 @@ export class TaskResourcePlannerService {
     options: PlanOptions = {},
   ): Promise<TaskResourceImpact> {
     const normalized = String(message || '').trim();
-    const capabilityIds: string[] = [];
+    const capabilityIds = this.detectCapabilityIds(normalized);
     const capabilityEstimates = capabilityIds
       .map((capabilityId) => this.capabilityEstimator.estimateCapability(capabilityId))
       .filter((entry): entry is CapabilityImpactEstimate => Boolean(entry));
@@ -155,9 +155,10 @@ export class TaskResourcePlannerService {
       || companionEstimates.some((entry) => entry.requiresApproval);
     const warnings = [
       hostPressure && hostPressure !== 'low'
-        ? `Host em pressure ${hostPressure}.`
+        ? `Host under ${hostPressure} pressure.`
         : null,
-      budget.companionDependencies.includes('docker-desktop') && budget.companionDependencies.includes('wsl') ? 'Sandbox mais pesada pode acordar Docker Desktop e WSL juntos.'
+      budget.companionDependencies.includes('docker-desktop') && budget.companionDependencies.includes('wsl')
+        ? 'Heavier sandbox execution may wake Docker Desktop and WSL together.'
         : null,
       budget.externalExposure === 'public'
         ? 'The task can expose resources publicly.'
@@ -166,10 +167,10 @@ export class TaskResourcePlannerService {
 
     const summary = capabilityEstimates.length === 0 && companionEstimates.length === 0
       ? 'No heavy capability expected; Zavorth should continue only with the core.'
-      : `Planner detectou ${capabilityEstimates.length} capability(s) e ${companionEstimates.length} dependency(ies) de companion relevantes.`;
+      : `Planner detected ${capabilityEstimates.length} capability(ies) and ${companionEstimates.length} relevant companion dependency(ies).`;
     const userFacingSummary = capabilityEstimates.length === 0 && companionEstimates.length === 0
       ? 'To satisfy this, I should stay in the lightweight core without enabling heavy tracks.'
-      : `Para cumprir isso eu posso need de ${this.describeNeeds(capabilityEstimates, companionEstimates)}.`;
+      : `To satisfy this, I may need ${this.describeNeeds(capabilityEstimates, companionEstimates)}.`;
 
     return {
       generatedAt: this.now().toISOString(),
@@ -199,7 +200,7 @@ export class TaskResourcePlannerService {
     let externalExposure: ZavorthExecutionBudget['externalExposure'] = 'none';
     let recurring = false;
     const notes: string[] = [];
-    let fallback = 'Seguir only com o core leve.';
+    let fallback = 'Continue only with the lightweight core.';
     let capabilityFallbackResolved = false;
 
     for (const estimate of capabilityEstimates) {
@@ -242,6 +243,33 @@ export class TaskResourcePlannerService {
       fallback,
       notes: Array.from(new Set(notes)).slice(0, 8),
     };
+  }
+
+  private detectCapabilityIds(message: string): string[] {
+    const normalized = String(message || '').toLowerCase();
+    const capabilityIds = new Set<string>();
+    const watchTokens = ['watch mode', 'computer use', 'clicar', 'click'];
+    const visualTokens = ['screenshot', 'captura', 'visual', 'playwright', 'browser', 'navegador', 'site', 'pagina', ...watchTokens];
+    if (visualTokens.some((token) => normalized.includes(token))) {
+      capabilityIds.add(watchTokens.some((token) => normalized.includes(token)) ? 'watch-mode' : 'qa');
+    }
+    const mediaTokens = ['audio', 'video', 'mp3', 'wav', 'transcri', 'tts', 'voz', 'pdf', 'youtube'];
+    if (mediaTokens.some((token) => normalized.includes(token))) {
+      capabilityIds.add('media');
+    }
+    const sandboxTokens = ['sandbox', 'docker', 'container', 'wsl', 'isola', 'firecracker', 'untrusted'];
+    if (sandboxTokens.some((token) => normalized.includes(token))) {
+      capabilityIds.add('sandbox');
+    }
+    const remoteTokens = ['tunel', 'túnel', 'tunnel', 'cloudflare', 'public url', 'acesso remoto', 'remote sidecar', 'expor'];
+    if (remoteTokens.some((token) => normalized.includes(token))) {
+      capabilityIds.add(normalized.includes('public') || normalized.includes('cloudflare') ? 'public-tunnel' : 'remote');
+    }
+    const recurringTokens = ['recorrente', 'agendar', 'schedule', 'cron', 'todo dia', 'automaticamente', 'automacao recorrente'];
+    if (recurringTokens.some((token) => normalized.includes(token))) {
+      capabilityIds.add('recurring-automation');
+    }
+    return Array.from(capabilityIds);
   }
 
   private detectCompanionDependencies(

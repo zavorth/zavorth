@@ -53,7 +53,7 @@ describe('SelfModificationCommandService', () => {
     );
 
     expect(result.success).toBe(false);
-    expect(result.summary).toContain('Use apenas arquivos relativos');
+    expect(result.summary).toContain('Use relative paths inside the Zavorth workspace root only');
     expect(engine.previewModification).not.toHaveBeenCalled();
   });
 
@@ -72,10 +72,10 @@ describe('SelfModificationCommandService', () => {
       safeModificationService,
     });
 
-    const result = await service.createPreview('docs/self-modification.md', 'reescreva a documentacao', '42');
+    const result = await service.createPreview('docs/self-modification.bin', 'reescreva a documentacao', '42');
 
     expect(result.success).toBe(false);
-    expect(result.summary).toContain('Use apenas arquivos relativos em src/, tests/, config/ ou scripts/');
+    expect(result.summary).toContain('Extension not allowed for selfmod: .bin');
     expect(engine.previewModification).not.toHaveBeenCalled();
   });
 
@@ -219,7 +219,7 @@ describe('SelfModificationCommandService', () => {
     const apply = await service.applyPreview(preview.previewId!, '42');
 
     expect(apply.success).toBe(false);
-    expect(apply.summary).toContain('arquivo mudou desde que o preview foi gerado');
+    expect(apply.summary).toContain('file changed since the preview was generated');
     expect(safeModificationService.safeApply).not.toHaveBeenCalled();
   });
 

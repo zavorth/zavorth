@@ -169,7 +169,7 @@ describe('SessionHandoffService', () => {
       expect.objectContaining({
         generatedAt: '2026-04-02T12:05:00.000Z',
         status: 'resume-required',
-        headline: expect.stringContaining('Handoff pronto'),
+        headline: expect.stringContaining('Handoff ready'),
         operatorSummary: expect.stringContaining('resume suggested'),
         canonicalTarget: expect.objectContaining({
           kind: 'task',
@@ -177,7 +177,7 @@ describe('SessionHandoffService', () => {
           source: 'web',
         }),
         handoffPrompt: expect.stringContaining('Retome a entrega'),
-        handoffCommand: 'Retome a tarefa task-web-1 e continue do ponto atual.',
+        handoffCommand: 'Resume task task-web-1 and continue from the current point.',
         checkpoints: expect.objectContaining({
           tasks: 2,
           workflowRuns: 1,
@@ -187,10 +187,10 @@ describe('SessionHandoffService', () => {
         }),
         carryForward: expect.arrayContaining([
           expect.objectContaining({
-            label: 'Foco atual',
+            label: 'Current focus',
           }),
           expect.objectContaining({
-            label: 'Ultimo Telegram',
+            label: 'Latest Telegram',
           }),
         ]),
         surfaces: expect.arrayContaining([

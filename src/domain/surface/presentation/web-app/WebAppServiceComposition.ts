@@ -133,6 +133,10 @@ type WebAppServiceCompositionOptions = {
   isComputerUseEnabled: () => boolean;
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
+  skillCatalogApi?: SkillCatalogApiService | null;
+  skillMcpSidecar?: SkillMcpSidecarService | null;
+  skillLibraryPresentation?: SkillLibraryPresentationService | null;
+  skillInstallPlanPresentation?: SkillInstallPlanPresentationService | null;
 };
 
 function createWebAgentRunRuntimeEventBus(
@@ -509,15 +513,15 @@ export function createWebAppServiceComposition(
   });
   const runtimeInfrastructure = new WebAppRuntimeInfrastructureService();
   const gatewayRuntime = new ZavorthGatewayRuntimeService(options.auth, runtimeInfrastructure);
-  const skillCatalogApi = new SkillCatalogApiService();
-  const skillMcpSidecar = new SkillMcpSidecarService({
+  const skillCatalogApi = options.skillCatalogApi || new SkillCatalogApiService();
+  const skillMcpSidecar = options.skillMcpSidecar || new SkillMcpSidecarService({
     skillCatalogApiService: skillCatalogApi,
   });
-  const skillLibraryPresentation = new SkillLibraryPresentationService({
+  const skillLibraryPresentation = options.skillLibraryPresentation || new SkillLibraryPresentationService({
     skillCatalogApiService: skillCatalogApi,
     skillMcpSidecarService: skillMcpSidecar,
   });
-  const skillInstallPlanPresentation = new SkillInstallPlanPresentationService({
+  const skillInstallPlanPresentation = options.skillInstallPlanPresentation || new SkillInstallPlanPresentationService({
     skillLibraryPresentationService: skillLibraryPresentation,
   });
   const skillBridgeActivation = new UniversalSkillBridgeActivationService();

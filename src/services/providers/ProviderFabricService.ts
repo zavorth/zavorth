@@ -227,7 +227,7 @@ export class ProviderFabricService {
 
     if (Array.isArray(descriptor.credentialRefs)) {
       for (const ref of descriptor.credentialRefs) {
-        if (typeof ref !== 'string' || ref.includes('=') || /^[a-zA-Z0-9_\-\.]+:[^=]+=[^=]+$/.test(ref)) {
+        if (typeof ref !== 'string' || ref.includes('=') || /^[a-zA-Z0-9_\-.]+:[^=]+=[^=]+$/.test(ref)) {
           throw new Error(`Unsafe credential reference: "${ref}". Must refer to env or secret store by key.`);
         }
       }

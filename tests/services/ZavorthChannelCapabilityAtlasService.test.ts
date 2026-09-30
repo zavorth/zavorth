@@ -18,7 +18,7 @@ describe('ZavorthChannelCapabilityAtlasService', () => {
     const byId = new Map(snapshot.channels.map((channel) => [channel.id, channel]));
     expect(byId.get('telegram')).toEqual(expect.objectContaining({
       level: 'core-native',
-      dashboardAction: 'connect',
+      zavorthControlAction: 'connect',
       doctor: expect.objectContaining({ available: true }),
     }));
     expect(byId.get('feishu')).toEqual(expect.objectContaining({

@@ -148,7 +148,7 @@ export class ZavorthExternalAgentOnboardingService {
       status,
       headline: headlineFor(status, hint, consent),
       userPrompt: [
-        'Quer me dizer se existe algum agente external no ambiente...',
+        'Do you want to tell me if there is any external agent in the environment?',
         'If so, provide an exact folder, an approximate folder, a CLI command, or an ACP/MCP endpoint.',
         'I will only inspect the scope you approve.',
       ].join(' '),
@@ -358,11 +358,11 @@ export class ZavorthExternalAgentOnboardingService {
 
     lines.push(
       '',
-      'Garantias',
-      '- descoberta automatica segue desligada por default',
-      '- none process external foi iniciado',
-      '- none endpoint foi chamado',
-      '- none agente foi registrado or usado',
+      'Guarantees',
+      '- automatic discovery remains disabled by default',
+      '- no external process was started',
+      '- no endpoint was called',
+      '- no agent was registered or used',
       '- live use requires separate approval',
     );
 
@@ -379,7 +379,7 @@ export class ZavorthExternalAgentOnboardingService {
     if (result.status === 'blocked') {
       lines.push('Blocked: grant read-only consent and provide scope before materializing profile.');
     } else if (result.status === 'candidate-not-found') {
-      lines.push('No candidato correspondente foi encontrado nesse escopo.');
+      lines.push('No matching candidate was found in this scope.');
     } else if (result.receipt) {
       lines.push(
         result.receipt.output.text,
@@ -389,8 +389,8 @@ export class ZavorthExternalAgentOnboardingService {
     }
     lines.push(
       '',
-      'Garantias',
-      '- none agente external foi invocado',
+      'Guarantees',
+      '- no external agent was invoked',
       '- registration requires explicit approval',
       '- live execution still requires per-call approval',
     );

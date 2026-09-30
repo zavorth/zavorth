@@ -15,7 +15,7 @@ describe('ZavorthControlProviderCockpitService', () => {
     });
 
     expect(projection).toEqual(expect.objectContaining({
-      contractVersion: '2026-05-13.checkpoint-6',
+      contractVersion: '2026-05-13.gate-6',
       surface: 'zavorthControl-provider-cockpit',
       executionAuthority: false,
       visualMutationApplied: false,

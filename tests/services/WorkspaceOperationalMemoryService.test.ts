@@ -130,6 +130,8 @@ describe('WorkspaceOperationalMemoryService', () => {
               metadata: {
                 autonomous_graph_last_run: {
                   taskGoal: 'revisar a arquitetura',
+                  taskKind: 'code',
+                  taskSubtype: 'review',
                   traceId: 'trace-123',
                   status: 'approved',
                   approved: true,
@@ -489,7 +491,7 @@ describe('WorkspaceOperationalMemoryService', () => {
           pending_count: 1,
         }),
       );
-      expect(memory?.workflow_recommendations[0]?.rationale).toContain('Etapa mais sensivel agora: ExternalExecutor Reviewer');
+      expect(memory?.workflow_recommendations[0]?.rationale).toContain('Most sensitive step now: ExternalExecutor Reviewer');
       expect(memory?.workflow_executor_recommendations?.[0]).toEqual(
         expect.objectContaining({
           workflow: 'ship',
@@ -541,7 +543,7 @@ describe('WorkspaceOperationalMemoryService', () => {
           }),
         ]),
       );
-      expect(memory?.route_outcomes?.some((entry) => String(entry?.rationale || '').includes('espera media'))).toBe(true);
+      expect(memory?.route_outcomes?.some((entry) => String(entry?.rationale || '').includes('average wait'))).toBe(true);
       expect(memory?.continuity_recommendations).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -550,7 +552,7 @@ describe('WorkspaceOperationalMemoryService', () => {
           }),
           expect.objectContaining({
             kind: 'resume_workflow',
-            label: 'Retomar workflow ship em ExternalExecutor Reviewer',
+            label: 'Resume workflow ship at ExternalExecutor Reviewer',
             artifact_name: 'briefing-final.md',
           }),
           expect.objectContaining({
@@ -559,22 +561,22 @@ describe('WorkspaceOperationalMemoryService', () => {
           }),
         ]),
       );
-      expect(memory?.summary).toContain('melhor executor recente codex');
-      expect(memory?.summary).toContain('falha recorrente external_executor');
-      expect(memory?.summary).toContain('preferencia code -> codex');
-      expect(memory?.summary).toContain('subtipo testing -> codex');
+      expect(memory?.summary).toContain('best recent executor codex');
+      expect(memory?.summary).toContain('recurring failure external_executor');
+      expect(memory?.summary).toContain('preference code -> codex');
+      expect(memory?.summary).toContain('subtype testing -> codex');
       expect(memory?.summary).toContain('llm testing -> openrouter/anthropic/claude-3.5-sonnet:beta');
-      expect(memory?.summary).toContain('foco ativo Finalizar briefing final com ajustes de posicionamento.');
-      expect(memory?.summary).toContain('entrega recente briefing-publicado.md');
-      expect(memory?.summary).toContain('workflow recente ship (approval_pending)');
-      expect(memory?.summary).toContain('workflow sugerido ship');
-      expect(memory?.summary).toContain('executor por workflow ship -> codex');
-      expect(memory?.summary).toContain('friccao workflow ship -> ExternalExecutor Reviewer');
-      expect(memory?.summary).toContain('friccao code');
-      expect(memory?.summary).toContain('proximo passo Resolver task-act');
-      expect(memory?.summary).toContain('ultimo ciclo autonomo approved');
-      expect(memory?.summary).toContain('modo sugerido review -> autonomous');
-      expect(memory?.summary).toContain('formato direto testing -> findings_first');
+      expect(memory?.summary).toContain('active focus Finalizar briefing final com ajustes de posicionamento.');
+      expect(memory?.summary).toContain('recent delivery briefing-publicado.md');
+      expect(memory?.summary).toContain('recent workflow ship (approval_pending)');
+      expect(memory?.summary).toContain('suggested workflow ship');
+      expect(memory?.summary).toContain('executor by workflow ship -> codex');
+      expect(memory?.summary).toContain('workflow friction ship -> ExternalExecutor Reviewer');
+      expect(memory?.summary).toContain('friction code');
+      expect(memory?.summary).toContain('next step Resolve task-act');
+      expect(memory?.summary).toContain('latest autonomous cycle approved');
+      expect(memory?.summary).toContain('suggested mode review -> autonomous');
+      expect(memory?.summary).toContain('direct format testing -> findings_first');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -748,7 +750,7 @@ describe('WorkspaceOperationalMemoryService', () => {
           last_recovered_stage_label: 'ExternalExecutor Reviewer',
         }),
       );
-      expect(memory?.workflow_recommendations[0]?.rationale).toContain('recuperacao(oes) recente(s) fecharam bem');
+      expect(memory?.workflow_recommendations[0]?.rationale).toContain('recent recovery(ies) closed successfully');
       expect(memory?.route_outcomes).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -762,13 +764,13 @@ describe('WorkspaceOperationalMemoryService', () => {
           }),
         ]),
       );
-      expect(memory?.route_outcomes?.[0]?.rationale).toContain('retomada(s) concluida(s)');
-      expect(memory?.route_outcomes?.[0]?.rationale).toContain('entrega(s) finais');
+      expect(memory?.route_outcomes?.[0]?.rationale).toContain('resumption(s) completed');
+      expect(memory?.route_outcomes?.[0]?.rationale).toContain('final delivery item(s)');
       expect(memory?.continuity_recommendations).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             kind: 'continue_from_success',
-            label: 'Continuar apos ship em ExternalExecutor Reviewer',
+            label: 'Continue after ship at ExternalExecutor Reviewer',
             artifact_name: 'briefing-final.md',
           }),
         ]),
@@ -896,7 +898,7 @@ describe('WorkspaceOperationalMemoryService', () => {
           recovered_count: 1,
         }),
       );
-      expect(memory?.workflow_recommendations[0]?.rationale).toContain('recuperacao(oes) recente(s)');
+      expect(memory?.workflow_recommendations[0]?.rationale).toContain('recent recovery(ies)');
       expect(memory?.workflow_executor_recommendations).toEqual(
         expect.arrayContaining([
           expect.objectContaining({

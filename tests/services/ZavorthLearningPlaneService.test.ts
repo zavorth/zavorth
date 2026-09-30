@@ -281,7 +281,7 @@ describe('ZavorthLearningPlaneService', () => {
       actionId: 'forget',
     });
     expect(forgotten.ok).toBe(true);
-    expect(forgotten.summary).toContain('foi esquecido');
+    expect(forgotten.summary).toContain('was forgotten');
     expect(forgotten.snapshot.candidates[0]).toEqual(
       expect.objectContaining({
         reviewState: 'rejected',

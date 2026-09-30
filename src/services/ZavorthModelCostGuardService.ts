@@ -348,8 +348,9 @@ function classifyComplexity(
   request: string | null,
   missionKind: ZavorthModelCostGuardContract['missionKind'],
 ): ZavorthModelCostGuardContract['estimate']['complexity'] {
-  if (missionKind === 'development' || missionKind === 'business' || missionKind === 'automation' || missionKind === 'device') return 'medium';
   const text = normalize(request);
+  if (/\b(large|entire|whole|all files|subagents|deep|audit|architecture|refactor)\b/i.test(text)) return 'large';
+  if (missionKind === 'development' || missionKind === 'business' || missionKind === 'automation' || missionKind === 'device') return 'medium';
   if (text.split(/\s+/).filter(Boolean).length > 30) return 'medium';
   return 'small';
 }

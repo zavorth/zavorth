@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { DashboardService } from '../../src/services/DashboardService';
+import { ZavorthControlService } from '../../src/services/ZavorthControlService';
 import { SurfaceIdentityService } from '../../src/services/SurfaceIdentityService';
 import { SurfaceTaskDispatchService } from '../../src/orchestrator/SurfaceTaskDispatchService';
 import { createTestLogRepo, fetchNoKeepAlive } from '../helpers/dashboardWebTestUtils.js';
@@ -214,7 +214,7 @@ describe('Web app multisurface flow', () => {
       }),
     });
 
-    const service = new DashboardService(logRepo, {
+    const service = new ZavorthControlService(logRepo, {
       memoryPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           generatedAt: '2026-04-02T12:00:00.000Z',

@@ -119,7 +119,7 @@ export class WorkspaceOperationalMemoryWorkflowAnalytics {
         const rationale =
           bucket.pending_count > 0
             ? `${bucket.pending_count} recent run(s) for this workflow are still open.${resumableStage?.resume_stage_label ? ` Most sensitive step now: ${resumableStage.resume_stage_label}.` : ''}`
-            : `${bucket.success_count} run(s) recente(s) deste workflow concluiram bem in this workspace.${bucket.recovered_count > 0 ? ` ${bucket.recovered_count} recovery(oes) recente(s) closed successfully${bucket.last_recovered_stage_label ? ` after de ${bucket.last_recovered_stage_label}` : ''}.` : ''}`;
+            : `${bucket.success_count} recent run(s) of this workflow completed successfully in this workspace.${bucket.recovered_count > 0 ? ` ${bucket.recovered_count} recent recovery(ies) closed successfully${bucket.last_recovered_stage_label ? ` after ${bucket.last_recovered_stage_label}` : ''}.` : ''}`;
 
         return {
           workflow: bucket.workflow,
@@ -207,8 +207,8 @@ export class WorkspaceOperationalMemoryWorkflowAnalytics {
           bucket.failed_count ? `${bucket.failed_count} failure(s)` : null,
           bucket.blocked_count ? `${bucket.blocked_count} block(s)` : null,
           bucket.approval_pending_count ? `${bucket.approval_pending_count} pause(s) waiting for confirmation` : null,
-          bucket.last_resume_stage_label ? `stage critical ${bucket.last_resume_stage_label}` : null,
-          bucket.recovered_count ? `${bucket.recovered_count} recovery(oes) completed(s)${bucket.last_recovered_stage_label ? ` via ${bucket.last_recovered_stage_label}` : ''}` : null,
+          bucket.last_resume_stage_label ? `critical stage ${bucket.last_resume_stage_label}` : null,
+          bucket.recovered_count ? `${bucket.recovered_count} recovery(ies) completed${bucket.last_recovered_stage_label ? ` via ${bucket.last_recovered_stage_label}` : ''}` : null,
         ].filter(Boolean);
 
         return {
@@ -287,8 +287,8 @@ export class WorkspaceOperationalMemoryWorkflowAnalytics {
         const total = bucket.success_count + bucket.pending_count + bucket.failed_count;
         const confidence = total >= 4 ? 'high' : total >= 2 ? 'medium' : 'low';
         const rationale =
-          bucket.pending_count > bucket.success_count ? `${bucket.executor} ainda sustenta ${bucket.pending_count} stage(s) recente(s) de ${bucket.workflow} in aberto.`
-            : `${bucket.executor} completed ${bucket.success_count} stage(s) recente(s) de ${bucket.workflow} in this workspace.${bucket.recovered_count > 0 ? ` ${bucket.recovered_count} resumption(s) also closed successfully.` : ''}`;
+          bucket.pending_count > bucket.success_count ? `${bucket.executor} still sustains ${bucket.pending_count} recent stage(s) of ${bucket.workflow} open.`
+            : `${bucket.executor} completed ${bucket.success_count} recent stage(s) of ${bucket.workflow} in this workspace.${bucket.recovered_count > 0 ? ` ${bucket.recovered_count} resumption(s) also closed successfully.` : ''}`;
 
         return {
           workflow: bucket.workflow,
@@ -368,8 +368,8 @@ export class WorkspaceOperationalMemoryWorkflowAnalytics {
         const total = bucket.success_count + bucket.pending_count + bucket.failed_count;
         const confidence = total >= 4 ? 'high' : total >= 2 ? 'medium' : 'low';
         const rationale =
-          bucket.pending_count > bucket.success_count ? `${bucket.executor} ainda sustenta ${bucket.pending_count} stage(s) recente(s) de ${bucket.workflow}/${bucket.role} in aberto.`
-            : `${bucket.executor} completed ${bucket.success_count} stage(s) recente(s) de ${bucket.workflow}/${bucket.role} in this workspace.${bucket.recovered_count > 0 ? ` ${bucket.recovered_count} resumption(s) in this stage also closed successfully.` : ''}`;
+          bucket.pending_count > bucket.success_count ? `${bucket.executor} still sustains ${bucket.pending_count} recent stage(s) of ${bucket.workflow}/${bucket.role} open.`
+            : `${bucket.executor} completed ${bucket.success_count} recent stage(s) of ${bucket.workflow}/${bucket.role} in this workspace.${bucket.recovered_count > 0 ? ` ${bucket.recovered_count} resumption(s) in this stage also closed successfully.` : ''}`;
 
         return {
           workflow: bucket.workflow,

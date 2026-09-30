@@ -112,7 +112,7 @@ export async function handleControlProviderHostRoutes(
       const validatedBody = parsed.data;
 
       if (validatedBody.apiKey) {
-        const challengeHeader = String(req.headers['x-zavorth-mutation-challenge'] || '').trim();
+        const challengeHeader = String(req.headers?.['x-zavorth-mutation-challenge'] || '').trim();
         if (!challengeHeader) {
           deps.writeJson(res, { ok: false, error: 'A valid credential challenge is required for this operation.' }, 409);
           return true;

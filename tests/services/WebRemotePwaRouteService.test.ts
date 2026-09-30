@@ -1,6 +1,7 @@
+import path from 'path';
 import { config } from '../../src/config/index.js';
 import { WebRemotePwaRouteService as SatellitePwaRouteService } from '../../src/services/WebRemotePwaRouteService.js';
-import { DashboardService } from '../../src/services/DashboardService.js';
+import { ZavorthControlService as DashboardService } from '../../src/services/ZavorthControlService.js';
 
 import {
   createTestLogRepo,
@@ -15,7 +16,7 @@ describe('SatellitePwaRouteService', () => {
   });
 
   it('resolves the PWA shell and static JavaScript asset', () => {
-    const service = new SatellitePwaRouteService(__dirname);
+    const service = new SatellitePwaRouteService(path.resolve(__dirname, '..', '..'));
 
     const shell = service.resolveAsset('/satellite');
     const script = service.resolveAsset('/satellite/satellite.js');

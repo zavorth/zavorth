@@ -436,13 +436,13 @@ function summaryFor(candidate: ZavorthCapabilityMeshCandidate, decision: Zavorth
     return `${candidate.label} is the best option now; it stays Zavorth-native and does not call an external agent.`;
   }
   if (decision === 'compose-internal-skills') {
-    return `${candidate.label}; combinar skills internas cobre melhor o request without nova dependencia.`;
+    return `${candidate.label}; combining internal skills covers the request best without a new dependency.`;
   }
   if (decision === 'delegate-external-agent') {
     return `${candidate.label}; using it as a governed external arm requires approval per call.`;
   }
   if (decision === 'adapt-or-import-external-capability') {
-    return `${candidate.label}; bom path to transformar external capability em skill Zavorth-native revisada.`;
+    return `${candidate.label}; good path to transform external capability into a reviewed Zavorth-native skill.`;
   }
   return `${candidate.label}; create a draft and test before installing.`;
 }

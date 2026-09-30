@@ -19,6 +19,44 @@ type SharedSurfaceWatchModeCommandPackDeps = {
   permissionService?: PermissionService | null;
 };
 
+const WATCHMODE_FALLBACKS: Record<string, string> = {
+  'watchmode.policy_updated': 'Watch Mode policy updated.',
+  'watchmode.policy_adjustment_summary': 'Watch Mode policy adjustment requires explicit approval before applying.',
+  'watchmode.resource_impact_note': 'Updates the local Watch Mode policy file without spawning background processes.',
+  'watchmode.retention_note': 'Retains mutation plan receipt for audit and rollback.',
+  'watchmode.validation_step_1': 'Validate Watch Mode policy schema before write.',
+  'watchmode.validation_step_2': 'Verify approval status on the mutation plane.',
+  'watchmode.validation_step_3': 'Confirm updated Watch Mode control plane report.',
+  'watchmode.rollback_note': 'Restore previous Watch Mode policy settings via /watchmode strict on.',
+  'watchmode.plan_not_found': 'Watch Mode mutation plan not found: {planId}.',
+  'watchmode.plan_requires_dedicated_route': 'This Watch Mode mutation plan requires a dedicated execution route.',
+  'watchmode.approval_rejected': 'Watch Mode policy approval was rejected.',
+  'watchmode.plan_awaiting_approval': 'Watch Mode mutation plan is still awaiting approval.',
+  'watchmode.allow_app_no_window': 'Watch Mode allow-app plan does not specify a target window or application.',
+  'watchmode.allow_site_no_host': 'Watch Mode allow-site plan does not specify a target host.',
+  'watchmode.policy_applied_summary': 'Watch Mode policy mutation applied.',
+  'watchmode.applied_title': 'Watch Mode applied',
+  'watchmode.plan_label': 'Plan',
+  'watchmode.policy_changed_from_payload': 'Watch Mode policy updated from approved mutation payload.',
+  'watchmode.blocked_title': 'Watch Mode blocked',
+  'watchmode.preview_title': 'Watch Mode preview',
+  'watchmode.apply_after_approval': 'Apply after approval',
+};
+
+function tWatchMode(key: string, vars?: Record<string, string | number>): string {
+  const resolved = tService(key, vars);
+  if (resolved && resolved !== key) {
+    return resolved;
+  }
+  let template = WATCHMODE_FALLBACKS[key] || key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      template = template.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+    }
+  }
+  return template;
+}
+
 export class SharedSurfaceWatchModeCommandPack {
   constructor(private readonly deps: SharedSurfaceWatchModeCommandPackDeps) {}
 
@@ -53,7 +91,7 @@ export class SharedSurfaceWatchModeCommandPack {
 
     if (lower === 'strict on' || lower === 'strict true') {
       this.deps.watchModePolicyFileService.setStrictApprovalDefault(true);
-      await ctx.reply(`${tService('watchmode.policy_updated')}\n\n${this.deps.watchModeControlPlaneService.renderReport()}`);
+      await ctx.reply(`${tWatchMode('watchmode.policy_updated')}\n\n${this.deps.watchModeControlPlaneService.renderReport()}`);
       return;
     }
 
@@ -144,7 +182,7 @@ export class SharedSurfaceWatchModeCommandPack {
     const mutationPlane = new ZavorthMutationPlaneService();
     const requestedBy = String(ctx.userId || '').trim() || 'operator';
     const title = this.buildWatchModePolicyMutationTitle(actionId, payload);
-    const summary = tService('watchmode.policy_adjustment_summary');
+    const summary = tWatchMode('watchmode.policy_adjustment_summary');
     const plan = mutationPlane.createPlan({
       domain: 'watch',
       actionId,
@@ -161,21 +199,21 @@ export class SharedSurfaceWatchModeCommandPack {
         processCount: 0,
         externalExposure: 'local',
         recurring: false,
-        notes: [tService('watchmode.resource_impact_note')],
+        notes: [tWatchMode('watchmode.resource_impact_note')],
       },
       retentionPolicy: {
         ttlMs: 24 * 60 * 60 * 1000,
         maxBytes: 1024 * 1024,
         cleanupOnSuccess: true,
         cleanupOnBoot: true,
-        notes: [tService('watchmode.retention_note')],
+        notes: [tWatchMode('watchmode.retention_note')],
       },
       validationPlan: [
-        tService('watchmode.validation_step_1'),
-        tService('watchmode.validation_step_2'),
-        tService('watchmode.validation_step_3'),
+        tWatchMode('watchmode.validation_step_1'),
+        tWatchMode('watchmode.validation_step_2'),
+        tWatchMode('watchmode.validation_step_3'),
       ],
-      rollbackPlan: [tService('watchmode.rollback_note')],
+      rollbackPlan: [tWatchMode('watchmode.rollback_note')],
       payload,
     });
     const decision = await new TrustDecisionService({
@@ -213,10 +251,10 @@ export class SharedSurfaceWatchModeCommandPack {
     const mutationPlane = new ZavorthMutationPlaneService();
     let plan = mutationPlane.readPlan(planId);
     if (!plan || plan.domain !== 'watch') {
-      throw new Error(tService('watchmode.plan_not_found', { planId: planId || 'n/d' }));
+      throw new Error(tWatchMode('watchmode.plan_not_found', { planId: planId || 'n/d' }));
     }
     if (!['set-strict-default', 'allow-app', 'allow-site'].includes(plan.actionId)) {
-      throw new Error(tService('watchmode.plan_requires_dedicated_route'));
+      throw new Error(tWatchMode('watchmode.plan_requires_dedicated_route'));
     }
     if (plan.approval.required && plan.status !== 'approved' && plan.approval.status !== 'approved') {
       const permissionService = this.deps.permissionService || new PermissionService();
@@ -231,12 +269,12 @@ export class SharedSurfaceWatchModeCommandPack {
         });
       }
       if (permission?.status === 'rejected') {
-        const blocked = mutationPlane.markBlocked(plan.id, tService('watchmode.approval_rejected'));
-        return this.formatWatchModePolicyMutationReply(blocked, tService('watchmode.approval_rejected'), true);
+        const blocked = mutationPlane.markBlocked(plan.id, tWatchMode('watchmode.approval_rejected'));
+        return this.formatWatchModePolicyMutationReply(blocked, tWatchMode('watchmode.approval_rejected'), true);
       }
     }
     if (plan.approval.required && plan.status !== 'approved' && plan.approval.status !== 'approved') {
-      return this.formatWatchModePolicyMutationReply(plan, tService('watchmode.plan_awaiting_approval'), false);
+      return this.formatWatchModePolicyMutationReply(plan, tWatchMode('watchmode.plan_awaiting_approval'), false);
     }
 
     if (plan.actionId === 'set-strict-default') {
@@ -245,23 +283,23 @@ export class SharedSurfaceWatchModeCommandPack {
     } else if (plan.actionId === 'allow-app') {
       const app = String(plan.payload.app || '').trim();
       if (!app) {
-        throw new Error(tService('watchmode.allow_app_no_window'));
+        throw new Error(tWatchMode('watchmode.allow_app_no_window'));
       }
       this.deps.watchModePolicyFileService.allowApp(app);
     } else if (plan.actionId === 'allow-site') {
       const site = String(plan.payload.site || '').trim();
       if (!site) {
-        throw new Error(tService('watchmode.allow_site_no_host'));
+        throw new Error(tWatchMode('watchmode.allow_site_no_host'));
       }
       this.deps.watchModePolicyFileService.allowSite(site);
     }
 
-    const applied = mutationPlane.markApplied(plan.id, tService('watchmode.policy_applied_summary'), [plan.actionId]);
+    const applied = mutationPlane.markApplied(plan.id, tWatchMode('watchmode.policy_applied_summary'), [plan.actionId]);
     return [
-      tService('watchmode.applied_title'),
+      tWatchMode('watchmode.applied_title'),
       '',
-      `${tService('watchmode.plan_label')}: ${applied.id}.`,
-      tService('watchmode.policy_changed_from_payload'),
+      `${tWatchMode('watchmode.plan_label')}: ${applied.id}.`,
+      tWatchMode('watchmode.policy_changed_from_payload'),
       '',
       this.deps.watchModeControlPlaneService.renderReport(),
     ].join('\n');
@@ -279,16 +317,16 @@ export class SharedSurfaceWatchModeCommandPack {
 
   private formatWatchModePolicyMutationReply(plan: ZavorthMutationPlan, reason: string, blocked: boolean): string {
     const lines = [
-      blocked ? tService('watchmode.blocked_title') : tService('watchmode.preview_title'),
+      blocked ? tWatchMode('watchmode.blocked_title') : tWatchMode('watchmode.preview_title'),
       '',
       plan.title,
       reason,
       '',
-      `${tService('watchmode.plan_label')}: ${plan.id} (${plan.status}).`,
+      `${tWatchMode('watchmode.plan_label')}: ${plan.id} (${plan.status}).`,
       plan.approval.permissionId ? `Approval: ${plan.approval.permissionId}.` : tSurface('approval_pending'),
     ];
     if (!blocked) {
-      lines.push(`${tService('watchmode.apply_after_approval')}: /watchmode apply ${plan.id}`);
+      lines.push(`${tWatchMode('watchmode.apply_after_approval')}: /watchmode apply ${plan.id}`);
     }
     return lines.join('\n');
   }

@@ -37,6 +37,8 @@ const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
 // ── State (globalThis survives HMR re-evaluation) ───────────────────────
 
 declare global {
+  // Ambient globalThis declaration; var is the binding form for mutable globals.
+  // eslint-disable-next-line no-var
   var __ZavorthGatewayLocalHC:
     | {
         initialized: boolean;

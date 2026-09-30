@@ -23,6 +23,8 @@ const SHUTDOWN_TIMEOUT_MS = safeParseInt(process.env.SHUTDOWN_TIMEOUT_MS, 30000)
 export const STARTUP_EPOCH = Date.now();
 
 declare global {
+  // Ambient globalThis declaration; var is the binding form for mutable globals.
+  // eslint-disable-next-line no-var
   var __ZavorthGatewayShutdown:
     | { init: boolean; shuttingDown: boolean; activeRequests: number }
     | undefined;

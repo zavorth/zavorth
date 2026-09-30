@@ -1,4 +1,5 @@
 import { asErrorLike } from '../../utils/errorLike';
+import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine';
 import {
   getAccessToken,
   supportsTokenRefresh,
@@ -248,7 +249,7 @@ async function checkConnection(conn: HealthConnection) {
     if (retryCount >= EXPIRED_RETRY_MAX) return;
 
     const lastRetry = conn.expiredRetryAt ? new Date(conn.expiredRetryAt).getTime() : 0;
-    const backoffMs = EXPIRED_RETRY_BACKOFF_MIN * 60 * 1000 * Math.pow(2, retryCount);
+    const backoffMs = computeRetryDelayMs({ baseDelayMs: EXPIRED_RETRY_BACKOFF_MIN * 60 * 1000, attempt: retryCount });
     if (Date.now() - lastRetry < backoffMs) return;
 
     log(

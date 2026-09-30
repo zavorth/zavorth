@@ -242,7 +242,7 @@ export function buildTaskSubtypeLlmRecommendations(tasks: Task[]): TaskSubtypeLl
         success_count: topLlm.count,
         last_seen_at: topLlm.last_seen_at,
         confidence: confidenceFromCount(topLlm.count),
-        rationale: `${topLlm.count} task(s) completed(s) deste subtipo usaram ${topLlm.provider}${topLlm.model ? `/${topLlm.model}` : ''}.`,
+        rationale: `${topLlm.count} completed task(s) of this subtype used ${topLlm.provider}${topLlm.model ? `/${topLlm.model}` : ''}.`,
       } satisfies TaskSubtypeLlmRecommendation;
     })
     .filter((entry): entry is TaskSubtypeLlmRecommendation => Boolean(entry))
@@ -297,8 +297,8 @@ export function buildAutonomousModeRecommendations(outcomes: AutonomousOutcomeAg
       const confidence = confidenceFromTotal(total);
       const rationale =
         preferred_mode === 'autonomous'
-          ? `${bucket.approved_count} ciclo(s) autonomos approved contra ${bucket.failed_count} failure(s)`
-          : `${bucket.failed_count} failure(s) autonomas contra ${bucket.approved_count} success(s)`;
+          ? `${bucket.approved_count} autonomous cycle(s) approved against ${bucket.failed_count} failure(s)`
+          : `${bucket.failed_count} autonomous failure(s) against ${bucket.approved_count} success(es)`;
 
       return {
         kind: bucket.kind,
@@ -373,7 +373,7 @@ export function buildDirectResponseStyleRecommendations(tasks: Task[]): DirectRe
         success_count: bucket.success_count,
         last_seen_at: bucket.last_seen_at,
         confidence,
-        rationale: `${bucket.success_count} task(s) completed(s) deste profile favoreceram ${bucket.preferred_style}.`,
+        rationale: `${bucket.success_count} completed task(s) of this profile favored ${bucket.preferred_style}.`,
       } satisfies DirectResponseStyleRecommendation;
     })
     .sort((left, right) => compareByCountThenRecent(left.success_count, left.last_seen_at, right.success_count, right.last_seen_at))

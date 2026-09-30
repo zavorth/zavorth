@@ -191,8 +191,8 @@ describe('ZavorthGatewayService', () => {
         expect.objectContaining({ id: 'transport-repair' }),
       ]),
     );
-    expect(snapshot.controlPlane.narrative.operatorSummary).toContain('4 runtime(s) pronto(s)');
-    expect(snapshot.narrative.operatorSummary).toContain('Workspace em foco: workspace-alpha.');
+    expect(snapshot.controlPlane.narrative.operatorSummary).toContain('4 runtime(s) ready');
+    expect(snapshot.narrative.operatorSummary).toContain('Focused workspace: workspace-alpha.');
     expect(buildTeamSnapshot).toHaveBeenCalledWith({ workspace: 'workspace-alpha' });
   });
 
@@ -577,7 +577,7 @@ describe('ZavorthGatewayService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           id: 'node-host-repair',
-          label: 'Acionar repair do node host',
+          label: 'Trigger node host repair',
           reason: 'Acionar repair do host alpha.',
         }),
       ]),

@@ -6,6 +6,8 @@ import {
 } from "./legacyDbSingletonCompat";
 
 declare global {
+  // Ambient globalThis declaration; var is the binding form for mutable globals.
+  // eslint-disable-next-line no-var
   var __ZavorthDb: SqliteDatabase | undefined;
 }
 

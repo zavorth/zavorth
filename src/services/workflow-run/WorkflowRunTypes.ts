@@ -183,6 +183,7 @@ export type WorkflowRunSnapshot = {
   operator_close_reason: string | null;
   operator_closed_by_surface: string | null;
   phases: WorkflowRunStageSnapshot[];
+  stages: WorkflowRunStageSnapshot[];
   resume_stage: WorkflowRunResumeStageSnapshot | null;
   actionable_stages: WorkflowRunActionableStageSnapshot[];
   resume_prompt: string | null;

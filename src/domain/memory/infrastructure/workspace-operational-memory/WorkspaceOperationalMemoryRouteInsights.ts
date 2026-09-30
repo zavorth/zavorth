@@ -112,25 +112,25 @@ function buildRouteOutcomeRationale(
   averageArtifactDeliveryMs: number,
 ): string {
   return (
-    `${entry.completed_count} completed(s), ${entry.failed_count} failure(s), `
+    `${entry.completed_count} completed, ${entry.failed_count} failure(s), `
     + `${entry.rejected_count} rejection(s), ${entry.approval_pending_count} waiting for approval, `
     + `${entry.permission_pending_count} pending permission(s), `
-    + `${entry.approval_granted_count + entry.permission_granted_count} liberaction(oes) registrada(s)`
+    + `${entry.approval_granted_count + entry.permission_granted_count} recorded grant(s)`
     + `${entry.gated_completion_count > 0
-      ? `, ${entry.gated_completion_count} flow(s) approved completed(s)`
+      ? `, ${entry.gated_completion_count} approved flow(s) completed`
       : ''}`
     + `${entry.gated_artifactful_count > 0
-      ? ` com ${entry.gated_artifactful_count} delivery/deliveries after approval`
+      ? ` with ${entry.gated_artifactful_count} delivery/deliveries after approval`
       : ''}`
     + `${entry.workflow_recovery_success_count > 0
-      ? `, ${entry.workflow_recovery_success_count} resumption(s) completed(s)`
+      ? `, ${entry.workflow_recovery_success_count} resumption(s) completed`
       : ''}`
     + `${entry.workflow_recovery_artifactful_count > 0
-      ? ` com ${entry.workflow_recovery_artifactful_count} delivery item(s) finais`
+      ? ` with ${entry.workflow_recovery_artifactful_count} final delivery item(s)`
       : ''}`
-    + `${averageApprovalWaitMs > 0 ? `, espera media ${formatWorkspaceMemoryDurationMs(averageApprovalWaitMs)}` : ''}`
+    + `${averageApprovalWaitMs > 0 ? `, average wait ${formatWorkspaceMemoryDurationMs(averageApprovalWaitMs)}` : ''}`
     + `${averageRecoveryMs > 0 ? `, average resume time ${formatWorkspaceMemoryDurationMs(averageRecoveryMs)}` : ''}`
-    + `${averageArtifactDeliveryMs > 0 ? `, entrega final media ${formatWorkspaceMemoryDurationMs(averageArtifactDeliveryMs)}` : ''}`
+    + `${averageArtifactDeliveryMs > 0 ? `, average final delivery ${formatWorkspaceMemoryDurationMs(averageArtifactDeliveryMs)}` : ''}`
     + `${entry.source_surface ? ` via ${entry.source_surface}` : ''}.`
   );
 }

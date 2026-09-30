@@ -8,9 +8,9 @@ describe('ZavorthLiveCertificationMatrixService', () => {
 
     const snapshot = await service.buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-13-live-certification-matrix');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-13-live-certification-matrix');
     expect(snapshot.status).toBe('passed');
-    expect(snapshot.summary.dashboardCertified).toBe(true);
+    expect(snapshot.summary.zavorthControlCertified).toBe(true);
     expect(snapshot.summary.cliCertified).toBe(true);
     expect(snapshot.summary.providerP0Certified).toBe(true);
     expect(snapshot.summary.channelMeshCertified).toBe(true);
@@ -27,7 +27,7 @@ describe('ZavorthLiveCertificationMatrixService', () => {
     expect(snapshot.summary.workspaceMutationPerformed).toBe(false);
     expect(snapshot.summary.externalIoPerformed).toBe(false);
     expect(snapshot.matrix.map((entry) => entry.id)).toEqual(expect.arrayContaining([
-      'dashboard',
+      'zavorthControl',
       'cli',
       'providers-p0',
       'channels',

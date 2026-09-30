@@ -161,7 +161,7 @@ export class WebAppRuntimeInfrastructureService {
       hookPlaneService: input.hookPlane || undefined,
       pluginRegistryService: input.pluginRegistry || undefined,
     });
-    const memoryPlane = new ZavorthMemoryPlaneService({
+    const memoryPlane = input.memoryPlane || new ZavorthMemoryPlaneService({
       gatewaySessionReadModelService: input.gatewaySessionReadModel,
       memoryService: new MemoryService(),
       workspaceOperationalMemoryService:

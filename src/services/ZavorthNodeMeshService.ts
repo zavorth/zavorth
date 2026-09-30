@@ -84,7 +84,7 @@ export class ZavorthNodeMeshService {
       narrative: {
         headline: entries.length ? `Node Mesh exposes ${entries.length} node(s) registered in the control plane.`
           : 'Node Mesh does not have nodes registered in the control plane yet.',
-        operatorSummary: entries.length ? `${summary.paired} paired(s), ${summary.pending} pending(s), ${summary.online} online, ${summary.queued} invocation(s) na queue, ${summary.expiredDrafts || 0} pairing(s) expired, ${summary.staleQueued || 0} item(s) old, ${maintenanceCapable} host(s) with node.maintenance e profiles ${desktopCount} desktop / ${mobileCount} mobile / ${browserCount} browser.${this.buildRecoveryNarrative(summary.expiredDrafts || 0, summary.staleQueued || 0, hasMaintenanceRecoverCandidate)}`
+        operatorSummary: entries.length ? `${summary.paired} paired(s), ${summary.pending} pending(s), ${summary.online} online, ${summary.queued} invocation(s) in the queue, ${summary.expiredDrafts || 0} pairing(s) expired, ${summary.staleQueued || 0} item(s) old, ${maintenanceCapable} host(s) with node.maintenance and profiles ${desktopCount} desktop / ${mobileCount} mobile / ${browserCount} browser.${this.buildRecoveryNarrative(summary.expiredDrafts || 0, summary.staleQueued || 0, hasMaintenanceRecoverCandidate)}`
           : 'Create the first pairing to connect a headless node, desktop node, or remote bridge to Zavorth.',
       },
     };
@@ -126,10 +126,10 @@ export class ZavorthNodeMeshService {
         categories,
       },
       narrative: {
-        headline: selected.capabilities.length ? `${selected.label || selected.id} anuncia ${selected.capabilities.length} capability(ies) no mesh.`
+        headline: selected.capabilities.length ? `${selected.label || selected.id} announces ${selected.capabilities.length} capability(ies) in the mesh.`
           : `${selected.label || selected.id} has not declared capabilities for the mesh yet.`,
         operatorSummary: selected.capabilities.length
-          ? `${risky} capability(ies) marcada(s) como sensitive(is) e categorias ${categories.join(', ') || 'misc'}.${maintenanceNarrative ? ` ${maintenanceNarrative}` : ''}`
+          ? `${risky} capability(ies) marked as sensitive and categories ${categories.join(', ') || 'misc'}.${maintenanceNarrative ? ` ${maintenanceNarrative}` : ''}`
           : 'Refresh the node-host catalog before invoking the remote mesh.',
       },
     };
@@ -178,7 +178,7 @@ export class ZavorthNodeMeshService {
             ? `Node ${selected.label || selected.id} has an active remote queue.`
             : 'Selected node has no pending remote queue right now.',
         operatorSummary: queueSummary.stalePending || queueSummary.staleClaimed
-          ? (selected.capabilityIds.includes('node.maintenance') ? `${queueSummary.stalePending} pending(s) and ${queueSummary.staleClaimed} claimed old need operational review. Use doctor/recover with queue-node-host-maintenance before enable new invocations.`
+          ? (selected.capabilityIds.includes('node.maintenance') ? `${queueSummary.stalePending} pending(s) and ${queueSummary.staleClaimed} old claimed item(s) need operational review. Use doctor/recover with queue-node-host-maintenance before enabling new invocations.`
               : `${queueSummary.stalePending} pending(s) and ${queueSummary.staleClaimed} old claimed item(s) need operational review. Use doctor/recover with release-stale-claims to clean the queue.`)
             : (latest
                 ? (maintenanceActivity || `Latest activity: ${latest.capabilityId} with status ${latest.status}.`)
@@ -206,7 +206,7 @@ export class ZavorthNodeMeshService {
       canInvoke,
       nextAction: this.buildNextAction(entry, canInvoke, queueSummary),
       trustLabel: entry.pairingStatus === 'paired'
-        ? ((entry.approvedCapabilityIds?.length || 0) > 0 && (entry.approvedCapabilityIds?.length || 0) < entry.capabilityIds.length ? 'paired restrito'
+        ? ((entry.approvedCapabilityIds?.length || 0) > 0 && (entry.approvedCapabilityIds?.length || 0) < entry.capabilityIds.length ? 'restricted paired'
           : 'paired')
         : (entry.pairingStatus === 'pending' ? 'waiting for pairing' : 'revoked'),
       pendingInvocations: queueSummary.pending,
@@ -240,7 +240,7 @@ export class ZavorthNodeMeshService {
     }
     if (queueSummary.stalePending > 0 || queueSummary.staleClaimed > 0) {
       if (supportsMaintenance) {
-        return `Trigger maintenance de ${contextualProfileLabel}: ${queueSummary.stalePending} expired item(s) and ${queueSummary.staleClaimed} claim(s) old podem ser reparados pelo own host.`;
+        return `Trigger maintenance for ${contextualProfileLabel}: ${queueSummary.stalePending} expired item(s) and ${queueSummary.staleClaimed} old claim(s) can be repaired by the host itself.`;
       }
       return `Clean the queue for ${contextualProfileLabel}: ${queueSummary.stalePending} expired item(s) and ${queueSummary.staleClaimed} old claim(s) need review.`;
     }
@@ -251,7 +251,7 @@ export class ZavorthNodeMeshService {
       return `Reauthorize ${contextualProfileLabel} before using any remote transport.`;
     }
     if (entry.status === 'online' && canInvoke) {
-      return `${contextualProfileLabel} ready. O heartbeat remote already pode consumir a queue de invocations.`;
+      return `${contextualProfileLabel} ready. The remote heartbeat can already consume the invocation queue.`;
     }
     if (entry.status === 'offline' || entry.status === 'idle') {
       return `Reconnect the ${contextualProfileLabel} to update heartbeat and revalidate transport.`;
@@ -262,7 +262,7 @@ export class ZavorthNodeMeshService {
   private buildSuggestedActions(entries: NodeMeshSnapshotEntry[]): NodeMeshSuggestedAction[] {
     if (!entries.length) {
       return this.deviceProfileService.listRecommendedProfiles().map((profile) => ({
-        label: `Parear ${profile.label}`,
+        label: `Pair ${profile.label}`,
         reason: profile.operatorSummary,
         actionHint: `Generate a pairing draft for ${profile.label.toLowerCase()} and follow the suggested bootstrap.`,
       }));
@@ -273,7 +273,7 @@ export class ZavorthNodeMeshService {
       const profile = this.deviceProfileService.describeProfile(stalePairing.profileId);
       return [
         {
-          label: `Regenerar pairing de ${profile?.label || stalePairing.label}`,
+          label: `Regenerate pairing for ${profile?.label || stalePairing.label}`,
           reason: `The pairing draft expired for ${profile?.label || stalePairing.label}.`,
           actionHint: 'Use Node Mesh recover with regenerate-pairing-draft to replace the expired code and redo node bootstrap.',
         },
@@ -287,9 +287,9 @@ export class ZavorthNodeMeshService {
       const supportsMaintenance = staleQueue.capabilityIds.includes('node.maintenance');
       return [
         {
-          label: supportsMaintenance ? `Trigger maintenance de ${staleQueue.label}`
-            : `review queue antiga de ${staleQueue.label}`,
-          reason: `${staleQueue.stalePendingInvocations || 0} pending(s) and ${staleQueue.staleClaimedInvocations || 0} claimed old ficaram presas na malha.`,
+          label: supportsMaintenance ? `Trigger maintenance for ${staleQueue.label}`
+            : `Review stale queue for ${staleQueue.label}`,
+          reason: `${staleQueue.stalePendingInvocations || 0} pending(s) and ${staleQueue.staleClaimedInvocations || 0} old claimed item(s) got stuck in the mesh.`,
           actionHint: supportsMaintenance ? 'Use Node Mesh recover with queue-node-host-maintenance to enqueue node.maintenance/repair and watch the next host heartbeat.'
             : 'Use Node Mesh recovery with release-stale-claims and check the latest heartbeat before continuing invocation.',
         },
@@ -301,9 +301,9 @@ export class ZavorthNodeMeshService {
       const profile = this.deviceProfileService.describeProfile(pending.profileId);
       return [
         {
-          label: `Finalizar pairing de ${profile?.label || pending.label}`,
+          label: `Finalize pairing for ${profile?.label || pending.label}`,
           reason: pending.nextAction,
-          actionHint: 'Compartilhe o pairing code with o node host e wait for o primeiro heartbeat.',
+          actionHint: 'Share the pairing code with the node host and wait for the first heartbeat.',
         },
       ];
     }
@@ -313,7 +313,7 @@ export class ZavorthNodeMeshService {
       const profile = this.deviceProfileService.describeProfile(offline.profileId);
       return [
         {
-          label: `Reativar ${profile?.label || offline.label}`,
+          label: `Reactivate ${profile?.label || offline.label}`,
           reason: offline.nextAction,
           actionHint: 'Restart the node host or reconnect the remote bridge before invoking.',
         },
@@ -322,7 +322,7 @@ export class ZavorthNodeMeshService {
 
     return [
       {
-        label: 'Conectar transporte remote',
+        label: 'Connect remote transport',
         reason: 'The registry already knows the node. Keep a node host running for claim, heartbeat, and invoke.',
         actionHint: 'Use the nodes:host script with pairing code or shared secret to connect the remote transport.',
       },
@@ -431,22 +431,22 @@ export class ZavorthNodeMeshService {
     }
 
     if (!selected.maintenance.latestStatus) {
-      return 'Maintenance local available via node.maintenance (doctor/repair).';
+      return 'Local maintenance available via node.maintenance (doctor/repair).';
     }
 
     if (selected.maintenance.latestStatus === 'completed') {
-      return 'Maintenance local available via node.maintenance; latest ciclo de repair completed with success.';
+      return 'Local maintenance available via node.maintenance; latest repair cycle completed with success.';
     }
 
     if (selected.maintenance.latestStatus === 'failed') {
-      return 'Maintenance local available via node.maintenance; o latest ciclo de repair failed e pode ser reenfileirado.';
+      return 'Local maintenance available via node.maintenance; the latest repair cycle failed and can be re-queued.';
     }
 
     if (selected.maintenance.latestStatus === 'pending' || selected.maintenance.latestStatus === 'claimed') {
-      return 'Maintenance local available via node.maintenance; existe um ciclo de doctor/repair running na queue.';
+      return 'Local maintenance available via node.maintenance; a doctor/repair cycle is running in the queue.';
     }
 
-    return 'Maintenance local available via node.maintenance (doctor/repair).';
+    return 'Local maintenance available via node.maintenance (doctor/repair).';
   }
 
   private describeMaintenanceActivity(
