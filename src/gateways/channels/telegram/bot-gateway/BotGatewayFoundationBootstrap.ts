@@ -211,10 +211,12 @@ export function initializeBotGatewayFoundation(
   gateway.messageFilterService = new MessageFilterService();
   gateway.warnService = new WarnService();
   gateway.groupStatsService = new GroupStatsService();
-  gateway.runtimeDiagnostics = new RuntimeDiagnosticsService(
-    gateway.taskManager,
-    gateway.logRepo,
-  );
+  gateway.runtimeDiagnostics = ServiceRegistry.has(ServiceTokens.RuntimeDiagnosticsService)
+    ? ServiceRegistry.get(ServiceTokens.RuntimeDiagnosticsService)
+    : new RuntimeDiagnosticsService(
+      gateway.taskManager,
+      gateway.logRepo,
+    );
   gateway.workspaceProfileService = new WorkspaceProfileService();
   gateway.workspaceCommandService = new WorkspaceCommandService();
 }

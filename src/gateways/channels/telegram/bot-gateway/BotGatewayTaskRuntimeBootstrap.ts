@@ -1,5 +1,4 @@
 import { Context, InputFile, Bot } from 'grammy';
-import { config } from '../../../../config/index.js';
 import { resolveCanonicalActorUserId } from '../../../../identity/CanonicalActorResolver.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
@@ -34,6 +33,8 @@ import {
   getDefaultWorkspace,
   persistTask,
 } from '../../../../gateways/channels/telegram/TelegramTaskSupport.js';
+import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 
 type InlineDataEntry = { mimeType: string; data: string };
 
@@ -272,15 +273,34 @@ export function initializeTelegramTaskRuntime(
       typeof TelegramTaskOrchestrationController
     >[0]['workflowController'],
   });
-  gateway.surfaceTaskDispatcher = new SurfaceTaskDispatchService({
-    parser: gateway.parser,
-    taskOrchestrationController: gateway.taskOrchestrationController as unknown as ConstructorParameters<
-      typeof SurfaceTaskDispatchService
-    >[0]['taskOrchestrationController'],
-    surfaceIdentityService: gateway.surfaceIdentityService as unknown as ConstructorParameters<
-      typeof SurfaceTaskDispatchService
-    >[0]['surfaceIdentityService'],
-  });
+  if (ServiceRegistry.has(ServiceTokens.OperatorSurfaceTaskDispatchService)) {
+    gateway.surfaceTaskDispatcher = ServiceRegistry.get(ServiceTokens.OperatorSurfaceTaskDispatchService);
+  } else {
+    gateway.surfaceTaskDispatcher = new SurfaceTaskDispatchService({
+      parser: gateway.parser,
+      taskOrchestrationController: gateway.taskOrchestrationController as unknown as ConstructorParameters<
+        typeof SurfaceTaskDispatchService
+      >[0]['taskOrchestrationController'],
+      surfaceIdentityService: gateway.surfaceIdentityService as unknown as ConstructorParameters<
+        typeof SurfaceTaskDispatchService
+      >[0]['surfaceIdentityService'],
+    });
+    ServiceRegistry.register(
+      ServiceTokens.OperatorSurfaceTaskDispatchService,
+      gateway.surfaceTaskDispatcher,
+    );
+  }
+  if (!ServiceRegistry.has(ServiceTokens.OperatorWebControlService)) {
+    attachLocalChatRuntimeToGatewayWeb(gateway, taskManager, logRepo, workflowRunService);
+  }
+}
+
+function attachLocalChatRuntimeToGatewayWeb(
+  gateway: BotGatewayRuntimeTarget,
+  taskManager: TaskManager,
+  logRepo: LogRepository,
+  workflowRunService: WorkflowRunService,
+): void {
   gateway.zavorthControlService.attachChatRuntime({
     permissionService: gateway.permissionService,
     taskManager: taskManager as unknown as TaskManagerLike,

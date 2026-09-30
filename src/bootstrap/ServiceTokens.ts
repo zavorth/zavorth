@@ -18,6 +18,8 @@ import type { ProductObservabilityService } from '../observability/ProductObserv
 import type { AuditLogger } from '../monitoring/AuditLogger.js';
 import type { SecurityLockService } from '../services/SecurityLockService.js';
 import type { WslControlService } from '../services/WslControlService.js';
+import type { SurfaceDecisionSpine } from '../services/approvals/SurfaceDecisionSpine.js';
+import type { SurfaceTaskDispatchService } from '../orchestrator/SurfaceTaskDispatchService.js';
 import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
@@ -134,6 +136,14 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.OperatorWslControlService'),
     description: 'OperatorWslControlService',
   } as ServiceToken<WslControlService>,
+  OperatorSurfaceDecisionSpine: {
+    id: Symbol.for('zavorth.OperatorSurfaceDecisionSpine'),
+    description: 'OperatorSurfaceDecisionSpine',
+  } as ServiceToken<SurfaceDecisionSpine>,
+  OperatorSurfaceTaskDispatchService: {
+    id: Symbol.for('zavorth.OperatorSurfaceTaskDispatchService'),
+    description: 'OperatorSurfaceTaskDispatchService',
+  } as ServiceToken<SurfaceTaskDispatchService>,
   BotGateway: {
     id: Symbol.for('zavorth.BotGateway'),
     description: 'BotGateway',

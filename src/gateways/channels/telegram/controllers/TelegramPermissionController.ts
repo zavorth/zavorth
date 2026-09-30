@@ -26,19 +26,18 @@ import { TelegramPermissionPolicyService } from '../../../../gateways/channels/t
 import { TelegramPermissionPresentationService } from '../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationService.js';
 import { PersistedPermissionPolicyService } from '../../../../services/approvals/PersistedPermissionPolicyService.js';
 import { TaskApprovalService } from '../../../../services/approvals/TaskApprovalService.js';
-import { ApprovalCoordinator } from '../../../../services/approvals/ApprovalCoordinator.js';
-import type { ApprovalCoordinatorGatewayPort } from '../../../../services/approvals/ApprovalCoordinator.js';
+import { composeSurfaceDecisionSpine } from '../../../../services/approvals/SurfaceDecisionSpineComposer.js';
+import type { ComposeSurfaceDecisionSpineInput } from '../../../../services/approvals/SurfaceDecisionSpineComposer.js';
 import { SurfaceDecisionSpine } from '../../../../services/approvals/SurfaceDecisionSpine.js';
 import type { SurfaceDecisionResolveInput } from '../../../../services/approvals/SurfaceDecisionSpine.js';
 import {
   HeadlessPermissionDecisionService,
   surfaceChoiceToPermissionScopeWord,
 } from '../../../../services/approvals/HeadlessPermissionDecisionService.js';
-import { SmartDecisionAdvisor } from '../../../../services/approvals/SmartDecisionAdvisor.js';
-import { PeerReviewAdvisoryService } from '../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import { TaskDecisionPort } from '../../../../services/approvals/ports/TaskDecisionPort.js';
 import { PermissionRegistryPort } from '../../../../services/approvals/ports/PermissionRegistryPort.js';
-import { getAgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
+import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 import {
   applySurfaceLifecycleOp,
@@ -91,17 +90,8 @@ export type TelegramPermissionControllerDeps = {
   /** Injection seam for a pre-wired decision spine; self-built when absent. */
   decisionSpine?: SurfaceDecisionSpine;
   /** Opt-in spine advisor; OFF (unused) when omitted. */
-  smartAdvisor?: Pick<SmartDecisionAdvisor, 'advise'>;
+  smartAdvisor?: ComposeSurfaceDecisionSpineInput['smartAdvisor'];
 };
-
-function createPassiveApprovalGateway(): ApprovalCoordinatorGatewayPort {
-  return {
-    findPendingApproval: () => null,
-    approve: async () => null,
-    reject: async () => null,
-    listRuns: () => [],
-  };
-}
 
 export class TelegramPermissionController {
   private taskSecurityPosture = new TaskSecurityPostureService();
@@ -211,21 +201,11 @@ export class TelegramPermissionController {
   }
 
   private buildDefaultDecisionSpine(): SurfaceDecisionSpine {
-    const scopeMemory = getAgentPermissionService({ projectRoot: process.cwd() });
-    const smartAdvisor =
-      this.deps.smartAdvisor ??
-      new SmartDecisionAdvisor({
-        permissionService: scopeMemory,
-        peerReviewService: new PeerReviewAdvisoryService(),
-        enabled: true,
-      });
-
-    const spine = new SurfaceDecisionSpine({
-      coordinator: new ApprovalCoordinator(createPassiveApprovalGateway()),
-      scopeMemory,
-      accessGate: async ({ userId }) => this.checkTaskDecisionAccess(userId),
-      smartAdvisor,
+    const spine = composeSurfaceDecisionSpine({
+      accessGate: ({ userId }) => this.checkTaskDecisionAccess(userId),
+      smartAdvisor: this.deps.smartAdvisor,
     });
+
     spine.registerDecisionPort(
       'task',
       new TaskDecisionPort(this.taskApproval, {
@@ -246,6 +226,9 @@ export class TelegramPermissionController {
         pendingRefs: () => this.listPendingPermissionRefs(),
       }),
     );
+    if (!ServiceRegistry.has(ServiceTokens.OperatorSurfaceDecisionSpine)) {
+      ServiceRegistry.register(ServiceTokens.OperatorSurfaceDecisionSpine, spine);
+    }
     return spine;
   }
 

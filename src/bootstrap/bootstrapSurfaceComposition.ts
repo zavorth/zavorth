@@ -23,6 +23,15 @@ import { LocalMemoryBackend } from '../services/memory/LocalMemoryBackend.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
+import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
+import type {
+  TaskManagerLike,
+  TaskOrchestrationControllerLike,
+  WorkflowControllerLike,
+  WorkflowRunServiceLike,
+  ParserLike,
+  PermissionControllerLike,
+} from '../orchestrator/SurfaceRuntime.js';
 import type {
   BootstrapFoundation,
   BootstrapSurfaceRuntime,
@@ -48,7 +57,9 @@ export function composeSurfaceRuntime(
   ServiceRegistry.attachDisposable(ServiceTokens.ActorSqliteStore, () => actorStore.close());
 
   foundation.agentGateway.attachSelfModificationService(sharedSelfModificationCommandService);
-  const surfaceDecisionSpine = botGateway.getSurfaceDecisionSpine();
+  const surfaceDecisionSpine = ServiceRegistry.has(ServiceTokens.OperatorSurfaceDecisionSpine)
+    ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceDecisionSpine)
+    : botGateway.getSurfaceDecisionSpine();
   surfaceDecisionSpine.registerDecisionPort(
     'tool-runtime',
     new ToolRuntimeDecisionPort(botGateway.getEchoApprovalController()),
@@ -57,6 +68,33 @@ export function composeSurfaceRuntime(
     'agent-run',
     new AgentRunDecisionPort(surfaceDecisionSpine.getGatewayPort()),
   );
+
+  if (ServiceRegistry.has(ServiceTokens.OperatorWebControlService)) {
+    ServiceRegistry.get(ServiceTokens.OperatorWebControlService).attachChatRuntime({
+      permissionService: ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
+        ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
+        : botGateway.getPermissionService(),
+      taskManager: foundation.taskManager as unknown as TaskManagerLike,
+      workflowRunService: ServiceRegistry.has(ServiceTokens.OperatorWorkflowRunService)
+        ? ServiceRegistry.get(ServiceTokens.OperatorWorkflowRunService) as unknown as WorkflowRunServiceLike
+        : undefined,
+      parser: botGateway.getParser() as unknown as ParserLike,
+      taskOrchestrationController: botGateway.getTaskOrchestrationController() as unknown as TaskOrchestrationControllerLike,
+      permissionController: botGateway.getPermissionController() as unknown as PermissionControllerLike,
+      workflowController: botGateway.getWorkflowController() as unknown as WorkflowControllerLike,
+      surfaceTaskDispatcher: ServiceRegistry.has(ServiceTokens.OperatorSurfaceTaskDispatchService)
+        ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceTaskDispatchService)
+        : botGateway.getSurfaceTaskDispatcher(),
+      legacyUnifiedGateway: foundation.legacyUnifiedGateway || null,
+      echoOutputStage: ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)
+        ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService)
+        : botGateway.getEchoOutputStage(),
+      hostIdentityService: ServiceRegistry.has(ServiceTokens.OperatorSurfaceHostIdentityService)
+        ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService)
+        : botGateway.getHostIdentityService(),
+      webUserId: resolveCanonicalActorUserId(),
+    });
+  }
 
   botGateway.attachSharedSurfaceCommandService(sharedSurfaceApi);
   coreOrchestrator.attachSurfaceTaskDispatcher(botGateway.getSurfaceTaskDispatcher());

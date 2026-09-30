@@ -40,6 +40,8 @@ import {
   truncateForTelegram,
 } from '../../../../gateways/channels/telegram/BotGatewayHelpers.js';
 import { getDefaultWorkspace, persistTask } from '../../../../gateways/channels/telegram/TelegramTaskSupport.js';
+import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens, type ServiceToken } from '../../../../bootstrap/ServiceTokens.js';
 
 import type { BotGatewayRuntimeOptions } from '../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
 import type { Bot, Context, InlineKeyboard } from 'grammy';
@@ -147,6 +149,15 @@ type BotGatewayControllerTarget = {
   zavorthBridgeController: TelegramZavorthBridgeController;
 };
 
+function resolveOrRegister<T>(token: ServiceToken<T>, build: () => T): T {
+  if (ServiceRegistry.has(token)) {
+    return ServiceRegistry.get(token);
+  }
+  const instance = build();
+  ServiceRegistry.register(token, instance);
+  return instance;
+}
+
 export function initializeBotGatewayControllers(
   gateway: BotGatewayControllerTarget,
   taskManager: TaskManager,
@@ -155,7 +166,10 @@ export function initializeBotGatewayControllers(
   productObservabilityService: ProductObservabilityService,
   _runtimeOptions?: BotGatewayRuntimeOptions,
 ): void {
-  gateway.operatorModeService = new OperatorModeService();
+  gateway.operatorModeService = resolveOrRegister(
+    ServiceTokens.OperatorSurfaceModeService,
+    () => new OperatorModeService(),
+  );
   gateway.menuController = new TelegramMenuController(gateway.bot);
   gateway.opsController = new TelegramOpsController(
     logRepo,
@@ -266,7 +280,7 @@ export function initializeBotGatewayControllers(
   );
   gateway.echoApprovalController = new TelegramEchoApprovalController();
   gateway.knowledgeController = new TelegramKnowledgeController(
-    new MemoryService(),
+    resolveOrRegister(ServiceTokens.MemoryService, () => new MemoryService()),
     new SnippetService(),
   );
   gateway.schedulerController = new TelegramSchedulerController(
@@ -363,7 +377,10 @@ export function initializeBotGatewayControllers(
     executionGateway: gateway.executionGateway,
     auditLogger: gateway.auditLogger,
     persistTask: (task) => persistTask(taskManager, task),
-    selfModificationService: new SelfModificationCommandService(),
+    selfModificationService: resolveOrRegister(
+      ServiceTokens.SelfModificationCommandService,
+      () => new SelfModificationCommandService(),
+    ),
   });
   gateway.fileDeliveryController = new TelegramFileDeliveryController(
     new FileDeliveryService(),

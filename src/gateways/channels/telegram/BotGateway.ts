@@ -16,6 +16,9 @@ import type { TelegramExecutionController } from '../../../gateways/channels/tel
 import type { TelegramPipelineController } from '../../../gateways/channels/telegram/controllers/TelegramPipelineController.js';
 import type { SurfaceTaskDispatchService } from '../../../orchestrator/SurfaceTaskDispatchService.js';
 import type { SurfaceDecisionSpine } from '../../../services/approvals/SurfaceDecisionSpine.js';
+import type { ChannelCommandParser } from '../../../channels/commands/ChannelCommandParser.js';
+import type { TelegramTaskOrchestrationController } from '../../../gateways/channels/telegram/controllers/TelegramTaskOrchestrationController.js';
+import type { HostIdentityService } from '../../../services/HostIdentityService.js';
 import type { SurfaceCommandBoundary } from '../../../api/internal/InternalSurfaceApiCompat.js';
 import type { BotGatewaySupport } from '../../../gateways/channels/telegram/bot-gateway/BotGatewaySupport.js';
 import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
@@ -202,6 +205,18 @@ export class BotGateway extends BotGatewayState implements LiveChannelBroadcastG
 
   public getSurfaceTaskDispatcher(): SurfaceTaskDispatchService {
     return this.surfaceTaskDispatcher;
+  }
+
+  public getParser(): ChannelCommandParser {
+    return this.parser;
+  }
+
+  public getTaskOrchestrationController(): TelegramTaskOrchestrationController {
+    return this.taskOrchestrationController;
+  }
+
+  public getHostIdentityService(): HostIdentityService {
+    return this.hostIdentityService;
   }
 
   public getEchoOutputStage(): EchoOutputStageService {
