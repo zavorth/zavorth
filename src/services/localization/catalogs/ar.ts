@@ -1,185 +1,266 @@
+/**
+ * Generated builtin catalog for "ar" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const ar: LocalizationCatalog = {
-  common: {
-    save: 'حفظ',
-    saving: 'جاري الحفظ...',
-    cancel: 'إلغاء',
-    close: 'إغلاق',
-    confirm: 'تأكيد',
-    delete: 'حذف',
-    refresh: 'تحديث',
-    retry: 'إعادة المحاولة',
-    search: 'بحث...',
-    loading: 'جاري التحميل...',
-    create: 'إنشاء',
-    creating: 'جاري الإنشاء...',
-    clear: 'مسح',
-    enabled: 'مفعل',
-    disabled: 'معطل',
-    active: 'نشط',
-    inactive: 'غير نشط',
-    status: 'الحالة',
-    actions: 'الإجراءات',
-    details: 'التفاصيل',
-    error: 'خطأ',
-    success: 'نجاح',
-    none: 'لا يوجد',
+export const ar: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ...",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "confirm": "تأكيد",
+    "delete": "حذف",
+    "refresh": "تحديث",
+    "retry": "إعادة المحاولة",
+    "search": "بحث...",
+    "loading": "جارٍ التحميل...",
+    "create": "إنشاء",
+    "creating": "جارٍ الإنشاء...",
+    "clear": "مسح",
+    "enabled": "مُفعَّل",
+    "disabled": "مُعطَّل",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "status": "الحالة",
+    "actions": "الإجراءات",
+    "details": "التفاصيل",
+    "error": "خطأ",
+    "success": "نجاح",
+    "none": "لا شيء"
   },
-  app: {
-    title: 'سطح المكتب Zavorth',
-    tagline: 'بيئة هندسة الذكاء الاصطناعي المستقلة',
-    chat: 'محادثة',
-    files: 'ملفات',
-    approvals: 'موافقات',
-    memory: 'ذاكرة Mnemos',
-    plugins: 'إضافات',
-    channels: 'قنوات',
-    settings: 'إعدادات',
-    workboard: 'مصفوفة كانبان',
-    automations: 'أتمتة',
-    analytics: 'تحليلات',
+  "app": {
+    "tagline": "مجموعة أدوات التطوير المستقلة بالذكاء الاصطناعي",
+    "chat": "الدردشة",
+    "files": "الملفات",
+    "approvals": "الموافقات",
+    "memory": "ذاكرة Mnemos",
+    "plugins": "الإضافات",
+    "channels": "القنوات",
+    "settings": "الإعدادات",
+    "workboard": "مصفوفة كانبان",
+    "automations": "الأتمتة",
+    "analytics": "التحليلات"
   },
-  chat: {
-    placeholder: 'اسأل Zavorth أو عيّن مهمة برمجية...',
-    send: 'إرسال',
-    stop: 'إيقاف',
-    clearHistory: 'مسح السجل',
-    emptyState: 'لا توجد رسائل بعد. أرسل أمراً للبدء.',
-    tokens: 'رموز',
-    thinking: 'جاري التفكير...',
-    errorOccurred: 'حدث خطأ أثناء إنشاء الرد.',
+  "chat": {
+    "placeholder": "اسأل Zavorth أي شيء أو كلفه بمهمة برمجية...",
+    "send": "إرسال",
+    "stop": "إيقاف",
+    "clearHistory": "مسح السجل",
+    "emptyState": "لا توجد رسائل بعد. أرسل طلبًا للبدء.",
+    "tokens": "الرموز",
+    "thinking": "جارٍ التفكير...",
+    "errorOccurred": "حدث خطأ أثناء إنشاء الاستجابة."
   },
-  channels: {
-    title: 'بوابة القنوات المتعددة',
-    description: 'تكوين ومراقبة جسور منصات المراسلة الخارجية.',
-    primaryChannel: 'القناة الأساسية',
-    telegram: 'بوابة Telegram',
-    discord: 'بوابة Discord',
-    slack: 'بوابة Slack',
-    whatsapp: 'بوابة WhatsApp',
-    web: 'لوحة التحكم',
-    notConfigured: 'غير مهيأ',
-    connected: 'متصل',
-    disconnected: 'غير متصل',
+  "channels": {
+    "title": "بوابة متعددة القنوات",
+    "description": "قم بتكوين ومراقبة جسور منصات المراسلة الخارجية.",
+    "primaryChannel": "القناة الأساسية",
+    "telegram": "بوابة Telegram",
+    "discord": "بوابة Discord",
+    "slack": "بوابة Slack",
+    "whatsapp": "بوابة WhatsApp",
+    "web": "وحدة تحكم الويب",
+    "notConfigured": "غير مُكوَّن",
+    "connected": "متصل",
+    "disconnected": "غير متصل"
   },
-  providers: {
-    title: 'موجّه نماذج الذكاء الاصطناعي',
-    description: 'تكوين موفري الذكاء الاصطناعي الرئيسيين وبيانات الاعتماد ومسارات الطوارئ.',
-    primaryProvider: 'الموفر الأساسي',
-    primaryModel: 'النموذج الأساسي',
-    fallbackModel: 'نموذج الطوارئ',
-    apiKey: 'مفتاح API',
-    saveRoute: 'حفظ المسار',
-    savedSuccessfully: 'تم حفظ مسار الذكاء الاصطناعي بنجاح.',
-    saveFailed: 'فشل حفظ تكوين المسار.',
+  "providers": {
+    "title": "موجه نماذج LLM",
+    "description": "تكوين موفري الذكاء الاصطناعي الأساسيين وبيانات اعتماد API والتوجيه الاحتياطي.",
+    "primaryProvider": "الموفر الأساسي",
+    "primaryModel": "النموذج الأساسي",
+    "fallbackModel": "النموذج الاحتياطي",
+    "apiKey": "مفتاح API",
+    "saveRoute": "حفظ المسار",
+    "savedSuccessfully": "تم حفظ مسار الذكاء الاصطناعي بنجاح.",
+    "saveFailed": "فشل حفظ تكوين مسار الذكاء الاصطناعي.",
+    "interview": {
+      "choices": {
+        "title": "الإجراءات المتاحة:"
+      },
+      "unreachable": {
+        "title": "تعذر الوصول إلى نقطة نهاية الموفر",
+        "desc": "تعذر الوصول إلى عنوان URL الأساسي المحدد عبر الشبكة. يرجى التحقق من المضيف أو المنفذ أو الاتصال بالشبكة.",
+        "choice": {
+          "fix_base_url": "تحديث URL الأساسي أو hostname/port",
+          "retry_reachability": "إعادة محاولة الاتصال",
+          "delegate_agent_reachability": "اطلب من وكيل Zavorth التشخيص والتكوين"
+        }
+      },
+      "tlsFailure": {
+        "title": "فشل مصافحة TLS / SSL",
+        "desc": "فشل التحقق من شهادة SSL/TLS أو أن نقطة النهاية تقدم HTTP عاديًا على URL HTTPS.",
+        "choice": {
+          "switch_to_http": "تبديل البروتوكول إلى HTTP عادي",
+          "allow_self_signed": "قبول شهادات TLS self-signed لهذا الموفر",
+          "delegate_agent_tls": "اطلب من وكيل Zavorth تكوين معلمات TLS"
+        }
+      },
+      "authRejected": {
+        "title": "تم رفض المصادقة (HTTP 401)",
+        "desc": "رفض الموفر بيانات اعتماد الطلب. مفتاح API مفقود أو غير صالح أو يتطلب تنسيق ترويسة تفويض مخصصًا.",
+        "choice": {
+          "update_api_key": "توفير أو تحديث مفتاح API",
+          "custom_auth_header": "تغيير تنسيق ترويسة التفويض",
+          "disable_auth": "استخدام الوضع غير المصادق عليه (محلي / بدون مفتاح API)"
+        }
+      },
+      "forbidden": {
+        "title": "الوصول محظور (HTTP 403)",
+        "desc": "استلم الخادم الطلب لكنه رفض التفويض. قد يشير ذلك إلى رصيد API غير كافٍ أو ترويسات مؤسسة مفقودة أو قيود على عنوان IP.",
+        "choice": {
+          "set_org_header": "إضافة ترويسة المؤسسة أو المشروع",
+          "update_api_key_forbidden": "استخدام مفتاح API مختلف بأذونات أعلى",
+          "delegate_agent_forbidden": "اطلب من وكيل Zavorth التحقيق في أذونات API"
+        }
+      },
+      "nonJson": {
+        "title": "تم استلام استجابة غير JSON",
+        "desc": "أعادت نقطة النهاية HTML أو نصًا عاديًا بدلاً من JSON. قد يشير الأساس URL إلى لوحة معلومات ويب بدلاً من جذر API.",
+        "choice": {
+          "adjust_base_path": "ضبط مسار API لأساس URL",
+          "switch_to_stdio": "التبديل إلى بروتوكول عملية stdio الخاص بـ command-line",
+          "delegate_agent_nonjson": "اطلب من وكيل Zavorth تأليف محوّل مخصص"
+        }
+      },
+      "noModelListing": {
+        "title": "فشل اكتشاف النماذج (لم يتم سرد أي نماذج)",
+        "desc": "لا توفّر نقطة النهاية مسارًا قياسيًا /v1/models أو أنها أعادت قائمة نماذج فارغة.",
+        "choice": {
+          "custom_models_endpoint": "حدّد مسار نقطة نهاية بديلًا لاكتشاف النماذج",
+          "manual_model_ids": "أدخل معرّف (معرّفات) النموذج يدويًا",
+          "test_direct_chat_model": "اختبر المحادثة المباشرة مع معرّف نموذج محدد",
+          "delegate_agent_models": "اطلب من وكيل Zavorth البحث عن النماذج المتاحة"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "مغلّف طلب/استجابة غير متوقع",
+        "desc": "استجابت نقطة النهاية بـ JSON، لكن مخطط الاستجابة لا يتطابق مع تنسيق النقل القياسي المتوافق مع OpenAI.",
+        "choice": {
+          "declarative_wire_mapping": "تكوين تعيين حقول تصريحي (مُجمّع مخطط النقل)",
+          "switch_known_protocol": "التبديل إلى محوّل بروتوكول أصلي معروف",
+          "delegate_agent_envelope": "اطلب من وكيل Zavorth تأليف محوّل مخصص (الباب 3)"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'ذاكرة Mnemos الدائمة',
-    description: 'حقائق السياق، والاسترجاع الدلالي، والاحتفاظ بالمعرفة عبر الجلسات.',
-    searchFacts: 'البحث في الحقائق المحفوظة...',
-    recall: 'استرجاع المعرفة',
-    forget: 'نسيان الحقيقة',
-    totalFacts: 'إجمالي الحقائق',
-    noFactsRecorded: 'لم يتم تسجيل أي حقائق بعد.',
+  "mnemos": {
+    "title": "الذاكرة الدائمة Mnemos",
+    "description": "حقائق السياق، واستدعاء المتجهات الدلالية، وتخزين المعرفة في cross-session.",
+    "searchFacts": "ابحث في الحقائق المحفوظة...",
+    "recall": "استدعاء المعرفة",
+    "forget": "نسيان الحقيقة",
+    "totalFacts": "إجمالي الحقائق",
+    "noFactsRecorded": "لم يتم تسجيل أي حقائق في الذاكرة بعد."
   },
-  kanban: {
-    title: 'مصفوفة كانبان Swarm',
-    description: 'تتبع مخطط المهام في الوقت الفعلي وتعيينات العمال والإصلاح.',
-    backlog: 'قائمة الانتظار',
-    inProgress: 'قيد التنفيذ',
-    review: 'مراجعة',
-    autoRepairLane: 'إصلاح تلقائي',
-    done: 'مكتمل',
-    createTask: 'مهمة جديدة',
-    taskTitle: 'عنوان المهمة',
-    priority: 'الأولوية',
+  "kanban": {
+    "title": "مصفوفة كانبان السرب",
+    "description": "تتبع تقدم المهام DAG في الوقت الفعلي، وتعيينات العمال، وحالات الإصلاح.",
+    "backlog": "قائمة الانتظار",
+    "inProgress": "قيد التنفيذ",
+    "review": "المراجعة",
+    "autoRepairLane": "الإصلاح التلقائي",
+    "done": "مكتمل",
+    "createTask": "مهمة جديدة",
+    "taskTitle": "عنوان المهمة",
+    "priority": "الأولوية"
   },
-  autoRepair: {
-    title: 'الإصلاح التلقائي المغلق',
-    description: 'التشخيص المستقل وتوليد التعديلات والتحقق من الاختبارات والاستعادة.',
-    resolvingFailure: 'جاري حل عطل الشيفرة البرمجية...',
-    patchApplied: 'تم تطبيق التعديل بنجاح.',
-    testsPassing: 'تم اجتياز اختبارات التحقق.',
-    rollbackRecovered: 'تمت استعادة التراجع الآمن بنجاح.',
-    incidentHistory: 'سجل الحوادث',
+  "autoRepair": {
+    "title": "الإصلاح التلقائي ذو الحلقة المغلقة",
+    "description": "التشخيص الذاتي، وتوليد الرقع، والتحقق من الاختبارات، والاسترداد بالتراجع.",
+    "resolvingFailure": "جارٍ حل فشل الحادث...",
+    "patchApplied": "تم تطبيق الرقعة الجراحية.",
+    "testsPassing": "اختبارات التحقق تنجح.",
+    "rollbackRecovered": "تمت استعادة الحالة بأمان عبر التراجع الجراحي.",
+    "incidentHistory": "سجل الحوادث"
   },
-  codeGraph: {
-    title: 'مخطط كود AST',
-    description: 'تعريفات الرموز وتبعيات الاستدعاء وتحليل التأثير.',
-    symbolsIndexed: 'الرموز المفهرسة',
-    callGraph: 'مخطط الاستدعاءات',
-    impactAnalysis: 'تحليل التأثير',
-    callerDependencies: 'تبعيات المستدعي',
+  "codeGraph": {
+    "title": "مخطط قاعدة التعليمات البرمجية AST",
+    "description": "تعريفات الرموز، وتبعيات المتصلين في cross-file، وتحليل التأثير.",
+    "symbolsIndexed": "الرموز المفهرسة",
+    "callGraph": "مخطط الاستدعاءات",
+    "impactAnalysis": "تحليل التأثير",
+    "callerDependencies": "تبعيات المتصلين"
   },
-  diffReview: {
-    title: 'المراجعة التخمينية للفروق',
-    description: 'تقييم المخاطر قبل الاعتماد، وحماية العقود العامة، وفحص الأمان.',
-    riskRating: 'تقييم المخاطر',
-    securityAudit: 'تدقيق الأمان',
-    secretCheck: 'فحص تسريب المفاتيح',
-    breakingChanges: 'فحص العقود العامة',
-    approved: 'مقبول',
-    rejected: 'مرفوض',
+  "diffReview": {
+    "title": "مراجعة الفروقات التخمينية",
+    "description": "تقييم المخاطر قبل الالتزام، وحماية العقود، والتدقيق الأمني.",
+    "riskRating": "تقييم المخاطر",
+    "securityAudit": "التدقيق الأمني",
+    "secretCheck": "فحص تسريب الأسرار",
+    "breakingChanges": "فحص كسر العقود",
+    "approved": "مقبول",
+    "rejected": "مرفوض"
   },
-  approvals: {
-    title: 'بوابة أمان التنفيذ',
-    description: 'مراجعة واعتماد استدعاءات الأدوات الحساسة والكتابة على القرص وأوامر الصدفة.',
-    pendingApprovals: 'الموافقات المعلقة',
-    approve: 'موافقة',
-    reject: 'رفض',
-    riskLevel: 'مستوى الخطورة',
-    commandPreview: 'معاينة الأمر',
-    noPendingApprovals: 'لا توجد موافقات معلقة مطلوبة.',
+  "approvals": {
+    "title": "بوابة أمان التنفيذ",
+    "description": "مراجعة والموافقة على استدعاءات الأدوات الحساسة، وكتابة الملفات، وتنفيذ الأوامر.",
+    "pendingApprovals": "الموافقات المعلقة",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "riskLevel": "مستوى المخاطرة",
+    "commandPreview": "معاينة الأمر",
+    "noPendingApprovals": "لا توجد موافقات معلقة مطلوبة."
   },
-  settings: {
-    title: 'إعدادات النظام',
-    language: 'اللغة',
-    theme: 'المظهر',
-    logLevel: 'مستوى السجل',
-    resetDefaults: 'استعادة الافتراضيات',
+  "settings": {
+    "title": "إعدادات النظام",
+    "language": "اللغة",
+    "theme": "السمة",
+    "logLevel": "مستوى السجل",
+    "resetDefaults": "إعادة التعيين إلى الإعدادات الافتراضية"
   },
-  connections: {
-    title: 'نظام الاتصالات الشامل',
-    connectedSuccess: 'تم الاتصال بـ **{target}** بنجاح!',
-    disconnectedSuccess: 'تم قطع الاتصال بـ **{target}**. تمت إزالة بيانات الاعتماد المحلية.',
-    alreadyConnected: 'الهدف **{target}** متصل بالفعل (الحالة: `connected`).',
-    notConnected: "لا يوجد اتصال نشط بـ '{target}'.",
-    unrecognizedTarget: "الهدف '{target}' غير معروف.",
-    rateLimitExceeded: 'تم تجاوز حد المعدل: يمكنك تنفيذ 10 أوامر اتصال كحد أقصى في الدقيقة. يرجى الانتظار.',
-    apiKeyPrompt: 'للاتصال **{target}**، قم بتوفير {label} الخاص بك:\n`/ الاتصال {id} <your_key>`',
-    localPathPrompt: 'للاتصال بـ **{target}**، حدد مسار الدليل المحلي:\n`/connect {id} /path/to/{kind}`',
-    oauthDeviceCodePrompt: 'لإكمال تفويض الجهاز لـ **{target}**:\n1. افتح: {url}\n2. أدخل رمز الاقتران: `{code}`',
-    catalogTitle: 'كتالوج الاتصالات المتاحة',
-    noActiveConnections: 'لم يتم العثور على اتصالات نشطة.\n\n• توصيل التكامل: `/connect <target>`\n• عرض الكتالوج المتاح: `/كتالوج الاتصالات`',
-    usageConnect: '**استخدام أمر الاتصال:**\n`/ توصيل <target> [بيانات الاعتماد]`\n\n**أمثلة:**\n• `/الاتصال جيثب`\n• `/شريط الاتصال sk_live_...`\n• `/ربط سبج /المسار/إلى/قبو`\n\nاستخدم "/ كتالوج الاتصالات" لعرض كافة الأهداف المتاحة.',
-    usageDisconnect: 'الاستخدام: `/ قطع اتصال <target>`\nمثال: `/قطع الشريط`',
-    handshakeInProgress: 'توجد بالفعل محاولة اتصال قيد التنفيذ لهذا الهدف.',
-    pathVerificationFailed: '❌ فشل التحقق من المسار لـ **{target}**: {details}',
-    apiKeyVerificationFailed: '❌ فشل التحقق من المفتاح لـ **{target}**: {details}',
-    oauthClickLink: '🔗 **الاتصال بـ {target}:**\nانقر على الرابط أدناه لتفويض Zavorth:\n[تفويض {target}]({url})',
-    oauthEnded: '⚠️ انتهى تفويض OAuth لـ **{target}**: {details}',
-    activeConnectionsHeader: '**اتصالاتك النشطة ({count}):**',
-    catalogEmpty: 'لا توجد أهداف متاحة في كتالوج الاتصالات حاليًا.',
-    statusHeader: '**حالة سلامة الاتصالات:**',
-    statusEmpty: 'لا توجد اتصالات نشطة لعرض حالتها.',
-    guidanceLabel: '💡 **إرشاد:**',
-    reconnectHint: '• لإعادة الاتصال أو ترقية بيانات الاعتماد: `/connect {target} <new_credentials>`',
-    disconnectHint: '• قطع الاتصال: `/disconnect {target}`',
-    localPathVerifiedSuffix: 'تم التحقق من الدليل المحلي: `{path}`',
-    credentialsVaultSuffix: 'تم تشفير بيانات الاعتماد وتخزينها بأمان في الخزنة.',
-    secretStoreFailed: '❌ فشل تخزين بيانات الاعتماد المشفرة لـ **{target}**: {details}',
-    deviceCodeFlowInstructions: '🔑 **الاتصال بـ {target} (تدفق رمز الجهاز):**\n1. افتح رابط التفويض: {url}\n2. أكّد التفويض في متصفحك.\n3. سيُكمل Zavorth المصافحة تلقائيًا.',
-    missingDeviceVerificationUrl: 'رابط التحقق من الجهاز مفقود',
-    oauthConnectedSuccess: '✅ تم الاتصال بنجاح بـ **{target}** عبر OAuth2!',
-    oauthExchangeFailed: '❌ فشل تبادل رموز OAuth لـ **{target}**: {details}',
-    oauthListenerFailed: '⚠️ فشل بدء مستمع استدعاءات OAuth: {details}',
-    oauthConfigActive: 'تكوين OAuth لـ **{target}** نشط.',
-    catalogConnectHint: 'لتوصيل أي هدف، اكتب: `/connect <target>`',
-    statusLabel: 'الحالة',
-    healthLabel: 'السلامة',
-    authLabel: 'المصادقة',
-    connectedAtLabel: 'وقت الاتصال',
-    disconnectServiceHint: '• قطع الخدمة: `/ قطع اتصال <target>`',
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — مرجع {ref}",
+      "hint": "استخدم عناصر التحكم التفاعلية، أو رد برقم الخيار، أو صِف قرارك بكلماتك الخاصة.",
+      "clarificationNeeded": "لم أتمكن من تحديد قرارك بيقين. يرجى اختيار رقم خيار أو النقر على أحد الأزرار."
+    },
+    "choices": {
+      "header": "اختر كيفية التعامل مع هذا الإجراء:",
+      "once": "تشغيل مرة واحدة",
+      "session": "هذه الجلسة",
+      "always": "السماح دائمًا",
+      "defer": "تأجيل / إيقاف مؤقت",
+      "deny": "رفض",
+      "other": "تعديل / مخصص",
+      "descriptions": {
+        "once": "السماح بهذا التنفيذ فقط",
+        "session": "التذكر للجلسة الحالية",
+        "always": "التذكر بشكل دائم لهذا tool/pattern",
+        "defer": "إيقاف التنفيذ مؤقتًا دون حظر أو إلغاء",
+        "deny": "حظر التنفيذ فورًا",
+        "other": "تقديم توجيهات إرشادية أو معلمات معدَّلة"
+      }
+    },
+    "receipt": {
+      "approved": "تمت الموافقة على {ref} ({choice}).",
+      "denied": "تم رفض الموافقة {ref}.",
+      "notFound": "لم يتم العثور على موافقة معلقة لـ {ref}.",
+      "resolvedApprovedElsewhere": "تمت المعالجة في مكان آخر: تمت الموافقة على الموافقة {ref} على واجهة أخرى. لا حاجة لأي إجراء هنا.",
+      "resolvedDeniedElsewhere": "تمت المعالجة في مكان آخر: تم رفض الموافقة {ref} على واجهة أخرى. لا حاجة لأي إجراء هنا."
+    },
+    "bulk": {
+      "approvedAll": "تمت الموافقة على جميع الموافقات {count} ({choice}).",
+      "deniedAll": "تم رفض الموافقات {count}.",
+      "approvedPartial": "تمت الموافقة على {resolved} من أصل {total} موافقة ({choice}).",
+      "deniedPartial": "تم رفض {resolved} من أصل {total} موافقة.",
+      "notFound": "لم يتم العثور على موافقة معلقة للجميع."
+    },
+    "other": {
+      "armed": "صِف إجابتك للموافقات المعلقة {count}؛ سيتم التقاط رسالتك التالية كسياق للقرار.",
+      "deniedWithReason": "تم رفض الموافقات {count}. تم إرسال إجابتك إلى الوكيل.",
+      "referencedNotFound": "لم يتم العثور على موافقة معلقة للموافقات المُشار إليها."
+    }
   },
-};
+  "bot": {
+    "toneUpdated": "تم تحديث وضعية الشخصية لـ {id}.",
+    "memoryInspected": "مخطط الذاكرة لـ {id}: {count} إدخالات.",
+    "memoryCleared": "تم مسح الذاكرة لـ {id}.",
+    "pipelineStarted": "تم تفعيل خط المعالجة: {chain}.",
+    "invalidSyntax": "صياغة غير صالحة. التنسيق المتوقع: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "الشخصية {id} غير موجودة في السجل."
+  }
+});

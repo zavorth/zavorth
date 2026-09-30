@@ -1,185 +1,310 @@
+/**
+ * Generated builtin catalog for "uk" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const uk: LocalizationCatalog = {
-  common: {
-    save: 'Зберегти',
-    saving: 'Збереження...',
-    cancel: 'Скасувати',
-    close: 'Закрити',
-    confirm: 'Підтвердити',
-    delete: 'Видалити',
-    refresh: 'Оновити',
-    retry: 'Повторити',
-    search: 'Пошук...',
-    loading: 'Завантаження...',
-    create: 'Створити',
-    creating: 'Створення...',
-    clear: 'Очистити',
-    enabled: 'Увімкнено',
-    disabled: 'Вимкнено',
-    active: 'Активно',
-    inactive: 'Неактивно',
-    status: 'Статус',
-    actions: 'Дії',
-    details: 'Деталі',
-    error: 'Помилка',
-    success: 'Успіх',
-    none: 'Немає',
+export const uk: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Зберегти",
+    "saving": "Збереження...",
+    "cancel": "Скасувати",
+    "close": "Закрити",
+    "confirm": "Підтвердити",
+    "delete": "Видалити",
+    "refresh": "Оновити",
+    "retry": "Повторити",
+    "search": "Пошук...",
+    "loading": "Завантаження...",
+    "create": "Створити",
+    "creating": "Створення...",
+    "clear": "Очистити",
+    "enabled": "Увімкнено",
+    "disabled": "Вимкнено",
+    "active": "Активний",
+    "inactive": "Неактивний",
+    "status": "Статус",
+    "actions": "Дії",
+    "details": "Деталі",
+    "error": "Помилка",
+    "success": "Успіх",
+    "none": "Немає"
   },
-  app: {
-    title: 'Zavorth Робочий стіл',
-    tagline: 'Автономне середовище розробки ШІ',
-    chat: 'Чат',
-    files: 'Файли',
-    approvals: 'Схвалення',
-    memory: 'Пам’ять Mnemos',
-    plugins: 'Плагіни',
-    channels: 'Канали',
-    settings: 'Налаштування',
-    workboard: 'Матриця Канбан',
-    automations: 'Автоматизація',
-    analytics: 'Аналітика',
+  "app": {
+    "title": "Настільний застосунок Zavorth",
+    "tagline": "Автономний пакет розробки зі ШІ",
+    "chat": "Чат",
+    "files": "Файли",
+    "approvals": "Погодження",
+    "memory": "Пам’ять Mnemos",
+    "plugins": "Плагіни",
+    "channels": "Канали",
+    "settings": "Налаштування",
+    "workboard": "Канбан-матриця",
+    "automations": "Автоматизації",
+    "analytics": "Аналітика"
   },
-  chat: {
-    placeholder: 'Задайте питання Zavorth або призначте завдання розробки...',
-    send: 'Надіслати',
-    stop: 'Зупинити',
-    clearHistory: 'Очистити історію',
-    emptyState: 'Повідомлень ще немає. Надішліть команду для початку.',
-    tokens: 'токенів',
-    thinking: 'Розмірковування...',
-    errorOccurred: 'Під час генерації відповіді сталася помилка.',
+  "chat": {
+    "placeholder": "Запитайте Zavorth про будь-що або доручіть місію з кодування...",
+    "send": "Надіслати",
+    "stop": "Зупинити",
+    "clearHistory": "Очистити історію",
+    "emptyState": "Повідомлень ще немає. Надішліть запит, щоб почати.",
+    "tokens": "токени",
+    "thinking": "Думаю...",
+    "errorOccurred": "Під час генерування відповіді сталася помилка."
   },
-  channels: {
-    title: 'Багатоканальний шлюз',
-    description: 'Налаштування та моніторинг мостів зовнішніх платформ обміну повідомленнями.',
-    primaryChannel: 'Основний канал',
-    telegram: 'Шлюз Telegram',
-    discord: 'Шлюз Discord',
-    slack: 'Шлюз Slack',
-    whatsapp: 'Шлюз WhatsApp',
-    web: 'Веб-консоль',
-    notConfigured: 'Не налаштовано',
-    connected: 'Підключено',
-    disconnected: 'Відключено',
+  "channels": {
+    "title": "Багатоканальний шлюз",
+    "description": "Налаштовуйте та контролюйте мости зовнішніх платформ обміну повідомленнями.",
+    "primaryChannel": "Основний канал",
+    "telegram": "Шлюз Telegram",
+    "discord": "Шлюз Discord",
+    "slack": "Шлюз Slack",
+    "whatsapp": "Шлюз WhatsApp",
+    "web": "Вебконсоль",
+    "notConfigured": "Не налаштовано",
+    "connected": "Підключено",
+    "disconnected": "Відключено"
   },
-  providers: {
-    title: 'Маршрутизатор моделей LLM',
-    description: 'Налаштування основних провайдерів ШІ, ключів API та резервних маршрутів.',
-    primaryProvider: 'Основний провайдер',
-    primaryModel: 'Основна модель',
-    fallbackModel: 'Резервна модель',
-    apiKey: 'Ключ API',
-    saveRoute: 'Зберегти маршрут',
-    savedSuccessfully: 'Маршрут ШІ успішно збережено.',
-    saveFailed: 'Не вдалося зберегти налаштування маршруту ШІ.',
+  "providers": {
+    "title": "Маршрутизатор моделей LLM",
+    "description": "Налаштуйте основних постачальників ШІ, облікові дані API та резервну маршрутизацію.",
+    "primaryProvider": "Основний постачальник",
+    "primaryModel": "Основна модель",
+    "fallbackModel": "Резервна модель",
+    "apiKey": "Ключ API",
+    "saveRoute": "Зберегти маршрут",
+    "savedSuccessfully": "Маршрут ШІ успішно збережено.",
+    "saveFailed": "Не вдалося зберегти конфігурацію маршруту ШІ.",
+    "interview": {
+      "choices": {
+        "title": "Доступні дії:"
+      },
+      "unreachable": {
+        "title": "Кінцева точка постачальника недоступна",
+        "desc": "Не вдалося підключитися до вказаного базового URL через мережу. Перевірте хост, порт або мережеве з'єднання.",
+        "choice": {
+          "fix_base_url": "Оновити базовий URL або hostname/port",
+          "retry_reachability": "Повторити спробу підключення",
+          "delegate_agent_reachability": "Доручити агенту Zavorth діагностувати та налаштувати"
+        }
+      },
+      "tlsFailure": {
+        "title": "Помилка рукостискання TLS / SSL",
+        "desc": "Перевірка сертифіката SSL/TLS не вдалася, або кінцева точка обслуговує звичайний HTTP на HTTPS URL.",
+        "choice": {
+          "switch_to_http": "Переключити протокол на звичайний HTTP",
+          "allow_self_signed": "Приймати сертифікати self-signed TLS для цього постачальника",
+          "delegate_agent_tls": "Доручити агенту Zavorth налаштувати параметри TLS"
+        }
+      },
+      "authRejected": {
+        "title": "Автентифікацію відхилено (HTTP 401)",
+        "desc": "Постачальник відхилив облікові дані запиту. Ключ API відсутній, недійсний або потребує спеціального формату заголовка авторизації.",
+        "choice": {
+          "update_api_key": "Надати або оновити ключ API",
+          "custom_auth_header": "Змінити формат заголовка авторизації",
+          "disable_auth": "Використовувати режим без автентифікації (локальний / без ключа API)"
+        }
+      },
+      "forbidden": {
+        "title": "Доступ заборонено (HTTP 403)",
+        "desc": "Сервер отримав запит, але відмовив в авторизації. Це може свідчити про недостатньо кредитів API, відсутність заголовків організації або обмеження за IP.",
+        "choice": {
+          "set_org_header": "Додати заголовок організації або проєкту",
+          "update_api_key_forbidden": "Використати інший ключ API з підвищеними правами",
+          "delegate_agent_forbidden": "Доручити агенту Zavorth перевірити дозволи API"
+        }
+      },
+      "nonJson": {
+        "title": "Отримано відповідь не у форматі JSON",
+        "desc": "Кінцева точка повернула HTML або звичайний текст замість JSON. Базовий URL може вказувати на вебпанель замість кореня API.",
+        "choice": {
+          "adjust_base_path": "Скоригувати базовий шлях URL API",
+          "switch_to_stdio": "Перемкнутися на протокол процесу command-line stdio",
+          "delegate_agent_nonjson": "Попросити Zavorth Agent створити власний адаптер"
+        }
+      },
+      "noModelListing": {
+        "title": "Не вдалося виявити моделі (моделі не перелічено)",
+        "desc": "Кінцева точка не надає стандартний endpoint /v1/models або повернула порожній список моделей.",
+        "choice": {
+          "custom_models_endpoint": "Вказати альтернативний шлях endpoint для виявлення моделей",
+          "manual_model_ids": "Ввести ідентифікатор(и) моделі вручну",
+          "test_direct_chat_model": "Перевірити прямий чат із конкретним ідентифікатором моделі",
+          "delegate_agent_models": "Попросити Zavorth Agent дослідити доступні моделі"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Неочікувана обгортка запиту/відповіді",
+        "desc": "Кінцева точка відповіла JSON, але схема відповіді не відповідає стандартному форматі дротової передачі, сумісному з OpenAI.",
+        "choice": {
+          "declarative_wire_mapping": "Налаштувати декларативне зіставлення полів (Wire Schema Compiler)",
+          "switch_known_protocol": "Перемкнутися на відомий рідний протокольний адаптер",
+          "delegate_agent_envelope": "Попросити Zavorth Agent створити власний адаптер (Двері 3)"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'Постійна пам’ять Mnemos',
-    description: 'Контекстні факти, семантичний векторний пошук та збереження знань.',
-    searchFacts: 'Пошук збережених фактів...',
-    recall: 'Згадати знання',
-    forget: 'Забути факт',
-    totalFacts: 'Всього фактів',
-    noFactsRecorded: 'Фактів пам’яті ще не записано.',
+  "mnemos": {
+    "title": "Постійна пам’ять Mnemos",
+    "description": "Контекстні факти, семантичне векторне пригадування та сховище знань cross-session.",
+    "searchFacts": "Пошук запам’ятаних фактів...",
+    "recall": "Пригадати знання",
+    "forget": "Забути факт",
+    "totalFacts": "Усього фактів",
+    "noFactsRecorded": "Ще не зафіксовано жодного факту в пам’яті."
   },
-  kanban: {
-    title: 'Матриця Канбан Swarm',
-    description: 'Відстеження DAG завдань у реальному часі, призначення виконавців та статус відновлення.',
-    backlog: 'Беклог',
-    inProgress: 'У роботі',
-    review: 'Перевірка',
-    autoRepairLane: 'Авто-відновлення',
-    done: 'Готово',
-    createTask: 'Нове завдання',
-    taskTitle: 'Назва завдання',
-    priority: 'Пріоритет',
+  "kanban": {
+    "title": "Матриця Kanban рою",
+    "description": "Просування завдань DAG у реальному часі, призначення виконавців і стани ремонту.",
+    "backlog": "Беклог",
+    "inProgress": "У роботі",
+    "review": "На перевірці",
+    "autoRepairLane": "Авторемонт",
+    "done": "Виконано",
+    "createTask": "Нове завдання",
+    "taskTitle": "Назва завдання",
+    "priority": "Пріоритет"
   },
-  autoRepair: {
-    title: 'Авто-відновлення в замкненому циклі',
-    description: 'Автономна діагностика, генерація виправлень, перевірка тестів та відкат.',
-    resolvingFailure: 'Усунення збою коду...',
-    patchApplied: 'Точкове виправлення застосовано.',
-    testsPassing: 'Перевірочні тести пройдено.',
-    rollbackRecovered: 'Безпечний відкат успішно відновлено.',
-    incidentHistory: 'Історія інцидентів',
+  "autoRepair": {
+    "title": "Автоматичне відновлення із замкненим циклом",
+    "description": "Автономна діагностика, генерація патчів, перевірка тестами та відновлення після відкату.",
+    "resolvingFailure": "Усунення збою інциденту...",
+    "patchApplied": "Точковий патч застосовано.",
+    "testsPassing": "Перевірочні тести проходять успішно.",
+    "rollbackRecovered": "Точковий відкат безпечно відновлено.",
+    "incidentHistory": "Історія інцидентів"
   },
-  codeGraph: {
-    title: 'AST Граф кодової бази',
-    description: 'Визначення символів, залежності викликів та аналіз впливу.',
-    symbolsIndexed: 'Індексовано символів',
-    callGraph: 'Граф викликів',
-    impactAnalysis: 'Аналіз впливу',
-    callerDependencies: 'Залежності викликаючих об’єктів',
+  "codeGraph": {
+    "title": "Граф кодової бази AST",
+    "description": "Визначення символів, залежності викликів cross-file та аналіз впливу.",
+    "symbolsIndexed": "Індексовані символи",
+    "callGraph": "Граф викликів",
+    "impactAnalysis": "Аналіз впливу",
+    "callerDependencies": "Залежності викликів"
   },
-  diffReview: {
-    title: 'Спекулятивний огляд Diff',
-    description: 'Оцінка ризиків перед комітом, захист контрактів та аудит безпеки.',
-    riskRating: 'Оцінка ризику',
-    securityAudit: 'Аудит безпеки',
-    secretCheck: 'Перевірка витоку секретів',
-    breakingChanges: 'Перевірка порушення контрактів',
-    approved: 'Схвалено',
-    rejected: 'Відхилено',
+  "diffReview": {
+    "title": "Спекулятивний перегляд змін",
+    "description": "Оцінювання ризиків перед комітом, захист контрактів та аудит безпеки.",
+    "riskRating": "Рейтинг ризику",
+    "securityAudit": "Аудит безпеки",
+    "secretCheck": "Перевірка на витік секретів",
+    "breakingChanges": "Перевірка на порушення контрактів",
+    "approved": "Схвалено",
+    "rejected": "Відхилено"
   },
-  approvals: {
-    title: 'Шлюз безпеки виконання',
-    description: 'Перевірка та схвалення викликів чутливих інструментів, запису на диск та команд shell.',
-    pendingApprovals: 'Очікують схвалення',
-    approve: 'Схвалити',
-    reject: 'Відхилити',
-    riskLevel: 'Рівень ризику',
-    commandPreview: 'Попередній перегляд команди',
-    noPendingApprovals: 'Немає запитів на схвалення.',
+  "approvals": {
+    "title": "Шлюз безпеки виконання",
+    "description": "Переглядайте та затверджуйте конфіденційні виклики інструментів, запис файлів і виконання команд оболонки.",
+    "pendingApprovals": "Затвердження, що очікують",
+    "approve": "Затвердити",
+    "reject": "Відхилити",
+    "riskLevel": "Рівень ризику",
+    "commandPreview": "Попередній перегляд команди",
+    "noPendingApprovals": "Немає затверджень, що очікують."
   },
-  settings: {
-    title: 'Налаштування системи',
-    language: 'Мова',
-    theme: 'Тема',
-    logLevel: 'Рівень журналу',
-    resetDefaults: 'Скинути до типових',
+  "settings": {
+    "title": "Налаштування системи",
+    "language": "Мова",
+    "theme": "Тема",
+    "logLevel": "Рівень журналювання",
+    "resetDefaults": "Скинути до типових"
   },
-  connections: {
-    title: 'Універсальна підсистема підключень',
-    connectedSuccess: 'Успішно підключено до **{target}**!',
-    disconnectedSuccess: 'Відключено від **{target}**. Локальні облікові дані видалено.',
-    alreadyConnected: 'Ціль **{target}** уже підключена (статус: `connected`).',
-    notConnected: "Немає активного підключення до '{target}'.",
-    unrecognizedTarget: "Ціль '{target}' не розпізнано.",
-    rateLimitExceeded: 'Перевищено ліміт частоти: можна виконувати не більше 10 команд підключення за хвилину. Будь ласка, зачекайте.',
-    apiKeyPrompt: 'Щоб підключити **{target}**, надайте свій {label}:\n`/connect {id} <your_key>`',
-    localPathPrompt: 'Щоб підключити **{target}**, вкажіть шлях до локального каталогу:\n`/connect {id} /шлях/до/{kind}`',
-    oauthDeviceCodePrompt: 'Щоб завершити авторизацію пристрою для **{target}**:\n1. Відкрийте: {url}\n2. Введіть код сполучення: `{code}`',
-    catalogTitle: 'Каталог доступних підключень',
-    noActiveConnections: 'Немає активних підключень.\n\n• Підключіть інтеграцію: `/connect <target>`\n• Перегляньте доступний каталог: `/connections catalog`',
-    usageConnect: '**Команда підключення Використання:**\n`/connect <target> [облікові дані]`\n\n**Приклади:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nВикористовуйте `/connections catalog`, щоб переглянути всі доступні цілі.',
-    usageDisconnect: 'Використання: `/disconnect <target>`\nПриклад: `/disconnect stripe`',
-    handshakeInProgress: 'Для цієї цілі вже триває спроба підключення.',
-    pathVerificationFailed: '❌ Не вдалося перевірити шлях для **{target}**: {details}',
-    apiKeyVerificationFailed: '❌ Не вдалося перевірити ключ для **{target}**: {details}',
-    oauthClickLink: '🔗 **Підключити {target}:**\nНатисніть на посилання нижче, щоб авторизувати Zavorth:\n[Авторизувати {target}]({url})',
-    oauthEnded: '⚠️ OAuth-авторизацію для **{target}** завершено: {details}',
-    activeConnectionsHeader: '**Ваші активні підключення ({count}):**',
-    catalogEmpty: 'У каталозі підключень зараз немає доступних цілей.',
-    statusHeader: '**Стан працездатності підключень:**',
-    statusEmpty: 'Немає активних підключень для відображення стану.',
-    guidanceLabel: '💡 **Порада:**',
-    reconnectHint: '• Щоб повторно підключити або оновити облікові дані: `/connect {target} <new_credentials>`',
-    disconnectHint: '• Відключити: `/disconnect {target}`',
-    localPathVerifiedSuffix: 'Локальний каталог перевірено: `{path}`',
-    credentialsVaultSuffix: 'Облікові дані зашифровано та безпечно збережено у сховищі.',
-    secretStoreFailed: '❌ Не вдалося зберегти зашифровані облікові дані для **{target}**: {details}',
-    deviceCodeFlowInstructions: '🔑 **Підключити {target} (Device Code Flow):**\n1. Відкрийте посилання авторизації: {url}\n2. Підтвердьте авторизацію у браузері.\n3. Zavorth автоматично завершить handshake.',
-    missingDeviceVerificationUrl: 'Відсутній URL перевірки пристрою',
-    oauthConnectedSuccess: '✅ Успішно підключено до **{target}** через OAuth2!',
-    oauthExchangeFailed: '❌ Помилка обміну токенами OAuth для **{target}**: {details}',
-    oauthListenerFailed: '⚠️ Не вдалося запустити слухач OAuth-колбеків: {details}',
-    oauthConfigActive: 'Конфігурація OAuth для **{target}** активна.',
-    catalogConnectHint: 'Щоб підключити будь-яку ціль, введіть: `/connect <target>`',
-    statusLabel: 'Статус',
-    healthLabel: 'Працездатність',
-    authLabel: 'Автентифікація',
-    connectedAtLabel: 'Підключено',
-    disconnectServiceHint: '• Відключити службу: `/disconnect <target>`',
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — посилання {ref}",
+      "hint": "Скористайтеся інтерактивними елементами керування, відповідайте номером варіанта або опишіть своє рішення власними словами.",
+      "clarificationNeeded": "Мені не вдалося точно визначити ваше рішення. Будь ласка, оберіть номер варіанта або натисніть одну з кнопок."
+    },
+    "choices": {
+      "header": "Оберіть, як обробити цю дію:",
+      "once": "Виконати один раз",
+      "session": "Цей сеанс",
+      "always": "Завжди дозволяти",
+      "defer": "Відкласти / Призупинити",
+      "deny": "Відмовити",
+      "other": "Налаштувати / Власний варіант",
+      "descriptions": {
+        "once": "Дозволити лише це виконання",
+        "session": "Запам'ятати для поточного сеансу",
+        "always": "Запам'ятати назавжди для цього tool/pattern",
+        "defer": "Призупинити виконання без блокування чи скасування",
+        "deny": "Негайно заблокувати виконання",
+        "other": "Надати керівні вказівки або змінені параметри"
+      }
+    },
+    "receipt": {
+      "approved": "Схвалено {ref} ({choice}).",
+      "denied": "Відхилено схвалення {ref}.",
+      "notFound": "Не знайдено очікуваного схвалення для {ref}.",
+      "resolvedApprovedElsewhere": "Вирішено в іншому місці: схвалення {ref} було схвалено на іншій поверхні. Тут жодних дій не потрібно.",
+      "resolvedDeniedElsewhere": "Вирішено в іншому місці: схвалення {ref} було відхилено на іншій поверхні. Тут жодних дій не потрібно."
+    },
+    "bulk": {
+      "approvedAll": "Схвалено всі {count} схвалень ({choice}).",
+      "deniedAll": "Відхилено {count} схвалень.",
+      "approvedPartial": "Схвалено {resolved} з {total} схвалень ({choice}).",
+      "deniedPartial": "Відхилено {resolved} з {total} схвалень.",
+      "notFound": "Очікуваних схвалень для всіх не знайдено."
+    },
+    "other": {
+      "armed": "Опишіть свою відповідь для {count} очікуваних схвалень; ваше наступне повідомлення буде зафіксовано як контекст рішення.",
+      "deniedWithReason": "Відхилено {count} схвалень. Ваша відповідь була передана агенту.",
+      "referencedNotFound": "Не знайдено очікуваного схвалення для зазначених схвалень."
+    }
   },
-};
+  "connections": {
+    "title": "Універсальна підсистема підключень",
+    "connectedSuccess": "Успішно підключено до **{target}**!",
+    "disconnectedSuccess": "Відключено від **{target}**. Локальні секрети очищено.",
+    "alreadyConnected": "Ціль **{target}** уже підключена (статус: `connected`).",
+    "notConnected": "Немає підключення до '{target}'.",
+    "unrecognizedTarget": "Ціль '{target}' не розпізнана.",
+    "rateLimitExceeded": "Перевищено ліміт запитів: ви можете виконувати щонайбільше 10 команд підключення за хвилину. Будь ласка, зачекайте.",
+    "apiKeyPrompt": "Щоб підключити **{target}**, вкажіть ваш {label}:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "Щоб підключити **{target}**, вкажіть шлях до локальної директорії:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "Щоб завершити авторизацію пристрою для **{target}**:\n1. Відкрийте: {url}\n2. Введіть код сполучення: `{code}`",
+    "catalogTitle": "Каталог доступних підключень",
+    "noActiveConnections": "Активних підключень не знайдено.\n\n• Підключити інтеграцію: `/connect <target>`\n• Переглянути доступний каталог: `/connections catalog`",
+    "usageConnect": "**Використання команди підключення:**\n`/connect <target> [credential]`\n\n**Приклади:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nВикористайте `/connections catalog`, щоб переглянути всі доступні цілі.",
+    "usageDisconnect": "Використання: `/disconnect <target>`\nПриклад: `/disconnect stripe`",
+    "handshakeInProgress": "Рукостискання з'єднання для цієї цілі вже триває.",
+    "pathVerificationFailed": "❌ Не вдалося перевірити шлях для **{target}**: {details}",
+    "apiKeyVerificationFailed": "❌ Не вдалося виконати перевірочний запит для **{target}**: {details}",
+    "oauthClickLink": "🔗 **Підключити {target}:**\nНатисніть на посилання нижче, щоб авторизувати Zavorth:\n[Авторизувати {target}]({url})",
+    "oauthEnded": "⚠️ Авторизацію OAuth завершено для **{target}**: {details}",
+    "activeConnectionsHeader": "**Ваші активні підключення ({count}):**",
+    "catalogEmpty": "Наразі в каталозі підключень немає доступних цілей.",
+    "statusHeader": "**Статус справності підключень:**",
+    "statusEmpty": "Немає активних підключень, щоб повідомити про статус.",
+    "guidanceLabel": "💡 **Порада:**",
+    "reconnectHint": "• Щоб повторно підключитися або оновити облікові дані: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• Щоб відключитися: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Локальну директорію перевірено за адресою: `{path}`",
+    "credentialsVaultSuffix": "Облікові дані зашифровано та безпечно збережено у сховищі.",
+    "secretStoreFailed": "❌ Не вдалося зберегти зашифровані облікові дані для **{target}**: {details}",
+    "deviceCodeFlowInstructions": "🔑 **Підключити {target} (потік коду пристрою):**\n1. Відкрийте посилання для авторизації: {url}\n2. Підтвердьте авторизацію у вашому браузері.\n3. Zavorth автоматично завершить рукостискання.",
+    "missingDeviceVerificationUrl": "Відсутня URL-адреса верифікації пристрою URL",
+    "oauthConnectedSuccess": "✅ Успішно підключено до **{target}** через OAuth2!",
+    "oauthExchangeFailed": "❌ Не вдалося обміняти токен OAuth для **{target}**: {details}",
+    "oauthListenerFailed": "⚠️ Не вдалося запустити слухача зворотного виклику OAuth: {details}",
+    "oauthConfigActive": "Конфігурація OAuth для **{target}** активна.",
+    "catalogConnectHint": "Щоб підключити будь-яку ціль, введіть: `/connect <target>`",
+    "statusLabel": "Статус",
+    "healthLabel": "Стан",
+    "authLabel": "Автентифікація",
+    "connectedAtLabel": "Час підключення",
+    "disconnectServiceHint": "• Відключити сервіс: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "Позицію персони оновлено для {id}.",
+    "memoryInspected": "Граф пам’яті для {id}: {count} записів.",
+    "memoryCleared": "Пам’ять очищено для {id}.",
+    "pipelineStarted": "Конвеєр активовано: {chain}.",
+    "invalidSyntax": "Неправильний синтаксис. Очікуваний формат: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Персону {id} не знайдено в реєстрі."
+  }
+});

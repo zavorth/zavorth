@@ -1,185 +1,310 @@
+/**
+ * Generated builtin catalog for "ru" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const ru: LocalizationCatalog = {
-  common: {
-    save: 'Сохранить',
-    saving: 'Сохранение...',
-    cancel: 'Отмена',
-    close: 'Закрыть',
-    confirm: 'Подтвердить',
-    delete: 'Удалить',
-    refresh: 'Обновить',
-    retry: 'Повторить',
-    search: 'Поиск...',
-    loading: 'Загрузка...',
-    create: 'Создать',
-    creating: 'Создание...',
-    clear: 'Очистить',
-    enabled: 'Включено',
-    disabled: 'Отключено',
-    active: 'Активно',
-    inactive: 'Неактивно',
-    status: 'Статус',
-    actions: 'Действия',
-    details: 'Детали',
-    error: 'Ошибка',
-    success: 'Успешно',
-    none: 'Нет',
+export const ru: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Сохранить",
+    "saving": "Сохранение...",
+    "cancel": "Отмена",
+    "close": "Закрыть",
+    "confirm": "Подтвердить",
+    "delete": "Удалить",
+    "refresh": "Обновить",
+    "retry": "Повторить",
+    "search": "Поиск...",
+    "loading": "Загрузка...",
+    "create": "Создать",
+    "creating": "Создание...",
+    "clear": "Очистить",
+    "enabled": "Включено",
+    "disabled": "Отключено",
+    "active": "Активно",
+    "inactive": "Неактивно",
+    "status": "Статус",
+    "actions": "Действия",
+    "details": "Подробности",
+    "error": "Ошибка",
+    "success": "Успех",
+    "none": "Нет"
   },
-  app: {
-    title: 'Zavorth Рабочий стол',
-    tagline: 'Автономная среда разработки ИИ',
-    chat: 'Чат',
-    files: 'Файлы',
-    approvals: 'Одобрения',
-    memory: 'Память Mnemos',
-    plugins: 'Плагины',
-    channels: 'Каналы',
-    settings: 'Настройки',
-    workboard: 'Матрица Канбан',
-    automations: 'Автоматизация',
-    analytics: 'Аналитика',
+  "app": {
+    "title": "Zavorth Рабочий стол",
+    "tagline": "Автономный комплект разработки ИИ",
+    "chat": "Чат",
+    "files": "Файлы",
+    "approvals": "Согласования",
+    "memory": "Память Mnemos",
+    "plugins": "Плагины",
+    "channels": "Каналы",
+    "settings": "Настройки",
+    "workboard": "Канбан-матрица",
+    "automations": "Автоматизации",
+    "analytics": "Аналитика"
   },
-  chat: {
-    placeholder: 'Задайте вопрос Zavorth или назначьте задачу разработки...',
-    send: 'Отправить',
-    stop: 'Остановить',
-    clearHistory: 'Очистить историю',
-    emptyState: 'Сообщений пока нет. Отправьте запрос для начала.',
-    tokens: 'токенов',
-    thinking: 'Размышление...',
-    errorOccurred: 'Произошла ошибка при генерации ответа.',
+  "chat": {
+    "placeholder": "Спросите Zavorth о чём угодно или поручите задачу по программированию...",
+    "send": "Отправить",
+    "stop": "Остановить",
+    "clearHistory": "Очистить историю",
+    "emptyState": "Сообщений пока нет. Отправьте запрос, чтобы начать.",
+    "tokens": "токены",
+    "thinking": "Думаю...",
+    "errorOccurred": "Произошла ошибка при генерации ответа."
   },
-  channels: {
-    title: 'Многоканальный шлюз',
-    description: 'Настройка и мониторинг мостов внешних платформ обмена сообщениями.',
-    primaryChannel: 'Основной канал',
-    telegram: 'Шлюз Telegram',
-    discord: 'Шлюз Discord',
-    slack: 'Шлюз Slack',
-    whatsapp: 'Шлюз WhatsApp',
-    web: 'Веб-консоль',
-    notConfigured: 'Не настроено',
-    connected: 'Подключено',
-    disconnected: 'Отключено',
+  "channels": {
+    "title": "Мультиканальный шлюз",
+    "description": "Настройка и мониторинг мостов к внешним платформам обмена сообщениями.",
+    "primaryChannel": "Основной канал",
+    "telegram": "Шлюз Telegram",
+    "discord": "Шлюз Discord",
+    "slack": "Шлюз Slack",
+    "whatsapp": "Шлюз WhatsApp",
+    "web": "Веб-консоль",
+    "notConfigured": "Не настроено",
+    "connected": "Подключено",
+    "disconnected": "Отключено"
   },
-  providers: {
-    title: 'Маршрутизатор моделей LLM',
-    description: 'Настройка основных провайдеров ИИ, ключей API и резервных маршрутов.',
-    primaryProvider: 'Основной провайдер',
-    primaryModel: 'Основная модель',
-    fallbackModel: 'Резервная модель',
-    apiKey: 'Ключ API',
-    saveRoute: 'Сохранить маршрут',
-    savedSuccessfully: 'Маршрут ИИ успешно сохранен.',
-    saveFailed: 'Не удалось сохранить настройки маршрута ИИ.',
+  "providers": {
+    "title": "LLM Маршрутизатор моделей",
+    "description": "Настройте основных ИИ-провайдеров, учётные данные API и резервную маршрутизацию.",
+    "primaryProvider": "Основной провайдер",
+    "primaryModel": "Основная модель",
+    "fallbackModel": "Резервная модель",
+    "apiKey": "Ключ API",
+    "saveRoute": "Сохранить маршрут",
+    "savedSuccessfully": "Маршрут ИИ успешно сохранён.",
+    "saveFailed": "Не удалось сохранить конфигурацию маршрута ИИ.",
+    "interview": {
+      "choices": {
+        "title": "Доступные действия:"
+      },
+      "unreachable": {
+        "title": "Конечная точка провайдера недоступна",
+        "desc": "Указанный базовый URL недоступен по сети. Проверьте хост, порт или сетевое подключение.",
+        "choice": {
+          "fix_base_url": "Обновить базовый URL или hostname/port",
+          "retry_reachability": "Повторить попытку подключения",
+          "delegate_agent_reachability": "Попросить агента Zavorth провести диагностику и настройку"
+        }
+      },
+      "tlsFailure": {
+        "title": "Ошибка рукопожатия TLS / SSL",
+        "desc": "Проверка сертификата SSL/TLS не удалась, либо конечная точка обслуживает обычный HTTP на HTTPS URL.",
+        "choice": {
+          "switch_to_http": "Переключить протокол на обычный HTTP",
+          "allow_self_signed": "Принимать сертификаты self-signed TLS для этого провайдера",
+          "delegate_agent_tls": "Попросить агента Zavorth настроить параметры TLS"
+        }
+      },
+      "authRejected": {
+        "title": "Аутентификация отклонена (HTTP 401)",
+        "desc": "Провайдер отклонил учётные данные запроса. Ключ API отсутствует, недействителен или требует настраиваемого формата заголовка авторизации.",
+        "choice": {
+          "update_api_key": "Указать или обновить ключ API",
+          "custom_auth_header": "Изменить формат заголовка авторизации",
+          "disable_auth": "Использовать режим без аутентификации (Локальный / Без ключа API)"
+        }
+      },
+      "forbidden": {
+        "title": "Доступ запрещён (HTTP 403)",
+        "desc": "Сервер получил запрос, но отказал в авторизации. Это может указывать на недостаток кредитов API, отсутствие организационных заголовков или ограничения по IP.",
+        "choice": {
+          "set_org_header": "Добавить заголовок организации или проекта",
+          "update_api_key_forbidden": "Использовать другой ключ API с повышенными правами",
+          "delegate_agent_forbidden": "Попросить агента Zavorth проверить разрешения API"
+        }
+      },
+      "nonJson": {
+        "title": "Получен ответ не в формате JSON",
+        "desc": "Конечная точка вернула HTML или обычный текст вместо JSON. Базовый URL может указывать на веб-панель вместо корня API.",
+        "choice": {
+          "adjust_base_path": "Скорректировать базовый путь URL API",
+          "switch_to_stdio": "Переключиться на протокол процесса command-line stdio",
+          "delegate_agent_nonjson": "Попросить Zavorth Agent создать пользовательский адаптер"
+        }
+      },
+      "noModelListing": {
+        "title": "Обнаружение моделей не удалось (модели не перечислены)",
+        "desc": "Конечная точка не предоставляет стандартный endpoint /v1/models или вернула пустой список моделей.",
+        "choice": {
+          "custom_models_endpoint": "Указать альтернативный путь endpoint для обнаружения моделей",
+          "manual_model_ids": "Ввести ID модели(ей) вручную",
+          "test_direct_chat_model": "Протестировать прямой чат с конкретным ID модели",
+          "delegate_agent_models": "Попросить Zavorth Agent исследовать доступные модели"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Неожиданная обёртка запроса/ответа",
+        "desc": "Конечная точка ответила JSON, но схема ответа не соответствует стандартному формату, совместимому с OpenAI.",
+        "choice": {
+          "declarative_wire_mapping": "Настроить декларативное сопоставление полей (компилятор схемы Wire)",
+          "switch_known_protocol": "Переключиться на известный нативный протокольный адаптер",
+          "delegate_agent_envelope": "Попросить Zavorth Agent создать пользовательский адаптер (Дверь 3)"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'Постоянная память Mnemos',
-    description: 'Контекстные факты, семантический векторный поиск и сохранение знаний.',
-    searchFacts: 'Поиск сохраненных фактов...',
-    recall: 'Вспомнить знания',
-    forget: 'Забыть факт',
-    totalFacts: 'Всего фактов',
-    noFactsRecorded: 'Факты памяти пока не записаны.',
+  "mnemos": {
+    "title": "Постоянная память Mnemos",
+    "description": "Контекстные факты, семантический векторный поиск и хранилище знаний cross-session.",
+    "searchFacts": "Поиск запомненных фактов...",
+    "recall": "Извлечь знания",
+    "forget": "Забыть факт",
+    "totalFacts": "Всего фактов",
+    "noFactsRecorded": "Факты в памяти пока не записаны."
   },
-  kanban: {
-    title: 'Матрица Канбан Swarm',
-    description: 'Отслеживание DAG задач в реальном времени, назначение исполнителей и статус восстановления.',
-    backlog: 'Бэклог',
-    inProgress: 'В работе',
-    review: 'Проверка',
-    autoRepairLane: 'Авто-восстановление',
-    done: 'Готово',
-    createTask: 'Новая задача',
-    taskTitle: 'Название задачи',
-    priority: 'Приоритет',
+  "kanban": {
+    "title": "Матрица канбан роя",
+    "description": "Продвижение задач DAG в реальном времени, назначения исполнителей и состояния ремонта.",
+    "backlog": "Бэклог",
+    "inProgress": "В работе",
+    "review": "Проверка",
+    "autoRepairLane": "Авторемонт",
+    "done": "Готово",
+    "createTask": "Новая задача",
+    "taskTitle": "Название задачи",
+    "priority": "Приоритет"
   },
-  autoRepair: {
-    title: 'Авто-восстановление в замкнутом цикле',
-    description: 'Автономная диагностика, генерация патчей, проверка тестов и откат изменений.',
-    resolvingFailure: 'Устранение инцидента с кодом...',
-    patchApplied: 'Точечный патч применен.',
-    testsPassing: 'Проверочные тесты пройдены.',
-    rollbackRecovered: 'Безопасный откат успешно восстановлен.',
-    incidentHistory: 'История инцидентов',
+  "autoRepair": {
+    "title": "Автоматическое восстановление с замкнутым циклом",
+    "description": "Автономная диагностика, генерация патчей, проверка тестами и восстановление после отката.",
+    "resolvingFailure": "Устранение сбоя инцидента...",
+    "patchApplied": "Точечный патч применён.",
+    "testsPassing": "Проверочные тесты проходят успешно.",
+    "rollbackRecovered": "Точечный откат безопасно восстановлен.",
+    "incidentHistory": "История инцидентов"
   },
-  codeGraph: {
-    title: 'AST Граф кодовой базы',
-    description: 'Определения символов, зависимости вызовов и анализ влияния изменений.',
-    symbolsIndexed: 'Проиндексировано символов',
-    callGraph: 'Граф вызовов',
-    impactAnalysis: 'Анализ влияния',
-    callerDependencies: 'Зависимости вызывающих объектов',
+  "codeGraph": {
+    "title": "Граф кодовой базы AST",
+    "description": "Определения символов, зависимости вызывающих сторон cross-file и анализ влияния.",
+    "symbolsIndexed": "Проиндексировано символов",
+    "callGraph": "Граф вызовов",
+    "impactAnalysis": "Анализ влияния",
+    "callerDependencies": "Зависимости вызывающих сторон"
   },
-  diffReview: {
-    title: 'Спекулятивный обзор Diff',
-    description: 'Оценка рисков до коммита, защита контрактов и аудит безопасности.',
-    riskRating: 'Оценка риска',
-    securityAudit: 'Аудит безопасности',
-    secretCheck: 'Проверка утечки секретов',
-    breakingChanges: 'Проверка нарушения контрактов',
-    approved: 'Одобрено',
-    rejected: 'Отклонено',
+  "diffReview": {
+    "title": "Расширенный анализ различий (Speculative Diff Review)",
+    "description": "Предварительная оценка рисков перед коммитом, защита контрактов и аудит безопасности.",
+    "riskRating": "Оценка риска",
+    "securityAudit": "Аудит безопасности",
+    "secretCheck": "Проверка утечки секретов",
+    "breakingChanges": "Проверка ломающих изменений контрактов",
+    "approved": "Одобрено",
+    "rejected": "Отклонено"
   },
-  approvals: {
-    title: 'Шлюз безопасности выполнения',
-    description: 'Проверка и подтверждение вызовов инструментов, записи на диск и команд shell.',
-    pendingApprovals: 'Ожидающие одобрения',
-    approve: 'Одобрить',
-    reject: 'Отклонить',
-    riskLevel: 'Уровень риска',
-    commandPreview: 'Предпросмотр команды',
-    noPendingApprovals: 'Нет ожидающих одобрений.',
+  "approvals": {
+    "title": "Шлюз безопасности выполнения",
+    "description": "Проверяйте и утверждайте чувствительные вызовы инструментов, запись файлов и выполнение команд оболочки.",
+    "pendingApprovals": "Ожидающие утверждения",
+    "approve": "Утвердить",
+    "reject": "Отклонить",
+    "riskLevel": "Уровень риска",
+    "commandPreview": "Предпросмотр команды",
+    "noPendingApprovals": "Ожидающих утверждений нет."
   },
-  settings: {
-    title: 'Настройки системы',
-    language: 'Язык',
-    theme: 'Тема',
-    logLevel: 'Уровень логирования',
-    resetDefaults: 'Сбросить по умолчанию',
+  "settings": {
+    "title": "Системные настройки",
+    "language": "Язык",
+    "theme": "Тема",
+    "logLevel": "Уровень журналирования",
+    "resetDefaults": "Сбросить до значений по умолчанию"
   },
-  connections: {
-    title: 'Универсальная подсистема подключений',
-    connectedSuccess: 'Успешно подключено к **{target}**!',
-    disconnectedSuccess: 'Отключено от **{target}**. Локальные учётные данные удалены.',
-    alreadyConnected: 'Цель **{target}** уже подключена (статус: `connected`).',
-    notConnected: "Нет активного подключения к '{target}'.",
-    unrecognizedTarget: "Цель '{target}' не распознана.",
-    rateLimitExceeded: 'Превышен лимит частоты: можно выполнять не более 10 команд подключения в минуту. Пожалуйста, подождите.',
-    apiKeyPrompt: 'Чтобы подключить **{target}**, укажите свой {label}:\n`/connect {id} <your_key>`',
-    localPathPrompt: 'Чтобы подключить **{target}**, укажите путь к локальному каталогу:\n`/connect {id} /путь/к/{kind}`',
-    oauthDeviceCodePrompt: 'Чтобы завершить авторизацию устройства для **{target}**:\n1. Откройте: {url}\n2. Введите код сопряжения: `{code}`',
-    catalogTitle: 'Каталог доступных подключений',
-    noActiveConnections: 'Активные подключения не найдены.\n\n• Подключите интеграцию: `/connect <target>`\n• Просмотр доступного каталога: `/connections Catalog`',
-    usageConnect: '**Использование команды Connect:**\n`/connect <target> [credential]`\n\n**Примеры:**\n• `/connect github`\n• `/connect Stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nИспользуйте `/connections Catalog` для просмотра всех доступных целей.',
-    usageDisconnect: 'Использование: `/disconnect <target>`\nПример: `/disconnect Stripe`',
-    handshakeInProgress: 'Для этой цели уже выполняется попытка подключения.',
-    pathVerificationFailed: '❌ Не удалось проверить путь для **{target}**: {details}',
-    apiKeyVerificationFailed: '❌ Не удалось проверить ключ для **{target}**: {details}',
-    oauthClickLink: '🔗 **Подключить {target}:**\nНажмите на ссылку ниже, чтобы авторизовать Zavorth:\n[Авторизовать {target}]({url})',
-    oauthEnded: '⚠️ OAuth-авторизация для **{target}** завершена: {details}',
-    activeConnectionsHeader: '**Ваши активные подключения ({count}):**',
-    catalogEmpty: 'В каталоге подключений сейчас нет доступных целей.',
-    statusHeader: '**Состояние работоспособности подключений:**',
-    statusEmpty: 'Нет активных подключений для отображения состояния.',
-    guidanceLabel: '💡 **Рекомендация:**',
-    reconnectHint: '• Чтобы повторно подключиться или обновить учетные данные: `/connect {target} <new_credentials>`',
-    disconnectHint: '• Отключить: `/disconnect {target}`',
-    localPathVerifiedSuffix: 'Локальный каталог проверен: `{path}`',
-    credentialsVaultSuffix: 'Учётные данные зашифрованы и безопасно сохранены в хранилище.',
-    secretStoreFailed: '❌ Не удалось сохранить зашифрованные учётные данные для **{target}**: {details}',
-    deviceCodeFlowInstructions: '🔑 **Подключить {target} (Device Code Flow):**\n1. Откройте ссылку авторизации: {url}\n2. Подтвердите авторизацию в браузере.\n3. Zavorth автоматически завершит handshake.',
-    missingDeviceVerificationUrl: 'Отсутствует URL проверки устройства',
-    oauthConnectedSuccess: '✅ Успешно подключено к **{target}** через OAuth2!',
-    oauthExchangeFailed: '❌ Ошибка обмена токенами OAuth для **{target}**: {details}',
-    oauthListenerFailed: '⚠️ Не удалось запустить слушатель OAuth-колбэков: {details}',
-    oauthConfigActive: 'Конфигурация OAuth для **{target}** активна.',
-    catalogConnectHint: 'Чтобы подключить любую цель, введите: `/connect <target>`',
-    statusLabel: 'Статус',
-    healthLabel: 'Работоспособность',
-    authLabel: 'Аутентификация',
-    connectedAtLabel: 'Подключено',
-    disconnectServiceHint: '• Отключите службу: `/disconnect <target>`',
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — ссылка {ref}",
+      "hint": "Используйте интерактивные элементы управления, ответьте номером варианта или опишите своё решение своими словами.",
+      "clarificationNeeded": "Не удалось с уверенностью определить ваше решение. Пожалуйста, выберите номер варианта или нажмите одну из кнопок."
+    },
+    "choices": {
+      "header": "Выберите, как поступить с этим действием:",
+      "once": "Выполнить один раз",
+      "session": "На эту сессию",
+      "always": "Всегда разрешать",
+      "defer": "Отложить / Приостановить",
+      "deny": "Запретить",
+      "other": "Настроить / Свой вариант",
+      "descriptions": {
+        "once": "Разрешить только это выполнение",
+        "session": "Запомнить на текущую сессию",
+        "always": "Запомнить навсегда для этого tool/pattern",
+        "defer": "Приостановить выполнение без блокировки или отмены",
+        "deny": "Немедленно заблокировать выполнение",
+        "other": "Предоставить управляющие указания или изменённые параметры"
+      }
+    },
+    "receipt": {
+      "approved": "Одобрено {ref} ({choice}).",
+      "denied": "Отклонено одобрение {ref}.",
+      "notFound": "Ожидающее одобрение для {ref} не найдено.",
+      "resolvedApprovedElsewhere": "Решено в другом месте: одобрение {ref} было разрешено на другой поверхности. Здесь действий не требуется.",
+      "resolvedDeniedElsewhere": "Решено в другом месте: одобрение {ref} было отклонено на другой поверхности. Здесь действий не требуется."
+    },
+    "bulk": {
+      "approvedAll": "Одобрены все {count} одобрение(я) ({choice}).",
+      "deniedAll": "Отклонены {count} одобрение(я).",
+      "approvedPartial": "Одобрено {resolved} из {total} одобрение(й) ({choice}).",
+      "deniedPartial": "Отклонено {resolved} из {total} одобрение(й).",
+      "notFound": "Ожидающее одобрение для всех не найдено."
+    },
+    "other": {
+      "armed": "Опишите ваш ответ для {count} ожидающих одобрение(й); ваше следующее сообщение будет зафиксировано как контекст решения.",
+      "deniedWithReason": "Отклонены {count} одобрение(я). Ваш ответ был передан агенту.",
+      "referencedNotFound": "Ожидающее одобрение для указанных одобрений не найдено."
+    }
   },
-};
+  "connections": {
+    "title": "Универсальная подсистема подключений",
+    "connectedSuccess": "Подключено к **{target}** успешно!",
+    "disconnectedSuccess": "Отключено от **{target}**. Локальные секреты удалены.",
+    "alreadyConnected": "Целевой объект **{target}** уже подключён (статус: `connected`).",
+    "notConnected": "Нет подключения к '{target}'.",
+    "unrecognizedTarget": "Целевой объект '{target}' не распознан.",
+    "rateLimitExceeded": "Превышен лимит запросов: вы можете выполнять не более 10 команд подключения в минуту. Пожалуйста, подождите.",
+    "apiKeyPrompt": "Чтобы подключить **{target}**, укажите ваш {label}:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "Чтобы подключить **{target}**, укажите путь к локальному каталогу:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "Чтобы завершить авторизацию устройства для **{target}**:\n1. Откройте: {url}\n2. Введите код сопряжения: `{code}`",
+    "catalogTitle": "Каталог доступных подключений",
+    "noActiveConnections": "Активных подключений не найдено.\n\n• Подключить интеграцию: `/connect <target>`\n• Посмотреть доступный каталог: `/connections catalog`",
+    "usageConnect": "**Использование команды подключения:**\n`/connect <target> [credential]`\n\n**Примеры:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nИспользуйте `/connections catalog`, чтобы увидеть все доступные цели.",
+    "usageDisconnect": "Использование: `/disconnect <target>`\nПример: `/disconnect stripe`",
+    "handshakeInProgress": "Установка соединения с этой целью уже выполняется.",
+    "pathVerificationFailed": "❌ Проверка пути для **{target}** не удалась: {details}",
+    "apiKeyVerificationFailed": "❌ Проверочный запрос для **{target}** не удался: {details}",
+    "oauthClickLink": "🔗 **Подключить {target}:**\nНажмите на ссылку ниже, чтобы авторизовать Zavorth:\n[Авторизовать {target}]({url})",
+    "oauthEnded": "⚠️ Авторизация OAuth завершилась для **{target}**: {details}",
+    "activeConnectionsHeader": "**Ваши активные подключения ({count}):**",
+    "catalogEmpty": "В каталоге подключений сейчас нет доступных целей.",
+    "statusHeader": "**Состояние подключений:**",
+    "statusEmpty": "Нет активных подключений для отчёта о состоянии.",
+    "guidanceLabel": "💡 **Подсказка:**",
+    "reconnectHint": "• Чтобы переподключиться или обновить учётные данные: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• Чтобы отключиться: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Локальный каталог проверен по адресу: `{path}`",
+    "credentialsVaultSuffix": "Учётные данные зашифрованы и надёжно сохранены в хранилище.",
+    "secretStoreFailed": "❌ Не удалось сохранить зашифрованные учётные данные для **{target}**: {details}",
+    "deviceCodeFlowInstructions": "🔑 **Подключить {target} (Device Code Flow):**\n1. Откройте ссылку для авторизации: {url}\n2. Подтвердите авторизацию в браузере.\n3. Zavorth автоматически завершит установку соединения.",
+    "missingDeviceVerificationUrl": "Отсутствует URL верификации устройства URL",
+    "oauthConnectedSuccess": "✅ Успешное подключение к **{target}** через OAuth2!",
+    "oauthExchangeFailed": "❌ Ошибка обмена токенами OAuth для **{target}**: {details}",
+    "oauthListenerFailed": "⚠️ Не удалось запустить прослушиватель обратного вызова OAuth: {details}",
+    "oauthConfigActive": "Конфигурация OAuth для **{target}** активна.",
+    "catalogConnectHint": "Чтобы подключить любую цель, введите: `/connect <target>`",
+    "statusLabel": "Статус",
+    "healthLabel": "Состояние",
+    "authLabel": "Аутентификация",
+    "connectedAtLabel": "Время подключения",
+    "disconnectServiceHint": "• Отключить сервис: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "Стиль персоны обновлён для {id}.",
+    "memoryInspected": "Граф памяти для {id}: {count} записей.",
+    "memoryCleared": "Память очищена для {id}.",
+    "pipelineStarted": "Конвейер запущен: {chain}.",
+    "invalidSyntax": "Неверный синтаксис. Ожидаемый формат: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Персона {id} не найдена в реестре."
+  }
+});

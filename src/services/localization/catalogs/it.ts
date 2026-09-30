@@ -1,185 +1,307 @@
+/**
+ * Generated builtin catalog for "it" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const it: LocalizationCatalog = {
-  common: {
-    save: 'Salva',
-    saving: 'Salvataggio...',
-    cancel: 'Annulla',
-    close: 'Chiudi',
-    confirm: 'Conferma',
-    delete: 'Elimina',
-    refresh: 'Aggiorna',
-    retry: 'Riprova',
-    search: 'Cerca...',
-    loading: 'Caricamento...',
-    create: 'Crea',
-    creating: 'Creazione...',
-    clear: 'Cancella',
-    enabled: 'Abilitato',
-    disabled: 'Disabilitato',
-    active: 'Attivo',
-    inactive: 'Inattivo',
-    status: 'Stato',
-    actions: 'Azioni',
-    details: 'Dettagli',
-    error: 'Errore',
-    success: 'Successo',
-    none: 'Nessuno',
+export const it: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Salva",
+    "saving": "Salvataggio...",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "confirm": "Conferma",
+    "delete": "Elimina",
+    "refresh": "Aggiorna",
+    "retry": "Riprova",
+    "search": "Cerca...",
+    "loading": "Caricamento...",
+    "create": "Crea",
+    "creating": "Creazione...",
+    "clear": "Cancella",
+    "enabled": "Abilitato",
+    "disabled": "Disabilitato",
+    "active": "Attivo",
+    "inactive": "Inattivo",
+    "status": "Stato",
+    "actions": "Azioni",
+    "details": "Dettagli",
+    "error": "Errore",
+    "success": "Successo",
+    "none": "Nessuno"
   },
-  app: {
-    title: 'Zavorth Desktop',
-    tagline: 'Suite Autonoma di Ingegneria IA',
-    chat: 'Chat',
-    files: 'File',
-    approvals: 'Approvazioni',
-    memory: 'Memoria Mnemos',
-    plugins: 'Plugin',
-    channels: 'Canali',
-    settings: 'Impostazioni',
-    workboard: 'Matrice Kanban',
-    automations: 'Automazioni',
-    analytics: 'Analitica',
+  "app": {
+    "tagline": "Suite di Sviluppo Autonomo con IA",
+    "files": "File",
+    "approvals": "Approvazioni",
+    "memory": "Memoria Mnemos",
+    "plugins": "Plugin",
+    "channels": "Canali",
+    "settings": "Impostazioni",
+    "workboard": "Matrice Kanban",
+    "automations": "Automazioni",
+    "analytics": "Analisi"
   },
-  chat: {
-    placeholder: 'Chiedi a Zavorth o assegna una missione di sviluppo...',
-    send: 'Invia',
-    stop: 'Ferma',
-    clearHistory: 'Cancella Cronologia',
-    emptyState: 'Nessun messaggio ancora. Invia un comando per iniziare.',
-    tokens: 'token',
-    thinking: 'Elaborazione...',
-    errorOccurred: 'Si è verificato un errore durante la generazione della risposta.',
+  "chat": {
+    "placeholder": "Chiedi qualsiasi cosa a Zavorth o assegna una missione di programmazione...",
+    "send": "Invia",
+    "stop": "Ferma",
+    "clearHistory": "Cancella cronologia",
+    "emptyState": "Nessun messaggio ancora. Invia un prompt per iniziare.",
+    "tokens": "token",
+    "thinking": "Sto pensando...",
+    "errorOccurred": "Si è verificato un errore durante la generazione della risposta."
   },
-  channels: {
-    title: 'Gateway Multicanale',
-    description: 'Configura e monitora i bridge delle piattaforme di messaggistica esterne.',
-    primaryChannel: 'Canale Principale',
-    telegram: 'Gateway Telegram',
-    discord: 'Gateway Discord',
-    slack: 'Gateway Slack',
-    whatsapp: 'Gateway WhatsApp',
-    web: 'Console Web',
-    notConfigured: 'Non Configurato',
-    connected: 'Connesso',
-    disconnected: 'Disconnesso',
+  "channels": {
+    "title": "Gateway Multicanale",
+    "description": "Configura e monitora i bridge delle piattaforme di messaggistica esterne.",
+    "primaryChannel": "Canale Principale",
+    "telegram": "Gateway Telegram",
+    "discord": "Gateway Discord",
+    "slack": "Gateway Slack",
+    "whatsapp": "Gateway WhatsApp",
+    "web": "Console Web",
+    "notConfigured": "Non Configurato",
+    "connected": "Connesso",
+    "disconnected": "Disconnesso"
   },
-  providers: {
-    title: 'Router di Modelli LLM',
-    description: 'Configura provider IA principali, credenziali API e route di fallback.',
-    primaryProvider: 'Provider Principale',
-    primaryModel: 'Modello Principale',
-    fallbackModel: 'Modello di Fallback',
-    apiKey: 'Chiave API',
-    saveRoute: 'Salva Route',
-    savedSuccessfully: 'Route IA salvata con successo.',
-    saveFailed: 'Impossibile salvare la configurazione della route IA.',
+  "providers": {
+    "title": "Router del modello LLM",
+    "description": "Configura i provider AI principali, le credenziali API e il routing di fallback.",
+    "primaryProvider": "Provider principale",
+    "primaryModel": "Modello principale",
+    "fallbackModel": "Modello di fallback",
+    "apiKey": "Chiave API",
+    "saveRoute": "Salva percorso",
+    "savedSuccessfully": "Percorso AI salvato con successo.",
+    "saveFailed": "Impossibile salvare la configurazione del percorso AI.",
+    "interview": {
+      "choices": {
+        "title": "Azioni disponibili:"
+      },
+      "unreachable": {
+        "title": "Endpoint del provider irraggiungibile",
+        "desc": "Non è stato possibile raggiungere il URL base specificato tramite la rete. Verifica l'host, la porta o la connettività di rete.",
+        "choice": {
+          "fix_base_url": "Aggiorna il URL o hostname/port di base",
+          "retry_reachability": "Riprova la connessione",
+          "delegate_agent_reachability": "Chiedi all'agente Zavorth di diagnosticare e configurare"
+        }
+      },
+      "tlsFailure": {
+        "title": "Errore di handshake TLS / SSL",
+        "desc": "La verifica del certificato SSL/TLS non è riuscita oppure l'endpoint sta servendo HTTP in chiaro su un URL HTTPS.",
+        "choice": {
+          "switch_to_http": "Passa al protocollo HTTP in chiaro",
+          "allow_self_signed": "Accetta i certificati self-signed TLS per questo provider",
+          "delegate_agent_tls": "Chiedi all'agente Zavorth di configurare i parametri TLS"
+        }
+      },
+      "authRejected": {
+        "title": "Autenticazione rifiutata (HTTP 401)",
+        "desc": "Il provider ha rifiutato le credenziali della richiesta. La chiave API è mancante, non valida o richiede un formato di intestazione di autorizzazione personalizzato.",
+        "choice": {
+          "update_api_key": "Fornisci o aggiorna la chiave API",
+          "custom_auth_header": "Cambia il formato dell'intestazione di autorizzazione",
+          "disable_auth": "Usa la modalità non autenticata (locale / nessuna chiave API)"
+        }
+      },
+      "forbidden": {
+        "title": "Accesso vietato (HTTP 403)",
+        "desc": "Il server ha ricevuto la richiesta ma ha rifiutato l'autorizzazione. Ciò potrebbe indicare crediti API insufficienti, intestazioni di organizzazione mancanti o restrizioni IP.",
+        "choice": {
+          "set_org_header": "Aggiungi l'intestazione di organizzazione o progetto",
+          "update_api_key_forbidden": "Usa una chiave API diversa con permessi elevati",
+          "delegate_agent_forbidden": "Chiedi all'agente Zavorth di indagare sui permessi API"
+        }
+      },
+      "nonJson": {
+        "title": "Risposta non JSON ricevuta",
+        "desc": "L'endpoint ha restituito HTML o testo semplice invece di JSON. Il URL di base potrebbe puntare a una dashboard web invece che alla radice API.",
+        "choice": {
+          "adjust_base_path": "Modifica il percorso API del URL di base",
+          "switch_to_stdio": "Passa al protocollo di processo stdio command-line",
+          "delegate_agent_nonjson": "Chiedi all'Agente Zavorth di creare un adattatore personalizzato"
+        }
+      },
+      "noModelListing": {
+        "title": "Individuazione dei modelli non riuscita (nessun modello elencato)",
+        "desc": "L'endpoint non espone un endpoint standard /v1/models oppure ha restituito un elenco di modelli vuoto.",
+        "choice": {
+          "custom_models_endpoint": "Specifica un percorso alternativo per l'endpoint di individuazione dei modelli",
+          "manual_model_ids": "Inserisci manualmente gli ID dei modelli",
+          "test_direct_chat_model": "Testa una chat diretta con un ID modello specifico",
+          "delegate_agent_models": "Chiedi all'Agente Zavorth di ricercare i modelli disponibili"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Envelope di richiesta/risposta imprevisto",
+        "desc": "L'endpoint ha risposto con JSON, ma lo schema della risposta non corrisponde al formato wire standard compatibile con OpenAI.",
+        "choice": {
+          "declarative_wire_mapping": "Configura la mappatura dichiarativa dei campi (Wire Schema Compiler)",
+          "switch_known_protocol": "Passa a un adattatore di protocollo nativo noto",
+          "delegate_agent_envelope": "Chiedi all'Agente Zavorth di creare un adattatore personalizzato (Porta 3)"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'Memoria Persistente Mnemos',
-    description: 'Fatti di contesto, recupero vettoriale semantico e conservazione della conoscenza.',
-    searchFacts: 'Cerca fatti memorizzati...',
-    recall: 'Richiama Conoscenza',
-    forget: 'Dimentica Fatto',
-    totalFacts: 'Totale Fatti',
-    noFactsRecorded: 'Nessun fatto memorizzato al momento.',
+  "mnemos": {
+    "title": "Memoria Persistente Mnemos",
+    "description": "Fatti contestuali, richiamo semantico vettoriale e archiviazione della conoscenza cross-session.",
+    "searchFacts": "Cerca fatti memorizzati...",
+    "recall": "Richiama Conoscenza",
+    "forget": "Dimentica Fatto",
+    "totalFacts": "Fatti Totali",
+    "noFactsRecorded": "Nessun fatto di memoria ancora registrato."
   },
-  kanban: {
-    title: 'Matrice Kanban Swarm',
-    description: 'Monitoraggio del DAG delle attività in tempo reale, assegnazioni e riparazioni.',
-    backlog: 'Da fare',
-    inProgress: 'In Corso',
-    review: 'Revisione',
-    autoRepairLane: 'Auto-Riparazione',
-    done: 'Completato',
-    createTask: 'Nuova Attività',
-    taskTitle: 'Titolo dell’Attività',
-    priority: 'Priorità',
+  "kanban": {
+    "title": "Matrice Kanban Swarm",
+    "description": "Progressione in tempo reale delle attività DAG, assegnazioni dei worker e stati di riparazione.",
+    "inProgress": "In corso",
+    "review": "Revisione",
+    "autoRepairLane": "Auto-riparazione",
+    "done": "Completato",
+    "createTask": "Nuova attività",
+    "taskTitle": "Titolo dell'attività",
+    "priority": "Priorità"
   },
-  autoRepair: {
-    title: 'Auto-Riparazione a Ciclo Chiuso',
-    description: 'Diagnosi autonoma, generazione di patch chirurgiche, convalida e ripristino.',
-    resolvingFailure: 'Risoluzione dell’incidente di codice...',
-    patchApplied: 'Patch chirurgica applicata.',
-    testsPassing: 'Test di verifica superati.',
-    rollbackRecovered: 'Rollback sicuro ripristinato.',
-    incidentHistory: 'Cronologia Incidenti',
+  "autoRepair": {
+    "title": "Riparazione automatica a circuito chiuso",
+    "description": "Diagnosi autonoma, generazione di patch, convalida dei test e ripristino tramite rollback.",
+    "resolvingFailure": "Risoluzione del guasto dell'incidente in corso...",
+    "patchApplied": "Patch chirurgica applicata.",
+    "testsPassing": "Test di verifica superati.",
+    "rollbackRecovered": "Rollback chirurgico ripristinato in sicurezza.",
+    "incidentHistory": "Cronologia degli incidenti"
   },
-  codeGraph: {
-    title: 'Grafo del Codice AST',
-    description: 'Definizioni dei simboli, dipendenze delle chiamate e analisi di impatto.',
-    symbolsIndexed: 'Simboli Indicizzati',
-    callGraph: 'Grafo delle Chiamate',
-    impactAnalysis: 'Analisi di Impatto',
-    callerDependencies: 'Dipendenze Chiamanti',
+  "codeGraph": {
+    "title": "Grafo del Codebase AST",
+    "description": "Definizioni dei simboli, dipendenze dei chiamanti cross-file e analisi dell'impatto.",
+    "symbolsIndexed": "Simboli indicizzati",
+    "callGraph": "Grafo delle chiamate",
+    "impactAnalysis": "Analisi dell'impatto",
+    "callerDependencies": "Dipendenze dei chiamanti"
   },
-  diffReview: {
-    title: 'Revisione Speculativa del Diff',
-    description: 'Valutazione del rischio pre-commit, protezione dei contratti e audit di sicurezza.',
-    riskRating: 'Valutazione del Rischio',
-    securityAudit: 'Audit di Sicurezza',
-    secretCheck: 'Controllo Fuga di Segreti',
-    breakingChanges: 'Controllo Contratti Pubblici',
-    approved: 'Approvato',
-    rejected: 'Rifiutato',
+  "diffReview": {
+    "title": "Revisione Speculativa delle Differenze",
+    "description": "Punteggio del rischio pre-commit, protezione dei contratti e audit di sicurezza.",
+    "riskRating": "Valutazione del Rischio",
+    "securityAudit": "Audit di Sicurezza",
+    "secretCheck": "Controllo di Fuga di Segreti",
+    "breakingChanges": "Controllo di Violazione dei Contratti",
+    "approved": "Approvato",
+    "rejected": "Rifiutato"
   },
-  approvals: {
-    title: 'Gate di Sicurezza dell’Esecuzione',
-    description: 'Esamina e approva chiamate a strumenti sensibili, scrittura su disco e comandi shell.',
-    pendingApprovals: 'Approvazioni in Sospeso',
-    approve: 'Approva',
-    reject: 'Rifiuta',
-    riskLevel: 'Livello di Rischio',
-    commandPreview: 'Anteprima Comando',
-    noPendingApprovals: 'Nessuna approvazione in sospeso richiesta.',
+  "approvals": {
+    "title": "Cancello di Sicurezza dell'Esecuzione",
+    "description": "Rivedi e approva le chiamate a strumenti sensibili, le scritture di file e l'esecuzione di comandi shell.",
+    "pendingApprovals": "Approvazioni in Sospeso",
+    "approve": "Approva",
+    "reject": "Rifiuta",
+    "riskLevel": "Livello di Rischio",
+    "commandPreview": "Anteprima del Comando",
+    "noPendingApprovals": "Nessuna approvazione in sospeso richiesta."
   },
-  settings: {
-    title: 'Impostazioni di Sistema',
-    language: 'Lingua',
-    theme: 'Tema',
-    logLevel: 'Livello di Log',
-    resetDefaults: 'Ripristina Predefiniti',
+  "settings": {
+    "title": "Impostazioni di sistema",
+    "language": "Lingua",
+    "theme": "Tema",
+    "logLevel": "Livello di log",
+    "resetDefaults": "Ripristina impostazioni predefinite"
   },
-  connections: {
-    title: 'Sottosistema di Connessione Universale',
-    connectedSuccess: 'Connesso a **{target}** con successo!',
-    disconnectedSuccess: 'Disconnesso da **{target}**. Credenziali locali eliminate.',
-    alreadyConnected: "La destinazione **{target}** è già connessa (stato: `connected`).",
-    notConnected: "Nessuna connessione attiva con '{target}'.",
-    unrecognizedTarget: "La destinazione '{target}' non è riconosciuta.",
-    rateLimitExceeded: 'Limite di frequenza superato: puoi eseguire al massimo 10 comandi di connessione al minuto. Attendi un momento.',
-    apiKeyPrompt: 'Per connettere **{target}**, fornisci la tua {label}:\n`/connect {id} <your_key>`',
-    localPathPrompt: 'Per connettere **{target}**, indica il percorso della directory locale:\n`/connect {id} /percorso/del/{kind}`',
-    oauthDeviceCodePrompt: 'Per completare l\'autorizzazione del dispositivo per **{target}**:\n1. Apri: {url}\n2. Inserisci il codice di abbinamento: `{code}`',
-    catalogTitle: 'Catalogo delle Connessioni Disponibili',
-    noActiveConnections: 'Nessuna connessione attiva trovata.\n\n• Connetti un\'integrazione: `/connect <target>`\n• Vedi il catalogo disponibile: `/connections catalog`',
-    usageConnect: '**Uso del Comando Connect:**\n`/connect <target> [credenziali]`\n\n**Esempi:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /percorso/del/vault`\n\nUsa `/connections catalog` per vedere tutte le destinazioni disponibili.',
-    usageDisconnect: 'Uso: `/disconnect <target>`\nEsempio: `/disconnect stripe`',
-    handshakeInProgress: 'Un tentativo di connessione è già in corso per questa destinazione.',
-    pathVerificationFailed: '❌ Verifica del percorso non riuscita per **{target}**: {details}',
-    apiKeyVerificationFailed: '❌ Verifica della chiave non riuscita per **{target}**: {details}',
-    oauthClickLink: '🔗 **Connetti {target}:**\nFai clic sul link qui sotto per autorizzare Zavorth:\n[Autorizza {target}]({url})',
-    oauthEnded: '⚠️ Autorizzazione OAuth terminata per **{target}**: {details}',
-    activeConnectionsHeader: '**Le Tue Connessioni Attive ({count}):**',
-    catalogEmpty: 'Nessuna destinazione disponibile nel catalogo al momento.',
-    statusHeader: '**Stato di Integrità delle Connessioni:**',
-    statusEmpty: 'Nessuna connessione attiva di cui mostrare lo stato.',
-    guidanceLabel: '💡 **Guida:**',
-    reconnectHint: '• Riconnetti o aggiorna le credenziali: `/connect {target} <new_credentials>`',
-    disconnectHint: '• Disconnetti: `/disconnect {target}`',
-    localPathVerifiedSuffix: 'Directory locale verificata in: `{path}`',
-    credentialsVaultSuffix: 'Credenziali crittografate e archiviate in modo sicuro nella vault.',
-    secretStoreFailed: '❌ Archiviazione delle credenziali crittografate non riuscita per **{target}**: {details}',
-    deviceCodeFlowInstructions: '🔑 **Connetti {target} (Flusso Device Code):**\n1. Apri il link di autorizzazione: {url}\n2. Conferma l\'autorizzazione nel tuo browser.\n3. Zavorth completerà l\'handshake automaticamente.',
-    missingDeviceVerificationUrl: 'URL di verifica del dispositivo mancante',
-    oauthConnectedSuccess: '✅ Connesso con successo a **{target}** tramite OAuth2!',
-    oauthExchangeFailed: '❌ Scambio di token OAuth non riuscito per **{target}**: {details}',
-    oauthListenerFailed: '⚠️ Avvio del listener di callback OAuth non riuscito: {details}',
-    oauthConfigActive: 'La configurazione OAuth di **{target}** è attiva.',
-    catalogConnectHint: 'Per connettere qualsiasi destinazione, digita: `/connect <target>`',
-    statusLabel: 'Stato',
-    healthLabel: 'Integrità',
-    authLabel: 'Auth',
-    connectedAtLabel: 'Connesso il',
-    disconnectServiceHint: '• Disconnetti un servizio: `/disconnect <target>`',
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — rif. {ref}",
+      "hint": "Usa i controlli interattivi, rispondi con il numero dell'opzione oppure descrivi la tua decisione con parole tue.",
+      "clarificationNeeded": "Non sono riuscito a determinare la tua decisione con certezza. Seleziona il numero di un'opzione o fai clic su uno dei pulsanti."
+    },
+    "choices": {
+      "header": "Scegli come gestire questa azione:",
+      "once": "Esegui una volta",
+      "session": "Questa sessione",
+      "always": "Consenti sempre",
+      "defer": "Rinvia / Metti in pausa",
+      "deny": "Nega",
+      "other": "Regola / Personalizzato",
+      "descriptions": {
+        "once": "Consenti solo questa esecuzione",
+        "session": "Ricorda per la sessione corrente",
+        "always": "Ricorda permanentemente per questo tool/pattern",
+        "defer": "Metti in pausa l'esecuzione senza bloccarla o annullarla",
+        "deny": "Blocca immediatamente l'esecuzione",
+        "other": "Fornisci direttive di guida o parametri modificati"
+      }
+    },
+    "receipt": {
+      "approved": "{ref} approvato ({choice}).",
+      "denied": "Approvazione {ref} negata.",
+      "notFound": "Nessuna approvazione in sospeso trovata per {ref}.",
+      "resolvedApprovedElsewhere": "Risolto altrove: l'approvazione {ref} è stata approvata su un'altra superficie. Non è richiesta alcuna azione qui.",
+      "resolvedDeniedElsewhere": "Risolto altrove: l'approvazione {ref} è stata negata su un'altra superficie. Non è richiesta alcuna azione qui."
+    },
+    "bulk": {
+      "approvedAll": "Approvate tutte le {count} approvazioni ({choice}).",
+      "deniedAll": "Negate {count} approvazioni.",
+      "approvedPartial": "Approvate {resolved} di {total} approvazioni ({choice}).",
+      "deniedPartial": "Negate {resolved} di {total} approvazioni.",
+      "notFound": "Nessuna approvazione in sospeso trovata."
+    },
+    "other": {
+      "armed": "Descrivi la tua risposta per le {count} approvazioni in sospeso; il tuo prossimo messaggio verrà acquisito come contesto della decisione.",
+      "deniedWithReason": "Negate {count} approvazioni. La tua risposta è stata inoltrata all'agente.",
+      "referencedNotFound": "Nessuna approvazione in sospeso trovata per le approvazioni indicate."
+    }
   },
-};
+  "connections": {
+    "title": "Sottosistema di Connessione Universale",
+    "connectedSuccess": "Connesso a **{target}** con successo!",
+    "disconnectedSuccess": "Disconnesso da **{target}**. Segreti locali eliminati.",
+    "alreadyConnected": "Il target **{target}** è già connesso (stato: `connected`).",
+    "notConnected": "Non connesso a '{target}'.",
+    "unrecognizedTarget": "Il target '{target}' non è riconosciuto.",
+    "rateLimitExceeded": "Limite di richieste superato: puoi eseguire al massimo 10 comandi di connessione al minuto. Attendi.",
+    "apiKeyPrompt": "Per connettere **{target}**, fornisci il tuo {label}:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "Per connettere **{target}**, specifica il percorso della directory locale:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "Per completare l'autorizzazione del dispositivo per **{target}**:\n1. Apri: {url}\n2. Inserisci il codice di accoppiamento: `{code}`",
+    "catalogTitle": "Catalogo delle Connessioni Disponibili",
+    "noActiveConnections": "Nessuna connessione attiva trovata.\n\n• Connetti un'integrazione: `/connect <target>`\n• Visualizza il catalogo disponibile: `/connections catalog`",
+    "usageConnect": "**Utilizzo del comando Connessione:**\n`/connect <target> [credential]`\n\n**Esempi:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nUsa `/connections catalog` per visualizzare tutti i target disponibili.",
+    "usageDisconnect": "Utilizzo: `/disconnect <target>`\nEsempio: `/disconnect stripe`",
+    "handshakeInProgress": "Un handshake di connessione è già in corso per questo target.",
+    "pathVerificationFailed": "❌ Verifica del percorso non riuscita per **{target}**: {details}",
+    "apiKeyVerificationFailed": "❌ Ping di verifica non riuscito per **{target}**: {details}",
+    "oauthClickLink": "🔗 **Connetti {target}:**\nClicca sul link qui sotto per autorizzare Zavorth:\n[Autorizza {target}]({url})",
+    "oauthEnded": "⚠️ Autorizzazione OAuth terminata per **{target}**: {details}",
+    "activeConnectionsHeader": "**Le tue Connessioni Attive ({count}):**",
+    "catalogEmpty": "Nessun target attualmente disponibile nel catalogo delle connessioni.",
+    "statusHeader": "**Stato di Salute delle Connessioni:**",
+    "statusEmpty": "Nessuna connessione attiva di cui riportare lo stato.",
+    "guidanceLabel": "💡 **Guida:**",
+    "reconnectHint": "• Per riconnetterti o aggiornare le credenziali: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• Per disconnetterti: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Directory locale verificata in: `{path}`",
+    "credentialsVaultSuffix": "Credenziali crittografate e archiviate in modo sicuro nel vault.",
+    "secretStoreFailed": "❌ Impossibile archiviare le credenziali crittografate per **{target}**: {details}",
+    "deviceCodeFlowInstructions": "🔑 **Connetti {target} (Flusso con Codice Dispositivo):**\n1. Apri il link di autorizzazione: {url}\n2. Conferma l'autorizzazione nel tuo browser.\n3. Zavorth completerà automaticamente l'handshake.",
+    "missingDeviceVerificationUrl": "Verifica dispositivo mancante URL",
+    "oauthConnectedSuccess": "✅ Connessione a **{target}** tramite OAuth2 riuscita!",
+    "oauthExchangeFailed": "❌ Scambio di token OAuth non riuscito per **{target}**: {details}",
+    "oauthListenerFailed": "⚠️ Avvio del listener di callback OAuth non riuscito: {details}",
+    "oauthConfigActive": "Configurazione OAuth per **{target}** attiva.",
+    "catalogConnectHint": "Per connettere qualsiasi destinazione, digita: `/connect <target>`",
+    "statusLabel": "Stato",
+    "healthLabel": "Salute",
+    "authLabel": "Autenticazione",
+    "connectedAtLabel": "Connesso il",
+    "disconnectServiceHint": "• Disconnetti un servizio: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "Postura della persona aggiornata per {id}.",
+    "memoryInspected": "Grafo di memoria per {id}: {count} voci.",
+    "memoryCleared": "Memoria eliminata per {id}.",
+    "pipelineStarted": "Pipeline attivata: {chain}.",
+    "invalidSyntax": "Sintassi non valida. Formato previsto: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Persona {id} non trovata nel registro."
+  }
+});

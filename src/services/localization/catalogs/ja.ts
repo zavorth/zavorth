@@ -1,185 +1,310 @@
+/**
+ * Generated builtin catalog for "ja" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const ja: LocalizationCatalog = {
-  common: {
-    save: '保存',
-    saving: '保存中...',
-    cancel: 'キャンセル',
-    close: '閉じる',
-    confirm: '確認',
-    delete: '削除',
-    refresh: '更新',
-    retry: '再試行',
-    search: '検索...',
-    loading: '読み込み中...',
-    create: '作成',
-    creating: '作成中...',
-    clear: 'クリア',
-    enabled: '有効',
-    disabled: '無効',
-    active: 'アクティブ',
-    inactive: '非アクティブ',
-    status: 'ステータス',
-    actions: '操作',
-    details: '詳細',
-    error: 'エラー',
-    success: '成功',
-    none: 'なし',
+export const ja: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "保存",
+    "saving": "保存中...",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "confirm": "確認",
+    "delete": "削除",
+    "refresh": "更新",
+    "retry": "再試行",
+    "search": "検索...",
+    "loading": "読み込み中...",
+    "create": "作成",
+    "creating": "作成中...",
+    "clear": "クリア",
+    "enabled": "有効",
+    "disabled": "無効",
+    "active": "アクティブ",
+    "inactive": "非アクティブ",
+    "status": "ステータス",
+    "actions": "アクション",
+    "details": "詳細",
+    "error": "エラー",
+    "success": "成功",
+    "none": "なし"
   },
-  app: {
-    title: 'Zavorth デスクトップ',
-    tagline: '自律型AIエンジニアリング環境',
-    chat: 'チャット',
-    files: 'ファイル',
-    approvals: '承認',
-    memory: 'Mnemos メモリ',
-    plugins: 'プラグイン',
-    channels: 'チャンネル',
-    settings: '設定',
-    workboard: 'カンバン行列',
-    automations: '自動化',
-    analytics: '分析',
+  "app": {
+    "title": "Zavorth デスクトップ",
+    "tagline": "自律型AI開発スイート",
+    "chat": "チャット",
+    "files": "ファイル",
+    "approvals": "承認",
+    "memory": "Mnemos メモリ",
+    "plugins": "プラグイン",
+    "channels": "チャネル",
+    "settings": "設定",
+    "workboard": "カンバンマトリックス",
+    "automations": "自動化",
+    "analytics": "分析"
   },
-  chat: {
-    placeholder: 'Zavorthに質問するか、開発タスクを割り当ててください...',
-    send: '送信',
-    stop: '停止',
-    clearHistory: '履歴をクリア',
-    emptyState: 'メッセージはまだありません。プロンプトを送信して開始してください。',
-    tokens: 'トークン',
-    thinking: '思考中...',
-    errorOccurred: '応答の生成中にエラーが発生しました。',
+  "chat": {
+    "placeholder": "Zavorthに何でも質問するか、コーディングミッションを割り当ててください...",
+    "send": "送信",
+    "stop": "停止",
+    "clearHistory": "履歴をクリア",
+    "emptyState": "まだメッセージがありません。プロンプトを送信して開始してください。",
+    "tokens": "トークン",
+    "thinking": "考え中...",
+    "errorOccurred": "応答の生成中にエラーが発生しました。"
   },
-  channels: {
-    title: 'マルチチャネルゲートウェイ',
-    description: '外部メッセージングプラットフォームブリッジを設定および監視します。',
-    primaryChannel: 'プライマリチャンネル',
-    telegram: 'Telegram ゲートウェイ',
-    discord: 'Discord ゲートウェイ',
-    slack: 'Slack ゲートウェイ',
-    whatsapp: 'WhatsApp ゲートウェイ',
-    web: 'Web コンソール',
-    notConfigured: '未設定',
-    connected: '接続済み',
-    disconnected: '切断済み',
+  "channels": {
+    "title": "マルチチャネルゲートウェイ",
+    "description": "外部メッセージングプラットフォームのブリッジを設定・監視します。",
+    "primaryChannel": "プライマリチャネル",
+    "telegram": "Telegram ゲートウェイ",
+    "discord": "Discord ゲートウェイ",
+    "slack": "Slack ゲートウェイ",
+    "whatsapp": "WhatsApp ゲートウェイ",
+    "web": "Web コンソール",
+    "notConfigured": "未設定",
+    "connected": "接続済み",
+    "disconnected": "切断"
   },
-  providers: {
-    title: 'LLMモデルルーター',
-    description: '主要なAIプロバイダー、API認証情報、およびフォールバックルートを設定します。',
-    primaryProvider: '主要プロバイダー',
-    primaryModel: '主要モデル',
-    fallbackModel: 'フォールバックモデル',
-    apiKey: 'APIキー',
-    saveRoute: 'ルートを保存',
-    savedSuccessfully: 'AIルートが正常に保存されました。',
-    saveFailed: 'AIルート設定の保存に失敗しました。',
+  "providers": {
+    "title": "LLM モデルルーター",
+    "description": "プライマリAIプロバイダー、API認証情報、フォールバックルーティングを設定します。",
+    "primaryProvider": "プライマリプロバイダー",
+    "primaryModel": "プライマリモデル",
+    "fallbackModel": "フォールバックモデル",
+    "apiKey": "API キー",
+    "saveRoute": "ルートを保存",
+    "savedSuccessfully": "AIルートが正常に保存されました。",
+    "saveFailed": "AIルート設定の保存に失敗しました。",
+    "interview": {
+      "choices": {
+        "title": "利用可能なアクション:"
+      },
+      "unreachable": {
+        "title": "プロバイダーのエンドポイントに到達できません",
+        "desc": "指定されたベースURLにネットワーク経由で到達できませんでした。ホスト、ポート、またはネットワーク接続を確認してください。",
+        "choice": {
+          "fix_base_url": "ベースURLまたはhostname/portを更新",
+          "retry_reachability": "接続を再試行",
+          "delegate_agent_reachability": "Zavorthエージェントに診断と設定を依頼"
+        }
+      },
+      "tlsFailure": {
+        "title": "TLS / SSL ハンドシェイク失敗",
+        "desc": "SSL/TLSの証明書検証に失敗したか、エンドポイントがHTTPS URL上でプレーンなHTTPを提供しています。",
+        "choice": {
+          "switch_to_http": "プロトコルをプレーンなHTTPに切り替え",
+          "allow_self_signed": "このプロバイダーのself-signed TLS証明書を受け入れる",
+          "delegate_agent_tls": "ZavorthエージェントにTLSパラメーターの設定を依頼"
+        }
+      },
+      "authRejected": {
+        "title": "認証が拒否されました (HTTP 401)",
+        "desc": "プロバイダーがリクエストの認証情報を拒否しました。APIキーが不足しているか、無効であるか、カスタム認証ヘッダー形式が必要です。",
+        "choice": {
+          "update_api_key": "APIキーを提供または更新",
+          "custom_auth_header": "認証ヘッダー形式を変更",
+          "disable_auth": "非認証モードを使用 (ローカル / APIキーなし)"
+        }
+      },
+      "forbidden": {
+        "title": "アクセスが禁止されています (HTTP 403)",
+        "desc": "サーバーはリクエストを受信しましたが、認可を拒否しました。APIクレジットの不足、組織ヘッダーの欠落、またはIP制限が原因の可能性があります。",
+        "choice": {
+          "set_org_header": "組織またはプロジェクトのヘッダーを追加",
+          "update_api_key_forbidden": "より高い権限を持つ別のAPIキーを使用",
+          "delegate_agent_forbidden": "ZavorthエージェントにAPI権限の調査を依頼"
+        }
+      },
+      "nonJson": {
+        "title": "JSON以外の応答を受信しました",
+        "desc": "エンドポイントがJSONではなくHTMLまたはプレーンテキストを返しました。ベースURLがAPIルートではなくWebダッシュボードを指している可能性があります。",
+        "choice": {
+          "adjust_base_path": "ベースURL APIパスを調整する",
+          "switch_to_stdio": "command-line stdioプロセスプロトコルに切り替える",
+          "delegate_agent_nonjson": "Zavorthエージェントにカスタムアダプターの作成を依頼する"
+        }
+      },
+      "noModelListing": {
+        "title": "モデル検出に失敗しました（モデルが一覧表示されません）",
+        "desc": "エンドポイントが標準の/v1/modelsエンドポイントを公開していないか、空のモデルリストを返しました。",
+        "choice": {
+          "custom_models_endpoint": "代替のモデル検出エンドポイントパスを指定する",
+          "manual_model_ids": "モデルIDを手動で入力する",
+          "test_direct_chat_model": "特定のモデルIDで直接チャットをテストする",
+          "delegate_agent_models": "Zavorthエージェントに利用可能なモデルの調査を依頼する"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "予期しないリクエスト／レスポンスエンベロープ",
+        "desc": "エンドポイントはJSONで応答しましたが、レスポンススキーマが標準のOpenAI互換ワイヤーフォーマットと一致しません。",
+        "choice": {
+          "declarative_wire_mapping": "宣言的フィールドマッピングを設定する（Wire Schema Compiler）",
+          "switch_known_protocol": "既知のネイティブプロトコルアダプターに切り替える",
+          "delegate_agent_envelope": "Zavorthエージェントにカスタムアダプターの作成を依頼する（ドア3）"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'Mnemos 永続メモリ',
-    description: 'コンテキスト事実、セマンティックベクトル検索、およびセッション間の知識保持。',
-    searchFacts: '記憶された事実を検索...',
-    recall: '知識を呼び出す',
-    forget: '事実を忘れる',
-    totalFacts: '合計事実数',
-    noFactsRecorded: '記憶された事実はまだありません。',
+  "mnemos": {
+    "title": "Mnemos 永続メモリ",
+    "description": "コンテキストの事実、意味ベクトルによる想起、およびcross-sessionの知識保存。",
+    "searchFacts": "記憶された事実を検索...",
+    "recall": "知識を想起",
+    "forget": "事実を削除",
+    "totalFacts": "事実の総数",
+    "noFactsRecorded": "まだ記憶された事実はありません。"
   },
-  kanban: {
-    title: 'Swarm カンバン行列',
-    description: 'リアルタイムのタスクDAG進行、ワーカー割り当て、および修復状態。',
-    backlog: 'バックログ',
-    inProgress: '進行中',
-    review: 'レビュー',
-    autoRepairLane: '自動修復',
-    done: '完了',
-    createTask: '新規タスク',
-    taskTitle: 'タスク名',
-    priority: '優先度',
+  "kanban": {
+    "title": "スウォームカンバンマトリックス",
+    "description": "リアルタイムのタスク DAG の進捗、ワーカーの割り当て、修復状態。",
+    "backlog": "バックログ",
+    "inProgress": "進行中",
+    "review": "レビュー",
+    "autoRepairLane": "自動修復",
+    "done": "完了",
+    "createTask": "新規タスク",
+    "taskTitle": "タスクタイトル",
+    "priority": "優先度"
   },
-  autoRepair: {
-    title: '閉ループ自動修復',
-    description: '自律診断、修正パッチ生成、テスト検証、およびロールバック復元。',
-    resolvingFailure: '障害を修復中...',
-    patchApplied: '修正パッチが適用されました。',
-    testsPassing: '検証テストに合格しました。',
-    rollbackRecovered: '安全なロールバックが復元されました。',
-    incidentHistory: 'インシデント履歴',
+  "autoRepair": {
+    "title": "クローズドループ自動修復",
+    "description": "自律的な診断、パッチ生成、テスト検証、およびロールバック復旧。",
+    "resolvingFailure": "インシデントの障害を解決中...",
+    "patchApplied": "精密パッチが適用されました。",
+    "testsPassing": "検証テストが合格しています。",
+    "rollbackRecovered": "精密ロールバックが安全に復元されました。",
+    "incidentHistory": "インシデント履歴"
   },
-  codeGraph: {
-    title: 'ASTコードベースグラフ',
-    description: 'シンボル定義、クロスファイル呼び出し依存関係、および影響分析。',
-    symbolsIndexed: 'インデックス済みシンボル',
-    callGraph: 'コールグラフ',
-    impactAnalysis: '影響分析',
-    callerDependencies: '呼び出し元の依存関係',
+  "codeGraph": {
+    "title": "AST コードベースグラフ",
+    "description": "シンボル定義、cross-file の呼び出し元依存関係、および影響分析。",
+    "symbolsIndexed": "インデックス済みシンボル",
+    "callGraph": "コールグラフ",
+    "impactAnalysis": "影響分析",
+    "callerDependencies": "呼び出し元依存関係"
   },
-  diffReview: {
-    title: '投機的Diffレビュー',
-    description: 'コミット前リスクスコアリング、契約保護、およびセキュリティ監査。',
-    riskRating: 'リスク評価',
-    securityAudit: 'セキュリティ監査',
-    secretCheck: 'シークレット漏洩チェック',
-    breakingChanges: '公開契約の破壊チェック',
-    approved: '承認済み',
-    rejected: '拒否済み',
+  "diffReview": {
+    "title": "投機的差分レビュー",
+    "description": "コミット前のリスクスコアリング、契約保護、セキュリティ監査。",
+    "riskRating": "リスク評価",
+    "securityAudit": "セキュリティ監査",
+    "secretCheck": "シークレット漏洩チェック",
+    "breakingChanges": "破壊的契約チェック",
+    "approved": "承認済み",
+    "rejected": "拒否"
   },
-  approvals: {
-    title: '実行セキュリティゲート',
-    description: 'センシティブなツール呼び出し、ファイル書き込み、Shell実行を確認および承認します。',
-    pendingApprovals: '保留中の承認',
-    approve: '承認',
-    reject: '拒否',
-    riskLevel: 'リスクレベル',
-    commandPreview: 'コマンドプレビュー',
-    noPendingApprovals: '保留中の承認はありません。',
+  "approvals": {
+    "title": "実行セーフティゲート",
+    "description": "機密性の高いツール呼び出し、ファイル書き込み、シェル実行を確認して承認します。",
+    "pendingApprovals": "承認待ち",
+    "approve": "承認",
+    "reject": "拒否",
+    "riskLevel": "リスクレベル",
+    "commandPreview": "コマンドプレビュー",
+    "noPendingApprovals": "承認待ちの項目はありません。"
   },
-  settings: {
-    title: 'システム設定',
-    language: '言語',
-    theme: 'テーマ',
-    logLevel: 'ログレベル',
-    resetDefaults: 'デフォルトに戻す',
+  "settings": {
+    "title": "システム設定",
+    "language": "言語",
+    "theme": "テーマ",
+    "logLevel": "ログレベル",
+    "resetDefaults": "デフォルトにリセット"
   },
-  connections: {
-    title: 'ユニバーサル接続サブシステム',
-    connectedSuccess: '**{target}** に正常に接続しました！',
-    disconnectedSuccess: '**{target}** から切断しました。ローカルの認証情報を削除しました。',
-    alreadyConnected: 'ターゲット **{target}** はすでに接続されています（状態： `connected`）。',
-    notConnected: "'{target}' には接続していません。",
-    unrecognizedTarget: "ターゲット '{target}' を認識できません。",
-    rateLimitExceeded: 'レート制限を超えました。接続コマンドは1分あたり最大10回までです。しばらくお待ちください。',
-    apiKeyPrompt: '**{target}** に接続するには、{label} を指定してください:\n`/connect {id} <your_key>`',
-    localPathPrompt: '**{target}** に接続するには、ローカルディレクトリのパスを指定してください：\n`/connect {id} /path/to/{kind}`',
-    oauthDeviceCodePrompt: '**{target}** のデバイス認証を完了するには：\n1. 開く： {url}\n2. ペアリングコードを入力： `{code}`',
-    catalogTitle: '利用可能な接続カタログ',
-    noActiveConnections: 'アクティブな接続が見つかりません。\n\n• 統合を接続します: `/connect <target>`\n• 利用可能なカタログを表示します: `/connections category`',
-    usageConnect: '**Connect コマンド使用法:**\n`/connect <target> [credential]`\n\n**例:**\n• `/connect github`\n• `/connect Stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n使用可能なすべてのターゲットを表示するには、`/connections category` を使用します。',
-    usageDisconnect: '使用法: `/disconnect <target>`\n例: `/disconnect ストライプ`',
-    handshakeInProgress: 'このターゲットの接続ハンドシェイクはすでに進行中です。',
-    pathVerificationFailed: '❌ **{target}** のパス検証に失敗しました： {details}',
-    apiKeyVerificationFailed: '❌ **{target}** のキー検証に失敗しました： {details}',
-    oauthClickLink: '🔗 **{target} を接続：**\n下のリンクをクリックして Zavorth を認証してください：\n[{target} を認証]({url})',
-    oauthEnded: '⚠️ **{target}** の OAuth 認証が終了しました： {details}',
-    activeConnectionsHeader: '**アクティブな接続（{count}）：**',
-    catalogEmpty: '現在、接続カタログに利用可能なターゲットはありません。',
-    statusHeader: '**接続の整合性ステータス：**',
-    statusEmpty: 'ステータスを表示するアクティブな接続はありません。',
-    guidanceLabel: '💡 **ガイダンス：**',
-    reconnectHint: '• 資格情報を再接続またはアップグレードするには: `/connect {target} <new_credentials>`',
-    disconnectHint: '• 切断： `/disconnect {target}`',
-    localPathVerifiedSuffix: 'ローカルディレクトリを検証済み： `{path}`',
-    credentialsVaultSuffix: '認証情報を暗号化してボールトに安全に保存しました。',
-    secretStoreFailed: '❌ **{target}** の暗号化された認証情報の保存に失敗しました： {details}',
-    deviceCodeFlowInstructions: '🔑 **{target} を接続（デバイスコードフロー）：**\n1. 認証リンクを開く： {url}\n2. ブラウザで認証を確認します。\n3. Zavorth がハンドシェイクを自動的に完了します。',
-    missingDeviceVerificationUrl: 'デバイス検証URLが見つかりません',
-    oauthConnectedSuccess: '✅ OAuth2 で **{target}** に正常に接続しました！',
-    oauthExchangeFailed: '❌ **{target}** の OAuth トークン交換に失敗しました： {details}',
-    oauthListenerFailed: '⚠️ OAuth コールバックリスナーの起動に失敗しました： {details}',
-    oauthConfigActive: '**{target}** の OAuth 設定はアクティブです。',
-    catalogConnectHint: 'ターゲットに接続するには、次のように入力します: `/connect <target>`',
-    statusLabel: '状態',
-    healthLabel: '整合性',
-    authLabel: '認証',
-    connectedAtLabel: '接続日時',
-    disconnectServiceHint: '• サービスを切断: `/disconnect <target>`',
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — 参照 {ref}",
+      "hint": "対話型コントロールを使用するか、オプション番号で返信するか、自分の言葉で決定を説明してください。",
+      "clarificationNeeded": "あなたの決定を確実に判断できませんでした。オプション番号を選択するか、いずれかのボタンをクリックしてください。"
+    },
+    "choices": {
+      "header": "このアクションの処理方法を選択してください：",
+      "once": "一度だけ実行",
+      "session": "このセッション",
+      "always": "常に許可",
+      "defer": "延期 / 一時停止",
+      "deny": "拒否",
+      "other": "調整 / カスタム",
+      "descriptions": {
+        "once": "この実行のみを許可",
+        "session": "現在のセッションで記憶",
+        "always": "このtool/patternに対して永続的に記憶",
+        "defer": "ブロックまたはキャンセルせずに実行を一時停止",
+        "deny": "実行を直ちにブロック",
+        "other": "操舵指示または変更されたパラメータを提供"
+      }
+    },
+    "receipt": {
+      "approved": "{ref}（{choice}）を承認しました。",
+      "denied": "承認{ref}を拒否しました。",
+      "notFound": "{ref}の保留中の承認が見つかりません。",
+      "resolvedApprovedElsewhere": "別の場所で解決済み：承認{ref}は別の画面で承認されました。ここでの操作は不要です。",
+      "resolvedDeniedElsewhere": "別の場所で解決済み：承認{ref}は別の画面で拒否されました。ここでの操作は不要です。"
+    },
+    "bulk": {
+      "approvedAll": "すべての{count}件の承認（{choice}）を承認しました。",
+      "deniedAll": "{count}件の承認を拒否しました。",
+      "approvedPartial": "{total}件中{resolved}件の承認（{choice}）を承認しました。",
+      "deniedPartial": "{total}件中{resolved}件の承認を拒否しました。",
+      "notFound": "すべてに対する保留中の承認が見つかりません。"
+    },
+    "other": {
+      "armed": "{count}件の保留中の承認に対する回答を記述してください。次のメッセージが決定コンテキストとして取り込まれます。",
+      "deniedWithReason": "{count}件の承認を拒否しました。あなたの回答はエージェントに転送されました。",
+      "referencedNotFound": "参照された承認に対する保留中の承認が見つかりません。"
+    }
   },
-};
+  "connections": {
+    "title": "ユニバーサル接続サブシステム",
+    "connectedSuccess": "**{target}** への接続に成功しました！",
+    "disconnectedSuccess": "**{target}** から切断しました。ローカルのシークレットは消去されました。",
+    "alreadyConnected": "対象 **{target}** はすでに接続されています（ステータス: `connected`）。",
+    "notConnected": "'{target}' に接続されていません。",
+    "unrecognizedTarget": "対象 '{target}' は認識されません。",
+    "rateLimitExceeded": "レート制限を超過しました：接続コマンドは1分あたり最大10回まで実行できます。お待ちください。",
+    "apiKeyPrompt": "**{target}** に接続するには、{label} を入力してください:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "**{target}** に接続するには、ローカルディレクトリのパスを指定してください:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "**{target}** のデバイス認証を完了するには:\n1. 開く: {url}\n2. ペアリングコードを入力: `{code}`",
+    "catalogTitle": "利用可能な接続カタログ",
+    "noActiveConnections": "アクティブな接続が見つかりません。\n\n• 統合を接続: `/connect <target>`\n• 利用可能なカタログを表示: `/connections catalog`",
+    "usageConnect": "**接続コマンドの使い方:**\n`/connect <target> [credential]`\n\n**例:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n利用可能なすべての対象を表示するには `/connections catalog` を使用します。",
+    "usageDisconnect": "使い方: `/disconnect <target>`\n例: `/disconnect stripe`",
+    "handshakeInProgress": "この対象に対する接続ハンドシェイクはすでに進行中です。",
+    "pathVerificationFailed": "❌ **{target}** のパス検証に失敗しました: {details}",
+    "apiKeyVerificationFailed": "❌ **{target}** の検証 ping に失敗しました: {details}",
+    "oauthClickLink": "🔗 **{target} に接続:**\n以下のリンクをクリックして Zavorth を認可してください:\n[{target} を認可]({url})",
+    "oauthEnded": "⚠️ **{target}** の OAuth 認可が終了しました: {details}",
+    "activeConnectionsHeader": "**アクティブな接続 ({count}):**",
+    "catalogEmpty": "現在、接続カタログで利用可能な対象はありません。",
+    "statusHeader": "**接続ヘルスステータス:**",
+    "statusEmpty": "ステータスを報告するアクティブな接続がありません。",
+    "guidanceLabel": "💡 **ガイダンス:**",
+    "reconnectHint": "• 再接続または資格情報をアップグレードするには: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• 切断するには: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "ローカルディレクトリを確認しました: `{path}`",
+    "credentialsVaultSuffix": "資格情報は暗号化され、ボールトに安全に保存されました。",
+    "secretStoreFailed": "❌ **{target}** の暗号化された資格情報の保存に失敗しました: {details}",
+    "deviceCodeFlowInstructions": "🔑 **{target} に接続（デバイスコードフロー）:**\n1. 認可リンクを開く: {url}\n2. ブラウザで認可を確認します。\n3. Zavorth がハンドシェイクを自動的に完了します。",
+    "missingDeviceVerificationUrl": "デバイス確認 URL がありません",
+    "oauthConnectedSuccess": "✅ OAuth2 経由で **{target}** に正常に接続しました！",
+    "oauthExchangeFailed": "❌ **{target}** の OAuth トークン交換に失敗しました: {details}",
+    "oauthListenerFailed": "⚠️ OAuth コールバックリスナーの起動に失敗しました: {details}",
+    "oauthConfigActive": "**{target}** の OAuth 設定は有効です。",
+    "catalogConnectHint": "任意のターゲットに接続するには、次を入力してください: `/connect <target>`",
+    "statusLabel": "ステータス",
+    "healthLabel": "健全性",
+    "authLabel": "認証",
+    "connectedAtLabel": "接続日時",
+    "disconnectServiceHint": "• サービスを切断: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "{id}のペルソナ設定が更新されました。",
+    "memoryInspected": "{id}のメモリグラフ：{count}件のエントリ。",
+    "memoryCleared": "{id}のメモリが消去されました。",
+    "pipelineStarted": "パイプラインが開始されました：{chain}。",
+    "invalidSyntax": "無効な構文です。期待される形式：/bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "ペルソナ{id}がレジストリに見つかりません。"
+  }
+});

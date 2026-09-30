@@ -1,185 +1,310 @@
+/**
+ * Generated builtin catalog for "zh" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const zh: LocalizationCatalog = {
-  common: {
-    save: '保存',
-    saving: '保存中...',
-    cancel: '取消',
-    close: '关闭',
-    confirm: '确认',
-    delete: '删除',
-    refresh: '刷新',
-    retry: '重试',
-    search: '搜索...',
-    loading: '加载中...',
-    create: '创建',
-    creating: '创建中...',
-    clear: '清除',
-    enabled: '已启用',
-    disabled: '已禁用',
-    active: '活跃',
-    inactive: '未激活',
-    status: '状态',
-    actions: '操作',
-    details: '详情',
-    error: '错误',
-    success: '成功',
-    none: '无',
+export const zh: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "保存",
+    "saving": "正在保存...",
+    "cancel": "取消",
+    "close": "关闭",
+    "confirm": "确认",
+    "delete": "删除",
+    "refresh": "刷新",
+    "retry": "重试",
+    "search": "搜索...",
+    "loading": "加载中...",
+    "create": "创建",
+    "creating": "正在创建...",
+    "clear": "清除",
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "active": "活跃",
+    "inactive": "不活跃",
+    "status": "状态",
+    "actions": "操作",
+    "details": "详情",
+    "error": "错误",
+    "success": "成功",
+    "none": "无"
   },
-  app: {
-    title: 'Zavorth 台式机',
-    tagline: '自主 AI 开发套件',
-    chat: '对话',
-    files: '文件',
-    approvals: '审批',
-    memory: 'Mnemos 记忆',
-    plugins: '插件',
-    channels: '通道',
-    settings: '设置',
-    workboard: '看板矩阵',
-    automations: '自动化',
-    analytics: '分析',
+  "app": {
+    "title": "Zavorth 桌面",
+    "tagline": "自主 AI 开发套件",
+    "chat": "聊天",
+    "files": "文件",
+    "approvals": "审批",
+    "memory": "Mnemos 记忆",
+    "plugins": "插件",
+    "channels": "频道",
+    "settings": "设置",
+    "workboard": "看板矩阵",
+    "automations": "自动化",
+    "analytics": "分析"
   },
-  chat: {
-    placeholder: '向 Zavorth 提问或分配开发任务...',
-    send: '发送',
-    stop: '停止',
-    clearHistory: '清除历史',
-    emptyState: '暂无消息。发送指令即可开始。',
-    tokens: '代币',
-    thinking: '思考中...',
-    errorOccurred: '生成响应时发生错误。',
+  "chat": {
+    "placeholder": "向 Zavorth 提问或分配编程任务……",
+    "send": "发送",
+    "stop": "停止",
+    "clearHistory": "清除历史记录",
+    "emptyState": "暂无消息。发送提示词以开始。",
+    "tokens": "词元",
+    "thinking": "思考中……",
+    "errorOccurred": "生成响应时发生错误。"
   },
-  channels: {
-    title: '多通道网关',
-    description: '配置和监控外部消息平台网桥。',
-    primaryChannel: '主通道',
-    telegram: 'Telegram 网关',
-    discord: 'Discord 网关',
-    slack: 'Slack 网关',
-    whatsapp: 'WhatsApp 网关',
-    web: 'Web 控制台',
-    notConfigured: '未配置',
-    connected: '已连接',
-    disconnected: '已断开',
+  "channels": {
+    "title": "多渠道网关",
+    "description": "配置和监控外部消息平台桥接。",
+    "primaryChannel": "主要渠道",
+    "telegram": "Telegram 网关",
+    "discord": "Discord 网关",
+    "slack": "Slack 网关",
+    "whatsapp": "WhatsApp 网关",
+    "web": "网页控制台",
+    "notConfigured": "未配置",
+    "connected": "已连接",
+    "disconnected": "已断开"
   },
-  providers: {
-    title: 'LLM 模型路由器',
-    description: '配置主要 AI 提供商、API 凭据和后备路由。',
-    primaryProvider: '主要提供商',
-    primaryModel: '主要模型',
-    fallbackModel: '后备模型',
-    apiKey: 'API 密钥',
-    saveRoute: '保存路由',
-    savedSuccessfully: 'AI 路由保存成功。',
-    saveFailed: '保存 AI 路由配置失败。',
+  "providers": {
+    "title": "LLM 模型路由器",
+    "description": "配置主要 AI 提供商、API 凭据和回退路由。",
+    "primaryProvider": "主要提供商",
+    "primaryModel": "主要模型",
+    "fallbackModel": "回退模型",
+    "apiKey": "API 密钥",
+    "saveRoute": "保存路由",
+    "savedSuccessfully": "AI 路由保存成功。",
+    "saveFailed": "保存 AI 路由配置失败。",
+    "interview": {
+      "choices": {
+        "title": "可用操作："
+      },
+      "unreachable": {
+        "title": "提供商端点无法访问",
+        "desc": "无法通过网络访问指定的基础 URL。请验证主机、端口或网络连接。",
+        "choice": {
+          "fix_base_url": "更新基础 URL 或 hostname/port",
+          "retry_reachability": "重试连接",
+          "delegate_agent_reachability": "请求 Zavorth Agent 进行诊断和配置"
+        }
+      },
+      "tlsFailure": {
+        "title": "TLS / SSL 握手失败",
+        "desc": "SSL/TLS 证书验证失败，或该端点在 HTTPS URL 上提供纯 HTTP 服务。",
+        "choice": {
+          "switch_to_http": "将协议切换为纯 HTTP",
+          "allow_self_signed": "接受此提供商的 self-signed TLS 证书",
+          "delegate_agent_tls": "请求 Zavorth Agent 配置 TLS 参数"
+        }
+      },
+      "authRejected": {
+        "title": "身份验证被拒绝（HTTP 401）",
+        "desc": "提供商拒绝了请求凭据。API 密钥缺失、无效，或需要自定义授权标头格式。",
+        "choice": {
+          "update_api_key": "提供或更新 API 密钥",
+          "custom_auth_header": "更改授权标头格式",
+          "disable_auth": "使用无身份验证模式（本地 / 无 API 密钥）"
+        }
+      },
+      "forbidden": {
+        "title": "访问被禁止（HTTP 403）",
+        "desc": "服务器已收到请求但拒绝授权。这可能表示 API 额度不足、缺少组织标头或存在 IP 限制。",
+        "choice": {
+          "set_org_header": "添加组织或项目标头",
+          "update_api_key_forbidden": "使用具有更高权限的其他 API 密钥",
+          "delegate_agent_forbidden": "请求 Zavorth Agent 调查 API 权限"
+        }
+      },
+      "nonJson": {
+        "title": "收到非 JSON 响应",
+        "desc": "端点返回了 HTML 或纯文本，而非 JSON。基础 URL 可能指向的是 Web 仪表板，而不是 API 的根路径。",
+        "choice": {
+          "adjust_base_path": "调整基础 URL API 路径",
+          "switch_to_stdio": "切换到 command-line stdio 进程协议",
+          "delegate_agent_nonjson": "请 Zavorth Agent 编写自定义适配器"
+        }
+      },
+      "noModelListing": {
+        "title": "模型发现失败（未列出任何模型）",
+        "desc": "该端点未提供标准的 /v1/models 端点，或返回了空的模型列表。",
+        "choice": {
+          "custom_models_endpoint": "指定替代的模型发现端点路径",
+          "manual_model_ids": "手动输入模型 ID",
+          "test_direct_chat_model": "使用指定的模型 ID 测试直接对话",
+          "delegate_agent_models": "请 Zavorth Agent 调研可用的模型"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "意外的请求/响应封装格式",
+        "desc": "端点以 JSON 响应，但响应架构与标准的 OpenAI 兼容线路格式不匹配。",
+        "choice": {
+          "declarative_wire_mapping": "配置声明式字段映射（线路架构编译器）",
+          "switch_known_protocol": "切换到已知的原生协议适配器",
+          "delegate_agent_envelope": "请 Zavorth Agent 编写自定义适配器（门 3）"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'Mnemos 持久化记忆',
-    description: '上下文事实、语义向量检索和跨会话知识存储。',
-    searchFacts: '搜索记忆事实...',
-    recall: '召回知识',
-    forget: '遗忘事实',
-    totalFacts: '事实总数',
-    noFactsRecorded: '暂无记录的记忆事实。',
+  "mnemos": {
+    "title": "Mnemos 持久记忆",
+    "description": "上下文事实、语义向量回忆以及 cross-session 知识存储。",
+    "searchFacts": "搜索已记住的事实...",
+    "recall": "回忆知识",
+    "forget": "遗忘事实",
+    "totalFacts": "事实总数",
+    "noFactsRecorded": "尚未记录任何记忆事实。"
   },
-  kanban: {
-    title: 'Swarm 看板矩阵',
-    description: '实时任务 DAG 进度、执行者分配和修复状态。',
-    backlog: '待办',
-    inProgress: '进行中',
-    review: '评审',
-    autoRepairLane: '自动修复',
-    done: '已完成',
-    createTask: '新建任务',
-    taskTitle: '任务标题',
-    priority: '优先级',
+  "kanban": {
+    "title": "群组看板矩阵",
+    "description": "实时任务 DAG 进度、工作者分配和修复状态。",
+    "backlog": "待办事项",
+    "inProgress": "进行中",
+    "review": "审核",
+    "autoRepairLane": "自动修复",
+    "done": "已完成",
+    "createTask": "新建任务",
+    "taskTitle": "任务标题",
+    "priority": "优先级"
   },
-  autoRepair: {
-    title: '闭环自动修复',
-    description: '自主诊断、代码补丁生成、测试验证和回滚恢复。',
-    resolvingFailure: '正在解决代码故障...',
-    patchApplied: '已应用精准补丁。',
-    testsPassing: '验证测试已通过。',
-    rollbackRecovered: '安全回滚已恢复。',
-    incidentHistory: '故障历史',
+  "autoRepair": {
+    "title": "闭环自动修复",
+    "description": "自主诊断、补丁生成、测试验证和回滚恢复。",
+    "resolvingFailure": "正在解决事件故障...",
+    "patchApplied": "精准补丁已应用。",
+    "testsPassing": "验证测试通过。",
+    "rollbackRecovered": "精准回滚已安全恢复。",
+    "incidentHistory": "事件历史"
   },
-  codeGraph: {
-    title: 'AST 代码库图谱',
-    description: '符号定义、跨文件调用依赖关系和影响分析。',
-    symbolsIndexed: '已索引符号',
-    callGraph: '调用图谱',
-    impactAnalysis: '影响分析',
-    callerDependencies: '调用依赖项',
+  "codeGraph": {
+    "title": "AST 代码库图谱",
+    "description": "符号定义、cross-file 调用方依赖关系以及影响分析。",
+    "symbolsIndexed": "已索引符号",
+    "callGraph": "调用图",
+    "impactAnalysis": "影响分析",
+    "callerDependencies": "调用方依赖关系"
   },
-  diffReview: {
-    title: '推测性 Diff 审查',
-    description: '提交前风险评分、契约保护和安全审计。',
-    riskRating: '风险评级',
-    securityAudit: '安全审计',
-    secretCheck: '密钥泄露检查',
-    breakingChanges: '公开契约检查',
-    approved: '已批准',
-    rejected: '已拒绝',
+  "diffReview": {
+    "title": "推测性差异审查",
+    "description": "提交前风险评分、契约保护与安全审计。",
+    "riskRating": "风险评级",
+    "securityAudit": "安全审计",
+    "secretCheck": "密钥泄漏检查",
+    "breakingChanges": "破坏性契约检查",
+    "approved": "已批准",
+    "rejected": "已拒绝"
   },
-  approvals: {
-    title: '执行安全网关',
-    description: '审查并批准敏感工具调用、磁盘写入和 Shell 执行。',
-    pendingApprovals: '待审批项',
-    approve: '批准',
-    reject: '拒绝',
-    riskLevel: '风险等级',
-    commandPreview: '命令预览',
-    noPendingApprovals: '无需待审批项。',
+  "approvals": {
+    "title": "执行安全门",
+    "description": "审查并批准敏感的工具调用、文件写入和 Shell 执行。",
+    "pendingApprovals": "待审批",
+    "approve": "批准",
+    "reject": "拒绝",
+    "riskLevel": "风险等级",
+    "commandPreview": "命令预览",
+    "noPendingApprovals": "没有待处理的审批。"
   },
-  settings: {
-    title: '系统设置',
-    language: '语言',
-    theme: '主题',
-    logLevel: '日志级别',
-    resetDefaults: '恢复默认设置',
+  "settings": {
+    "title": "系统设置",
+    "language": "语言",
+    "theme": "主题",
+    "logLevel": "日志级别",
+    "resetDefaults": "恢复默认设置"
   },
-  connections: {
-    title: '通用连接子系统',
-    connectedSuccess: '已成功连接到 **{target}**！',
-    disconnectedSuccess: '已从 **{target}** 断开连接。本地凭据已清除。',
-    alreadyConnected: '目标 **{target}** 已处于连接状态（状态：`connected`）。',
-    notConnected: "当前未连接到 '{target}'。",
-    unrecognizedTarget: "无法识别目标 '{target}'。",
-    rateLimitExceeded: '已超出频率限制：每分钟最多执行 10 条连接命令。请稍候。',
-    apiKeyPrompt: '要连接 **{target}**，请提供您的 {label}:\n`/connect {id} <your_key>`',
-    localPathPrompt: '要连接 **{target}**，请指定本地目录路径：\n`/connect {id} /path/to/{kind}`',
-    oauthDeviceCodePrompt: '要完成 **{target}** 的设备授权：\n1. 打开：{url}\n2. 输入配对码：`{code}`',
-    catalogTitle: '可用连接目录',
-    noActiveConnections: '未找到活动连接。\n\n• 连接集成：`/connect <target>`\n• 查看可用目录：`/connections Catalog`',
-    usageConnect: '**连接命令用法：**\n`/connect <target> [凭据]`\n\n**示例：**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n使用 `/connectionscatalog` 查看所有可用目标。',
-    usageDisconnect: '用法：`/disconnect <target>`\n示例：`/disconnect stripe`',
-    handshakeInProgress: '此目标已有连接握手正在进行中。',
-    pathVerificationFailed: '❌ **{target}** 的路径验证失败：{details}',
-    apiKeyVerificationFailed: '❌ **{target}** 的密钥验证失败：{details}',
-    oauthClickLink: '🔗 **连接 {target}：**\n点击下方链接授权 Zavorth：\n[授权 {target}]({url})',
-    oauthEnded: '⚠️ **{target}** 的 OAuth 授权已结束：{details}',
-    activeConnectionsHeader: '**你的活动连接（{count}）：**',
-    catalogEmpty: '当前连接目录中没有可用目标。',
-    statusHeader: '**连接健康状态：**',
-    statusEmpty: '没有可报告状态的活动连接。',
-    guidanceLabel: '💡 **指引：**',
-    reconnectHint: '• 要重新连接或升级凭据：`/connect {target} <new_credentials>`',
-    disconnectHint: '• 断开连接：`/disconnect {target}`',
-    localPathVerifiedSuffix: '本地目录已验证：`{path}`',
-    credentialsVaultSuffix: '凭据已加密并安全存储在保管库中。',
-    secretStoreFailed: '❌ **{target}** 的加密凭据存储失败：{details}',
-    deviceCodeFlowInstructions: '🔑 **连接 {target}（设备码流程）：**\n1. 打开授权链接：{url}\n2. 在浏览器中确认授权。\n3. Zavorth 将自动完成握手。',
-    missingDeviceVerificationUrl: '缺少设备验证 URL',
-    oauthConnectedSuccess: '✅ 已通过 OAuth2 成功连接到 **{target}**！',
-    oauthExchangeFailed: '❌ **{target}** 的 OAuth 令牌交换失败：{details}',
-    oauthListenerFailed: '⚠️ OAuth 回调监听器启动失败：{details}',
-    oauthConfigActive: '**{target}** 的 OAuth 配置已生效。',
-    catalogConnectHint: '要连接任何目标，请键入：`/connect <target>`',
-    statusLabel: '状态',
-    healthLabel: '健康度',
-    authLabel: '认证',
-    connectedAtLabel: '连接时间',
-    disconnectServiceHint: '• 断开服务连接：`/disconnect <target>`',
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — 参考 {ref}",
+      "hint": "使用交互控件、回复选项编号，或用您自己的话描述您的决定。",
+      "clarificationNeeded": "我无法确定您的决定。请选择一个选项编号或点击其中一个按钮。"
+    },
+    "choices": {
+      "header": "选择如何处理此操作：",
+      "once": "仅运行一次",
+      "session": "本次会话",
+      "always": "始终允许",
+      "defer": "推迟 / 暂停",
+      "deny": "拒绝",
+      "other": "调整 / 自定义",
+      "descriptions": {
+        "once": "仅允许本次执行",
+        "session": "在当前会话中记住",
+        "always": "针对此 tool/pattern 永久记住",
+        "defer": "暂停执行，既不阻止也不取消",
+        "deny": "立即阻止执行",
+        "other": "提供引导指令或修改后的参数"
+      }
+    },
+    "receipt": {
+      "approved": "已批准 {ref} ({choice})。",
+      "denied": "已拒绝批准 {ref}。",
+      "notFound": "未找到 {ref} 的待处理批准。",
+      "resolvedApprovedElsewhere": "已在别处解决：批准 {ref} 已在另一界面获得批准。此处无需任何操作。",
+      "resolvedDeniedElsewhere": "已在别处解决：批准 {ref} 已在另一界面被拒绝。此处无需任何操作。"
+    },
+    "bulk": {
+      "approvedAll": "已批准全部 {count} 项批准 ({choice})。",
+      "deniedAll": "已拒绝 {count} 项批准。",
+      "approvedPartial": "已批准 {total} 项批准中的 {resolved} 项 ({choice})。",
+      "deniedPartial": "已拒绝 {total} 项批准中的 {resolved} 项。",
+      "notFound": "未找到任何待处理的批准。"
+    },
+    "other": {
+      "armed": "请描述您对 {count} 项待处理批准的答复；您的下一条消息将被捕获为决定上下文。",
+      "deniedWithReason": "已拒绝 {count} 项批准。您的答复已转达给代理。",
+      "referencedNotFound": "未找到所引用批准的待处理批准。"
+    }
   },
-};
+  "connections": {
+    "title": "通用连接子系统",
+    "connectedSuccess": "已成功连接到 **{target}**！",
+    "disconnectedSuccess": "已断开与 **{target}** 的连接。本地密钥已清除。",
+    "alreadyConnected": "目标 **{target}** 已连接（状态：`connected`）。",
+    "notConnected": "未连接到'{target}'。",
+    "unrecognizedTarget": "无法识别目标'{target}'。",
+    "rateLimitExceeded": "超出速率限制：您每分钟最多可执行10条连接命令。请稍候。",
+    "apiKeyPrompt": "要连接 **{target}**，请提供您的 {label}：\n`/connect {id} <your_key>`",
+    "localPathPrompt": "要连接 **{target}**，请指定本地目录路径：\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "要完成 **{target}** 的设备授权：\n1. 打开：{url}\n2. 输入配对码：`{code}`",
+    "catalogTitle": "可用连接目录",
+    "noActiveConnections": "未找到活动连接。\n\n• 连接集成：`/connect <target>`\n• 查看可用目录：`/connections catalog`",
+    "usageConnect": "**连接命令用法：**\n`/connect <target> [credential]`\n\n**示例：**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\n使用 `/connections catalog` 查看所有可用目标。",
+    "usageDisconnect": "用法：`/disconnect <target>`\n示例：`/disconnect stripe`",
+    "handshakeInProgress": "此目标的连接握手已在进行中。",
+    "pathVerificationFailed": "❌ **{target}** 的路径验证失败：{details}",
+    "apiKeyVerificationFailed": "❌ **{target}** 的验证探测失败：{details}",
+    "oauthClickLink": "🔗 **连接 {target}：**\n点击下方链接以授权 Zavorth：\n[授权 {target}]({url})",
+    "oauthEnded": "⚠️ **{target}** 的 OAuth 授权已结束：{details}",
+    "activeConnectionsHeader": "**您的活动连接（{count}）：**",
+    "catalogEmpty": "连接目录中当前没有可用目标。",
+    "statusHeader": "**连接健康状态：**",
+    "statusEmpty": "没有可报告状态的活动连接。",
+    "guidanceLabel": "💡 **指导：**",
+    "reconnectHint": "• 要重新连接或升级凭据：`/connect {target} <new_credentials>`",
+    "disconnectHint": "• 要断开连接：`/disconnect {target}`",
+    "localPathVerifiedSuffix": "本地目录已验证：`{path}`",
+    "credentialsVaultSuffix": "凭据已加密并安全存储在保险库中。",
+    "secretStoreFailed": "❌ 为 **{target}** 存储加密凭据失败：{details}",
+    "deviceCodeFlowInstructions": "🔑 **连接 {target}（设备码流程）：**\n1. 打开授权链接：{url}\n2. 在浏览器中确认授权。\n3. Zavorth 将自动完成握手。",
+    "missingDeviceVerificationUrl": "缺少设备验证 URL",
+    "oauthConnectedSuccess": "✅ 已通过 OAuth2 成功连接到 **{target}**！",
+    "oauthExchangeFailed": "❌ OAuth 为 **{target}** 交换令牌失败：{details}",
+    "oauthListenerFailed": "⚠️ 无法启动 OAuth 回调监听器：{details}",
+    "oauthConfigActive": "**{target}** 的 OAuth 配置已激活。",
+    "catalogConnectHint": "要连接任何目标，请输入：`/connect <target>`",
+    "statusLabel": "状态",
+    "healthLabel": "健康",
+    "authLabel": "认证",
+    "connectedAtLabel": "连接时间",
+    "disconnectServiceHint": "• 断开服务连接：`/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "已为 {id} 更新人格姿态。",
+    "memoryInspected": "{id} 的记忆图：共 {count} 条记录。",
+    "memoryCleared": "已为 {id} 清除记忆。",
+    "pipelineStarted": "流水线已启动：{chain}。",
+    "invalidSyntax": "语法无效。预期格式：/bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "在注册表中未找到人格 {id}。"
+  }
+});

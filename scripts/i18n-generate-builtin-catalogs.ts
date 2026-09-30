@@ -25,7 +25,7 @@ import {
   collectOverlayLeaves,
 } from '../src/services/localization/catalogs/catalogOverlay.js';
 import type { LocalizationCatalog } from '../src/services/localization/localeContracts.js';
-import { SUPPORTED_LOCALES } from '../src/services/localization/localeContracts.js';
+import { CURATED_LOCALES, SUPPORTED_LOCALES } from '../src/services/localization/localeContracts.js';
 import { TranslationMemory } from '../src/services/localization/translation-memory.js';
 
 interface RunOptions {
@@ -78,6 +78,22 @@ function localeToIdentifier(locale: string): string {
 
 function builtinCatalogExists(catalogsDir: string, locale: string): boolean {
   return fs.existsSync(path.join(catalogsDir, `${locale}.ts`));
+}
+
+/**
+ * The English base is the supported locale whose catalog is NOT an overlay:
+ * it is the source every other catalog extends, so --force must never
+ * regenerate it. Derived from file content, never a hardcoded code.
+ */
+function resolveEnglishBase(catalogsDir: string): string {
+  for (const locale of SUPPORTED_LOCALES) {
+    const file = path.join(catalogsDir, `${locale}.ts`);
+    if (!fs.existsSync(file)) continue;
+    if (!fs.readFileSync(file, 'utf8').includes('overlayOnEnglish(')) {
+      return locale;
+    }
+  }
+  throw new Error('Could not find the non-overlay English base catalog among supported locales.');
 }
 
 function registerInIndex(catalogsDir: string, locale: string): void {
@@ -191,21 +207,41 @@ async function main(): Promise<void> {
   const allowlist = JSON.parse(fs.readFileSync(allowlistPath, 'utf8')) as { missingLocales: string[] };
 
   const localesArg = process.argv.find((arg) => arg.startsWith('--locales='));
-  const locales = localesArg
+  const requested = localesArg
     ? localesArg.slice('--locales='.length).split(',').map((entry) => entry.trim()).filter(Boolean)
     : allowlist.missingLocales.filter((locale) => SUPPORTED_LOCALES.includes(locale as never));
 
-  const pending = locales.filter((locale) => !builtinCatalogExists(catalogsDir, locale));
+  // A catalog only carries the English namespaces it was generated from, so a
+  // newly added English namespace silently falls back to English until the
+  // existing catalog is regenerated. --force re-translates them. The English
+  // base itself is always excluded: it is the source, never a target (derived
+  // from the overlay contract, not a literal code).
+  const force = process.argv.includes('--force');
+  const englishBase = resolveEnglishBase(catalogsDir);
+  // Full-run default excludes curated catalogs: they are maintained by hand and
+  // must not be overwritten by AI output. An explicit --locales can still target
+  // them (operator intent), except the English base, which is always the source.
+  const curated = new Set<string>(CURATED_LOCALES as readonly string[]);
+  const allTargets = SUPPORTED_LOCALES.filter((locale) => !curated.has(locale));
+  const targets = force && requested.length === 0
+    ? allTargets
+    : requested.filter((locale) => locale !== englishBase);
+  const pending = force ? targets : targets.filter((locale) => !builtinCatalogExists(catalogsDir, locale));
   if (pending.length === 0) {
     console.log('nothing to generate: every requested locale already has a builtin catalog');
     return;
   }
 
+  // Provider and model stay optional: the governed runtime owns routing and
+  // credentials, and these only narrow the route when an operator sets them.
   await run({
     locales: pending,
     catalogsDir,
     allowlistPath,
-    bridge: new ZavorthLlmTranslationBridge(),
+    bridge: new ZavorthLlmTranslationBridge(
+      process.env.ZAVORTH_I18N_PROVIDER,
+      process.env.ZAVORTH_I18N_MODEL,
+    ),
   });
   console.log('done: regenerate the coverage baseline only if drift budgets changed');
 }

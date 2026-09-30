@@ -1,185 +1,308 @@
+/**
+ * Generated builtin catalog for "ga" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const ga: LocalizationCatalog = {
-  common: {
-    save: 'Sábháil',
-    saving: 'Ag sábháil...',
-    cancel: 'Cealaigh',
-    close: 'Dún',
-    confirm: 'Deimhnigh',
-    delete: 'Scrios',
-    refresh: 'Athnuaigh',
-    retry: 'Bain triail eile as',
-    search: 'Cuardaigh...',
-    loading: 'Ag lódáil...',
-    create: 'Cruthaigh',
-    creating: 'Ag cruthú...',
-    clear: 'Glan',
-    enabled: 'Cumasaithe',
-    disabled: 'Díchumasaithe',
-    active: 'Gníomhach',
-    inactive: 'Neamhghníomhach',
-    status: 'Stádas',
-    actions: 'Gníomhartha',
-    details: 'Sonraí',
-    error: 'Earráid',
-    success: 'D’éirigh leis',
-    none: 'Dada',
+export const ga: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Sábháil",
+    "saving": "Á shábháil...",
+    "cancel": "Cealaigh",
+    "close": "Dún",
+    "confirm": "Deimhnigh",
+    "delete": "Scrios",
+    "refresh": "Athnuaigh",
+    "retry": "Bain triail eile as",
+    "search": "Cuardaigh...",
+    "loading": "Á lódáil...",
+    "create": "Cruthaigh",
+    "creating": "Á chruthú...",
+    "clear": "Glan",
+    "enabled": "Cumasaithe",
+    "disabled": "Díchumasaithe",
+    "active": "Gníomhach",
+    "inactive": "Neamhghníomhach",
+    "status": "Stádas",
+    "actions": "Gníomhartha",
+    "details": "Sonraí",
+    "error": "Earráid",
+    "success": "Rath",
+    "none": "Dada"
   },
-  app: {
-    title: 'Zavorth Deasc',
-    tagline: 'Sraith Forbartha Saorga Neamhspleách',
-    chat: 'Comhrá',
-    files: 'Comhaid',
-    approvals: 'Ceaduithe',
-    memory: 'Cuimhne Mnemos',
-    plugins: 'Breiseáin',
-    channels: 'Cainéil',
-    settings: 'Socruithe',
-    workboard: 'Maitrís Kanban',
-    automations: 'Uathoibrithe',
-    analytics: 'Anailísíocht',
+  "app": {
+    "title": "Zavorth Deisce",
+    "tagline": "Sraith Forbartha AI Uathrialach",
+    "chat": "Comhrá",
+    "files": "Comhaid",
+    "approvals": "Ceaduithe",
+    "memory": "Cuimhne Mnemos",
+    "plugins": "Breiseáin",
+    "channels": "Cainéil",
+    "settings": "Socruithe",
+    "workboard": "Maitrís Kanban",
+    "automations": "Uathoibrithe",
+    "analytics": "Anailísíocht"
   },
-  chat: {
-    placeholder: 'Cuir ceist ar Zavorth nó tabhair tasc forbartha...',
-    send: 'Seol',
-    stop: 'Stop',
-    clearHistory: 'Glan Stair',
-    emptyState: 'Níl aon teachtaireachtaí fós. Seol ordú chun tosú.',
-    tokens: 'comharthaí',
-    thinking: 'Ag smaoineamh...',
-    errorOccurred: 'Tharla earráid agus an freagra á ghiniúint.',
+  "chat": {
+    "placeholder": "Fiafraigh aon rud de Zavorth nó tabhair misean códaithe dó...",
+    "send": "Seol",
+    "clearHistory": "Glan an Stair",
+    "emptyState": "Níl aon theachtaireacht fós. Seol leid chun tosú.",
+    "tokens": "comharthaí",
+    "thinking": "Ag smaoineamh...",
+    "errorOccurred": "Tharla earráid agus an freagra á ghiniúint."
   },
-  channels: {
-    title: 'Geata Iolchainéil',
-    description: 'Cumraigh agus déan monatóireacht ar dhroichead ardáin teachtaireachtaí.',
-    primaryChannel: 'Príomhchainéal',
-    telegram: 'Geata Telegram',
-    discord: 'Geata Discord',
-    slack: 'Geata Slack',
-    whatsapp: 'Geata WhatsApp',
-    web: 'Consól Gréasáin',
-    notConfigured: 'Gan Chumrú',
-    connected: 'Ceangailte',
-    disconnected: 'Dícheangailte',
+  "channels": {
+    "title": "Geata Ilchainéil",
+    "description": "Cumraigh agus monatóireacht a dhéanamh ar dhroichid ardán teachtaireachtaí seachtracha.",
+    "primaryChannel": "Príomhchainéal",
+    "telegram": "Geata Telegram",
+    "discord": "Geata Discord",
+    "slack": "Geata Slack",
+    "whatsapp": "Geata WhatsApp",
+    "web": "Consól Gréasáin",
+    "notConfigured": "Gan Chumrú",
+    "connected": "Nasctha",
+    "disconnected": "Dínasctha"
   },
-  providers: {
-    title: 'Ródaire Samhlacha LLM',
-    description: 'Cumraigh príomhsholáthraithe AI, eochracha API agus bealaí cúltaca.',
-    primaryProvider: 'Príomhsholáthraí',
-    primaryModel: 'Príomhshamhail',
-    fallbackModel: 'Samhail Chúltaca',
-    apiKey: 'Eochair API',
-    saveRoute: 'Sábháil Bealach',
-    savedSuccessfully: 'Bealach AI sábháilte go rathúil.',
-    saveFailed: 'Theip ar shábháil chumraíocht an bhealaigh AI.',
+  "providers": {
+    "title": "Ródair Samhla LLM",
+    "description": "Cumraigh soláthraithe AI príomhúla, dintiúir API, agus ródú cúltaca.",
+    "primaryProvider": "Soláthraí Príomhúil",
+    "primaryModel": "Samhail Phríomhúil",
+    "fallbackModel": "Samhail Chúltaca",
+    "apiKey": "Eochair API",
+    "saveRoute": "Sábháil an Bealach",
+    "savedSuccessfully": "Sábháladh bealach an AI go rathúil.",
+    "saveFailed": "Theip ar shábháil chumraíocht bealach an AI.",
+    "interview": {
+      "choices": {
+        "title": "Gníomhartha atá ar Fáil:"
+      },
+      "unreachable": {
+        "title": "Ní féidir Críochphointe an tSoláthraí a Bhaint Amach",
+        "desc": "Níorbh fhéidir an bun-URL sonraithe a bhaint amach thar an líonra. Deimhnigh an t-óstach, an port, nó an nascacht líonra le do thoil.",
+        "choice": {
+          "fix_base_url": "Nuashonraigh bun-URL nó hostname/port",
+          "retry_reachability": "Bain triail eile as an nasc",
+          "delegate_agent_reachability": "Iarr ar Zavorth Agent diagnóisiú agus cumrú a dhéanamh"
+        }
+      },
+      "tlsFailure": {
+        "title": "Teip ar Lámháithniú TLS / SSL",
+        "desc": "Theip ar fhíorú teastais SSL/TLS nó tá an críochphointe ag freastal ar HTTP simplí ar URL HTTPS.",
+        "choice": {
+          "switch_to_http": "Athraigh an prótacal go HTTP simplí",
+          "allow_self_signed": "Glac le teastais self-signed TLS don tsoláthraí seo",
+          "delegate_agent_tls": "Iarr ar Zavorth Agent paraiméadair TLS a chumrú"
+        }
+      },
+      "authRejected": {
+        "title": "Fianú Diúltaithe (HTTP 401)",
+        "desc": "Dhiúltaigh an soláthraí dintiúir an iarratais. Tá an eochair API ar iarraidh, neamhbhailí, nó tá formáid cheanntáisc údaraithe shaincheaptha de dhíth uirthi.",
+        "choice": {
+          "update_api_key": "Cuir eochair API ar fáil nó nuashonraigh í",
+          "custom_auth_header": "Athraigh formáid an cheanntáisce údaraithe",
+          "disable_auth": "Bain úsáid as mód gan fhianú (Áitiúil / Gan eochair API)"
+        }
+      },
+      "forbidden": {
+        "title": "Rochtain Coiscthe (HTTP 403)",
+        "desc": "Fuair an freastalaí an t-iarratas ach dhiúltaigh sé an t-údarú. D'fhéadfadh sé seo a léiriú nach bhfuil go leor creidmheasanna API ann, go bhfuil ceanntásca eagraíochta ar iarraidh, nó go bhfuil srianta IP i bhfeidhm.",
+        "choice": {
+          "set_org_header": "Cuir ceanntásc eagraíochta nó tionscadail leis",
+          "update_api_key_forbidden": "Bain úsáid as eochair API eile le ceadanna ardaithe",
+          "delegate_agent_forbidden": "Iarr ar Zavorth Agent ceadanna API a fhiosrú"
+        }
+      },
+      "nonJson": {
+        "title": "Freagra Neamh-JSON Faighte",
+        "desc": "D'fhill an críochphointe HTML nó gnáth-théacs in ionad JSON. D'fhéadfadh an URL bunúsach a bheith dírithe ar dheais ghréasáin in ionad fréimh an API.",
+        "choice": {
+          "adjust_base_path": "Coigeartaigh cosán API an URL bhunúsaigh",
+          "switch_to_stdio": "Aistrigh go prótacal próisis stdio command-line",
+          "delegate_agent_nonjson": "Iarr ar Zavorth Agent oiriúntóir saincheaptha a scríobh"
+        }
+      },
+      "noModelListing": {
+        "title": "Theip ar Fhionnachtain Múnlaí (Gan Múnlaí Liostaithe)",
+        "desc": "Ní nochtaíonn an críochphointe críochphointe caighdeánach /v1/models ná d'fhill sé liosta folamh múnlaí.",
+        "choice": {
+          "custom_models_endpoint": "Sonraigh cosán malartach críochphointe fionnachtana múnlaí",
+          "manual_model_ids": "Cuir aitheantas(aitheantas) múnla isteach de láimh",
+          "test_direct_chat_model": "Tástáil comhrá díreach le haitheantas múnla ar leith",
+          "delegate_agent_models": "Iarr ar Zavorth Agent taighde a dhéanamh ar mhúnlaí atá ar fáil"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Clúdach Iarratais/Freagartha Gan Choinne",
+        "desc": "D'fhreagair an críochphointe le JSON, ach ní mheaitseálann scéimre an fhreagartha an bhformáid sreinge atá comhoiriúnach le OpenAI.",
+        "choice": {
+          "declarative_wire_mapping": "Cumraigh mapáil réimse dhearbhaitheach (Tiomsaitheoir Scéimre Sreinge)",
+          "switch_known_protocol": "Aistrigh go dtí oiriúntóir prótacail dhúchais aitheanta",
+          "delegate_agent_envelope": "Iarr ar Zavorth Agent oiriúntóir saincheaptha a scríobh (Doras 3)"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'Banchuimhne Bhuan Mnemos',
-    description: 'Fíricí comhthéacs, cuardach veicteoireach agus coinneáil eolais.',
-    searchFacts: 'Cuardaigh fíricí a mheabhraítear...',
-    recall: 'Aisghabháil Eolais',
-    forget: 'Dearmad a dhéanamh ar fhíric',
-    totalFacts: 'Fíricí Iomlána',
-    noFactsRecorded: 'Níl aon fhíricí cuimhne taifeadta fós.',
+  "mnemos": {
+    "title": "Cuimhne Sheasmhach Mnemos",
+    "description": "Fíricí comhthéacs, meabhairghairm veicteoireach shéimeantach, agus stóráil eolais cross-session.",
+    "searchFacts": "Cuardaigh fíricí meabhracha...",
+    "recall": "Meabhairghairm Eolais",
+    "forget": "Déan Dearmad ar Fhíric",
+    "totalFacts": "Iomlán na bhFíricí",
+    "noFactsRecorded": "Níor taifeadadh aon fhíric cuimhne go fóil."
   },
-  kanban: {
-    title: 'Maitrís Kanban Swarm',
-    description: 'Dul chun cinn tascanna i bhfíor-am, sannacháin oibrithe agus deisiú.',
-    backlog: 'Cúlriaráiste',
-    inProgress: 'Ar Siúl',
-    review: 'Athbhreithniú',
-    autoRepairLane: 'Uathdheisiú',
-    done: 'Déanta',
-    createTask: 'Tasc Nua',
-    taskTitle: 'Teideal an Taisc',
-    priority: 'Tosaíocht',
+  "kanban": {
+    "title": "Maitrís Kanban an tSaithithe",
+    "description": "Dul chun cinn tascanna DAG i bhfíor-am, sannta oibrithe, agus stáit deisithe.",
+    "backlog": "Cúlwaité",
+    "inProgress": "Ar siúl",
+    "review": "Athbhreithniú",
+    "autoRepairLane": "Féin-dheisiú",
+    "done": "Déanta",
+    "createTask": "Tasc nua",
+    "taskTitle": "Teideal an tasc",
+    "priority": "Tosaíocht"
   },
-  autoRepair: {
-    title: 'Uathdheisiú Lúb Dúnta',
-    description: 'Diagnóis neamhspleách, giniúint paistí, bailíochtú tástálacha agus rolladh siar.',
-    resolvingFailure: 'Teip cóid á réiteach...',
-    patchApplied: 'Paiste máinliachta curtha i bhfeidhm.',
-    testsPassing: 'Tástálacha fíoraithe rite go rathúil.',
-    rollbackRecovered: 'Rolladh siar sábháilte aisghafa.',
-    incidentHistory: 'Stair na dTeagmhas',
+  "autoRepair": {
+    "title": "Féin-Dheisiú Lúabe Dúnta",
+    "description": "Diagnóis uathrialaitheach, ginte paiste, bailíochtú tástála, agus aisghabháil cúlscortha.",
+    "resolvingFailure": "Teip teagmhais á réiteach...",
+    "patchApplied": "Paiste máinliachta curtha i bhfeidhm.",
+    "testsPassing": "Tástálacha fíoraithe ag rith go rathúil.",
+    "rollbackRecovered": "Cúlscor máinliachta aisléagtha go sábháilte.",
+    "incidentHistory": "Stair Theagmhais"
   },
-  codeGraph: {
-    title: 'Graf Chódchruinne AST',
-    description: 'Sainmhínithe siombailí, spleáchais ghlaonna agus anailís tionchair.',
-    symbolsIndexed: 'Siombailí Innéacsaithe',
-    callGraph: 'Graf Glaonna',
-    impactAnalysis: 'Anailís Tionchair',
-    callerDependencies: 'Spleáchais Ghlaoiteora',
+  "codeGraph": {
+    "title": "Ggraf Cód Bhoinn AST",
+    "description": "Sainmhínithe siombailí, spleáchais ghlaoiteoirí cross-file, agus anailís tionchair.",
+    "symbolsIndexed": "Siombailí Innéacsaithe",
+    "callGraph": "Graf Glaonna",
+    "impactAnalysis": "Anailís Tionchair",
+    "callerDependencies": "Spleáchais Ghlaoiteoirí"
   },
-  diffReview: {
-    title: 'Athbhreithniú Tuairimíochta Diff',
-    description: 'Scóráil riosca réamh-ghealltanais, cosaint conarthaí agus iniúchadh slándála.',
-    riskRating: 'Rátáil Riosca',
-    securityAudit: 'Iniúchadh Slándála',
-    secretCheck: 'Seiceáil Sceite Rúin',
-    breakingChanges: 'Seiceáil Briste Conarthaí Poiblí',
-    approved: 'Ceadaithe',
-    rejected: 'Diúltaithe',
+  "diffReview": {
+    "title": "Athbhreithniú Difreálach Speacúil",
+    "description": "Scórú riosca réamh-thiomanta, cosaint conarthaí, agus iniúchadh slándála.",
+    "riskRating": "Rátáil Riosca",
+    "securityAudit": "Iniúchadh Slándála",
+    "secretCheck": "Seiceáil Sceithe Rúin",
+    "breakingChanges": "Seiceáil Briseadh Conartha",
+    "approved": "Ceadaithe",
+    "rejected": "Diúltaithe"
   },
-  approvals: {
-    title: 'Geata Slándála Forghníomhaithe',
-    description: 'Déan athbhreithniú ar ghlaonna uirlisí íogaire, scríobh comhad agus orduithe bhlaosc.',
-    pendingApprovals: 'Ceaduithe ar Feitheamh',
-    approve: 'Ceadaigh',
-    reject: 'Diúltaigh',
-    riskLevel: 'Leibhéal Riosca',
-    commandPreview: 'Réamhamharc ar an Ordú',
-    noPendingApprovals: 'Níl aon cheaduithe ar feitheamh ag teastáil.',
+  "approvals": {
+    "title": "Geata Sábháilteachta Forghníomhaithe",
+    "description": "Athbhreithnigh agus ceaduigh glaonna uirlisí íogair, scríbhneoireacht chomhad, agus forghníomhú bhlaosc.",
+    "pendingApprovals": "Ceaduithe ar Feitheamh",
+    "approve": "Ceadaigh",
+    "reject": "Diúltaigh",
+    "riskLevel": "Leibhéal Riosca",
+    "commandPreview": "Réamhamharc ar an Ordú",
+    "noPendingApprovals": "Níl ceaduithe ar feitheamh riachtanach."
   },
-  settings: {
-    title: 'Socruithe Córais',
-    language: 'Teanga',
-    theme: 'Téama',
-    logLevel: 'Leibhéal Loga',
-    resetDefaults: 'Athshocraigh go Réamhshocruithe',
+  "settings": {
+    "title": "Socruithe Córais",
+    "language": "Teanga",
+    "theme": "Téama",
+    "logLevel": "Leibhéal Logála",
+    "resetDefaults": "Athshocraigh go Réamhshocruithe"
   },
-  connections: {
-    title: 'Fóchóras Uilíoch Nasc',
-    connectedSuccess: 'D\'eistear go rathúil le **{target}**!',
-    disconnectedSuccess: 'Díceangadh ó **{target}**. Baintear creidmheasanna áitiúla.',
-    alreadyConnected: 'Tá an sprioc **{target}** ceangailte cheana féin (stádas: `connected`).',
-    notConnected: "Níl aon nasc gníomhach le '{target}'.",
-    unrecognizedTarget: "Ní aithnítear an sprioc '{target}'.",
-    rateLimitExceeded: 'Sáraíodh an teorainn ráta: is féidir 10 n-ordú nasc ar a mhéad a rith in aghaidh na nóiméide. Fan go fóill, le do thoil.',
-    apiKeyPrompt: 'Chun **{target}** a nascadh, cuir do {label} ar fáil:\n`/connect {id} <your_key>`',
-    localPathPrompt: 'Chun **{target}** a nascadh, sonraigh conair an fhillteáin áitiúil:\n`/connect {id} /conair/na/{kind}`',
-    oauthDeviceCodePrompt: 'Chun údarú an fheiste a chur i gcrích le haghaidh **{target}**:\n1. Oscail: {url}\n2. Cuir isteach an cód péireála: `{code}`',
-    catalogTitle: 'Catalóg na Nascanna atá ar Fáil',
-    noActiveConnections: 'Níor aimsíodh aon naisc ghníomhacha.\n\n• Ceangail comhtháthú: `/connect <target>`\n• Féach ar an gcatalóg: `/connections catalog`',
-    usageConnect: '**Úsáid an Ordaithe Connect:**\n`/connect <target> [creidmheas]`\n\n**Samplaí:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /conair/vault`\n\nBain úsáid as `/connections catalog` chun gach sprioc a fheiceáil.',
-    usageDisconnect: 'Úsáid: `/disconnect <target>`\nSampla: `/disconnect stripe`',
-    handshakeInProgress: 'Tá iarracht nasc ar siúl cheana féin don sprioc seo.',
-    pathVerificationFailed: '❌ Theip ar fhíorú conaire le haghaidh **{target}**: {details}',
-    apiKeyVerificationFailed: '❌ Theip ar fhíorú eochrach le haghaidh **{target}**: {details}',
-    oauthClickLink: '🔗 **Nasc {target}:**\nCliceáil ar an nasc thíos chun Zavorth a údarú:\n[Údaraigh {target}]({url})',
-    oauthEnded: '⚠️ Tháinig deireadh le húdarú OAuth le haghaidh **{target}**: {details}',
-    activeConnectionsHeader: '**Do Naisc Ghníomhacha ({count}):**',
-    catalogEmpty: 'Níl aon spriocanna ar fáil sa chatalóg nasc faoi láthair.',
-    statusHeader: '**Stádas Sláinte na Nascanna:**',
-    statusEmpty: 'Níl aon naisc ghníomhacha le stádas a thuairisciú.',
-    guidanceLabel: '💡 **Treoireacht:**',
-    reconnectHint: '• Athnasc nó creidmheasanna a nuashonrú: `/connect {target} <new_credentials>`',
-    disconnectHint: '• Díceangail: `/disconnect {target}`',
-    localPathVerifiedSuffix: 'Fillteán áitiúil deimhnithe: `{path}`',
-    credentialsVaultSuffix: 'Tá creidmheasanna criptithe agus stóráilte go slán sa taisce.',
-    secretStoreFailed: '❌ Theip ar stóráil creidmheasanna criptithe le haghaidh **{target}**: {details}',
-    deviceCodeFlowInstructions: '🔑 **Nasc {target} (Sreabhadh Cód Feiste):**\n1. Oscail an nasc údraithe: {url}\n2. Deimhnigh an t-údarú i do bhrabhsálaí.\n3. Críochnóidh Zavorth an lámhchaidreamh go huathoibríoch.',
-    missingDeviceVerificationUrl: 'URL fíoraithe feiste ar iarraidh',
-    oauthConnectedSuccess: '✅ D\'eistear go rathúil le **{target}** trí OAuth2!',
-    oauthExchangeFailed: '❌ Theip ar mhalartán comharthaí OAuth le haghaidh **{target}**: {details}',
-    oauthListenerFailed: '⚠️ Theip ar thosú éisteoir athghlao OAuth: {details}',
-    oauthConfigActive: 'Tá cumraíocht OAuth le haghaidh **{target}** gníomhach.',
-    catalogConnectHint: 'Chun aon sprioc a nascadh, clóscríobh: `/connect <target>`',
-    statusLabel: 'Stádas',
-    healthLabel: 'Sláinte',
-    authLabel: 'Fíorú',
-    connectedAtLabel: 'Ceangailte ag',
-    disconnectServiceHint: '• Díceangail seirbhís: `/disconnect <target>`',
+  "approval": {
+    "prompt": {
+      "hint": "Bain úsáid as na rialuithe idirghníomhacha, freagair le huimhir an rogha, nó déan cur síos ar do chinneadh i d'fhocail féin.",
+      "clarificationNeeded": "Níorbh fhéidir liom do chinneadh a chinneadh go cinnte. Roghnaigh uimhir rogha nó cliceáil ar cheann de na cnaipí."
+    },
+    "choices": {
+      "header": "Roghnaigh conas an gníomh seo a láimhseáil:",
+      "once": "Rith uair amháin",
+      "session": "An seisiún seo",
+      "always": "Ceadaigh i gcónaí",
+      "defer": "Iarchur / Sos",
+      "deny": "Diúltaigh",
+      "other": "Coigeartaigh / Saincheaptha",
+      "descriptions": {
+        "once": "Ceadaigh an fhorghníomhú seo amháin",
+        "session": "Cuimhnigh don seisiún reatha é",
+        "always": "Cuimhnigh go buan don tool/pattern seo é",
+        "defer": "Cuir an fhorghníomhú ar sos gan é a chosc ná a chealú",
+        "deny": "Cuir cosc ar an bhforghníomhú láithreach",
+        "other": "Cuir treoracha stiúrtha nó paraiméadair athraithe ar fáil"
+      }
+    },
+    "receipt": {
+      "approved": "Ceadaithe {ref} ({choice}).",
+      "denied": "Diúltaíodh ceadú {ref}.",
+      "notFound": "Níor aimsíodh aon cheadú ar feitheamh do {ref}.",
+      "resolvedApprovedElsewhere": "Réitithe in áit eile: ceadáodh an ceadú {ref} ar dromchla eile. Ní gá aon ghníomh anseo.",
+      "resolvedDeniedElsewhere": "Réitithe in áit eile: diúltaíodh an ceadú {ref} ar dromchla eile. Ní gá aon ghníomh anseo."
+    },
+    "bulk": {
+      "approvedAll": "Ceadaithe na {count} ceadú(í) go léir ({choice}).",
+      "deniedAll": "Diúltaíodh {count} ceadú(í).",
+      "approvedPartial": "Ceadaithe {resolved} as {total} ceadú(í) ({choice}).",
+      "deniedPartial": "Diúltaíodh {resolved} as {total} ceadú(í).",
+      "notFound": "Níor aimsíodh aon cheadú ar feitheamh do gach ceann."
+    },
+    "other": {
+      "armed": "Déan cur síos ar d'fhreagra do {count} ceadú(í) ar feitheamh; gabhtar do chéad teachtaireacht eile mar chomhthéacs an chinnidh.",
+      "deniedWithReason": "Diúltaíodh {count} ceadú(í). Cuireadh d'fhreagra chuig an ghníomhaire.",
+      "referencedNotFound": "Níor aimsíodh aon cheadú ar feitheamh do na ceaduithe dá dtagraítear."
+    }
   },
-};
+  "connections": {
+    "title": "Fochóras Ceangail Uilíoch",
+    "connectedSuccess": "Ceangailte le **{target}** go rathúil!",
+    "disconnectedSuccess": "Dícheangailte ó **{target}**. Rúin áitiúla glanta.",
+    "alreadyConnected": "Tá an sprioc **{target}** ceangailte cheana féin (stádas: `connected`).",
+    "notConnected": "Gan ceangal le '{target}'.",
+    "unrecognizedTarget": "Ní aithnítear an sprioc '{target}'.",
+    "rateLimitExceeded": "Srian rátais sáraithe: Is féidir leat 10 n-ordú ceangail ar a mhéid a fhorghníomhú in aghaidh an nóiméid. Fan, le do thoil.",
+    "apiKeyPrompt": "Chun **{target}** a nascadh, tabhair do {label}:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "Chun **{target}** a nascadh, sonraigh conair an chomhadlann áitiúil:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "Chun údarú feiste do **{target}** a chur i gcrích:\n1. Oscail: {url}\n2. Cuir isteach an cód péirála: `{code}`",
+    "catalogTitle": "Catalog na gCeangal atá ar Fáil",
+    "noActiveConnections": "Níor aimsíodh aon cheangail ghníomhacha.\n\n• Ceangail comhtháthú: `/connect <target>`\n• Féach ar an gcatalog atá ar fáil: `/connections catalog`",
+    "usageConnect": "**Úsáid an Ordaithe Ceangail:**\n`/connect <target> [credential]`\n\n**Samplaí:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nBain úsáid as `/connections catalog` chun gach sprioc atá ar fáil a fheiceáil.",
+    "usageDisconnect": "Úsáid: `/disconnect <target>`\nSampla: `/disconnect stripe`",
+    "handshakeInProgress": "Tá lámhshuathadh ceangail ar siúl cheana féin don sprioc seo.",
+    "pathVerificationFailed": "❌ Theip ar fhíorú na conaire do **{target}**: {details}",
+    "apiKeyVerificationFailed": "❌ Theip ar an gping fíoraithe do **{target}**: {details}",
+    "oauthClickLink": "🔗 **Ceangail {target}:**\nCliceáil an nasc thíos chun Zavorth a údarú:\n[Údaraigh {target}]({url})",
+    "oauthEnded": "⚠️ Chríochnaigh údarú OAuth do **{target}**: {details}",
+    "activeConnectionsHeader": "**Do Cheangail Ghníomhacha ({count}):**",
+    "catalogEmpty": "Níl aon spriocanna ar fáil faoi láthair sa chatalog ceangail.",
+    "statusHeader": "**Stádas Sláinte an Cheangail:**",
+    "statusEmpty": "Níl aon cheangail ghníomhacha ann chun stádas a thuairisciú.",
+    "guidanceLabel": "💡 **Treoir:**",
+    "reconnectHint": "• Chun athcheangal nó dintiúir a uasghrádú: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• Chun dícheangal: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Comhadlann áitiúil fíoraithe ag: `{path}`",
+    "credentialsVaultSuffix": "Dintiúir criptithe agus stóráilte go slán sa vault.",
+    "secretStoreFailed": "❌ Theip ar dhintiúir criptithe a stóráil do **{target}**: {details}",
+    "deviceCodeFlowInstructions": "🔑 **Ceangail {target} (Sreabhadh Cód Feiste):**\n1. Oscail an nasc údaraithe: {url}\n2. Deimhnigh an t-údarú i do bhrabhsálaí.\n3. Comhlánóidh Zavorth an lámhshuathadh go huathoibríoch.",
+    "missingDeviceVerificationUrl": "URL fíoraithe feiste URL ar iarraidh",
+    "oauthConnectedSuccess": "✅ Ceangailte go rathúil le **{target}** trí OAuth2!",
+    "oauthExchangeFailed": "❌ Theip ar mhalartú comhartha OAuth do **{target}**: {details}",
+    "oauthListenerFailed": "⚠️ Theip ar thosú éisteora aisghlaoite OAuth: {details}",
+    "oauthConfigActive": "Tá cumraitheacht OAuth do **{target}** gníomhach.",
+    "catalogConnectHint": "Chun aon sprioc a nascadh, clóscríobh: `/connect <target>`",
+    "statusLabel": "Stádas",
+    "healthLabel": "Sláinte",
+    "authLabel": "Fíordheimhniú",
+    "connectedAtLabel": "Ceangailte Ag",
+    "disconnectServiceHint": "• Dícheangail seirbhís: `/disconnect <target>`"
+  },
+  "bot": {
+    "toneUpdated": "Nuashonraíodh staid pearsa do {id}.",
+    "memoryInspected": "Graf cuimhne do {id}: {count} iontrálacha.",
+    "memoryCleared": "Glanadh an chuimhne do {id}.",
+    "pipelineStarted": "Píblíne gníomhachtaithe: {chain}.",
+    "invalidSyntax": "Comhréir neamhbhailí. Formáid ionchais: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "Níor aimsíodh an phearsa {id} sa chlár."
+  }
+});

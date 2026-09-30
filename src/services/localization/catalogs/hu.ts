@@ -1,185 +1,267 @@
+/**
+ * Generated builtin catalog for "hu" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const hu: LocalizationCatalog = {
-  common: {
-    save: 'Mentés',
-    saving: 'Mentés...',
-    cancel: 'Mégse',
-    close: 'Bezárás',
-    confirm: 'Megerősítés',
-    delete: 'Törlés',
-    refresh: 'Frissítés',
-    retry: 'Újrapróbálkozás',
-    search: 'Keresés...',
-    loading: 'Betöltés...',
-    create: 'Létrehozás',
-    creating: 'Létrehozás...',
-    clear: 'Törlés',
-    enabled: 'Engedélyezve',
-    disabled: 'Letiltva',
-    active: 'Aktív',
-    inactive: 'Inaktív',
-    status: 'Állapot',
-    actions: 'Műveletek',
-    details: 'Részletek',
-    error: 'Hiba',
-    success: 'Sikeres',
-    none: 'Nincs',
+export const hu: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Mentés",
+    "saving": "Mentés...",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "confirm": "Megerősítés",
+    "delete": "Törlés",
+    "refresh": "Frissítés",
+    "retry": "Újra",
+    "search": "Keresés...",
+    "loading": "Betöltés...",
+    "create": "Létrehozás",
+    "creating": "Létrehozás...",
+    "clear": "Törlés",
+    "enabled": "Engedélyezve",
+    "disabled": "Letiltva",
+    "active": "Aktív",
+    "inactive": "Inaktív",
+    "status": "Állapot",
+    "actions": "Műveletek",
+    "details": "Részletek",
+    "error": "Hiba",
+    "success": "Sikeres",
+    "none": "Nincs"
   },
-  app: {
-    title: 'Zavorth asztali számítógép',
-    tagline: 'Autonóm MI Fejlesztői Környezet',
-    chat: 'Csevegés',
-    files: 'Fájlok',
-    approvals: 'Jóváhagyások',
-    memory: 'Mnemos Memória',
-    plugins: 'Bővítmények',
-    channels: 'Csatornák',
-    settings: 'Beállítások',
-    workboard: 'Kanban Mátrix',
-    automations: 'Automatizálások',
-    analytics: 'Elemzések',
+  "app": {
+    "title": "Zavorth Asztali alkalmazás",
+    "tagline": "Autonóm AI fejlesztői csomag",
+    "chat": "Csevegés",
+    "files": "Fájlok",
+    "approvals": "Jóváhagyások",
+    "memory": "Mnemos memória",
+    "plugins": "Bővítmények",
+    "channels": "Csatornák",
+    "settings": "Beállítások",
+    "workboard": "Kanban-mátrix",
+    "automations": "Automatizmusok",
+    "analytics": "Elemzés"
   },
-  chat: {
-    placeholder: 'Kérdezzen a Zavorth-tól vagy rendeljen hozzá fejlesztési feladatot...',
-    send: 'Küldés',
-    stop: 'Leállítás',
-    clearHistory: 'Előzmények törlése',
-    emptyState: 'Még nincsenek üzenetek. Küldjön parancsot a kezdéshez.',
-    tokens: 'token',
-    thinking: 'Gondolkodás...',
-    errorOccurred: 'Hiba történt a válasz generálása közben.',
+  "chat": {
+    "placeholder": "Kérdezzen bármit a Zavorth-től, vagy adjon neki egy kódolási feladatot...",
+    "send": "Küldés",
+    "stop": "Leállítás",
+    "clearHistory": "Előzmények törlése",
+    "emptyState": "Még nincsenek üzenetek. Küldjön egy üzenetet a kezdéshez.",
+    "tokens": "tokenek",
+    "thinking": "Gondolkodás...",
+    "errorOccurred": "Hiba történt a válasz generálása közben."
   },
-  channels: {
-    title: 'Többcsatornás Átjáró',
-    description: 'Külső üzenetküldő platformok hídjainak konfigurálása és felügyelete.',
-    primaryChannel: 'Elsődleges Csatorna',
-    telegram: 'Telegram Átjáró',
-    discord: 'Discord Átjáró',
-    slack: 'Slack Átjáró',
-    whatsapp: 'WhatsApp Átjáró',
-    web: 'Webkonzol',
-    notConfigured: 'Nincs Beállítva',
-    connected: 'Csatlakozva',
-    disconnected: 'Leválasztva',
+  "channels": {
+    "title": "Többcsatornás átjáró",
+    "description": "Külső üzenetküldő platform-hidak konfigurálása és figyelése.",
+    "primaryChannel": "Elsődleges csatorna",
+    "telegram": "Telegram-átjáró",
+    "discord": "Discord-átjáró",
+    "slack": "Slack-átjáró",
+    "whatsapp": "WhatsApp-átjáró",
+    "web": "Webkonzol",
+    "notConfigured": "Nincs konfigurálva",
+    "connected": "Csatlakoztatva",
+    "disconnected": "Lecsatlakoztatva"
   },
-  providers: {
-    title: 'LLM Modell Útválasztó',
-    description: 'Elsődleges MI-szolgáltatók, API-kulcsok és tartalék útvonalak beállítása.',
-    primaryProvider: 'Elsődleges Szolgáltató',
-    primaryModel: 'Elsődleges Modell',
-    fallbackModel: 'Tartalék Modell',
-    apiKey: 'API Kulcs',
-    saveRoute: 'Útvonal Mentése',
-    savedSuccessfully: 'MI útvonal sikeresen mentve.',
-    saveFailed: 'Nem sikerült menteni az MI útvonal beállításait.',
+  "providers": {
+    "title": "LLM modellútválasztó",
+    "description": "Az elsődleges AI-szolgáltatók, a API hitelesítő adatok és a tartalék útválasztás konfigurálása.",
+    "primaryProvider": "Elsődleges szolgáltató",
+    "primaryModel": "Elsődleges modell",
+    "fallbackModel": "Tartalék modell",
+    "apiKey": "API kulcs",
+    "saveRoute": "Útvonal mentése",
+    "savedSuccessfully": "Az AI-útvonal sikeresen mentve.",
+    "saveFailed": "Az AI-útvonal konfigurációjának mentése nem sikerült.",
+    "interview": {
+      "choices": {
+        "title": "Elérhető műveletek:"
+      },
+      "unreachable": {
+        "title": "A szolgáltató végpontja nem érhető el",
+        "desc": "A megadott alap URL nem érhető el a hálózaton keresztül. Kérjük, ellenőrizze a gazdagépet, a portot vagy a hálózati kapcsolatot.",
+        "choice": {
+          "fix_base_url": "Alap URL vagy hostname/port frissítése",
+          "retry_reachability": "Kapcsolat újrapróbálása",
+          "delegate_agent_reachability": "A Zavorth ügynök megkérése a diagnosztizálásra és konfigurálásra"
+        }
+      },
+      "tlsFailure": {
+        "title": "TLS / SSL kézfogási hiba",
+        "desc": "A SSL/TLS tanúsítvány-ellenőrzés sikertelen, vagy a végpont egyszerű HTTP protokollt szolgáltat egy HTTPS URL porton.",
+        "choice": {
+          "switch_to_http": "Protokoll váltása egyszerű HTTP protokollra",
+          "allow_self_signed": "self-signed TLS tanúsítványok elfogadása ennél a szolgáltatónál",
+          "delegate_agent_tls": "A Zavorth ügynök megkérése a TLS paraméterek konfigurálására"
+        }
+      },
+      "authRejected": {
+        "title": "Hitelesítés elutasítva (HTTP 401)",
+        "desc": "A szolgáltató elutasította a kérés hitelesítő adatait. A API kulcs hiányzik, érvénytelen, vagy egyéni engedélyezési fejlécformátumot igényel.",
+        "choice": {
+          "update_api_key": "API kulcs megadása vagy frissítése",
+          "custom_auth_header": "Engedélyezési fejléc formátumának módosítása",
+          "disable_auth": "Nem hitelesített mód használata (Helyi / Nincs API kulcs)"
+        }
+      },
+      "forbidden": {
+        "title": "Hozzáférés megtagadva (HTTP 403)",
+        "desc": "A kiszolgáló megkapta a kérést, de megtagadta az engedélyezést. Ez elegendőtlen API kreditekre, hiányzó szervezeti fejlécekre vagy IP-korlátozásokra utalhat.",
+        "choice": {
+          "set_org_header": "Szervezeti vagy projektfejléc hozzáadása",
+          "update_api_key_forbidden": "Másik, emelt jogosultságú API kulcs használata",
+          "delegate_agent_forbidden": "A Zavorth ügynök megkérése a API engedélyek vizsgálatára"
+        }
+      },
+      "nonJson": {
+        "title": "Nem JSON válasz érkezett",
+        "desc": "A végpont HTML formátumú vagy egyszerű szöveges választ adott JSON helyett. Előfordulhat, hogy az alap URL egy webes irányítópultra mutat a API gyökér helyett.",
+        "choice": {
+          "adjust_base_path": "Az alap URL API útvonal módosítása",
+          "switch_to_stdio": "Váltás command-line stdio folyamatprotokollra",
+          "delegate_agent_nonjson": "Kérje meg a Zavorth ügynököt egyéni adapter készítésére"
+        }
+      },
+      "noModelListing": {
+        "title": "Modellfelderítés sikertelen (nincs felsorolt modell)",
+        "desc": "A végpont nem biztosít szabványos /v1/models végpontot, vagy üres modelllistát adott vissza.",
+        "choice": {
+          "custom_models_endpoint": "Adjon meg alternatív modellfelderítési végpontútvonalat",
+          "manual_model_ids": "Adja meg manuálisan a modell-azonosító(ka)t",
+          "test_direct_chat_model": "Közvetlen csevegés tesztelése egy adott modell-azonosítóval",
+          "delegate_agent_models": "Kérje meg a Zavorth ügynököt az elérhető modellek kutatására"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Váratlan kérés/válasz boríték",
+        "desc": "A végpont JSON formátumban válaszolt, de a válasz sémája nem felel meg a szabványos OpenAI-kompatibilis átviteli formátumnak.",
+        "choice": {
+          "declarative_wire_mapping": "Deklaratív mezőleképezés konfigurálása (Wire Schema Compiler)",
+          "switch_known_protocol": "Váltás ismert natív protokolladapterre",
+          "delegate_agent_envelope": "Kérje meg a Zavorth ügynököt egyéni adapter készítésére (3. ajtó)"
+        }
+      }
+    }
   },
-  mnemos: {
-    title: 'Mnemos Állandó Memória',
-    description: 'Kontextus tények, szemantikus vektorkeresés és munkamenet-közi tudásmegőrzés.',
-    searchFacts: 'Mentett tények keresése...',
-    recall: 'Tudás Felidézése',
-    forget: 'Tény Elfelejtése',
-    totalFacts: 'Összes Tény',
-    noFactsRecorded: 'Még nincsenek rögzített memóriatények.',
+  "mnemos": {
+    "title": "Mnemos tartós memória",
+    "description": "Kontextuális tények, szemantikus vektoralapú visszakeresés és cross-session tudástárolás.",
+    "searchFacts": "Keresés a megjegyzett tények között...",
+    "recall": "Tudás visszakeresése",
+    "forget": "Tény elfelejtése",
+    "totalFacts": "Összes tény",
+    "noFactsRecorded": "Még nincsenek rögzített memóriatények."
   },
-  kanban: {
-    title: 'Swarm Kanban Mátrix',
-    description: 'Valós idejű feladat-DAG haladás, munkatárs-hozzárendelések és javítási állapot.',
-    backlog: 'Hátralék',
-    inProgress: 'Folyamatban',
-    review: 'Felülvizsgálat',
-    autoRepairLane: 'Automatikus Javítás',
-    done: 'Kész',
-    createTask: 'Új Feladat',
-    taskTitle: 'Feladat Címe',
-    priority: 'Prioritás',
+  "kanban": {
+    "title": "Raj Kanban Mátrix",
+    "description": "Valós idejű feladat DAG előrehaladás, dolgozó-hozzárendelések és javítási állapotok.",
+    "backlog": "Várólista",
+    "inProgress": "Folyamatban",
+    "review": "Átnézés",
+    "autoRepairLane": "Automatikus javítás",
+    "done": "Kész",
+    "createTask": "Új feladat",
+    "taskTitle": "Feladat címe",
+    "priority": "Prioritás"
   },
-  autoRepair: {
-    title: 'Zárt Láncú Automatikus Javítás',
-    description: 'Autonóm diagnosztika, javítófolt-generálás, tesztvalidáció és visszagörgetés.',
-    resolvingFailure: 'Kódhiba elhárítása folyamatban...',
-    patchApplied: 'Sebészeti javítás alkalmazva.',
-    testsPassing: 'Ellenőrző tesztek sikeresek.',
-    rollbackRecovered: 'Biztonságos visszagörgetés helyreállítva.',
-    incidentHistory: 'Eseménytörténet',
+  "autoRepair": {
+    "title": "Zárt hurkú automatikus javítás",
+    "description": "Autonóm diagnosztika, javításgenerálás, tesztellenőrzés és visszaállítási helyreállítás.",
+    "resolvingFailure": "Incidenshiba elhárítása folyamatban...",
+    "patchApplied": "Sebészi javítás alkalmazva.",
+    "testsPassing": "Az ellenőrző tesztek sikeresen lefutottak.",
+    "rollbackRecovered": "A sebészi visszaállítás biztonságosan helyreállítva.",
+    "incidentHistory": "Incidenselőzmények"
   },
-  codeGraph: {
-    title: 'AST Kódbázis Gráf',
-    description: 'Szimbólumdefiníciók, fájlok közötti hívásfüggőségek és hatáselemzés.',
-    symbolsIndexed: 'Indexelt Szimbólumok',
-    callGraph: 'Hívási Gráf',
-    impactAnalysis: 'Hatáselemzés',
-    callerDependencies: 'Hívó Függőségei',
+  "codeGraph": {
+    "title": "AST kódbázis-gráf",
+    "description": "Szimbólumdefiníciók, cross-file hívófüggőségek és hatáselemzés.",
+    "symbolsIndexed": "Indexelt szimbólumok",
+    "callGraph": "Hívási gráf",
+    "impactAnalysis": "Hatáselemzés",
+    "callerDependencies": "Hívófüggőségek"
   },
-  diffReview: {
-    title: 'Spekulatív Diff Felülvizsgálat',
-    description: 'Commit előtti kockázatértékelés, szerződésvédelem és biztonsági audit.',
-    riskRating: 'Kockázati Besorolás',
-    securityAudit: 'Biztonsági Audit',
-    secretCheck: 'Titokszivárgás Ellenőrzése',
-    breakingChanges: 'Publikus Szerződés Törés Ellenőrzése',
-    approved: 'Jóváhagyva',
-    rejected: 'Elutasítva',
+  "diffReview": {
+    "title": "Spekulatív diff-áttekintés",
+    "description": "Commit előtti kockázatpontozás, szerződésvédelem és biztonsági audit.",
+    "riskRating": "Kockázati besorolás",
+    "securityAudit": "Biztonsági audit",
+    "secretCheck": "Titkok kiszivárgásának ellenőrzése",
+    "breakingChanges": "Szerződéssértő változások ellenőrzése",
+    "approved": "Jóváhagyva",
+    "rejected": "Elutasítva"
   },
-  approvals: {
-    title: 'Végrehajtási Biztonsági Kapu',
-    description: 'Érzékeny eszközhívások, fájlírások és shell parancsok áttekintése és jóváhagyása.',
-    pendingApprovals: 'Függőben Lévő Jóváhagyások',
-    approve: 'Jóváhagyás',
-    reject: 'Elutasítás',
-    riskLevel: 'Kockázati Szint',
-    commandPreview: 'Parancs Előnézete',
-    noPendingApprovals: 'Nincs szükség függőben lévő jóváhagyásra.',
+  "approvals": {
+    "title": "Végrehajtási biztonsági kapu",
+    "description": "Érzékeny eszközhívások, fájlírások és shell-végrehajtások áttekintése és jóváhagyása.",
+    "pendingApprovals": "Függőben lévő jóváhagyások",
+    "approve": "Jóváhagyás",
+    "reject": "Elutasítás",
+    "riskLevel": "Kockázati szint",
+    "commandPreview": "Parancs előnézete",
+    "noPendingApprovals": "Nincs szükség függőben lévő jóváhagyásra."
   },
-  settings: {
-    title: 'Rendszerbeállítások',
-    language: 'Nyelv',
-    theme: 'Téma',
-    logLevel: 'Naplózási Szint',
-    resetDefaults: 'Alapértelmezések Visszaállítása',
+  "settings": {
+    "title": "Rendszerbeállítások",
+    "language": "Nyelv",
+    "theme": "Téma",
+    "logLevel": "Naplózási szint",
+    "resetDefaults": "Alapértékek visszaállítása"
   },
-  connections: {
-    title: 'Univerzális Kapcsolat-Alrendszer',
-    connectedSuccess: 'Sikeresen kapcsolódva a következőhöz: **{target}**!',
-    disconnectedSuccess: 'Kapcsolat bontva: **{target}**. Helyi hitelesítési adatok törölve.',
-    alreadyConnected: 'A **{target}** cél már csatlakoztatva van (állapot: `connected`).',
-    notConnected: "Nincs aktív kapcsolat a következővel: '{target}'.",
-    unrecognizedTarget: "A '{target}' cél nem ismerhető fel.",
-    rateLimitExceeded: 'Sebességkorlát túllépve: percenként legfeljebb 10 kapcsolódási parancs hajtható végre. Kérjük, várjon.',
-    apiKeyPrompt: 'A **{target}** kapcsolódásához adja meg a {label} kulcsot:\n`/connect {id} <your_key>`',
-    localPathPrompt: 'A **{target}** kapcsolódásához adja meg a helyi könyvtár elérési útját:\n`/connect {id} /utvonal/{kind}`',
-    oauthDeviceCodePrompt: '**{target}** eszköz-hitelesítésének befejezéséhez:\n1. Nyissa meg: {url}\n2. Adja meg a párosítási kódot: `{code}`',
-    catalogTitle: 'Elérhető kapcsolatkatalógus',
-    noActiveConnections: 'Nem található aktív kapcsolat.\n\n• Integráció csatlakoztatása: `/connect <target>`\n• Elérhető katalógus megtekintése: `/connections catalogue`',
-    usageConnect: '**Connect Command Usage:**\n`/connect <target> [hitelesítési adatok]```/**n•gib.\n\n•gib. `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nHasználja a `/connections catalogue` az összes elérhető célpont megtekintéséhez.',
-    usageDisconnect: 'Használat: `/disconnect <target>`\nPélda: `/disconnect stripe`',
-    handshakeInProgress: 'Ehhez a célhoz már folyamatban van egy kapcsolódási kézfogás.',
-    pathVerificationFailed: '❌ Az útvonal ellenőrzése sikertelen itt: **{target}**: {details}',
-    apiKeyVerificationFailed: '❌ A kulcs ellenőrzése sikertelen itt: **{target}**: {details}',
-    oauthClickLink: '🔗 **Kapcsolódás: {target}:**\nKattintson az alábbi linkre a Zavorth hitelesítéséhez:\n[{target} hitelesítése]({url})',
-    oauthEnded: '⚠️ A(z) **{target}** OAuth-hitelesítése befejeződött: {details}',
-    activeConnectionsHeader: '**Aktív kapcsolatai ({count}):**',
-    catalogEmpty: 'Jelenleg nincs elérhető cél a kapcsolatkatalógusban.',
-    statusHeader: '**Kapcsolatok állapot-egészsége:**',
-    statusEmpty: 'Nincs aktív kapcsolat az állapot megjelenítéséhez.',
-    guidanceLabel: '💡 **Útmutató:**',
-    reconnectHint: '• Újracsatlakozás vagy hitelesítési adatok frissítése: `/connect {target} <new_credentials>`',
-    disconnectHint: '• Kapcsolat bontása: `/disconnect {target}`',
-    localPathVerifiedSuffix: 'Helyi könyvtár ellenőrizve: `{path}`',
-    credentialsVaultSuffix: 'A hitelesítési adatok titkosítva, biztonságosan a széfben tárolva.',
-    secretStoreFailed: '❌ A titkosított hitelesítési adatok tárolása sikertelen: **{target}**: {details}',
-    deviceCodeFlowInstructions: '🔑 **Kapcsolódás: {target} (Eszközkód-folyamat):**\n1. Nyissa meg a hitelesítési linket: {url}\n2. Erősítse meg a hitelesítést a böngészőjében.\n3. A Zavorth automatikusan befejezi a kézfogást.',
-    missingDeviceVerificationUrl: 'Hiányzó eszköz-ellenőrzési URL',
-    oauthConnectedSuccess: '✅ Sikeresen kapcsolódva a következőhöz OAuth2-n keresztül: **{target}**!',
-    oauthExchangeFailed: '❌ OAuth tokencsere sikertelen itt: **{target}**: {details}',
-    oauthListenerFailed: '⚠️ OAuth visszahívási figyelő indítása sikertelen: {details}',
-    oauthConfigActive: 'A(z) **{target}** OAuth-konfigurációja aktív.',
-    catalogConnectHint: 'Bármely cél csatlakoztatásához írja be: `/connect <target>`',
-    statusLabel: 'Állapot',
-    healthLabel: 'Egészség',
-    authLabel: 'Hitelesítés',
-    connectedAtLabel: 'Kapcsolódás ideje',
-    disconnectServiceHint: '• Szolgáltatás leválasztása: `/disconnect <target>`',
+  "approval": {
+    "prompt": {
+      "entry": "{ordinal}[{risk}] {label} — hiv. {ref}",
+      "hint": "Használja az interaktív vezérlőket, válaszoljon az opció számával, vagy saját szavaival írja le a döntését.",
+      "clarificationNeeded": "Nem tudtam biztosan meghatározni a döntését. Kérjük, válasszon egy opciószámot, vagy kattintson az egyik gombra."
+    },
+    "choices": {
+      "header": "Válassza ki, hogyan kezelje ezt a műveletet:",
+      "once": "Egyszeri futtatás",
+      "session": "Ez a munkamenet",
+      "always": "Mindig engedélyezze",
+      "defer": "Elhalasztás / Szünet",
+      "deny": "Elutasítás",
+      "other": "Módosítás / Egyéni",
+      "descriptions": {
+        "once": "Csak ezt a végrehajtást engedélyezi",
+        "session": "Megjegyzi az aktuális munkamenetre",
+        "always": "Véglegesen megjegyzi ehhez: tool/pattern",
+        "defer": "Szünetelteti a végrehajtást blokkolás vagy megszakítás nélkül",
+        "deny": "Azonnal blokkolja a végrehajtást",
+        "other": "Irányítási utasítások vagy módosított paraméterek megadása"
+      }
+    },
+    "receipt": {
+      "approved": "Jóváhagyva: {ref} ({choice}).",
+      "denied": "A {ref} jóváhagyása elutasítva.",
+      "notFound": "Nem található függőben lévő jóváhagyás ehhez: {ref}.",
+      "resolvedApprovedElsewhere": "Máshol elintézve: a {ref} jóváhagyása egy másik felületen történt. Itt nincs szükség műveletre.",
+      "resolvedDeniedElsewhere": "Máshol elintézve: a {ref} jóváhagyása egy másik felületen elutasításra került. Itt nincs szükség műveletre."
+    },
+    "bulk": {
+      "approvedAll": "Mind a(z) {count} jóváhagyás jóváhagyva ({choice}).",
+      "deniedAll": "{count} jóváhagyás elutasítva.",
+      "approvedPartial": "{total} jóváhagyásból {resolved} jóváhagyva ({choice}).",
+      "deniedPartial": "{total} jóváhagyásból {resolved} elutasítva.",
+      "notFound": "Egyáltalán nem található függőben lévő jóváhagyás."
+    },
+    "other": {
+      "armed": "Írja le a válaszát a(z) {count} függőben lévő jóváhagyáshoz; a következő üzenete a döntési kontextusként lesz rögzítve.",
+      "deniedWithReason": "{count} jóváhagyás elutasítva. A válasza továbbításra került az ügynöknek.",
+      "referencedNotFound": "A hivatkozott jóváhagyásokhoz nem található függőben lévő jóváhagyás."
+    }
   },
-};
+  "bot": {
+    "toneUpdated": "A személyiség beállítása frissítve: {id}.",
+    "memoryInspected": "A memóriagraf {id} esetében: {count} bejegyzés.",
+    "memoryCleared": "A memória törölve {id} esetében.",
+    "pipelineStarted": "A folyamat elindítva: {chain}.",
+    "invalidSyntax": "Érvénytelen szintaxis. Elvárt formátum: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "A {id} személyiség nem található a nyilvántartásban."
+  }
+});

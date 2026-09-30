@@ -1,185 +1,295 @@
+/**
+ * Generated builtin catalog for "tr" (on-demand engine, English overlay).
+ * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
+ */
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { overlayOnEnglish } from './catalogOverlay.js';
 
-export const tr: LocalizationCatalog = {
-  common: {
-    save: 'Kaydet',
-    saving: 'Kaydediliyor...',
-    cancel: 'İptal',
-    close: 'Kapat',
-    confirm: 'Onayla',
-    delete: 'Sil',
-    refresh: 'Yenile',
-    retry: 'Tekrar Dene',
-    search: 'Ara...',
-    loading: 'Yükleniyor...',
-    create: 'Oluştur',
-    creating: 'Oluşturuluyor...',
-    clear: 'Temizle',
-    enabled: 'Etkin',
-    disabled: 'Devre Dışı',
-    active: 'Aktif',
-    inactive: 'Pasif',
-    status: 'Durum',
-    actions: 'Eylemler',
-    details: 'Ayrıntılar',
-    error: 'Hata',
-    success: 'Başarılı',
-    none: 'Yok',
+export const tr: LocalizationCatalog = overlayOnEnglish({
+  "common": {
+    "save": "Kaydet",
+    "saving": "Kaydediliyor...",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "confirm": "Onayla",
+    "delete": "Sil",
+    "refresh": "Yenile",
+    "retry": "Tekrar Dene",
+    "search": "Ara...",
+    "loading": "Yükleniyor...",
+    "create": "Oluştur",
+    "creating": "Oluşturuluyor...",
+    "clear": "Temizle",
+    "enabled": "Etkin",
+    "disabled": "Devre Dışı",
+    "active": "Aktif",
+    "inactive": "Pasif",
+    "status": "Durum",
+    "actions": "Eylemler",
+    "details": "Ayrıntılar",
+    "error": "Hata",
+    "success": "Başarılı",
+    "none": "Yok"
   },
-  app: {
-    title: 'Zavorth Masaüstü',
-    tagline: 'Otonom Yapay Zeka Geliştirme Ortamı',
-    chat: 'Sohbet',
-    files: 'Dosyalar',
-    approvals: 'Onaylar',
-    memory: 'Mnemos Belleği',
-    plugins: 'Eklentiler',
-    channels: 'Kanallar',
-    settings: 'Ayarlar',
-    workboard: 'Kanban Matrisi',
-    automations: 'Otomasyonlar',
-    analytics: 'Analitik',
+  "chat": {
+    "placeholder": "Zavorth'e istediğinizi sorun veya bir kodlama görevi atayın...",
+    "send": "Gönder",
+    "stop": "Durdur",
+    "clearHistory": "Geçmişi Temizle",
+    "emptyState": "Henüz mesaj yok. Başlamak için bir istem gönderin.",
+    "tokens": "belirteç",
+    "thinking": "Düşünüyor...",
+    "errorOccurred": "Yanıt oluşturulurken bir hata oluştu."
   },
-  chat: {
-    placeholder: 'Zavorth’a bir soru sorun veya bir geliştirme görevi atayın...',
-    send: 'Gönder',
-    stop: 'Durdur',
-    clearHistory: 'Geçmişi Temizle',
-    emptyState: 'Henüz mesaj yok. Başlamak için bir komut gönderin.',
-    tokens: 'jeton',
-    thinking: 'Düşünüyor...',
-    errorOccurred: 'Yanıt oluşturulurken bir hata oluştu.',
+  "channels": {
+    "title": "Çok Kanallı Ağ Geçidi",
+    "description": "Harici mesajlaşma platformu köprülerini yapılandırın ve izleyin.",
+    "primaryChannel": "Birincil Kanal",
+    "telegram": "Telegram Ağ Geçidi",
+    "discord": "Discord Ağ Geçidi",
+    "slack": "Slack Ağ Geçidi",
+    "whatsapp": "WhatsApp Ağ Geçidi",
+    "web": "Web Konsolu",
+    "notConfigured": "Yapılandırılmadı",
+    "connected": "Bağlı",
+    "disconnected": "Bağlantı Kesildi"
   },
-  channels: {
-    title: 'Çok Kanallı Ağ Geçidi',
-    description: 'Harici mesajlaşma platformu köprülerini yapılandırın ve izleyin.',
-    primaryChannel: 'Birincil Kanal',
-    telegram: 'Telegram Ağ Geçidi',
-    discord: 'Discord Ağ Geçidi',
-    slack: 'Slack Ağ Geçidi',
-    whatsapp: 'WhatsApp Ağ Geçidi',
-    web: 'Web Konsolu',
-    notConfigured: 'Yapılandırılmadı',
-    connected: 'Bağlandı',
-    disconnected: 'Bağlantı Kesildi',
+  "providers": {
+    "title": "LLM Model Yönlendiricisi",
+    "description": "Birincil AI sağlayıcılarını, API kimlik bilgilerini ve yedek yönlendirmeyi yapılandırın.",
+    "primaryProvider": "Birincil Sağlayıcı",
+    "primaryModel": "Birincil Model",
+    "fallbackModel": "Yedek Model",
+    "apiKey": "API Anahtarı",
+    "saveRoute": "Rotayı Kaydet",
+    "savedSuccessfully": "AI rotası başarıyla kaydedildi.",
+    "saveFailed": "AI rota yapılandırması kaydedilemedi.",
+    "interview": {
+      "choices": {
+        "title": "Kullanılabilir Eylemler:"
+      },
+      "unreachable": {
+        "title": "Sağlayıcı Uç Noktasına Ulaşılamıyor",
+        "desc": "Belirtilen temel URL ağ üzerinden erişilemedi. Lütfen ana bilgisayarı, bağlantı noktasını veya ağ bağlantısını doğrulayın.",
+        "choice": {
+          "fix_base_url": "Temel URL veya hostname/port güncelle",
+          "retry_reachability": "Bağlantıyı yeniden dene",
+          "delegate_agent_reachability": "Zavorth Agent'tan tanılamasını ve yapılandırmasını iste"
+        }
+      },
+      "tlsFailure": {
+        "title": "TLS / SSL El Sıkışma Hatası",
+        "desc": "SSL/TLS sertifika doğrulaması başarısız oldu veya uç nokta, HTTPS URL üzerinde düz HTTP sunuyor.",
+        "choice": {
+          "switch_to_http": "Protokolü düz HTTP olarak değiştir",
+          "allow_self_signed": "Bu sağlayıcı için self-signed TLS sertifikalarını kabul et",
+          "delegate_agent_tls": "Zavorth Agent'tan TLS parametrelerini yapılandırmasını iste"
+        }
+      },
+      "authRejected": {
+        "title": "Kimlik Doğrulama Reddedildi (HTTP 401)",
+        "desc": "Sağlayıcı istek kimlik bilgilerini reddetti. API anahtarı eksik, geçersiz veya özel bir yetkilendirme üst bilgisi biçimi gerektiriyor.",
+        "choice": {
+          "update_api_key": "API anahtarı sağlayın veya güncelleyin",
+          "custom_auth_header": "Yetkilendirme üst bilgisi biçimini değiştir",
+          "disable_auth": "Kimlik doğrulamasız modu kullan (Yerel / API anahtarı yok)"
+        }
+      },
+      "forbidden": {
+        "title": "Erişim Yasaklandı (HTTP 403)",
+        "desc": "Sunucu isteği aldı ancak yetkilendirmeyi reddetti. Bu, yetersiz API kredileri, eksik kuruluş üst bilgileri veya IP kısıtlamaları anlamına gelebilir.",
+        "choice": {
+          "set_org_header": "Kuruluş veya proje üst bilgisi ekle",
+          "update_api_key_forbidden": "Yükseltilmiş izinlere sahip farklı bir API anahtarı kullan",
+          "delegate_agent_forbidden": "Zavorth Agent'tan API izinlerini araştırmasını iste"
+        }
+      },
+      "nonJson": {
+        "title": "JSON Olmayan Yanıt Alındı",
+        "desc": "Uç nokta, JSON yerine HTML veya düz metin döndürdü. Temel URL, API kökü yerine bir web panosuna işaret ediyor olabilir.",
+        "choice": {
+          "adjust_base_path": "Temel URL API yolunu ayarla",
+          "switch_to_stdio": "command-line stdio süreç protokolüne geç",
+          "delegate_agent_nonjson": "Zavorth Agent'ten özel bağdaştırıcı yazmasını iste"
+        }
+      },
+      "noModelListing": {
+        "title": "Model Keşfi Başarısız Oldu (Hiçbir Model Listelenmedi)",
+        "desc": "Uç nokta standart bir /v1/models uç noktası sunmuyor veya boş bir model listesi döndürdü.",
+        "choice": {
+          "custom_models_endpoint": "Alternatif model keşfi uç nokta yolunu belirt",
+          "manual_model_ids": "Model kimliklerini/kimliğini elle gir",
+          "test_direct_chat_model": "Belirli bir model kimliğiyle doğrudan sohbeti test et",
+          "delegate_agent_models": "Zavorth Agent'ten mevcut modelleri araştırmasını iste"
+        }
+      },
+      "unexpectedEnvelope": {
+        "title": "Beklenmeyen İstek/Yanıt Zarfı",
+        "desc": "Uç nokta JSON ile yanıt verdi, ancak yanıt şeması standart OpenAI uyumlu hat biçimiyle eşleşmiyor.",
+        "choice": {
+          "declarative_wire_mapping": "Bildirimsel alan eşlemesini yapılandır (Wire Schema Compiler)",
+          "switch_known_protocol": "Bilinen bir yerel protokol bağdaştırıcısına geç",
+          "delegate_agent_envelope": "Zavorth Agent'ten özel bağdaştırıcı yazmasını iste (Kapı 3)"
+        }
+      }
+    }
   },
-  providers: {
-    title: 'LLM Model Yönlendiricisi',
-    description: 'Birincil yapay zeka sağlayıcılarını, API anahtarlarını ve yedek rotaları yapılandırın.',
-    primaryProvider: 'Birincil Sağlayıcı',
-    primaryModel: 'Birincil Model',
-    fallbackModel: 'Yedek Model',
-    apiKey: 'API Anahtarı',
-    saveRoute: 'Rotayı Kaydet',
-    savedSuccessfully: 'Yapay zeka rotası başarıyla kaydedildi.',
-    saveFailed: 'Yapay zeka rota yapılandırması kaydedilemedi.',
+  "mnemos": {
+    "title": "Mnemos Kalıcı Bellek",
+    "description": "Bağlam bilgileri, anlamsal vektör hatırlama ve cross-session bilgi depolama.",
+    "searchFacts": "Hatırlanan bilgilerde ara...",
+    "recall": "Bilgiyi Hatırla",
+    "forget": "Bilgiyi Unut",
+    "totalFacts": "Toplam Bilgiler",
+    "noFactsRecorded": "Henüz bellek bilgisi kaydedilmedi."
   },
-  mnemos: {
-    title: 'Mnemos Kalıcı Bellek',
-    description: 'Bağlam gerçekleri, anlamsal vektör araması ve oturumlar arası bilgi saklama.',
-    searchFacts: 'Hatırlanan gerçekleri ara...',
-    recall: 'Bilgiyi Hatırla',
-    forget: 'Gerçeği Unut',
-    totalFacts: 'Toplam Gerçek',
-    noFactsRecorded: 'Henüz kayıtlı bellek gerçeği yok.',
+  "kanban": {
+    "title": "Sürü Kanban Matrisi",
+    "description": "Gerçek zamanlı görev DAG ilerlemesi, çalışan atamaları ve onarım durumları.",
+    "backlog": "Bekleyenler",
+    "inProgress": "Devam Ediyor",
+    "review": "İnceleme",
+    "autoRepairLane": "Otomatik Onarım",
+    "done": "Tamamlandı",
+    "createTask": "Yeni Görev",
+    "taskTitle": "Görev Başlığı",
+    "priority": "Öncelik"
   },
-  kanban: {
-    title: 'Swarm Kanban Matrisi',
-    description: 'Gerçek zamanlı görev DAG ilerlemesi, çalışan atamaları ve onarım durumları.',
-    backlog: 'Bekleme Listesi',
-    inProgress: 'Devam Ediyor',
-    review: 'İnceleme',
-    autoRepairLane: 'Otomatik Onarım',
-    done: 'Tamamlandı',
-    createTask: 'Yeni Görev',
-    taskTitle: 'Görev Başlığı',
-    priority: 'Öncelik',
+  "autoRepair": {
+    "title": "Kapalı Döngü Otomatik Onarım",
+    "description": "Otonom teşhis, yama oluşturma, test doğrulama ve geri alma kurtarma.",
+    "resolvingFailure": "Olay arızası çözülüyor...",
+    "patchApplied": "Hassas yama uygulandı.",
+    "testsPassing": "Doğrulama testleri başarılı.",
+    "rollbackRecovered": "Hassas geri alma güvenli şekilde geri yüklendi.",
+    "incidentHistory": "Olay Geçmişi"
   },
-  autoRepair: {
-    title: 'Kapalı Döngü Otomatik Onarım',
-    description: 'Otonom teşhis, yama oluşturma, test doğrulama ve geri alma.',
-    resolvingFailure: 'Kod hatası çözülüyor...',
-    patchApplied: 'Cerrahi yama uygulandı.',
-    testsPassing: 'Doğrulama testleri geçti.',
-    rollbackRecovered: 'Güvenli geri alma başarıyla sağlandı.',
-    incidentHistory: 'Olay Geçmişi',
+  "codeGraph": {
+    "title": "AST Kod Tabanı Grafiği",
+    "description": "Sembol tanımları, cross-file çağıran bağımlılıkları ve etki analizi.",
+    "symbolsIndexed": "Dizinlenen Semboller",
+    "callGraph": "Çağrı Grafiği",
+    "impactAnalysis": "Etki Analizi",
+    "callerDependencies": "Çağıran Bağımlılıkları"
   },
-  codeGraph: {
-    title: 'AST Kod Tabanı Grafiği',
-    description: 'Sembol tanımları, dosyalar arası çağrı bağımlılıkları ve etki analizi.',
-    symbolsIndexed: 'Dizinlenen Semboller',
-    callGraph: 'Çağrı Grafiği',
-    impactAnalysis: 'Etki Analizi',
-    callerDependencies: 'Arayan Bağımlılıkları',
+  "diffReview": {
+    "title": "Spekülatif Diff İncelemesi",
+    "description": "Commit öncesi risk puanlaması, sözleşme koruması ve güvenlik denetimi.",
+    "riskRating": "Risk Derecelendirmesi",
+    "securityAudit": "Güvenlik Denetimi",
+    "secretCheck": "Gizli Bilgi Sızıntısı Kontrolü",
+    "breakingChanges": "Sözleşme Bozucu Değişiklik Kontrolü",
+    "approved": "Onaylandı",
+    "rejected": "Reddedildi"
   },
-  diffReview: {
-    title: 'Spekülatif Fark İncelemesi',
-    description: 'Commit öncesi risk puanlaması, sözleşme koruması ve güvenlik denetimi.',
-    riskRating: 'Risk Değerlendirmesi',
-    securityAudit: 'Güvenlik Denetimi',
-    secretCheck: 'Gizli Bilgi Sızıntısı Kontrolü',
-    breakingChanges: 'Açık Sözleşme Bozulma Kontrolü',
-    approved: 'Onaylandı',
-    rejected: 'Reddedildi',
+  "approvals": {
+    "title": "Yürütme Güvenlik Kapısı",
+    "description": "Hassas araç çağrılarını, dosya yazmalarını ve kabuk yürütmelerini inceleyin ve onaylayın.",
+    "pendingApprovals": "Bekleyen Onaylar",
+    "approve": "Onayla",
+    "reject": "Reddet",
+    "riskLevel": "Risk Seviyesi",
+    "commandPreview": "Komut Önizlemesi",
+    "noPendingApprovals": "Bekleyen onay gerekli değil."
   },
-  approvals: {
-    title: 'Yürütme Güvenlik Kapısı',
-    description: 'Hassas araç çağrılarını, disk yazma işlemlerini ve kabuk komutlarını inceleyin ve onaylayın.',
-    pendingApprovals: 'Bekleyen Onaylar',
-    approve: 'Onayla',
-    reject: 'Reddet',
-    riskLevel: 'Risk Düzeyi',
-    commandPreview: 'Komut Önizlemesi',
-    noPendingApprovals: 'Bekleyen onay gerekmiyor.',
+  "settings": {
+    "title": "Sistem Ayarları",
+    "language": "Dil",
+    "theme": "Tema",
+    "logLevel": "Günlük Düzeyi",
+    "resetDefaults": "Varsayılanlara Sıfırla"
   },
-  settings: {
-    title: 'Sistem Ayarları',
-    language: 'Dil',
-    theme: 'Tema',
-    logLevel: 'Günlük Düzeyi',
-    resetDefaults: 'Varsayılanlara Sıfırla',
+  "approval": {
+    "prompt": {
+      "hint": "Etkileşimli kontrolleri kullanın, seçenek numarasıyla yanıt verin veya kararınızı kendi sözcüklerinizle açıklayın.",
+      "clarificationNeeded": "Kararınızı kesin olarak belirleyemedim. Lütfen bir seçenek numarası seçin veya düğmelerden birine tıklayın."
+    },
+    "choices": {
+      "header": "Bu eylemin nasıl ele alınacağını seçin:",
+      "once": "Bir kez çalıştır",
+      "session": "Bu oturum",
+      "always": "Her zaman izin ver",
+      "defer": "Ertele / Duraklat",
+      "deny": "Reddet",
+      "other": "Ayarla / Özel",
+      "descriptions": {
+        "once": "Yalnızca bu yürütmeye izin ver",
+        "session": "Geçerli oturum için hatırla",
+        "always": "Bu tool/pattern için kalıcı olarak hatırla",
+        "defer": "Engellemeden veya iptal etmeden yürütmeyi duraklat",
+        "deny": "Yürütmeyi hemen engelle",
+        "other": "Yönlendirme talimatları veya değiştirilmiş parametreler sağlayın"
+      }
+    },
+    "receipt": {
+      "approved": "Onaylandı {ref} ({choice}).",
+      "denied": "Onay reddedildi {ref}.",
+      "notFound": "{ref} için bekleyen onay bulunamadı.",
+      "resolvedApprovedElsewhere": "Başka yerde çözüldü: {ref} onayı başka bir yüzeyde onaylandı. Burada herhangi bir işlem gerekmez.",
+      "resolvedDeniedElsewhere": "Başka yerde çözüldü: {ref} onayı başka bir yüzeyde reddedildi. Burada herhangi bir işlem gerekmez."
+    },
+    "bulk": {
+      "approvedAll": "Tüm {count} onay(lar)ı onaylandı ({choice}).",
+      "deniedAll": "{count} onay(lar)ı reddedildi.",
+      "approvedPartial": "{total} onay(lar)ından {resolved} tanesi onaylandı ({choice}).",
+      "deniedPartial": "{total} onay(lar)ından {resolved} tanesi reddedildi.",
+      "notFound": "Tümü için bekleyen onay bulunamadı."
+    },
+    "other": {
+      "armed": "{count} bekleyen onay(lar)ı için yanıtınızı açıklayın; bir sonraki mesajınız karar bağlamı olarak kaydedilecektir.",
+      "deniedWithReason": "{count} onay(lar)ı reddedildi. Yanıtınız aracıya iletildi.",
+      "referencedNotFound": "Başvurulan onaylar için bekleyen onay bulunamadı."
+    }
   },
-  connections: {
-    title: 'Evrensel Bağlantı Alt Sistemi',
-    connectedSuccess: '**{target}** ile başarıyla bağlanıldı!',
-    disconnectedSuccess: '**{target}** bağlantısı kesildi. Yerel kimlik bilgileri temizlendi.',
-    alreadyConnected: '**{target}** hedefi zaten bağlı (durum: `connected`).',
-    notConnected: "'{target}' ile aktif bir bağlantı yok.",
-    unrecognizedTarget: "'{target}' hedefi tanınmadı.",
-    rateLimitExceeded: 'Hız sınırı aşıldı: dakikada en fazla 10 bağlantı komutu yürütebilirsiniz. Lütfen bekleyin.',
-    apiKeyPrompt: '**{target}** bağlantısı için {label} bilgilerinizi girin:\n`/connect {id} <your_key>`',
-    localPathPrompt: '**{target}** bağlantısı için yerel dizin yolunu belirtin:\n`/connect {id} /dizin/yolu/{kind}`',
-    oauthDeviceCodePrompt: '**{target}** için cihaz yetkilendirmesini tamamlamak için:\n1. Açın: {url}\n2. Eşleştirme kodunu girin: `{code}`',
-    catalogTitle: 'Kullanılabilir Bağlantı Kataloğu',
-    noActiveConnections: 'Aktif bağlantı bulunamadı.\n\n• Entegrasyon bağlayın: `/connect <target>`\n• Kullanılabilir kataloğu görüntüleyin: `/connections catalog`',
-    usageConnect: '**Connect Komutu Kullanımı:**\n`/connect <target> [kimlik_bilgisi]`\n\n**Örnekler:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /dizin/yolu/vault`\n\nTüm kullanılabilir hedefleri görmek için `/connections catalog` kullanın.',
-    usageDisconnect: 'Kullanım: `/disconnect <target>`\nÖrnek: `/disconnect stripe`',
-    handshakeInProgress: 'Bu hedef için zaten bir bağlantı el sıkışması sürüyor.',
-    pathVerificationFailed: '❌ **{target}** için yol doğrulaması başarısız: {details}',
-    apiKeyVerificationFailed: '❌ **{target}** için anahtar doğrulaması başarısız: {details}',
-    oauthClickLink: '🔗 **{target} bağla:**\nZavorth’ı yetkilendirmek için aşağıdaki bağlantıya tıklayın:\n[{target} yetkilendir]({url})',
-    oauthEnded: '⚠️ **{target}** için OAuth yetkilendirmesi sona erdi: {details}',
-    activeConnectionsHeader: '**Aktif Bağlantılarınız ({count}):**',
-    catalogEmpty: 'Bağlantı kataloğunda şu anda kullanılabilir hedef yok.',
-    statusHeader: '**Bağlantı Sağlık Durumu:**',
-    statusEmpty: 'Durum bildirecek aktif bağlantı yok.',
-    guidanceLabel: '💡 **Rehberlik:**',
-    reconnectHint: '• Yeniden bağlan veya kimlik bilgilerini güncelle: `/connect {target} <new_credentials>`',
-    disconnectHint: '• Bağlantıyı kes: `/disconnect {target}`',
-    localPathVerifiedSuffix: 'Yerel dizin doğrulandı: `{path}`',
-    credentialsVaultSuffix: 'Kimlik bilgileri şifrelendi ve kasaya güvenle kaydedildi.',
-    secretStoreFailed: '❌ **{target}** için şifreli kimlik bilgileri kaydedilemedi: {details}',
-    deviceCodeFlowInstructions: '🔑 **{target} bağla (Cihaz Kodu Akışı):**\n1. Yetkilendirme bağlantısını açın: {url}\n2. Tarayıcınızda yetkilendirmeyi onaylayın.\n3. Zavorth el sıkışmayı otomatik tamamlayacak.',
-    missingDeviceVerificationUrl: 'Cihaz doğrulama URL’si eksik',
-    oauthConnectedSuccess: '✅ OAuth2 ile **{target}** bağlantısı başarıyla kuruldu!',
-    oauthExchangeFailed: '❌ **{target}** için OAuth token değişimi başarısız: {details}',
-    oauthListenerFailed: '⚠️ OAuth geri çağrı dinleyicisi başlatılamadı: {details}',
-    oauthConfigActive: '**{target}** için OAuth yapılandırması etkin.',
-    catalogConnectHint: 'Herhangi bir hedefi bağlamak için şunu yazın: `/connect <target>`',
-    statusLabel: 'Durum',
-    healthLabel: 'Sağlık',
-    authLabel: 'Kimlik',
-    connectedAtLabel: 'Bağlanma zamanı',
-    disconnectServiceHint: '• Hizmetin bağlantısını kes: `/disconnect <target>`',
+  "connections": {
+    "title": "Evrensel Bağlantı Alt Sistemi",
+    "connectedSuccess": "**{target}** başarıyla bağlandı!",
+    "disconnectedSuccess": "**{target}** bağlantısı kesildi. Yerel gizli bilgiler temizlendi.",
+    "alreadyConnected": "Hedef **{target}** zaten bağlı (durum: `connected`).",
+    "notConnected": "'{target}' hedefine bağlı değil.",
+    "unrecognizedTarget": "Hedef '{target}' tanınmıyor.",
+    "rateLimitExceeded": "Hız sınırı aşıldı: Dakikada en fazla 10 bağlantı komutu çalıştırabilirsiniz. Lütfen bekleyin.",
+    "apiKeyPrompt": "**{target}** bağlanmak için {label} bilginizi girin:\n`/connect {id} <your_key>`",
+    "localPathPrompt": "**{target}** bağlanmak için yerel dizin yolunu belirtin:\n`/connect {id} /path/to/{kind}`",
+    "oauthDeviceCodePrompt": "**{target}** için cihaz yetkilendirmesini tamamlamak üzere:\n1. Açın: {url}\n2. Eşleştirme kodunu girin: `{code}`",
+    "catalogTitle": "Mevcut Bağlantı Kataloğu",
+    "noActiveConnections": "Aktif bağlantı bulunamadı.\n\n• Bir entegrasyon bağlayın: `/connect <target>`\n• Mevcut kataloğu görüntüleyin: `/connections catalog`",
+    "usageConnect": "**Bağlan Komutu Kullanımı:**\n`/connect <target> [credential]`\n\n**Örnekler:**\n• `/connect github`\n• `/connect stripe sk_live_...`\n• `/connect obsidian /path/to/vault`\n\nTüm mevcut hedefleri görüntülemek için `/connections catalog` kullanın.",
+    "usageDisconnect": "Kullanım: `/disconnect <target>`\nÖrnek: `/disconnect stripe`",
+    "handshakeInProgress": "Bu hedef için zaten devam eden bir bağlantı el sıkışması var.",
+    "pathVerificationFailed": "❌ **{target}** için yol doğrulaması başarısız oldu: {details}",
+    "apiKeyVerificationFailed": "❌ **{target}** için doğrulama pingi başarısız oldu: {details}",
+    "oauthClickLink": "🔗 **{target} Bağlan:**\nZavorth yetkilendirmek için aşağıdaki bağlantıya tıklayın:\n[{target} Yetkilendir]({url})",
+    "oauthEnded": "⚠️ OAuth yetkilendirmesi **{target}** için sona erdi: {details}",
+    "activeConnectionsHeader": "**Aktif Bağlantılarınız ({count}):**",
+    "catalogEmpty": "Bağlantı kataloğunda şu anda mevcut hedef yok.",
+    "statusHeader": "**Bağlantı Sağlık Durumu:**",
+    "statusEmpty": "Durum bildirilecek aktif bağlantı yok.",
+    "guidanceLabel": "💡 **Rehberlik:**",
+    "reconnectHint": "• Yeniden bağlanmak veya kimlik bilgilerini yükseltmek için: `/connect {target} <new_credentials>`",
+    "disconnectHint": "• Bağlantıyı kesmek için: `/disconnect {target}`",
+    "localPathVerifiedSuffix": "Yerel dizin şu konumda doğrulandı: `{path}`",
+    "credentialsVaultSuffix": "Kimlik bilgileri şifrelendi ve kasada güvenle saklandı.",
+    "secretStoreFailed": "❌ **{target}** için şifrelenmiş kimlik bilgileri saklanamadı: {details}",
+    "deviceCodeFlowInstructions": "🔑 **{target} Bağlan (Cihaz Kodu Akışı):**\n1. Yetkilendirme bağlantısını açın: {url}\n2. Tarayıcınızda yetkilendirmeyi onaylayın.\n3. Zavorth el sıkışmayı otomatik olarak tamamlayacaktır.",
+    "missingDeviceVerificationUrl": "Cihaz doğrulama URL eksik",
+    "oauthConnectedSuccess": "✅ **{target}** üzerinden OAuth2 bağlantısı başarıyla kuruldu!",
+    "oauthExchangeFailed": "❌ **{target}** için OAuth token değişimi başarısız oldu: {details}",
+    "oauthListenerFailed": "⚠️ OAuth geri arama dinleyicisi başlatılamadı: {details}",
+    "oauthConfigActive": "**{target}** için OAuth yapılandırması aktif.",
+    "catalogConnectHint": "Herhangi bir hedefe bağlanmak için şunu yazın: `/connect <target>`",
+    "statusLabel": "Durum",
+    "healthLabel": "Sağlık",
+    "authLabel": "Kimlik Doğrulama",
+    "connectedAtLabel": "Bağlanma Zamanı",
+    "disconnectServiceHint": "• Bir hizmetin bağlantısını kes: `/disconnect <target>`"
   },
-};
+  "bot": {
+    "toneUpdated": "{id} için kişilik duruşu güncellendi.",
+    "memoryInspected": "{id} için bellek grafiği: {count} kayıt.",
+    "memoryCleared": "{id} için bellek temizlendi.",
+    "pipelineStarted": "Pipeline devreye alındı: {chain}.",
+    "invalidSyntax": "Geçersiz sözdizimi. Beklenen biçim: /bot pipeline <bot1> -> <bot2>",
+    "personaNotFound": "{id} kişiliği kayıt defterinde bulunamadı."
+  }
+});
