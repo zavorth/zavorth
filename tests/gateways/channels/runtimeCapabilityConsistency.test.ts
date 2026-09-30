@@ -161,6 +161,21 @@ describe('runtime capability consistency gate', () => {
     }
   });
 
+  it('declares the bootstrap foundation token set in the container', () => {
+    const foundationTokens = [
+      ServiceTokens.FoundationBootstrap,
+      ServiceTokens.FoundationLogRepository,
+      ServiceTokens.FoundationTaskManager,
+      ServiceTokens.FoundationMcpRuntimeService,
+      ServiceTokens.FoundationMcpCapabilityControlPlaneService,
+      ServiceTokens.FoundationLegacyUnifiedGateway,
+      ServiceTokens.FoundationAgentGateway,
+    ];
+    for (const token of foundationTokens) {
+      expect(token.description).toBeTruthy();
+    }
+  });
+
   it('keeps channel bootstraps consuming shared services through the container', () => {
     for (const relativePath of CHANNEL_BOOTSTRAP_SOURCES) {
       const usesResolveOrFallback = readRepoSource(relativePath).includes('ServiceRegistry.has(');

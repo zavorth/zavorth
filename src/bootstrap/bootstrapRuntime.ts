@@ -5,6 +5,10 @@ import { composeOperatorSurface } from './operatorSurfaceComposition.js';
 import { ensureProviderPluginsLoaded } from '../providers/plugin/ProviderPluginDiscovery.js';
 import { logger } from '../logger.js';
 import { initializeBootstrapFoundation, runCapabilityPreflight, startRemoteRuntimeServices } from './bootstrapFoundation.js';
+import {
+  registerBootstrapFoundationServices,
+  resolveBootstrapFoundationFromContainer,
+} from './bootstrapFoundationComposition.js';
 import { composeSurfaceRuntime, registerShutdownHandlers, startChannelGateways, startZavorthControlSurface, startRuntimeWatchers } from './bootstrapSurface.js';
 import { createBootstrapSupervisor, printBootstrapBanner, runInitialRuntimeMaintenance } from './bootstrapSupervisor.js';
 
@@ -28,12 +32,14 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
   const runtimeLogMaintenanceService = new RuntimeLogMaintenanceService();
   runInitialRuntimeMaintenance(runtimeArtifactMaintenanceService, runtimeLogMaintenanceService);
 
-  const preflight = runCapabilityPreflight();
-  const foundation = await initializeBootstrapFoundation(
-    preflight,
-    runtimeArtifactMaintenanceService,
-    runtimeLogMaintenanceService,
-  );
+  const containerFoundation = resolveBootstrapFoundationFromContainer();
+  const foundation = containerFoundation
+    ?? await initializeBootstrapFoundation(
+      runCapabilityPreflight(),
+      runtimeArtifactMaintenanceService,
+      runtimeLogMaintenanceService,
+    );
+  registerBootstrapFoundationServices(foundation);
 
   composeOperatorSurface({
     logRepo: foundation.logRepo,

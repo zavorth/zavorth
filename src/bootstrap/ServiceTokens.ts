@@ -20,6 +20,13 @@ import type { SecurityLockService } from '../services/SecurityLockService.js';
 import type { WslControlService } from '../services/WslControlService.js';
 import type { SurfaceDecisionSpine } from '../services/approvals/SurfaceDecisionSpine.js';
 import type { SurfaceTaskDispatchService } from '../orchestrator/SurfaceTaskDispatchService.js';
+import type { BootstrapFoundation } from './bootstrapTypes.js';
+import type { LogRepository } from '../storage/LogRepository.js';
+import type { TaskManager } from '../orchestrator/TaskManager.js';
+import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
+import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
 import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
@@ -144,6 +151,34 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.OperatorSurfaceTaskDispatchService'),
     description: 'OperatorSurfaceTaskDispatchService',
   } as ServiceToken<SurfaceTaskDispatchService>,
+  FoundationBootstrap: {
+    id: Symbol.for('zavorth.FoundationBootstrap'),
+    description: 'FoundationBootstrap',
+  } as ServiceToken<BootstrapFoundation>,
+  FoundationLogRepository: {
+    id: Symbol.for('zavorth.FoundationLogRepository'),
+    description: 'FoundationLogRepository',
+  } as ServiceToken<LogRepository>,
+  FoundationTaskManager: {
+    id: Symbol.for('zavorth.FoundationTaskManager'),
+    description: 'FoundationTaskManager',
+  } as ServiceToken<TaskManager>,
+  FoundationMcpRuntimeService: {
+    id: Symbol.for('zavorth.FoundationMcpRuntimeService'),
+    description: 'FoundationMcpRuntimeService',
+  } as ServiceToken<McpRuntimeService>,
+  FoundationMcpCapabilityControlPlaneService: {
+    id: Symbol.for('zavorth.FoundationMcpCapabilityControlPlaneService'),
+    description: 'FoundationMcpCapabilityControlPlaneService',
+  } as ServiceToken<McpCapabilityControlPlaneService>,
+  FoundationLegacyUnifiedGateway: {
+    id: Symbol.for('zavorth.FoundationLegacyUnifiedGateway'),
+    description: 'FoundationLegacyUnifiedGateway',
+  } as ServiceToken<LegacyUnifiedGatewayAdapter>,
+  FoundationAgentGateway: {
+    id: Symbol.for('zavorth.FoundationAgentGateway'),
+    description: 'FoundationAgentGateway',
+  } as ServiceToken<ZavorthAgentGateway>,
   BotGateway: {
     id: Symbol.for('zavorth.BotGateway'),
     description: 'BotGateway',
