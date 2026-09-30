@@ -29,6 +29,8 @@ import { ModelToolCallingCapabilityTracker } from '../../../../services/llm/Mode
 import { DialectLearningService } from '../../../../services/llm/emulation/DialectLearningService.js';
 import { ContextImageCompressor } from '../../../../services/llm/compression/ContextImageCompressor.js';
 import { DynamicModelCatalogService, type ModelDefinition } from '../../catalog/DynamicModelCatalogService.js';
+import type { IVisionDistillerEngine } from '../../domain/ports/IVisionDistillerEngine.js';
+import { UniversalVisionDistillerEngine } from './UniversalVisionDistillerEngine.js';
 import { logger } from '../../../../logger.js';
 
 const EMULATION_FORMAT_HINT = '__zavorth_emulated_tools__';
@@ -43,6 +45,7 @@ export interface UniversalCapabilityBrokerOptions {
   dialectLearning?: boolean;
   forceStructuredOutput?: boolean;
   enableVisionPolyfill?: boolean;
+  visionDistiller?: IVisionDistillerEngine;
 }
 
 function buildMinimalHint(tools: ToolDefinition[]): string {
@@ -61,7 +64,7 @@ function buildMinimalHint(tools: ToolDefinition[]): string {
  * 1. Tool Calling: prompt schema injection + multi-dialect parser + 1-turn repair loop.
  * 2. Structured Output: JSON schema enforcement + markdown fence stripping + auto-repair.
  * 3. Context Budgeting: dynamic window check via catalog + intelligent compression.
- * 4. Vision Polyfill: graceful text descriptor conversion for non-multimodal models.
+ * 4. Vision & Video Distiller: converts visual images & videos into rich perceptual narratives for text-only models.
  */
 export class UniversalCapabilityBroker implements ICapabilityCompensationBroker {
   public readonly name: string;
@@ -69,6 +72,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
   protected readonly tracker: ModelToolCallingCapabilityTracker;
   protected readonly compressor = new ContextImageCompressor();
   protected readonly dialectLearner: DialectLearningService;
+  protected readonly visionDistiller: IVisionDistillerEngine;
   protected lastSummary: CapabilityCompensationSummary | null = null;
   protected readonly interceptors: ICapabilityInterceptor[] = [];
 
@@ -79,6 +83,11 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     this.name = inner.name;
     this.tracker = ModelToolCallingCapabilityTracker.getInstance();
     this.dialectLearner = DialectLearningService.getInstance();
+    this.visionDistiller = runtime.visionDistiller || new UniversalVisionDistillerEngine();
+  }
+
+  public getVisionDistiller(): IVisionDistillerEngine {
+    return this.visionDistiller;
   }
 
   public registerInterceptor(interceptor: ICapabilityInterceptor): void {
@@ -114,8 +123,8 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     const modelName = options?.modelName || null;
     const modelDef = this.resolveModelDefinition(modelName);
 
-    // 1. Vision Polyfill for text-only models
-    const visionPrepared = this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
+    // 1. Vision & Media Distiller for non-multimodal models
+    const visionPrepared = await this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
 
     // 2. Structured output schema injection
     const structuredOutputPrepared = this.maybeInjectStructuredOutputPrompt(
@@ -229,7 +238,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     const modelName = options?.modelName || null;
     const modelDef = this.resolveModelDefinition(modelName);
 
-    const visionPrepared = this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
+    const visionPrepared = await this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
     const structuredOutputPrepared = this.maybeInjectStructuredOutputPrompt(
       visionPrepared,
       options,
@@ -328,13 +337,13 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     }
   }
 
-  protected maybeApplyVisionPolyfill(
+  protected async maybeApplyVisionPolyfill(
     messages: ChatMessage[],
     modelDef: ModelDefinition | null,
     receipts: CapabilityCompensationReceipt[],
-  ): ChatMessage[] {
-    const hasImages = messages.some((m) => m.inlineData && m.inlineData.length > 0);
-    if (!hasImages) {
+  ): Promise<ChatMessage[]> {
+    const hasMedia = messages.some((m) => m.inlineData && m.inlineData.length > 0);
+    if (!hasMedia) {
       return messages;
     }
 
@@ -346,24 +355,49 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     receipts.push({
       kind: 'vision_polyfill',
       applied: true,
-      reason: 'target model lacks native multimodal vision; converting image payload to text descriptors',
+      reason: 'target model lacks native multimodal vision; converting image/video payload to distilled perceptual scene descriptors',
     });
 
-    return messages.map((message) => {
+    const updatedMessages: ChatMessage[] = [];
+    for (const message of messages) {
       if (!message.inlineData || message.inlineData.length === 0) {
-        return message;
+        updatedMessages.push(message);
+        continue;
       }
-      const descriptors = message.inlineData.map(
-        (img, i) =>
-          `[Attached Image ${i + 1}: ${img.mimeType}, size: ~${Math.round((img.data.length * 0.75) / 1024)} KB]`,
-      );
-      const textAddition = descriptors.join('\n');
-      return {
+
+      const descriptors: string[] = [];
+      for (let i = 0; i < message.inlineData.length; i++) {
+        const item = message.inlineData[i];
+        if (item.mimeType.startsWith('video/')) {
+          const distilled = await this.visionDistiller.distillVideo({
+            videoPathOrUrl: item.data,
+            mimeType: item.mimeType,
+            promptHint: typeof message.content === 'string' ? message.content : undefined,
+          });
+          descriptors.push(
+            `[Attached Video ${i + 1}: ${item.mimeType}]\n${distilled.description}`,
+          );
+        } else {
+          const distilled = await this.visionDistiller.distillImage({
+            data: item.data,
+            mimeType: item.mimeType,
+            promptHint: typeof message.content === 'string' ? message.content : undefined,
+          });
+          descriptors.push(
+            `[Attached Image ${i + 1}: ${item.mimeType}, size: ~${Math.round((item.data.length * 0.75) / 1024)} KB]\n${distilled.description}`,
+          );
+        }
+      }
+
+      const textAddition = descriptors.join('\n\n');
+      updatedMessages.push({
         ...message,
         content: message.content ? `${message.content}\n\n${textAddition}` : textAddition,
         inlineData: undefined,
-      };
-    });
+      });
+    }
+
+    return updatedMessages;
   }
 
   protected maybeInjectStructuredOutputPrompt(

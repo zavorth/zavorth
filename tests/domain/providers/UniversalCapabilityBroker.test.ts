@@ -209,6 +209,42 @@ describe('UniversalCapabilityBroker (Phase 2 Canonical Test Suite)', () => {
       expect(userMsg.inlineData).toBeDefined();
       expect(userMsg.inlineData).toHaveLength(1);
     });
+
+    it('distills video payload into structured scene narrative for non-multimodal models (Phase 4)', async () => {
+      let capturedMessages: any = null;
+      const mock = createMockProvider(async (messages) => {
+        capturedMessages = messages;
+        return createMockResponse({ content: 'Video understood and summarized.' });
+      });
+
+      const broker = new UniversalCapabilityBroker(mock, {
+        modelResolver: () => ({
+          id: 'text-only-model',
+          name: 'Text Only Model',
+          attachment: false,
+          providerId: 'local',
+          providerName: 'Local Provider',
+        }),
+      });
+
+      const result = await broker.chat(
+        [
+          {
+            role: 'user',
+            content: 'Summarize this video',
+            inlineData: [{ mimeType: 'video/mp4', data: '/media/sample.mp4' }],
+          },
+        ],
+        undefined,
+        { modelName: 'text-only-model' },
+      );
+
+      expect(result.content).toBe('Video understood and summarized.');
+      const userMsg = capturedMessages[0];
+      expect(userMsg.inlineData).toBeUndefined();
+      expect(userMsg.content).toContain('[Attached Video 1: video/mp4]');
+      expect(userMsg.content).toContain('[Video Scene Narrative & Distillation: /media/sample.mp4]');
+    });
   });
 
   describe('Dynamic Capability Interceptors (Extensibility)', () => {
