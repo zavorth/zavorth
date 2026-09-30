@@ -23,17 +23,14 @@ import {
 import { asErrorLike } from '../utils/errorLike.js';
 import { TtsBackendRegistry } from '../adapters/speech/tts/TtsBackendRegistry.js';
 import { builtinTtsProviderConfigs } from '../adapters/speech/tts/builtinTtsProviderConfigs.js';
+import { TtsProviderPackLoader } from '../adapters/speech/tts/TtsProviderPackLoader.js';
 import { surfaceSupportsVoice } from './voice/VoiceSurfaceCapabilityRegistry.js';
 
-export type AudioSynthesisProvider =
-  | 'edge-tts'
-  | 'gemini'
-  | 'local'
-  | 'azure'
-  | 'elevenlabs'
-  | 'deepgram'
-  | 'mlx'
-  | (string & {});
+/**
+ * Dynamic, open-ended identifier for an audio synthesis provider.
+ * Any registered provider ID (builtin, custom pack, or runtime adapter) is valid.
+ */
+export type AudioSynthesisProvider = string;
 
 export interface MsEdgeTTSInstance {
   setMetadata(voice: string, outputFormat: string): Promise<void>;
@@ -63,6 +60,7 @@ export interface AudioSynthesisServiceDeps {
   loadEdgeTts?: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
   voiceTelemetryService?: Pick<EchoVoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
   ttsRegistry?: TtsBackendRegistry;
+  ttsProvidersDir?: string;
   tmpDir?: string;
   onTrace?: (traceId: string, event: string, payload: Record<string, unknown>) => void;
 }
@@ -87,14 +85,14 @@ export class AudioSynthesisService {
     this.geminiVoiceService = deps.geminiVoiceService || new GeminiVoiceService();
     this.loadEdgeTts = deps.loadEdgeTts || defaultEdgeTtsLoader;
     this.voiceTelemetryService = deps.voiceTelemetryService || new EchoVoiceTelemetryService();
-    this.ttsRegistry = deps.ttsRegistry || this.buildDefaultTtsRegistry();
+    this.ttsRegistry = deps.ttsRegistry || this.buildDefaultTtsRegistry(deps.ttsProvidersDir);
   }
 
   public getTtsRegistry(): TtsBackendRegistry {
     return this.ttsRegistry;
   }
 
-  private buildDefaultTtsRegistry(): TtsBackendRegistry {
+  private buildDefaultTtsRegistry(customDir?: string): TtsBackendRegistry {
     const registry = new TtsBackendRegistry();
     for (const cfg of builtinTtsProviderConfigs()) {
       try {
@@ -103,6 +101,21 @@ export class AudioSynthesisService {
         logger.warn(`[AudioSynthesis] Failed to register builtin TTS config for ${cfg.providerId}`, err);
       }
     }
+
+    const externalDir = customDir || path.join(process.cwd(), 'data', 'tts-providers');
+    try {
+      const loader = new TtsProviderPackLoader(externalDir);
+      for (const packCfg of loader.loadAll()) {
+        try {
+          registry.registerConfig(packCfg);
+        } catch (packErr: unknown) {
+          logger.warn(`[AudioSynthesis] Failed to register custom TTS pack for ${packCfg.providerId}`, packErr);
+        }
+      }
+    } catch {
+      // Custom directory not present or unreadable; gracefully proceed with builtins
+    }
+
     return registry;
   }
 

@@ -488,5 +488,30 @@ describe('AudioSynthesisService', () => {
         surface: 'whatsapp',
       }));
     });
+
+    it('auto-discovers and registers custom provider packs from ttsProvidersDir', async () => {
+      const customPacksDir = path.join(tmpDir, 'custom-packs');
+      const testVoiceDir = path.join(customPacksDir, 'piper-custom');
+      fs.mkdirSync(testVoiceDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(testVoiceDir, 'provider.json'),
+        JSON.stringify({
+          providerId: 'piper-custom',
+          transport: 'http',
+          synthesizeUrl: 'https://example.com/api/tts',
+          requestStyle: 'json-text',
+        }),
+      );
+
+      const service = new AudioSynthesisService({
+        ttsProvidersDir: customPacksDir,
+        tmpDir,
+      });
+
+      const registry = service.getTtsRegistry();
+      expect(registry.has('piper-custom')).toBe(true);
+      expect(registry.get('piper-custom')?.providerId).toBe('piper-custom');
+    });
   });
 });
+
