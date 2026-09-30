@@ -37,6 +37,10 @@ import { withHumanizedPluginLoadFindings } from './PluginLoadErrorMessages.js';
 import type { ZavorthPluginSpecializedBinding } from '../contracts/core/PluginRuntimeContract.js';
 import { validatePluginEntrypointPath } from '../security/PluginEntrypointSecurity.js';
 import { PluginSandbox } from '../plugin-sdk/sandbox.js';
+import {
+  PluginSandboxBrokerService,
+  type BrokerActivationResult,
+} from '../plugin-sdk/sandboxBroker.js';
 import type { PluginManifest, PluginPermission } from '../plugin-sdk/manifest.js';
 import type {
   LoadedPluginRuntimeRecord as LoadedRuntimeRecord,
@@ -84,6 +88,7 @@ export class PluginLoadService {
   private readonly pluginConfig: Record<string, unknown> | ((pluginId: string) => Record<string, unknown>);
   private readonly sandbox: Pick<PluginSandboxPolicyService, 'evaluate'>;
   private readonly importModule: (modulePath: string) => Promise<Record<string, unknown>>;
+  private readonly broker: PluginSandboxBrokerService;
   private readonly resolveEntrypointPath: (packageDir: string, moduleRef: string) => string;
   private readonly existsSync: typeof fs.existsSync;
   private readonly registerTimeoutMs: number;
@@ -101,6 +106,7 @@ export class PluginLoadService {
       const mod = await import(pathToFileURL(modulePath).href);
       return mod as Record<string, unknown>;
     });
+    this.broker = runtime.broker || new PluginSandboxBrokerService();
     this.resolveEntrypointPath = runtime.resolveEntrypointPath
       || ((packageDir, moduleRef) => this.defaultResolveEntrypointPath(packageDir, moduleRef));
     this.registerTimeoutMs = Math.max(1, Number(runtime.registerTimeoutMs || 5000));
@@ -153,6 +159,7 @@ export class PluginLoadService {
   ): Promise<ZavorthPluginLoadResult> {
     const started = Date.now();
     const pluginId = this.normalizeId(plugin.pluginId) || String(plugin.pluginId || '').trim();
+    let brokeredPluginId: string | null = null;
     const base = {
       pluginId,
       packageDir: plugin.packageDir || '',
@@ -235,36 +242,12 @@ export class PluginLoadService {
         ]);
       }
 
-      const imported = await this.withTimeout(
-        this.importModule(entrypointPath),
-        this.registerTimeoutMs,
-        `import timed out after ${this.registerTimeoutMs}ms`,
-      );
-
       const exportCandidates = this.unique([
         manifest.entrypoint.exportName,
         'createZavorthModule',
         'register',
         'default',
       ].filter((value): value is string => Boolean(value && String(value).trim())));
-
-      let exportName: string | null = null;
-      let exportValue: unknown = undefined;
-      for (const candidate of exportCandidates) {
-        if (candidate in imported && imported[candidate] !== undefined) {
-          exportName = candidate;
-          exportValue = imported[candidate];
-          break;
-        }
-      }
-
-      if (exportValue === undefined && exportCandidates.length > 0) {
-        return this.finish(base, started, 'failed', manifest, [
-          `entrypoint export not found (tried: ${exportCandidates.join(', ')})`,
-        ]);
-      }
-
-      base.exportName = exportName;
 
       const capabilityHandlers = new Map<string, ZavorthPluginCapabilityHandler>();
       const hookBindings: HookBinding[] = [];
@@ -273,6 +256,9 @@ export class PluginLoadService {
       const providerBindings: ZavorthPluginProviderBinding[] = [];
       const findings: string[] = [];
       let moduleHandler: ZavorthPluginCapabilityHandler | null = null;
+      const setModuleHandler = (handler: ZavorthPluginCapabilityHandler): void => {
+        moduleHandler = handler;
+      };
 
       const declaredCapabilities = new Set(
         (manifest.capabilities || []).map((capability) => String(capability.id || '').trim()).filter(Boolean),
@@ -295,6 +281,7 @@ export class PluginLoadService {
         main: String(manifest.entrypoint?.module || 'index.js'),
         capabilities: ['tools'],
         permissions: sdkPermissions,
+        trust: manifest.trust,
       };
       const sandbox = new PluginSandbox(pluginId, sdkManifest, { rootDir: plugin.packageDir });
 
@@ -314,20 +301,80 @@ export class PluginLoadService {
         sandbox,
       });
 
-      await this.withTimeout(
-        this.activateExport({
-          exportValue,
-          exportName,
-          ctx,
-          findings,
-          setModuleHandler: (handler) => {
-            moduleHandler = handler;
-          },
-          hasHandlers: () => capabilityHandlers.size > 0 || moduleHandler !== null,
-        }),
-        this.registerTimeoutMs,
-        `plugin registration timed out after ${this.registerTimeoutMs}ms`,
-      );
+      let exportName: string | null = null;
+      let exportValue: unknown = undefined;
+      let brokeredActivation: BrokerActivationResult | null = null;
+
+      if (manifest.trust === 'first_party') {
+        const imported = await this.withTimeout(
+          this.importModule(entrypointPath),
+          this.registerTimeoutMs,
+          `import timed out after ${this.registerTimeoutMs}ms`,
+        );
+        for (const candidate of exportCandidates) {
+          if (candidate in imported && imported[candidate] !== undefined) {
+            exportName = candidate;
+            exportValue = imported[candidate];
+            break;
+          }
+        }
+        if (exportValue === undefined && exportCandidates.length > 0) {
+          return this.finish(base, started, 'failed', manifest, [
+            `entrypoint export not found (tried: ${exportCandidates.join(', ')})`,
+          ]);
+        }
+      } else {
+        if (this.broker.isRunning(pluginId)) {
+          await this.broker.stop(pluginId);
+        }
+        brokeredPluginId = pluginId;
+        await this.broker.start({
+          pluginId,
+          entryPath: entrypointPath,
+          manifest: sdkManifest,
+          rootDir: plugin.packageDir,
+        });
+        brokeredActivation = await this.withTimeout(
+          this.broker.activate({
+            pluginId,
+            exportCandidates,
+            ctx: ctx as unknown as Record<string, unknown>,
+            config: this.resolvePluginConfig(pluginId),
+            workspacePath: this.workspacePath,
+          }),
+          this.registerTimeoutMs,
+          `plugin registration timed out after ${this.registerTimeoutMs}ms`,
+        );
+        exportName = brokeredActivation.exportName;
+      }
+
+      base.exportName = exportName;
+
+      if (brokeredActivation) {
+        if (brokeredActivation.kind !== 'registered' && brokeredActivation.handlerRef) {
+          const handlerRef = brokeredActivation.handlerRef;
+          setModuleHandler(async (input) => {
+            const result = await this.broker.invoke(pluginId, handlerRef, [input]);
+            if (result && typeof result === 'object' && 'output' in result) {
+              return result as Awaited<ReturnType<ZavorthPluginCapabilityHandler>>;
+            }
+            return { output: result };
+          });
+        }
+      } else {
+        await this.withTimeout(
+          this.activateExport({
+            exportValue,
+            exportName,
+            ctx,
+            findings,
+            setModuleHandler,
+            hasHandlers: () => capabilityHandlers.size > 0 || moduleHandler !== null,
+          }),
+          this.registerTimeoutMs,
+          `plugin registration timed out after ${this.registerTimeoutMs}ms`,
+        );
+      }
 
       if (declaredCapabilities.size === 0) {
         return this.finish(base, started, 'failed', manifest, [
@@ -388,6 +435,9 @@ export class PluginLoadService {
         exportName,
       });
     } catch (error: unknown) {
+      if (brokeredPluginId) {
+        void this.broker.stop(brokeredPluginId);
+      }
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(`[plugin-load] failed ${pluginId}: ${message}`);
       return this.finish(base, started, 'failed', plugin.manifest || null, [message]);
@@ -474,10 +524,24 @@ export class PluginLoadService {
 
   public dispose(pluginId?: string): void {
     if (pluginId) {
-      this.records.delete(this.normalizeId(pluginId));
+      const id = this.normalizeId(pluginId);
+      this.records.delete(id);
+      void this.broker.stop(id);
       return;
     }
     this.records.clear();
+    void this.broker.dispose();
+  }
+
+  private resolvePluginConfig(pluginId: string): Record<string, unknown> {
+    if (typeof this.pluginConfig === 'function') {
+      return this.pluginConfig(pluginId) || {};
+    }
+    const scoped = this.pluginConfig[pluginId];
+    if (scoped && typeof scoped === 'object' && !Array.isArray(scoped)) {
+      return scoped as Record<string, unknown>;
+    }
+    return { ...this.pluginConfig };
   }
 
   private createRegistrationContext(input: {
@@ -613,16 +677,7 @@ export class PluginLoadService {
       },
       registerHook,
       ...specialized,
-      getConfig: () => {
-        if (typeof this.pluginConfig === 'function') {
-          return this.pluginConfig(pluginId) || {};
-        }
-        const scoped = this.pluginConfig[pluginId];
-        if (scoped && typeof scoped === 'object' && !Array.isArray(scoped)) {
-          return scoped as Record<string, unknown>;
-        }
-        return { ...this.pluginConfig };
-      },
+      getConfig: () => this.resolvePluginConfig(pluginId),
       getLogger: () => ({
         debug: (message, meta) => this.logger.debug(`[${pluginId}] ${message}`, meta),
         info: (message, meta) => this.logger.info(`[${pluginId}] ${message}`, meta),

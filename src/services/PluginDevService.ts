@@ -329,11 +329,13 @@ export class PluginDevService {
     let loadSummary: PluginDevSnapshot['load'];
     let wireSummary: PluginDevSnapshot['wire'];
     let runtime: PluginRuntimeService | null = null;
+    let ownsRuntime = false;
 
     try {
       const requireFromPlugin = createRequire(indexPath.endsWith('.js')
         ? indexPath
         : path.join(pluginPath, 'index.js'));
+      ownsRuntime = !this.injectedRuntime;
       runtime = this.injectedRuntime || new PluginRuntimeService({
         now: this.now,
         projectRoot: root,
@@ -482,6 +484,9 @@ export class PluginDevService {
 
       stop = () => {
         watchHandle?.stop();
+        if (ownsRuntime) {
+          runtime?.dispose();
+        }
       };
 
       if (typeof input.watchMs === 'number' && input.watchMs > 0) {
@@ -498,6 +503,9 @@ export class PluginDevService {
     }
 
     const relativePath = path.relative(root, pluginPath).replace(/\\/gu, '/') || pluginPath;
+    if (ownsRuntime && !watchHandle) {
+      runtime?.dispose();
+    }
     const nextCommands = [
       `zavorth plugins inspect ${pluginId}`,
       `zavorth plugins doctor ${pluginId}`,

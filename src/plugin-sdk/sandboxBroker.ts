@@ -42,16 +42,60 @@ export type BrokerStartOptions = {
   rootDir?: string;
 };
 
+export type BrokerActivateOptions = {
+  pluginId: string;
+  exportCandidates: string[];
+  /** Real registration context living on this thread; calls arrive as ctxcall messages. */
+  ctx: Record<string, unknown>;
+  config: Record<string, unknown>;
+  workspacePath: string;
+};
+
+export type BrokerActivationKind = 'registered' | 'moduledef' | 'handler';
+
+export type BrokerActivationResult = {
+  exportName: string | null;
+  kind: BrokerActivationKind;
+  /** Ref of the plugin-owned function to use as capability/module handler, when kind is not `registered`. */
+  handlerRef: string | null;
+};
+
 type WorkerToMain =
   | { k: 'loaded'; ok: boolean; error?: string; hooks: boolean; hooksError?: string | null }
   | { k: 'result'; id: number; ok: boolean; value?: unknown; error?: { message: string } }
   | { k: 'bcall'; id: number; op: string; args: Record<string, unknown> }
-  | { k: 'notice'; op: string; detail: string };
+  | { k: 'notice'; op: string; detail: string }
+  | { k: 'ctxcall'; id: number; method: string; args: unknown[] }
+  | { k: 'plog'; level: 'debug' | 'info' | 'warn' | 'error'; message: string; meta?: unknown }
+  | {
+    k: 'activated';
+    id: number;
+    ok: boolean;
+    error?: string;
+    exportName?: string | null;
+    kind?: BrokerActivationKind;
+    handlerRef?: string | null;
+  };
 
 type MainToWorker =
   | { k: 'bres'; id: number; ok: boolean; value?: unknown; error?: { message: string } }
   | { k: 'invoke'; id: number; fn: string; args: unknown[] }
+  | {
+    k: 'activate';
+    id: number;
+    exportCandidates: string[];
+    config: Record<string, unknown>;
+    workspacePath: string;
+  }
+  | { k: 'ctxres'; id: number; ok: boolean; value?: unknown; error?: { message: string } }
   | { k: 'shutdown' };
+
+type BrokerActivationState = {
+  id: number;
+  ctx: Record<string, unknown>;
+  resolve: (result: BrokerActivationResult) => void;
+  reject: (error: Error) => void;
+};
 
 type BrokerRecord = {
   pluginId: string;
@@ -60,6 +104,7 @@ type BrokerRecord = {
   status: 'starting' | 'active' | 'quarantined' | 'stopped';
   pending: Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>;
   seq: number;
+  activateSeq: number;
   loaded?: { resolve: () => void; reject: (error: Error) => void };
   allowedCalls: number;
   deniedCalls: number;
@@ -107,6 +152,98 @@ function denyFn(op, surface) {
 }
 globalThis.__zvBroker = broker;
 globalThis.__zvNotice = notice;
+
+// Registration bridge: the worker owns plugin functions; the main thread owns
+// the real registration context. Function values travel as refs, plain data
+// travels structured-cloned, and privileged surfaces stay on the broker path.
+let refSeq = 1;
+const refStore = new Map();
+let ctxSeq = 1;
+const pendingCtx = new Map();
+const ctxPromises = [];
+let ctxCallsMade = false;
+let workerConfig = {};
+let workerWorkspace = '';
+
+function encodeValue(value, seen) {
+  if (typeof value === 'function') {
+    const ref = 'f-' + refSeq++;
+    refStore.set(ref, value);
+    return { __zvRef: ref };
+  }
+  if (value === null || typeof value !== 'object') return value;
+  if (seen.has(value)) return value;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.map(function (item) { return encodeValue(item, seen); });
+  }
+  if (value instanceof Uint8Array) return { __zvBytes: Array.from(value) };
+  const out = {};
+  for (const key of Object.keys(value)) {
+    out[key] = encodeValue(value[key], seen);
+  }
+  seen.delete(value);
+  return out;
+}
+
+function ctxcall(method, args) {
+  const id = ctxSeq++;
+  const promise = new Promise(function (resolve, reject) {
+    pendingCtx.set(id, { resolve: resolve, reject: reject });
+  });
+  ctxPromises.push(promise);
+  post({ k: 'ctxcall', id: id, method: method, args: encodeValue(args, new Set()) });
+  return promise;
+}
+
+const sandboxShim = {
+  readFile: function (target, encoding) {
+    return broker('fs.read', { target: String(target), encoding: encoding || 'utf8' });
+  },
+  writeFile: function (target, content) {
+    const payload = typeof content === 'string' ? content : content instanceof Uint8Array ? Array.from(content) : String(content);
+    return broker('fs.write', { target: String(target), content: payload });
+  },
+  exec: function (command, argv, options) {
+    return broker('proc.exec', {
+      command: String(command),
+      argv: (argv || []).map(String),
+      timeoutMs: options && typeof options.timeoutMs === 'number' ? options.timeoutMs : undefined,
+    });
+  },
+  assertWebSocket: function (url) {
+    return broker('net.websocket', { url: String(url) });
+  },
+};
+
+function makeLogger() {
+  const emit = function (level) {
+    return function (message, meta) {
+      try {
+        post({ k: 'plog', level: level, message: String(message), meta: meta === undefined ? null : encodeValue(meta, new Set()) });
+      } catch (_err) {
+        post({ k: 'plog', level: level, message: String(message) + ' [unserializable meta]', meta: null });
+      }
+    };
+  };
+  return { debug: emit('debug'), info: emit('info'), warn: emit('warn'), error: emit('error') };
+}
+
+function makeCtx() {
+  return new Proxy({}, {
+    get: function (_target, prop) {
+      if (prop === 'sandbox') return sandboxShim;
+      if (prop === 'getConfig') return function () { return workerConfig; };
+      if (prop === 'getWorkspacePath') return function () { return workerWorkspace; };
+      if (prop === 'getLogger') return function () { return makeLogger(); };
+      if (typeof prop === 'symbol') return undefined;
+      return function () {
+        ctxCallsMade = true;
+        return ctxcall(String(prop), Array.prototype.slice.call(arguments));
+      };
+    },
+  });
+}
 
 const fsAsync = {
   readFile: function (target, options, callback) {
@@ -407,10 +544,19 @@ parentPort.on('message', function (message) {
     else entry.reject(new Error(message.error ? message.error.message : 'broker call failed'));
     return;
   }
+  if (message && message.k === 'ctxres') {
+    const entry = pendingCtx.get(message.id);
+    if (!entry) return;
+    pendingCtx.delete(message.id);
+    if (message.ok) entry.resolve(message.value);
+    else entry.reject(new Error(message.error ? message.error.message : 'context call failed'));
+    return;
+  }
   if (message && message.k === 'invoke') {
     (async function () {
       try {
-        const fn = loadedModule && (loadedModule[message.fn] || (loadedModule.default && loadedModule.default[message.fn]));
+        const fn = refStore.get(message.fn)
+          || (loadedModule && (loadedModule[message.fn] || (loadedModule.default && loadedModule.default[message.fn])));
         if (typeof fn !== 'function') {
           throw new Error('Plugin does not export function: ' + message.fn);
         }
@@ -422,6 +568,104 @@ parentPort.on('message', function (message) {
           id: message.id,
           ok: false,
           error: { message: err && err.message ? err.message : String(err) },
+        });
+      }
+    })();
+    return;
+  }
+  if (message && message.k === 'activate') {
+    (async function () {
+      const activationId = message.id;
+      try {
+        workerConfig = message.config && typeof message.config === 'object' ? message.config : {};
+        workerWorkspace = String(message.workspacePath || '');
+        const candidates = (message.exportCandidates || []).filter(function (value) {
+          return Boolean(value && String(value).trim());
+        });
+        let exportName = null;
+        let exportValue = undefined;
+        for (const candidate of candidates) {
+          const value = loadedModule ? loadedModule[candidate] : undefined;
+          if (value !== undefined) {
+            exportName = candidate;
+            exportValue = value;
+            break;
+          }
+        }
+        if (exportValue === undefined && candidates.length > 0) {
+          throw new Error('entrypoint export not found (tried: ' + candidates.join(', ') + ')');
+        }
+        const makeRef = function (fn) {
+          const ref = 'f-' + refSeq++;
+          refStore.set(ref, fn);
+          return ref;
+        };
+        const isModuleDefinition = function (value) {
+          return Boolean(value && typeof value === 'object' && !Array.isArray(value) && typeof value.handler === 'function');
+        };
+        if (isModuleDefinition(exportValue)) {
+          post({ k: 'activated', id: activationId, ok: true, exportName: exportName, kind: 'moduledef', handlerRef: makeRef(exportValue.handler) });
+          return;
+        }
+        if (typeof exportValue !== 'function') {
+          throw new Error('entrypoint export is not a function or module definition');
+        }
+        const fn = exportValue;
+        const ctx = makeCtx();
+        let kind = 'registered';
+        let handlerRef = null;
+        const isRegister = fn.name === 'register' || exportName === 'register';
+
+        if (isRegister) {
+          await fn(ctx);
+        } else if (exportName === 'createZavorthModule' || fn.name === 'createZavorthModule' || fn.length === 0) {
+          const produced = await fn();
+          if (isModuleDefinition(produced)) {
+            kind = 'moduledef';
+            handlerRef = makeRef(produced.handler);
+          } else if (typeof produced === 'function') {
+            kind = 'handler';
+            handlerRef = makeRef(produced);
+          } else if (produced === undefined || produced === null) {
+            if (!ctxCallsMade) {
+              await fn(ctx);
+            }
+          } else {
+            const again = await fn(ctx);
+            if (isModuleDefinition(again)) {
+              kind = 'moduledef';
+              handlerRef = makeRef(again.handler);
+            } else if (typeof again === 'function') {
+              kind = 'handler';
+              handlerRef = makeRef(again);
+            } else if (!ctxCallsMade) {
+              kind = 'handler';
+              handlerRef = makeRef(fn);
+            }
+          }
+        } else {
+          const produced = await fn(ctx);
+          if (isModuleDefinition(produced)) {
+            kind = 'moduledef';
+            handlerRef = makeRef(produced.handler);
+          } else if (typeof produced === 'function') {
+            kind = 'handler';
+            handlerRef = makeRef(produced);
+          } else if (!ctxCallsMade) {
+            kind = 'handler';
+            handlerRef = makeRef(fn);
+          }
+        }
+
+        await Promise.allSettled(ctxPromises);
+        post({ k: 'activated', id: activationId, ok: true, exportName: exportName, kind: kind, handlerRef: handlerRef });
+      } catch (err) {
+        await Promise.allSettled(ctxPromises);
+        post({
+          k: 'activated',
+          id: activationId,
+          ok: false,
+          error: err && err.message ? err.message : String(err),
         });
       }
     })();
@@ -451,6 +695,7 @@ let loadedModule = null;
 
 export class PluginSandboxBrokerService {
   private readonly records = new Map<string, BrokerRecord>();
+  private readonly activations = new Map<string, BrokerActivationState>();
   private readonly receipts: BrokerDenyReceipt[] = [];
   private readonly receiptSeqByPlugin = new Map<string, number>();
   private readonly stateDir: string;
@@ -488,6 +733,7 @@ export class PluginSandboxBrokerService {
       status: 'starting',
       pending: new Map(),
       seq: 0,
+      activateSeq: 0,
       allowedCalls: 0,
       deniedCalls: 0,
       violations: 0,
@@ -509,6 +755,7 @@ export class PluginSandboxBrokerService {
         record.loaded.reject(error);
         record.loaded = undefined;
       }
+      this.failActivation(record.pluginId, error);
       this.rejectPending(record, error);
     });
     worker.on('exit', (code: number) => {
@@ -521,6 +768,7 @@ export class PluginSandboxBrokerService {
       } else if (record.status === 'quarantined') {
         this.rejectPending(record, new Error(`[Broker] Plugin "${record.pluginId}" is quarantined`));
       }
+      this.failActivation(record.pluginId, new Error(`[Broker] Worker exited (code ${code})`));
     });
 
     const timeout = setTimeout(() => {
@@ -542,6 +790,51 @@ export class PluginSandboxBrokerService {
       throw error;
     }
     clearTimeout(timeout);
+  }
+
+  /**
+   * Runs the plugin export against a context proxy living in the worker.
+   * Registrations flow back as ctxcall messages against the real context.
+   */
+  async activate(options: BrokerActivateOptions): Promise<BrokerActivationResult> {
+    const record = this.records.get(options.pluginId);
+    if (!record) {
+      throw new Error(`[Broker] Plugin "${options.pluginId}" is not running`);
+    }
+    if (record.status !== 'active') {
+      throw new Error(`[Broker] Plugin "${options.pluginId}" is not active`);
+    }
+    if (this.activations.has(options.pluginId)) {
+      throw new Error(`[Broker] Plugin "${options.pluginId}" activation already in progress`);
+    }
+
+    const id = ++record.activateSeq;
+    return new Promise<BrokerActivationResult>((resolve, reject) => {
+      this.activations.set(options.pluginId, { id, ctx: options.ctx, resolve, reject });
+      record.worker.postMessage({
+        k: 'activate',
+        id,
+        exportCandidates: options.exportCandidates,
+        config: options.config,
+        workspacePath: options.workspacePath,
+      } satisfies MainToWorker);
+    });
+  }
+
+  isRunning(pluginId: string): boolean {
+    const record = this.records.get(pluginId);
+    return Boolean(record && record.status !== 'stopped');
+  }
+
+  /** Stops one plugin worker (used before a fresh load/reload). */
+  async stop(pluginId: string): Promise<void> {
+    const record = this.records.get(pluginId);
+    if (!record) return;
+    record.status = 'stopped';
+    this.failActivation(pluginId, new Error(`[Broker] Plugin "${pluginId}" stopped`));
+    this.rejectPending(record, new Error(`[Broker] Plugin "${pluginId}" stopped`));
+    await record.worker.terminate().catch(() => undefined);
+    this.records.delete(pluginId);
   }
 
   async invoke<T = unknown>(pluginId: string, fn: string, args: unknown[] = []): Promise<T> {
@@ -598,6 +891,9 @@ export class PluginSandboxBrokerService {
 
   async dispose(): Promise<void> {
     this.disposed = true;
+    for (const pluginId of Array.from(this.activations.keys())) {
+      this.failActivation(pluginId, new Error('[Broker] Service disposed'));
+    }
     const stops: Array<Promise<unknown>> = [];
     for (const record of this.records.values()) {
       if (record.status === 'stopped') continue;
@@ -645,6 +941,33 @@ export class PluginSandboxBrokerService {
         this.maybeQuarantine(record, message.op, message.detail);
         return;
       }
+      case 'ctxcall': {
+        void this.handleCtxCall(record, message.id, message.method, message.args);
+        return;
+      }
+      case 'plog': {
+        const line = `[Broker:${record.pluginId}] ${message.message}`;
+        if (message.level === 'debug') logger.debug(line);
+        else if (message.level === 'info') logger.info(line);
+        else if (message.level === 'warn') logger.warn(line);
+        else logger.error(line);
+        return;
+      }
+      case 'activated': {
+        const state = this.activations.get(record.pluginId);
+        if (!state || state.id !== message.id) return;
+        this.activations.delete(record.pluginId);
+        if (message.ok) {
+          state.resolve({
+            exportName: message.exportName ?? null,
+            kind: message.kind ?? 'registered',
+            handlerRef: message.handlerRef ?? null,
+          });
+        } else {
+          state.reject(new Error(message.error || '[Broker] Plugin activation failed'));
+        }
+        return;
+      }
       case 'bcall': {
         void this.handleBrokerCall(record, message.id, message.op, message.args);
         return;
@@ -652,6 +975,81 @@ export class PluginSandboxBrokerService {
       default:
         return;
     }
+  }
+
+  private failActivation(pluginId: string, error: Error): void {
+    const state = this.activations.get(pluginId);
+    if (!state) return;
+    this.activations.delete(pluginId);
+    state.reject(error);
+  }
+
+  private async handleCtxCall(
+    record: BrokerRecord,
+    id: number,
+    method: string,
+    args: unknown[],
+  ): Promise<void> {
+    const respond = (ok: boolean, value?: unknown, error?: string): void => {
+      try {
+        record.worker.postMessage({
+          k: 'ctxres',
+          id,
+          ok,
+          value: ok ? (value ?? null) : undefined,
+          error: ok ? undefined : { message: error || 'context call failed' },
+        } satisfies MainToWorker);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        try {
+          record.worker.postMessage({ k: 'ctxres', id, ok: false, error: { message } } satisfies MainToWorker);
+        } catch {
+          /* worker already gone; activation rejects via exit handler */
+        }
+      }
+    };
+
+    const state = this.activations.get(record.pluginId);
+    if (!state) {
+      respond(false, undefined, 'no activation in progress');
+      return;
+    }
+    try {
+      const target = state.ctx[method];
+      if (typeof target !== 'function') {
+        throw new Error(`Registration context has no method: ${method}`);
+      }
+      const decoded = this.decodeRefs(record.pluginId, args);
+      const value = await target.apply(state.ctx, decoded);
+      respond(true, value);
+    } catch (err: unknown) {
+      respond(false, undefined, err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  private decodeRefs(pluginId: string, value: unknown): unknown {
+    if (Array.isArray(value)) {
+      return value.map((item) => this.decodeRefs(pluginId, item));
+    }
+    if (value && typeof value === 'object') {
+      const reference = (value as { __zvRef?: unknown }).__zvRef;
+      if (typeof reference === 'string') {
+        return (...args: unknown[]) => this.invoke(pluginId, reference, args);
+      }
+      const bytes = (value as { __zvBytes?: unknown }).__zvBytes;
+      if (Array.isArray(bytes)) {
+        return Uint8Array.from(bytes as number[]);
+      }
+      if (ArrayBuffer.isView(value) && !(value instanceof DataView)) {
+        return value;
+      }
+      const out: Record<string, unknown> = {};
+      for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+        out[key] = this.decodeRefs(pluginId, item);
+      }
+      return out;
+    }
+    return value;
   }
 
   private async handleBrokerCall(

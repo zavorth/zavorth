@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "mcp-bridge",
   "label": "MCP Bridge",
   "version": "1.0.0",

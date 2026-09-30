@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "provider-together",
   "label": "Together AI Provider",
   "version": "1.0.0",

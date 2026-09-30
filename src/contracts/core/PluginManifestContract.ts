@@ -107,6 +107,12 @@ export type ZavorthPluginPolicy = {
   sandboxProfile: 'metadata-only' | 'restricted' | 'networked' | 'local-exec';
 };
 
+/**
+ * Execution tier: `first_party` runs in-process with the host;
+ * `third_party` (or absent) runs brokered through the sandbox worker.
+ */
+export type ZavorthPluginExecutionTrust = 'first_party' | 'third_party';
+
 export type ZavorthPluginManifest = {
   schemaVersion: typeof ZAVORTH_PLUGIN_OS_API_VERSION;
   id: string;
@@ -125,6 +131,8 @@ export type ZavorthPluginManifest = {
   policy: ZavorthPluginPolicy;
   artifactKinds: string[];
   receiptKinds: string[];
+  /** Declared execution tier; absent is treated as `third_party`. */
+  trust?: ZavorthPluginExecutionTrust;
   /** Optional connection descriptor for zero-friction onboarding via `/connect`. */
   connection?: PluginConnectionDescriptor;
 };

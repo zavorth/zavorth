@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "provider-gemini",
   "label": "Gemini Provider",
   "version": "1.0.0",

@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "media-transcription",
   "label": "Media Transcription",
   "version": "1.0.0",

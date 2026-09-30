@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "memory-vector-local",
   "label": "Local Vector Memory",
   "version": "1.0.0",

@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "plugin-router-ai",
   "label": "Plugin Router AI",
   "version": "1.0.0",

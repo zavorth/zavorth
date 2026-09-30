@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "dashboard-auth-token",
   "label": "Dashboard Auth Token",
   "version": "1.0.0",

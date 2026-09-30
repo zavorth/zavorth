@@ -68,6 +68,7 @@ const baseManifest = (overrides: Partial<ZavorthPluginManifest> = {}): ZavorthPl
   },
   artifactKinds: [],
   receiptKinds: ['echo.receipt'],
+  trust: 'first_party',
   ...overrides,
 });
 

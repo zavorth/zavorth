@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "selfmod-plugin-forge",
   "label": "Self-Mod Plugin Forge",
   "version": "1.0.0",

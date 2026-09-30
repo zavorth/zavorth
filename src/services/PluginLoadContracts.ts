@@ -10,6 +10,7 @@ import type {
 } from '../contracts/core/PluginRuntimeContract.js';
 import type { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
 import type { PluginSandbox } from '../plugin-sdk/sandbox.js';
+import type { PluginSandboxBrokerService } from '../plugin-sdk/sandboxBroker.js';
 
 export type PluginLoadLogger = {
   debug(message: string, meta?: Record<string, unknown>): void;
@@ -24,6 +25,7 @@ export type PluginLoadRuntime = {
   pluginConfig?: Record<string, unknown> | ((pluginId: string) => Record<string, unknown>);
   sandbox?: Pick<PluginSandboxPolicyService, 'evaluate'>;
   importModule?: (modulePath: string) => Promise<Record<string, unknown>>;
+  broker?: PluginSandboxBrokerService;
   resolveEntrypointPath?: (packageDir: string, moduleRef: string) => string;
   existsSync?: typeof fs.existsSync;
   registerTimeoutMs?: number;

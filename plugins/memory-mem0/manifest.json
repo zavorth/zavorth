@@ -1,5 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
   "id": "memory-mem0",
   "label": "Memory mem0",
   "version": "1.0.0",
