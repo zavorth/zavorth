@@ -86,6 +86,7 @@ desktop.ini
 
 # === Build Artifacts ===
 .next/
+**/.next/
 src/ai-gateway/.next/
 *.js.map
 coverage/

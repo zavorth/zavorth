@@ -58,6 +58,27 @@
       "@zavorth/domain/*": [
         "./src/domain/*"
       ],
+      "@zavorth/application/*.js": [
+        "./src/application/*.ts",
+        "./src/application/*.tsx"
+      ],
+      "@zavorth/application/*": [
+        "./src/application/*"
+      ],
+      "@zavorth/infrastructure/*.js": [
+        "./src/infrastructure/*.ts",
+        "./src/infrastructure/*.tsx"
+      ],
+      "@zavorth/infrastructure/*": [
+        "./src/infrastructure/*"
+      ],
+      "@zavorth/presentation/*.js": [
+        "./src/presentation/*.ts",
+        "./src/presentation/*.tsx"
+      ],
+      "@zavorth/presentation/*": [
+        "./src/presentation/*"
+      ],
       "@zavorth/security/*.js": [
         "./src/security/*.ts"
       ],
