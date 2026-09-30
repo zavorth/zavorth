@@ -9,6 +9,7 @@ import {
   parseNaturalSchedule,
   parseNaturalScheduleAsync,
 } from './scheduling/NaturalScheduleParser.js';
+import { isScheduleResolutionError } from './scheduling/ScheduleResolutionError.js';
 
 export type SchedulerDispatchResult = {
   summary?: string | null;
@@ -391,8 +392,15 @@ export class SchedulerService {
   }
 
   public async parseScheduleAsync(schedule: string): Promise<ScheduleParserResult | null> {
-    const parsed = await parseNaturalScheduleAsync(schedule);
-    return this.toScheduleParserResult(parsed);
+    // Resolution failures (no resolver registered, unresolved text, LLM errors)
+    // surface as null here; typed errors are reported at the tool boundary.
+    try {
+      const parsed = await parseNaturalScheduleAsync(schedule);
+      return this.toScheduleParserResult(parsed);
+    } catch (error: unknown) {
+      if (isScheduleResolutionError(error)) return null;
+      throw error;
+    }
   }
 
   private toScheduleParserResult(

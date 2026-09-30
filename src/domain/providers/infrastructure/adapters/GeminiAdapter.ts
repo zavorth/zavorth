@@ -1,0 +1,198 @@
+import type { AdapterConfig, ProtocolAdapter } from '../protocols/ProtocolAdapter.js';
+import type {
+  ChatMessage,
+  LlmResponse,
+  LlmStreamEvent,
+  ProviderChatOptions,
+  ToolDefinition
+} from '../../domain/ports/ILanguageModelProvider.js';
+import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
+import { fetchWithTimeout } from '../protocols/utils/http.js';
+import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
+import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
+import type { TokenUsage } from '../protocols/ProviderCost.js';
+
+/** Raw Gemini usageMetadata as returned by generateContent. */
+export interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  cachedContentTokenCount?: number;
+}
+
+/**
+ * Maps Gemini usageMetadata to TokenUsage. cacheRead counts cached context tokens
+ * served instead of re-billed prompt tokens.
+ */
+export function parseGeminiUsage(metadata: GeminiUsageMetadata | undefined): TokenUsage {
+  const input = metadata?.promptTokenCount ?? 0;
+  const output = metadata?.candidatesTokenCount ?? 0;
+  const cacheRead = metadata?.cachedContentTokenCount;
+  return cacheRead === undefined ? { input, output } : { input, output, cacheRead };
+}
+
+interface GeminiContent {
+  role: string;
+  parts: Array<{ text: string }>;
+}
+
+interface GeminiRequest {
+  contents: GeminiContent[];
+  generationConfig: {
+    temperature?: number;
+    maxOutputTokens?: number;
+  };
+  [key: string]: unknown;
+}
+
+interface GeminiResponse {
+  candidates?: Array<{
+    content?: { parts?: Array<{ text?: string }> };
+    finishReason?: string;
+  }>;
+  usageMetadata?: GeminiUsageMetadata;
+}
+
+export class GeminiAdapter implements ProtocolAdapter {
+  public readonly protocolId = 'gemini_native';
+
+  classifyError(error: unknown): ProviderErrorDetails | null {
+    if (!(error instanceof Error)) {
+      return null;
+    }
+    const statusCode = (error as Error & { statusCode?: number }).statusCode;
+    const retryAfterMs = (error as Error & { retryAfterMs?: number }).retryAfterMs;
+    const googleStatus = /"status"\s*:\s*"([A-Z_]+)"/.exec(error.message)?.[1];
+    const geminiMap: Record<string, { category: ProviderFailureCategory; retryable: boolean }> = {
+      UNAUTHENTICATED: { category: 'auth', retryable: false },
+      PERMISSION_DENIED: { category: 'auth', retryable: false },
+      NOT_FOUND: { category: 'model_not_found', retryable: false },
+      INVALID_ARGUMENT: { category: 'invalid_request', retryable: false },
+      DEADLINE_EXCEEDED: { category: 'timeout', retryable: true },
+      INTERNAL: { category: 'overloaded', retryable: true },
+      UNAVAILABLE: { category: 'overloaded', retryable: true },
+    };
+    let mapped = googleStatus ? geminiMap[googleStatus] : undefined;
+    if (googleStatus === 'RESOURCE_EXHAUSTED') {
+      const rate = /rate|retry|too many/i.test(error.message);
+      mapped = rate
+        ? { category: 'rate_limit', retryable: true }
+        : { category: 'quota', retryable: false };
+    }
+    const base = mapped ?? classifyFailureByStatus(statusCode, error.message);
+    if (base.category === 'unknown' && statusCode === undefined) {
+      return null;
+    }
+    return { statusCode, retryAfterMs, ...base };
+  }
+
+  private extraHeaders(config: AdapterConfig): Record<string, string> {
+    const headers = config.extra?.['headers'];
+    if (headers && typeof headers === 'object' && !Array.isArray(headers)) {
+      return headers as Record<string, string>;
+    }
+    return {};
+  }
+
+  private buildRequestBody(
+    config: AdapterConfig,
+    messages: ChatMessage[],
+    _tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined
+  ): GeminiRequest {
+    const body: GeminiRequest = {
+      contents: messages.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content ?? '' }]
+      })),
+      generationConfig: {}
+    };
+    if (options?.temperature !== undefined) {
+      body.generationConfig.temperature = options.temperature;
+    }
+    if (options?.maxTokens !== undefined) {
+      body.generationConfig.maxOutputTokens = options.maxTokens;
+    }
+    if (config.extra) {
+      const { headers: _headers, ...rest } = config.extra;
+      Object.assign(body, rest);
+    }
+    return body;
+  }
+
+  private parseResponse(data: GeminiResponse): LlmResponse {
+    const candidate = data.candidates?.[0];
+    return {
+      content: candidate?.content?.parts?.[0]?.text ?? '',
+      finishReason: candidate?.finishReason ?? 'STOP',
+      toolCalls: [],
+      tokens: parseGeminiUsage(data.usageMetadata),
+      metadata: {
+        ...(data.usageMetadata ? { usage: data.usageMetadata } : {}),
+        provider: 'gemini',
+        timestamp: new Date().toISOString()
+      }
+    };
+  }
+
+  async chat(
+    config: AdapterConfig,
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined
+  ): Promise<LlmResponse> {
+    const endpoint = `${config.baseUrl}/models/${options?.modelName ?? config.defaultModel}:generateContent?key=${config.apiKey}`;
+    const { response, done } = await fetchWithTimeout(
+      sanitizedProviderFetch,
+      endpoint,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...this.extraHeaders(config) },
+        body: JSON.stringify(this.buildRequestBody(config, messages, tools, options)),
+        timeoutMs: options?.timeoutMs,
+        signal: options?.signal
+      }
+    );
+    try {
+      if (!response.ok) {
+        throwProviderHttpError(
+          response.status,
+          `Gemini API Error: ${response.status} - ${await response.text()}`,
+          response.headers.get('Retry-After'),
+        );
+      }
+      const data = (await response.json()) as GeminiResponse;
+      return this.parseResponse(data);
+    } finally {
+      done();
+    }
+  }
+
+  async *streamChat(
+    config: AdapterConfig,
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined
+  ): AsyncIterable<LlmStreamEvent> {
+    const response = await this.chat(config, messages, tools, options);
+    yield { type: 'start', accumulated: '', done: false };
+    yield { type: 'done', accumulated: response.content ?? '', response, done: true };
+  }
+
+  async healthCheck(config: AdapterConfig): Promise<{ reachable: boolean; latencyMs: number }> {
+    const startTimeMs = Date.now();
+    try {
+      const endpoint = `${config.baseUrl}/models?key=${config.apiKey}`;
+      const { response, done } = await fetchWithTimeout(sanitizedProviderFetch, endpoint, {
+        method: 'GET',
+        timeoutMs: 5000,
+      });
+      try {
+        return { reachable: response.status < 500, latencyMs: Date.now() - startTimeMs };
+      } finally {
+        done();
+      }
+    } catch {
+      return { reachable: false, latencyMs: Date.now() - startTimeMs };
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { CatchupRecovery } from './catchup.js';
 import { JobStagger } from './stagger.js';
 import { IsolatedExecutionLane } from './isolated-lane.js';
 import { JobDeliveryDispatcher } from './delivery.js';
+import { nextCronRun } from '../services/scheduling/CronScheduleEngine.js';
 import type {
   ScheduledJob,
   JobRunRecord,
@@ -61,6 +62,9 @@ export class ZavorthSchedulerEngine {
     this.tickTimer = setInterval(() => {
       void this.tick();
     }, this.tickIntervalMs);
+    // Never keep the process alive solely for the tick loop (single unref'd
+    // timer per process; real work holds its own handles).
+    this.tickTimer.unref();
   }
 
   public stop(): void {
@@ -77,9 +81,14 @@ export class ZavorthSchedulerEngine {
    * Registers a listener called once per tick with the tick timestamp.
    * Persona routines and other cron-like consumers plug in here — one tick
    * loop per process, never parallel schedulers (extend, don't duplicate).
+   * Returns a disposer so lifecycle owners can unregister cleanly.
    */
-  public registerTickListener(listener: TickListener): void {
+  public registerTickListener(listener: TickListener): () => void {
     this.tickListeners.push(listener);
+    return () => {
+      const index = this.tickListeners.indexOf(listener);
+      if (index >= 0) this.tickListeners.splice(index, 1);
+    };
   }
 
   public async tick(now: Date = new Date()): Promise<void> {
@@ -157,8 +166,13 @@ export class ZavorthSchedulerEngine {
     }
   }
 
-  public calculateNextRun(schedule: JobSchedule, jobId: string, fromDate: Date = new Date()): string {
-    let nextDate: Date;
+  /**
+   * Computes the next run for a job. Returns undefined when the schedule
+   * cannot produce a future instant (malformed cron or 'at' timestamp) —
+   * the job then stays unscheduled instead of running at a guessed time.
+   */
+  public calculateNextRun(schedule: JobSchedule, jobId: string, fromDate: Date = new Date()): string | undefined {
+    let nextDate: Date | null;
 
     switch (schedule.kind) {
       case 'every': {
@@ -168,16 +182,23 @@ export class ZavorthSchedulerEngine {
       }
 
       case 'at': {
-        nextDate = new Date(schedule.expr);
+        const target = new Date(schedule.expr);
+        nextDate = Number.isFinite(target.getTime()) ? target : null;
         break;
       }
 
       case 'cron':
       default: {
-        // Standard interval approximation (e.g. daily, hourly, minutely)
-        nextDate = this.parseSimpleCronNext(schedule.expr, fromDate);
+        // Real cron evaluation through the shared schedule engine (honors the
+        // job timezone; falls back to the system zone when none is set).
+        nextDate = nextCronRun(schedule.expr, fromDate, schedule.timezone);
         break;
       }
+    }
+
+    if (!nextDate) {
+      logger.warn(`[SchedulerEngine] Job "${jobId}" has an unparseable schedule (${schedule.kind}: ${schedule.expr}); leaving it unscheduled.`);
+      return undefined;
     }
 
     if (this.enableStagger) {
@@ -202,17 +223,6 @@ export class ZavorthSchedulerEngine {
       return secs * 1000;
     }
     return 60 * 60 * 1000; // Default 1h
-  }
-
-  private parseSimpleCronNext(cronExpr: string, fromDate: Date): Date {
-    // Basic resilient parser for standard intervals
-    const parts = cronExpr.trim().split(/\s+/);
-    if (parts.length >= 5 && parts[0].startsWith('*/')) {
-      const step = parseInt(parts[0].replace('*/', ''), 10) || 5;
-      return new Date(fromDate.getTime() + step * 60 * 1000);
-    }
-    // Default hourly advance
-    return new Date(fromDate.getTime() + 60 * 60 * 1000);
   }
 
   public getMetrics(): SchedulerMetrics {

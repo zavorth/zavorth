@@ -3,38 +3,14 @@ import { updateSettings } from "@/lib/localDb";
 import {
   setThinkingBudgetConfig,
   getThinkingBudgetConfig,
-  type ThinkingBudgetConfig,
 } from "@zavorth/ai-gateway/open-sse/services/thinkingBudget.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-
 import { updateThinkingBudgetSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { toThinkingBudgetConfig } from "@/shared/services/thinkingBudgetMapper";
 import { logger } from '@/shared/utils/logger';
 
-type ThinkingBudgetInput = {
-  mode?: "passthrough" | "auto" | "custom" | "adaptive";
-  customBudget?: number;
-  effortLevel?: "none" | "low" | "medium" | "high";
-  baseBudget?: number;
-  complexityMultiplier?: number;
-};
-
-function toThinkingBudgetConfig(body: ThinkingBudgetInput): ThinkingBudgetConfig {
-  const mode = body.mode || "passthrough";
-  if (mode === "custom") {
-    return { mode: "budget", budgetTokens: body.customBudget ?? body.baseBudget };
-  }
-  if (mode === "auto" || mode === "adaptive") {
-    const effortByLevel: Record<Exclude<ThinkingBudgetInput["effortLevel"], undefined>, "low" | "medium" | "high"> = {
-      none: "low",
-      low: "low",
-      medium: "medium",
-      high: "high",
-    };
-    return { mode: "effort", effort: body.effortLevel ? effortByLevel[body.effortLevel] : "medium" };
-  }
-  return { mode: "none" };
-}export async function GET(request: Request) {
+export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 

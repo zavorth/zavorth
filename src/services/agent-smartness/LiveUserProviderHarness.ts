@@ -17,6 +17,7 @@ import { getLiveProviderDefaults } from '../../config/index.js';
 import { selectModel } from '../../providers/selection/index.js';
 import { collectProviderKeyPool } from '../../config/sections/providerConfig';
 import { assertProviderRequestTargetAllowed } from '../../ai-gateway/lib/security/egressGuard.js';
+import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
 import { multiStepTextPasses } from '../../providers/adapters/LiveProviderResponseParsers.js';
 import {
   getLiveProviderProbeAdapter,
@@ -212,9 +213,11 @@ export class LiveUserProviderHarness {
         return { ...last, rateLimitRetries };
       }
       const hinted = parseRetryAfterMs(last.body, last.status);
-      const backoff = hinted > 0
-        ? hinted
-        : RATE_LIMIT_BACKOFF_MS[Math.min(attempt, RATE_LIMIT_BACKOFF_MS.length - 1)];
+      const backoff = computeRetryDelayMs({
+        scheduleMs: RATE_LIMIT_BACKOFF_MS,
+        attempt,
+        ...(hinted > 0 ? { retryAfterMs: hinted } : {}),
+      });
       rateLimitRetries += 1;
       await this.sleep(backoff);
     }

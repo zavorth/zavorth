@@ -9,9 +9,9 @@ describe('Builtin Wave Commands & Capabilities', () => {
     initializeBuiltinCommands();
   });
 
-  it('registers all 15 builtin wave commands across waves 1 to 6 and governance/harness', () => {
+  it('registers all 18 builtin wave commands across waves 1 to 6, governance/harness, redeem and retry', () => {
     const commands = globalCommandRegistry.listAll();
-    expect(commands.length).toBe(15);
+    expect(commands.length).toBe(18);
 
     const commandIds = commands.map((c) => c.id);
     expect(commandIds).toContain('checkpoint.manage');
@@ -29,6 +29,9 @@ describe('Builtin Wave Commands & Capabilities', () => {
     expect(commandIds).toContain('bot.manage');
     expect(commandIds).toContain('governance.posture');
     expect(commandIds).toContain('agent.harness');
+    expect(commandIds).toContain('access.redeem_coupon');
+    expect(commandIds).toContain('governance.resource_budget');
+    expect(commandIds).toContain('session.retry');
   });
 
   it('classifies state-mutating commands behind explicit approval gates', () => {

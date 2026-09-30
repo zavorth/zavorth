@@ -35,6 +35,10 @@ import type { PersonaTaskRunner } from '../agent/roster/PersonaTaskRunnerContrac
 import { PersonaPipelineExecutor } from '../agent/roster/PersonaPipelineExecutor.js';
 import { parsePipelineChainWithPrompts } from '../../domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
 import { ChannelWakeOnDemandService } from './ChannelWakeOnDemandService.js';
+import {
+  getDefaultInterruptSteeringController,
+  InterruptSteeringController,
+} from './InterruptSteeringController.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../security/sentinel/SentinelHarnessComposition.js';
 import { PersonaRoutineScheduler } from '../../services/automation/PersonaRoutineScheduler.js';
 import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
@@ -49,6 +53,8 @@ export interface CentralAgentOrchestratorPort {
     text: string;
     attachments?: readonly { mimeType: string; data: string; fileName?: string | null }[];
     metadata?: Readonly<Record<string, unknown>>;
+    /** Cooperative abort for in-flight dispatches; interrupt gestures reach it through the shared steering controller. */
+    signal?: AbortSignal;
   }): Promise<{
     text: string;
     actions?: string[];
@@ -70,6 +76,7 @@ export interface CentralChannelRuntimeOptions {
   readonly orchestrator?: CentralAgentOrchestratorPort | null;
   readonly decisionSpine?: CentralDecisionSpinePort | null;
   readonly queueService?: ChannelSessionQueueService;
+  readonly interruptSteering?: InterruptSteeringController | null;
   readonly actorRegistry?: ActorRegistryService | null;
   readonly actorAccessService?: ActorAccessService | null;
   readonly triggerPolicyService?: TriggerPolicyService | null;
@@ -85,6 +92,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly channelAdapters = new Map<string, IChannelGatewayAdapter>();
   private orchestrator: CentralAgentOrchestratorPort | null;
   private decisionSpine: CentralDecisionSpinePort | null;
+  private readonly interruptSteering: InterruptSteeringController | null;
   private readonly actorRegistry: ActorRegistryService | null;
   private readonly actorAccessService: ActorAccessService | null;
   private readonly triggerPolicyService: TriggerPolicyService | null;
@@ -113,6 +121,11 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.queue = options.queueService || new ChannelSessionQueueService();
     this.orchestrator = options.orchestrator || null;
     this.decisionSpine = options.decisionSpine || null;
+    // Every channel dispatch registers its session by default so interrupt gestures
+    // from any surface (companion, CLI, future) reach in-flight channel work.
+    this.interruptSteering = options.interruptSteering === undefined
+      ? getDefaultInterruptSteeringController()
+      : options.interruptSteering;
     this.actorRegistry = options.actorRegistry || null;
     this.actorAccessService = options.actorAccessService || null;
     this.triggerPolicyService = options.triggerPolicyService || null;
@@ -516,13 +529,25 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       };
     }
 
-    const outcome = await this.orchestrator.processMessage({
-      sessionId: session.sessionId,
-      channelId: session.channelId,
-      userId: session.actor.actorId,
-      text: message.text,
-      attachments: message.attachments,
-    });
+    const interruptController = new AbortController();
+    const disposeInterrupt = this.interruptSteering
+      ? this.interruptSteering.registerSession(session.sessionId, {
+        abort: (reason) => interruptController.abort(reason),
+      })
+      : null;
+    let outcome;
+    try {
+      outcome = await this.orchestrator.processMessage({
+        sessionId: session.sessionId,
+        channelId: session.channelId,
+        userId: session.actor.actorId,
+        text: message.text,
+        attachments: message.attachments,
+        signal: interruptController.signal,
+      });
+    } finally {
+      disposeInterrupt?.();
+    }
 
     const responseId = uuidv4();
     const surfaceResponse = this.buildSurfaceResponseFromOutcome(responseId, outcome);

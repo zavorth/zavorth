@@ -67,4 +67,92 @@ describe('SessionTimelineNavigatorService', () => {
     expect(formatted).toContain('#2');
     expect(formatted).toContain('[ASSISTANT]');
   });
+
+  describe('retryFromTurn (non-destructive rewind by fork)', () => {
+    let forkedSessionIds: string[];
+
+    beforeEach(() => {
+      forkedSessionIds = [];
+    });
+
+    afterEach(() => {
+      for (const id of forkedSessionIds) {
+        SessionPersistenceService.deleteSession(id);
+      }
+    });
+
+    const track = (result: { success: boolean; newSessionId: string }) => {
+      expect(result.success).toBe(true);
+      forkedSessionIds.push(result.newSessionId);
+    };
+
+    it('retries the nearest user turn at or before the given index and preserves the original session', () => {
+      const result = navigator.retryFromTurn(testSessionId, 4);
+      track(result);
+
+      expect(result.retriedTurnIndex).toBe(3);
+      expect(result.userText).toBe('Add bcrypt hashing as well');
+      expect(result.retainedTurns).toBe(2);
+      expect(result.parentSessionId).toBe(testSessionId);
+
+      const forked = SessionPersistenceService.getSession(result.newSessionId);
+      expect(forked?.messages).toHaveLength(2);
+      expect(forked?.messages[0].content).toBe('Implement user auth API');
+
+      // The original session is never truncated.
+      const original = SessionPersistenceService.getSession(testSessionId);
+      expect(original?.messages).toHaveLength(4);
+    });
+
+    it('retries directly when the given index is a user turn', () => {
+      const result = navigator.retryFromTurn(testSessionId, 3);
+      track(result);
+
+      expect(result.retriedTurnIndex).toBe(3);
+      expect(result.userText).toBe('Add bcrypt hashing as well');
+    });
+
+    it('retries the first user turn from a fresh empty-context fork', () => {
+      const result = navigator.retryFromTurn(testSessionId, 2);
+      track(result);
+
+      expect(result.retriedTurnIndex).toBe(1);
+      expect(result.userText).toBe('Implement user auth API');
+      expect(result.retainedTurns).toBe(0);
+
+      const forked = SessionPersistenceService.getSession(result.newSessionId);
+      expect(forked?.messages).toHaveLength(0);
+    });
+
+    it('rejects out-of-bounds and unknown sessions honestly', () => {
+      const outOfBounds = navigator.retryFromTurn(testSessionId, 0);
+      expect(outOfBounds.success).toBe(false);
+      expect(outOfBounds.error).toContain('out of bounds');
+
+      const missing = navigator.retryFromTurn('ses_does_not_exist', 1);
+      expect(missing.success).toBe(false);
+      expect(missing.error).toContain('not found');
+    });
+
+    it('rejects retries when no user turn exists at or before the index', () => {
+      const assistantOnly: StoredSession = {
+        id: 'ses_test_assistant_only',
+        title: 'Assistant Only',
+        createdAt: Date.now() - 1000,
+        updatedAt: Date.now(),
+        messages: [
+          { id: 'a1', role: 'assistant', content: 'I did everything already.', timestamp: Date.now() },
+        ],
+        todos: [],
+      };
+      SessionPersistenceService.saveSession(assistantOnly);
+      try {
+        const result = navigator.retryFromTurn('ses_test_assistant_only', 1);
+        expect(result.success).toBe(false);
+        expect(result.error).toContain('No user turn');
+      } finally {
+        SessionPersistenceService.deleteSession('ses_test_assistant_only');
+      }
+    });
+  });
 });

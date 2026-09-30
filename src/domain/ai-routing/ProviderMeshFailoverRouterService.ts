@@ -1,3 +1,5 @@
+import type { HostErrorCatalog } from '../../providers/protocols/HostErrorCatalog.js';
+
 export type ProviderErrorKind =
   | 'rate_limit_429'
   | 'credit_exhausted_402'
@@ -39,8 +41,37 @@ export interface FailoverExecutionResult<T> {
   readonly finalError?: string;
 }
 
+export interface ProviderMeshFailoverRouterOptions {
+  /** Boundary-scoped host rules; a matched rule outranks the generic status table. */
+  readonly hostErrorCatalog?: HostErrorCatalog | null;
+}
+
 export class ProviderMeshFailoverRouterService {
-  public classifyError(error: unknown): ProviderErrorClassification {
+  private readonly hostErrorCatalog: HostErrorCatalog | null;
+
+  constructor(options: ProviderMeshFailoverRouterOptions = {}) {
+    this.hostErrorCatalog = options.hostErrorCatalog || null;
+  }
+
+  public classifyError(error: unknown, context?: { providerId?: string }): ProviderErrorClassification {
+    const classification = this.classifyByStatus(error);
+    if (this.hostErrorCatalog && context?.providerId) {
+      const rule = this.hostErrorCatalog.match({
+        providerId: context.providerId,
+        httpStatus: classification.statusCode,
+        errorCode: (error as { code?: string })?.code,
+      });
+      if (rule) {
+        return {
+          ...classification,
+          isRetryableOnAlternateProvider: rule.retryClass !== 'terminal',
+        };
+      }
+    }
+    return classification;
+  }
+
+  private classifyByStatus(error: unknown): ProviderErrorClassification {
     const rawMessage = error instanceof Error ? error.message : String(error);
     const lower = rawMessage.toLowerCase();
     const status = (error as { status?: number; statusCode?: number })?.status || (error as { statusCode?: number })?.statusCode;
@@ -138,7 +169,7 @@ export class ProviderMeshFailoverRouterService {
         };
       } catch (err: unknown) {
         const durationMs = Date.now() - start;
-        const classification = this.classifyError(err);
+        const classification = this.classifyError(err, { providerId: candidate.providerId });
 
         history.push({
           providerId: candidate.providerId,

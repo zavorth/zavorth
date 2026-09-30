@@ -6,12 +6,12 @@ import { MemoryService } from '../../../src/services/MemoryService.js';
 import { KillerMissionCatalogService } from '../../../src/services/KillerMissionCatalogService.js';
 import { DailyReturnContinuityService } from '../../../src/services/DailyReturnContinuityService.js';
 import { AgentSmartnessLiveService } from '../../../src/services/agent-smartness/AgentSmartnessLiveService.js';
-import { buildContinuityBannerModel } from '../../../apps/zavorth-desktop/src/components/ContinuityBanner';
 import {
+  buildContinuityBannerModel,
   isDay1ReturnEligible,
   rememberDesktopSession,
   readRememberedDesktopSession,
-} from '../../../apps/zavorth-desktop/src/desktop-state/continuityStorage';
+} from '../../../src/services/DesktopContinuityBinding.js';
 import { Database } from '../../../src/storage/Database.js';
 import { config } from '../../../src/config/index.js';
 
@@ -176,5 +176,17 @@ describe('Value surfaces testability', () => {
         sessions: [{ id: 's1', updatedAt: '2026-07-10T20:00:00.000Z' }],
       }).day1ReturnEligible,
     ).toBe(true);
+
+    // Desktop surfaces bind to the canonical module; the binding files only re-export it.
+    const bannerBinding = fs.readFileSync(
+      path.resolve(__dirname, '../../../apps/zavorth-desktop/src/components/ContinuityBanner.ts'),
+      'utf8',
+    );
+    expect(bannerBinding).toContain('src/services/DesktopContinuityBinding');
+    const storageBinding = fs.readFileSync(
+      path.resolve(__dirname, '../../../apps/zavorth-desktop/src/desktop-state/continuityStorage.ts'),
+      'utf8',
+    );
+    expect(storageBinding).toContain('src/services/DesktopContinuityBinding');
   });
 });

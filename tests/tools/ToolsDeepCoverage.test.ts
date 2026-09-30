@@ -2,6 +2,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthCronSchedulerTool } from '../../src/tools/ZavorthCronSchedulerTool';
+import {
+  clearLlmScheduleResolver,
+  registerLlmScheduleResolver,
+  type NaturalScheduleParseResult,
+} from '../../src/services/scheduling/NaturalScheduleParser';
 import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
 import { ZavorthChannelSendTool } from '../../src/tools/ZavorthChannelSendTool';
 import { ZavorthPolicyEnforcerTool } from '../../src/tools/ZavorthPolicyEnforcerTool';
@@ -12,8 +17,15 @@ import { ZavorthSessionSearchTool } from '../../src/tools/ZavorthSessionSearchTo
 describe('ZavorthCronSchedulerTool — deep coverage', () => {
   let tool: ZavorthCronSchedulerTool;
   let tempDir: string;
-  beforeEach(() => { tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cron-deep-')); tool = new ZavorthCronSchedulerTool({ storageDir: tempDir }); });
-  afterEach(() => { fs.rmSync(tempDir, { recursive: true, force: true }); });
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cron-deep-'));
+    tool = new ZavorthCronSchedulerTool({ storageDir: tempDir });
+    clearLlmScheduleResolver();
+  });
+  afterEach(() => {
+    clearLlmScheduleResolver();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
 
   it('creates interval job with interval_ms', async () => {
     const r = await tool.execute({ action: 'create', name: 'IntervalJob', schedule: '60000', schedule_type: 'interval', interval_ms: 60000, task_description: 'Check health' });
@@ -26,9 +38,29 @@ describe('ZavorthCronSchedulerTool — deep coverage', () => {
     expect(r).toContain('once');
   });
 
-  it('creates natural language job', async () => {
+  it('creates natural language job through the LLM schedule resolver', async () => {
+    registerLlmScheduleResolver({
+      resolveScheduleIntent: async (): Promise<NaturalScheduleParseResult> => ({
+        kind: 'calendar_day',
+        normalized: '{"kind":"calendar_day","targetHour":9,"targetMinute":0}',
+        label: 'calendar_day 09:00',
+        cron: '0 9 * * *',
+        intervalMs: 86_400_000,
+        localTime: '09:00',
+        weekday: null,
+        targetTimestamp: null,
+        timezone: null,
+      }),
+    });
     const r = await tool.execute({ action: 'create', name: 'NLJob', schedule: 'todo dia as 9h', task_description: 'Morning briefing' });
     expect(r).toContain('natural_language');
+    expect(r).toContain('{"kind":"calendar_day"');
+  });
+
+  it('rejects unresolved natural-language schedules when no resolver is registered', async () => {
+    const r = await tool.execute({ action: 'create', name: 'NoResolverJob', schedule: 'todo dia as 9h', task_description: 'Morning briefing' });
+    expect(r).toContain('Error');
+    expect(r).toContain('LLM schedule resolver');
   });
 
   it('returns error for duplicate job', async () => {

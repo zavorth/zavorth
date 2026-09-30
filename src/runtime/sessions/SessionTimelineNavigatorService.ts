@@ -30,6 +30,23 @@ export interface ForkFromTurnResult {
   readonly checkpointLedgerKey?: string | null;
 }
 
+/**
+ * Non-destructive retry: rewinds by FORKING, never by truncation. The original
+ * session stays intact and browsable; the fork retains the context before the
+ * retried user turn and hands the user text back for re-sending. This is the
+ * hermes `retry_last` gesture reborn without its data loss.
+ */
+export interface RetryFromTurnResult {
+  readonly success: boolean;
+  readonly newSessionId: string;
+  readonly newTitle: string;
+  readonly parentSessionId: string;
+  readonly retriedTurnIndex: number;
+  readonly userText: string;
+  readonly retainedTurns: number;
+  readonly error?: string;
+}
+
 export class SessionTimelineNavigatorService {
   public getTimeline(sessionId: string): SessionTimeline | null {
     const session = SessionPersistenceService.getSession(sessionId);
@@ -92,7 +109,7 @@ export class SessionTimelineNavigatorService {
     }
 
     const messages = session.messages || [];
-    if (targetTurnIndex < 1 || targetTurnIndex > messages.length) {
+    if (targetTurnIndex < 0 || targetTurnIndex > messages.length) {
       return {
         success: false,
         newSessionId: '',
@@ -143,6 +160,66 @@ export class SessionTimelineNavigatorService {
       forkedAtTurnIndex: targetTurnIndex,
       retainedTurns: truncatedMessages.length,
       checkpointLedgerKey,
+    };
+  }
+
+  /**
+   * Retries by fork: walks back from atTurnIndex to the nearest user turn, forks
+   * the session retaining everything before that turn, and returns the user text
+   * to re-send into the fork. The original session is never modified.
+   */
+  public retryFromTurn(sessionId: string, atTurnIndex: number): RetryFromTurnResult {
+    const failure = (error: string): RetryFromTurnResult => ({
+      success: false,
+      newSessionId: '',
+      newTitle: '',
+      parentSessionId: sessionId,
+      retriedTurnIndex: atTurnIndex,
+      userText: '',
+      retainedTurns: 0,
+      error,
+    });
+
+    const session = SessionPersistenceService.getSession(sessionId);
+    if (!session) {
+      return failure(`Session '${sessionId}' not found.`);
+    }
+    const messages = session.messages || [];
+    if (atTurnIndex < 1 || atTurnIndex > messages.length) {
+      return failure(`Turn index ${atTurnIndex} is out of bounds (session has ${messages.length} turns).`);
+    }
+
+    let userTurnIdx0 = -1;
+    for (let idx0 = Math.min(atTurnIndex, messages.length) - 1; idx0 >= 0; idx0 -= 1) {
+      if (messages[idx0].role === 'user') {
+        userTurnIdx0 = idx0;
+        break;
+      }
+    }
+    if (userTurnIdx0 === -1) {
+      return failure(`No user turn at or before index ${atTurnIndex} to retry.`);
+    }
+
+    const rawContent = messages[userTurnIdx0].content;
+    const userText = (typeof rawContent === 'string' ? rawContent : JSON.stringify(rawContent)).trim();
+    if (!userText) {
+      return failure(`The user turn at index ${userTurnIdx0 + 1} has no text to retry.`);
+    }
+
+    // Retain everything BEFORE the retried user turn; index 0 means a fresh context fork.
+    const fork = this.forkFromTurn(sessionId, userTurnIdx0, `Retry fork @ turn ${userTurnIdx0 + 1}`);
+    if (!fork.success) {
+      return failure(fork.error || 'Fork failed.');
+    }
+
+    return {
+      success: true,
+      newSessionId: fork.newSessionId,
+      newTitle: fork.newTitle,
+      parentSessionId: session.id,
+      retriedTurnIndex: userTurnIdx0 + 1,
+      userText,
+      retainedTurns: fork.retainedTurns,
     };
   }
 

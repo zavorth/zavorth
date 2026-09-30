@@ -275,4 +275,3 @@ describe('section loaders pick every documented field (drift guard)', () => {
     expect(desktop.resourceHistoryMaxEntries).toBe(120);
   });
 });
-});

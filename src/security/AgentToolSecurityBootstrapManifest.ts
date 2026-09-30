@@ -187,4 +187,11 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'ZavorthTrajectoryCompressorTool', toolName: 'zavorth_trajectory_compressor' },
   { className: 'ZavorthAutoRepairTool', toolName: 'zavorth_auto_repair' },
   { className: 'ZavorthBenchmarkTool', toolName: 'zavorth_autonomy_benchmark' },
+  { className: 'AskUserTool', toolName: 'ask_user' },
+  { className: 'ReceiptAuditTool', toolName: 'receipt_audit' },
+  { className: 'CapabilityUpdateTool', toolName: 'capability_update' },
+  { className: 'ZavorthPackageManagementTool', toolName: 'package_manage' },
+  { className: 'SkillsListTool', toolName: 'skills_list' },
+  { className: 'SkillsViewTool', toolName: 'skills_view' },
+  { className: 'SkillsManageTool', toolName: 'skills_manage' },
 ] as const;

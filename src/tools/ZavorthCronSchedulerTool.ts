@@ -6,10 +6,13 @@ import { asErrorLike } from '../utils/errorLike.js';
 import {
   AutonomySchedulePlane,
   bindAutonomySchedulePlane,
+  isStructuredSchedule,
   resolveAutonomyScheduleStorageDir,
   type AutonomyRoutineRiskLevel,
   type AutonomyRoutineScheduleType,
 } from '../services/AutonomySchedulePlane.js';
+import { parseNaturalScheduleAsync } from '../services/scheduling/NaturalScheduleParser.js';
+import { isScheduleResolutionError } from '../services/scheduling/ScheduleResolutionError.js';
 import type { TaskPlaneService } from '../services/TaskPlaneService.js';
 
 export class ZavorthCronSchedulerTool extends BaseTool {
@@ -125,14 +128,14 @@ export class ZavorthCronSchedulerTool extends BaseTool {
 
     try {
       switch (action) {
-        case 'create': return this.createJob(args);
+        case 'create': return await this.createJob(args);
         case 'list': return this.listJobs();
         case 'delete': return this.deleteJob(args);
         case 'enable': return this.toggleJob(args, true);
         case 'disable': return this.toggleJob(args, false);
         case 'run_now': return this.runNow(args);
         case 'status': return this.jobStatus(args);
-        case 'update': return this.updateJob(args);
+        case 'update': return await this.updateJob(args);
         case 'process_due': return this.processDue();
         case 'kill_switch': return this.killSwitch(args);
         case 'freeze_scope': return this.freezeScope(args, true);
@@ -147,10 +150,36 @@ export class ZavorthCronSchedulerTool extends BaseTool {
     }
   }
 
-  private createJob(args: Record<string, unknown>): string {
+  /**
+   * Structured schedules (canonical JSON, cron, ISO, plain-millisecond
+   * interval) pass through untouched. Free text is resolved to a canonical
+   * schedule by the LLM schedule resolver; resolution failures are returned
+   * as an operator-readable error instead of being stored.
+   */
+  private async resolveScheduleInput(args: Record<string, unknown>): Promise<{ schedule: string } | { error: string }> {
+    const schedule = String(args.schedule || '').trim();
+    if (!schedule || isStructuredSchedule(schedule)) {
+      return { schedule };
+    }
+    try {
+      const resolved = await parseNaturalScheduleAsync(schedule);
+      return { schedule: resolved?.normalized ?? schedule };
+    } catch (error: unknown) {
+      if (isScheduleResolutionError(error)) {
+        return { error: error.message };
+      }
+      throw error;
+    }
+  }
+
+  private async createJob(args: Record<string, unknown>): Promise<string> {
+    const scheduleInput = await this.resolveScheduleInput(args);
+    if ('error' in scheduleInput) {
+      return `Error: ${scheduleInput.error}`;
+    }
     const result = this.plane.createRoutine({
       name: typeof args.name === 'string' ? args.name : undefined,
-      schedule: String(args.schedule || ''),
+      schedule: scheduleInput.schedule,
       scheduleType: args.schedule_type
         ? String(args.schedule_type) as AutonomyRoutineScheduleType
         : undefined,
@@ -254,13 +283,17 @@ export class ZavorthCronSchedulerTool extends BaseTool {
     return lines.join('\n');
   }
 
-  private updateJob(args: Record<string, unknown>): string {
+  private async updateJob(args: Record<string, unknown>): Promise<string> {
     const jobId = String(args.job_id || '');
     if (!jobId) return 'Error: "job_id" is required.';
+    const scheduleInput = await this.resolveScheduleInput(args);
+    if ('error' in scheduleInput) {
+      return `Error: ${scheduleInput.error}`;
+    }
     const result = this.plane.updateRoutine({
       routineId: jobId,
       name: typeof args.name === 'string' ? args.name : undefined,
-      schedule: args.schedule ? String(args.schedule) : '',
+      schedule: scheduleInput.schedule,
       scheduleType: args.schedule_type
         ? String(args.schedule_type) as AutonomyRoutineScheduleType
         : undefined,

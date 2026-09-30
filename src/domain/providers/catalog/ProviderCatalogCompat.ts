@@ -20,7 +20,7 @@ import type {
   ProviderCatalogEntry,
   ProviderControlPlaneSelection,
   ProviderProfile,
-} from '../../ProviderControlPlaneService.js';
+} from '../../../services/ProviderControlPlaneService.js';
 import type { ProviderIntegrationRouteResolution } from './ProviderIntegrationRegistry.js';
 import { getDefaultProviderIntegrationRegistry } from './ProviderIntegrationRegistry.js';
 

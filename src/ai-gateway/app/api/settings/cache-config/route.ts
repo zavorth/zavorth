@@ -6,7 +6,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
-const cacheConfigUpdateSchema = z.object({
+export const cacheConfigUpdateSchema = z.object({
   semanticCacheEnabled: z.boolean().optional(),
   semanticCacheMaxSize: z.number().positive().optional(),
   semanticCacheTTL: z.number().positive().optional(),
@@ -16,7 +16,7 @@ const cacheConfigUpdateSchema = z.object({
   idempotencyWindowMs: z.number().positive().optional(),
 });
 
-const CACHE_CONFIG_KEYS = [
+export const CACHE_CONFIG_KEYS = [
   "semanticCacheEnabled",
   "semanticCacheMaxSize",
   "semanticCacheTTL",

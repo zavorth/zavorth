@@ -3,6 +3,7 @@ import type { PersonaRegistryService } from '../../runtime/agent/roster/PersonaR
 import type { PersonaTaskRunner } from '../../runtime/agent/roster/PersonaTaskRunnerContract.js';
 import type { PersonaPipelineExecutor } from '../../runtime/agent/roster/PersonaPipelineExecutor.js';
 import type { CentralChannelRuntimeService } from '../../runtime/channel-core/CentralChannelRuntimeService.js';
+import { cronMatches } from '../scheduling/CronScheduleEngine.js';
 import { AutomationBlueprintService, type ScheduledBlueprintTask } from './AutomationBlueprintService.js';
 import { logger } from '../../logger.js';
 
@@ -30,62 +31,7 @@ export interface PersonaRoutineExecutionOutcome {
  * "minute hour day-of-month month day-of-week"
  */
 export function matchesCron(cron: string, date: Date): boolean {
-  const parts = cron.trim().split(/\s+/);
-  if (parts.length !== 5) {
-    return false;
-  }
-
-  const [minRule, hourRule, domRule, monthRule, dowRule] = parts;
-  const minute = date.getMinutes();
-  const hour = date.getHours();
-  const dom = date.getDate();
-  const month = date.getMonth() + 1; // 1-12
-  const dow = date.getDay(); // 0-6 (Sunday is 0)
-
-  return (
-    matchCronField(minRule!, minute, 0, 59) &&
-    matchCronField(hourRule!, hour, 0, 23) &&
-    matchCronField(domRule!, dom, 1, 31) &&
-    matchCronField(monthRule!, month, 1, 12) &&
-    matchCronField(dowRule!, dow, 0, 7) // 7 can also be Sunday
-  );
-}
-
-function matchCronField(rule: string, value: number, min: number, max: number): boolean {
-  if (rule === '*') {
-    return true;
-  }
-
-  // Handle step values like */5
-  if (rule.startsWith('*/')) {
-    const step = parseInt(rule.slice(2), 10);
-    if (isNaN(step) || step <= 0) return false;
-    return value % step === 0;
-  }
-
-  // Handle lists like 1,2,5
-  if (rule.includes(',')) {
-    return rule.split(',').some((sub) => matchCronField(sub.trim(), value, min, max));
-  }
-
-  // Handle ranges like 1-5
-  if (rule.includes('-')) {
-    const [startStr, endStr] = rule.split('-');
-    const start = parseInt(startStr!, 10);
-    const end = parseInt(endStr!, 10);
-    if (isNaN(start) || isNaN(end)) return false;
-    return value >= start && value <= end;
-  }
-
-  const target = parseInt(rule, 10);
-  if (isNaN(target)) return false;
-
-  // For day-of-week, 7 is also treated as 0 (Sunday)
-  if (max === 7 && (target === 7 || target === 0)) {
-    return value === 0 || value === 7;
-  }
-
-  return value === target;
+  return cronMatches(cron, date);
 }
 
 /**

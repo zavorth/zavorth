@@ -473,7 +473,8 @@ export class HybridMemoryService {
     };
   }
 
-  private mergeSources(sources: HybridMemoryRecallSource[]): HybridMemoryRecallSource[] {
+  /** Merges ledger and recall sources: ledger wins ties, then score, then recency. Shared with the recall pipeline. */
+  public mergeSources(sources: HybridMemoryRecallSource[]): HybridMemoryRecallSource[] {
     const merged = new Map<string, HybridMemoryRecallSource>();
     for (const source of sources) {
       const key = this.dedupeKey(source);
@@ -504,7 +505,8 @@ export class HybridMemoryService {
     });
   }
 
-  private composeContext(sources: HybridMemoryRecallSource[], tokenBudget: number): string {
+  /** Composes sources into a context block under the token budget. Shared with the recall pipeline. */
+  public composeContext(sources: HybridMemoryRecallSource[], tokenBudget: number): string {
     const lines: string[] = [];
     let tokens = 0;
     for (const source of sources) {

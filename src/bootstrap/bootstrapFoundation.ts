@@ -4,9 +4,13 @@ import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
 import { bindAutonomySchedulePlane } from '../services/AutonomySchedulePlane.js';
+import { AutonomyRoutineWorkerService } from '../services/AutonomyRoutineWorkerService.js';
 import { GoalLoopDaemonService } from '../services/GoalLoopDaemonService.js';
 import { GoalLoopService } from '../services/GoalLoopService.js';
 import { GoalLoopWorkerService } from '../services/GoalLoopWorkerService.js';
+import { registerLlmScheduleResolver } from '../services/scheduling/NaturalScheduleParser.js';
+import { LlmScheduleResolverService } from '../services/scheduling/LlmScheduleResolverService.js';
+import { ZavorthSchedulerTool } from '../tools/ZavorthSchedulerTool.js';
 import { GoalPlaneService } from '../services/GoalPlaneService.js';
 import { TaskManager } from '../orchestrator/TaskManager.js';
 import { TaskPlaneService } from '../services/TaskPlaneService.js';
@@ -360,6 +364,18 @@ export async function initializeBootstrapFoundation(
     taskPlane: sharedTaskPlane,
   });
 
+  // FASE 0.1: natural-language schedules are interpreted exclusively by this
+  // LLM resolver (registered before any daemon or tool can resolve text).
+  registerLlmScheduleResolver(new LlmScheduleResolverService({
+    llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
+  }));
+
+  // FASE 0.5: the single production tick loop — idempotent, unref'd timer;
+  // stopped again by stopRuntimeMaintenance().
+  void ZavorthSchedulerTool.getEngine().start().catch((error: unknown) => {
+    logRepo.log('warn', 'Bootstrap', `Scheduler engine failed to start: ${errorMessage(error)}`);
+  });
+
   let goalLoopDaemon: GoalLoopDaemonService | null = null;
   if (config.goalLoopDaemonEnabled) {
     const taskPlane = sharedTaskPlane;
@@ -384,9 +400,19 @@ export async function initializeBootstrapFoundation(
       },
       stateDbPath: config.dbPath,
     });
+    // FASE 0.4: materialized autonomy routine tasks run through the same
+    // agent gateway, gated by risk level inside the worker.
+    const autonomyRoutineWorker = new AutonomyRoutineWorkerService({
+      taskPlane,
+      agentRunner: {
+        run: (request, options) => agentGateway.handle(request, options),
+      },
+      stateDbPath: config.dbPath,
+    });
     goalLoopDaemon = new GoalLoopDaemonService({
       taskPlane,
       worker: goalLoopWorker,
+      routineWorker: autonomyRoutineWorker,
       schedulePlane,
       stateDbPath: config.dbPath,
     });
@@ -464,6 +490,7 @@ export async function initializeBootstrapFoundation(
     stopRuntimeMaintenance() {
       AutonomousMemorySessionLifecycleBridge.teardown();
       goalLoopDaemon?.stop({ daemonId: 'bootstrap-goal-loop-daemon' });
+      ZavorthSchedulerTool.getEngine().stop();
       if (!runtimeMaintenanceTimer) {
         return;
       }

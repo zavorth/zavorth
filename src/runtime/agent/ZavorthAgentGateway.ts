@@ -44,6 +44,7 @@ import {
 import { clearPendingSurfaceApprovalsByApprovalId } from '../../domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 import type { ApprovalMenuRegistrationOptions } from '../../services/approvals/ApprovalCoordinator.js';
 import { config } from '../../config/index.js';
+import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
 
 import type { StrongCapabilityLoopSnapshot } from './CapabilityLoopGovernanceService.js';
 import {
@@ -1714,9 +1715,11 @@ export class ZavorthAgentGateway {
   }
 
   private computeBackoffMs(job: UniversalAgentWorkflowJob): number {
-    const exponent = Math.max(0, job.attempts - 1);
-    const backoff = this.workflowBackoffMs * 2 ** exponent;
-    return Math.min(this.workflowMaxBackoffMs, Math.max(this.workflowBackoffMs, backoff));
+    return computeRetryDelayMs({
+      baseDelayMs: this.workflowBackoffMs,
+      attempt: job.attempts - 1,
+      maxDelayMs: this.workflowMaxBackoffMs,
+    });
   }
 
   private hydrateRuns(): void {

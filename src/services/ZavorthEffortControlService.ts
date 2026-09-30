@@ -98,6 +98,7 @@ export class ZavorthEffortControlService {
     const effectiveLevel = normalizeEffortLevel(requestedLevel);
     const profile = EFFORT_PROFILES[effectiveLevel];
     const requestPreview = redactText(clean(input.request));
+    const sessionId = clean(input.sessionId);
     const maxCents = parseCents(input.maxCents) || profile.defaultMaxCents;
     const approvalReasons = [
       ...(profile.synthesisModelClass === 'premium' ? ['premium synthesis tier'] : []),
@@ -112,6 +113,9 @@ export class ZavorthEffortControlService {
       effectiveLevel,
       requestPreview,
       profile: clean(input.profile),
+      session: sessionId
+        ? { sessionId, requestedLevel: effectiveLevel, source: 'session-override' }
+        : null,
       runtime: {
         internalEffort: profile.internalEffort,
         operationalReasoningSummary: buildReasoningSummary(effectiveLevel),

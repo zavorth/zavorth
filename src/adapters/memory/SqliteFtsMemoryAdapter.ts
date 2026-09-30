@@ -57,6 +57,17 @@ const FTS_RECORDS_TABLE = 'zavorth_fts_records';
 const FTS_INDEX_TABLE = 'zavorth_fts_index';
 const MAX_FTS_QUERY_CHARS = 2048;
 const FTS_QUERY_TOKEN_LIMIT = 24;
+const FTS_REBUILD_COOLDOWN_MS = 60_000;
+
+export type FtsIndexStatus = 'ok' | 'degraded';
+
+export interface FtsHealthSnapshot {
+  readonly ftsAvailable: boolean;
+  readonly indexStatus: FtsIndexStatus;
+  readonly rebuilds: number;
+  readonly lastRebuildAt: string | null;
+  readonly records: number;
+}
 
 /**
  * SqliteFtsMemoryBackend — lexical memory over SQLite WAL + FTS5.
@@ -76,6 +87,11 @@ export class SqliteFtsMemoryBackend {
   private readonly atRestEncryptionKey: Buffer;
   private readonly db: SqliteDatabase | null;
   private readonly ftsAvailable: boolean;
+  private ftsIndexStatus: FtsIndexStatus = 'ok';
+  private rebuildCount = 0;
+  private lastRebuildAtMs: number | null = null;
+  /** Set by searchRows when the index could not serve honestly; consumed by query receipts. */
+  private lastSearchDegraded: string | null = null;
 
   constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -146,6 +162,10 @@ export class SqliteFtsMemoryBackend {
     }
     const limit = Math.max(1, input.limit || 5);
     const rows = this.searchRows(namespace, tokens, limit);
+    const degraded = this.lastSearchDegraded;
+    if (degraded && rows.length === 0) {
+      return { results: [], receipt: this.queryReceipt('blocked', namespace || 'all', query, [], 0, degraded) };
+    }
     const results: MemoryKnowledgeQueryResult[] = rows.map((row, index) => ({
       recordId: row.id,
       namespace: row.namespace,
@@ -155,6 +175,11 @@ export class SqliteFtsMemoryBackend {
       metadata: this.decryptMetadata(row.metadata_json_enc),
       createdAt: row.created_at,
     }));
+    const reason = degraded
+      ? `Lexical recall degraded: ${degraded}`
+      : this.ftsAvailable
+        ? 'Lexical recall against FTS5 blind-index vault.'
+        : 'Lexical recall against LIKE fallback (FTS5 unavailable).';
     return {
       results,
       receipt: this.queryReceipt(
@@ -163,7 +188,7 @@ export class SqliteFtsMemoryBackend {
         query,
         results.map((result) => result.recordId),
         results[0]?.score || 0,
-        this.ftsAvailable ? 'Lexical recall against FTS5 blind-index vault.' : 'Lexical recall against LIKE fallback (FTS5 unavailable).',
+        reason,
       ),
     };
   }
@@ -219,6 +244,7 @@ export class SqliteFtsMemoryBackend {
   }
 
   private searchRows(namespace: string | null, tokens: string[], limit: number): FtsRow[] {
+    this.lastSearchDegraded = null;
     const vaultTokens = tokens.map((token) => blindIndexToken(token, this.atRestEncryptionKey));
     if (!this.db) {
       const wanted = new Set(vaultTokens);
@@ -231,54 +257,149 @@ export class SqliteFtsMemoryBackend {
     }
     try {
       if (this.ftsAvailable) {
-        const match = vaultTokens.map((token) => `"${token}"`).join(' OR ');
-        if (namespace) {
-          const rows = this.db.prepare(`
-            SELECT r.id AS id, r.namespace AS namespace, r.token_vault AS token_vault,
-                   r.text_enc AS text_enc, r.metadata_json_enc AS metadata_json_enc,
-                   r.keywords_json_enc AS keywords_json_enc, r.created_at AS created_at
-            FROM ${FTS_INDEX_TABLE} AS f
-            JOIN ${FTS_RECORDS_TABLE} AS r ON r.id = f.id
-            WHERE f.token_vault MATCH ? AND r.namespace = ?
-            ORDER BY rank
-            LIMIT ?
-          `).all(match, namespace, limit) as FtsRow[];
-          if (rows.length > 0) return rows;
-        } else {
-          const rows = this.db.prepare(`
-            SELECT r.id AS id, r.namespace AS namespace, r.token_vault AS token_vault,
-                   r.text_enc AS text_enc, r.metadata_json_enc AS metadata_json_enc,
-                   r.keywords_json_enc AS keywords_json_enc, r.created_at AS created_at
-            FROM ${FTS_INDEX_TABLE} AS f
-            JOIN ${FTS_RECORDS_TABLE} AS r ON r.id = f.id
-            WHERE f.token_vault MATCH ?
-            ORDER BY rank
-            LIMIT ?
-          `).all(match, limit) as FtsRow[];
-          if (rows.length > 0) return rows;
+        const rows = this.ftsSearch(namespace, vaultTokens, limit);
+        if (rows.length > 0) {
+          return rows;
         }
       }
-      const likeClauses = vaultTokens.map(() => `token_vault LIKE ?`).join(' OR ');
-      const params = vaultTokens.map((token) => `%${token}%`);
-      if (namespace) {
-        return this.db.prepare(`
-          SELECT id, namespace, token_vault, text_enc, metadata_json_enc, keywords_json_enc, created_at
-          FROM ${FTS_RECORDS_TABLE}
-          WHERE namespace = ? AND (${likeClauses})
-          ORDER BY created_at DESC
-          LIMIT ?
-        `).all(namespace, ...params, limit) as FtsRow[];
-      }
+      return this.searchRowsLike(namespace, vaultTokens, limit);
+    } catch (error: unknown) {
+      return this.handleSearchFailure(namespace, vaultTokens, limit, error);
+    }
+  }
+
+  private ftsSearch(namespace: string | null, vaultTokens: string[], limit: number): FtsRow[] {
+    if (!this.db) {
+      return [];
+    }
+    const match = vaultTokens.map((token) => `"${token}"`).join(' OR ');
+    const base = `
+      SELECT r.id AS id, r.namespace AS namespace, r.token_vault AS token_vault,
+             r.text_enc AS text_enc, r.metadata_json_enc AS metadata_json_enc,
+             r.keywords_json_enc AS keywords_json_enc, r.created_at AS created_at
+      FROM ${FTS_INDEX_TABLE} AS f
+      JOIN ${FTS_RECORDS_TABLE} AS r ON r.id = f.id
+      WHERE f.token_vault MATCH ?
+    `;
+    if (namespace) {
+      return this.db.prepare(`${base} AND r.namespace = ? ORDER BY rank LIMIT ?`)
+        .all(match, namespace, limit) as FtsRow[];
+    }
+    return this.db.prepare(`${base} ORDER BY rank LIMIT ?`).all(match, limit) as FtsRow[];
+  }
+
+  private searchRowsLike(namespace: string | null, vaultTokens: string[], limit: number): FtsRow[] {
+    if (!this.db) {
+      return [];
+    }
+    const likeClauses = vaultTokens.map(() => `token_vault LIKE ?`).join(' OR ');
+    const params = vaultTokens.map((token) => `%${token}%`);
+    if (namespace) {
       return this.db.prepare(`
         SELECT id, namespace, token_vault, text_enc, metadata_json_enc, keywords_json_enc, created_at
         FROM ${FTS_RECORDS_TABLE}
-        WHERE (${likeClauses})
+        WHERE namespace = ? AND (${likeClauses})
         ORDER BY created_at DESC
         LIMIT ?
-      `).all(...params, limit) as FtsRow[];
-    } catch {
-      return [];
+      `).all(namespace, ...params, limit) as FtsRow[];
     }
+    return this.db.prepare(`
+      SELECT id, namespace, token_vault, text_enc, metadata_json_enc, keywords_json_enc, created_at
+      FROM ${FTS_RECORDS_TABLE}
+      WHERE (${likeClauses})
+      ORDER BY created_at DESC
+      LIMIT ?
+    `).all(...params, limit) as FtsRow[];
+  }
+
+  /**
+   * Fail-open + self-heal on index corruption: rebuild once (cooldown-guarded),
+   * retry the index, and fall back to LIKE over the records table so recall never
+   * silently returns "no results" for a broken index.
+   */
+  private handleSearchFailure(namespace: string | null, vaultTokens: string[], limit: number, error: unknown): FtsRow[] {
+    const message = error instanceof Error ? error.message : String(error);
+    if (this.ftsAvailable && isFtsCorruptionMessage(message)) {
+      const outcome = this.rebuildFtsIndex();
+      try {
+        const rows = this.ftsSearch(namespace, vaultTokens, limit);
+        this.lastSearchDegraded = outcome === 'ok'
+          ? 'FTS index was corrupted; self-healing rebuild succeeded.'
+          : outcome === 'cooldown'
+            ? 'FTS index corrupted; rebuild blocked by cooldown.'
+            : 'FTS index corrupted; rebuild failed.';
+        if (rows.length > 0) {
+          return rows;
+        }
+      } catch {
+        this.lastSearchDegraded = outcome === 'cooldown'
+          ? 'FTS index corrupted; rebuild blocked by cooldown; serving via LIKE fallback.'
+          : 'FTS index corrupted and rebuild failed; serving via LIKE fallback.';
+      }
+      try {
+        return this.searchRowsLike(namespace, vaultTokens, limit);
+      } catch {
+        this.ftsIndexStatus = 'degraded';
+        this.lastSearchDegraded = `FTS index corrupted and records unreadable: ${message}`;
+        return [];
+      }
+    }
+    this.lastSearchDegraded = `Lexical index query failed: ${message}`;
+    return [];
+  }
+
+  /**
+   * Self-healing rebuild: drops the corrupt index and triggers, re-derives vaults
+   * from the encrypted source of truth (so tokenizer upgrades heal existing rows
+   * too), and backfills. Cooldown-guarded against rebuild storms.
+   */
+  private rebuildFtsIndex(): 'ok' | 'cooldown' | 'failed' {
+    if (!this.db || !this.ftsAvailable) {
+      return 'failed';
+    }
+    const nowMs = this.now().getTime();
+    if (this.lastRebuildAtMs !== null && nowMs - this.lastRebuildAtMs < FTS_REBUILD_COOLDOWN_MS) {
+      return 'cooldown';
+    }
+    this.lastRebuildAtMs = nowMs;
+    try {
+      this.db.exec(`
+        DROP TRIGGER IF EXISTS trg_zavorth_fts_insert;
+        DROP TRIGGER IF EXISTS trg_zavorth_fts_delete;
+        DROP TRIGGER IF EXISTS trg_zavorth_fts_update;
+        DROP TABLE IF EXISTS ${FTS_INDEX_TABLE};
+      `);
+      // Re-derive vaults while the triggers are absent: the UPDATEs must not
+      // write through to the index, and the backfill below indexes each row once.
+      const rows = this.db.prepare(
+        `SELECT id, text_enc, keywords_json_enc FROM ${FTS_RECORDS_TABLE}`,
+      ).all() as Array<{ id: string; text_enc: string; keywords_json_enc: string }>;
+      const update = this.db.prepare(`UPDATE ${FTS_RECORDS_TABLE} SET token_vault = ? WHERE id = ?`);
+      for (const row of rows) {
+        const text = this.decryptText(row.text_enc);
+        const keywords = this.decryptKeywords(row.keywords_json_enc);
+        update.run(this.tokenVault(text, keywords), row.id);
+      }
+      this.db.exec(this.ftsIndexDdl());
+      this.db.exec(`INSERT INTO ${FTS_INDEX_TABLE}(rowid, id, token_vault) SELECT rowid, id, token_vault FROM ${FTS_RECORDS_TABLE};`);
+      this.rebuildCount += 1;
+      this.ftsIndexStatus = 'ok';
+      return 'ok';
+    } catch {
+      this.ftsIndexStatus = 'degraded';
+      return 'failed';
+    }
+  }
+
+  /** Observable index health for receipts and ops planes. */
+  public ftsHealth(): FtsHealthSnapshot {
+    return {
+      ftsAvailable: this.ftsAvailable,
+      indexStatus: this.ftsIndexStatus,
+      rebuilds: this.rebuildCount,
+      lastRebuildAt: this.lastRebuildAtMs === null ? null : new Date(this.lastRebuildAtMs).toISOString(),
+      records: this.countRecords(),
+    };
   }
 
   private recordToRow(record: MemoryKnowledgeRecord): FtsRow {
@@ -351,30 +472,34 @@ export class SqliteFtsMemoryBackend {
       CREATE INDEX IF NOT EXISTS idx_zavorth_fts_created ON ${FTS_RECORDS_TABLE}(created_at);
     `);
     if (this.ftsAvailable) {
-      this.db.exec(`
-        CREATE VIRTUAL TABLE IF NOT EXISTS ${FTS_INDEX_TABLE} USING fts5(
-          id UNINDEXED,
-          token_vault,
-          content='${FTS_RECORDS_TABLE}',
-          content_rowid='rowid'
-        );
-        CREATE TRIGGER IF NOT EXISTS trg_zavorth_fts_insert AFTER INSERT ON ${FTS_RECORDS_TABLE} BEGIN
-          INSERT INTO ${FTS_INDEX_TABLE}(rowid, id, token_vault)
-          VALUES (new.rowid, new.id, new.token_vault);
-        END;
-        CREATE TRIGGER IF NOT EXISTS trg_zavorth_fts_delete AFTER DELETE ON ${FTS_RECORDS_TABLE} BEGIN
-          INSERT INTO ${FTS_INDEX_TABLE}(${FTS_INDEX_TABLE}, rowid, id, token_vault)
-          VALUES ('delete', old.rowid, old.id, old.token_vault);
-        END;
-        CREATE TRIGGER IF NOT EXISTS trg_zavorth_fts_update AFTER UPDATE ON ${FTS_RECORDS_TABLE} BEGIN
-          INSERT INTO ${FTS_INDEX_TABLE}(${FTS_INDEX_TABLE}, rowid, id, token_vault)
-          VALUES ('delete', old.rowid, old.id, old.token_vault);
-          INSERT INTO ${FTS_INDEX_TABLE}(rowid, id, token_vault)
-          VALUES (new.rowid, new.id, new.token_vault);
-        END;
-      `);
+      this.db.exec(this.ftsIndexDdl());
       this.backfillIndex();
     }
+  }
+
+  private ftsIndexDdl(): string {
+    return `
+      CREATE VIRTUAL TABLE IF NOT EXISTS ${FTS_INDEX_TABLE} USING fts5(
+        id UNINDEXED,
+        token_vault,
+        content='${FTS_RECORDS_TABLE}',
+        content_rowid='rowid'
+      );
+      CREATE TRIGGER IF NOT EXISTS trg_zavorth_fts_insert AFTER INSERT ON ${FTS_RECORDS_TABLE} BEGIN
+        INSERT INTO ${FTS_INDEX_TABLE}(rowid, id, token_vault)
+        VALUES (new.rowid, new.id, new.token_vault);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_zavorth_fts_delete AFTER DELETE ON ${FTS_RECORDS_TABLE} BEGIN
+        INSERT INTO ${FTS_INDEX_TABLE}(${FTS_INDEX_TABLE}, rowid, id, token_vault)
+        VALUES ('delete', old.rowid, old.id, old.token_vault);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_zavorth_fts_update AFTER UPDATE ON ${FTS_RECORDS_TABLE} BEGIN
+        INSERT INTO ${FTS_INDEX_TABLE}(${FTS_INDEX_TABLE}, rowid, id, token_vault)
+        VALUES ('delete', old.rowid, old.id, old.token_vault);
+        INSERT INTO ${FTS_INDEX_TABLE}(rowid, id, token_vault)
+        VALUES (new.rowid, new.id, new.token_vault);
+      END;
+    `;
   }
 
   private backfillIndex(): void {
@@ -472,11 +597,28 @@ export class SqliteFtsMemoryBackend {
 
 export function tokenizeForVault(value: string): string[] {
   const stop = new Set(['the', 'and', 'for', 'with', 'this', 'that', 'uma', 'com', 'para', 'por', 'que', 'dos', 'das']);
-  return [...new Set(
-    String(value || '')
-      .toLowerCase()
-      .match(/[\p{L}\p{N}_]{3,}/gu) || [],
-  )].filter((token) => !stop.has(token)).slice(0, 64);
+  const raw = String(value || '');
+  const tokens = new Set<string>();
+  // CJK runs become overlapping bigrams (1-char runs stay single) so short CJK
+  // terms stay searchable without any native sqlite tokenizer build.
+  const cjkRun = /\p{Script=Han}+|\p{Script=Hiragana}+|\p{Script=Katakana}+|\p{Script=Hangul}+/gu;
+  for (const match of raw.matchAll(cjkRun)) {
+    const run = match[0];
+    if (run.length <= 2) {
+      tokens.add(run.toLowerCase());
+      continue;
+    }
+    for (let index = 0; index + 2 <= run.length; index += 1) {
+      tokens.add(run.slice(index, index + 2).toLowerCase());
+    }
+  }
+  const withoutCjk = raw.replace(cjkRun, ' ');
+  for (const token of withoutCjk.toLowerCase().match(/[\p{L}\p{N}_]{3,}/gu) || []) {
+    if (!stop.has(token)) {
+      tokens.add(token);
+    }
+  }
+  return [...tokens].slice(0, 128);
 }
 
 export function blindIndexToken(token: string, key: Buffer): string {
@@ -490,4 +632,13 @@ function probeFts5(db: SqliteDatabase): boolean {
   } catch {
     return false;
   }
+}
+
+/** FTS-scoped failures (missing/corrupt index, malformed database) as opposed to transient lock noise. */
+function isFtsCorruptionMessage(message: string): boolean {
+  const lower = message.toLowerCase();
+  return lower.includes('no such table')
+    || lower.includes('corrupt')
+    || lower.includes('malformed')
+    || lower.includes('fts');
 }

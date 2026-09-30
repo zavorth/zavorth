@@ -130,11 +130,35 @@ export class ConfigLoader {
   }
 }
 
+export interface ConfigSnapshot {
+  readonly config: ZavorthRootConfig;
+  readonly generation: number;
+  readonly loadedAt: string;
+}
+
 let globalLoadedConfig: ZavorthRootConfig | null = null;
+let globalConfigGeneration = 0;
+let globalConfigLoadedAt = '';
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object') {
+    if (!Object.isFrozen(value)) {
+      Object.freeze(value);
+    }
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+  }
+  return value;
+}
 
 export function loadConfig(options?: ConfigLoaderOptions): ZavorthRootConfig {
   const loader = new ConfigLoader(options);
-  globalLoadedConfig = loader.load();
+  // Each load is an isolated, immutable snapshot: executions born under
+  // generation N keep their config even after generation N+1 is loaded.
+  globalLoadedConfig = deepFreeze(structuredClone(loader.load()));
+  globalConfigGeneration += 1;
+  globalConfigLoadedAt = new Date().toISOString();
   return globalLoadedConfig;
 }
 
@@ -143,4 +167,19 @@ export function getConfig(): ZavorthRootConfig {
     return loadConfig();
   }
   return globalLoadedConfig;
+}
+
+export function getConfigSnapshot(): ConfigSnapshot {
+  if (!globalLoadedConfig) {
+    loadConfig();
+  }
+  return {
+    config: globalLoadedConfig as ZavorthRootConfig,
+    generation: globalConfigGeneration,
+    loadedAt: globalConfigLoadedAt,
+  };
+}
+
+export function peekConfigGeneration(): number | null {
+  return globalLoadedConfig ? globalConfigGeneration : null;
 }

@@ -48,13 +48,9 @@ export class DailyReturnContinuityService {
     const providerReady = input.providerReady !== false;
     const previousOpenAt = input.previousOpenAt ? new Date(input.previousOpenAt) : null;
     const currentOpenAt = input.currentOpenAt ? new Date(input.currentOpenAt) : now;
-    const day1ReturnEligible = Boolean(
-      previousOpenAt
-      && !Number.isNaN(previousOpenAt.getTime())
-      && calendarDayKey(previousOpenAt) !== calendarDayKey(currentOpenAt)
-      && (currentOpenAt.getTime() - previousOpenAt.getTime()) >= 12 * 60 * 60 * 1000
-      && (currentOpenAt.getTime() - previousOpenAt.getTime()) <= 48 * 60 * 60 * 1000,
-    );
+    const day1ReturnEligible = previousOpenAt
+      ? isCalendarDay1ReturnWindow(previousOpenAt, currentOpenAt)
+      : false;
 
     const pendingTasks = buildPendingTasks(input, latest, pendingApprovals);
 
@@ -122,6 +118,16 @@ export class DailyReturnContinuityService {
       `day-1 return eligible: ${snapshot.day1ReturnEligible ? 'yes' : 'no'}`,
     ].join('\n');
   }
+}
+
+/** Day-1 return window: 12-48h after the previous open, on a different UTC calendar day. Shared with desktop surfaces. */
+export function isCalendarDay1ReturnWindow(previousOpenAt: Date, currentOpenAt: Date): boolean {
+  return Boolean(
+    !Number.isNaN(previousOpenAt.getTime())
+    && calendarDayKey(previousOpenAt) !== calendarDayKey(currentOpenAt)
+    && (currentOpenAt.getTime() - previousOpenAt.getTime()) >= 12 * 60 * 60 * 1000
+    && (currentOpenAt.getTime() - previousOpenAt.getTime()) <= 48 * 60 * 60 * 1000,
+  );
 }
 
 function calendarDayKey(value: Date): string {

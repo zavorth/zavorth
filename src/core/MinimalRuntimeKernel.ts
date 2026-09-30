@@ -30,6 +30,7 @@ import {
   type MinimalRuntimeSchedulerSnapshot,
 } from './MinimalRuntimeScheduler.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { peekConfigGeneration } from './config/ConfigLoader.js';
 
 export type MinimalRuntimeKernelSnapshot = {
   version: 1;
@@ -53,6 +54,8 @@ export type MinimalRuntimeKernelSnapshot = {
     status: 'active';
   }>;
   budget: RuntimeBudgetReport;
+  /** Root config generation active when the snapshot was taken; null when no config was ever loaded. */
+  configGeneration: number | null;
 };
 
 export type MinimalRuntimeKernelOptions = {
@@ -86,6 +89,10 @@ export class MinimalRuntimeKernel {
   private sidecarManagerSnapshot: MinimalSidecarManagerSnapshot | null = null;
   private status: MinimalRuntimeKernelSnapshot['status'] = 'stopped';
   private signalHandlersRegistered = false;
+  /** Disposers for listeners registered via kernel.on(); cleared on stop(). */
+  private readonly kernelListenerDisposers: Array<() => void> = [];
+  /** Disposers for scheduler tasks registered by the kernel; drained LIFO on stop(). */
+  private readonly schedulerTaskDisposers: Array<() => void> = [];
 
   constructor(options: MinimalRuntimeKernelOptions = {}) {
     this.projectRoot = options.projectRoot || findProjectRoot();
@@ -115,7 +122,13 @@ export class MinimalRuntimeKernel {
   }
 
   public on(type: string, listener: MinimalRuntimeEventListener): () => void {
-    return this.eventBus.on(type, listener);
+    const dispose = this.eventBus.on(type, listener);
+    this.kernelListenerDisposers.push(dispose);
+    return () => {
+      dispose();
+      const index = this.kernelListenerDisposers.indexOf(dispose);
+      if (index >= 0) this.kernelListenerDisposers.splice(index, 1);
+    };
   }
 
   public async start(): Promise<MinimalRuntimeKernelSnapshot> {
@@ -143,6 +156,15 @@ export class MinimalRuntimeKernel {
     this.lock.release();
     const snapshot = await this.persistSnapshot();
     await this.eventBus.emit('kernel.stopped', { reason, snapshot });
+    // Dispose only listeners registered through kernel.on(); the bus's internal
+    // listeners (e.g. the runtime scheduler) must survive until process exit.
+    for (const dispose of this.kernelListenerDisposers.splice(0)) {
+      dispose();
+    }
+    // Scope-root drain (LIFO): kernel-registered scheduler tasks come apart last.
+    for (const dispose of this.schedulerTaskDisposers.splice(0).reverse()) {
+      dispose();
+    }
     return snapshot;
   }
 
@@ -185,6 +207,7 @@ export class MinimalRuntimeKernel {
         status: 'active',
       })),
       budget: this.budgetService.buildBudgetReport(this.runtimeProfileSnapshot.selectedProfile.budgetProfile),
+      configGeneration: peekConfigGeneration(),
     };
   }
 
@@ -196,21 +219,21 @@ export class MinimalRuntimeKernel {
   }
 
   private registerSchedulerTasks(): void {
-    this.scheduler.register({
+    this.schedulerTaskDisposers.push(this.scheduler.register({
       id: 'kernel-state-events',
       label: 'Kernel state event accounting',
       mode: 'event',
       enabled: true,
       eventTypes: ['kernel.starting', 'kernel.running', 'kernel.stopping', 'kernel.stopped'],
-    });
-    this.scheduler.register({
+    }));
+    this.schedulerTaskDisposers.push(this.scheduler.register({
       id: 'sidecar-health-refresh',
       label: 'Sidecar health refresh trigger',
       mode: 'event',
       enabled: true,
       eventTypes: ['kernel.running', 'sidecar.started', 'sidecar.stopped'],
-    });
-    this.scheduler.register({
+    }));
+    this.schedulerTaskDisposers.push(this.scheduler.register({
       id: 'runtime-maintenance',
       label: 'Adaptive runtime maintenance slot',
       mode: 'adaptive',
@@ -218,7 +241,7 @@ export class MinimalRuntimeKernel {
       baseIntervalMs: 300_000,
       idleIntervalMs: 900_000,
       pressureIntervalMs: 1_800_000,
-    });
+    }));
   }
 
   private registerSignalHandlers(): void {

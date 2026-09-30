@@ -38,7 +38,7 @@ describe('AutonomySchedulePlane', () => {
     return { plane, taskPlane, runtimeDir };
   }
 
-  it('stores canonical JSON schedules as intervals and keeps natural text verbatim', () => {
+  it('accepts structured schedules and blocks unresolved natural-language text', () => {
     const { plane } = makePlane();
 
     const interval = plane.createRoutine({
@@ -54,6 +54,9 @@ describe('AutonomySchedulePlane', () => {
     expect(interval.routine?.schedule).toBe('{"kind":"interval","intervalMs":3600000}');
     expect(interval.routine?.nextRunAt).toBeTruthy();
 
+    // Free text never reaches storage: it must first be resolved to a
+    // structured schedule by the LLM schedule resolver (sync contexts cannot
+    // do that, so creation is blocked with a typed reason instead).
     const plainText = plane.createRoutine({
       name: 'NL hourly',
       schedule: 'a cada 1 hora',
@@ -61,11 +64,9 @@ describe('AutonomySchedulePlane', () => {
       riskLevel: 'low',
       actor: 'test',
     });
-    expect(plainText.ok).toBe(true);
-    expect(plainText.routine?.scheduleType).toBe('natural_language');
-    expect(plainText.routine?.schedule).toBe('a cada 1 hora');
-    expect(plainText.routine?.intervalMs).toBeUndefined();
-    expect(plainText.routine?.nextRunAt).toBeTruthy();
+    expect(plainText.ok).toBe(false);
+    expect(plainText.blockedReason).toContain('LLM schedule resolver');
+    expect(plane.listRoutines()).toHaveLength(1);
 
     const daily = plane.createRoutine({
       name: 'NL daily',

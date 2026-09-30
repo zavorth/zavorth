@@ -11,7 +11,7 @@ invalidateMemorySettingsCache,
 } from "@/lib/memory/settings";
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
-const memorySettingsUpdateSchema = z
+export const memorySettingsUpdateSchema = z
   .object({
     enabled: z.boolean().optional(),
     maxTokens: z.number().int().min(0).max(16000).optional(),

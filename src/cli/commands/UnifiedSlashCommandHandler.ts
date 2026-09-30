@@ -24,10 +24,14 @@ import { ShadowCheckpointStoreService } from '../../services/snapshot/ShadowChec
 import { SessionTimelineNavigatorService } from '../../runtime/sessions/SessionTimelineNavigatorService.js';
 import { TerminalMermaidRendererService } from '../../services/tui/TerminalMermaidRendererService.js';
 import { CrossSurfaceSatelliteBridgeService } from '../../domain/surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
+import { getDefaultInterruptSteeringController } from '../../runtime/channel-core/InterruptSteeringController.js';
+import { bindSatelliteSteering } from '../../runtime/channel-core/SatelliteInterruptBridge.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/commands/index.js';
 import type { ZavorthCliRuntime, ZavorthCliFlags, CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();
+const globalInterruptSteeringController = getDefaultInterruptSteeringController();
+bindSatelliteSteering(globalSatelliteBridge, globalInterruptSteeringController);
 
 let globalThinkingExpanded: boolean = true;
 let globalActiveVariant: string = 'medium';

@@ -3,10 +3,12 @@ import path from 'node:path';
 
 import type { TaskPlaneItem, TaskPlaneStatus } from '../contracts/TaskPlaneContract.js';
 import { GoalLoopWorkerService, type GoalLoopWorkerDrainSnapshot } from './GoalLoopWorkerService.js';
+import type { AutonomyRoutineWorkerDrainSnapshot, AutonomyRoutineWorkerService } from './AutonomyRoutineWorkerService.js';
 import type { AutonomySchedulePlane, AutonomyScheduleProcessDueResult } from './AutonomySchedulePlane.js';
 import type { TaskPlaneService } from './TaskPlaneService.js';
 import { ZavorthOperationalStateDbService, type ZavorthOperationalReceipt } from './ZavorthOperationalStateDbService.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { computeRetryDelayMs } from '../providers/protocols/RetryPolicyEngine.js';
 
 export type GoalLoopDaemonStatus = 'idle' | 'running' | 'stopped';
 
@@ -28,6 +30,7 @@ export type GoalLoopDaemonSnapshot = {
   runningContinuations: number;
   staleRecovered: number;
   lastDrain: GoalLoopWorkerDrainSnapshot | null;
+  lastRoutineDrain: AutonomyRoutineWorkerDrainSnapshot | null;
   scheduleDue: AutonomyScheduleProcessDueResult | null;
   receipt: ZavorthOperationalReceipt | null;
   safety: {
@@ -36,6 +39,7 @@ export type GoalLoopDaemonSnapshot = {
     staleClaimRecovery: true;
     workerOwnsExecution: true;
     schedulePlaneWired: boolean;
+    routineWorkerWired: boolean;
   };
 };
 
@@ -43,6 +47,8 @@ type GoalLoopDaemonOptions = {
   taskPlane: TaskPlaneService;
   worker: GoalLoopWorkerService;
   schedulePlane?: Pick<AutonomySchedulePlane, 'processDue'> | null;
+  /** Optional executor for materialized autonomy routine tasks (drained each tick after processDue). */
+  routineWorker?: Pick<AutonomyRoutineWorkerService, 'drain'> | null;
   stateDb?: ZavorthOperationalStateDbService | null;
   stateDbPath?: string | null;
   now?: () => Date;
@@ -70,6 +76,7 @@ type GoalLoopDaemonRuntimeState = {
   backoffMs: number;
   staleRecovered: number;
   lastDrain: GoalLoopWorkerDrainSnapshot | null;
+  lastRoutineDrain: AutonomyRoutineWorkerDrainSnapshot | null;
 };
 
 const DEFAULT_INTERVAL_MS = 15_000;
@@ -81,6 +88,7 @@ export class GoalLoopDaemonService {
   private readonly taskPlane: TaskPlaneService;
   private readonly worker: GoalLoopWorkerService;
   private readonly schedulePlane: Pick<AutonomySchedulePlane, 'processDue'> | null;
+  private readonly routineWorker: Pick<AutonomyRoutineWorkerService, 'drain'> | null;
   private readonly stateDb: ZavorthOperationalStateDbService | null;
   private readonly stateDbPath: string | null;
   private readonly now: () => Date;
@@ -98,12 +106,14 @@ export class GoalLoopDaemonService {
     backoffMs: 0,
     staleRecovered: 0,
     lastDrain: null,
+    lastRoutineDrain: null,
   };
 
   constructor(options: GoalLoopDaemonOptions) {
     this.taskPlane = options.taskPlane;
     this.worker = options.worker;
     this.schedulePlane = options.schedulePlane || null;
+    this.routineWorker = options.routineWorker || null;
     this.stateDb = options.stateDb || null;
     this.stateDbPath = options.stateDbPath ? path.resolve(options.stateDbPath) : null;
     this.now = options.now || (() => new Date());
@@ -146,6 +156,15 @@ export class GoalLoopDaemonService {
       });
       this.state.lastRunAt = this.timestamp();
       this.state.lastDrain = drain;
+      const routineDrain = this.routineWorker
+        ? await this.routineWorker.drain({
+          workerId: `${daemonId}:routine-worker`,
+          leaseMs: config.leaseMs,
+          maxItems: config.maxItems,
+          dryRun: input.dryRun,
+        })
+        : null;
+      this.state.lastRoutineDrain = routineDrain;
       this.state.staleRecovered += staleRecovered;
       this.state.consecutiveFailures = 0;
       this.state.backoffMs = 0;
@@ -158,6 +177,8 @@ export class GoalLoopDaemonService {
         dryRun: Boolean(input.dryRun),
         scheduleDueProcessed: scheduleDue?.processed || 0,
         scheduleDueOk: scheduleDue ? scheduleDue.ok : null,
+        routineProcessed: routineDrain?.processed || 0,
+        routineGated: routineDrain?.gated || 0,
       });
       this.heartbeat(daemonId, config, 'tick.completed');
       this.state.status = this.timer ? 'running' : 'idle';
@@ -165,10 +186,11 @@ export class GoalLoopDaemonService {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       this.state.consecutiveFailures += 1;
-      this.state.backoffMs = Math.min(
-        config.maxBackoffMs,
-        Math.max(config.intervalMs, config.intervalMs * (2 ** Math.min(this.state.consecutiveFailures - 1, 8))),
-      );
+      this.state.backoffMs = computeRetryDelayMs({
+        baseDelayMs: config.intervalMs,
+        attempt: Math.min(this.state.consecutiveFailures - 1, 8),
+        maxDelayMs: config.maxBackoffMs,
+      });
       this.state.nextRunAfter = new Date(this.now().getTime() + this.state.backoffMs).toISOString();
       const receipt = this.recordReceipt(daemonId, 'failed', 'Goal Loop daemon tick failed.', {
         error: error instanceof Error ? err.message : String(error),
@@ -303,6 +325,7 @@ export class GoalLoopDaemonService {
       runningContinuations: tasks.filter((task) => task.status === 'claimed' || task.status === 'running').length,
       staleRecovered: this.state.staleRecovered,
       lastDrain: this.state.lastDrain,
+      lastRoutineDrain: this.state.lastRoutineDrain,
       scheduleDue: this.lastScheduleDue,
       receipt,
       safety: {
@@ -311,6 +334,7 @@ export class GoalLoopDaemonService {
         staleClaimRecovery: true,
         workerOwnsExecution: true,
         schedulePlaneWired: Boolean(this.schedulePlane),
+        routineWorkerWired: Boolean(this.routineWorker),
       },
     };
   }

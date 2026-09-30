@@ -15,6 +15,7 @@ import {
   nextRunFromNaturalSchedule,
   parseNaturalSchedule,
 } from './scheduling/NaturalScheduleParser.js';
+import { nextCronRun, parseCronExpression } from './scheduling/CronScheduleEngine.js';
 
 export type AutonomyRoutineScheduleType = 'cron' | 'interval' | 'once' | 'natural_language';
 export type AutonomyRoutineRiskLevel = 'low' | 'medium' | 'high' | 'critical';
@@ -123,6 +124,7 @@ type ControlPlaneState = {
 };
 
 const CONTROL_FILE = '_control.json';
+const SCHEDULE_SHAPE_REQUIREMENT = 'schedule must be canonical schedule JSON, a 5-field cron expression, an ISO timestamp, or an interval in milliseconds; natural-language text must be resolved through the LLM schedule resolver first.';
 
 /** Canonical on-disk root for AutonomySchedulePlane (shared by CLI, cron tool, actions, control, daemon). */
 export function resolveAutonomyScheduleStorageDir(runtimeDir: string): string {
@@ -252,14 +254,23 @@ export class AutonomySchedulePlane {
       return this.blockedMutation('create', null, `routine "${routineId}" already exists.`);
     }
 
+    const natural = parseNaturalSchedule(schedule);
+    if (!natural && !isStructuredSchedule(schedule)) {
+      return this.blockedMutation('create', null, SCHEDULE_SHAPE_REQUIREMENT);
+    }
+    const numericShaped = isAllDigits(schedule);
+
     const riskLevel = input.riskLevel || 'medium';
     const requiresApproval = typeof input.requiresApproval === 'boolean'
       ? input.requiresApproval
       : ['high', 'critical'].includes(riskLevel);
-    const natural = parseNaturalSchedule(schedule);
     const resolvedIntervalMs = typeof input.intervalMs === 'number'
       ? Math.max(1, Math.floor(input.intervalMs))
-      : (natural?.kind === 'interval' && natural.intervalMs ? natural.intervalMs : undefined);
+      : natural?.kind === 'interval' && natural.intervalMs
+        ? natural.intervalMs
+        : numericShaped
+          ? Math.max(1, Number(schedule))
+          : undefined;
     const scheduleType = input.scheduleType
       || (typeof resolvedIntervalMs === 'number' ? 'interval' : detectScheduleType(schedule, resolvedIntervalMs));
     const enabled = typeof input.enabled === 'boolean'
@@ -622,6 +633,9 @@ export class AutonomySchedulePlane {
       return this.blockedMutation('update', input.routineId, `routine "${input.routineId}" not found.`);
     }
     const schedule = input.schedule ? String(input.schedule).trim() : routine.schedule;
+    if (input.schedule && !isStructuredSchedule(schedule)) {
+      return this.blockedMutation('update', input.routineId, SCHEDULE_SHAPE_REQUIREMENT);
+    }
     const taskDescription = input.taskDescription
       ? String(input.taskDescription).trim()
       : routine.taskDescription;
@@ -766,13 +780,20 @@ export class AutonomySchedulePlane {
       const target = Date.parse(routine.schedule);
       return Number.isFinite(target) && target > nowMs ? new Date(target).toISOString() : null;
     }
-    // Schedule resolution: canonical schedule data via shared resolver
+    if (isAllDigits(routine.schedule)) {
+      const numericInterval = Number(routine.schedule);
+      if (Number.isFinite(numericInterval) && numericInterval > 0) {
+        return new Date(nowMs + numericInterval).toISOString();
+      }
+    }
     const natural = parseNaturalSchedule(routine.schedule, now);
     if (natural) {
       const next = nextRunFromNaturalSchedule(natural, now);
       if (next) return next.toISOString();
     }
-    return new Date(nowMs + 60_000).toISOString();
+    const cronNext = nextCronRun(routine.schedule, now);
+    if (cronNext) return cronNext.toISOString();
+    return null;
   }
 
   private computeNextRunAfterRun(routine: AutonomyRoutine): string | null {
@@ -1007,9 +1028,49 @@ function normalizeStoredRoutine(raw: Record<string, unknown>, fallbackId: string
 
 function detectScheduleType(schedule: string, intervalMs?: number | null): AutonomyRoutineScheduleType {
   if (typeof intervalMs === 'number') return 'interval';
-  if (/^[\d/*,-]+\s+[\d/*,-]+\s+[\d/*,-]+\s+[\d/*,-]+\s+[\d/*,-]+$/.test(schedule.trim())) return 'cron';
-  if (/^\d{4}-\d{2}-\d{2}T/.test(schedule.trim())) return 'once';
+  const natural = parseNaturalSchedule(schedule);
+  if (natural) {
+    if (natural.kind === 'interval') return 'interval';
+    if (natural.kind === 'cron') return 'cron';
+    return 'natural_language';
+  }
+  if (isAllDigits(schedule)) return 'interval';
+  if (parseCronExpression(schedule)) return 'cron';
+  if (looksLikeIsoTimestamp(schedule)) return 'once';
   return 'natural_language';
+}
+
+function isAllDigits(value: string): boolean {
+  if (!value) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+}
+
+function looksLikeIsoTimestamp(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.length < 16) return false;
+  if (trimmed.charAt(4) !== '-' || trimmed.charAt(7) !== '-' || trimmed.charAt(10) !== 'T') return false;
+  return Number.isFinite(Date.parse(trimmed));
+}
+
+/**
+ * True when `schedule` is structurally parseable without natural-language
+ * interpretation: canonical schedule JSON, 5-field cron, ISO timestamp, or a
+ * plain-millisecond interval. Anything else must go through the LLM schedule
+ * resolver before it may be stored (see SCHEDULE_SHAPE_REQUIREMENT).
+ */
+export function isStructuredSchedule(schedule: string): boolean {
+  const value = String(schedule || '').trim();
+  if (!value) return false;
+  return Boolean(
+    parseNaturalSchedule(value)
+      || parseCronExpression(value)
+      || looksLikeIsoTimestamp(value)
+      || isAllDigits(value),
+  );
 }
 
 function normalizeId(value: string): string {

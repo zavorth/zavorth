@@ -56,7 +56,8 @@ export class MinimalRuntimeScheduler {
     private readonly eventBus: MinimalRuntimeEventBus,
   ) {}
 
-  public register(task: MinimalRuntimeScheduledTask): void {
+  /** Registers a task and returns a disposer that unregisters it and detaches its event triggers. */
+  public register(task: MinimalRuntimeScheduledTask): () => void {
     const id = this.normalizeId(task.id);
     if (!id) {
       throw new Error('Scheduled task id is required.');
@@ -77,6 +78,9 @@ export class MinimalRuntimeScheduler {
     };
     this.tasks.set(id, registered);
     this.attachEventTriggers(registered);
+    return () => {
+      this.unregister(id);
+    };
   }
 
   public unregister(id: string): void {

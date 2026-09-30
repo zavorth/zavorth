@@ -1,0 +1,213 @@
+import type { AdapterConfig, ProtocolAdapter } from '../protocols/ProtocolAdapter.js';
+import type {
+  ChatMessage,
+  LlmResponse,
+  LlmStreamEvent,
+  ProviderChatOptions,
+  ToolDefinition
+} from '../../domain/ports/ILanguageModelProvider.js';
+import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
+import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
+import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
+import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
+
+interface OllamaMessage {
+  role: string;
+  content: string;
+}
+
+interface OllamaRequest {
+  model: string;
+  messages: OllamaMessage[];
+  stream: boolean;
+  temperature?: number;
+  max_num_predictions?: number;
+  [key: string]: unknown;
+}
+
+interface OllamaResponse {
+  message?: { content?: string };
+  done?: boolean;
+  prompt_eval_count?: number;
+  eval_count?: number;
+}
+
+export class OllamaAdapter implements ProtocolAdapter {
+  public readonly protocolId = 'ollama_native';
+
+  classifyError(error: unknown): ProviderErrorDetails | null {
+    if (!(error instanceof Error)) {
+      return null;
+    }
+    const statusCode = (error as Error & { statusCode?: number }).statusCode;
+    const retryAfterMs = (error as Error & { retryAfterMs?: number }).retryAfterMs;
+    const modelMissing = /model .{0,64}not found/i.test(error.message);
+    const base = modelMissing
+      ? { category: 'model_not_found' as const, retryable: false }
+      : classifyFailureByStatus(statusCode, error.message);
+    if (base.category === 'unknown' && statusCode === undefined) {
+      return null;
+    }
+    return { statusCode, retryAfterMs, ...base };
+  }
+
+  private extraHeaders(config: AdapterConfig): Record<string, string> {
+    const headers = config.extra?.['headers'];
+    if (headers && typeof headers === 'object' && !Array.isArray(headers)) {
+      return headers as Record<string, string>;
+    }
+    return {};
+  }
+
+  private buildRequestBody(
+    config: AdapterConfig,
+    messages: ChatMessage[],
+    _tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined,
+    stream: boolean
+  ): OllamaRequest {
+    const body: OllamaRequest = {
+      model: options?.modelName ?? config.defaultModel,
+      messages: messages.map((m) => ({ role: m.role, content: m.content ?? '' })),
+      stream
+    };
+    if (options?.temperature !== undefined) {
+      body.temperature = options.temperature;
+    }
+    if (options?.maxTokens !== undefined) {
+      body.max_num_predictions = options.maxTokens;
+    }
+    if (config.extra) {
+      const { headers: _headers, ...rest } = config.extra;
+      Object.assign(body, rest);
+    }
+    return body;
+  }
+
+  private parseResponse(data: OllamaResponse): LlmResponse {
+    return {
+      content: data.message?.content ?? '',
+      finishReason: data.done ? 'stop' : 'unknown',
+      toolCalls: [],
+      tokens: {
+        input: data.prompt_eval_count ?? 0,
+        output: data.eval_count ?? 0
+      },
+      metadata: {
+        provider: 'ollama',
+        timestamp: new Date().toISOString()
+      }
+    };
+  }
+
+  async chat(
+    config: AdapterConfig,
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined
+  ): Promise<LlmResponse> {
+    const endpoint = `${config.baseUrl}/api/chat`;
+    const { response, done } = await fetchWithTimeout(
+      sanitizedProviderFetch,
+      endpoint,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+          ...this.extraHeaders(config)
+        },
+        body: JSON.stringify(this.buildRequestBody(config, messages, tools, options, false)),
+        timeoutMs: options?.timeoutMs,
+        signal: options?.signal
+      }
+    );
+    try {
+      if (!response.ok) {
+        throwProviderHttpError(
+          response.status,
+          `Ollama API Error: ${response.status} - ${await response.text()}`,
+          response.headers.get('Retry-After'),
+        );
+      }
+      const data = (await response.json()) as OllamaResponse;
+      return this.parseResponse(data);
+    } finally {
+      done();
+    }
+  }
+
+  async *streamChat(
+    config: AdapterConfig,
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined
+  ): AsyncIterable<LlmStreamEvent> {
+    const endpoint = `${config.baseUrl}/api/chat`;
+    const { response, done } = await fetchWithTimeout(
+      sanitizedProviderFetch,
+      endpoint,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+          ...this.extraHeaders(config)
+        },
+        body: JSON.stringify(this.buildRequestBody(config, messages, tools, options, true)),
+        timeoutMs: options?.timeoutMs,
+        signal: options?.signal
+      }
+    );
+    try {
+      if (!response.ok || !response.body) {
+        throwProviderHttpError(
+          response.status,
+          `Ollama Streaming Error: ${response.status}`,
+          response.headers.get('Retry-After'),
+        );
+      }
+      yield { type: 'start', accumulated: '', done: false };
+      let accumulated = '';
+      let inputTokens = 0;
+      let outputTokens = 0;
+      for await (const payload of readJsonPayloads(response.body)) {
+        const data = payload as OllamaResponse;
+        if (data.done) {
+          inputTokens = data.prompt_eval_count ?? inputTokens;
+          outputTokens = data.eval_count ?? outputTokens;
+          yield {
+            type: 'done',
+            accumulated,
+            done: true,
+            response: {
+              content: accumulated || null,
+              toolCalls: [],
+              finishReason: 'stop',
+              tokens: { input: inputTokens, output: outputTokens }
+            }
+          };
+          return;
+        }
+        const delta = data.message?.content ?? '';
+        if (delta) {
+          accumulated += delta;
+          yield { type: 'delta', delta, accumulated, done: false };
+        }
+      }
+      yield {
+        type: 'done',
+        accumulated,
+        done: true,
+        response: {
+          content: accumulated || null,
+          toolCalls: [],
+          finishReason: 'stop',
+          tokens: { input: inputTokens, output: outputTokens }
+        }
+      };
+    } finally {
+      done();
+    }
+  }
+}

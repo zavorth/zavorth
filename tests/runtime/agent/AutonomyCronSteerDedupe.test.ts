@@ -35,7 +35,7 @@ describe('Autonomy Cron Authority, Thinking & Steer Deduplication (F17.4)', () =
 
       const createRes = plane.createRoutine({
         name: 'Morning Digest',
-        schedule: 'every 60 minutes',
+        schedule: '{"kind":"interval","intervalMs":3600000}',
         scheduleType: 'interval',
         intervalMs: 3600000,
         taskDescription: 'Generate morning briefing',

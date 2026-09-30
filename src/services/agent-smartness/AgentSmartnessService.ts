@@ -7,10 +7,13 @@ import {
 import { resolveRuntimeProfileId, listExperienceRuntimeProfileIds } from '../ExperienceRuntimeProfileMap.js';
 import { ProfileManifestService } from '../ProfileManifestService.js';
 import { MemoryService, type AutoExtractResult } from '../MemoryService.js';
+import { classifyRetry } from '../../providers/protocols/RetryPolicyEngine.js';
+import { HostErrorCatalogStore } from '../../providers/protocols/HostErrorCatalog.js';
 
 export type AgentSmartnessMissionId =
   | 'smartness.tool.transient-classify'
   | 'smartness.tool.permanent-classify'
+  | 'smartness.retry.policy-classify'
   | 'smartness.memory.no-invent'
   | 'smartness.memory.auto-extract-draft-only'
   | 'smartness.profile.experience-runtime-map'
@@ -76,6 +79,7 @@ export class AgentSmartnessService {
     const results: AgentSmartnessMissionResult[] = [];
     results.push(this.runTransientClassify());
     results.push(this.runPermanentClassify());
+    results.push(this.runRetryPolicyClassify());
     results.push(this.runNoInventMemory());
     results.push(await this.runAutoExtractDraftOnly(options.memoryUserId || 'smartness-eval-user'));
     results.push(this.runExperienceRuntimeMap());
@@ -148,6 +152,49 @@ export class AgentSmartnessService {
       started,
       noneTransient ? 'Permanent failures stay non-retryable.' : 'Permanent failure incorrectly marked transient.',
       { samples },
+    );
+  }
+
+  private runRetryPolicyClassify(): AgentSmartnessMissionResult {
+    const started = Date.now();
+    const store = new HostErrorCatalogStore();
+    const hostCatalogLoaded = store.replace({
+      rules: [
+        { id: 'demo-host-400-bounded', providerId: 'demo-host', httpStatus: 400, retryClass: 'bounded' },
+      ],
+    });
+    const auth = classifyRetry({ httpStatus: 401 });
+    const overloaded = classifyRetry({ httpStatus: 503 });
+    const hostOverride = classifyRetry({ providerId: 'demo-host', httpStatus: 400 }, store.get());
+    const overflow = classifyRetry({ httpStatus: 500, contextOverflow: true });
+    const aborted = classifyRetry({ httpStatus: 500, aborted: true });
+    const malformedRejected = !store.replace({ rules: 'not-a-list' });
+    const pass = hostCatalogLoaded
+      && malformedRejected
+      && store.get().size === 1
+      && auth.retryClass === 'terminal'
+      && overloaded.retryClass === 'persistent'
+      && hostOverride.retryClass === 'bounded' && hostOverride.reason === 'host_rule'
+      && overflow.retryClass === 'terminal' && overflow.reason === 'context_overflow'
+      && aborted.retryClass === 'terminal' && aborted.reason === 'user_abort';
+    return mission(
+      'smartness.retry.policy-classify',
+      'Retry policy classifies failures and host rules outrank generic statuses',
+      pass,
+      pass ? 1 : 0,
+      started,
+      pass
+        ? 'Engine classification, host precedence, and fail-closed catalog swap hold.'
+        : 'Retry policy classification violated precedence or fail-closed semantics.',
+      {
+        hostCatalogLoaded,
+        malformedRejected,
+        auth,
+        overloaded,
+        hostOverride,
+        overflow,
+        aborted,
+      },
     );
   }
 

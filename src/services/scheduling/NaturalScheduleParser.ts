@@ -1,3 +1,15 @@
+import { z } from 'zod';
+import {
+  isValidTimeZone,
+  nextCronRun,
+  nextWallClockRun,
+  parseCronExpression,
+} from './CronScheduleEngine.js';
+import {
+  isScheduleResolutionError,
+  ScheduleResolutionError,
+} from './ScheduleResolutionError.js';
+
 export type NaturalScheduleKind = 'interval' | 'calendar_day' | 'calendar_week' | 'cron' | 'one_shot';
 
 export type NaturalScheduleParseResult = {
@@ -9,6 +21,7 @@ export type NaturalScheduleParseResult = {
   localTime: string | null;
   weekday: number | null;
   targetTimestamp: string | null;
+  timezone: string | null;
 };
 
 export interface LlmScheduleIntentResolver {
@@ -21,6 +34,162 @@ export function registerLlmScheduleResolver(resolver: LlmScheduleIntentResolver)
   activeLlmResolver = resolver;
 }
 
+/** Clears the process-wide resolver (used by tests to restore the no-resolver state). */
+export function clearLlmScheduleResolver(): void {
+  activeLlmResolver = null;
+}
+
+function mapCanonicalAliases(input: unknown): unknown {
+  if (typeof input !== 'object' || input === null) return input;
+  const data = input as Record<string, unknown>;
+  const kind = String(data.kind || '');
+  if (kind === 'calendar_day' || kind === 'calendar_week') {
+    const mapped: Record<string, unknown> = { ...data };
+    if (mapped.targetHour === undefined && data.hour !== undefined) mapped.targetHour = data.hour;
+    if (mapped.targetMinute === undefined && data.minute !== undefined) mapped.targetMinute = data.minute;
+    if (kind === 'calendar_week' && mapped.targetWeekday === undefined && data.weekday !== undefined) {
+      mapped.targetWeekday = data.weekday;
+    }
+    return mapped;
+  }
+  if (kind === 'one_shot' && !data.targetTimestamp && data.timestamp !== undefined) {
+    return { ...data, targetTimestamp: data.timestamp };
+  }
+  return data;
+}
+
+const timezoneField = z.string().refine((value) => isValidTimeZone(value)).optional();
+
+export const canonicalScheduleSchema = z.preprocess(
+  mapCanonicalAliases,
+  z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('interval'),
+      intervalMs: z.number().positive(),
+      timezone: timezoneField,
+    }),
+    z.object({
+      kind: z.literal('calendar_day'),
+      targetHour: z.number().int().min(0).max(23),
+      targetMinute: z.number().int().min(0).max(59),
+      timezone: timezoneField,
+    }),
+    z.object({
+      kind: z.literal('calendar_week'),
+      targetWeekday: z.number().int().min(0).max(7),
+      targetHour: z.number().int().min(0).max(23),
+      targetMinute: z.number().int().min(0).max(59),
+      timezone: timezoneField,
+    }),
+    z.object({
+      kind: z.literal('one_shot'),
+      targetTimestamp: z.string().refine((value) => Number.isFinite(Date.parse(value))),
+      timezone: timezoneField,
+    }),
+    z.object({
+      kind: z.literal('cron'),
+      cron: z.string().min(1).refine((value) => parseCronExpression(value) !== null),
+      timezone: timezoneField,
+    }),
+  ]),
+);
+
+export type CanonicalScheduleInput = z.infer<typeof canonicalScheduleSchema>;
+
+function withTimezone(base: Record<string, unknown>, timezone: string | undefined): string {
+  return JSON.stringify(timezone ? { ...base, timezone } : base);
+}
+
+function buildParseResult(data: CanonicalScheduleInput): NaturalScheduleParseResult {
+  const timezone = data.timezone || null;
+
+  if (data.kind === 'interval') {
+    return {
+      kind: 'interval',
+      normalized: withTimezone({ kind: 'interval', intervalMs: data.intervalMs }, timezone || undefined),
+      label: `interval ${data.intervalMs}ms`,
+      cron: null,
+      intervalMs: data.intervalMs,
+      localTime: null,
+      weekday: null,
+      targetTimestamp: null,
+      timezone,
+    };
+  }
+
+  if (data.kind === 'calendar_day') {
+    const hh = String(data.targetHour).padStart(2, '0');
+    const mm = String(data.targetMinute).padStart(2, '0');
+    const localTime = `${hh}:${mm}`;
+    return {
+      kind: 'calendar_day',
+      normalized: withTimezone(
+        { kind: 'calendar_day', targetHour: data.targetHour, targetMinute: data.targetMinute },
+        timezone || undefined,
+      ),
+      label: `calendar_day ${localTime}`,
+      cron: `${data.targetMinute} ${data.targetHour} * * *`,
+      intervalMs: 24 * 60 * 60 * 1000,
+      localTime,
+      weekday: null,
+      targetTimestamp: null,
+      timezone,
+    };
+  }
+
+  if (data.kind === 'calendar_week') {
+    const weekday = data.targetWeekday === 7 ? 0 : data.targetWeekday;
+    const hh = String(data.targetHour).padStart(2, '0');
+    const mm = String(data.targetMinute).padStart(2, '0');
+    const localTime = `${hh}:${mm}`;
+    return {
+      kind: 'calendar_week',
+      normalized: withTimezone(
+        {
+          kind: 'calendar_week',
+          targetWeekday: data.targetWeekday,
+          targetHour: data.targetHour,
+          targetMinute: data.targetMinute,
+        },
+        timezone || undefined,
+      ),
+      label: `calendar_week ${weekday} ${localTime}`,
+      cron: `${data.targetMinute} ${data.targetHour} * * ${weekday}`,
+      intervalMs: 7 * 24 * 60 * 60 * 1000,
+      localTime,
+      weekday,
+      targetTimestamp: null,
+      timezone,
+    };
+  }
+
+  if (data.kind === 'one_shot') {
+    return {
+      kind: 'one_shot',
+      normalized: withTimezone({ kind: 'one_shot', targetTimestamp: data.targetTimestamp }, timezone || undefined),
+      label: `one_shot ${data.targetTimestamp}`,
+      cron: null,
+      intervalMs: null,
+      localTime: null,
+      weekday: null,
+      targetTimestamp: data.targetTimestamp,
+      timezone,
+    };
+  }
+
+  return {
+    kind: 'cron',
+    normalized: withTimezone({ kind: 'cron', cron: data.cron }, timezone || undefined),
+    label: 'cron',
+    cron: data.cron,
+    intervalMs: null,
+    localTime: null,
+    weekday: null,
+    targetTimestamp: null,
+    timezone,
+  };
+}
+
 export function parseCanonicalSchedule(rawInput: string): NaturalScheduleParseResult | null {
   if (!rawInput) return null;
   const trimmed = rawInput.trim();
@@ -28,96 +197,16 @@ export function parseCanonicalSchedule(rawInput: string): NaturalScheduleParseRe
     return null;
   }
 
+  let data: unknown;
   try {
-    const data = JSON.parse(trimmed) as Record<string, unknown>;
-    const kind = normalizeScheduleKind(data.kind);
-
-    if (kind === 'interval') {
-      const intervalMs = Number(data.intervalMs);
-      if (!Number.isFinite(intervalMs) || intervalMs <= 0) return null;
-      return {
-        kind: 'interval',
-        normalized: JSON.stringify({ kind: 'interval', intervalMs }),
-        label: `interval ${intervalMs}ms`,
-        cron: null,
-        intervalMs,
-        localTime: null,
-        weekday: null,
-        targetTimestamp: null,
-      };
-    }
-
-    if (kind === 'calendar_day') {
-      const hour = Math.max(0, Math.min(23, Number(data.targetHour ?? data.hour ?? 0)));
-      const minute = Math.max(0, Math.min(59, Number(data.targetMinute ?? data.minute ?? 0)));
-      const hh = String(hour).padStart(2, '0');
-      const mm = String(minute).padStart(2, '0');
-      const localTime = `${hh}:${mm}`;
-      return {
-        kind: 'calendar_day',
-        normalized: JSON.stringify({ kind: 'calendar_day', targetHour: hour, targetMinute: minute }),
-        label: `calendar_day ${localTime}`,
-        cron: `${minute} ${hour} * * *`,
-        intervalMs: 24 * 60 * 60 * 1000,
-        localTime,
-        weekday: null,
-        targetTimestamp: null,
-      };
-    }
-
-    if (kind === 'calendar_week') {
-      const weekday = Math.max(0, Math.min(6, Number(data.targetWeekday ?? data.weekday ?? 0)));
-      const hour = Math.max(0, Math.min(23, Number(data.targetHour ?? data.hour ?? 0)));
-      const minute = Math.max(0, Math.min(59, Number(data.targetMinute ?? data.minute ?? 0)));
-      const hh = String(hour).padStart(2, '0');
-      const mm = String(minute).padStart(2, '0');
-      const localTime = `${hh}:${mm}`;
-      return {
-        kind: 'calendar_week',
-        normalized: JSON.stringify({ kind: 'calendar_week', targetWeekday: weekday, targetHour: hour, targetMinute: minute }),
-        label: `calendar_week ${weekday} ${localTime}`,
-        cron: `${minute} ${hour} * * ${weekday}`,
-        intervalMs: 7 * 24 * 60 * 60 * 1000,
-        localTime,
-        weekday,
-        targetTimestamp: null,
-      };
-    }
-
-    if (kind === 'one_shot') {
-      const targetTimestamp = String(data.targetTimestamp || data.timestamp || '');
-      if (!targetTimestamp) return null;
-      return {
-        kind: 'one_shot',
-        normalized: JSON.stringify({ kind: 'one_shot', targetTimestamp }),
-        label: `one_shot ${targetTimestamp}`,
-        cron: null,
-        intervalMs: null,
-        localTime: null,
-        weekday: null,
-        targetTimestamp,
-      };
-    }
-
-    if (kind === 'cron') {
-      const cron = String(data.cron || '').trim();
-      if (!cron) return null;
-      return {
-        kind: 'cron',
-        normalized: JSON.stringify({ kind: 'cron', cron }),
-        label: 'cron',
-        cron,
-        intervalMs: null,
-        localTime: null,
-        weekday: null,
-        targetTimestamp: null,
-      };
-    }
-
-    return null;
+    data = JSON.parse(trimmed);
   } catch {
     return null;
   }
+
+  const result = canonicalScheduleSchema.safeParse(data);
+  if (!result.success) return null;
+  return buildParseResult(result.data);
 }
 
 export function parseNaturalSchedule(rawInput: string, _now: Date = new Date()): NaturalScheduleParseResult | null {
@@ -133,47 +222,47 @@ export async function parseNaturalScheduleAsync(
 
   const activeResolver = resolver || activeLlmResolver;
   if (!activeResolver) {
-    return null;
+    throw new ScheduleResolutionError('no-resolver', rawInput);
   }
 
-  return activeResolver.resolveScheduleIntent(rawInput);
+  let resolved: NaturalScheduleParseResult | null;
+  try {
+    resolved = await activeResolver.resolveScheduleIntent(rawInput);
+  } catch (error: unknown) {
+    if (isScheduleResolutionError(error)) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    throw new ScheduleResolutionError('resolver-failed', rawInput, `Schedule resolver failed: ${message}`);
+  }
+
+  if (!resolved || typeof resolved.kind !== 'string') {
+    throw new ScheduleResolutionError('unresolved', rawInput);
+  }
+  return resolved;
 }
 
 export function nextRunFromNaturalSchedule(
   parsed: NaturalScheduleParseResult,
   fromDate: Date = new Date(),
+  timeZone?: string,
 ): Date | null {
+  const zone = timeZone ?? parsed.timezone ?? undefined;
+
   if (parsed.kind === 'interval' && parsed.intervalMs) {
     return new Date(fromDate.getTime() + parsed.intervalMs);
   }
 
   if (parsed.kind === 'calendar_day' && parsed.localTime) {
     const parts = parsed.localTime.split(':');
-    const hh = Number(parts[0]);
-    const mm = Number(parts[1]);
-    const next = new Date(fromDate);
-    next.setSeconds(0, 0);
-    next.setHours(hh, mm, 0, 0);
-    if (next.getTime() <= fromDate.getTime()) {
-      next.setDate(next.getDate() + 1);
-    }
-    return next;
+    const hour = Number(parts[0]);
+    const minute = Number(parts[1]);
+    return nextWallClockRun({ hour, minute, weekday: null }, fromDate, zone);
   }
 
   if (parsed.kind === 'calendar_week' && parsed.localTime && parsed.weekday !== null) {
     const parts = parsed.localTime.split(':');
-    const hh = Number(parts[0]);
-    const mm = Number(parts[1]);
-    const next = new Date(fromDate);
-    next.setSeconds(0, 0);
-    next.setHours(hh, mm, 0, 0);
-    const currentDow = next.getDay();
-    let delta = parsed.weekday - currentDow;
-    if (delta < 0 || (delta === 0 && next.getTime() <= fromDate.getTime())) {
-      delta += 7;
-    }
-    next.setDate(next.getDate() + delta);
-    return next;
+    const hour = Number(parts[0]);
+    const minute = Number(parts[1]);
+    return nextWallClockRun({ hour, minute, weekday: parsed.weekday }, fromDate, zone);
   }
 
   if (parsed.kind === 'one_shot' && parsed.targetTimestamp) {
@@ -181,26 +270,9 @@ export function nextRunFromNaturalSchedule(
     return Number.isNaN(target.getTime()) ? null : target;
   }
 
-  if (parsed.kind === 'cron') {
-    return new Date(fromDate.getTime() + 60_000);
+  if (parsed.kind === 'cron' && parsed.cron) {
+    return nextCronRun(parsed.cron, fromDate, zone);
   }
 
   return null;
-}
-
-function normalizeScheduleKind(value: unknown): NaturalScheduleKind | null {
-  switch (String(value || '')) {
-    case 'interval':
-      return 'interval';
-    case 'calendar_day':
-      return 'calendar_day';
-    case 'calendar_week':
-      return 'calendar_week';
-    case 'cron':
-      return 'cron';
-    case 'one_shot':
-      return 'one_shot';
-    default:
-      return null;
-  }
 }

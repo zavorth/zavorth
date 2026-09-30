@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { computeRetryDelayMs, classifyRetry, isWithinRetryBudget } from '../../providers/protocols/RetryPolicyEngine.js';
 
 export interface RetryConfig {
   maxRetries: number;
@@ -10,6 +11,23 @@ export interface RetryConfig {
   maxDelayMs: number;
   backoffMultiplier: number;
   retryableErrors: string[];
+}
+
+/**
+ * Provider errors carry structured fields (attached by withProviderErrorDetails).
+ * When present, the retry decision uses the canonical classification instead of
+ * string matching, and Retry-After is honored in the delay.
+ */
+type ProviderErrorShape = {
+  statusCode?: number;
+  retryAfterMs?: number;
+};
+
+function providerErrorShape(error: Error): ProviderErrorShape | null {
+  const candidate = error as Error & ProviderErrorShape;
+  return typeof candidate.statusCode === 'number'
+    ? { statusCode: candidate.statusCode, retryAfterMs: candidate.retryAfterMs }
+    : null;
 }
 
 export interface RetryAttempt {
@@ -76,8 +94,12 @@ export class RetryService {
   }
 
   public calculateDelay(attempt: number, config: RetryConfig): number {
-    const delay = config.baseDelayMs * Math.pow(config.backoffMultiplier, attempt);
-    return Math.min(delay, config.maxDelayMs);
+    return computeRetryDelayMs({
+      baseDelayMs: config.baseDelayMs,
+      attempt,
+      multiplier: config.backoffMultiplier,
+      maxDelayMs: config.maxDelayMs,
+    });
   }
 
   public shouldRetry(error: string, config: RetryConfig): boolean {
@@ -104,12 +126,34 @@ export class RetryService {
         lastError = error instanceof Error ? error : new Error(String(error));
         const errorMsg = lastError.message;
 
-        if (!this.shouldRetry(errorMsg, config) || attempt === config.maxRetries) {
+        const providerShape = providerErrorShape(lastError);
+        let canRetry: boolean;
+        let delay: number;
+        if (providerShape) {
+          const classification = classifyRetry({
+            httpStatus: providerShape.statusCode,
+            errorCode: (lastError as Error & { code?: string }).code,
+          });
+          canRetry = classification.retryClass !== 'terminal'
+            && isWithinRetryBudget(classification.retryClass, attempt)
+            && attempt < config.maxRetries;
+          delay = computeRetryDelayMs({
+            baseDelayMs: config.baseDelayMs,
+            attempt,
+            multiplier: config.backoffMultiplier,
+            maxDelayMs: config.maxDelayMs,
+            retryAfterMs: providerShape.retryAfterMs,
+          });
+        } else {
+          canRetry = this.shouldRetry(errorMsg, config) && attempt < config.maxRetries;
+          delay = this.calculateDelay(attempt, config);
+        }
+
+        if (!canRetry) {
           this.recordAttempt(operation, attempt, config.maxRetries, errorMsg, 0, false);
           throw lastError;
         }
 
-        const delay = this.calculateDelay(attempt, config);
         this.recordAttempt(operation, attempt, config.maxRetries, errorMsg, delay, false);
         await new Promise((resolve) => setTimeout(resolve, delay));
       }

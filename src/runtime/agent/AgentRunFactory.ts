@@ -22,6 +22,7 @@ import type {
   UniversalAgentRun,
   UniversalReplyPort,
 } from './UniversalAgentRuntimeTypes.js';
+import { peekConfigGeneration } from '../../core/config/ConfigLoader.js';
 export type AgentRunFactoryRuntime = {
   now: () => Date;
   idFactory: (prefix: string) => string;
@@ -460,6 +461,7 @@ export class AgentRunFactory {
       includeProviderActivation: false,
     });
     const replyPorts = this.buildReplyPorts(input);
+    const configGeneration = peekConfigGeneration();
 
     return {
       id: runId,
@@ -551,6 +553,7 @@ export class AgentRunFactory {
         intentDecision: agentKernelSnapshot.intentDecision,
         adapterSource: 'universal-agent-runtime',
       },
+      ...(configGeneration !== null ? { configGeneration } : {}),
     };
   }
 

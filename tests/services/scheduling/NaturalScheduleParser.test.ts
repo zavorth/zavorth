@@ -1,4 +1,5 @@
 import {
+  clearLlmScheduleResolver,
   nextRunFromNaturalSchedule,
   parseCanonicalSchedule,
   parseNaturalSchedule,
@@ -7,9 +8,14 @@ import {
   type LlmScheduleIntentResolver,
   type NaturalScheduleParseResult,
 } from '../../../src/services/scheduling/NaturalScheduleParser';
+import { isScheduleResolutionError, ScheduleResolutionError } from '../../../src/services/scheduling/ScheduleResolutionError';
 
 describe('NaturalScheduleParser', () => {
   const fixedNow = new Date('2026-03-24T10:05:00.000Z');
+
+  beforeEach(() => {
+    clearLlmScheduleResolver();
+  });
 
   describe('canonical JSON contract', () => {
     it('parses canonical interval', () => {
@@ -78,8 +84,17 @@ describe('NaturalScheduleParser', () => {
   });
 
   describe('LLM-centered natural resolution', () => {
-    it('returns null for natural text when no resolver is registered', async () => {
-      expect(await parseNaturalScheduleAsync('remind me every day at 09:30')).toBeNull();
+    it('throws a typed no-resolver error for natural text when no resolver is registered', async () => {
+      const error = await parseNaturalScheduleAsync('remind me every day at 09:30').catch((caught: unknown) => caught);
+      expect(isScheduleResolutionError(error)).toBe(true);
+      expect((error as ScheduleResolutionError).code).toBe('no-resolver');
+    });
+
+    it('throws a typed unresolved error when the resolver cannot interpret the text', async () => {
+      registerLlmScheduleResolver({ resolveScheduleIntent: async () => null });
+      const error = await parseNaturalScheduleAsync('some impossible phrasing').catch((caught: unknown) => caught);
+      expect(isScheduleResolutionError(error)).toBe(true);
+      expect((error as ScheduleResolutionError).code).toBe('unresolved');
     });
 
     it('passes canonical JSON through without invoking the resolver', async () => {
@@ -131,9 +146,9 @@ describe('NaturalScheduleParser', () => {
       expect(next.getHours()).toBe(10);
     });
 
-    it('advances a cron schedule by one minute', () => {
-      const parsed = parseCanonicalSchedule('{"kind":"cron","cron":"0 9 * * *"}')!;
-      expect(nextRunFromNaturalSchedule(parsed, fixedNow)?.getTime()).toBe(fixedNow.getTime() + 60_000);
+    it('computes the real next cron occurrence in the schedule timezone', () => {
+      const parsed = parseCanonicalSchedule('{"kind":"cron","cron":"0 9 * * *","timezone":"UTC"}')!;
+      expect(nextRunFromNaturalSchedule(parsed, fixedNow)?.toISOString()).toBe('2026-03-25T09:00:00.000Z');
     });
 
     it('returns the target timestamp for one_shot', () => {

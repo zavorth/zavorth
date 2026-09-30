@@ -21,6 +21,12 @@ export type ZavorthEffortControlSnapshot = {
   effectiveLevel: ZavorthEffortLevel;
   requestPreview: string | null;
   profile: string | null;
+  /** Session override context when the effort was resolved for a per-session ladder. */
+  session?: {
+    sessionId: string;
+    requestedLevel: ZavorthEffortLevel | null;
+    source: 'session-override';
+  } | null;
   runtime: {
     internalEffort: ZavorthInternalEffort;
     operationalReasoningSummary: string;
@@ -70,4 +76,5 @@ export type ZavorthEffortControlInput = {
   request?: unknown;
   profile?: unknown;
   maxCents?: unknown;
+  sessionId?: unknown;
 };

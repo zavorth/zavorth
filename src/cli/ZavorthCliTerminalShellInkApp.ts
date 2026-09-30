@@ -38,9 +38,14 @@ import {
 } from './components/TerminalWorkspaceTree.js';
 import { TerminalWorkspaceTreePanel } from './components/TerminalWorkspaceTreeComponent.js';
 import { ZavorthEditorBridgeService } from '../services/editor/ZavorthEditorBridgeService.js';
+import { InterruptSteeringController } from '../runtime/channel-core/InterruptSteeringController.js';
+import { SessionEffortLadderService } from '../services/SessionEffortLadderService.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+/** Session-scoped reasoning effort ladder; persists across shell re-renders in-process. */
+const sessionEffortLadder = new SessionEffortLadderService();
+
 type InkModule = typeof import('ink');
 type ReactModule = typeof import('react');
 type InkKey = import('ink').Key;
@@ -252,6 +257,8 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
   const [animationsEnabled, setAnimationsEnabled] = useState(() => getZavorthSettings().animationsEnabled);
   const editorBridge = useMemo(() => new ZavorthEditorBridgeService(), []);
   const activeAbortRef = useRef<AbortController | null>(null);
+  const interruptController = useMemo(() => new InterruptSteeringController(), []);
+  const lastEscapeAtRef = useRef(0);
   const streamRenderBuffer = useMemo(() => createTerminalShellStreamRenderBuffer({
     intervalMs: 120,
     onFlush: (text) => {
@@ -686,6 +693,34 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
         setNotice('Back to composer.');
         return;
       }
+      const escapeAt = Date.now();
+      const isDoubleEscape = escapeAt - lastEscapeAtRef.current <= 500;
+      lastEscapeAtRef.current = escapeAt;
+      if (isDoubleEscape) {
+        const decision = interruptController.requestInterrupt({
+          surface: 'cli-tui',
+          sessionId: flags.sessionId,
+          isBusy: busy,
+          hasDraft: inputState.value.trim().length > 0,
+          draftText: inputState.value,
+        });
+        if (decision.interrupted) {
+          activeAbortRef.current?.abort();
+          setBusy(false);
+          setCards((current) => [...current.slice(-4), {
+            kind: 'status',
+            title: 'Interrupted',
+            status: 'stopped',
+            body: 'Double-Esc interrupt: the active request was stopped safely.',
+          }]);
+          setNotice('Interrupted safely. Ready for the next request.');
+        } else if (decision.reason === 'draft-present') {
+          setNotice('Draft preserved. Clear or send the composer text before interrupting.');
+        } else {
+          setNotice('Nothing running.');
+        }
+        return;
+      }
       setInputState((state) => reduceTerminalShellInput(state, { type: 'key', key: 'escape' }));
       return;
     }
@@ -699,6 +734,14 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
     }
     if (key.rightArrow) {
       setInputState((state) => reduceTerminalShellInput(state, { type: 'key', key: key.ctrl ? 'ctrl+arrowright' : 'arrowright' }));
+      return;
+    }
+    if (key.ctrl && (key.upArrow || key.downArrow) && focusState.target === 'composer') {
+      const step = sessionEffortLadder.step(flags.sessionId, key.upArrow ? 'up' : 'down');
+      const clampNote = step.clampedByCapabilities
+        ? `, clamped to ${step.clampedProviderEffort}`
+        : '';
+      setNotice(`Reasoning effort: ${step.requestedLevel} (provider: ${step.providerReasoningEffort}${clampNote}). Ctrl+Up/Ctrl+Down adjusts.`);
       return;
     }
     if (key.upArrow) {

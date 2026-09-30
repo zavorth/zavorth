@@ -198,6 +198,8 @@ export type UniversalAgentRun = {
   artifacts: UniversalArtifactSummary[];
   memorySignals: UniversalMemorySignal[];
   metadata: Record<string, unknown>;
+  /** Root config generation captured at run creation; the run finishes with the config it was born with. */
+  configGeneration?: number | null;
 };
 
 export type UniversalReplyPacket = {

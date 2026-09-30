@@ -228,6 +228,54 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
       },
     },
     {
+      id: 'session.retry',
+      name: 'Non-destructive Session Retry',
+      description: 'Retries a past user turn by forking the session; the original stays intact and the fork keeps the earlier context.',
+      toolName: 'session_retry',
+      slashAliases: ['/retry'],
+      group: 'memory',
+      riskLevel: 'safe_mutation',
+      requiresApproval: false,
+      parameters: {
+        type: 'object',
+        properties: {
+          turnIndex: { type: 'number', description: 'Optional turn index to retry from; defaults to the latest user turn.' },
+        },
+      },
+      execute: async (args, context) => {
+        const sessionId = context?.sessionId || 'default';
+        const timeline = timelineNavigator.getTimeline(sessionId);
+        if (!timeline || timeline.totalTurns === 0) {
+          return {
+            success: false,
+            message: `Session '${sessionId}' has no turns to retry yet.`,
+            error: 'NOTHING_TO_RETRY',
+          };
+        }
+        const requested = Number(args.turnIndex);
+        const atTurnIndex = Number.isFinite(requested) && requested >= 1 ? requested : timeline.totalTurns;
+        const result = timelineNavigator.retryFromTurn(sessionId, atTurnIndex);
+        if (!result.success) {
+          return {
+            success: false,
+            message: result.error || 'Retry failed.',
+            error: 'RETRY_FAILED',
+          };
+        }
+        return {
+          success: true,
+          message: `Retried turn ${result.retriedTurnIndex} into fork ${result.newSessionId}.`,
+          data: result,
+          formattedOutput: [
+            `[Retry] Fork: ${result.newSessionId}`,
+            `Retried turn: ${result.retriedTurnIndex} (retained context: ${result.retainedTurns})`,
+            'Original session is untouched.',
+            `Re-send text: ${result.userText}`,
+          ].join('\n'),
+        };
+      },
+    },
+    {
       id: 'diff.view',
       name: 'Terminal Diff Viewer',
       description: 'Generates syntax-highlighted unified or side-by-side terminal diffs before making changes.',
