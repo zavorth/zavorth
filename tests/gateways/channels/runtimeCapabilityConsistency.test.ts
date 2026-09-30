@@ -25,10 +25,10 @@ const NEUTRAL_TASK_SOURCES = [
 ];
 
 const CHANNEL_BOOTSTRAP_SOURCES = [
-  'src/gateways/channels/telegram/bot-gateway/BotGatewayOperationsBootstrap.ts',
-  'src/gateways/channels/telegram/bot-gateway/BotGatewayFoundationBootstrap.ts',
-  'src/gateways/channels/telegram/bot-gateway/BotGatewayTaskRuntimeBootstrap.ts',
-  'src/gateways/channels/telegram/bot-gateway/BotGatewayControllerBootstrap.ts',
+  'src/domain/channels/infrastructure/transports/telegram/bot-gateway/BotGatewayOperationsBootstrap.ts',
+  'src/domain/channels/infrastructure/transports/telegram/bot-gateway/BotGatewayFoundationBootstrap.ts',
+  'src/domain/channels/infrastructure/transports/telegram/bot-gateway/BotGatewayTaskRuntimeBootstrap.ts',
+  'src/domain/channels/infrastructure/transports/telegram/bot-gateway/BotGatewayControllerBootstrap.ts',
 ];
 
 const VENDOR_LITERAL_PATTERN =

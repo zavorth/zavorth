@@ -276,5 +276,54 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
       });
       expect(inspectOutput).toContain('Inspection at timestamp: 42s');
     });
+
+    it('resiliently handles silent videos or missing audio streams without failing distillation', async () => {
+      mockAudioTranscriber.transcribeAudioFromVideo.mockRejectedValueOnce(
+        new Error('ffmpeg: Output file does not contain any audio stream'),
+      );
+
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+        audioTranscriber: mockAudioTranscriber,
+      });
+
+      const result = await engine.distillVideo({
+        videoPathOrUrl: '/tmp/silent-screencast.mp4',
+        mimeType: 'video/mp4',
+      });
+
+      expect(result.kind).toBe('video');
+      expect(result.description).toContain('(No verbal dialog detected or audio track silent)');
+      expect(result.description).toContain('Audio track transcription was unavailable or silent.');
+      expect(mockFrameExtractor.extractFrames).toHaveBeenCalledTimes(1);
+    });
+
+    it('guarantees cleanup of temporary probe frame directory after inspectKeyframeAt execution', async () => {
+      const fs = await import('node:fs');
+      const os = await import('node:os');
+      const path = await import('node:path');
+
+      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-test-'));
+      const testFramePath = path.join(tempDir, 'target_55s.png');
+      fs.writeFileSync(testFramePath, 'sample-probe-image-data');
+
+      mockFrameExtractor.extractFrameAtTimestamp.mockResolvedValueOnce({
+        timestampSeconds: 55,
+        frameFilePath: testFramePath,
+      });
+
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+      });
+
+      const inspected = await engine.inspectKeyframeAt('/tmp/screen.mp4', 55, 'Any errors?');
+      expect(inspected.timestampSeconds).toBe(55);
+      expect(inspected.description).toContain('Detailed visual description');
+      // Verifies probe directory and frame file were automatically cleaned up from disk
+      expect(fs.existsSync(testFramePath)).toBe(false);
+      expect(fs.existsSync(tempDir)).toBe(false);
+    });
   });
 });

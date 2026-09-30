@@ -148,6 +148,11 @@ describe('FfmpegVideoFrameExtractor', () => {
     expect(result).not.toBeNull();
     expect(result?.timestampSeconds).toBe(42.5);
     expect(result?.frameFilePath).toMatch(/target_43s\.png$/);
+    // Verifies two-stage seeking: coarse seek before -i (39.5s) and fine seek after -i (3s)
+    const passedArgs = mockExecFile.mock.calls[0][1] as readonly string[];
+    expect(passedArgs).toContain('-ss');
+    expect(passedArgs).toContain('39.5');
+    expect(passedArgs).toContain('3');
 
     // 2. Failed extraction: file not produced
     mockExecFile.mockImplementation(((

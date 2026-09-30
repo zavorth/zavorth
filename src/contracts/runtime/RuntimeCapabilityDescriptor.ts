@@ -48,6 +48,13 @@ export interface RuntimeCapabilityBootSpec<C extends RuntimeCapabilityBootContex
   readonly dependsOn?: readonly string[];
   readonly externallyManaged?: boolean;
   readonly onStartError?: (error: unknown, context: C) => RuntimeCapabilityStartVerdict;
+  readonly sidecars?: readonly RuntimeCapabilitySidecarSpec<C>[];
+}
+
+export interface RuntimeCapabilitySidecarSpec<C extends RuntimeCapabilityBootContext = RuntimeCapabilityBootContext> {
+  readonly id: string;
+  readonly label: string;
+  readonly start: (context: C) => Promise<void> | void;
 }
 
 export interface RuntimeCapabilityDescriptor<C extends RuntimeCapabilityBootContext = RuntimeCapabilityBootContext> {

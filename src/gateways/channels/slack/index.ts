@@ -1,2 +1,1 @@
-export * from './SlackGateway.js';
-export * from './SlackChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/transports/slack/index.js';

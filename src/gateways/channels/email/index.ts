@@ -1,2 +1,1 @@
-export * from './EmailGateway.js';
-export * from './EmailChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/transports/email/index.js';

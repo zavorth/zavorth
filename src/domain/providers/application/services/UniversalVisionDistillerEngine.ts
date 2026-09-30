@@ -249,32 +249,47 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
     videoPathOrUrl: string,
     timestampSeconds: number,
     question?: string,
+    options: { cleanupAfterInspection?: boolean } = {},
   ): Promise<KeyframeInspectionResult> {
     let frameFilePath: string | undefined;
-    if (this.frameExtractor?.extractFrameAtTimestamp) {
-      const extracted = await this.frameExtractor.extractFrameAtTimestamp(videoPathOrUrl, timestampSeconds);
-      if (extracted?.frameFilePath) {
-        frameFilePath = extracted.frameFilePath;
+    let probeDirToClean: string | undefined;
+
+    try {
+      if (this.frameExtractor?.extractFrameAtTimestamp) {
+        const extracted = await this.frameExtractor.extractFrameAtTimestamp(videoPathOrUrl, timestampSeconds);
+        if (extracted?.frameFilePath) {
+          frameFilePath = extracted.frameFilePath;
+          probeDirToClean = path.dirname(frameFilePath);
+        }
+      }
+
+      let description = `Frame at ${this.formatTimestamp(timestampSeconds)}`;
+      if (frameFilePath && this.visionAdapter?.isAvailable()) {
+        try {
+          const prompt = question
+            ? `User question about frame at ${this.formatTimestamp(timestampSeconds)}: "${question}". Answer clearly based on visual evidence.`
+            : `Describe visual contents and visible text at timestamp ${this.formatTimestamp(timestampSeconds)}.`;
+          description = await this.visionAdapter.describeImage(frameFilePath, 'image/png', prompt);
+        } catch (err: unknown) {
+          logger.warn('[VisionDistiller] Keyframe targeted inspection failed', err);
+        }
+      }
+
+      return {
+        timestampSeconds,
+        description,
+        frameFilePath,
+      };
+    } finally {
+      // Guaranteed cleanup of temporary probe directory and extracted frame
+      if (options.cleanupAfterInspection !== false && probeDirToClean && fs.existsSync(probeDirToClean)) {
+        try {
+          fs.rmSync(probeDirToClean, { recursive: true, force: true });
+        } catch {
+          // Suppressed
+        }
       }
     }
-
-    let description = `Frame at ${this.formatTimestamp(timestampSeconds)}`;
-    if (frameFilePath && this.visionAdapter?.isAvailable()) {
-      try {
-        const prompt = question
-          ? `User question about frame at ${this.formatTimestamp(timestampSeconds)}: "${question}". Answer clearly based on visual evidence.`
-          : `Describe visual contents and visible text at timestamp ${this.formatTimestamp(timestampSeconds)}.`;
-        description = await this.visionAdapter.describeImage(frameFilePath, 'image/png', prompt);
-      } catch (err: unknown) {
-        logger.warn('[VisionDistiller] Keyframe targeted inspection failed', err);
-      }
-    }
-
-    return {
-      timestampSeconds,
-      description,
-      frameFilePath,
-    };
   }
 
   private buildFallbackImageDescription(mimeType: string, sizeKb: number, hash: string): string {

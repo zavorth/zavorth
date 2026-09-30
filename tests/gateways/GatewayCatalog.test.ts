@@ -9,11 +9,17 @@ const GATEWAYS_DIR = path.resolve(__dirname, '../../src/gateways');
 const CHANNELS_DIR = path.resolve(__dirname, '../../src/channels');
 const ADAPTERS_DIR = path.resolve(__dirname, '../../src/adapters/channels');
 const CHANNEL_ADAPTERS_DIR = ADAPTERS_DIR;
-const CHANNEL_CONTRACTS_DIR = path.join(CHANNELS_DIR, 'contracts');
-const CHANNEL_POLICIES_DIR = path.join(CHANNELS_DIR, 'policies');
-const CHANNEL_GATEWAYS_DIR = path.join(GATEWAYS_DIR, 'channels');
+// M3 consolidation: channel contracts/policies/gateways moved under the canonical domain.
+const DOMAIN_CHANNELS_DIR = path.resolve(__dirname, '../../src/domain/channels');
+const CHANNEL_CONTRACTS_DIR = path.join(DOMAIN_CHANNELS_DIR, 'domain/contracts');
+const CHANNEL_POLICIES_DIR = path.join(DOMAIN_CHANNELS_DIR, 'application/policies');
+const CHANNEL_GATEWAYS_DIR = path.join(DOMAIN_CHANNELS_DIR, 'infrastructure/transports');
+const DOMAIN_GATEWAY_DIR = path.join(DOMAIN_CHANNELS_DIR, 'infrastructure/gateway');
 
 function resolveGatewayPath(filename: string): string {
+  // Moved channel gateway roots live in the domain (forwarders remain at the legacy paths).
+  const domainGateway = path.join(DOMAIN_GATEWAY_DIR, filename);
+  if (fs.existsSync(domainGateway)) return domainGateway;
   const direct = path.join(GATEWAYS_DIR, filename);
   if (fs.existsSync(direct)) return direct;
   const channelNames = ['telegram', 'discord', 'whatsapp', 'slack', 'signal', 'email', 'imessage', 'teams', 'instagram', 'matrix', 'irc', 'line', 'feishu', 'google-chat', 'qq', 'zalo', 'wecom', 'weixin', 'yuanbao', 'sms', 'home-assistant', 'voice-call', 'google-meet', 'twitch', 'nextcloud-talk', 'mattermost', 'synology-chat', 'nostr', 'clickclack', 'simple'];
@@ -442,7 +448,7 @@ describe('Channel contracts and policies', () => {
 });
 
 describe('Channel index exports', () => {
-  const content = fs.readFileSync(path.join(CHANNELS_DIR, 'index.ts'), 'utf-8');
+  const content = fs.readFileSync(path.join(DOMAIN_CHANNELS_DIR, 'index.ts'), 'utf-8');
 
   it('exports SlackChannelAdapter', () => {
     expect(content).toMatch(/SlackChannelAdapter/);

@@ -1,2 +1,1 @@
-export * from './SignalGateway.js';
-export * from './SignalChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/transports/signal/index.js';

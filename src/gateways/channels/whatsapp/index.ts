@@ -1,3 +1,1 @@
-export * from './WhatsAppGateway.js';
-export * from './WhatsAppChannelAdapter.js';
-export * from './BaileysWhatsAppChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/transports/whatsapp/index.js';

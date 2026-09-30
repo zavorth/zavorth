@@ -161,13 +161,18 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
     fs.mkdirSync(sessionDir, { recursive: true });
     const targetFile = path.join(sessionDir, `target_${Math.round(timestampSeconds)}s.png`);
 
+    const targetSec = Math.max(0, timestampSeconds);
+    const coarseOffset = Math.max(0, targetSec - 3);
+    const fineOffset = Number((targetSec - coarseOffset).toFixed(3));
+
     try {
       await execFileAsync(
         this.ffmpegPath,
         [
           '-y',
-          '-ss', String(Math.max(0, timestampSeconds)),
+          '-ss', String(coarseOffset),
           '-i', videoPath,
+          '-ss', String(fineOffset),
           '-vframes', '1',
           '-vf', 'scale=1080:-1',
           targetFile,

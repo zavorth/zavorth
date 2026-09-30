@@ -92,6 +92,7 @@ export interface IVisionDistillerEngine {
     videoPathOrUrl: string,
     timestampSeconds: number,
     question?: string,
+    options?: { cleanupAfterInspection?: boolean },
   ): Promise<KeyframeInspectionResult>;
   clearCache?(): void;
 }

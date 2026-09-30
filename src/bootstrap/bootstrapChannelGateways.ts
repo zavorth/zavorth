@@ -10,7 +10,6 @@ import {
   type ChannelGatewayProbeSource,
   type ChannelGatewayWiring,
 } from '../gateways/channels/channelGatewayBoot.js';
-import { startWhatsAppBridgeAutostart } from '../gateways/channels/whatsappBridgeAutostart.js';
 import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
 
 export async function startChannelGateways(
@@ -30,11 +29,6 @@ export async function startChannelGateways(
     publishCapabilityState: (publication) => {
       void lifecycleBus.publish('capability:state', publication);
     },
-  });
-
-  await startWhatsAppBridgeAutostart({
-    gateway: surfaceRuntime.gateways.whatsapp,
-    log: (level, source, message) => foundation.logRepo.log(level, source, message),
   });
 
   const runtimeChannelSnapshot = surfaceRuntime.sharedGatewayChannelRegistry.buildSnapshot();
