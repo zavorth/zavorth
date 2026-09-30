@@ -2,6 +2,22 @@ import type { TranslationProviderBridge } from './ZavorthOnDemandTranslationServ
 import { ZavorthLlmRuntimeService } from '../ZavorthLlmRuntimeService.js';
 
 /**
+ * Reasoning models exceed the OpenAI-compat protocol default fetch budget
+ * (60s) on dense translation chunks. i18n synthesis uses a generous default,
+ * operator-overridable via env; the env is read per call so a long-running
+ * generator process picks up changes without a restart.
+ */
+const DEFAULT_I18N_LLM_TIMEOUT_MS = 300_000;
+function resolveI18nTimeoutMs(): number {
+  const raw = process.env.ZAVORTH_I18N_LLM_TIMEOUT_MS;
+  if (raw === undefined || raw.trim() === '') {
+    return DEFAULT_I18N_LLM_TIMEOUT_MS;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_I18N_LLM_TIMEOUT_MS;
+}
+
+/**
  * Provider-agnostic bridge from the on-demand localization pipeline to the
  * governed LLM runtime. Keeps catalog synthesis decoupled from any single
  * vendor: routing, fallback, and credentials stay owned by the runtime.
@@ -42,7 +58,13 @@ export class ZavorthLlmTranslationBridge implements TranslationProviderBridge {
     const result = await this.runtime.synthesize(
       'You are a precise localization engine. Follow the user instruction exactly and output only the requested payload.',
       prompt,
-      { temperature: 0.2, ...(this.modelName ? { modelName: this.modelName } : {}) },
+      {
+        temperature: 0.2,
+        ...(this.modelName ? { modelName: this.modelName } : {}),
+        // Reasoning models exceed the OpenAI-compat fetch default (60s) on
+        // dense chunks; i18n synthesis needs a generous budget.
+        timeoutMs: resolveI18nTimeoutMs(),
+      },
     );
     this.observedProviderName = result.providerName;
     this.observedModelName = result.modelName ?? undefined;

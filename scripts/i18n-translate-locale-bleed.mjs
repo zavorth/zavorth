@@ -70,6 +70,18 @@ const { diffGlossaryTerms, formatGlossaryInvariant, getNeverTranslateTerms } = a
 
 const runtime = new ZavorthLlmRuntimeService(process.env.I18N_BULK_PROVIDER);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Dense chunk retries on reasoning models exceed the 60s OpenAI-compat fetch
+// default; align the bulk worker budget with the bridge unless overridden.
+const DEFAULT_BLEED_TIMEOUT_MS = 300_000;
+function resolveBleedTimeoutMs() {
+  const raw = process.env.ZAVORTH_I18N_LLM_TIMEOUT_MS;
+  if (raw === undefined || String(raw).trim() === '') {
+    return DEFAULT_BLEED_TIMEOUT_MS;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_BLEED_TIMEOUT_MS;
+}
 const appendLive = (msg) => {
   try {
     fs.appendFileSync(process.env.I18N_BULK_LIVE, new Date().toISOString() + ' ' + msg + '\n', 'utf8');
@@ -222,15 +234,18 @@ if (process.env.I18N_BULK_ENGINE === 'google') {
     let lastError = null;
     for (let attempt = 1; attempt <= 4; attempt += 1) {
       try {
-        const result = await runtime.synthesize(
-          'You are a precise localization engine. Follow the user instruction exactly and output only the requested payload.',
-          prompt,
-          {
-            providerName: process.env.I18N_BULK_PROVIDER,
-            modelName: process.env.I18N_BULK_MODEL,
-            temperature: 0.2,
-          },
-        );
+          const result = await runtime.synthesize(
+            'You are a precise localization engine. Follow the user instruction exactly and output only the requested payload.',
+            prompt,
+            {
+              providerName: process.env.I18N_BULK_PROVIDER,
+              modelName: process.env.I18N_BULK_MODEL,
+              temperature: 0.2,
+              // Dense chunk retries on reasoning models exceed the 60s adapter
+              // default; align the bulk worker with the bridge budget.
+              timeoutMs: resolveBleedTimeoutMs(),
+            },
+          );
         return result.content;
       } catch (err) {
         lastError = err;

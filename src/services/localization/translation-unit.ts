@@ -338,7 +338,15 @@ export function isAmbiguousLabel(unit: TranslationUnit): boolean {
     // rather than a blind rewrite, because the branch body may be correct.
     return true;
   }
-  const probe = unit.source.replace(/(?:\.{2,}|…|!)+$/u, '').trim();
+  // Word/punctuation probes only see text segments — letters inside protected
+  // placeholder names (e.g. `{ordinal}` in `{ordinal}[{risk}] {label} — ref
+  // {ref}`) are not prose and must never push a template over the threshold.
+  const probe = unit.segments
+    .filter((segment) => segment.kind === 'text')
+    .map((segment) => segment.value)
+    .join(' ')
+    .replace(/(?:\.{2,}|…|!)+$/u, '')
+    .trim();
   if (/[.!?]/.test(probe)) return false;
   const words = probe.match(/[\p{L}\p{N}]+/gu) ?? [];
   if (words.length === 0) return false;
