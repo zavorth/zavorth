@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import { logger } from '../../../../logger.js';
 import type {
   ImageDistillationRequest,
@@ -12,7 +13,7 @@ import type {
   VideoDistillationRequest,
   VideoTimelineProbeResult,
   VisualKeyframeScene,
-} from '../ports/IVisionDistillerEngine.js';
+} from '../../domain/ports/IVisionDistillerEngine.js';
 import { DefaultVisionModelAdapter } from '../../infrastructure/adapters/media/DefaultVisionModelAdapter.js';
 import { FfmpegVideoFrameExtractor } from '../../infrastructure/adapters/media/FfmpegVideoFrameExtractor.js';
 
@@ -344,7 +345,9 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
   }
 
   private saveToCache(key: string, result: MediaDistillationResult): void {
-    if (this.cache.size >= this.cacheMaxEntries) {
+    if (this.cache.has(key)) {
+      this.cache.delete(key);
+    } else if (this.cache.size >= this.cacheMaxEntries) {
       const oldestKey = this.cache.keys().next().value;
       if (oldestKey) {
         this.cache.delete(oldestKey);

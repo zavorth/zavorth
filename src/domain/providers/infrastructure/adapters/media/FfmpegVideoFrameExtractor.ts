@@ -1,12 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { logger } from '../../../../../logger.js';
 import type {
   ExtractedVideoFrame,
   IVideoFrameExtractor,
-} from '../../domain/ports/IVisionDistillerEngine.js';
+} from '../../../domain/ports/IVisionDistillerEngine.js';
+
+const execFileAsync = promisify(execFile);
 
 export interface FfmpegVideoFrameExtractorOptions {
   ffmpegPath?: string | null;
@@ -54,25 +57,36 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
     try {
       const detectSceneChanges = options.detectSceneChanges !== false;
       let frameFiles: string[] = [];
+      const ptsTimestamps: number[] = [];
 
-      // 1. First attempt: Intelligent Scene Change Detection
+      // 1. First attempt: Intelligent Scene Change Detection with real pts_time extraction via showinfo
       if (detectSceneChanges) {
         try {
-          execFileSync(
+          const { stderr } = await execFileAsync(
             this.ffmpegPath,
             [
               '-y',
               '-i', videoPath,
-              '-vf', "select='gt(scene,0.4)',scale=720:-1",
+              '-vf', "select='gt(scene,0.4)',showinfo,scale=720:-1",
               '-vsync', 'vfr',
               '-frames:v', String(maxFrames),
               path.join(sessionDir, 'scene_%03d.png'),
             ],
-            { timeout: 45_000, stdio: 'ignore' },
+            { timeout: 45_000, maxBuffer: 10 * 1024 * 1024 },
           );
+
           frameFiles = fs.readdirSync(sessionDir)
             .filter((f) => f.startsWith('scene_') && f.endsWith('.png'))
             .sort();
+
+          // Parse exact pts_time from showinfo logs (e.g. pts_time:14.234)
+          const ptsMatches = [...stderr.matchAll(/pts_time:([0-9.]+)/g)];
+          for (const match of ptsMatches) {
+            const parsed = parseFloat(match[1]);
+            if (Number.isFinite(parsed)) {
+              ptsTimestamps.push(parsed);
+            }
+          }
         } catch (sceneErr: unknown) {
           logger.warn('[FfmpegExtractor] Scene detection pass failed, will try interval fallback', sceneErr);
         }
@@ -81,7 +95,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
       // 2. Fallback: Uniform Interval Sampling if scene cuts didn't yield frames
       if (frameFiles.length === 0) {
         try {
-          execFileSync(
+          await execFileAsync(
             this.ffmpegPath,
             [
               '-y',
@@ -90,8 +104,9 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
               '-frames:v', String(maxFrames),
               path.join(sessionDir, 'frame_%03d.png'),
             ],
-            { timeout: 45_000, stdio: 'ignore' },
+            { timeout: 45_000, maxBuffer: 10 * 1024 * 1024 },
           );
+
           frameFiles = fs.readdirSync(sessionDir)
             .filter((f) => f.startsWith('frame_') && f.endsWith('.png'))
             .sort();
@@ -100,15 +115,36 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
         }
       }
 
+      // 3. Disk safety: If extraction yielded zero frames, clean up sessionDir immediately
+      if (frameFiles.length === 0) {
+        try {
+          fs.rmSync(sessionDir, { recursive: true, force: true });
+        } catch {
+          // Suppressed
+        }
+        return [];
+      }
+
       return frameFiles.map((filename, index) => {
         const fullPath = path.join(sessionDir, filename);
+        // Use real pts_time if available from scene detection, otherwise uniform index * interval
+        const actualTimestamp = ptsTimestamps[index] !== undefined
+          ? ptsTimestamps[index]
+          : index * interval;
+
         return {
-          timestampSeconds: index * interval,
+          timestampSeconds: actualTimestamp,
           frameFilePath: fullPath,
         };
       });
     } catch (err: unknown) {
       logger.warn('[FfmpegExtractor] Frame extraction aborted', err);
+      // Clean up orphaned session directory on abort/failure
+      try {
+        fs.rmSync(sessionDir, { recursive: true, force: true });
+      } catch {
+        // Suppressed
+      }
       return [];
     }
   }
@@ -121,12 +157,12 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
       return null;
     }
 
-    const sessionDir = path.join(this.tmpBaseDir, `probe_${Date.now()}`);
+    const sessionDir = path.join(this.tmpBaseDir, `probe_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
     fs.mkdirSync(sessionDir, { recursive: true });
     const targetFile = path.join(sessionDir, `target_${Math.round(timestampSeconds)}s.png`);
 
     try {
-      execFileSync(
+      await execFileAsync(
         this.ffmpegPath,
         [
           '-y',
@@ -136,7 +172,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
           '-vf', 'scale=1080:-1',
           targetFile,
         ],
-        { timeout: 30_000, stdio: 'ignore' },
+        { timeout: 30_000, maxBuffer: 5 * 1024 * 1024 },
       );
 
       if (fs.existsSync(targetFile)) {
@@ -145,9 +181,20 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
           frameFilePath: targetFile,
         };
       }
+
+      try {
+        fs.rmSync(sessionDir, { recursive: true, force: true });
+      } catch {
+        // Suppressed
+      }
       return null;
     } catch (err: unknown) {
       logger.warn(`[FfmpegExtractor] Target frame extraction at ${timestampSeconds}s failed`, err);
+      try {
+        fs.rmSync(sessionDir, { recursive: true, force: true });
+      } catch {
+        // Suppressed
+      }
       return null;
     }
   }
@@ -168,7 +215,11 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
     try {
       const isWin = process.platform === 'win32';
       const cmd = isWin ? 'where.exe' : 'which';
-      const out = execFileSync(cmd, ['ffmpeg'], { encoding: 'utf-8', timeout: 5000 }).trim();
+      const out = require('node:child_process').execFileSync(cmd, ['ffmpeg'], {
+        encoding: 'utf-8',
+        timeout: 5000,
+        stdio: ['pipe', 'pipe', 'ignore'],
+      }).trim();
       const firstLine = out.split(/\r?\n/)[0];
       if (firstLine && fs.existsSync(firstLine)) {
         return firstLine;

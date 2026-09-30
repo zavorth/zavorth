@@ -137,6 +137,62 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
       expect(result.description).toContain('[Visual Image Descriptor: image/webp');
       expect(result.description).toContain('(Image attached; no multimodal vision engine configured');
     });
+
+    it('evicts oldest entries when cache reaches capacity, but retains existing keys when updated', async () => {
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+        cacheMaxEntries: 2,
+      });
+
+      mockVisionAdapter.describeImage
+        .mockResolvedValueOnce('Desc 1')
+        .mockResolvedValueOnce('Desc 2')
+        .mockResolvedValueOnce('Desc 3');
+
+      // 1. Fill cache to capacity (2 items)
+      await engine.distillImage({ data: 'item-1', mimeType: 'image/png' });
+      await engine.distillImage({ data: 'item-2', mimeType: 'image/png' });
+
+      // 2. Read item-1 so it becomes most recently used
+      const read1 = await engine.distillImage({ data: 'item-1', mimeType: 'image/png' });
+      expect(read1.cached).toBe(true);
+
+      // 3. Add item-3 -> should evict item-2 (oldest), keeping item-1
+      await engine.distillImage({ data: 'item-3', mimeType: 'image/png' });
+
+      // Item 1 should still be cached
+      const check1 = await engine.distillImage({ data: 'item-1', mimeType: 'image/png' });
+      expect(check1.cached).toBe(true);
+
+      // Item 2 should have been evicted -> calls describeImage again
+      mockVisionAdapter.describeImage.mockResolvedValueOnce('Desc 2 regenerated');
+      const check2 = await engine.distillImage({ data: 'item-2', mimeType: 'image/png' });
+      expect(check2.cached).toBe(false);
+      expect(check2.description).toBe('Desc 2 regenerated');
+    });
+
+    it('expires cache entries when TTL elapses', async () => {
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+        cacheTtlMs: 30,
+      });
+
+      mockVisionAdapter.describeImage
+        .mockResolvedValueOnce('Desc initial')
+        .mockResolvedValueOnce('Desc refreshed');
+
+      const first = await engine.distillImage({ data: 'item-ttl', mimeType: 'image/png' });
+      expect(first.cached).toBe(false);
+
+      // Wait beyond TTL
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const expired = await engine.distillImage({ data: 'item-ttl', mimeType: 'image/png' });
+      expect(expired.cached).toBe(false);
+      expect(expired.description).toBe('Desc refreshed');
+    });
   });
 
   describe('Video Distillation & Active Perception', () => {

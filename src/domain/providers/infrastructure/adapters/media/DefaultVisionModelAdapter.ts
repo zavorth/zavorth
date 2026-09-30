@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { logger } from '../../../../../logger.js';
-import type { IVisionModelAdapter } from '../../domain/ports/IVisionDistillerEngine.js';
+import type { IVisionModelAdapter } from '../../../domain/ports/IVisionDistillerEngine.js';
 import { getBestProvider, callVisionProvider } from '../../../../../services/plugins/MultimodalProviderSelector.js';
 
 export interface DefaultVisionModelAdapterOptions {
