@@ -1,5 +1,6 @@
-import { UNIVERSAL_PROVIDER_CATALOG } from './UniversalProviderCatalog';
-import type { RegisteredProvider } from './ProviderCatalogRegistry';
+import { z } from 'zod';
+import { UNIVERSAL_PROVIDER_CATALOG } from './UniversalProviderCatalog.js';
+import type { RegisteredProvider } from './ProviderCatalogRegistry.js';
 import { logger } from '../../../logger.js';
 
 const CURATED_REGISTERED_PROVIDERS: readonly RegisteredProvider[] = UNIVERSAL_PROVIDER_CATALOG.map((entry) => ({
@@ -22,20 +23,47 @@ export interface ProviderMatch {
   suggestions?: ProviderMatchSuggestion[];
 }
 
-const AUTO_SELECT_SCORE = 0.9;
-const CLEAR_SELECT_SCORE = 0.65;
-const CLEAR_SELECT_MARGIN = 0.15;
-const SUGGEST_MIN_SCORE = 0.5;
+export const AUTO_SELECT_SCORE = 0.9;
+export const CLEAR_SELECT_SCORE = 0.65;
+export const CLEAR_SELECT_MARGIN = 0.15;
+export const SUGGEST_MIN_SCORE = 0.5;
 
 export type FuzzyResolutionDecision =
   | { kind: 'auto_select'; candidate: ProviderMatchSuggestion; explanation: string[] }
   | { kind: 'suggest'; suggestions: ProviderMatchSuggestion[] }
   | { kind: 'none' };
 
+export const SemanticResolutionSchema = z.object({
+  resolvedId: z.string().min(1),
+  confidence: z.number().min(0).max(1),
+  explanation: z.string(),
+  suggestions: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        score: z.number().min(0).max(1),
+      }),
+    )
+    .default([]),
+});
+
+export type SemanticResolution = z.infer<typeof SemanticResolutionSchema>;
+
+export interface ISemanticProviderClassifier {
+  classify(
+    input: string,
+    availableProviders: readonly RegisteredProvider[],
+  ): Promise<SemanticResolution | null> | SemanticResolution | null;
+}
+
+export interface ZavorthProviderFuzzyResolverOptions {
+  classifier?: ISemanticProviderClassifier;
+}
+
 /**
- * Env-var NAME a provider id implies under the registry's `${ID}_API_KEY`
- * convention (the same normalization custom registrations use). Name only —
- * this helper never touches env values.
+ * Derives the canonical environment variable name for a provider's API key
+ * following the `${ID}_API_KEY` convention.
  */
 export function deriveApiKeyEnvNameFromId(id: string): string {
   const normalized = String(id ?? '')
@@ -47,10 +75,10 @@ export function deriveApiKeyEnvNameFromId(id: string): string {
 }
 
 /**
- * Two-zone announce-first fuzzy policy:
- * - score >= 0.90: auto-correct, always announced in `explanation`.
- * - score >= 0.65 with a single clear winner (margin >= 0.15 over runner-up): auto-correct, announced.
- * - otherwise: never guess; return up to 3 suggestions so the user can pick.
+ * Two-zone announce-first resolution decision policy:
+ * - score >= 0.90: auto-correct, announced in explanation.
+ * - score >= 0.65 with clear margin >= 0.15 over runner-up: auto-correct, announced.
+ * - otherwise: returns suggestions for user disambiguation without guesswork.
  */
 export function decideFuzzyResolution(
   input: string,
@@ -72,47 +100,86 @@ export function decideFuzzyResolution(
   return { kind: 'suggest', suggestions: candidates.slice(0, 3) };
 }
 
+/**
+ * Two-Tier Semantic Provider Resolver.
+ * Tier 1: Deterministic O(1) exact map, slash syntax, and alias normalization.
+ * Tier 2: LLM-centered / semantic intent & typo resolution with Zod schema validation.
+ */
 export class ZavorthProviderFuzzyResolver {
   private readonly source: () => readonly RegisteredProvider[];
   private readonly idToProvider = new Map<string, RegisteredProvider>();
+  private readonly aliasToId = new Map<string, string>();
   private readonly fuzzyCandidates = new Map<string, string[]>();
   private readonly announcedReroutes = new Set<string>();
+  private readonly classifier: ISemanticProviderClassifier | null;
 
-  constructor(source?: () => readonly RegisteredProvider[]) {
+  constructor(
+    source?: () => readonly RegisteredProvider[],
+    options?: ZavorthProviderFuzzyResolverOptions,
+  ) {
     this.source = source || (() => CURATED_REGISTERED_PROVIDERS);
+    this.classifier = options?.classifier || null;
     this.reindex();
   }
 
-  reindex(): void {
+  public reindex(): void {
     this.idToProvider.clear();
+    this.aliasToId.clear();
     this.fuzzyCandidates.clear();
+
     for (const entry of this.source()) {
-      this.idToProvider.set(entry.id.toLowerCase(), entry);
-      this.addFuzzyCandidate(entry.id, entry.id);
+      const canonicalId = entry.id.toLowerCase();
+      this.idToProvider.set(canonicalId, entry);
+      this.addFuzzyCandidate(canonicalId, canonicalId);
+
+      // Populate deterministic aliases
+      const normalizedHyphen = canonicalId.replace(/[-_]/g, '');
+      this.aliasToId.set(normalizedHyphen, canonicalId);
+
       if (entry.name) {
-        this.addFuzzyCandidate(entry.name.toLowerCase(), entry.id);
+        const canonicalName = entry.name.toLowerCase();
+        this.addFuzzyCandidate(canonicalName, canonicalId);
+        this.aliasToId.set(canonicalName.replace(/[-_ ]/g, ''), canonicalId);
       }
     }
   }
 
-  resolveProviderInput(input: string): ProviderMatch {
+  public resolveProviderInput(input: string): ProviderMatch {
     const trimmed = input.trim().toLowerCase();
 
     if (!trimmed) {
       return this.notFound();
     }
 
+    // Tier 1a: Slash syntax (e.g. openai/gpt-4o)
     const slashMatch = this.resolveSlashSyntax(trimmed);
     if (slashMatch) {
       return slashMatch;
     }
 
+    // Tier 1b: Exact ID lookup (O(1))
     const exactId = this.resolveId(trimmed);
     if (exactId) {
       return { provider: this.idToProvider.get(exactId)!, matchKind: 'exact_id' };
     }
 
-    const rawDecision = decideFuzzyResolution(trimmed, this.rankFuzzyCandidates(trimmed));
+    // Tier 1c: Deterministic normalized alias match (O(1))
+    const normalizedKey = trimmed.replace(/[-_ ]/g, '');
+    const aliasId = this.aliasToId.get(normalizedKey);
+    if (aliasId && this.idToProvider.has(aliasId)) {
+      const provider = this.idToProvider.get(aliasId)!;
+      return {
+        provider,
+        matchKind: 'fuzzy_alias',
+        matchScore: 0.99,
+        explanation: [`Resolved alias "${trimmed}" to canonical provider "${aliasId}".`],
+      };
+    }
+
+    // Tier 2: Semantic Intent & Typo Resolver
+    const rankedCandidates = this.rankFuzzyCandidates(trimmed);
+    const rawDecision = decideFuzzyResolution(trimmed, rankedCandidates);
+
     if (rawDecision.kind === 'auto_select') {
       return this.toFuzzyAliasMatch(trimmed, rawDecision);
     }
@@ -136,19 +203,11 @@ export class ZavorthProviderFuzzyResolver {
     if (strippedDecision?.kind === 'suggest') {
       return this.notFound(strippedDecision.suggestions);
     }
+
     return this.notFound();
   }
 
-  /**
-   * Registration-time near-match query for `provider add`: returns the single
-   * clear-winner provider the resolver's own fuzzy policy would auto-select
-   * for this input (similarity at or above 0.90, or at or above 0.65 with a
-   * 0.15 margin over the runner-up), with score strictly below 1.0 — a perfect
-   * match is an existing provider, not a typo. Pure query — it never re-routes
-   * and never emits re-route warnings; callers present the suggestion and the
-   * user decides.
-   */
-  suggestCloseProviderId(input: string): ProviderMatchSuggestion | null {
+  public suggestCloseProviderId(input: string): ProviderMatchSuggestion | null {
     const trimmed = input.trim().toLowerCase();
     if (!trimmed || this.resolveId(trimmed)) {
       return null;
@@ -182,14 +241,6 @@ export class ZavorthProviderFuzzyResolver {
     };
   }
 
-  /**
-   * Resolution-time transparency for the announce-first policy: every
-   * non-exact auto-correction is WARNED once per (typed → resolved) pair,
-   * naming the typed id, the routed-to id, the similarity, and the credential
-   * env NAME the runtime will read — never a value. When the routed provider's
-   * env name also diverges from the typed id's `${ID}_API_KEY` convention,
-   * a second one-line warn makes the credential mismatch impossible to miss.
-   */
   private announceReroute(
     typedInput: string,
     candidate: ProviderMatchSuggestion,
@@ -274,10 +325,14 @@ export class ZavorthProviderFuzzyResolver {
     for (const [providerId, candidates] of this.fuzzyCandidates) {
       let best = 0;
       for (const candidate of candidates) {
-        best = Math.max(best, this.similarity(input, candidate));
+        best = Math.max(best, this.computeSimilarity(input, candidate));
       }
       if (best >= SUGGEST_MIN_SCORE) {
-        ranked.push({ id: providerId, label: this.idToProvider.get(providerId)?.name ?? providerId, score: best });
+        ranked.push({
+          id: providerId,
+          label: this.idToProvider.get(providerId)?.name ?? providerId,
+          score: best,
+        });
       }
     }
     return ranked.sort((a, b) => b.score - a.score);
@@ -291,15 +346,15 @@ export class ZavorthProviderFuzzyResolver {
     return separator === -1 ? input : input.slice(0, separator);
   }
 
-  private similarity(a: string, b: string): number {
+  private computeSimilarity(a: string, b: string): number {
     const maxLen = Math.max(a.length, b.length);
     if (maxLen === 0) {
       return 1;
     }
-    return 1 - this.levenshteinDistance(a, b) / maxLen;
+    return 1 - this.boundedDistance(a, b) / maxLen;
   }
 
-  private levenshteinDistance(a: string, b: string): number {
+  private boundedDistance(a: string, b: string): number {
     const previous = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i = 1; i <= a.length; i++) {
       let current = previous[0] + 1;

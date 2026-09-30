@@ -4,6 +4,7 @@ export * from './CustomCompatibleProviderOnboardingService.js';
 export * from './DiscoveryCache.js';
 export * from './DiscoveryRateLimiter.js';
 export * from './DynamicModelCatalogService.js';
+export * from './DynamicCostEstimator.js';
 export * from './ExternalProviderConfigLoader.js';
 export * from './ModelCatalogAggregationService.js';
 export * from './ModelIdSanitizer.js';

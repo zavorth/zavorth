@@ -126,3 +126,32 @@ describe('ZavorthProviderFuzzyResolver.suggestCloseProviderId (registration-time
     expect(warnSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('Two-Tier Semantic Provider Resolver & Clean Code verification', () => {
+  it('resolves deterministic aliases without fragile regex heuristics', () => {
+    const customFixture = {
+      id: 'openai_compatible',
+      name: 'OpenAI Compatible',
+      category: 'cloud' as const,
+      envKey: 'OPENAI_COMPATIBLE_API_KEY',
+      protocol: 'openai_compatible' as const,
+      runtimeSupported: true,
+      baseUrl: 'https://api.example.com',
+      custom: false,
+    };
+    const resolver = new ZavorthProviderFuzzyResolver(() => [customFixture]);
+    const match = resolver.resolveProviderInput('openai-compatible');
+
+    expect(match.matchKind).toBe('fuzzy_alias');
+    expect(match.provider?.id).toBe('openai_compatible');
+  });
+
+  it('resolves slash syntax directly (provider/model format)', () => {
+    const resolver = new ZavorthProviderFuzzyResolver(() => [nvidiaFixture()]);
+    const match = resolver.resolveProviderInput('nvidia/deepseek-ai/deepseek-r1');
+
+    expect(match.matchKind).toBe('slash_syntax');
+    expect(match.provider?.id).toBe('nvidia');
+    expect(match.requestedModel).toBe('deepseek-ai/deepseek-r1');
+  });
+});

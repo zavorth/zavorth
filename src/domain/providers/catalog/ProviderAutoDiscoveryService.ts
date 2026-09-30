@@ -8,6 +8,7 @@ import { sanitizeModelId, sanitizeProviderId, sanitizeLabel, sanitizeBaseUrl, va
 import { DiscoveryRateLimiter, type RateLimitConfig } from './DiscoveryRateLimiter.js';
 import { DiscoveryCache, type CacheConfig } from './DiscoveryCache.js';
 import { classifyDiscoveredModelType } from './discovery/ModelTypeClassifier.js';
+import { DynamicModelCatalogService, type ModelCost } from './DynamicModelCatalogService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ProviderAutoDiscoveryKind = 'openai_compatible' | 'anthropic_compatible';
@@ -32,6 +33,8 @@ export type ProviderAutoDiscoveryModelInfo = {
   contextLength?: number | null;
   capabilities?: ModelCapabilityKind[];
   modalities?: ModelModality[];
+  cost?: ModelCost;
+  openWeights?: boolean;
 };
 
 export type ProviderAutoDiscoveryResult = {
@@ -253,10 +256,46 @@ export class ProviderAutoDiscoveryService {
         warnings.push(`Skipped invalid model ID: ${m.id}`);
         return null;
       }
+
+      let catalogDef = null;
+      try {
+        catalogDef = DynamicModelCatalogService.getModel(modelId, id);
+      } catch {
+        catalogDef = null;
+      }
+
+      const inferredType = classifyDiscoveredModelType(m);
+      const capabilities: ModelCapabilityKind[] = [];
+      if (inferredType === 'chat') {
+        capabilities.push('chat', 'streaming');
+      }
+      if (inferredType === 'embedding') {
+        capabilities.push('embeddings');
+      }
+      if (catalogDef?.tool_call) {
+        capabilities.push('tool_use');
+      }
+      if (catalogDef?.attachment) {
+        capabilities.push('vision');
+      }
+      if (catalogDef?.reasoning) {
+        capabilities.push('reasoning');
+      }
+
+      const modalities: ModelModality[] = ['text'];
+      if (catalogDef?.attachment) {
+        modalities.push('image');
+      }
+
       return {
         id: modelId,
         name: sanitizeLabel(String(m.name || m.id || '')),
-        type: classifyDiscoveredModelType(m),
+        type: inferredType,
+        contextLength: catalogDef?.limit?.context ?? null,
+        capabilities: capabilities.length > 0 ? Array.from(new Set(capabilities)) : undefined,
+        modalities: Array.from(new Set(modalities)),
+        cost: catalogDef?.cost ? { ...catalogDef.cost } : undefined,
+        openWeights: catalogDef?.open_weights ?? undefined,
       };
     }).filter((m: ProviderAutoDiscoveryModelInfo | null): m is ProviderAutoDiscoveryModelInfo => m !== null);
 
@@ -267,6 +306,32 @@ export class ProviderAutoDiscoveryService {
     if (!input.skipCache && models.length > 0) {
       const cacheKey = this.buildCacheKey(id, sanitizedUrl);
       this.cache.set(cacheKey, models);
+    }
+
+    if (models.length > 0) {
+      try {
+        const providerModels: Record<string, any> = {};
+        for (const m of models) {
+          providerModels[m.id] = {
+            id: m.id,
+            name: m.name,
+            tool_call: m.capabilities?.includes('tool_use'),
+            attachment: m.modalities?.includes('image'),
+            reasoning: m.capabilities?.includes('reasoning'),
+            limit: m.contextLength ? { context: m.contextLength, output: 4096 } : undefined,
+            cost: m.cost,
+            open_weights: m.openWeights,
+          };
+        }
+        DynamicModelCatalogService.registerProvider({
+          id,
+          name: label,
+          api: sanitizedUrl,
+          models: providerModels,
+        });
+      } catch {
+        // Safe degrade if catalog cache not ready
+      }
     }
 
     const manifest = buildManifest(input, models, discoveryResult.source);

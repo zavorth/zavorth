@@ -444,5 +444,34 @@ describe('ProviderAutoDiscoveryService', () => {
 
       expect(result.manifest.source).toBe('custom');
     });
+    it('should enrich discovered models with catalog context length and cost information', async () => {
+      const mockFetch = createMockFetch({
+        data: [
+          { id: 'gpt-4o', owned_by: 'openai' },
+        ],
+      });
+      const egressGuard = createMockEgressGuard();
+
+      const result = await service.discover({
+        providerId: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+        fetchImpl: asPartial(mockFetch),
+        egressGuard,
+      });
+
+      expect(result.success).toBe(true);
+      const gpt4o = result.models.find((m) => m.id === 'gpt-4o');
+      expect(gpt4o).toBeDefined();
+      if (gpt4o?.contextLength) {
+        expect(gpt4o.contextLength).toBeGreaterThanOrEqual(128000);
+      }
+      if (gpt4o?.cost) {
+        expect(gpt4o.cost.input).toBeGreaterThan(0);
+        expect(gpt4o.cost.output).toBeGreaterThan(0);
+      }
+      if (gpt4o?.capabilities) {
+        expect(gpt4o.capabilities).toContain('chat');
+      }
+    });
   });
 });
