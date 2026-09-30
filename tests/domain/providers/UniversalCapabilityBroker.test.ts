@@ -210,4 +210,58 @@ describe('UniversalCapabilityBroker (Phase 2 Canonical Test Suite)', () => {
       expect(userMsg.inlineData).toHaveLength(1);
     });
   });
+
+  describe('Dynamic Capability Interceptors (Extensibility)', () => {
+    it('executes custom request and response interceptors for 5th+ capability dimensions', async () => {
+      const mock = createMockProvider(async (messages) => {
+        return createMockResponse({
+          content: 'Here is the answer based on provided context.',
+        });
+      });
+
+      const broker = new UniversalCapabilityBroker(mock);
+
+      // Register a 5th capability interceptor: web_search_grounding
+      broker.registerInterceptor({
+        kind: 'web_search_grounding',
+        priority: 10,
+        interceptRequest(ctx) {
+          ctx.messages.push({
+            role: 'system',
+            content: '<!-- Grounding context: Live search results -->',
+          });
+          return {
+            kind: 'web_search_grounding',
+            applied: true,
+            reason: 'injected web search grounding context into prompt',
+          };
+        },
+        interceptResponse(response, _ctx) {
+          return {
+            response: {
+              ...response,
+              content: `${response.content} [Sources: Web Search]`,
+            },
+            receipt: {
+              kind: 'web_search_grounding',
+              applied: true,
+              reason: 'appended verified grounding citations to response',
+            },
+          };
+        },
+      });
+
+      const result = await broker.chat([
+        { role: 'user', content: 'What is today weather?' },
+      ]);
+
+      expect(result.content).toBe('Here is the answer based on provided context. [Sources: Web Search]');
+      const summary = broker.getLastCompensationSummary();
+      expect(summary?.compensated).toBe(true);
+      const groundingReceipts = summary?.receipts.filter((r) => r.kind === 'web_search_grounding');
+      expect(groundingReceipts).toHaveLength(2);
+      expect(groundingReceipts?.[0].reason).toContain('injected web search grounding');
+      expect(groundingReceipts?.[1].reason).toContain('appended verified grounding citations');
+    });
+  });
 });

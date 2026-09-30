@@ -6,6 +6,8 @@ import { Readable } from 'stream';
 import { config } from '../../src/config/index';
 import { AudioSynthesisService, type MsEdgeTTSModule } from '../../src/services/AudioSynthesisService';
 import { CapabilityUnavailableError } from '../../src/services/OptionalCapabilityGuard';
+import { TtsBackendRegistry } from '../../src/adapters/speech/tts/TtsBackendRegistry';
+import type { ISpeechSynthesisAdapter } from '../../src/adapters/speech/tts/SpeechSynthesisContract';
 
 type EdgeTtsFake = {
   MsEdgeTTS: MsEdgeTTSModule;
@@ -361,5 +363,130 @@ describe('AudioSynthesisService', () => {
     const events = onTrace.mock.calls.map((call) => call[1]);
     expect(events).toContain('tts.policy.selected');
     expect(events).toContain('tts.provider.completed');
+  });
+
+  describe('Universal Surface-Agnostic TTS Plane (Phase 3)', () => {
+    function createMockTtsAdapter(providerId: string, audioBytes = Buffer.from('mock-audio-data')): ISpeechSynthesisAdapter {
+      return {
+        providerId,
+        transport: 'http',
+        modelId: 'test-model',
+        defaultVoiceId: 'voice-alpha',
+        isAvailable: () => true,
+        listVoices: () => [{ id: 'voice-alpha', name: 'Alpha', language: 'en-US', gender: 'female' }],
+        synthesize: jest.fn(async (input) => ({
+          audio: audioBytes,
+          format: 'wav',
+          contentType: 'audio/wav',
+          providerEvidence: { providerId, modelId: 'test-model', metadata: { chars: input.text.length } },
+        })),
+      };
+    }
+
+    it('synthesizes via pluggable TtsBackendRegistry adapter across desktop and web surfaces', async () => {
+      const customAdapter = createMockTtsAdapter('custom-offline-engine');
+      const registry = new TtsBackendRegistry();
+      registry.registerAdapter(customAdapter);
+      const voiceTelemetryService = buildVoiceTelemetryFake();
+
+      const service = new AudioSynthesisService({
+        ttsRegistry: registry,
+        voiceTelemetryService,
+        tmpDir,
+      });
+
+      // Synthesize for desktop surface
+      const desktopOutput = await service.synthesize('Welcome to the desktop interface.', {
+        forceProvider: 'custom-offline-engine',
+        surface: 'desktop',
+        voiceId: 'voice-alpha',
+      });
+
+      track(desktopOutput);
+      expect(desktopOutput).not.toBeNull();
+      expect(desktopOutput).toMatch(/tts_custom-offline-engine_.*\.wav$/);
+      expect(fs.existsSync(desktopOutput!)).toBe(true);
+      expect(fs.readFileSync(desktopOutput!).toString()).toBe('mock-audio-data');
+
+      expect(customAdapter.synthesize).toHaveBeenCalledWith(expect.objectContaining({
+        text: 'Welcome to the desktop interface.',
+        voiceId: 'voice-alpha',
+      }));
+
+      expect(voiceTelemetryService.recordSuccess).toHaveBeenCalledWith(expect.objectContaining({
+        provider: 'custom-offline-engine',
+        surface: 'desktop',
+        model: 'test-model',
+      }));
+
+      // Synthesize for web surface
+      const webOutput = await service.synthesize('Welcome to the web experience.', {
+        forceProvider: 'custom-offline-engine',
+        surface: 'web',
+      });
+
+      track(webOutput);
+      expect(webOutput).not.toBeNull();
+      expect(voiceTelemetryService.recordSuccess).toHaveBeenCalledWith(expect.objectContaining({
+        provider: 'custom-offline-engine',
+        surface: 'web',
+      }));
+    });
+
+    it('serves cached audio for custom registry provider on subsequent requests', async () => {
+      const customAdapter = createMockTtsAdapter('cached-tts-provider');
+      const registry = new TtsBackendRegistry();
+      registry.registerAdapter(customAdapter);
+
+      const service = new AudioSynthesisService({
+        ttsRegistry: registry,
+        tmpDir,
+      });
+
+      const firstOutput = await service.synthesize('This sentence will be cached.', {
+        forceProvider: 'cached-tts-provider',
+        surface: 'discord',
+      });
+      track(firstOutput);
+
+      const secondOutput = await service.synthesize('This sentence will be cached.', {
+        forceProvider: 'cached-tts-provider',
+        surface: 'discord',
+      });
+      track(secondOutput);
+
+      expect(firstOutput).not.toBeNull();
+      expect(secondOutput).not.toBeNull();
+      // Adapter should only be called once; second invocation served from cache
+      expect(customAdapter.synthesize).toHaveBeenCalledTimes(1);
+    });
+
+    it('gracefully handles missing or failing registry adapters without crashing', async () => {
+      const failingAdapter = createMockTtsAdapter('failing-tts');
+      failingAdapter.synthesize = jest.fn(async () => {
+        throw new Error('remote tts service down');
+      });
+
+      const registry = new TtsBackendRegistry();
+      registry.registerAdapter(failingAdapter);
+      const voiceTelemetryService = buildVoiceTelemetryFake();
+
+      const service = new AudioSynthesisService({
+        ttsRegistry: registry,
+        voiceTelemetryService,
+        tmpDir,
+      });
+
+      const output = await service.synthesize('This should fail gracefully.', {
+        forceProvider: 'failing-tts',
+        surface: 'whatsapp',
+      });
+
+      expect(output).toBeNull();
+      expect(voiceTelemetryService.recordFailure).toHaveBeenCalledWith(expect.objectContaining({
+        provider: 'failing-tts',
+        surface: 'whatsapp',
+      }));
+    });
   });
 });

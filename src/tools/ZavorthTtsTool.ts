@@ -228,7 +228,7 @@ export class ZavorthTtsTool extends BaseTool {
     return { backend: this.defaultBackend, voiceId: null };
   }
 
-  private mapPolicyProvider(provider: 'edge-tts' | 'gemini'): string {
+  private mapPolicyProvider(provider: string): string {
     return provider;
   }
 

@@ -12,9 +12,20 @@ export type VoiceSttProviderId =
   | 'groq'
   | 'deepgram'
   | 'azure'
-  | 'whisper.cpp';
+  | 'whisper.cpp'
+  | 'local'
+  | (string & {});
 
-export type VoiceTtsProviderId = 'none' | 'edge-tts' | 'gemini';
+export type VoiceTtsProviderId =
+  | 'none'
+  | 'edge-tts'
+  | 'gemini'
+  | 'local'
+  | 'azure'
+  | 'elevenlabs'
+  | 'deepgram'
+  | 'mlx'
+  | (string & {});
 
 /**
  * Speech-to-speech: one audio turn in, one audio reply out, skipping the
@@ -114,12 +125,18 @@ export const VOICE_STT_PROVIDER_IDS: readonly VoiceSttProviderId[] = [
   'deepgram',
   'azure',
   'whisper.cpp',
+  'local',
 ] as const;
 
 export const VOICE_TTS_PROVIDER_IDS: readonly VoiceTtsProviderId[] = [
   'none',
   'edge-tts',
   'gemini',
+  'local',
+  'azure',
+  'elevenlabs',
+  'deepgram',
+  'mlx',
 ] as const;
 
 export function createUnconfiguredVoicePreference(
@@ -200,8 +217,11 @@ export function normalizeVoiceSttProvider(value: unknown): VoiceSttProviderId | 
     .toLowerCase();
   if (!raw) return null;
   if (raw === 'whisper') return 'openai';
-  if (raw === 'local') return 'whisper.cpp';
+  if (raw === 'local') return 'local';
   if ((VOICE_STT_PROVIDER_IDS as readonly string[]).includes(raw)) {
+    return raw as VoiceSttProviderId;
+  }
+  if (/^[a-z0-9_.-]+$/.test(raw)) {
     return raw as VoiceSttProviderId;
   }
   return null;
@@ -214,6 +234,9 @@ export function normalizeVoiceTtsProvider(value: unknown): VoiceTtsProviderId | 
   if (!raw) return null;
   if (raw === 'edge') return 'edge-tts';
   if ((VOICE_TTS_PROVIDER_IDS as readonly string[]).includes(raw)) {
+    return raw as VoiceTtsProviderId;
+  }
+  if (/^[a-z0-9_.-]+$/.test(raw)) {
     return raw as VoiceTtsProviderId;
   }
   return null;

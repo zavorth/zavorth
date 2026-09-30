@@ -249,29 +249,30 @@ export class ProviderAutoDiscoveryService {
     }
 
     const rawModels = discoveryResult.providerCatalog?.models || [];
-    const models: ProviderAutoDiscoveryModelInfo[] = rawModels.map((m: Record<string, unknown>) => {
-      const modelId = sanitizeModelId(String(m.id || m.name || ''));
-      const validation = validateModelId(modelId);
-      if (!validation.valid) {
-        warnings.push(`Skipped invalid model ID: ${m.id}`);
-        return null;
-      }
+    const models: ProviderAutoDiscoveryModelInfo[] = rawModels
+      .map((m: Record<string, unknown>): ProviderAutoDiscoveryModelInfo | null => {
+        const modelId = sanitizeModelId(String(m.id || m.name || ''));
+        const validation = validateModelId(modelId);
+        if (!validation.valid) {
+          warnings.push(`Skipped invalid model ID: ${m.id}`);
+          return null;
+        }
 
-      let catalogDef = null;
-      try {
-        catalogDef = DynamicModelCatalogService.getModel(modelId, id);
-      } catch {
-        catalogDef = null;
-      }
+        let catalogDef = null;
+        try {
+          catalogDef = DynamicModelCatalogService.getModel(modelId, id);
+        } catch {
+          catalogDef = null;
+        }
 
-      const inferredType = classifyDiscoveredModelType(m);
-      const capabilities: ModelCapabilityKind[] = [];
-      if (inferredType === 'chat') {
-        capabilities.push('chat', 'streaming');
-      }
-      if (inferredType === 'embedding') {
-        capabilities.push('embeddings');
-      }
+        const inferredType = classifyDiscoveredModelType(m);
+        const capabilities: ModelCapabilityKind[] = [];
+        if (inferredType === 'chat') {
+          capabilities.push('chat', 'streaming');
+        }
+        if (inferredType === 'embedding') {
+          capabilities.push('embedding');
+        }
       if (catalogDef?.tool_call) {
         capabilities.push('tool_use');
       }

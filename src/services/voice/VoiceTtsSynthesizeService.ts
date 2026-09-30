@@ -19,7 +19,7 @@ export const VOICE_TTS_SYNTH_VERSION = 'voice-tts-synth/v1' as const;
 export type VoiceTtsSynthOk = {
   version: typeof VOICE_TTS_SYNTH_VERSION;
   ok: true;
-  provider: 'edge-tts' | 'gemini';
+  provider: string;
   voiceId: string | null;
   mimeType: string;
   audioBase64: string;

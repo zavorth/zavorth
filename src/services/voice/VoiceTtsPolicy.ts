@@ -2,7 +2,10 @@
  * TTS only under user VoicePreference; no silent provider cascade as product policy.
  */
 
-import type { VoicePreference } from '../../contracts/voice/VoicePreferenceContract.js';
+import type {
+  VoicePreference,
+  VoiceTtsProviderId,
+} from '../../contracts/voice/VoicePreferenceContract.js';
 import {
   getVoicePreferenceService,
   type VoicePreferenceService,
@@ -13,10 +16,10 @@ export const VOICE_TTS_POLICY_VERSION = 'voice-tts-policy/v1' as const;
 export type VoiceTtsResolveOk = {
   ok: true;
   version: typeof VOICE_TTS_POLICY_VERSION;
-  provider: 'edge-tts' | 'gemini';
+  provider: VoiceTtsProviderId;
   voiceId: string | null;
   /** Pass to AudioHandler.synthesize forceProvider */
-  forceProvider: 'edge-tts' | 'gemini';
+  forceProvider: VoiceTtsProviderId;
   source: 'preference' | 'force_request';
   reason: string;
 };
@@ -104,7 +107,7 @@ export function resolveVoiceTts(
     };
   }
 
-  const provider = tts.provider === 'gemini' ? 'gemini' : 'edge-tts';
+  const provider = tts.provider === 'none' ? 'edge-tts' : tts.provider;
 
   return {
     ok: true,

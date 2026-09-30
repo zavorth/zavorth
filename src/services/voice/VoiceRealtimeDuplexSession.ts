@@ -22,6 +22,7 @@ import { resolveVoiceTts } from './VoiceTtsPolicy.js';
 import { recordVoiceMetric } from './VoiceMetricsService.js';
 import { publishToSession } from './VoiceDuplexEventBus.js';
 import type { DuplexS2sTurnInput, DuplexS2sTurnResult } from './DuplexSpeechToSpeechHandler.js';
+import type { VoiceTtsProviderId } from '../../contracts/voice/VoicePreferenceContract.js';
 import {
   getVoiceDuplexSessionStore,
   type VoiceDuplexSessionStore,
@@ -75,7 +76,7 @@ export type VoiceDuplexSpeakHandler = (input: {
   sessionId: string;
   text: string;
   voiceId: string | null;
-  forceProvider: 'edge-tts' | 'gemini';
+  forceProvider: VoiceTtsProviderId;
 }) => Promise<VoiceDuplexAudioPayload | void>;
 
 type SessionState = VoiceDuplexSessionSnapshot & {

@@ -21,8 +21,19 @@ import {
   loadOptionalDependency,
 } from './OptionalCapabilityGuard.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { TtsBackendRegistry } from '../adapters/speech/tts/TtsBackendRegistry.js';
+import { builtinTtsProviderConfigs } from '../adapters/speech/tts/builtinTtsProviderConfigs.js';
+import { surfaceSupportsVoice } from './voice/VoiceSurfaceCapabilityRegistry.js';
 
-export type AudioSynthesisProvider = 'edge-tts' | 'gemini';
+export type AudioSynthesisProvider =
+  | 'edge-tts'
+  | 'gemini'
+  | 'local'
+  | 'azure'
+  | 'elevenlabs'
+  | 'deepgram'
+  | 'mlx'
+  | (string & {});
 
 export interface MsEdgeTTSInstance {
   setMetadata(voice: string, outputFormat: string): Promise<void>;
@@ -43,12 +54,15 @@ export interface AudioSynthesisOptions {
   surface?: string;
   requestedBy?: string;
   sessionId?: string;
+  speed?: number;
+  pitch?: number;
 }
 
 export interface AudioSynthesisServiceDeps {
   geminiVoiceService?: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   loadEdgeTts?: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
   voiceTelemetryService?: Pick<EchoVoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
+  ttsRegistry?: TtsBackendRegistry;
   tmpDir?: string;
   onTrace?: (traceId: string, event: string, payload: Record<string, unknown>) => void;
 }
@@ -62,6 +76,7 @@ export class AudioSynthesisService {
   private readonly geminiVoiceService: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   private readonly loadEdgeTts: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
   private readonly voiceTelemetryService: Pick<EchoVoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
+  private readonly ttsRegistry: TtsBackendRegistry;
 
   constructor(deps: AudioSynthesisServiceDeps = {}) {
     this.tmpDir = deps.tmpDir || config.tmpDir;
@@ -72,6 +87,23 @@ export class AudioSynthesisService {
     this.geminiVoiceService = deps.geminiVoiceService || new GeminiVoiceService();
     this.loadEdgeTts = deps.loadEdgeTts || defaultEdgeTtsLoader;
     this.voiceTelemetryService = deps.voiceTelemetryService || new EchoVoiceTelemetryService();
+    this.ttsRegistry = deps.ttsRegistry || this.buildDefaultTtsRegistry();
+  }
+
+  public getTtsRegistry(): TtsBackendRegistry {
+    return this.ttsRegistry;
+  }
+
+  private buildDefaultTtsRegistry(): TtsBackendRegistry {
+    const registry = new TtsBackendRegistry();
+    for (const cfg of builtinTtsProviderConfigs()) {
+      try {
+        registry.registerConfig(cfg);
+      } catch (err: unknown) {
+        logger.warn(`[AudioSynthesis] Failed to register builtin TTS config for ${cfg.providerId}`, err);
+      }
+    }
+    return registry;
   }
 
   /**
@@ -99,6 +131,9 @@ export class AudioSynthesisService {
     const edgeVoice = this.resolveEdgeVoice(responseLanguageCode, options.voiceId);
     const providerOrder = this.resolveSynthesisProviderOrder(cleanText, responseLanguageCode, options, edgeVoice);
     const traceId = String(options.traceId || '').trim();
+    if (options.surface && !surfaceSupportsVoice(options.surface)) {
+      logger.debug?.(`[AudioHandler] Surface "${options.surface}" may not have native voice playback configured.`);
+    }
     this.emitTrace(traceId, 'tts.policy.selected', {
       providers: providerOrder.join('>'),
       languageCode: responseLanguageCode || 'auto',
@@ -126,7 +161,28 @@ export class AudioSynthesisService {
 
     let capabilityError: CapabilityUnavailableError | null = null;
     let lastGeminiError: Error | null = null;
+    let lastRegistryError: { provider: string; error: Error } | null = null;
     for (const provider of providerOrder) {
+      if (provider !== 'edge-tts' && provider !== 'gemini' && this.ttsRegistry.has(provider)) {
+        try {
+          const regPath = await this.tryRegistryTts(
+            provider,
+            cleanText,
+            responseLanguageCode,
+            options,
+          );
+          if (regPath) {
+            this.rememberTtsCache(cacheKey, regPath, path.extname(regPath) || '.mp3');
+            return regPath;
+          }
+        } catch (error: unknown) {
+          const err = error instanceof Error ? error : new Error(String(error));
+          lastRegistryError = { provider, error: err };
+          logger.error(`[AudioHandler] Registry TTS error (${provider}): ${error}`);
+        }
+        continue;
+      }
+
       if (provider === 'edge-tts') {
         try {
           const edgePath = await this.tryEdgeTts(
@@ -170,8 +226,16 @@ export class AudioSynthesisService {
       }
     }
 
+    const failedProvider = lastRegistryError
+      ? lastRegistryError.provider
+      : (lastGeminiError ? 'gemini' : (providerOrder[0] || 'edge-tts'));
+    const failureMessage = lastRegistryError?.error.message
+      || lastGeminiError?.message
+      || capabilityError?.message
+      || 'Failed to synthesize audio.';
+
     await this.recordVoiceFailure({
-      provider: lastGeminiError ? 'gemini' : 'edge-tts',
+      provider: failedProvider,
       inputChars: cleanText.length,
       latencyMs: Date.now() - ttsStartedAt,
       requestedBy: options.requestedBy || 'system',
@@ -179,7 +243,7 @@ export class AudioSynthesisService {
       surface: options.surface || 'unknown',
       sessionId: options.sessionId || null,
       fallbackFrom: capabilityError ? 'edge-tts' : null,
-      error: lastGeminiError?.message || capabilityError?.message || 'Failed to synthesize audio.',
+      error: failureMessage,
     });
 
     if (capabilityError) {
@@ -257,7 +321,9 @@ export class AudioSynthesisService {
     edgeVoice: { voice: string; languageCode: string; mismatched: boolean },
   ): AudioSynthesisProvider[] {
     if (options.forceProvider) {
-      return options.forceProvider === 'gemini' ? ['gemini', 'edge-tts'] : ['edge-tts', 'gemini'];
+      if (options.forceProvider === 'gemini') return ['gemini', 'edge-tts'];
+      if (options.forceProvider === 'edge-tts') return ['edge-tts', 'gemini'];
+      return [options.forceProvider];
     }
 
     const cleanText = String(text || '').trim();
@@ -451,6 +517,67 @@ export class AudioSynthesisService {
       return geminiAudio;
     }
     return null;
+  }
+
+  private async tryRegistryTts(
+    provider: string,
+    cleanText: string,
+    languageCode: string,
+    options: AudioSynthesisOptions,
+  ): Promise<string | null> {
+    const adapter = this.ttsRegistry.get(provider);
+    if (!adapter) {
+      return null;
+    }
+    const audioConfig = this.getAudioConfig();
+    const startMs = Date.now();
+
+    const output = await this.withTimeout(
+      adapter.synthesize({
+        text: cleanText,
+        voiceId: options.voiceId || adapter.defaultVoiceId || undefined,
+        language: languageCode || 'en-US',
+        speed: options.speed,
+        pitch: options.pitch,
+      }),
+      audioConfig.ttsTimeoutMs,
+      `TTS provider "${provider}" exceeded ${audioConfig.ttsTimeoutMs}ms`,
+    );
+
+    if (!output || !output.audio || output.audio.length === 0) {
+      return null;
+    }
+
+    const rawFormat = output.format || 'mp3';
+    const ext = rawFormat.startsWith('.') ? rawFormat : `.${rawFormat}`;
+    const filePath = path.join(this.tmpDir, `tts_${provider}_${Date.now()}${ext}`);
+    fs.writeFileSync(filePath, output.audio);
+
+    await this.recordVoiceSuccess({
+      surface: options.surface || 'unknown',
+      provider,
+      model: adapter.modelId || undefined,
+      voiceName: options.voiceId || adapter.defaultVoiceId || 'default',
+      languageCode: languageCode || 'auto',
+      inputChars: cleanText.length,
+      latencyMs: Date.now() - startMs,
+      mimeType: output.contentType || 'audio/mpeg',
+      outputBytes: output.audio.length,
+      estimatedCostUsd: 0,
+      requestedBy: options.requestedBy || 'system',
+      sessionId: options.sessionId || null,
+      traceId: options.traceId || null,
+    });
+
+    this.emitTrace(options.traceId || '', 'tts.provider.completed', {
+      provider,
+      latencyMs: Date.now() - startMs,
+      outputBytes: output.audio.length,
+      languageCode: languageCode || 'auto',
+    });
+
+    logger.info(`[AudioHandler] TTS audio generated via registry provider "${provider}": ${filePath}`);
+    return filePath;
   }
 
   private getAudioConfig() {

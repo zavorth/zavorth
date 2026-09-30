@@ -14,7 +14,8 @@ export type CapabilityCompensationKind =
   | 'tool_calling'
   | 'structured_output'
   | 'context_budget'
-  | 'vision_polyfill';
+  | 'vision_polyfill'
+  | (string & {});
 
 export interface CapabilityCompensationReceipt {
   readonly kind: CapabilityCompensationKind;
@@ -37,11 +38,33 @@ export interface CapabilityCompensationOptions {
   dialectLearning?: boolean;
 }
 
+export interface CapabilityCompensationContext {
+  messages: ChatMessage[];
+  options?: ProviderChatOptions & CapabilityCompensationOptions;
+  tools?: ToolDefinition[];
+  modelId?: string | null;
+}
+
+export interface ICapabilityInterceptor {
+  readonly kind: CapabilityCompensationKind;
+  readonly priority?: number;
+  interceptRequest?(
+    context: CapabilityCompensationContext,
+  ): Promise<CapabilityCompensationReceipt | null> | CapabilityCompensationReceipt | null;
+  interceptResponse?(
+    response: LlmResponse,
+    context: CapabilityCompensationContext,
+  ): Promise<{ response: LlmResponse; receipt?: CapabilityCompensationReceipt }> | { response: LlmResponse; receipt?: CapabilityCompensationReceipt };
+}
+
 /**
  * Universal Capability Compensation Broker interface.
  * Transparently wraps any language model provider and compensates for missing
  * native capabilities (tool calling, structured JSON output, context limits, vision).
+ * Pluggable interceptors allow runtime extension for any future capability dimension.
  */
 export interface ICapabilityCompensationBroker extends ILlmProvider {
   getLastCompensationSummary?(): CapabilityCompensationSummary | null;
+  registerInterceptor?(interceptor: ICapabilityInterceptor): void;
+  getInterceptors?(): readonly ICapabilityInterceptor[];
 }

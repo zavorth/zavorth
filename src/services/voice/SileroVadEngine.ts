@@ -1,3 +1,5 @@
+// Optional-capability types are ambient global scripts; triple-slash is the supported reference mechanism.
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../../types/optional-capabilities.d.ts" />
 /**
  * Silero VAD engine — neural voice-activity detection over PCM frames.

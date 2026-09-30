@@ -7,11 +7,19 @@ import type {
   ProviderChatOptions,
   ToolDefinition,
 } from '../../domain/ports/ILanguageModelProvider.js';
-import type {
-  ICapabilityCompensationBroker,
-  CapabilityCompensationSummary,
-  CapabilityCompensationReceipt,
+import {
+  type ICapabilityCompensationBroker,
+  type CapabilityCompensationSummary,
+  type CapabilityCompensationReceipt,
+  type ICapabilityInterceptor,
+  type CapabilityCompensationContext,
+  ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
+  ZAVORTH_STRUCTURED_OUTPUT_MARKER,
 } from '../../domain/ports/ICapabilityCompensationBroker.js';
+export {
+  ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
+  ZAVORTH_STRUCTURED_OUTPUT_MARKER,
+};
 import {
   ZavorthUniversalToolCallingAdapterService,
   hasLikelyToolIntent,
@@ -23,8 +31,6 @@ import { ContextImageCompressor } from '../../../../services/llm/compression/Con
 import { DynamicModelCatalogService, type ModelDefinition } from '../../catalog/DynamicModelCatalogService.js';
 import { logger } from '../../../../logger.js';
 
-export const ZAVORTH_TOOL_SPEC_IMMUNE_MARKER = '<!-- zavorth:immune-tool-spec -->';
-export const ZAVORTH_STRUCTURED_OUTPUT_MARKER = '<!-- zavorth:structured-output-spec -->';
 const EMULATION_FORMAT_HINT = '__zavorth_emulated_tools__';
 
 export interface UniversalCapabilityBrokerOptions {
@@ -64,6 +70,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
   protected readonly compressor = new ContextImageCompressor();
   protected readonly dialectLearner: DialectLearningService;
   protected lastSummary: CapabilityCompensationSummary | null = null;
+  protected readonly interceptors: ICapabilityInterceptor[] = [];
 
   constructor(
     protected readonly inner: ILlmProvider,
@@ -72,6 +79,15 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     this.name = inner.name;
     this.tracker = ModelToolCallingCapabilityTracker.getInstance();
     this.dialectLearner = DialectLearningService.getInstance();
+  }
+
+  public registerInterceptor(interceptor: ICapabilityInterceptor): void {
+    this.interceptors.push(interceptor);
+    this.interceptors.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+  }
+
+  public getInterceptors(): readonly ICapabilityInterceptor[] {
+    return this.interceptors;
   }
 
   public getLastCompensationSummary(): CapabilityCompensationSummary | null {
@@ -127,6 +143,26 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       receipts,
     );
 
+    // 4b. Pluggable capability interceptors (request phase)
+    const interceptorCtx: CapabilityCompensationContext = {
+      messages: finalMessages,
+      tools,
+      options,
+      modelId: modelName,
+    };
+    for (const interceptor of this.interceptors) {
+      if (interceptor.interceptRequest) {
+        try {
+          const receipt = await interceptor.interceptRequest(interceptorCtx);
+          if (receipt) {
+            receipts.push(receipt);
+          }
+        } catch (interceptorError: unknown) {
+          logger.warn(`[UniversalCapabilityBroker] Interceptor ${interceptor.kind} request failed`, interceptorError);
+        }
+      }
+    }
+
     // 5. Upstream execution
     const rawResponse = await this.inner.chat(finalMessages, tools, options);
 
@@ -159,6 +195,21 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
 
     // 8. Process structured JSON output validation & auto-repair
     processed = await this.processStructuredOutput(processed, options, finalMessages, receipts);
+
+    // 8b. Pluggable capability interceptors (response phase)
+    for (const interceptor of this.interceptors) {
+      if (interceptor.interceptResponse) {
+        try {
+          const interceptResult = await interceptor.interceptResponse(processed, interceptorCtx);
+          processed = interceptResult.response;
+          if (interceptResult.receipt) {
+            receipts.push(interceptResult.receipt);
+          }
+        } catch (interceptorError: unknown) {
+          logger.warn(`[UniversalCapabilityBroker] Interceptor ${interceptor.kind} response failed`, interceptorError);
+        }
+      }
+    }
 
     this.lastSummary = {
       compensated: receipts.some((r) => r.applied),
@@ -199,6 +250,26 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       modelDef,
       receipts,
     );
+
+    // 4b. Pluggable capability interceptors (request phase)
+    const interceptorCtx: CapabilityCompensationContext = {
+      messages: finalMessages,
+      tools,
+      options,
+      modelId: modelName,
+    };
+    for (const interceptor of this.interceptors) {
+      if (interceptor.interceptRequest) {
+        try {
+          const receipt = await interceptor.interceptRequest(interceptorCtx);
+          if (receipt) {
+            receipts.push(receipt);
+          }
+        } catch (interceptorError: unknown) {
+          logger.warn(`[UniversalCapabilityBroker] Interceptor ${interceptor.kind} request failed`, interceptorError);
+        }
+      }
+    }
 
     if (!this.inner.streamChat) {
       const innerResponse = await this.inner.chat(finalMessages, tools, options);
