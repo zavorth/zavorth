@@ -1,9 +1,9 @@
-import { Task } from '../../../../contracts/TaskContract.js';
-import { RouteIntent } from '../../../../orchestrator/IntentRouter.js';
-import type { WorkspaceRoutingAdvice } from '../../../../runtime/context/WorkspaceRoutingAdvisor.js';
-import { readRecord, readString } from '../../../../utils/metadataAccess.js';
+import { Task } from '../../contracts/TaskContract.js';
+import { RouteIntent } from '../../orchestrator/IntentRouter.js';
+import type { WorkspaceRoutingAdvice } from './WorkspaceRoutingAdvisor.js';
+import { readRecord, readString } from '../../utils/metadataAccess.js';
 
-export type TelegramWorkspaceLearnedRouteLike = {
+export type WorkspaceLearnedRouteLike = {
   executor: string;
   reason: string;
   source: 'workspace_learning';
@@ -12,12 +12,12 @@ export type TelegramWorkspaceLearnedRouteLike = {
   confidence: number;
 } | null;
 
-export class TelegramTaskWorkflowRouteOutcomeService {
+export class TaskWorkflowRouteOutcomeService {
   public build(
     task: Task,
     route: RouteIntent,
     advice: WorkspaceRoutingAdvice,
-    learnedRoute: TelegramWorkspaceLearnedRouteLike,
+    learnedRoute: WorkspaceLearnedRouteLike,
   ): Record<string, unknown> {
     const metadata = task.metadata || {};
     const selectedExecutor = String(

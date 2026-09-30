@@ -24,7 +24,7 @@ import {
   TelegramTaskPreparationService,
   type TelegramTaskPreparationInput,
 } from '../../../../gateways/channels/telegram/controllers/TelegramTaskPreparationService.js';
-import { TelegramTaskSurfaceSecurityService } from '../../../../gateways/channels/telegram/controllers/TelegramTaskSurfaceSecurityService.js';
+import { TaskSurfaceSecurityService } from '../../../../services/TaskSurfaceSecurityService.js';
 
 import { TelegramTaskWorkflowRoutingService } from '../../../../gateways/channels/telegram/controllers/TelegramTaskWorkflowRoutingService.js';
 import { buildTaskEventSurfaceResponse } from '@zavorth/domain/surface/application/surface-response/index.js';
@@ -99,7 +99,7 @@ export class TelegramTaskOrchestrationController {
   private readonly autoRouteService: TelegramTaskAutoRouteService;
   private readonly dispatchService: TelegramTaskDispatchService;
   private readonly preparationService: TelegramTaskPreparationService;
-  private readonly surfaceSecurityService: TelegramTaskSurfaceSecurityService;
+  private readonly surfaceSecurityService: TaskSurfaceSecurityService;
   private readonly workflowRoutingService: TelegramTaskWorkflowRoutingService;
 
   constructor(private deps: TelegramTaskOrchestrationControllerDeps) {
@@ -109,7 +109,10 @@ export class TelegramTaskOrchestrationController {
       persistTask: this.deps.persistTask,
       taskManager: this.deps.taskManager,
     });
-    this.surfaceSecurityService = new TelegramTaskSurfaceSecurityService();
+    this.surfaceSecurityService = new TaskSurfaceSecurityService({
+      fallbackPlatform: 'telegram',
+      riskyPublicPlatforms: ['discord'],
+    });
     this.workflowRoutingService = new TelegramTaskWorkflowRoutingService();
     this.preparationService = new TelegramTaskPreparationService({
       getDefaultWorkspace: this.deps.getDefaultWorkspace,

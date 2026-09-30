@@ -1,4 +1,9 @@
-type TelegramTaskSurfaceSecurityInput = {
+export type TaskSurfaceSecurityPolicy = {
+  readonly fallbackPlatform: string;
+  readonly riskyPublicPlatforms: readonly string[];
+};
+
+type TaskSurfaceSecurityInput = {
   source?: string | null;
   surfaceMetadata?: {
     platform?: string | null;
@@ -7,7 +12,7 @@ type TelegramTaskSurfaceSecurityInput = {
   composer_payload?: Record<string, unknown> | null;
 };
 
-export type TelegramTaskSurfaceSecurityPosture = {
+export type TaskSurfaceSecurityPosture = {
   untrustedContent: boolean;
   requiresApproval: boolean;
   reason: string | null;
@@ -15,35 +20,41 @@ export type TelegramTaskSurfaceSecurityPosture = {
   attachmentCount: number;
 };
 
-export class TelegramTaskSurfaceSecurityService {
+export class TaskSurfaceSecurityService {
   private static readonly URL_PATTERN = /https?:\/\/[^\s<>()]+/gi;
 
+  constructor(private readonly policy: TaskSurfaceSecurityPolicy) {}
+
   public inspect(
-    input: TelegramTaskSurfaceSecurityInput,
+    input: TaskSurfaceSecurityInput,
     text: string,
-  ): TelegramTaskSurfaceSecurityPosture {
-    const platform = String(input.surfaceMetadata?.platform || input.source || 'telegram').trim().toLowerCase();
+  ): TaskSurfaceSecurityPosture {
+    const platform = String(
+      input.surfaceMetadata?.platform || input.source || this.policy.fallbackPlatform,
+    ).trim().toLowerCase();
     const publicServerMode = input.surfaceMetadata?.publicServerMode === true;
     const attachments = Array.isArray(input.composer_payload?.attachments)
       ? input.composer_payload?.attachments.filter(Boolean)
       : [];
-    const externalLinkCount = (String(text || '').match(TelegramTaskSurfaceSecurityService.URL_PATTERN) || []).length;
+    const externalLinkCount = (String(text || '').match(TaskSurfaceSecurityService.URL_PATTERN) || []).length;
     const attachmentCount = attachments.length;
 
-    if (platform === 'discord' && publicServerMode && (externalLinkCount > 0 || attachmentCount > 0)) {
+    const riskyPublicPlatform = this.policy.riskyPublicPlatforms.includes(platform);
+    const platformLabel = platform.charAt(0).toUpperCase() + platform.slice(1);
+    if (riskyPublicPlatform && publicServerMode && (externalLinkCount > 0 || attachmentCount > 0)) {
       const reasons: string[] = [];
       if (externalLinkCount > 0) {
         reasons.push(
           externalLinkCount === 1
-            ? 'External link from public Discord requires manual approval.'
-            : `${externalLinkCount} external links from public Discord require manual approval.`,
+            ? `External link from public ${platformLabel} requires manual approval.`
+            : `${externalLinkCount} external links from public ${platformLabel} require manual approval.`,
         );
       }
       if (attachmentCount > 0) {
         reasons.push(
           attachmentCount === 1
-            ? 'Attachment from public Discord requires manual approval.'
-            : `${attachmentCount} attachments from public Discord require manual approval.`,
+            ? `Attachment from public ${platformLabel} requires manual approval.`
+            : `${attachmentCount} attachments from public ${platformLabel} require manual approval.`,
         );
       }
 

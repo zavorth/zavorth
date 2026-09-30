@@ -7,7 +7,7 @@ import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
 } from '../../../../runtime/workflows/WorkflowRunService.js';
-import { TelegramTaskWorkflowRouteOutcomeService } from '../../../../gateways/channels/telegram/controllers/TelegramTaskWorkflowRouteOutcomeService.js';
+import { TaskWorkflowRouteOutcomeService } from '../../../../runtime/context/TaskWorkflowRouteOutcomeService.js';
 
 import { TelegramTaskWorkflowWorkspaceContextBuilder } from '../../../../gateways/channels/telegram/controllers/TelegramTaskWorkflowWorkspaceContextBuilder.js';
 
@@ -22,7 +22,7 @@ export type TelegramWorkspaceLearnedRoute = {
 
 export class TelegramTaskWorkflowRoutingService {
   private readonly workspaceContextBuilder = new TelegramTaskWorkflowWorkspaceContextBuilder();
-  private readonly routeOutcomeBuilder = new TelegramTaskWorkflowRouteOutcomeService();
+  private readonly routeOutcomeBuilder = new TaskWorkflowRouteOutcomeService();
 
   public buildWorkflowWorkspaceContext(task: Task): WorkflowWorkspaceContext | null {
     return this.workspaceContextBuilder.build(task);

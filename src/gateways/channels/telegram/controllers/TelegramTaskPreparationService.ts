@@ -11,7 +11,7 @@ import {
   type WorkspaceRoutingAdvice,
 } from '../../../../runtime/context/WorkspaceRoutingAdvisor.js';
 import type { TelegramWorkspaceLearnedRoute } from '../../../../gateways/channels/telegram/controllers/TelegramTaskWorkflowRoutingService.js';
-import type { TelegramTaskSurfaceSecurityPosture } from '../../../../gateways/channels/telegram/controllers/TelegramTaskSurfaceSecurityService.js';
+import type { TaskSurfaceSecurityPosture } from '../../../../services/TaskSurfaceSecurityService.js';
 
 export type TelegramTaskPreparationInput = {
   chatId: string;
@@ -102,7 +102,7 @@ export class TelegramTaskPreparationService {
     route: RouteIntent;
     userId: string;
     classification: RiskClassification;
-    surfaceSecurity: TelegramTaskSurfaceSecurityPosture;
+    surfaceSecurity: TaskSurfaceSecurityPosture;
   }): Promise<TelegramPreparedTaskState> {
     const { task, input, parsed, route, userId, surfaceSecurity } = params;
     let classification = params.classification;
