@@ -148,6 +148,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "mnemos": {
+    "title": "Mnemos Memorie Persistentă",
     "description": "Fapte de context, reamintire semantică vectorială și stocare de cunoștințe cross-session.",
     "searchFacts": "Caută faptele reținute...",
     "recall": "Reamintește Cunoștințe",
@@ -156,6 +157,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Nu au fost înregistrate încă fapte de memorie."
   },
   "kanban": {
+    "backlog": "Lucrări în așteptare",
     "title": "Matrice Kanban Swarm",
     "description": "Progresie în timp real a sarcinilor DAG, atribuiri ale lucrătorilor și stări de reparație.",
     "inProgress": "În desfășurare",

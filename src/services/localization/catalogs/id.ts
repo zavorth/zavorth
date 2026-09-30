@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const id: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "status": "Status",
+    "status": "Status",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -67,6 +69,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Terputus"
   },
   "providers": {
+    "title": "Router Model LLM",
     "description": "Konfigurasikan penyedia AI utama, kredensial API, dan routing fallback.",
     "primaryProvider": "Penyedia Utama",
     "primaryModel": "Model Utama",
@@ -146,6 +149,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "mnemos": {
+    "title": "Memori Persisten Mnemos",
     "description": "Fakta konteks, pengingat vektor semantik, dan penyimpanan pengetahuan cross-session.",
     "searchFacts": "Cari fakta yang diingat...",
     "recall": "Panggil Pengetahuan",
@@ -154,6 +158,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Belum ada fakta memori yang tercatat."
   },
   "kanban": {
+    "backlog": "Tunggakan",
     "title": "Matriks Kanban Swarm",
     "description": "Progresi tugas DAG secara real-time, penugasan pekerja, dan status perbaikan.",
     "inProgress": "Sedang Berjalan",
@@ -251,6 +256,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "statusLabel": "Status",
     "title": "Subsistem Koneksi Universal",
     "connectedSuccess": "Berhasil terhubung ke **{target}**!",
     "disconnectedSuccess": "Terputus dari **{target}**. Rahasia lokal telah dihapus.",

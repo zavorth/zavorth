@@ -32,6 +32,8 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     "none": "Žádné"
   },
   "app": {
+    "chat": "Chat",
+    "chat": "Chat",
     "tagline": "Autonomní AI vývojová sada",
     "files": "Soubory",
     "approvals": "Schválení",
@@ -67,6 +69,7 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Odpojeno"
   },
   "providers": {
+    "title": "LLM Směrovač modelů",
     "description": "Nakonfigurujte primární poskytovatele AI, přihlašovací údaje API a záložní směrování.",
     "primaryProvider": "Primární poskytovatel",
     "primaryModel": "Primární model",

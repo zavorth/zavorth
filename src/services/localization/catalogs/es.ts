@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const es: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "error": "Error",
+    "error": "Error",
     "save": "Guardar",
     "saving": "Guardando...",
     "cancel": "Cancelar",
@@ -31,6 +33,9 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "none": "Ninguno"
   },
   "app": {
+    "chat": "Chat",
+    "plugins": "Complementos",
+    "chat": "Chat",
     "title": "Zavorth Escritorio",
     "tagline": "Suite de Desarrollo Autónomo con IA",
     "files": "Archivos",
@@ -43,6 +48,8 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analíticas"
   },
   "chat": {
+    "tokens": "tokens",
+    "tokens": "tokens",
     "placeholder": "Pregunta lo que quieras a Zavorth o asígnale una misión de programación...",
     "send": "Enviar",
     "stop": "Detener",

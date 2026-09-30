@@ -32,6 +32,8 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "none": "Nessuno"
   },
   "app": {
+    "chat": "Chat",
+    "chat": "Chat",
     "tagline": "Suite di Sviluppo Autonomo con IA",
     "files": "File",
     "approvals": "Approvazioni",
@@ -156,6 +158,8 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Nessun fatto di memoria ancora registrato."
   },
   "kanban": {
+    "backlog": "Backlog",
+    "backlog": "Backlog",
     "title": "Matrice Kanban Swarm",
     "description": "Progressione in tempo reale delle attività DAG, assegnazioni dei worker e stati di riparazione.",
     "inProgress": "In corso",

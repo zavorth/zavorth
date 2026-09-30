@@ -31,6 +31,20 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
     "success": "Başarılı",
     "none": "Yok"
   },
+  "app": {
+    "title": "Zavorth Masaüstü",
+    "tagline": "Otonom Yapay Zeka Geliştirme Paketi",
+    "chat": "Sohbet",
+    "files": "Dosyalar",
+    "approvals": "Onaylar",
+    "memory": "Mnemos Belleği",
+    "plugins": "Eklentiler",
+    "channels": "Kanallar",
+    "settings": "Ayarlar",
+    "workboard": "Kanban Matrisi",
+    "automations": "Otomasyonlar",
+    "analytics": "Analitik"
+  },
   "chat": {
     "placeholder": "Zavorth'e istediğinizi sorun veya bir kodlama görevi atayın...",
     "send": "Gönder",

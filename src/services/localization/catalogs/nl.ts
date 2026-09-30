@@ -7,6 +7,10 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const nl: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "details": "Details",
+    "status": "Status",
+    "details": "Details",
+    "status": "Status",
     "save": "Opslaan",
     "saving": "Opslaan...",
     "cancel": "Annuleren",
@@ -30,6 +34,10 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "none": "Geen"
   },
   "app": {
+    "plugins": "Plugins",
+    "chat": "Chat",
+    "plugins": "Plugins",
+    "chat": "Chat",
     "tagline": "Autonome AI-ontwikkelingssuite",
     "files": "Bestanden",
     "approvals": "Goedkeuringen",
@@ -41,6 +49,16 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
+    "whatsapp": "WhatsApp Gateway",
+    "slack": "Slack Gateway",
+    "discord": "Discord Gateway",
+    "telegram": "Telegram-gateway",
+    "tokens": "tokens",
+    "whatsapp": "WhatsApp Gateway",
+    "slack": "Slack Gateway",
+    "discord": "Discord Gateway",
+    "telegram": "Telegram-gateway",
+    "tokens": "tokens",
     "placeholder": "Vraag Zavorth alles of wijs een codeermissie toe...",
     "send": "Versturen",
     "stop": "Stoppen",
@@ -148,6 +166,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Nog geen geheugenfeiten vastgelegd."
   },
   "kanban": {
+    "backlog": "Backlog",
+    "backlog": "Backlog",
     "title": "Zwerm Kanban Matrix",
     "description": "Realtime taak DAG voortgang, werknemerstoewijzingen en reparatiestatussen.",
     "inProgress": "In Uitvoering",
@@ -245,6 +265,10 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "authLabel": "Auth",
+    "statusLabel": "Status",
+    "authLabel": "Auth",
+    "statusLabel": "Status",
     "title": "Universeel Verbindingssubsysteem",
     "connectedSuccess": "Succesvol verbonden met **{target}**!",
     "disconnectedSuccess": "Verbinding met **{target}** verbroken. Lokale geheimen gewist.",

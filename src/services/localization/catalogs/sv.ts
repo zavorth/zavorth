@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sv: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "status": "Status",
+    "status": "Status",
     "save": "Spara",
     "saving": "Sparar...",
     "cancel": "Avbryt",
@@ -31,6 +33,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "none": "Ingen"
   },
   "app": {
+    "plugins": "Insticksprogram",
     "tagline": "Självständig AI-utvecklingssvit",
     "chat": "Chatt",
     "files": "Filer",
@@ -43,6 +46,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analys"
   },
   "chat": {
+    "tokens": "token",
     "placeholder": "Fråga Zavorth vad som helst eller tilldela en kodningsuppdrag...",
     "send": "Skicka",
     "stop": "Stoppa",
@@ -154,6 +158,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Inga minnesfakta har registrerats ännu."
   },
   "kanban": {
+    "backlog": "Eftersläpning",
     "title": "Svarm Kanban-matris",
     "description": "Realtidsutveckling av DAG-uppgifter, arbetartilldelningar och reparationsstatus.",
     "inProgress": "Pågår",
@@ -251,6 +256,8 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "statusLabel": "Status",
     "title": "Universellt anslutningssystem",
     "connectedSuccess": "Ansluten till **{target}** utan problem!",
     "disconnectedSuccess": "Kopplade från **{target}**. Lokala hemligheter rensades.",

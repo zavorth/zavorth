@@ -46,6 +46,7 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Anailísíocht"
   },
   "chat": {
+    "stop": "Stad",
     "placeholder": "Fiafraigh aon rud de Zavorth nó tabhair misean códaithe dó...",
     "send": "Seol",
     "clearHistory": "Glan an Stair",

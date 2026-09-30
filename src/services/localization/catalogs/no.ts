@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const no: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "status": "Status",
+    "status": "Status",
     "save": "Lagre",
     "saving": "Lagrer...",
     "cancel": "Avbryt",
@@ -31,6 +33,9 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "none": "Ingen"
   },
   "app": {
+    "chat": "Chat",
+    "plugins": "Programtillegg",
+    "chat": "Chat",
     "tagline": "Selvstendig AI-utviklingssuite",
     "files": "Filer",
     "approvals": "Godkjenninger",
@@ -42,6 +47,10 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
+    "tokens": "tokens",
+    "send": "Send",
+    "tokens": "tokens",
+    "send": "Send",
     "placeholder": "Spør Zavorth om hva som helst eller tildel en kodeoppgave ...",
     "stop": "Stopp",
     "clearHistory": "Tøm historikk",
@@ -152,6 +161,7 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Ingen minnefakta registrert ennå."
   },
   "kanban": {
+    "backlog": "Backlogg",
     "title": "Sverm Kanban-matrise",
     "description": "Sanntids progresjon av DAG-oppgaver, arbeiderfordeling og reparasjonstilstander.",
     "inProgress": "Pågår",
@@ -249,6 +259,8 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "statusLabel": "Status",
     "title": "Universelt Tilkoblingssystem",
     "connectedSuccess": "Koblet til **{target}** vellykket!",
     "disconnectedSuccess": "Koblet fra **{target}**. Lokale hemmeligheter er fjernet.",

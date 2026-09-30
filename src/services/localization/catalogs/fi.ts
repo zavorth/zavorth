@@ -32,6 +32,8 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
     "none": "Ei mitään"
   },
   "app": {
+    "chat": "Chat",
+    "chat": "Chat",
     "title": "Zavorth-työpöytä",
     "tagline": "Autonominen tekoälykehityspaketti",
     "files": "Tiedostot",

@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ms: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "status": "Status",
+    "status": "Status",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -67,6 +69,7 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Terputus"
   },
   "providers": {
+    "title": "Penghala Model LLM",
     "description": "Konfigurasikan pembekal AI utama, kelayakan API, dan penghalaan sandaran.",
     "primaryProvider": "Pembekal Utama",
     "primaryModel": "Model Utama",
@@ -155,6 +158,7 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Tiada fakta ingatan direkodkan lagi."
   },
   "kanban": {
+    "backlog": "Tunggakan",
     "title": "Matriks Kanban Swarm",
     "description": "Kemajuan tugas DAG masa nyata, tugasan pekerja, dan status pembaikan.",
     "inProgress": "Sedang Dijalankan",
@@ -253,6 +257,9 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "authLabel": "Pengesahan",
+    "statusLabel": "Status",
     "title": "Sistem Sambungan Sejagat",
     "connectedSuccess": "Berjaya disambungkan ke **{target}**!",
     "disconnectedSuccess": "Terputus daripada **{target}**. Rahsia tempatan telah dibersihkan.",

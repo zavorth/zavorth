@@ -7,6 +7,7 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const phi: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "error": "Mali",
     "save": "I-save",
     "saving": "Nagsasave...",
     "cancel": "Kanselahin",
@@ -31,6 +32,9 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "none": "Wala"
   },
   "app": {
+    "analytics": "Analitika",
+    "workboard": "Matris ng Kanban",
+    "chat": "Usap",
     "tagline": "Autonomous na AI Development Suite",
     "files": "Mga File",
     "approvals": "Mga Aprobasyon",
@@ -41,6 +45,12 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "automations": "Mga Automation"
   },
   "chat": {
+    "web": "Konsol ng Web",
+    "whatsapp": "Gateway ng WhatsApp",
+    "slack": "Gateway ng Slack",
+    "discord": "Gateway ng Discord",
+    "telegram": "Tarangkahan ng Telegram",
+    "title": "Tarangkahan ng Maraming Tsanel",
     "placeholder": "Magtanong kay Zavorth ng anuman o magtalaga ng coding mission...",
     "send": "Ipadala",
     "stop": "Itigil",
@@ -58,6 +68,9 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Nadiskonekta"
   },
   "providers": {
+    "apiKey": "Susi ng API",
+    "fallbackModel": "Fallback na Modelo",
+    "title": "LLM Router ng Modelo",
     "description": "I-configure ang mga pangunahing AI provider, API credentials, at fallback routing.",
     "primaryProvider": "Pangunahing Provider",
     "primaryModel": "Pangunahing Model",
@@ -135,6 +148,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "mnemos": {
+    "title": "Nananatiling Memorya ng Mnemos",
     "description": "Mga katotohanan ng konteksto, semantic vector recall, at cross-session knowledge storage.",
     "searchFacts": "Maghanap ng mga naalalang katotohanan...",
     "recall": "I-recall ang Kaalaman",
@@ -143,6 +157,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Wala pang naitalang memory facts."
   },
   "kanban": {
+    "title": "Matris ng Swarm Kanban",
     "description": "Real-time na pag-usad ng DAG na gawain, pagkakatalaga ng mga worker, at mga estado ng pag-aayos.",
     "backlog": "Nakabinbin",
     "inProgress": "Isinasagawa",
@@ -171,6 +186,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "callerDependencies": "Mga Dependency ng Caller"
   },
   "diffReview": {
+    "title": "Pagsusuri ng Espekulatibong Diff",
     "description": "Pagmamarka ng panganib bago mag-commit, pagprotekta sa kontrata, at pag-audit ng seguridad.",
     "riskRating": "Speculative Diff Review",
     "securityAudit": "Pag-audit sa Seguridad",

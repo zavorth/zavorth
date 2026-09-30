@@ -7,6 +7,10 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const de: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "details": "Details",
+    "status": "Status",
+    "details": "Details",
+    "status": "Status",
     "save": "Speichern",
     "saving": "Speichern...",
     "cancel": "Abbrechen",
@@ -30,6 +34,10 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "none": "Keine"
   },
   "app": {
+    "plugins": "Plugins",
+    "chat": "Chat",
+    "plugins": "Plugins",
+    "chat": "Chat",
     "tagline": "Autonome KI-Entwicklungssuite",
     "files": "Dateien",
     "approvals": "Genehmigungen",
@@ -153,6 +161,8 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Noch keine Speicherfakten aufgezeichnet."
   },
   "kanban": {
+    "backlog": "Backlog",
+    "backlog": "Backlog",
     "title": "Swarm-Kanban-Matrix",
     "description": "Echtzeit-Aufgaben-DAG-Fortschritt, Worker-Zuweisungen und Reparaturzustände.",
     "inProgress": "In Bearbeitung",
@@ -251,6 +261,8 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "statusLabel": "Status",
     "title": "Universelles Verbindungs-Subsystem",
     "connectedSuccess": "Erfolgreich mit **{target}** verbunden!",
     "disconnectedSuccess": "Verbindung zu **{target}** getrennt. Lokale Secrets wurden gelöscht.",

@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fr: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "actions": "Actions",
+    "actions": "Actions",
     "save": "Enregistrer",
     "saving": "Enregistrement...",
     "cancel": "Annuler",

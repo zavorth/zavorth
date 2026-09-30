@@ -68,6 +68,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "ตัดการเชื่อมต่อ"
   },
   "providers": {
+    "title": "LLM ตัวกำหนดเส้นทางโมเดล",
     "description": "กำหนดค่าผู้ให้บริการ AI หลัก ข้อมูลรับรอง API และการกำหนดเส้นทางสำรอง",
     "primaryProvider": "ผู้ให้บริการหลัก",
     "primaryModel": "โมเดลหลัก",
@@ -147,6 +148,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "mnemos": {
+    "title": "Mnemos หน่วยความจำถาวร",
     "description": "ข้อเท็จจริงบริบท การเรียกคืนเวกเตอร์เชิงความหมาย และการจัดเก็บความรู้ cross-session",
     "searchFacts": "ค้นหาข้อเท็จจริงที่จดจำไว้...",
     "recall": "เรียกคืนความรู้",

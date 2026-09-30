@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const af: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "status": "Status",
+    "status": "Status",
     "save": "Stoor",
     "saving": "Stoor tans...",
     "cancel": "Kanselleer",
@@ -45,6 +47,10 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analise"
   },
   "chat": {
+    "tokens": "tokens",
+    "stop": "Stop",
+    "tokens": "tokens",
+    "stop": "Stop",
     "placeholder": "Vra Zavorth enigiets of ken 'n koderingstaak toe...",
     "send": "Stuur",
     "clearHistory": "Vee geskiedenis uit",
@@ -254,6 +260,9 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "authLabel": "Magtiging",
+    "statusLabel": "Status",
     "title": "Universele Verbindingsubstelsel",
     "connectedSuccess": "Suksesvol gekoppel aan **{target}**!",
     "disconnectedSuccess": "Ontkoppel van **{target}**. Plaaslike geheime is uitgewis.",

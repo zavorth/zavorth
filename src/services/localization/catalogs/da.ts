@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const da: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "status": "Status",
+    "status": "Status",
     "save": "Gem",
     "saving": "Gemmer...",
     "cancel": "Annuller",
@@ -31,6 +33,10 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "none": "Ingen"
   },
   "app": {
+    "plugins": "Plugins",
+    "chat": "Chat",
+    "plugins": "Plugins",
+    "chat": "Chat",
     "tagline": "Autonom AI-udviklingssuite",
     "files": "Filer",
     "approvals": "Godkendelser",
@@ -42,6 +48,12 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
+    "tokens": "tokens",
+    "stop": "Stop",
+    "send": "Send",
+    "tokens": "tokens",
+    "stop": "Stop",
+    "send": "Send",
     "placeholder": "Spørg Zavorth om hvad som helst eller tildel en kodeopgave...",
     "clearHistory": "Ryd historik",
     "emptyState": "Ingen beskeder endnu. Send en prompt for at begynde.",
@@ -151,6 +163,8 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Ingen hukommelsesfakta registreret endnu."
   },
   "kanban": {
+    "backlog": "Backlog",
+    "backlog": "Backlog",
     "title": "Sværm Kanban-matrix",
     "description": "Realtidsprogression af DAG-opgaver, arbejderfordeling og reparationstilstande.",
     "inProgress": "I gang",
@@ -248,6 +262,8 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "statusLabel": "Status",
     "title": "Universelt Forbindelsessubsystem",
     "connectedSuccess": "Forbundet til **{target}** med succes!",
     "disconnectedSuccess": "Afbrudt fra **{target}**. Lokale hemmeligheder er slettet.",

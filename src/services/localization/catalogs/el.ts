@@ -45,6 +45,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Αναλυτικά στοιχεία"
   },
   "chat": {
+    "tokens": "διακριτικά",
     "placeholder": "Ρωτήστε το Zavorth οτιδήποτε ή αναθέστε μια αποστολή προγραμματισμού...",
     "send": "Αποστολή",
     "stop": "Διακοπή",
@@ -67,6 +68,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Αποσυνδεδεμένο"
   },
   "providers": {
+    "title": "LLM Δρομολογητής μοντέλων",
     "description": "Διαμορφώστε τους κύριους παρόχους AI, τα διαπιστευτήρια API και τη δρομολόγηση εφεδρείας.",
     "primaryProvider": "Κύριος Πάροχος",
     "primaryModel": "Κύριο Μοντέλο",

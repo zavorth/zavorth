@@ -7,6 +7,8 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const pl: LocalizationCatalog = overlayOnEnglish({
   "common": {
+    "status": "Status",
+    "status": "Status",
     "save": "Zapisz",
     "saving": "Zapisywanie...",
     "cancel": "Anuluj",
@@ -254,6 +256,8 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
+    "statusLabel": "Status",
+    "statusLabel": "Status",
     "title": "Uniwersalny podsystem połączeń",
     "connectedSuccess": "Pomyślnie połączono z **{target}**!",
     "disconnectedSuccess": "Rozłączono z **{target}**. Lokalne sekrety zostały usunięte.",
