@@ -6,9 +6,41 @@ import {
 import { listBootableChannelDescriptors } from '../../../src/gateways/channels/channelGatewayBoot.js';
 import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../src/gateways/channels/managedShutdown.js';
 import { buildCapabilityManifests } from '../../../src/services/capability-lifecycle/CapabilityLifecycleManifests.js';
+import { ServiceTokens } from '../../../src/bootstrap/ServiceTokens.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { CapabilityManifest } from '../../../src/services/CapabilityLifecycleService.js';
 
 const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
+
+const NEUTRAL_OPERATOR_SURFACE_SOURCES = [
+  'src/bootstrap/operatorSurfaceComposition.ts',
+  'src/bootstrap/operatorSurfaceFactories.ts',
+  'src/services/approvals/SurfaceDecisionSpineComposer.ts',
+];
+
+const NEUTRAL_TASK_SOURCES = [
+  'src/services/TaskSurfaceSecurityService.ts',
+  'src/runtime/context/TaskWorkflowRouteOutcomeService.ts',
+];
+
+const CHANNEL_BOOTSTRAP_SOURCES = [
+  'src/gateways/channels/telegram/bot-gateway/BotGatewayOperationsBootstrap.ts',
+  'src/gateways/channels/telegram/bot-gateway/BotGatewayFoundationBootstrap.ts',
+  'src/gateways/channels/telegram/bot-gateway/BotGatewayTaskRuntimeBootstrap.ts',
+  'src/gateways/channels/telegram/bot-gateway/BotGatewayControllerBootstrap.ts',
+];
+
+const VENDOR_LITERAL_PATTERN =
+  /['"`](telegram|discord|whatsapp|instagram|slack|signal|imessage|teams|email|gemini|openai|anthropic|claude)['"`]/;
+
+function readRepoSource(relativePath: string): string {
+  return readFileSync(join(process.cwd(), relativePath), 'utf8');
+}
+
+function importLines(source: string): string[] {
+  return source.split('\n').filter((line) => /^\s*import/.test(line));
+}
 
 function channelManifests(manifests: CapabilityManifest[]): CapabilityManifest[] {
   return manifests.filter((manifest) => WIRING_KEYS.includes(manifest.id));
@@ -83,5 +115,71 @@ describe('runtime capability consistency gate', () => {
       .sort();
     expect(editingCapable).toEqual(['discord', 'slack', 'teams', 'telegram'].sort());
     expect(draftCapable).toEqual(['discord', 'slack', 'telegram'].sort());
+  });
+
+  it('keeps the operator surface sources free of channel and platform imports', () => {
+    for (const relativePath of NEUTRAL_OPERATOR_SURFACE_SOURCES) {
+      const offending = importLines(readRepoSource(relativePath))
+        .filter((line) => /gateways\/channels|grammy/.test(line));
+      expect({ file: relativePath, offending }).toEqual({ file: relativePath, offending: [] });
+    }
+  });
+
+  it('keeps vendor literals out of neutral surface and task sources', () => {
+    for (const relativePath of [...NEUTRAL_OPERATOR_SURFACE_SOURCES, ...NEUTRAL_TASK_SOURCES]) {
+      const offenders = readRepoSource(relativePath).match(VENDOR_LITERAL_PATTERN) || [];
+      expect({ file: relativePath, offenders }).toEqual({ file: relativePath, offenders: [] });
+    }
+  });
+
+  it('keeps neutral task services outside the channel directories', () => {
+    expect(existsSync(join(process.cwd(), 'src/services/TaskSurfaceSecurityService.ts'))).toBe(true);
+    expect(existsSync(join(process.cwd(), 'src/runtime/context/TaskWorkflowRouteOutcomeService.ts'))).toBe(true);
+    expect(existsSync(join(process.cwd(), 'src/gateways/channels/telegram/controllers/TelegramTaskSurfaceSecurityService.ts'))).toBe(false);
+    expect(existsSync(join(process.cwd(), 'src/gateways/channels/telegram/controllers/TelegramTaskWorkflowRouteOutcomeService.ts'))).toBe(false);
+  });
+
+  it('declares the full operator surface token set in the container', () => {
+    const operatorSurfaceTokens = [
+      ServiceTokens.OperatorSurfacePermissionService,
+      ServiceTokens.OperatorSurfaceModeService,
+      ServiceTokens.OperatorSurfaceHostIdentityService,
+      ServiceTokens.OperatorSurfaceEchoOutputStageService,
+      ServiceTokens.OperatorWebControlService,
+      ServiceTokens.OperatorChannelActionService,
+      ServiceTokens.OperatorOperationsReportService,
+      ServiceTokens.OperatorWorkflowRunService,
+      ServiceTokens.OperatorProductObservabilityService,
+      ServiceTokens.OperatorSurfaceDecisionSpine,
+      ServiceTokens.OperatorSurfaceTaskDispatchService,
+      ServiceTokens.OperatorAuditLogger,
+      ServiceTokens.OperatorSecurityLockService,
+      ServiceTokens.OperatorWslControlService,
+    ];
+    for (const token of operatorSurfaceTokens) {
+      expect(token.description).toBeTruthy();
+    }
+  });
+
+  it('keeps channel bootstraps consuming shared services through the container', () => {
+    for (const relativePath of CHANNEL_BOOTSTRAP_SOURCES) {
+      const usesResolveOrFallback = readRepoSource(relativePath).includes('ServiceRegistry.has(');
+      expect({ file: relativePath, usesResolveOrFallback }).toEqual({ file: relativePath, usesResolveOrFallback: true });
+    }
+  });
+
+  it('ships the channel recipe guardrail at the repository root', () => {
+    const guidePath = join(process.cwd(), 'ADDING_A_CHANNEL.md');
+    expect(existsSync(guidePath)).toBe(true);
+    const guide = readFileSync(guidePath, 'utf8');
+    for (const anchor of [
+      'registerBuiltinChannels',
+      'composeChannelBootWiring',
+      'composeSurfaceDecisionSpine',
+      'ServiceTokens',
+      'agnostic-ratchet',
+    ]) {
+      expect(guide).toContain(anchor);
+    }
   });
 });
