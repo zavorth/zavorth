@@ -1,5 +1,5 @@
 import { OpenRouterProvider } from '../OpenRouterProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const openrouterPlugin: ProviderPlugin = {
   manifest: {

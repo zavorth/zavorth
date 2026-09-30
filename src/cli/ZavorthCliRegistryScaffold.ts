@@ -9,7 +9,7 @@ type RegistryCommandParams = {
   writer: CliWriter;
 };
 
-const PROVIDER_TEMPLATE = `import type { ProviderPlugin } from './ProviderPluginManifest.js';
+const PROVIDER_TEMPLATE = `import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const {{NAME}}Plugin: ProviderPlugin = {
   manifest: {

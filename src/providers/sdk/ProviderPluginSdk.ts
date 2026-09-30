@@ -20,7 +20,7 @@ export type {
   ProviderPluginMetadata,
 };
 
-export interface ProviderPluginManifestDefinition {
+export interface ProviderPluginSpec {
   /** Unique provider ID (lowercase). */
   id: string;
   label: string;
@@ -46,7 +46,7 @@ export interface ProviderPluginSdkInstance {
  * Type-safe builder to define a provider plugin adhering to the Zavorth Provider SDK.
  */
 export function defineProviderPlugin(definition: {
-  manifest: ProviderPluginManifestDefinition;
+  manifest: ProviderPluginSpec;
   createProvider: (context: ProviderPluginContext) => ILlmProvider;
   isAvailable?: () => boolean;
   probeCatalog?: (context: ProviderPluginContext) => Promise<string[]>;

@@ -1,5 +1,5 @@
 import { TogetherProvider } from '../TogetherProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const togetherPlugin: ProviderPlugin = {
   manifest: {

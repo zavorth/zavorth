@@ -1,4 +1,4 @@
-import type { ILlmProvider, ChatMessage, ToolDefinition } from '../ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../ILlmProvider.js';
 
 export type ApiMode =
   | 'openai_completions'
@@ -157,50 +157,3 @@ export interface ThinkingAdapter {
   getSupportedLevels(modelId: string): string[];
 }
 
-export interface EnhancedProviderPluginManifest {
-  name: string;
-  aliases?: string[];
-  description?: string;
-  apiMode: ApiMode;
-  authType: AuthType;
-  authConfig?: {
-    apiKeyEnvVars?: string[];
-    apiKeyHeader?: string;
-    oauth?: {
-      authorizeUrl: string;
-      tokenUrl: string;
-      scopes: string[];
-    };
-    aws?: {
-      region: string;
-      service: string;
-    };
-  };
-  baseUrl?: string;
-  baseUrlEnvVar?: string;
-  envVars?: string[];
-  defaultModel?: string;
-  defaultModelEnvVar?: string;
-  defaultMaxTokens?: number;
-  defaultHeaders?: Record<string, string>;
-  capabilities: ProviderCapabilities;
-  compat: {
-    thinkingFormat?: ThinkingFormat;
-    reasoningEffortFormat?: ReasoningEffortFormat;
-    cacheControlFormat?: CacheControlFormat;
-    supportsStore?: boolean;
-    supportsDeveloperRole?: boolean;
-  };
-  models?: ModelInfo[];
-  fetchModels?: (apiKey: string, baseUrl: string) => Promise<ModelInfo[]>;
-}
-
-export interface EnhancedProviderPlugin {
-  manifest: EnhancedProviderPluginManifest;
-  create: (target: unknown) => ILlmProvider;
-  transport?: TransportAdapter;
-  compat?: CompatLayer;
-  auth?: AuthProvider;
-  catalog?: ModelCatalog;
-  thinking?: ThinkingAdapter;
-}

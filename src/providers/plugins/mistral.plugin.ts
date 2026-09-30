@@ -1,5 +1,5 @@
 import { MistralProvider } from '../MistralProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const mistralPlugin: ProviderPlugin = {
   manifest: {

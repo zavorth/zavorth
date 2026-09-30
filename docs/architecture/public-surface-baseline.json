@@ -6681,8 +6681,8 @@
     ],
     "src/providers/plugins/index.ts": [
       "ProviderPlugin",
+      "ProviderPluginDeclaration",
       "ProviderPluginFactory",
-      "ProviderPluginManifest",
       "loadDiskChannelPlugins",
       "loadDiskProviderPlugins",
       "registerBatch",

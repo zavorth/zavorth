@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PackageManifestAdapterService } from '../../src/services/package-manifests/PackageManifestAdapterService.js';
 import { ZavorthPackageManifestValidator } from '../../src/contracts/package/ZavorthPackageManifestValidator.js';
-import type { ProviderPlugin } from '../../src/providers/plugins/ProviderPluginManifest.js';
+import type { ProviderPlugin } from '../../src/providers/plugins/ProviderPlugin.js';
 
 const PLUGINS_DIR = path.resolve(__dirname, '..', '..', 'src', 'providers', 'plugins');
 
@@ -47,7 +47,7 @@ describe('Provider plugins UPC parity', () => {
     const imported = (await import(specifier)) as Record<string, unknown>;
     const plugin = unwrapProviderPlugin(imported);
 
-    const upc = PackageManifestAdapterService.fromProviderPluginManifest(plugin.manifest);
+    const upc = PackageManifestAdapterService.fromProviderPluginDeclaration(plugin.manifest);
     const validation = ZavorthPackageManifestValidator.validate(upc);
     expect(validation.valid).toBe(true);
     expect(validation.manifest?.kind).toBe('provider');

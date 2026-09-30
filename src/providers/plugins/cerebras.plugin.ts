@@ -1,5 +1,5 @@
 import { CerebrasProvider } from '../CerebrasProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const cerebrasPlugin: ProviderPlugin = {
   manifest: {

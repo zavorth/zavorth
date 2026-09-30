@@ -1,5 +1,5 @@
 import { DeepSeekProvider } from '../DeepSeekProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const deepseekPlugin: ProviderPlugin = {
   manifest: {

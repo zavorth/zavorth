@@ -16,7 +16,7 @@ import {
   ZAVORTH_PLUGIN_OS_API_VERSION,
   type ZavorthPluginManifest,
 } from '../../../src/contracts/core/PluginManifestContract.js';
-import type { ProviderPluginManifest } from '../../../src/providers/plugins/ProviderPluginManifest.js';
+import type { ProviderPluginDeclaration } from '../../../src/providers/plugins/ProviderPlugin.js';
 import type { CapabilityImportManifest } from '../../../src/contracts/capability/CapabilityImportContract.js';
 
 const SDK_MANIFEST: PluginManifest = {
@@ -74,7 +74,7 @@ const PLUGIN_OS_MANIFEST: ZavorthPluginManifest = {
   receiptKinds: ['install'],
 };
 
-const PROVIDER_MANIFEST: ProviderPluginManifest = {
+const PROVIDER_MANIFEST: ProviderPluginDeclaration = {
   name: 'acme',
   aliases: ['acme-ai'],
   description: 'Acme provider',
@@ -265,8 +265,8 @@ describe('PackageManifestAdapterService parity', () => {
     expect(upc.capabilities[0].command?.name).toBe('/ops');
   });
 
-  it('roundtrips the provider dialect without losing a single field', () => {
-    const upc = PackageManifestAdapterService.fromProviderPluginManifest(PROVIDER_MANIFEST);
+  it('roundtrips the provider declaration without losing a single field', () => {
+    const upc = PackageManifestAdapterService.fromProviderPluginDeclaration(PROVIDER_MANIFEST);
     const back = PackageManifestAdapterService.asProviderPlugin(upc);
 
     expect(back.name).toBe(PROVIDER_MANIFEST.name);
@@ -304,7 +304,7 @@ describe('PackageManifestAdapterService parity', () => {
     const candidates = [
       PackageManifestAdapterService.fromPluginManifest(SDK_MANIFEST),
       PackageManifestAdapterService.fromZavorthPluginManifest(PLUGIN_OS_MANIFEST),
-      PackageManifestAdapterService.fromProviderPluginManifest(PROVIDER_MANIFEST),
+      PackageManifestAdapterService.fromProviderPluginDeclaration(PROVIDER_MANIFEST),
       PackageManifestAdapterService.fromCapabilityImportManifest(CAPABILITY_MANIFEST),
     ];
     for (const candidate of candidates) {

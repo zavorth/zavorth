@@ -1,7 +1,13 @@
+/**
+ * Built-in provider plugin declaration: catalog metadata (name, aliases,
+ * auth, env vars, default model) plus the factory that instantiates the
+ * provider client. Disk and seam plugins are described separately.
+ */
+
 import type { ILlmProvider } from '../ILlmProvider.js';
 import type { ProviderFactoryRuntimeTarget } from '../ProviderFactory.js';
 
-export interface ProviderPluginManifest {
+export interface ProviderPluginDeclaration {
   name: string;
   aliases?: string[];
   description?: string;
@@ -14,7 +20,6 @@ export interface ProviderPluginManifest {
 export type ProviderPluginFactory = (target: ProviderFactoryRuntimeTarget) => ILlmProvider;
 
 export interface ProviderPlugin {
-  manifest: ProviderPluginManifest;
+  manifest: ProviderPluginDeclaration;
   create: ProviderPluginFactory;
 }
-

@@ -1,5 +1,5 @@
 import { GatewayProvider } from '../GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const novitaPlugin: ProviderPlugin = {
   manifest: {

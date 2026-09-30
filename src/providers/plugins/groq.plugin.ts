@@ -1,5 +1,5 @@
 import { GroqProvider } from '../GroqProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const groqPlugin: ProviderPlugin = {
   manifest: {

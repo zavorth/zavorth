@@ -1,5 +1,5 @@
 import { LocalLlamaProvider } from '../LocalLlamaProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const lmstudioPlugin: ProviderPlugin = {
   manifest: {

@@ -1,5 +1,5 @@
 import { GoogleGenAiProviderAdapter } from '../../adapters/providers/GoogleGenAiProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const googleGenaiPlugin: ProviderPlugin = {
   manifest: {

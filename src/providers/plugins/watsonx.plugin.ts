@@ -1,4 +1,4 @@
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const watsonxPlugin: ProviderPlugin = {
   manifest: {

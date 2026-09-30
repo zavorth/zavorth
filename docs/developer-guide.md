@@ -30,7 +30,7 @@ For providers with their own SDK or non-standard API:
 
 ```typescript
 // src/providers/plugins/myprovider.plugin.ts
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const myproviderPlugin: ProviderPlugin = {
   manifest: {
@@ -124,10 +124,10 @@ ProviderFactory.create("name")
   └─> wraps with EgressGuard + caches
 ```
 
-### Provider Plugin Manifest
+### Provider Plugin Declaration
 
 ```typescript
-interface ProviderPluginManifest {
+interface ProviderPluginDeclaration {
   name: string;           // Canonical name (e.g., "deepseek")
   aliases?: string[];     // Alternative names (e.g., ["ds"])
   description?: string;   // Human-readable description

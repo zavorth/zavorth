@@ -1,5 +1,5 @@
 import { InflectionProvider } from '../InflectionProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const inflectionPlugin: ProviderPlugin = {
   manifest: {

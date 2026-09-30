@@ -1,5 +1,5 @@
 import { QwenProvider } from '../QwenProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const qwenPlugin: ProviderPlugin = {
   manifest: {

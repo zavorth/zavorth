@@ -1,5 +1,5 @@
 import { AI21Provider } from '../AI21Provider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const ai21Plugin: ProviderPlugin = {
   manifest: {

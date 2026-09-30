@@ -1,5 +1,5 @@
 import { GeminiProvider } from '../GeminiProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const geminiPlugin: ProviderPlugin = {
   manifest: {

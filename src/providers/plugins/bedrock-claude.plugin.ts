@@ -1,5 +1,5 @@
 import { BedrockClaudeProviderAdapter } from '../../adapters/providers/BedrockClaudeProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const bedrockClaudePlugin: ProviderPlugin = {
   manifest: {

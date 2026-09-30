@@ -1,5 +1,5 @@
 import { MiniMaxProvider } from '../MiniMaxProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const minimaxPlugin: ProviderPlugin = {
   manifest: {

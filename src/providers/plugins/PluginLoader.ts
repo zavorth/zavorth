@@ -7,7 +7,7 @@ import { logger } from '../../logger.js';
 
 const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 import { ProviderRegistry } from '../ProviderRegistry.js';
-import type { ProviderPlugin, ProviderPluginFactory } from './ProviderPluginManifest.js';
+import type { ProviderPlugin, ProviderPluginFactory } from './ProviderPlugin.js';
 import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
 import { PackageManifestAdapterService } from '../../services/package-manifests/PackageManifestAdapterService.js';
 import type { ZavorthPackageManifest } from '../../contracts/package/ZavorthPackageManifest.js';

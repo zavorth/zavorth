@@ -1,5 +1,5 @@
 import { AnthropicDirectProviderAdapter } from '../../adapters/providers/AnthropicDirectProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const anthropicDirectPlugin: ProviderPlugin = {
   manifest: {

@@ -1,7 +1,7 @@
 import { registerBatch } from './PluginLoader.js';
-import type { ProviderPlugin, ProviderPluginManifest, ProviderPluginFactory } from './ProviderPluginManifest.js';
+import type { ProviderPlugin, ProviderPluginDeclaration, ProviderPluginFactory } from './ProviderPlugin.js';
 
-export type { ProviderPlugin, ProviderPluginManifest, ProviderPluginFactory };
+export type { ProviderPlugin, ProviderPluginDeclaration, ProviderPluginFactory };
 export { registerPlugin, registerBatch, loadDiskProviderPlugins, loadDiskChannelPlugins } from './PluginLoader.js';
 
 import gemini from './gemini.plugin.js';

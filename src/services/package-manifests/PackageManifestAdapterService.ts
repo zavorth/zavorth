@@ -10,7 +10,7 @@ import type { PluginManifest, PluginSettingField } from '../../plugin-sdk/manife
 import type {
   ZavorthPluginManifest,
 } from '../../contracts/core/PluginManifestContract.js';
-import type { ProviderPluginManifest } from '../../providers/plugins/ProviderPluginManifest.js';
+import type { ProviderPluginDeclaration } from '../../providers/plugins/ProviderPlugin.js';
 import type { CapabilityImportManifest } from '../../contracts/capability/CapabilityImportContract.js';
 import {
   ZAVORTH_PACKAGE_CONTRACT_VERSION,
@@ -242,8 +242,8 @@ export class PackageManifestAdapterService {
     };
   }
 
-  /** ProviderPluginManifest (dialect 3) -> UPC. */
-  public static fromProviderPluginManifest(manifest: ProviderPluginManifest): ZavorthPackageManifest {
+  /** Provider plugin declaration -> UPC. */
+  public static fromProviderPluginDeclaration(manifest: ProviderPluginDeclaration): ZavorthPackageManifest {
     return {
       schemaVersion: ZAVORTH_PACKAGE_CONTRACT_VERSION,
       id: manifest.name,
@@ -345,8 +345,8 @@ export class PackageManifestAdapterService {
     };
   }
 
-  /** Reverse facade: a UPC package speaks the ProviderPluginManifest shape. */
-  public static asProviderPlugin(manifest: ZavorthPackageManifest): ProviderPluginManifest {
+  /** Reverse facade: a UPC package speaks the provider declaration shape. */
+  public static asProviderPlugin(manifest: ZavorthPackageManifest): ProviderPluginDeclaration {
     return {
       name: manifest.id,
       aliases: manifest.provider?.aliases ?? [],

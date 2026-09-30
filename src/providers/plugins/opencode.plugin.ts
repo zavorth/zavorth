@@ -1,5 +1,5 @@
 import { OpenCodeProvider } from '../OpenCodeProvider.js';
-import type { ProviderPlugin } from './ProviderPluginManifest.js';
+import type { ProviderPlugin } from './ProviderPlugin.js';
 
 const opencodePlugin: ProviderPlugin = {
   manifest: {
