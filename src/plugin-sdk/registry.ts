@@ -16,6 +16,8 @@ export interface InstalledPluginRecord {
   context: PluginContext;
   registeredTools: Map<string, BaseTool>;
   hooks: PluginLifecycleHooks[];
+  /** Every contribution (tool, hook, event listener) registers a disposer here; unload runs them in LIFO order. */
+  disposers: Array<() => void>;
   status: 'active' | 'disabled' | 'error';
   loadedAt: string;
   error?: string;
@@ -53,14 +55,12 @@ export class PluginSdkRegistry {
 
   public async registerAndInitialize(plugin: ZavorthPlugin, config: Record<string, unknown> = {}): Promise<InstalledPluginRecord> {
     const pluginId = plugin.id;
-
-    if (this.installed.has(pluginId)) {
-      await this.unload(pluginId);
-    }
+    const existing = this.installed.get(pluginId);
 
     const sandbox = new PluginSandbox(pluginId, plugin.manifest);
     const registeredTools = new Map<string, BaseTool>();
     const hooks: PluginLifecycleHooks[] = [];
+    const disposers: Array<() => void> = [];
 
     const scopedLogger: PluginLogger = {
       debug: (msg, ...args) => logger.debug(`[Plugin:${pluginId}] ${msg}`, ...args),
@@ -84,8 +84,16 @@ export class PluginSdkRegistry {
           this.eventListeners.set(event, new Set());
         }
         this.eventListeners.get(event)!.add(handler);
-        return () => {
+        const removeListener = () => {
           this.eventListeners.get(event)?.delete(handler);
+        };
+        disposers.push(removeListener);
+        return () => {
+          const index = disposers.indexOf(removeListener);
+          if (index >= 0) {
+            disposers.splice(index, 1);
+          }
+          removeListener();
         };
       },
       emit: (event: string, payload: unknown) => {
@@ -103,10 +111,35 @@ export class PluginSdkRegistry {
       registerTool: (tool: BaseTool) => {
         registeredTools.set(tool.name, tool);
         scopedLogger.info(`Registered dynamic tool: "${tool.name}"`);
+        const removeTool = () => {
+          registeredTools.delete(tool.name);
+        };
+        disposers.push(removeTool);
+        return () => {
+          const index = disposers.indexOf(removeTool);
+          if (index >= 0) {
+            disposers.splice(index, 1);
+          }
+          removeTool();
+        };
       },
       unregisterTool: (toolName: string) => registeredTools.delete(toolName),
       registerHook: (hook: PluginLifecycleHooks) => {
         hooks.push(hook);
+        const removeHook = () => {
+          const index = hooks.indexOf(hook);
+          if (index >= 0) {
+            hooks.splice(index, 1);
+          }
+        };
+        disposers.push(removeHook);
+        return () => {
+          const index = disposers.indexOf(removeHook);
+          if (index >= 0) {
+            disposers.splice(index, 1);
+          }
+          removeHook();
+        };
       },
       hasPermission: (perm) => sandbox.hasPermission(perm),
       fetch: (url, init) => sandbox.fetch(url, init),
@@ -125,22 +158,32 @@ export class PluginSdkRegistry {
       context,
       registeredTools,
       hooks,
+      disposers,
       status: 'active',
       loadedAt: new Date().toISOString(),
     };
 
     try {
       await plugin.initialize(context);
-      this.installed.set(pluginId, record);
-      logger.info(`[PluginRegistry] Successfully loaded and initialized plugin "${pluginId}" v${plugin.manifest.version}.`);
-      return record;
     } catch (err: unknown) {
       record.status = 'error';
       record.error = err instanceof Error ? err.message : String(err);
+      if (existing) {
+        // Surgical rollback: the previous version keeps running untouched.
+        logger.error(`[PluginRegistry] Failed to initialize replacement for "${pluginId}"; previous version stays active: ${record.error}`);
+        return record;
+      }
       this.installed.set(pluginId, record);
       logger.error(`[PluginRegistry] Failed to initialize plugin "${pluginId}": ${record.error}`);
       return record;
     }
+
+    if (existing) {
+      await this.disposeRecord(existing);
+    }
+    this.installed.set(pluginId, record);
+    logger.info(`[PluginRegistry] Successfully loaded and initialized plugin "${pluginId}" v${plugin.manifest.version}.`);
+    return record;
   }
 
   public async unload(pluginId: string, options?: { confirmed?: boolean }): Promise<boolean> {
@@ -152,17 +195,29 @@ export class PluginSdkRegistry {
       return false;
     }
 
+    await this.disposeRecord(record);
+    logger.info(`[PluginRegistry] Unloaded plugin "${pluginId}".`);
+    return true;
+  }
+
+  /** Runs the plugin shutdown plus every scoped disposer in LIFO order. Internal replacement path; no confirmation gate. */
+  private async disposeRecord(record: InstalledPluginRecord): Promise<void> {
     try {
       if (typeof record.plugin.shutdown === 'function') {
         await record.plugin.shutdown();
       }
     } catch (err: unknown) {
-      logger.warn(`[PluginRegistry] Error during plugin "${pluginId}" shutdown: ${err instanceof Error ? err.message : String(err)}`);
+      logger.warn(`[PluginRegistry] Error during plugin "${record.id}" shutdown: ${err instanceof Error ? err.message : String(err)}`);
     }
-
-    this.installed.delete(pluginId);
-    logger.info(`[PluginRegistry] Unloaded plugin "${pluginId}".`);
-    return true;
+    for (const dispose of [...record.disposers].reverse()) {
+      try {
+        dispose();
+      } catch (err: unknown) {
+        logger.warn(`[PluginRegistry] Disposer error for plugin "${record.id}": ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    record.disposers.length = 0;
+    this.installed.delete(record.id);
   }
 
   public getPlugin(pluginId: string): InstalledPluginRecord | undefined {

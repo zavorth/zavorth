@@ -50,9 +50,9 @@ export interface PluginContext {
   storage: PluginStorage;
   events: PluginEventBus;
   config: Record<string, unknown>;
-  registerTool(tool: BaseTool): void;
+  registerTool(tool: BaseTool): () => void;
   unregisterTool(toolName: string): boolean;
-  registerHook(hooks: PluginLifecycleHooks): void;
+  registerHook(hooks: PluginLifecycleHooks): () => void;
   hasPermission(permission: PluginPermission): boolean;
   fetch(url: string, init?: RequestInit): Promise<Response>;
   /** Guarded filesystem (filesystem.read/write), confined to the plugin root. */

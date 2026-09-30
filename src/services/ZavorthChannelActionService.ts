@@ -45,10 +45,6 @@ export class ZavorthChannelActionService {
     this.broadcastGateways = runtime.broadcastGateways || {};
   }
 
-  public attachBroadcastGateway(channelId: string, gateway: BroadcastCapableGateway | null): void {
-    this.broadcastGateways[this.normalizeChannelId(channelId)] = gateway;
-  }
-
   public async execute(input: {
     channelId: string;
     actionId: string;

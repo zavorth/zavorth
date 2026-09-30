@@ -4,6 +4,7 @@
  * Strictly typed (Zero any) and EN-First.
  */
 
+import { createHash } from 'node:crypto';
 import { logger } from '../logger.js';
 import { PluginHotReloadService, type PluginHotReloadWatchHandle } from '../services/PluginHotReloadService.js';
 import { PluginSdkRegistry } from './registry.js';
@@ -12,7 +13,12 @@ import type { ZavorthPlugin } from './types.js';
 export interface WatchPluginOptions {
   pluginId: string;
   pluginDir: string;
-  pluginFactory?: () => Promise<ZavorthPlugin> | ZavorthPlugin;
+  /**
+   * Builds the replacement plugin instance. Receives a deterministic cache-bust
+   * token factories may append to dynamic imports (`?v=<token>`) so module
+   * caches never serve a stale plugin build.
+   */
+  pluginFactory?: (change: { path: string; versionToken: string }) => Promise<ZavorthPlugin> | ZavorthPlugin;
   debounceMs?: number;
 }
 
@@ -48,13 +54,26 @@ export class PluginHotReloadController {
       onChange: async (info) => {
         logger.info(`[PluginHotReload] Detected file modification in "${pluginId}": ${info.path}. Reloading...`);
 
-        try {
-          await this.registry.unload(pluginId, { confirmed: true });
+        if (!pluginFactory) {
+          logger.warn(`[PluginHotReload] No plugin factory for "${pluginId}"; keeping the current version.`);
+          return;
+        }
 
-          if (pluginFactory) {
-            const reloadedPlugin = await pluginFactory();
-            await this.registry.registerAndInitialize(reloadedPlugin);
-            logger.info(`[PluginHotReload] Successfully hot-reloaded plugin "${pluginId}".`);
+        try {
+          const versionToken = createHash('sha256')
+            .update(`${info.path}:${Date.now()}`)
+            .digest('hex')
+            .slice(0, 16);
+          const reloadedPlugin = await pluginFactory({ path: info.path, versionToken });
+          // The registry swaps atomically: the new version initializes first and
+          // a failed init keeps the previous version active (surgical rollback).
+          const record = await this.registry.registerAndInitialize(reloadedPlugin);
+          if (record.status === 'active') {
+            logger.info(`[PluginHotReload] Successfully hot-reloaded plugin "${pluginId}" (cache-bust ${versionToken}).`);
+          } else {
+            logger.error(
+              `[PluginHotReload] Reload of "${pluginId}" failed; previous version stays active: ${record.error ?? 'unknown error'}`,
+            );
           }
         } catch (err: unknown) {
           logger.error(`[PluginHotReload] Failed to hot-reload plugin "${pluginId}": ${err instanceof Error ? err.message : String(err)}`);
