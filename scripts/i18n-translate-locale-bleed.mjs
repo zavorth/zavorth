@@ -507,6 +507,16 @@ function main() {
           text = text.replace(oldQuoted, newQuoted);
           written += 1;
           applied += 1;
+          continue;
+        }
+        // Overlay catalogs only hold translated leaves; the English string is
+        // never present, so a blind replace can no-op here. Insert the missing
+        // leaf as the section's last entry instead.
+        const inserted = insertOverlayLeaf(text, dotted, value);
+        if (inserted) {
+          text = inserted;
+          written += 1;
+          applied += 1;
         }
       }
       fs.writeFileSync(filePath, text, 'utf8');
@@ -524,6 +534,38 @@ function escapeTs(text) {
     .replace(/'/g, "\\'")
     .replace(/\n/g, '\\n')
     .replace(/\r/g, '\\r');
+}
+
+/**
+ * Overlay catalogs store only translated leaves, so the English source is
+ * never present for a replace to anchor on. For a dotted key like
+ * "diffReview.description", insert the translated leaf as the section's first
+ * entry. Returns the updated text, or null when the section block is absent.
+ */
+function insertOverlayLeaf(text, dottedKey, value) {
+  const segments = dottedKey.split('.');
+  const leaf = segments[segments.length - 1];
+  const sections = segments.slice(0, -1);
+  const escaped = value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r');
+  let cursor = 0;
+  for (const section of sections) {
+    const marker = `"${section}":`;
+    const at = text.indexOf(marker, cursor);
+    if (at === -1) {
+      return null;
+    }
+    cursor = at + marker.length;
+  }
+  const openBrace = text.indexOf('{', cursor);
+  if (openBrace === -1) {
+    return null;
+  }
+  const line = `\n    "${leaf}": "${escaped}",`;
+  return text.slice(0, openBrace + 1) + line + text.slice(openBrace + 1);
 }
 
 main();

@@ -171,6 +171,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "callerDependencies": "Mga Dependency ng Caller"
   },
   "diffReview": {
+    "description": "Pagmamarka ng panganib bago mag-commit, pagprotekta sa kontrata, at pag-audit ng seguridad.",
     "riskRating": "Speculative Diff Review",
     "securityAudit": "Pag-audit sa Seguridad",
     "secretCheck": "Pagsusuri sa Pagtagas ng Lihim",
