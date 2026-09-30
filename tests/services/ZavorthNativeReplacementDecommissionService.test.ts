@@ -3,7 +3,7 @@ import {
 } from '../../src/contracts/ZavorthNativeReplacementDecommissionContract.js';
 import { ZavorthNativeReplacementDecommissionService } from '../../src/services/ZavorthNativeReplacementDecommissionService.js';
 
-describe('ZavorthNativeReplacementDecommissionService Dashboard controls', () => {
+describe('ZavorthNativeReplacementDecommissionService ZavorthControl controls', () => {
   it('publishes the native replacement and decommission snapshot after Surface controls readiness', () => {
     const snapshot = createService().buildSnapshot();
 
@@ -12,7 +12,7 @@ describe('ZavorthNativeReplacementDecommissionService Dashboard controls', () =>
       contractVersion: ZAVORTH_NATIVE_REPLACEMENT_DECOMMISSION_CONTRACT_VERSION,
       status: 'native-replacement-decommission-ready',
       planId: 'Zavorth External Runtime Integration',
-      stage: 'native-replacement-decommission',
+      gate: 'native-replacement-decommission',
       previousDelegatedWorkerStatus: 'delegated-worker-bridge-ready',
     }));
     expect(snapshot.summary).toEqual(expect.objectContaining({
@@ -30,7 +30,7 @@ describe('ZavorthNativeReplacementDecommissionService Dashboard controls', () =>
       toolExecutionPerformed: false,
       fileMutationPerformed: false,
     }));
-    expect(snapshot.commands.planStatus).toBe('291 plan complete');
+    expect(snapshot.commands.planStatus).toBe('plan complete');
   });
 
   it('registers promoted native replacements that can run without source runtime', () => {
@@ -189,7 +189,7 @@ describe('ZavorthNativeReplacementDecommissionService Dashboard controls', () =>
   it('projects native replacement closure for Dashboard', () => {
     const snapshot = createService().buildSnapshot();
 
-    expect(snapshot.dashboardProjection).toEqual(expect.objectContaining({
+    expect(snapshot.zavorthControlProjection).toEqual(expect.objectContaining({
       title: 'Native Replacement And Decommission',
       status: 'native-replacement-decommission-ready',
       tone: 'ready',
@@ -201,9 +201,9 @@ describe('ZavorthNativeReplacementDecommissionService Dashboard controls', () =>
         'optional compatibility boundaries',
         'Zavorth-only public surface',
       ]),
-      nextSafeAction: 'Plan 291 is complete; proceed only with a new live activation or hardening plan.',
+      nextSafeAction: 'Plan is complete; proceed only with a new live activation or hardening plan.',
     }));
-    expect(snapshot.dashboardProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
+    expect(snapshot.zavorthControlProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
       'registry',
       'promoted',
       'consistency',
@@ -228,12 +228,12 @@ describe('ZavorthNativeReplacementDecommissionService Dashboard controls', () =>
     const service = createService();
     const text = service.formatSnapshotText(service.buildSnapshot());
 
-    expect(text).toContain('Zavorth Native Replacement Decommission - Dashboard controls');
+    expect(text).toContain('Zavorth Native Replacement Decommission - ZavorthControl controls');
     expect(text).toContain('Status: native-replacement-decommission-ready');
     expect(text).toContain('Promoted native capabilities: 2');
     expect(text).toContain('Source runtime required for promoted capabilities: false');
     expect(text).toContain('Hard adapter dependencies for promoted capabilities: 0');
-    expect(text).toContain('Plan: 291 plan complete');
+    expect(text).toContain('Plan: plan complete');
   });
 });
 

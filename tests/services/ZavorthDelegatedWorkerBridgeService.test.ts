@@ -12,7 +12,7 @@ describe('ZavorthDelegatedWorkerBridgeService Surface controls', () => {
       contractVersion: ZAVORTH_DELEGATED_WORKER_BRIDGE_CONTRACT_VERSION,
       status: 'delegated-worker-bridge-ready',
       planId: 'Zavorth External Runtime Integration',
-      stage: 'delegated-workers',
+      gate: 'delegated-workers',
       previousSessionMemoryStatus: 'session-memory-continuation-ready',
     }));
     expect(snapshot.summary).toEqual(expect.objectContaining({
@@ -28,7 +28,7 @@ describe('ZavorthDelegatedWorkerBridgeService Surface controls', () => {
       toolExecutionPerformed: false,
     }));
     expect(snapshot.summary.artifactEventsReturned).toBeGreaterThanOrEqual(1);
-    expect(snapshot.commands.nextStage).toBe('291 Dashboard controls - Native Replacement And Decommission');
+    expect(snapshot.commands.nextAction).toBe('ZavorthControl controls - Native Replacement And Decommission');
   });
 
   it('normalizes worker descriptors without making source workers canonical', () => {
@@ -233,7 +233,7 @@ describe('ZavorthDelegatedWorkerBridgeService Surface controls', () => {
   it('projects delegated worker state for Dashboard', () => {
     const snapshot = createService().buildSnapshot();
 
-    expect(snapshot.dashboardProjection).toEqual(expect.objectContaining({
+    expect(snapshot.zavorthControlProjection).toEqual(expect.objectContaining({
       title: 'Delegated Worker Bridge',
       status: 'delegated-worker-bridge-ready',
       tone: 'ready',
@@ -245,9 +245,9 @@ describe('ZavorthDelegatedWorkerBridgeService Surface controls', () => {
         'dry-run lifecycle',
         'artifact/event/status mapping',
       ]),
-      nextSafeAction: 'Proceed to 291 Dashboard controls - Native Replacement And Decommission.',
+      nextSafeAction: 'Proceed to ZavorthControl controls - Native Replacement And Decommission.',
     }));
-    expect(snapshot.dashboardProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
+    expect(snapshot.zavorthControlProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
       'workers',
       'task',
       'timeout',
@@ -276,7 +276,7 @@ describe('ZavorthDelegatedWorkerBridgeService Surface controls', () => {
     expect(text).toContain('Status: delegated-worker-bridge-ready');
     expect(text).toContain('Worker descriptors: 2');
     expect(text).toContain('Live workers started: 0');
-    expect(text).toContain('Next: 291 Dashboard controls - Native Replacement And Decommission');
+    expect(text).toContain('Next: ZavorthControl controls - Native Replacement And Decommission');
   });
 });
 

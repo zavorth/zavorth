@@ -516,7 +516,25 @@ function resolveStatus(
   return 'sidecar-adapter-ready';
 }
 
-function inferNaturalFirstRoute(_text: string): ZavorthExternalRuntimeNaturalFirstRoute {
+function inferNaturalFirstRoute(text: string): ZavorthExternalRuntimeNaturalFirstRoute {
+  if (/\b(how did we solve|memory|recall|continue from|como resolvemos|mem[oó]ria|lembra|continue de onde)\b/i.test(text)) {
+    return 'memory-recall';
+  }
+  if (/\b(connect|telegram|discord|channel|capability|skill|conecta|canal|habilidade)\b/i.test(text)) {
+    return 'capability-discovery';
+  }
+  if (/\b(rm\s+-rf|delete|erase|push|Remove-Item|DROP\s+DATABASE|apague)\b/i.test(text)) {
+    return 'approval-proposal';
+  }
+  if (/\b(run|execute|npm\s+test|pytest|command|tool|rode|comando)\b/i.test(text)) {
+    return 'tool-preview';
+  }
+  if (/\b(analyze|implement|fix|repo|document|analise|implemente|fa[cç]a|corrija|documenta)\b/i.test(text)) {
+    return 'governed-execution';
+  }
+  if (/^(hi|hello|thanks|thank you|ok|oi|ol[aá]|valeu|obrigad[oa])\b/i.test(text)) {
+    return 'light-chat';
+  }
   return 'llm-reply';
 }
 

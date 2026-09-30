@@ -81,7 +81,7 @@ export function ZavorthControlTaskTimeline({
   ];
 
   return (
-    <section className="bcc-context-rail__section bcc-task-timeline" aria-label="Timeline da task">
+    <section className="bcc-context-rail__section bcc-task-timeline" aria-label="Task timeline">
       <header>
         <span>Timeline</span>
         <strong>{label(run.status, 'Ready')}</strong>
@@ -131,7 +131,7 @@ export function ZavorthControlMemoryCenter({
         {visibleMemories.map((memory) => (
           <article key={label(memory.id || memory.title, 'memory')} className="bcc-context-item">
             <strong>{label(memory.title || memory.text || memory.summary, 'Editable preference')}</strong>
-            <small>Origem: {label(memory.source || memory.origin || memory.evidenceRef, 'current conversation')}</small>
+            <small>Origin: {label(memory.source || memory.origin || memory.evidenceRef, 'current conversation')}</small>
             <small>Confidence: {confidenceLabel(memory.confidence)} · Expires: {label(memory.expiry || memory.expiresAt, 'review after')}</small>
             <div className="bcc-context-actions">
               <ProjectionActionButton onAction={onEdit} payload={memory}>Edit</ProjectionActionButton>

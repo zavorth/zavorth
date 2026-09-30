@@ -273,7 +273,9 @@ export class ZavorthExternalRuntimeBridgeService {
 
   public buildSnapshot(input: BridgeSnapshotInput = {}): ZavorthExternalRuntimeBridgeSnapshot {
     const naturalFirstPackStatus = String(input.naturalFirstPackStatus || this.defaultNaturalFirstPackStatus).trim();
-    const naturalFirstClosed = naturalFirstPackStatus === 'gate-9-complete' || naturalFirstPackStatus === 'gate-10-complete';
+    const naturalFirstClosed = naturalFirstPackStatus === 'checkpoint-9-complete'
+      || naturalFirstPackStatus === 'gate-9-complete'
+      || naturalFirstPackStatus === 'gate-10-complete';
     const candidates = this.listCandidates();
     const status = this.resolveStatus(naturalFirstClosed, candidates);
     return {
@@ -410,6 +412,7 @@ function candidate(input: {
     sourcePattern: input.sourcePattern,
     decision: input.decision,
     phase: input.gate,
+    gate: input.gate,
     priority: input.priority,
     naturalFirstRoute: input.naturalFirstRoute,
     zavorthOwner: {

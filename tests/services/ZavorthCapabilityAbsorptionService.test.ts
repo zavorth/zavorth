@@ -8,7 +8,7 @@ describe('ZavorthCapabilityAbsorptionService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-24.phase-1-capability-absorption-map');
+    expect(snapshot.contractVersion).toBe('2026-05-24.capability-absorption-map');
     expect(snapshot.status).toBe('attention');
     expect(snapshot.summary.total).toBeGreaterThanOrEqual(16);
     expect(snapshot.summary.native).toBeGreaterThanOrEqual(2);
@@ -24,7 +24,7 @@ describe('ZavorthCapabilityAbsorptionService', () => {
       'guided-onboarding',
       'channels-long-tail',
       'native-learning-loop',
-      'dashboard-native-ui',
+      'zavorthControl-native-ui',
       'native-browser-cdp',
       'terminal-backends',
       'native-companion-apps',

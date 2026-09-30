@@ -78,6 +78,7 @@ export type ZavorthEndToEndMissionFlowPublicRuntimeCertificationSnapshot = {
     schedulerPerceptionDeviceReady: boolean;
     publicRuntimeCanBypassPolicy: false;
     zavorthControlCanExecute: false;
+    dashboardCanExecute?: false;
     rawSecretsSerialized: false;
     workspaceMutationPerformed: false;
     externalIoPerformed: false;

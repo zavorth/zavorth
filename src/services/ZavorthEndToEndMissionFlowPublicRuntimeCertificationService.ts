@@ -123,6 +123,7 @@ export class ZavorthEndToEndMissionFlowPublicRuntimeCertificationService {
         schedulerPerceptionDeviceReady: schedulerPerceptionDeviceCompletion.status !== 'blocked',
         publicRuntimeCanBypassPolicy: false,
         zavorthControlCanExecute: false,
+        dashboardCanExecute: false,
         rawSecretsSerialized: false,
         workspaceMutationPerformed: false,
         externalIoPerformed: false,

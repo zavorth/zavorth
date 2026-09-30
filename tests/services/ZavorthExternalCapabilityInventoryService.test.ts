@@ -24,7 +24,7 @@ describe('ZavorthExternalCapabilityInventoryService Security contract', () => {
       contractVersion: ZAVORTH_EXTERNAL_CAPABILITY_INVENTORY_CONTRACT_VERSION,
       status: 'inventory-ready',
       planId: 'Zavorth External Runtime Integration',
-      stage: 'checkpoint-0-freeze-and-inventory',
+      gate: 'external-capability-inventory',
       bridgeStatus: 'bridge-ready',
     }));
     expect(snapshot.sourceProbes.map((entry) => entry.runtimeId)).toEqual([
@@ -67,7 +67,7 @@ describe('ZavorthExternalCapabilityInventoryService Security contract', () => {
       noImplementationBeyondReadOnlyInventory: true,
       sourceNamesAllowedOnlyInDiagnostics: true,
       importedCapabilitiesAdvisoryOnly: true,
-      nextStageRequiresContractLayer: true,
+      nextActionRequiresContractLayer: true,
     }));
     expect(snapshot.items.every((entry) => (
       entry.zavorthEquivalent.publicName === 'Zavorth'
@@ -109,7 +109,7 @@ describe('ZavorthExternalCapabilityInventoryService Security contract', () => {
 
     expect(snapshot.status).toBe('blocked');
     expect(snapshot.bridgeStatus).toBe('blocked');
-    expect(snapshot.commands.nextStage).toBe('291 Intent model - Zavorth Contract Layer');
+    expect(snapshot.commands.nextAction).toBe('Intent model - Zavorth Contract Layer');
   });
 
   it('formats an operator inventory without enabling runtimes or tools', () => {
@@ -120,7 +120,7 @@ describe('ZavorthExternalCapabilityInventoryService Security contract', () => {
     expect(text).toContain('Status: inventory-ready');
     expect(text).toContain('acp-compatibility-fixture: source-present');
     expect(text).toContain('Execution performed: false');
-    expect(text).toContain('Next: 291 Intent model - Zavorth Contract Layer');
+    expect(text).toContain('Next: Intent model - Zavorth Contract Layer');
   });
 });
 

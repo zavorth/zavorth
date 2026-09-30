@@ -6,7 +6,7 @@ describe('ZavorthControlFinalProductPolishService Intent model1', () => {
       now: () => new Date('2026-05-14T15:00:00.000Z'),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-11-zavorthControl-final-product-polish');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-11-zavorthControl-final-product-polish');
     expect(snapshot.status).toBe('passed');
     expect(snapshot.summary.zavorthControlPath).toBe('/control');
     expect(snapshot.summary.chatFirstHome).toBe(true);

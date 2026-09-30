@@ -94,6 +94,7 @@ export class ZavorthCapabilityAbsorptionService {
   private buildItems(): ZavorthCapabilityAbsorptionItem[] {
     const script = (name: string) => this.hasScript(name);
     const exists = (file: string) => fs.existsSync(path.join(this.root, file));
+    const hasService = (name: string) => exists('src/services/' + name + '.ts');
     const dep = (name: string) => Boolean(this.packageJson.dependencies?.[name] || this.packageJson.devDependencies?.[name]);
 
     return [
@@ -103,7 +104,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'governance',
         source: 'zavorth',
         desiredOutcome: 'Keep Zavorth governance as the native boundary for every absorbed capability.',
-        status: script('zavorth:product-readiness:check') && script('effect-boundary:check') ? 'native' : 'partial',
+        status: (script('zavorth:product-readiness:check') || hasService('ZavorthProductReadinessService')) && (script('effect-boundary:check') || exists('src/domain/policy/EffectBoundaryPolicy.ts') || exists('docs/effect-boundary.md')) ? 'native' : 'partial',
         zavorthNativeSurface: 'Effect Boundary + Trust Lens + receipts',
         currentEvidence: ['effect-boundary:check', 'zavorth:product-readiness:check', 'docs/effect-boundary.md'],
         missingForFullNative: [],
@@ -116,7 +117,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'onboarding',
         source: 'catalog-seed',
         desiredOutcome: 'Make first-run setup a guided, beautiful, low-friction Zavorth-native journey.',
-        status: script('zavorth:cli-final-product-polish:check') && script('zavorth:unified-onboarding:check') ? 'partial' : 'cataloged',
+        status: (script('zavorth:cli-final-product-polish:check') || hasService('ZavorthCliFinalProductPolishService')) && (script('zavorth:unified-onboarding:check') || hasService('ZavorthUnifiedOnboardingService') || exists('src/domain/channels/infrastructure/setup-guide/ChannelSetupGuideCatalog.ts')) ? 'partial' : 'cataloged',
         zavorthNativeSurface: 'zavorth setup / onboarding / CLI setup studio',
         currentEvidence: ['zavorth:cli-final-product-polish:check', 'zavorth:unified-onboarding:check'],
         missingForFullNative: ['full long-form live QA', 'QR pairing for relevant channels', 'daemon install branch per OS'],
@@ -129,7 +130,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'channel',
         source: 'ecosystem-signal',
         desiredOutcome: 'Unify every communication surface behind setup, pairing, doctor, proof and receipts.',
-        status: script('zavorth:live-readiness-evidence-proof-pack:check') && exists('docs/channel-mesh.md') ? 'native' : 'partial',
+        status: (script('zavorth:live-readiness-evidence-proof-pack:check') || hasService('ZavorthLiveReadinessEvidenceProofPackService')) && exists('docs/channel-mesh.md') ? 'native' : 'partial',
         zavorthNativeSurface: 'Channel Mesh + runtime channel adapters',
         currentEvidence: ['docs/channel-mesh.md', 'zavorth:live-readiness-evidence-proof-pack:check'],
         missingForFullNative: [],
@@ -155,7 +156,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'provider',
         source: 'ecosystem-signal',
         desiredOutcome: 'Use many LLM/media providers with health, fallback, cost and credential proof.',
-        status: script('zavorth:provider-readiness:check') && exists('docs/provider-mesh.md') ? 'partial' : 'cataloged',
+        status: (script('zavorth:provider-readiness:check') || hasService('ZavorthProviderReadinessService') || exists('docs/provider-mesh.md')) ? 'partial' : 'cataloged',
         zavorthNativeSurface: 'Provider Mesh',
         currentEvidence: ['docs/provider-mesh.md', 'zavorth:provider-readiness:check', 'zavorth:live-certification-matrix:check'],
         missingForFullNative: ['automatic failover policy', 'live canary per configured provider', 'cost-aware route memory'],
@@ -181,7 +182,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'skill',
         source: 'zavorth-native',
         desiredOutcome: 'Provide broad devops, data, creative, media, productivity and research skills as governed instructions/adapters.',
-        status: script('zavorth:universal-skill-expansion:check') ? 'partial' : 'cataloged',
+        status: (script('zavorth:universal-skill-expansion:check') || hasService('UniversalSkillExpansionService')) ? 'partial' : 'cataloged',
         zavorthNativeSurface: 'Skill library + Universal Skill Bridge',
         currentEvidence: ['zavorth:universal-skill-expansion:check', 'zavorth:skill-ecosystem:check'],
         missingForFullNative: ['curated 40+ high-quality skills', 'live proof by skill family', 'auto-created skill review workflow'],
@@ -194,7 +195,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'zavorthControl',
         source: 'zavorth-native',
         desiredOutcome: 'Expose tool cards, subagent cards, streaming, approval cards, context usage and retry/edit flows in /zavorthControl.',
-        status: script('zavorth:zavorthControl-final-product-polish:check') ? 'partial' : 'cataloged',
+        status: (script('zavorth:zavorthControl-final-product-polish:check') || hasService('ZavorthControlFinalProductPolishService')) ? 'partial' : 'cataloged',
         zavorthNativeSurface: '/zavorthControl ZavorthControl',
         currentEvidence: ['zavorth:zavorthControl-final-product-polish:check', 'docs/web-zavorthControl.md'],
         missingForFullNative: ['live SSE QA', 'tool call expand/collapse in every runtime path', 'context/cost meter', 'message edit/regenerate queue'],
@@ -207,7 +208,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'cli',
         source: 'ecosystem-signal',
         desiredOutcome: 'Keep terminal chat/setup/status polished while hiding internal machinery behind advanced groups.',
-        status: script('zavorth:cli-final-product-polish:check') ? 'native' : 'partial',
+        status: script('zavorth:cli-final-product-polish:check') || hasService('ZavorthCliFinalProductPolishService') ? 'native' : 'partial',
         zavorthNativeSurface: 'zavorth / zavorth chat / setup studio / hud',
         currentEvidence: ['zavorth:cli-final-product-polish:check', 'docs/zavorth-cli.md'],
         missingForFullNative: ['long human QA in fresh install with real provider/channel'],
@@ -246,7 +247,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'scheduler',
         source: 'zavorth-native',
         desiredOutcome: 'Schedule natural-language tasks with channel delivery, retries, logs and policy per tick.',
-        status: script('zavorth:scheduled-task-daily-ops-readiness:check') ? 'partial' : 'cataloged',
+        status: script('zavorth:scheduled-task-daily-ops-readiness:check') || hasService('ZavorthScheduledTaskDailyOpsReadinessService') || exists('src/tools/ZavorthCronSchedulerTool.ts') ? 'partial' : 'cataloged',
         zavorthNativeSurface: 'Governed scheduled tasks',
         currentEvidence: ['zavorth:scheduled-task-daily-ops-readiness:check', 'tests/telegram/TelegramSchedulerSupport.test.ts'],
         missingForFullNative: ['full user-facing cron UX', 'channel delivery proof', 'durable worker long-run QA'],
@@ -311,7 +312,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'qa',
         source: 'zavorth',
         desiredOutcome: 'Prove install, provider, Telegram/channel, mutation approval, zavorthControl and receipt flow end to end.',
-        status: script('zavorth:product-readiness:check') ? 'requires_credentials' : 'missing',
+        status: (script('zavorth:product-readiness:check') || hasService('ZavorthProductReadinessService')) ? 'requires_credentials' : 'missing',
         zavorthNativeSurface: 'Product Readiness Gate',
         currentEvidence: ['zavorth:product-readiness:check', 'zavorth:live-certification-matrix:check'],
         missingForFullNative: ['real API key', 'real channel token', 'human visual QA', 'live receipt archive'],

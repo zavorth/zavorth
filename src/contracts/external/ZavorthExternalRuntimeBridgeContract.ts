@@ -69,6 +69,7 @@ export type ZavorthExternalRuntimeCandidate = {
   sourcePattern: string;
   decision: ZavorthExternalRuntimeDecision;
   phase: ZavorthExternalRuntimeBridgePhase;
+  gate?: ZavorthExternalRuntimeBridgePhase;
   priority: number;
   naturalFirstRoute: ZavorthExternalRuntimeNaturalFirstRoute;
   zavorthOwner: {

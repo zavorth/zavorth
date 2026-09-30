@@ -12,7 +12,7 @@ describe('ZavorthExternalSidecarAdapterService Approval gate', () => {
       contractVersion: ZAVORTH_EXTERNAL_SIDECAR_ADAPTER_CONTRACT_VERSION,
       status: 'sidecar-adapter-ready',
       planId: 'Zavorth External Runtime Integration',
-      stage: 'sidecar-adapter',
+      gate: 'sidecar-adapter',
       previousNativeEngineStatus: 'native-engine-ready',
     }));
     expect(snapshot.summary).toEqual(expect.objectContaining({
@@ -27,7 +27,7 @@ describe('ZavorthExternalSidecarAdapterService Approval gate', () => {
       sidecarsStarted: false,
       liveIoPerformed: false,
     }));
-    expect(snapshot.commands.nextStage).toBe('291 Connector registry - Capability Providers');
+    expect(snapshot.commands.nextAction).toBe('Connector registry - Capability Providers');
   });
 
   it('lists external surfaces through a read-only probe without starting sidecars', () => {
@@ -136,7 +136,7 @@ describe('ZavorthExternalSidecarAdapterService Approval gate', () => {
   it('projects adapter state for Dashboard as Zavorth concepts', () => {
     const snapshot = createService().buildSnapshot();
 
-    expect(snapshot.dashboardProjection).toEqual(expect.objectContaining({
+    expect(snapshot.zavorthControlProjection).toEqual(expect.objectContaining({
       title: 'External Sidecar Adapter',
       status: 'sidecar-adapter-ready',
       tone: 'ready',
@@ -147,9 +147,9 @@ describe('ZavorthExternalSidecarAdapterService Approval gate', () => {
         'approval-gated risk',
         'no sidecar execution',
       ]),
-      nextSafeAction: 'Proceed to 291 Connector registry - Capability Providers.',
+      nextSafeAction: 'Proceed to Connector registry - Capability Providers.',
     }));
-    expect(snapshot.dashboardProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
+    expect(snapshot.zavorthControlProjection.cards.map((entry) => entry.id)).toEqual(expect.arrayContaining([
       'health',
       'channels',
       'capabilities',
@@ -180,7 +180,7 @@ describe('ZavorthExternalSidecarAdapterService Approval gate', () => {
     expect(text).toContain('Inbound routed to gateway: 1');
     expect(text).toContain('Risky outbound blocked: 1');
     expect(text).toContain('Sidecars started: false');
-    expect(text).toContain('Next: 291 Connector registry - Capability Providers');
+    expect(text).toContain('Next: Connector registry - Capability Providers');
   });
 });
 

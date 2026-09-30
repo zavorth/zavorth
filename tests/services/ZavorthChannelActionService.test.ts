@@ -212,7 +212,7 @@ describe('ZavorthChannelActionService', () => {
     });
 
     expect(result.status).toBe('manual');
-    expect(result.summary).toContain('Inspecao');
+    expect(result.summary).toContain('Channel inspection ready.');
     expect(result.selected?.id).toBe('telegram');
   });
 
@@ -257,7 +257,7 @@ describe('ZavorthChannelActionService', () => {
       reason: 'channel-mesh-action',
     });
     expect(result.status).toBe('applied');
-    expect(result.summary).toContain('sem reiniciar gateways ativos');
+    expect(result.summary).toContain('without restarting active gateways');
     expect(result.policyReloadReceipt?.changedChannels).toEqual(['telegram']);
   });
 
@@ -285,9 +285,9 @@ describe('ZavorthChannelActionService', () => {
     });
 
     expect(resolveBroadcastRecipients).toHaveBeenCalledWith(['admin', 'operator']);
-    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Teste do Channel Mesh em Telegram'), ['admin', 'operator']);
+    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Test of Channel Mesh at Telegram'), ['admin', 'operator']);
     expect(result.status).toBe('applied');
-    expect(result.summary).toContain('Teste de broadcast enviado');
+    expect(result.summary).toContain('Broadcast test sent');
   });
 
   it('broadcasts a WhatsApp test payload through the late-bound stub gateway', async () => {
@@ -314,7 +314,7 @@ describe('ZavorthChannelActionService', () => {
     });
 
     expect(resolveBroadcastRecipients).toHaveBeenCalledWith([]);
-    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Teste do Channel Mesh em WhatsApp'), []);
+    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Test of Channel Mesh at WhatsApp'), []);
     expect(result.summary).toContain('WhatsApp');
     expect(result.status).toBe('applied');
   });
@@ -490,8 +490,8 @@ describe('ZavorthChannelActionService', () => {
     });
 
     expect(result.status).toBe('manual');
-    expect(result.summary).toContain('Slack preparado');
-    expect(result.details.join(' ')).toContain('Defina o transporte inicial do Slack');
+    expect(result.summary).toContain('Slack prepared');
+    expect(result.details.join(' ')).toContain('Set the initial Slack transport');
   });
 
   it('returns a native Slack checklist when the channel already uses the Web API path', async () => {
@@ -662,6 +662,6 @@ describe('ZavorthChannelActionService', () => {
       channelId: 'telegram',
       actionId: 'broadcast-test',
       requestedBy: 'operator-1',
-    })).rejects.toThrow('bridge de broadcast operacional');
+    })).rejects.toThrow('operational broadcast bridge');
   });
 });

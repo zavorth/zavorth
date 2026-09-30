@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   ChannelAdapterStatus,
   ChannelLoginQrSnapshot,
   ChannelPolicySummary,
@@ -407,7 +407,7 @@ export class ZavorthChannelMeshService {
     const actions: ChannelMeshActionDescriptor[] = [
       {
         id: `${channelId}:inspect`,
-        label: 'Inspecionar',
+        label: 'Inspect',
         kind: 'inspect',
         command: `/channels ${channelId}`,
       },
@@ -419,7 +419,7 @@ export class ZavorthChannelMeshService {
       },
       {
         id: `${channelId}:policy`,
-        label: 'Ver policy',
+        label: 'View policy',
         kind: 'policy',
         command: `/channels policy ${channelId}`,
       },
@@ -452,13 +452,13 @@ export class ZavorthChannelMeshService {
     if (entry.features.outbound && entry.readiness !== 'planned' && entry.readiness !== 'disabled') {
       actions.push({
         id: `${channelId}:broadcast-test`,
-        label: 'Testar broadcast',
+        label: 'Test broadcast',
         kind: 'broadcast-test',
         command: `/channels broadcast-test ${channelId}`,
       });
       actions.push({
         id: `${channelId}:send-test`,
-        label: 'Teste de envio',
+        label: 'Test send',
         kind: 'send-test',
         command: `/channels send-test ${channelId}`,
       });
@@ -467,13 +467,13 @@ export class ZavorthChannelMeshService {
     if (entry.features.qrLogin || entry.loginQr?.supported) {
       actions.push({
         id: `${channelId}:login-qr`,
-        label: 'QR de login',
+        label: 'Login QR',
         kind: 'login-qr',
         command: `/channels login-qr ${channelId}`,
       });
       actions.push({
         id: `${channelId}:relink`,
-        label: 'Parear again',
+        label: 'Pair again',
         kind: 'relink',
         command: `/channels relink ${channelId}`,
       });

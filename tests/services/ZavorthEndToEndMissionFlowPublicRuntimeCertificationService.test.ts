@@ -48,7 +48,7 @@ describe('ZavorthEndToEndMissionFlowPublicRuntimeCertificationService Dashboard 
       sessionId: 'checkpoint-8-test-session',
     });
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-8-end-to-end-mission-flow-public-runtime-certification');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-8-end-to-end-mission-flow-public-runtime-certification');
     expect(snapshot.status).toBe('passed');
     expect(snapshot.summary.previewFirst).toBe(true);
     expect(snapshot.summary.approvalRequestVisible).toBe(true);

@@ -240,6 +240,7 @@ export interface ZavorthControlChatSurfaceProps {
   onStop?: () => void;
   onQueue?: () => void;
   onViewReceipt?: () => void;
+  onResolveApproval?: (approvalId: string, decision: 'approved' | 'rejected') => void;
   onForkSession?: (messageId: string, turnIndex: number) => void;
   viewModel?: Record<string, unknown>;
   onExecuteCode?: (code: string, language: string) => Promise<{ stdout?: string; stderr?: string; exitCode?: number } | void> | void;
@@ -275,6 +276,7 @@ export function ZavorthControlChatSurface({
   onStop,
   onQueue,
   onViewReceipt,
+  onResolveApproval,
   onForkSession,
   viewModel = {},
   onExecuteCode,

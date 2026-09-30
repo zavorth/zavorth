@@ -54,7 +54,7 @@ describe('ZavorthControl memory plane endpoint', () => {
           latestHistoricalAt: null,
         },
         replay: {
-          headline: 'Replay pronto.',
+          headline: 'Replay ready.',
         },
         artifacts: {
           recent: [],
@@ -64,15 +64,15 @@ describe('ZavorthControl memory plane endpoint', () => {
         },
         workspace: {
           workspace: 'C:/repo',
-          summary: 'Workspace pronto para entrega.',
+          summary: 'Workspace ready for delivery.',
           recentArtifacts: [],
           continuityRecommendations: [],
           workflowRecommendations: [],
         },
         suggestedActions: [],
         narrative: {
-          headline: 'Retomada e entregas prontas.',
-          operatorSummary: 'Snapshot oficial do memory plane.',
+          headline: 'Resume and deliverables ready.',
+          operatorSummary: 'Official memory plane snapshot.',
         },
       })),
     };
@@ -93,8 +93,8 @@ describe('ZavorthControl memory plane endpoint', () => {
       expect.objectContaining({
         available: true,
         narrative: expect.objectContaining({
-          headline: 'Retomada e entregas prontas.',
-          operatorSummary: 'Snapshot oficial do memory plane.',
+          headline: 'Resume and deliverables ready.',
+          operatorSummary: 'Official memory plane snapshot.',
         }),
         summary: expect.objectContaining({
           persistedMemories: 2,

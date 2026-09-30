@@ -47,7 +47,7 @@ describe('ZavorthExternalRuntimeBridgeService Intent model0', () => {
     ]);
     expect(byId.get('error-classifier')).toEqual(expect.objectContaining({
       decision: 'absorb',
-      stage: 'native-engine',
+      gate: 'native-engine',
       naturalFirstRoute: 'governed-execution',
       zavorthOwner: expect.objectContaining({
         contract: 'ZavorthErrorClassifierContract',
@@ -64,7 +64,7 @@ describe('ZavorthExternalRuntimeBridgeService Intent model0', () => {
     }));
     expect(byId.get('channel-gateway-normalization')).toEqual(expect.objectContaining({
       sourceRuntimeIds: expect.arrayContaining(['acp-compatible-sidecar']),
-      stage: 'channels-messaging',
+      gate: 'channels-messaging',
       naturalFirstRoute: 'capability-discovery',
     }));
   });
