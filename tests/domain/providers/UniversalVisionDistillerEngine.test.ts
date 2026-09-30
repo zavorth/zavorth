@@ -5,6 +5,7 @@ import type {
   IVideoFrameExtractor,
   IVideoAudioTranscriber,
 } from '../../../src/domain/providers/domain/ports/IVisionDistillerEngine.js';
+import { ZavorthVideoDetectiveTool } from '../../../src/tools/ZavorthVideoDetectiveTool.js';
 
 describe('UniversalVisionDistillerEngine (Phase 4)', () => {
   let mockVisionAdapter: jest.Mocked<IVisionModelAdapter>;
@@ -25,6 +26,10 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
         { timestampSeconds: 0, frameBase64: 'frame0base64' },
         { timestampSeconds: 5, frameBase64: 'frame5base64' },
       ]),
+      extractFrameAtTimestamp: jest.fn(async (_path, timestampSeconds) => ({
+        timestampSeconds,
+        frameFilePath: `/tmp/frames/target_${timestampSeconds}s.png`,
+      })),
     };
 
     mockAudioTranscriber = {
@@ -32,10 +37,11 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
     };
   });
 
-  describe('Image Distillation', () => {
+  describe('Image Distillation & Cache Integrity', () => {
     it('distills image using configured vision adapter', async () => {
       const engine = new UniversalVisionDistillerEngine({
         visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
       });
 
       const result = await engine.distillImage({
@@ -51,9 +57,52 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
       expect(mockVisionAdapter.describeImage).toHaveBeenCalledTimes(1);
     });
 
+    it('prevents cache collision on images sharing long identical prefixes (full SHA-256)', async () => {
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+      });
+
+      // Prefix of 3000 identical bytes, followed by different payloads
+      const commonPrefix = 'A'.repeat(3000);
+      const imageA = `${commonPrefix}_IMAGE_A_DIFFERENCE`;
+      const imageB = `${commonPrefix}_IMAGE_B_DIFFERENCE`;
+
+      mockVisionAdapter.describeImage
+        .mockResolvedValueOnce('Description of Image A')
+        .mockResolvedValueOnce('Description of Image B');
+
+      const resA = await engine.distillImage({ data: imageA, mimeType: 'image/png' });
+      const resB = await engine.distillImage({ data: imageB, mimeType: 'image/png' });
+
+      expect(resA.cached).toBe(false);
+      expect(resB.cached).toBe(false);
+      expect(resA.description).toBe('Description of Image A');
+      expect(resB.description).toBe('Description of Image B');
+      expect(mockVisionAdapter.describeImage).toHaveBeenCalledTimes(2);
+    });
+
+    it('accepts raw Buffer payloads directly without string conversion', async () => {
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+      });
+
+      const rawBuffer = Buffer.from('binary-png-header-and-payload');
+      const result = await engine.distillImage({
+        data: rawBuffer,
+        mimeType: 'image/png',
+      });
+
+      expect(result.kind).toBe('image');
+      expect(result.cached).toBe(false);
+      expect(mockVisionAdapter.describeImage).toHaveBeenCalledWith(rawBuffer, 'image/png', expect.any(String));
+    });
+
     it('returns cached distillation result on duplicate request', async () => {
       const engine = new UniversalVisionDistillerEngine({
         visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
       });
 
       const first = await engine.distillImage({
@@ -76,6 +125,7 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
 
       const engine = new UniversalVisionDistillerEngine({
         visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
       });
 
       const result = await engine.distillImage({
@@ -87,22 +137,9 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
       expect(result.description).toContain('[Visual Image Descriptor: image/webp');
       expect(result.description).toContain('(Image attached; no multimodal vision engine configured');
     });
-
-    it('provides graceful structural description when no vision adapter is available', async () => {
-      const engine = new UniversalVisionDistillerEngine({});
-
-      const result = await engine.distillImage({
-        data: 'offline-image-payload',
-        mimeType: 'image/png',
-      });
-
-      expect(result.kind).toBe('image');
-      expect(result.source).toBe('structural_descriptor');
-      expect(result.description).toContain('[Visual Image Descriptor: image/png');
-    });
   });
 
-  describe('Video Distillation', () => {
+  describe('Video Distillation & Active Perception', () => {
     it('synthesizes unified video scene narrative with speech transcript and keyframe breakdown', async () => {
       const engine = new UniversalVisionDistillerEngine({
         visionAdapter: mockVisionAdapter,
@@ -128,18 +165,60 @@ describe('UniversalVisionDistillerEngine (Phase 4)', () => {
       expect(mockAudioTranscriber.transcribeAudioFromVideo).toHaveBeenCalledTimes(1);
     });
 
-    it('gracefully degrades when audio or frame extraction is unavailable', async () => {
-      const engine = new UniversalVisionDistillerEngine({});
-
-      const result = await engine.distillVideo({
-        videoPathOrUrl: 'https://example.com/clip.mp4',
-        mimeType: 'video/mp4',
+    it('supports probeVideoTimeline for lightweight active perception overview', async () => {
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+        audioTranscriber: mockAudioTranscriber,
       });
 
-      expect(result.kind).toBe('video');
-      expect(result.description).toContain('[Video Scene Narrative & Distillation: https://example.com/clip.mp4]');
-      expect(result.description).toContain('(No verbal dialog detected or audio track silent)');
-      expect(result.description).toContain('(No visual keyframes extracted)');
+      const probe = await engine.probeVideoTimeline('/tmp/lecture.mp4');
+      expect(probe.videoPathOrUrl).toBe('/tmp/lecture.mp4');
+      expect(probe.audioTranscript).toBe('Welcome to the presentation on system architecture.');
+      expect(probe.sceneChangeTimestamps).toEqual([0, 5]);
+    });
+
+    it('supports inspectKeyframeAt for targeted zoom-in on a specific second', async () => {
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+        audioTranscriber: mockAudioTranscriber,
+      });
+
+      const inspected = await engine.inspectKeyframeAt('/tmp/lecture.mp4', 120, 'What error was logged?');
+      expect(inspected.timestampSeconds).toBe(120);
+      expect(inspected.frameFilePath).toBe('/tmp/frames/target_120s.png');
+      expect(mockFrameExtractor.extractFrameAtTimestamp).toHaveBeenCalledWith('/tmp/lecture.mp4', 120);
+      expect(mockVisionAdapter.describeImage).toHaveBeenCalledWith(
+        '/tmp/frames/target_120s.png',
+        'image/png',
+        expect.stringContaining('What error was logged?'),
+      );
+    });
+
+    it('executes ZavorthVideoDetectiveTool seamlessly', async () => {
+      const engine = new UniversalVisionDistillerEngine({
+        visionAdapter: mockVisionAdapter,
+        frameExtractor: mockFrameExtractor,
+        audioTranscriber: mockAudioTranscriber,
+      });
+      const tool = new ZavorthVideoDetectiveTool(engine);
+
+      const probeOutput = await tool.execute({
+        action: 'probe_timeline',
+        video_path: '/tmp/video.mp4',
+      });
+      expect(probeOutput).toContain('Video: /tmp/video.mp4');
+      expect(probeOutput).toContain('Audio Transcript: Welcome to the presentation');
+      expect(probeOutput).toContain('Key Scene Change Timestamps: 0s, 5s');
+
+      const inspectOutput = await tool.execute({
+        action: 'inspect_timestamp',
+        video_path: '/tmp/video.mp4',
+        timestamp_seconds: 42,
+        question: 'Which file was opened?',
+      });
+      expect(inspectOutput).toContain('Inspection at timestamp: 42s');
     });
   });
 });

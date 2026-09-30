@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
 import { logger } from '../../../../logger.js';
 import type {
   ImageDistillationRequest,
@@ -6,10 +7,14 @@ import type {
   IVideoFrameExtractor,
   IVisionDistillerEngine,
   IVisionModelAdapter,
+  KeyframeInspectionResult,
   MediaDistillationResult,
   VideoDistillationRequest,
+  VideoTimelineProbeResult,
   VisualKeyframeScene,
 } from '../ports/IVisionDistillerEngine.js';
+import { DefaultVisionModelAdapter } from '../../infrastructure/adapters/media/DefaultVisionModelAdapter.js';
+import { FfmpegVideoFrameExtractor } from '../../infrastructure/adapters/media/FfmpegVideoFrameExtractor.js';
 
 interface CacheEntry {
   readonly result: MediaDistillationResult;
@@ -17,9 +22,9 @@ interface CacheEntry {
 }
 
 export interface UniversalVisionDistillerOptions {
-  visionAdapter?: IVisionModelAdapter;
-  frameExtractor?: IVideoFrameExtractor;
-  audioTranscriber?: IVideoAudioTranscriber;
+  visionAdapter?: IVisionModelAdapter | null;
+  frameExtractor?: IVideoFrameExtractor | null;
+  audioTranscriber?: IVideoAudioTranscriber | null;
   cacheMaxEntries?: number;
   cacheTtlMs?: number;
 }
@@ -28,6 +33,7 @@ export interface UniversalVisionDistillerOptions {
  * Universal Vision & Video Distiller Engine.
  * Converts visual images and rich videos into structured, high-fidelity perceptual narratives
  * and transcripts, empowering text-only models to comprehend multimodal media.
+ * Supports active perception (timeline probing and targeted timestamp inspection).
  */
 export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
   private readonly visionAdapter: IVisionModelAdapter | null;
@@ -38,8 +44,8 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
   private readonly cache = new Map<string, CacheEntry>();
 
   constructor(options: UniversalVisionDistillerOptions = {}) {
-    this.visionAdapter = options.visionAdapter || null;
-    this.frameExtractor = options.frameExtractor || null;
+    this.visionAdapter = options.visionAdapter !== undefined ? options.visionAdapter : new DefaultVisionModelAdapter();
+    this.frameExtractor = options.frameExtractor !== undefined ? options.frameExtractor : new FfmpegVideoFrameExtractor();
     this.audioTranscriber = options.audioTranscriber || null;
     this.cacheMaxEntries = options.cacheMaxEntries ?? 200;
     this.cacheTtlMs = options.cacheTtlMs ?? 3_600_000; // 1 hour default TTL
@@ -50,17 +56,22 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
   }
 
   public async distillImage(request: ImageDistillationRequest): Promise<MediaDistillationResult> {
-    const cacheKey = this.computeHash(`image:${request.mimeType}:${request.data.slice(0, 1024)}:${request.promptHint || ''}`);
+    const rawBuffer = Buffer.isBuffer(request.data)
+      ? request.data
+      : Buffer.from(request.data, 'utf-8');
+    const fullPayloadHash = createHash('sha256').update(rawBuffer).digest('hex');
+    const cacheKey = this.computeHash(`image:${request.mimeType}:${fullPayloadHash}:${request.promptHint || ''}`);
+
     const cached = this.getFromCache(cacheKey);
     if (cached) {
       return { ...cached, cached: true };
     }
 
-    const estimatedKb = Math.round((request.data.length * 0.75) / 1024);
+    const estimatedKb = Math.round((rawBuffer.length * 0.75) / 1024);
     let description: string;
     let source = 'structural_descriptor';
 
-    if (this.visionAdapter?.isAvailable()) {
+    if (this.visionAdapter && this.visionAdapter.isAvailable()) {
       try {
         const prompt = request.promptHint
           ? `Analyze this image in detail. User context: "${request.promptHint}". Describe the layout, visible text (OCR), UI components, diagram structure, and primary subjects concisely.`
@@ -69,10 +80,10 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
         source = `vision_adapter:${this.visionAdapter.id}`;
       } catch (adapterError: unknown) {
         logger.warn('[VisionDistiller] Vision adapter call failed, falling back to structural descriptor', adapterError);
-        description = this.buildFallbackImageDescription(request.mimeType, estimatedKb, cacheKey);
+        description = this.buildFallbackImageDescription(request.mimeType, estimatedKb, fullPayloadHash);
       }
     } else {
-      description = this.buildFallbackImageDescription(request.mimeType, estimatedKb, cacheKey);
+      description = this.buildFallbackImageDescription(request.mimeType, estimatedKb, fullPayloadHash);
     }
 
     const result: MediaDistillationResult = {
@@ -90,7 +101,9 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
   }
 
   public async distillVideo(request: VideoDistillationRequest): Promise<MediaDistillationResult> {
-    const cacheKey = this.computeHash(`video:${request.videoPathOrUrl}:${request.maxFrames || 5}:${request.promptHint || ''}`);
+    const fullSourceHash = createHash('sha256').update(request.videoPathOrUrl).digest('hex');
+    const cacheKey = this.computeHash(`video:${fullSourceHash}:${request.maxFrames || 5}:${request.promptHint || ''}`);
+
     const cached = this.getFromCache(cacheKey);
     if (cached) {
       return { ...cached, cached: true };
@@ -109,30 +122,39 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
       }
     }
 
-    // 2. Visual keyframe extraction and scene breakdown
+    // 2. Visual keyframe extraction with intelligent scene change detection
     const keyframes: VisualKeyframeScene[] = [];
     if (this.frameExtractor) {
       try {
         const rawFrames = await this.frameExtractor.extractFrames(request.videoPathOrUrl, {
-          maxFrames: request.maxFrames ?? 5,
+          maxFrames: request.maxFrames ?? 6,
           intervalSeconds: request.frameIntervalSeconds ?? 5,
+          detectSceneChanges: request.detectSceneChanges !== false,
         });
 
         for (let i = 0; i < rawFrames.length; i++) {
           const frame = rawFrames[i];
           let sceneDesc = `Keyframe at ${this.formatTimestamp(frame.timestampSeconds)}`;
-          if (this.visionAdapter?.isAvailable()) {
+
+          if (this.visionAdapter && this.visionAdapter.isAvailable()) {
             try {
-              const framePrompt = `Describe what is occurring in this video frame at timestamp ${this.formatTimestamp(frame.timestampSeconds)}. Identify visible actions, text, or scene shifts.`;
-              sceneDesc = await this.visionAdapter.describeImage(frame.frameBase64, 'image/jpeg', framePrompt);
+              const frameData = frame.frameFilePath && fs.existsSync(frame.frameFilePath)
+                ? frame.frameFilePath
+                : frame.frameBase64 || '';
+              if (frameData) {
+                const framePrompt = `Describe what is occurring in this video frame at timestamp ${this.formatTimestamp(frame.timestampSeconds)}. Identify visible actions, text, or scene shifts.`;
+                sceneDesc = await this.visionAdapter.describeImage(frameData, 'image/png', framePrompt);
+              }
             } catch (frameErr: unknown) {
               logger.warn(`[VisionDistiller] Keyframe ${i + 1} analysis failed`, frameErr);
             }
           }
+
           keyframes.push({
             frameIndex: i + 1,
             timestampSeconds: frame.timestampSeconds,
             description: sceneDesc,
+            frameFilePath: frame.frameFilePath,
           });
         }
       } catch (frameErr: unknown) {
@@ -165,6 +187,78 @@ export class UniversalVisionDistillerEngine implements IVisionDistillerEngine {
 
     this.saveToCache(cacheKey, result);
     return result;
+  }
+
+  /**
+   * Active Perception: Probes a video timeline for speech and major scene transitions
+   * without loading all keyframes into context at once.
+   */
+  public async probeVideoTimeline(videoPathOrUrl: string): Promise<VideoTimelineProbeResult> {
+    let audioTranscript: string | undefined;
+    if (this.audioTranscriber) {
+      try {
+        audioTranscript = await this.audioTranscriber.transcribeAudioFromVideo(videoPathOrUrl);
+      } catch {
+        // Ignored in probe
+      }
+    }
+
+    const sceneChangeTimestamps: number[] = [];
+    if (this.frameExtractor) {
+      try {
+        const frames = await this.frameExtractor.extractFrames(videoPathOrUrl, {
+          maxFrames: 12,
+          detectSceneChanges: true,
+        });
+        for (const f of frames) {
+          sceneChangeTimestamps.push(f.timestampSeconds);
+        }
+      } catch {
+        // Ignored in probe
+      }
+    }
+
+    return {
+      videoPathOrUrl,
+      audioTranscript,
+      sceneChangeTimestamps,
+    };
+  }
+
+  /**
+   * Active Perception: Inspects a specific keyframe at a precise timestamp.
+   * Allows the LLM (as detective) to zoom in on a moment of interest.
+   */
+  public async inspectKeyframeAt(
+    videoPathOrUrl: string,
+    timestampSeconds: number,
+    question?: string,
+  ): Promise<KeyframeInspectionResult> {
+    let frameFilePath: string | undefined;
+    if (this.frameExtractor?.extractFrameAtTimestamp) {
+      const extracted = await this.frameExtractor.extractFrameAtTimestamp(videoPathOrUrl, timestampSeconds);
+      if (extracted?.frameFilePath) {
+        frameFilePath = extracted.frameFilePath;
+      }
+    }
+
+    let description = `Frame at ${this.formatTimestamp(timestampSeconds)}`;
+    if (frameFilePath && this.visionAdapter?.isAvailable()) {
+      try {
+        const prompt = question
+          ? `User question about frame at ${this.formatTimestamp(timestampSeconds)}: "${question}". Answer clearly based on visual evidence.`
+          : `Describe visual contents and visible text at timestamp ${this.formatTimestamp(timestampSeconds)}.`;
+        description = await this.visionAdapter.describeImage(frameFilePath, 'image/png', prompt);
+      } catch (err: unknown) {
+        logger.warn('[VisionDistiller] Keyframe targeted inspection failed', err);
+      }
+    }
+
+    return {
+      timestampSeconds,
+      description,
+      frameFilePath,
+    };
   }
 
   private buildFallbackImageDescription(mimeType: string, sizeKb: number, hash: string): string {
