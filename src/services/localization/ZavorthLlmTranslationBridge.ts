@@ -1,20 +1,103 @@
 import type { TranslationProviderBridge } from './ZavorthOnDemandTranslationService.js';
 import { ZavorthLlmRuntimeService } from '../ZavorthLlmRuntimeService.js';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 
 /**
  * Reasoning models exceed the OpenAI-compat protocol default fetch budget
- * (60s) on dense translation chunks. i18n synthesis uses a generous default,
- * operator-overridable via env; the env is read per call so a long-running
- * generator process picks up changes without a restart.
+ * (60s) on dense translation chunks. The budget adapts at runtime: it scales
+ * with the observed worst-case duration per payload bucket, so small chunks do
+ * not needlessly inherit a 5-minute ceiling and dense chunks stop aborting.
+ * ZAVORTH_I18N_LLM_TIMEOUT_MS is a hard manual override; the env is read per
+ * call so long-running generator processes pick changes up without restart.
  */
-const DEFAULT_I18N_LLM_TIMEOUT_MS = 300_000;
-function resolveI18nTimeoutMs(): number {
-  const raw = process.env.ZAVORTH_I18N_LLM_TIMEOUT_MS;
-  if (raw === undefined || raw.trim() === '') {
+export const DEFAULT_I18N_LLM_TIMEOUT_MS = 300_000;
+const MIN_I18N_LLM_TIMEOUT_MS = 120_000;
+const MAX_I18N_LLM_TIMEOUT_MS = 900_000;
+
+/** payload-size bucket (1 KiB granularity) so budgets track input density */
+export function latencyBucket(payloadLength: number): number {
+  return Math.max(1, Math.ceil(payloadLength / 1024));
+}
+
+/** Pure: observed durations feed the budget; unseen buckets fall back to default. */
+export function computeAdaptiveTimeoutMs(
+  payloadLength: number,
+  observedMaxMsByBucket: ReadonlyMap<number, number>,
+): number {
+  const bucket = latencyBucket(payloadLength);
+  const observed = observedMaxMsByBucket.get(bucket);
+  if (observed === undefined) {
     return DEFAULT_I18N_LLM_TIMEOUT_MS;
   }
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_I18N_LLM_TIMEOUT_MS;
+  return Math.min(MAX_I18N_LLM_TIMEOUT_MS, Math.max(MIN_I18N_LLM_TIMEOUT_MS, Math.ceil(observed * 2)));
+}
+
+const observedMaxMsByBucket = new Map<number, number>();
+let ledgerLoaded = false;
+
+function latencyLedgerPath(): string {
+  return process.env.ZAVORTH_I18N_LATENCY_LEDGER ?? path.join(os.homedir(), '.zavorth', 'locales', '.i18n-latency-ledger.json');
+}
+
+/**
+ * Reasoning-model latency varies per route and payload density; the ledger
+ * survives process restarts so a fresh CLI inherits the learned budget instead
+ * of paying the blind 60s abort once per dense section again.
+ */
+function loadLatencyLedger(): void {
+  if (ledgerLoaded) {
+    return;
+  }
+  ledgerLoaded = true;
+  try {
+    const raw = fs.readFileSync(latencyLedgerPath(), 'utf8');
+    const parsed = JSON.parse(raw) as { buckets?: Record<string, number> };
+    for (const [bucket, maxMs] of Object.entries(parsed.buckets ?? {})) {
+      const index = Number(bucket);
+      if (Number.isFinite(index) && Number.isFinite(maxMs) && maxMs > 0) {
+        observedMaxMsByBucket.set(index, maxMs);
+      }
+    }
+  } catch {
+    // Missing or unreadable ledger is fine: first observed latency seeds it.
+  }
+}
+
+function persistLatencyLedger(): void {
+  try {
+    fs.mkdirSync(path.dirname(latencyLedgerPath()), { recursive: true });
+    const buckets: Record<string, number> = {};
+    for (const [bucket, maxMs] of observedMaxMsByBucket) {
+      buckets[String(bucket)] = maxMs;
+    }
+    fs.writeFileSync(latencyLedgerPath(), JSON.stringify({ buckets }), 'utf8');
+  } catch {
+    // Scorekeeping must never break translation; a lost observation only re-tunes later.
+  }
+}
+
+export function recordI18nLatencyObservation(payloadLength: number, durationMs: number): void {
+  loadLatencyLedger();
+  const bucket = latencyBucket(payloadLength);
+  const current = observedMaxMsByBucket.get(bucket);
+  if (current === undefined || durationMs > current) {
+    observedMaxMsByBucket.set(bucket, durationMs);
+    persistLatencyLedger();
+  }
+}
+
+export function resolveI18nTimeoutMs(payloadLength: number): number {
+  const raw = process.env.ZAVORTH_I18N_LLM_TIMEOUT_MS;
+  if (raw !== undefined && raw.trim() !== '') {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  loadLatencyLedger();
+  return computeAdaptiveTimeoutMs(payloadLength, observedMaxMsByBucket);
 }
 
 /**
@@ -55,17 +138,18 @@ export class ZavorthLlmTranslationBridge implements TranslationProviderBridge {
   public async completePrompt(prompt: string): Promise<string> {
     this.promptCalls += 1;
     this.emitPromptDebug(prompt);
+    const timeoutMs = resolveI18nTimeoutMs(prompt.length);
+    const startedAt = Date.now();
     const result = await this.runtime.synthesize(
       'You are a precise localization engine. Follow the user instruction exactly and output only the requested payload.',
       prompt,
       {
         temperature: 0.2,
         ...(this.modelName ? { modelName: this.modelName } : {}),
-        // Reasoning models exceed the OpenAI-compat fetch default (60s) on
-        // dense chunks; i18n synthesis needs a generous budget.
-        timeoutMs: resolveI18nTimeoutMs(),
+        timeoutMs,
       },
     );
+    recordI18nLatencyObservation(prompt.length, Date.now() - startedAt);
     this.observedProviderName = result.providerName;
     this.observedModelName = result.modelName ?? undefined;
     return result.content;
