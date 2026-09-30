@@ -1,6 +1,7 @@
 import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
 import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
 import { ServiceCompositionRoot } from './ServiceCompositionRoot.js';
+import { composeOperatorSurface } from './operatorSurfaceComposition.js';
 import { ensureProviderPluginsLoaded } from '../providers/plugin/ProviderPluginDiscovery.js';
 import { logger } from '../logger.js';
 import { initializeBootstrapFoundation, runCapabilityPreflight, startRemoteRuntimeServices } from './bootstrapFoundation.js';
@@ -34,6 +35,14 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
     runtimeLogMaintenanceService,
   );
 
+  composeOperatorSurface({
+    logRepo: foundation.logRepo,
+    taskManager: foundation.taskManager,
+    mcpRuntimeService: foundation.mcpRuntime,
+    mcpCapabilityControlPlaneService: foundation.mcpCapabilityControlPlaneService,
+    legacyUnifiedGateway: foundation.legacyUnifiedGateway ?? null,
+    agentGateway: foundation.agentGateway,
+  });
   const botGateway = await startZavorthControlSurface(foundation, supervisor);
   const runtimeServices = await startRemoteRuntimeServices(foundation, supervisor);
   const surfaceRuntime = composeSurfaceRuntime(foundation, botGateway);

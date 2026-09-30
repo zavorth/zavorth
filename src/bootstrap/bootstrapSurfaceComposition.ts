@@ -114,6 +114,11 @@ export function composeSurfaceRuntime(
 
   const sharedChannelBroadcastGateways: Partial<Record<string, BroadcastCapableGateway>> = { ...gateways } as Partial<Record<string, BroadcastCapableGateway>>;
 
+  if (ServiceRegistry.has(ServiceTokens.OperatorChannelActionService)) {
+    ServiceRegistry.get(ServiceTokens.OperatorChannelActionService)
+      .attachBroadcastGateway('telegram', botGateway);
+  }
+
   sharedSurfaceCommandService.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);
   botGateway.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);
   botGateway.attachChannelIngressGateways({

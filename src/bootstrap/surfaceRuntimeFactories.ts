@@ -62,7 +62,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   registerOnce(ServiceTokens.GatewaySessionService, () =>
     new GatewaySessionService({
       taskManager: foundation.taskManager,
-      permissionService: botGateway.getPermissionService(),
+      permissionService: resolveSharedPermissionService(botGateway),
     }));
   registerOnce(ServiceTokens.GatewaySessionReadModelService, (resolver) =>
     new GatewaySessionReadModelService(
@@ -107,7 +107,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       trustLedgerPersistencePath: path.join(config.dataDir, 'memory', 'trust-ledger.json'),
       workspaceOperationalMemoryService: new WorkspaceOperationalMemoryService(
         foundation.taskManager,
-        botGateway.getPermissionService(),
+        resolveSharedPermissionService(botGateway),
       ),
     }));
   registerOnce(ServiceTokens.ZavorthToolSurfaceService, (resolver) =>
@@ -168,8 +168,13 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     new CentralChannelRuntimeService(centralChannelRuntimeDeps(resolver, deps)));
 }
 
-function registerOnce<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {
-  if (!ServiceRegistry.has(token)) {
+function resolveSharedPermissionService(botGateway: BotGateway) {
+  return ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
+    : botGateway.getPermissionService();
+}
+
+function registerOnce<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {  if (!ServiceRegistry.has(token)) {
     ServiceRegistry.registerFactory(token, factory);
   }
 }
@@ -187,7 +192,7 @@ function sharedSurfaceCommandDeps(
     toolSurfaceService: resolver.get(ServiceTokens.ZavorthToolSurfaceService),
     gatewayService: resolver.get(ServiceTokens.ZavorthGatewayService),
     discordSurfacePolicyService: resolver.get(ServiceTokens.DiscordSurfacePolicyService),
-    permissionService: botGateway.getPermissionService(),
+    permissionService: resolveSharedPermissionService(botGateway),
     taskApprovalController: botGateway.getPermissionController() as unknown as SharedSurfaceCommandServiceDeps['taskApprovalController'],
     taskExecutionController: botGateway.getExecutionController() as unknown as SharedSurfaceCommandServiceDeps['taskExecutionController'],
     surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),

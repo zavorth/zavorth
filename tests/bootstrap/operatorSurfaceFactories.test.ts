@@ -6,6 +6,15 @@ import { PermissionService } from '../../src/services/PermissionService.js';
 import { OperatorModeService } from '../../src/services/OperatorModeService.js';
 import { HostIdentityService } from '../../src/services/HostIdentityService.js';
 import { EchoOutputStageService } from '../../src/services/EchoOutputStageService.js';
+import { AuditLogger } from '../../src/monitoring/AuditLogger.js';
+import { SecurityLockService } from '../../src/services/SecurityLockService.js';
+import { WslControlService } from '../../src/services/WslControlService.js';
+import type { TelemetryRuntimeService } from '../../src/observability/telemetry/TelemetryRuntimeService.js';
+
+type AnyAsService = {
+  <T>(input: unknown): T;
+};
+const asService = ((input: unknown) => input) as AnyAsService;
 
 describe('operatorSurfaceFactories', () => {
   beforeEach(() => {
@@ -23,6 +32,9 @@ describe('operatorSurfaceFactories', () => {
     expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceModeService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceHostIdentityService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorAuditLogger)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSecurityLockService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorWslControlService)).toBe(true);
   });
 
   it('resolves the real services and caches one instance per token', () => {
@@ -32,12 +44,38 @@ describe('operatorSurfaceFactories', () => {
     const mode = ServiceRegistry.get(ServiceTokens.OperatorSurfaceModeService);
     const hostIdentity = ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService);
     const echoStage = ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService);
+    const auditLogger = ServiceRegistry.get(ServiceTokens.OperatorAuditLogger);
+    const securityLock = ServiceRegistry.get(ServiceTokens.OperatorSecurityLockService);
+    const wslControl = ServiceRegistry.get(ServiceTokens.OperatorWslControlService);
 
     expect(permission).toBeInstanceOf(PermissionService);
     expect(mode).toBeInstanceOf(OperatorModeService);
     expect(hostIdentity).toBeInstanceOf(HostIdentityService);
     expect(echoStage).toBeInstanceOf(EchoOutputStageService);
+    expect(auditLogger).toBeInstanceOf(AuditLogger);
+    expect(securityLock).toBeInstanceOf(SecurityLockService);
+    expect(wslControl).toBeInstanceOf(WslControlService);
     expect(ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)).toBe(permission);
+  });
+
+  it('wires the shared telemetry runtime into the permission service when present', () => {
+    const telemetryRuntime = asService<TelemetryRuntimeService>({ marker: 'telemetry' });
+    ServiceRegistry.register(ServiceTokens.TelemetryRuntimeService, telemetryRuntime);
+    registerOperatorSurfaceFactories();
+
+    const permission = ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService);
+    const probed = permission as unknown as { telemetryRuntime: TelemetryRuntimeService | null };
+
+    expect(probed.telemetryRuntime).toBe(telemetryRuntime);
+  });
+
+  it('falls back to a telemetry-less permission service when no runtime is registered', () => {
+    registerOperatorSurfaceFactories();
+
+    const permission = ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService);
+    const probed = permission as unknown as { telemetryRuntime: TelemetryRuntimeService | null };
+
+    expect(probed.telemetryRuntime).toBeNull();
   });
 
   it('stays idempotent under recomposition', () => {

@@ -1,0 +1,108 @@
+import { OperationsHealthService } from '../observability/OperationsHealthService.js';
+import { OperationsDashboardService } from '../services/OperationsDashboardService.js';
+import { OperatorBriefService } from '../observability/OperatorBriefService.js';
+import { OperationsReportService } from '../observability/OperationsReportService.js';
+import { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
+import { SessionContinuityService } from '../runtime/context/SessionContinuityService.js';
+import { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
+import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
+import { ZavorthChannelActionService } from '../services/ZavorthChannelActionService.js';
+import { ZavorthControlService } from '../services/ZavorthControlService.js';
+import type { PermissionService } from '../services/PermissionService.js';
+import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
+import type { LogRepository } from '../storage/LogRepository.js';
+import type { TaskManager } from '../orchestrator/TaskManager.js';
+import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
+import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
+import { ServiceRegistry } from './ServiceRegistry.js';
+import { ServiceTokens } from './ServiceTokens.js';
+
+export type OperatorSurfaceFoundationDeps = {
+  readonly logRepo: LogRepository;
+  readonly taskManager: TaskManager;
+  readonly mcpRuntimeService: McpRuntimeService;
+  readonly mcpCapabilityControlPlaneService: McpCapabilityControlPlaneService;
+  readonly legacyUnifiedGateway: LegacyUnifiedGatewayAdapter | null;
+  readonly agentGateway: ZavorthAgentGateway;
+};
+
+export type OperatorWebBuilder = (stack: {
+  readonly permissionService: PermissionService;
+  readonly runtimeDiagnostics: RuntimeDiagnosticsService;
+  readonly operationsHealthService: OperationsHealthService;
+  readonly operationsCockpitService: OperationsDashboardService;
+  readonly operatorBriefService: OperatorBriefService;
+  readonly operationsReportService: OperationsReportService;
+  readonly productObservabilityService: ProductObservabilityService;
+  readonly channelActionService: ZavorthChannelActionService;
+}) => ZavorthControlService;
+
+export function composeOperatorSurface(
+  deps: OperatorSurfaceFoundationDeps,
+  buildWeb: OperatorWebBuilder = defaultOperatorWebBuilder(deps),
+): void {
+  if (ServiceRegistry.has(ServiceTokens.OperatorWebControlService)) {
+    return;
+  }
+
+  const permissionService = ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService);
+  const runtimeDiagnostics = new RuntimeDiagnosticsService(deps.taskManager, deps.logRepo);
+  const operationsHealthService = new OperationsHealthService(deps.logRepo);
+  const operationsCockpitService = new OperationsDashboardService(deps.logRepo, {
+    operationsHealthService,
+  });
+  const operatorBriefService = new OperatorBriefService(operationsCockpitService);
+  const sessionContinuityService = new SessionContinuityService(deps.taskManager);
+  const workflowRunService = new WorkflowRunService();
+  const productObservabilityService = new ProductObservabilityService(
+    deps.taskManager,
+    permissionService,
+    { workflowRunService },
+  );
+  const channelActionService = new ZavorthChannelActionService();
+  const operationsReportService = new OperationsReportService(
+    operationsCockpitService,
+    runtimeDiagnostics,
+    deps.taskManager,
+    permissionService,
+    operatorBriefService,
+    sessionContinuityService,
+    resolveCanonicalActorUserId(),
+  );
+  const zavorthControlService = buildWeb({
+    permissionService,
+    runtimeDiagnostics,
+    operationsHealthService,
+    operationsCockpitService,
+    operatorBriefService,
+    operationsReportService,
+    productObservabilityService,
+    channelActionService,
+  });
+
+  ServiceRegistry.register(ServiceTokens.RuntimeDiagnosticsService, runtimeDiagnostics);
+  ServiceRegistry.register(ServiceTokens.OperatorChannelActionService, channelActionService);
+  ServiceRegistry.register(ServiceTokens.OperatorOperationsReportService, operationsReportService);
+  ServiceRegistry.register(ServiceTokens.OperatorWorkflowRunService, workflowRunService);
+  ServiceRegistry.register(ServiceTokens.OperatorProductObservabilityService, productObservabilityService);
+  ServiceRegistry.register(ServiceTokens.OperatorWebControlService, zavorthControlService);
+}
+
+function defaultOperatorWebBuilder(deps: OperatorSurfaceFoundationDeps): OperatorWebBuilder {
+  return (stack) => new ZavorthControlService(deps.logRepo, {
+    operationsHealthService: stack.operationsHealthService,
+    operationsCockpitService: stack.operationsCockpitService,
+    operatorBriefService: stack.operatorBriefService,
+    operationsReportService: stack.operationsReportService,
+    productObservabilityService: stack.productObservabilityService,
+    channelActionService: stack.channelActionService,
+    mcpRuntimeService: deps.mcpRuntimeService,
+    legacyUnifiedGateway: deps.legacyUnifiedGateway,
+    agentGateway: deps.agentGateway,
+    echoOutputStage: ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService),
+    mcpCapabilityControlPlaneService: deps.mcpCapabilityControlPlaneService,
+    permissionService: stack.permissionService,
+  });
+}

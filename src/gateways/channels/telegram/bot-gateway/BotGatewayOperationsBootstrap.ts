@@ -1,4 +1,3 @@
-import { config } from "../../../../config/index.js";
 import { resolveCanonicalActorUserId } from "../../../../identity/CanonicalActorResolver.js";
 import type { LiveChannelBroadcastGatewayContract } from "../../../../contracts/PlatformContract.js";
 import { TaskManager } from "../../../../orchestrator/TaskManager.js";
@@ -12,6 +11,8 @@ import { ZavorthControlService } from "../../../../services/ZavorthControlServic
 import { DailyReportService } from "../../../../services/DailyReportService.js";
 import { OperationsDashboardService as OperationsCockpitService } from "../../../../services/OperationsDashboardService.js";
 import { OperationsHealthService } from "../../../../observability/OperationsHealthService.js";
+import { ServiceRegistry } from "../../../../bootstrap/ServiceRegistry.js";
+import { ServiceTokens } from "../../../../bootstrap/ServiceTokens.js";
 import { OperatorBriefService } from "../../../../observability/OperatorBriefService.js";
 import { OperationsReportService } from "../../../../observability/OperationsReportService.js";
 import { ProductObservabilityService } from "../../../../observability/ProductObservabilityService.js";
@@ -54,6 +55,34 @@ export function initializeTelegramOperationsServices(
   logRepo: LogRepository,
   runtimeOptions?: TelegramOperationsRuntimeOptions,
 ) {
+  const sharedWeb = ServiceRegistry.has(ServiceTokens.OperatorWebControlService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorWebControlService)
+    : null;
+  if (sharedWeb) {
+    gateway.zavorthControlService = sharedWeb;
+    gateway.dailyReportService = new DailyReportService(
+      taskManager,
+      logRepo,
+      gateway.permissionService,
+      gateway.runtimeDiagnostics,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        reportBuilder: ServiceRegistry.get(ServiceTokens.OperatorOperationsReportService),
+        reportOverviewReaders:
+          gateway.zavorthControlService.getOperationsOverviewReaders(),
+      },
+    );
+    return {
+      workflowRunService: ServiceRegistry.get(ServiceTokens.OperatorWorkflowRunService),
+      productObservabilityService: ServiceRegistry.get(
+        ServiceTokens.OperatorProductObservabilityService,
+      ),
+    };
+  }
+
   const operationsHealthService = new OperationsHealthService(logRepo);
   const operationsCockpitService = new OperationsCockpitService(logRepo, {
     operationsHealthService,

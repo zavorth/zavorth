@@ -46,6 +46,8 @@ import { RuntimeProfileService } from '../../../../services/RuntimeProfileServic
 import { SupervisedRuntimeNotificationService } from '../../../../services/SupervisedRuntimeNotificationService.js';
 import { TelegramChannelContractService } from '../../../../gateways/channels/telegram/TelegramChannelContractService.js';
 import { createTelegramHoneypotMonitor } from '../../../../gateways/channels/telegram/bot-gateway/BotGatewayHoneypotBootstrap.js';
+import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 import type { BotGatewayRuntimeOptions } from '../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
 import type { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import type { ContextEngine } from '../../../../context-engine/ContextEngine.js';
@@ -177,21 +179,29 @@ export function initializeBotGatewayFoundation(
     ),
   );
 
-  gateway.auditLogger = new AuditLogger();
+  gateway.auditLogger = ServiceRegistry.has(ServiceTokens.OperatorAuditLogger)
+    ? ServiceRegistry.get(ServiceTokens.OperatorAuditLogger)
+    : new AuditLogger();
   gateway.auditLogger
     .init()
     .catch((error: Error) =>
       logger.error('AuditLogger init error:', error.message),
     );
 
-  gateway.wslControl = new WslControlService();
+  gateway.wslControl = ServiceRegistry.has(ServiceTokens.OperatorWslControlService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorWslControlService)
+    : new WslControlService();
   gateway.systemCleanup = new SystemCleanupService();
   gateway.chatCleanup = new ChatCleanupService();
-  gateway.permissionService = new PermissionService(
-    undefined,
-    gateway.telemetryRuntime,
-  );
-  gateway.securityLock = new SecurityLockService();
+  gateway.permissionService = ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
+    : new PermissionService(
+      undefined,
+      gateway.telemetryRuntime,
+    );
+  gateway.securityLock = ServiceRegistry.has(ServiceTokens.OperatorSecurityLockService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorSecurityLockService)
+    : new SecurityLockService();
   gateway.honeypot = createTelegramHoneypotMonitor(gateway);
   gateway.honeypot.start();
 

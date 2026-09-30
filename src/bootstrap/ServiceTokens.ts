@@ -10,6 +10,14 @@ import type { PermissionService } from '../services/PermissionService.js';
 import type { OperatorModeService } from '../services/OperatorModeService.js';
 import type { HostIdentityService } from '../services/HostIdentityService.js';
 import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';
+import type { ZavorthControlService } from '../services/ZavorthControlService.js';
+import type { ZavorthChannelActionService } from '../services/ZavorthChannelActionService.js';
+import type { OperationsReportService } from '../observability/OperationsReportService.js';
+import type { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
+import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
+import type { AuditLogger } from '../monitoring/AuditLogger.js';
+import type { SecurityLockService } from '../services/SecurityLockService.js';
+import type { WslControlService } from '../services/WslControlService.js';
 import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
@@ -94,6 +102,38 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.OperatorSurfaceEchoOutputStageService'),
     description: 'OperatorSurfaceEchoOutputStageService',
   } as ServiceToken<EchoOutputStageService>,
+  OperatorWebControlService: {
+    id: Symbol.for('zavorth.OperatorWebControlService'),
+    description: 'OperatorWebControlService',
+  } as ServiceToken<ZavorthControlService>,
+  OperatorChannelActionService: {
+    id: Symbol.for('zavorth.OperatorChannelActionService'),
+    description: 'OperatorChannelActionService',
+  } as ServiceToken<ZavorthChannelActionService>,
+  OperatorOperationsReportService: {
+    id: Symbol.for('zavorth.OperatorOperationsReportService'),
+    description: 'OperatorOperationsReportService',
+  } as ServiceToken<OperationsReportService>,
+  OperatorWorkflowRunService: {
+    id: Symbol.for('zavorth.OperatorWorkflowRunService'),
+    description: 'OperatorWorkflowRunService',
+  } as ServiceToken<WorkflowRunService>,
+  OperatorProductObservabilityService: {
+    id: Symbol.for('zavorth.OperatorProductObservabilityService'),
+    description: 'OperatorProductObservabilityService',
+  } as ServiceToken<ProductObservabilityService>,
+  OperatorAuditLogger: {
+    id: Symbol.for('zavorth.OperatorAuditLogger'),
+    description: 'OperatorAuditLogger',
+  } as ServiceToken<AuditLogger>,
+  OperatorSecurityLockService: {
+    id: Symbol.for('zavorth.OperatorSecurityLockService'),
+    description: 'OperatorSecurityLockService',
+  } as ServiceToken<SecurityLockService>,
+  OperatorWslControlService: {
+    id: Symbol.for('zavorth.OperatorWslControlService'),
+    description: 'OperatorWslControlService',
+  } as ServiceToken<WslControlService>,
   BotGateway: {
     id: Symbol.for('zavorth.BotGateway'),
     description: 'BotGateway',
