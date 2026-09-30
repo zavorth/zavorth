@@ -1,0 +1,671 @@
+import { z } from 'zod';
+import type {
+  ChatMessage,
+  ILlmProvider,
+  LlmResponse,
+  LlmStreamEvent,
+  ProviderChatOptions,
+  ToolDefinition,
+} from '../../domain/ports/ILanguageModelProvider.js';
+import type {
+  ICapabilityCompensationBroker,
+  CapabilityCompensationSummary,
+  CapabilityCompensationReceipt,
+} from '../../domain/ports/ICapabilityCompensationBroker.js';
+import {
+  ZavorthUniversalToolCallingAdapterService,
+  hasLikelyToolIntent,
+  type ExtractionOptions,
+} from '../../../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { ModelToolCallingCapabilityTracker } from '../../../../services/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../../services/llm/emulation/DialectLearningService.js';
+import { ContextImageCompressor } from '../../../../services/llm/compression/ContextImageCompressor.js';
+import { DynamicModelCatalogService, type ModelDefinition } from '../../catalog/DynamicModelCatalogService.js';
+import { logger } from '../../../../logger.js';
+
+export const ZAVORTH_TOOL_SPEC_IMMUNE_MARKER = '<!-- zavorth:immune-tool-spec -->';
+export const ZAVORTH_STRUCTURED_OUTPUT_MARKER = '<!-- zavorth:structured-output-spec -->';
+const EMULATION_FORMAT_HINT = '__zavorth_emulated_tools__';
+
+export interface UniversalCapabilityBrokerOptions {
+  providerType?: string;
+  injectEmulationPrompt?: boolean;
+  injectMinimalHint?: boolean;
+  compressContext?: boolean;
+  modelResolver?: (modelName?: string) => ModelDefinition | null;
+  repairRetry?: boolean;
+  dialectLearning?: boolean;
+  forceStructuredOutput?: boolean;
+  enableVisionPolyfill?: boolean;
+}
+
+function buildMinimalHint(tools: ToolDefinition[]): string {
+  const toolNames = tools.map((tool) => tool.name).join(', ');
+  return [
+    EMULATION_FORMAT_HINT,
+    `Available tools: ${toolNames}`,
+    'To invoke a tool, output: {"tool": "tool_name", "arguments": {...}}',
+    'You may call several tools in sequence.',
+  ].join('\n');
+}
+
+/**
+ * Universal Capability Compensation Broker.
+ * Decouples agents and user applications from provider limitations:
+ * 1. Tool Calling: prompt schema injection + multi-dialect parser + 1-turn repair loop.
+ * 2. Structured Output: JSON schema enforcement + markdown fence stripping + auto-repair.
+ * 3. Context Budgeting: dynamic window check via catalog + intelligent compression.
+ * 4. Vision Polyfill: graceful text descriptor conversion for non-multimodal models.
+ */
+export class UniversalCapabilityBroker implements ICapabilityCompensationBroker {
+  public readonly name: string;
+  protected readonly emulationAdapter = new ZavorthUniversalToolCallingAdapterService();
+  protected readonly tracker: ModelToolCallingCapabilityTracker;
+  protected readonly compressor = new ContextImageCompressor();
+  protected readonly dialectLearner: DialectLearningService;
+  protected lastSummary: CapabilityCompensationSummary | null = null;
+
+  constructor(
+    protected readonly inner: ILlmProvider,
+    protected readonly runtime: UniversalCapabilityBrokerOptions = {},
+  ) {
+    this.name = inner.name;
+    this.tracker = ModelToolCallingCapabilityTracker.getInstance();
+    this.dialectLearner = DialectLearningService.getInstance();
+  }
+
+  public getLastCompensationSummary(): CapabilityCompensationSummary | null {
+    return this.lastSummary;
+  }
+
+  protected buildExtractionOptions(tools?: ToolDefinition[]): ExtractionOptions | undefined {
+    if (!tools || tools.length === 0) {
+      return undefined;
+    }
+    return {
+      offeredTools: tools.map((tool) => tool.name),
+      offeredToolSchemas: new Map(tools.map((tool) => [tool.name.toLowerCase(), tool.parameters])),
+    };
+  }
+
+  public async chat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: ProviderChatOptions,
+  ): Promise<LlmResponse> {
+    const receipts: CapabilityCompensationReceipt[] = [];
+    const providerName = this.name;
+    const modelName = options?.modelName || null;
+    const modelDef = this.resolveModelDefinition(modelName);
+
+    // 1. Vision Polyfill for text-only models
+    const visionPrepared = this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
+
+    // 2. Structured output schema injection
+    const structuredOutputPrepared = this.maybeInjectStructuredOutputPrompt(
+      visionPrepared,
+      options,
+      modelDef,
+      receipts,
+    );
+
+    // 3. Tool Calling emulation injection
+    const extraction = this.buildExtractionOptions(tools);
+    const injectedMessages = this.maybeInjectEmulationPrompt(
+      structuredOutputPrepared,
+      tools,
+      providerName,
+      modelName,
+      receipts,
+    );
+
+    // 4. Context budgeting and compression
+    const finalMessages = await this.maybeBudgetAndCompressContext(
+      injectedMessages,
+      options,
+      modelDef,
+      receipts,
+    );
+
+    // 5. Upstream execution
+    const rawResponse = await this.inner.chat(finalMessages, tools, options);
+
+    // 6. Process tool calling extraction
+    let processed = this.processResponse(rawResponse, providerName, modelName, extraction, receipts);
+
+    // 7. Tool calling 1-turn repair loop
+    if (
+      processed.toolCalls.length === 0 &&
+      tools &&
+      tools.length > 0 &&
+      this.runtime.repairRetry !== false &&
+      hasLikelyToolIntent(processed.content || rawResponse.content || '', extraction?.offeredTools)
+    ) {
+      processed = await this.attemptRepairRetry({
+        processed,
+        finalMessages,
+        tools,
+        options,
+        providerName,
+        modelName,
+        extraction,
+      });
+      receipts.push({
+        kind: 'tool_calling',
+        applied: true,
+        reason: 'executed 1-turn repair retry for unrecognized tool dialect',
+      });
+    }
+
+    // 8. Process structured JSON output validation & auto-repair
+    processed = await this.processStructuredOutput(processed, options, finalMessages, receipts);
+
+    this.lastSummary = {
+      compensated: receipts.some((r) => r.applied),
+      receipts,
+    };
+
+    return processed;
+  }
+
+  public async *streamChat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: ProviderChatOptions,
+  ): AsyncIterable<LlmStreamEvent> {
+    const receipts: CapabilityCompensationReceipt[] = [];
+    const providerName = this.name;
+    const modelName = options?.modelName || null;
+    const modelDef = this.resolveModelDefinition(modelName);
+
+    const visionPrepared = this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
+    const structuredOutputPrepared = this.maybeInjectStructuredOutputPrompt(
+      visionPrepared,
+      options,
+      modelDef,
+      receipts,
+    );
+    const extraction = this.buildExtractionOptions(tools);
+    const injectedMessages = this.maybeInjectEmulationPrompt(
+      structuredOutputPrepared,
+      tools,
+      providerName,
+      modelName,
+      receipts,
+    );
+    const finalMessages = await this.maybeBudgetAndCompressContext(
+      injectedMessages,
+      options,
+      modelDef,
+      receipts,
+    );
+
+    if (!this.inner.streamChat) {
+      const innerResponse = await this.inner.chat(finalMessages, tools, options);
+      const response: LlmResponse = {
+        ...innerResponse,
+        metadata: {
+          ...(innerResponse.metadata || {}),
+          emulatedToolCallingStreamFallback: true,
+        },
+      };
+      const processed = this.processResponse(response, providerName, modelName, extraction, receipts);
+      yield {
+        type: 'done',
+        done: true,
+        response: processed,
+      };
+      return;
+    }
+
+    const stream = this.inner.streamChat(finalMessages, tools, options);
+    let terminalDoneEmitted = false;
+    let fallbackResponse: LlmResponse | null = null;
+
+    for await (const event of stream) {
+      if (event.type === 'done' && event.response) {
+        terminalDoneEmitted = true;
+        const processed = this.processResponse(event.response, providerName, modelName, extraction, receipts);
+        yield { ...event, response: processed };
+        continue;
+      }
+      if (event.response) {
+        fallbackResponse = event.response;
+      }
+      yield event;
+    }
+
+    if (!terminalDoneEmitted && fallbackResponse) {
+      yield {
+        type: 'done',
+        done: true,
+        response: this.processResponse(fallbackResponse, providerName, modelName, extraction, receipts),
+      };
+    }
+  }
+
+  protected resolveModelDefinition(modelName?: string | null): ModelDefinition | null {
+    if (!modelName) return null;
+    if (this.runtime.modelResolver) {
+      return this.runtime.modelResolver(modelName);
+    }
+    const providerId = this.runtime.providerType || this.name;
+    try {
+      return DynamicModelCatalogService.getModel(modelName, providerId);
+    } catch {
+      return null;
+    }
+  }
+
+  protected maybeApplyVisionPolyfill(
+    messages: ChatMessage[],
+    modelDef: ModelDefinition | null,
+    receipts: CapabilityCompensationReceipt[],
+  ): ChatMessage[] {
+    const hasImages = messages.some((m) => m.inlineData && m.inlineData.length > 0);
+    if (!hasImages) {
+      return messages;
+    }
+
+    const supportsVision = modelDef?.attachment ?? true;
+    if (supportsVision) {
+      return messages;
+    }
+
+    receipts.push({
+      kind: 'vision_polyfill',
+      applied: true,
+      reason: 'target model lacks native multimodal vision; converting image payload to text descriptors',
+    });
+
+    return messages.map((message) => {
+      if (!message.inlineData || message.inlineData.length === 0) {
+        return message;
+      }
+      const descriptors = message.inlineData.map(
+        (img, i) =>
+          `[Attached Image ${i + 1}: ${img.mimeType}, size: ~${Math.round((img.data.length * 0.75) / 1024)} KB]`,
+      );
+      const textAddition = descriptors.join('\n');
+      return {
+        ...message,
+        content: message.content ? `${message.content}\n\n${textAddition}` : textAddition,
+        inlineData: undefined,
+      };
+    });
+  }
+
+  protected maybeInjectStructuredOutputPrompt(
+    messages: ChatMessage[],
+    options?: ProviderChatOptions,
+    modelDef?: ModelDefinition | null,
+    receipts?: CapabilityCompensationReceipt[],
+  ): ChatMessage[] {
+    const isJsonRequested =
+      (options as Record<string, unknown> | undefined)?.responseFormat &&
+      typeof (options as Record<string, unknown>).responseFormat === 'object' &&
+      ((options as Record<string, unknown>).responseFormat as { type?: string }).type === 'json_object';
+    const schema = (options as Record<string, unknown> | undefined)?.responseSchema as
+      | Record<string, unknown>
+      | undefined;
+
+    if (!isJsonRequested && !schema && !this.runtime.forceStructuredOutput) {
+      return messages;
+    }
+
+    if (modelDef?.structured_output && !this.runtime.forceStructuredOutput) {
+      return messages;
+    }
+
+    receipts?.push({
+      kind: 'structured_output',
+      applied: true,
+      reason: 'target model does not guarantee native JSON schema; injecting structured format specification',
+    });
+
+    const schemaStr = schema ? JSON.stringify(schema, null, 2) : '{"key": "value"}';
+    const instructions = [
+      ZAVORTH_STRUCTURED_OUTPUT_MARKER,
+      'CRITICAL: You MUST respond ONLY with a valid JSON object matching the following schema:',
+      schemaStr,
+      'Do not output markdown explanations or prose outside the JSON block.',
+      ZAVORTH_STRUCTURED_OUTPUT_MARKER,
+    ].join('\n');
+
+    const systemIndex = messages.findIndex((m) => m.role === 'system');
+    if (systemIndex < 0) {
+      return [{ role: 'system', content: instructions }, ...messages];
+    }
+
+    const system = messages[systemIndex];
+    if (system?.content && system.content.includes(ZAVORTH_STRUCTURED_OUTPUT_MARKER)) {
+      return messages;
+    }
+
+    const updated = [...messages];
+    updated[systemIndex] = {
+      ...system,
+      content: system.content ? `${system.content}\n\n${instructions}` : instructions,
+    };
+    return updated;
+  }
+
+  protected maybeInjectEmulationPrompt(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    providerName?: string,
+    modelName?: string | null,
+    receipts?: CapabilityCompensationReceipt[],
+  ): ChatMessage[] {
+    if (!tools || tools.length === 0) {
+      return messages;
+    }
+    const track = this.tracker.getTrack(providerName || this.name, modelName);
+    const injectFull = this.runtime.injectEmulationPrompt === true || track === 'emulated';
+    const injectMinimal = this.runtime.injectMinimalHint === true || track === 'unknown';
+    if (!injectFull && !injectMinimal) {
+      return messages;
+    }
+
+    receipts?.push({
+      kind: 'tool_calling',
+      applied: true,
+      reason: `injected ${injectFull ? 'full emulation prompt' : 'minimal hint'} for track: ${track}`,
+    });
+
+    const rawSpec = injectFull
+      ? this.emulationAdapter.buildPromptToolSpecifications(tools, 'XML_TAGS')
+      : buildMinimalHint(tools);
+    if (!rawSpec) {
+      return messages;
+    }
+    const spec = `${ZAVORTH_TOOL_SPEC_IMMUNE_MARKER}\n${rawSpec}\n${ZAVORTH_TOOL_SPEC_IMMUNE_MARKER}`;
+    const systemIndex = messages.findIndex((message) => message.role === 'system');
+    if (systemIndex < 0) {
+      return [{ role: 'system', content: spec }, ...messages];
+    }
+    const system = messages[systemIndex];
+    if (!system) {
+      return messages;
+    }
+    if (
+      system.content !== null &&
+      (system.content.includes(ZAVORTH_TOOL_SPEC_IMMUNE_MARKER) ||
+        system.content.includes(EMULATION_FORMAT_HINT))
+    ) {
+      return messages;
+    }
+    const updated = [...messages];
+    updated[systemIndex] = {
+      ...system,
+      content: system.content === null ? spec : `${system.content}\n\n${spec}`,
+    };
+    return updated;
+  }
+
+  protected async maybeBudgetAndCompressContext(
+    messages: ChatMessage[],
+    options?: ProviderChatOptions,
+    modelDef?: ModelDefinition | null,
+    receipts?: CapabilityCompensationReceipt[],
+  ): Promise<ChatMessage[]> {
+    if (!this.runtime.compressContext && !modelDef?.supportsImageCompression) {
+      return messages;
+    }
+    const modelName = options?.modelName;
+    const providerId = this.runtime.providerType || this.name;
+    if (!modelDef?.supportsImageCompression) {
+      return messages;
+    }
+    try {
+      const result = await this.compressor.compress(messages, {
+        modelName,
+        providerId: modelDef.providerId || providerId,
+      });
+      if (result.totalBlocksCompressed > 0) {
+        receipts?.push({
+          kind: 'context_budget',
+          applied: true,
+          reason: `compressed ${result.totalBlocksCompressed} visual blocks in context`,
+        });
+        return result.compressedMessages;
+      }
+      return messages;
+    } catch {
+      return messages;
+    }
+  }
+
+  protected processResponse(
+    response: LlmResponse,
+    providerName: string,
+    modelName: string | null,
+    extraction?: ExtractionOptions,
+    receipts?: CapabilityCompensationReceipt[],
+  ): LlmResponse {
+    const offeredNames = extraction?.offeredTools;
+    const hadNative = response.toolCalls.length > 0;
+    if (hadNative) {
+      this.tracker.record({ providerName, modelName, hadNativeToolCalls: true, hadEmulatedToolCalls: false });
+      return response;
+    }
+    const content = response.content || '';
+    const parsed = this.emulationAdapter.extractToolInvocations(content, extraction);
+    const hadEmulated = parsed.hasToolCalls;
+    this.tracker.record({
+      providerName,
+      modelName,
+      hadNativeToolCalls: false,
+      hadEmulatedToolCalls: hadEmulated,
+      dialect: parsed.dialects[0] ?? null,
+    });
+    if (!hadEmulated) {
+      if (offeredNames && hasLikelyToolIntent(content, offeredNames)) {
+        if (this.runtime.dialectLearning !== false) {
+          try {
+            this.dialectLearner.recordObservation({ providerName, modelName, rawText: content });
+          } catch (err: unknown) {
+            logger.warn('[UniversalCapabilityBroker] Failed to record dialect observation:', err);
+          }
+        }
+        return {
+          ...response,
+          metadata: {
+            ...(response.metadata || {}),
+            toolIntentUnparsed: true,
+            toolIntentDroppedByGrounding: parsed.droppedByGrounding,
+          },
+        };
+      }
+      return response;
+    }
+    receipts?.push({
+      kind: 'tool_calling',
+      applied: true,
+      reason: `extracted ${parsed.toolCalls.length} emulated tool call(s)`,
+    });
+    return {
+      ...response,
+      content: parsed.cleanConversationalText || content,
+      toolCalls: parsed.toolCalls.map((invocation) => ({
+        id: invocation.id,
+        name: invocation.name,
+        arguments: invocation.parameters,
+      })),
+      finishReason: 'tool_calls',
+      metadata: {
+        ...(response.metadata || {}),
+        emulatedToolCalling: true,
+        emulatedToolCount: parsed.toolCalls.length,
+        emulatedDialect: parsed.dialects[0] ?? null,
+        emulatedDroppedByGrounding: parsed.droppedByGrounding,
+        emulatedCallReceipts: parsed.receipts,
+      },
+    };
+  }
+
+  protected async attemptRepairRetry(args: {
+    processed: LlmResponse;
+    finalMessages: ChatMessage[];
+    tools: ToolDefinition[];
+    options?: ProviderChatOptions;
+    providerName: string;
+    modelName: string | null;
+    extraction?: ExtractionOptions;
+  }): Promise<LlmResponse> {
+    const toolNames = (args.extraction?.offeredTools || args.tools.map((tool) => tool.name)).join(', ');
+    const retryMessages: ChatMessage[] = [
+      ...args.finalMessages,
+      { role: 'assistant', content: args.processed.content || '' },
+      {
+        role: 'user',
+        content: [
+          'Your previous reply intended to call a tool but the format was not recognized.',
+          'Re-emit ONLY the tool call in this exact format: {"tool": "tool_name", "arguments": {...}}',
+          `Available tools: ${toolNames}`,
+        ].join('\n'),
+      },
+    ];
+
+    try {
+      const retryResponse = await this.inner.chat(retryMessages, args.tools, args.options);
+      const processedRetry = this.processResponse(
+        retryResponse,
+        args.providerName,
+        args.modelName,
+        args.extraction,
+      );
+      if (processedRetry.toolCalls.length > 0) {
+        return {
+          ...processedRetry,
+          metadata: {
+            ...(processedRetry.metadata || {}),
+            repairedViaPromptRerun: true,
+          },
+        };
+      }
+    } catch (err: unknown) {
+      logger.warn('[UniversalCapabilityBroker] Repair retry failed; returning original response:', err);
+    }
+
+    return {
+      ...args.processed,
+      metadata: {
+        ...(args.processed.metadata || {}),
+        repairRetryAttempted: true,
+      },
+    };
+  }
+
+  protected async processStructuredOutput(
+    response: LlmResponse,
+    options?: ProviderChatOptions,
+    messages?: ChatMessage[],
+    receipts?: CapabilityCompensationReceipt[],
+  ): Promise<LlmResponse> {
+    const isJsonRequested =
+      (options as Record<string, unknown> | undefined)?.responseFormat &&
+      typeof (options as Record<string, unknown>).responseFormat === 'object' &&
+      ((options as Record<string, unknown>).responseFormat as { type?: string }).type === 'json_object';
+    const schema = (options as Record<string, unknown> | undefined)?.responseSchema as
+      | Record<string, unknown>
+      | undefined;
+
+    if (!isJsonRequested && !schema) {
+      return response;
+    }
+
+    const rawContent = response.content || '';
+    const cleanJson = this.extractJsonString(rawContent);
+
+    let parsed: unknown = null;
+    let isValid = false;
+    let parseError: string | null = null;
+
+    try {
+      parsed = JSON.parse(cleanJson);
+      isValid = true;
+    } catch (err: unknown) {
+      parseError = err instanceof Error ? err.message : 'Invalid JSON';
+    }
+
+    if (isValid) {
+      receipts?.push({
+        kind: 'structured_output',
+        applied: true,
+        reason: 'successfully validated structured JSON output',
+      });
+      return {
+        ...response,
+        content: cleanJson,
+        metadata: {
+          ...(response.metadata || {}),
+          structuredOutputValid: true,
+        },
+      };
+    }
+
+    // 1-turn repair retry for invalid JSON
+    if (this.runtime.repairRetry !== false && messages) {
+      const retryMessages: ChatMessage[] = [
+        ...messages,
+        { role: 'assistant', content: rawContent },
+        {
+          role: 'user',
+          content: `Your previous response failed JSON parsing (${parseError}). Return ONLY the valid JSON object without markdown or formatting.`,
+        },
+      ];
+      try {
+        const retryResp = await this.inner.chat(retryMessages, undefined, options);
+        const retryJson = this.extractJsonString(retryResp.content || '');
+        JSON.parse(retryJson);
+        receipts?.push({
+          kind: 'structured_output',
+          applied: true,
+          reason: 'repaired invalid JSON output on 1-turn retry',
+        });
+        return {
+          ...retryResp,
+          content: retryJson,
+          metadata: {
+            ...(retryResp.metadata || {}),
+            structuredOutputRepaired: true,
+            structuredOutputValid: true,
+          },
+        };
+      } catch {
+        // Fall back to original on failure
+      }
+    }
+
+    return {
+      ...response,
+      metadata: {
+        ...(response.metadata || {}),
+        structuredOutputValid: false,
+        structuredOutputError: parseError,
+      },
+    };
+  }
+
+  protected extractJsonString(text: string): string {
+    const trimmed = text.trim();
+    if (trimmed.startsWith('```json') && trimmed.endsWith('```')) {
+      return trimmed.slice(7, -3).trim();
+    }
+    if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
+      return trimmed.slice(3, -3).trim();
+    }
+    const firstBrace = trimmed.indexOf('{');
+    const lastBrace = trimmed.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      return trimmed.slice(firstBrace, lastBrace + 1).trim();
+    }
+    const firstBracket = trimmed.indexOf('[');
+    const lastBracket = trimmed.lastIndexOf(']');
+    if (firstBracket >= 0 && lastBracket > firstBracket) {
+      return trimmed.slice(firstBracket, lastBracket + 1).trim();
+    }
+    return trimmed;
+  }
+}

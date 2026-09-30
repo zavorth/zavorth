@@ -1,0 +1,213 @@
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import { UniversalCapabilityBroker } from '../../../src/domain/providers/application/services/UniversalCapabilityBroker.js';
+import type { ILlmProvider, LlmResponse } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
+import { ModelToolCallingCapabilityTracker } from '../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../src/services/llm/emulation/DialectLearningService.js';
+
+function createMockResponse(overrides: Partial<LlmResponse> = {}): LlmResponse {
+  return {
+    content: 'Default mock answer',
+    toolCalls: [],
+    finishReason: 'stop',
+    ...overrides,
+  };
+}
+
+function createMockProvider(
+  handler: (messages: unknown, tools?: unknown, options?: unknown) => Promise<LlmResponse>,
+): ILlmProvider {
+  return {
+    name: 'mock-universal-provider',
+    chat: (messages, tools, options) => handler(messages, tools, options),
+  };
+}
+
+describe('UniversalCapabilityBroker (Phase 2 Canonical Test Suite)', () => {
+  beforeEach(() => {
+    ModelToolCallingCapabilityTracker.resetForTests();
+    DialectLearningService.resetForTests();
+    ModelToolCallingCapabilityTracker.getInstance({ stateFilePath: null });
+    DialectLearningService.getInstance({ stateFilePath: null, learnedDir: null });
+  });
+
+  afterEach(() => {
+    DialectLearningService.resetForTests();
+  });
+
+  describe('Tool Calling Compensation', () => {
+    it('passes through native tool calls untouched', async () => {
+      const mock = createMockProvider(async () =>
+        createMockResponse({
+          content: 'ok',
+          toolCalls: [{ id: 'call_1', name: 'search_database', arguments: { query: 'test' } }],
+          finishReason: 'tool_calls',
+        }),
+      );
+      const broker = new UniversalCapabilityBroker(mock);
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'search for test' }],
+        [{ name: 'search_database', description: 'Search', parameters: { type: 'object', properties: {} } }],
+      );
+
+      expect(result.toolCalls).toHaveLength(1);
+      expect(result.toolCalls[0].name).toBe('search_database');
+      expect(result.metadata?.emulatedToolCalling).toBeUndefined();
+    });
+
+    it('extracts emulated tool calls from text and updates compensation summary', async () => {
+      const mock = createMockProvider(async () =>
+        createMockResponse({
+          content: 'I will read the file. {"tool": "read_file", "arguments": {"path": "src/main.ts"}}',
+        }),
+      );
+      const broker = new UniversalCapabilityBroker(mock);
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'read src/main.ts' }],
+        [{ name: 'read_file', description: 'Read', parameters: { type: 'object', properties: {} } }],
+      );
+
+      expect(result.toolCalls).toHaveLength(1);
+      expect(result.toolCalls[0].name).toBe('read_file');
+      expect(result.toolCalls[0].arguments.path).toBe('src/main.ts');
+      expect(result.metadata?.emulatedToolCalling).toBe(true);
+
+      const summary = broker.getLastCompensationSummary();
+      expect(summary?.compensated).toBe(true);
+      expect(summary?.receipts.some((r) => r.kind === 'tool_calling' && r.applied)).toBe(true);
+    });
+  });
+
+  describe('Structured Output / JSON Schema Compensation', () => {
+    it('validates and extracts structured JSON when json_object response format is requested', async () => {
+      const mock = createMockProvider(async () =>
+        createMockResponse({
+          content: '```json\n{"status": "ok", "count": 42}\n```',
+        }),
+      );
+      const broker = new UniversalCapabilityBroker(mock);
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'give me count' }],
+        undefined,
+        {
+          responseFormat: { type: 'json_object' },
+        } as any,
+      );
+
+      expect(result.metadata?.structuredOutputValid).toBe(true);
+      expect(JSON.parse(result.content || '{}')).toEqual({ status: 'ok', count: 42 });
+
+      const summary = broker.getLastCompensationSummary();
+      expect(summary?.compensated).toBe(true);
+      expect(summary?.receipts.some((r) => r.kind === 'structured_output' && r.applied)).toBe(true);
+    });
+
+    it('triggers a 1-turn repair retry when model returns malformed JSON', async () => {
+      let callCount = 0;
+      const mock = createMockProvider(async (messages: any) => {
+        callCount++;
+        if (callCount === 1) {
+          return createMockResponse({
+            content: 'Sure! Here is your json: {status: ok, count: 42', // Malformed JSON
+          });
+        }
+        return createMockResponse({
+          content: '{"status": "ok", "count": 42}', // Repaired valid JSON
+        });
+      });
+
+      const broker = new UniversalCapabilityBroker(mock, { repairRetry: true });
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'give me count' }],
+        undefined,
+        {
+          responseFormat: { type: 'json_object' },
+        } as any,
+      );
+
+      expect(callCount).toBe(2);
+      expect(result.metadata?.structuredOutputRepaired).toBe(true);
+      expect(result.metadata?.structuredOutputValid).toBe(true);
+      expect(JSON.parse(result.content || '{}')).toEqual({ status: 'ok', count: 42 });
+    });
+  });
+
+  describe('Vision Polyfill Compensation', () => {
+    it('translates image blocks into descriptive text for text-only models', async () => {
+      let capturedMessages: any = null;
+      const mock = createMockProvider(async (messages) => {
+        capturedMessages = messages;
+        return createMockResponse({ content: 'I see the image description.' });
+      });
+
+      // Model resolver returns a model definition with attachment: false (text-only)
+      const broker = new UniversalCapabilityBroker(mock, {
+        modelResolver: () => ({
+          id: 'text-only-slm',
+          name: 'Text Only SLM',
+          attachment: false,
+          providerId: 'local',
+          providerName: 'Local Provider',
+        }),
+      });
+
+      const result = await broker.chat(
+        [
+          {
+            role: 'user',
+            content: 'Look at this screenshot',
+            inlineData: [{ mimeType: 'image/png', data: 'dGVzdA==' }],
+          },
+        ],
+        undefined,
+        { modelName: 'text-only-slm' },
+      );
+
+      expect(result.content).toBe('I see the image description.');
+      const userMsg = capturedMessages[0];
+      expect(userMsg.inlineData).toBeUndefined();
+      expect(userMsg.content).toContain('[Attached Image 1: image/png');
+
+      const summary = broker.getLastCompensationSummary();
+      expect(summary?.compensated).toBe(true);
+      expect(summary?.receipts.some((r) => r.kind === 'vision_polyfill' && r.applied)).toBe(true);
+    });
+
+    it('preserves raw inlineData untouched when model supports vision natively', async () => {
+      let capturedMessages: any = null;
+      const mock = createMockProvider(async (messages) => {
+        capturedMessages = messages;
+        return createMockResponse({ content: 'Image received natively.' });
+      });
+
+      const broker = new UniversalCapabilityBroker(mock, {
+        modelResolver: () => ({
+          id: 'vision-llm',
+          name: 'Vision LLM',
+          attachment: true,
+          providerId: 'cloud',
+          providerName: 'Cloud Vision Provider',
+        }),
+      });
+
+      await broker.chat(
+        [
+          {
+            role: 'user',
+            content: 'Look at this photo',
+            inlineData: [{ mimeType: 'image/jpeg', data: 'dGVzdA==' }],
+          },
+        ],
+        undefined,
+        { modelName: 'vision-llm' },
+      );
+
+      const userMsg = capturedMessages[0];
+      expect(userMsg.inlineData).toBeDefined();
+      expect(userMsg.inlineData).toHaveLength(1);
+    });
+  });
+});
