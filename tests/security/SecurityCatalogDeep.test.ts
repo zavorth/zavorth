@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 
-const SECURITY_DIR = path.resolve(__dirname, '../../src/security');
+const SECURITY_DIR = path.resolve(__dirname, '../../src/domain/security');
 
 function readSecurityFile(filename: string): string {
   return fs.readFileSync(path.join(SECURITY_DIR, filename), 'utf-8');

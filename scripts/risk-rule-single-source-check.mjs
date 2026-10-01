@@ -14,8 +14,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
 const ENGINE_FILES = new Set([
-  'src/security/RiskRuleCatalog.ts',
-  'src/security/RiskPolicyEngine.ts',
+  'src/domain/security/RiskRuleCatalog.ts',
+  'src/domain/security/RiskPolicyEngine.ts',
 ]);
 
 const SURFACES = [
@@ -79,7 +79,7 @@ for (const requirement of REQUIRED_WIRING) {
 
 const engineExists = [...ENGINE_FILES].every((file) => fs.existsSync(path.join(ROOT, file)));
 if (!engineExists) {
-  failures.push('src/security/RiskRuleCatalog.ts or RiskPolicyEngine.ts is missing.');
+  failures.push('src/domain/security/RiskRuleCatalog.ts or RiskPolicyEngine.ts is missing.');
 }
 
 if (failures.length > 0) {

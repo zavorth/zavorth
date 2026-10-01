@@ -18,8 +18,8 @@ const HOT_DIRS = [
   'src/api',
   'src/mcp',
   'src/core',
-  'src/security',
-  'src/approval-leases',
+  'src/domain/security',
+  'src/domain/governance/approval-leases',
   'src/orchestrator',
   'src/execution',
 ].map((p) => join(root, p));

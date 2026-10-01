@@ -103,7 +103,7 @@ function ruleWorkspaceCheck() {
 
 function ruleBridgeAndGovernanceMarkers() {
   const checks = [
-    ['src/security/SecurityPolicyBroker.ts', ["| 'mcp'", "SecurityPolicyBrokerSurface", 'require_admin_policy']],
+    ['src/domain/security/SecurityPolicyBroker.ts', ["| 'mcp'", "SecurityPolicyBrokerSurface", 'require_admin_policy']],
     ['src/runtime/agent/AgentRunService.ts', ['failureResultBuilder', 'providerMeshConsolidation', 'appendRuntimeEventReceipt']],
     ['src/services/AgentOsRollbackManagerService.ts', ['rawSecretsSerialized: false', 'WorkspaceResolver.ensurePathInsideWorkspace']],
   ];

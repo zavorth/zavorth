@@ -881,7 +881,7 @@ function addSurfaceHardeningFindings(findings, context) {
     /workspaceRoot: process\.env\.WORKSPACE_ROOT \|\| path\.resolve\(projectRoot, '\.\.', '\.\.'\)/,
   );
   const workspaceResolverEvidence = getLineMatches(
-    'src/security/WorkspaceResolver.ts',
+    'src/domain/security/WorkspaceResolver.ts',
     [/config\.workspaceRoot/, /config\.defaultWorkspace/],
   );
   if (workspaceEvidence.length > 0) {

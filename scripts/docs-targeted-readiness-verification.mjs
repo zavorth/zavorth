@@ -276,7 +276,7 @@ function symbolEvidence(symbol) {
   const direct = [
     `src/services/${symbol}.ts`,
     `src/contracts/${symbol}.ts`,
-    `src/security/${symbol}.ts`,
+    `src/domain/security/${symbol}.ts`,
     `src/runtime/agent/${symbol}.ts`,
     `src/tools/${symbol}.ts`,
     `src/adapters/claude/${symbol}.ts`,

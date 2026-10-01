@@ -17,7 +17,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/security/SafeFetchService.js', () => ({
+jest.mock('../../src/domain/security/SafeFetchService.js', () => ({
   safeFetch: jest.fn().mockImplementation(async (url: string, init?: unknown) => {
     return globalThis.fetch(url, init);
   }),

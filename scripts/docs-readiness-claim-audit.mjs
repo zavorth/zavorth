@@ -240,7 +240,7 @@ function findSymbolFile(symbol) {
   const candidates = [
     `src/services/${symbol}.ts`,
     `src/contracts/${symbol}.ts`,
-    `src/security/${symbol}.ts`,
+    `src/domain/security/${symbol}.ts`,
     `src/runtime/agent/${symbol}.ts`,
     `src/tools/${symbol}.ts`,
     `src/gateways/${symbol}.ts`,

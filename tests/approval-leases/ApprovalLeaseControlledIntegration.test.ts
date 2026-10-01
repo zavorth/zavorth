@@ -204,7 +204,7 @@ describe('ApprovalLeaseControlledIntegration', () => {
 
   test('ToolExposurePolicy module is not imported by the lease adapter', () => {
     const adapterSource = fs.readFileSync(
-      path.resolve('src/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
+      path.resolve('src/domain/governance/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
       'utf8',
     );
     expect(adapterSource).not.toContain('ToolExposurePolicy');
@@ -212,7 +212,7 @@ describe('ApprovalLeaseControlledIntegration', () => {
 
   test('risk classifier is not imported by the lease adapter', () => {
     const adapterSource = fs.readFileSync(
-      path.resolve('src/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
+      path.resolve('src/domain/governance/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
       'utf8',
     );
     expect(adapterSource).not.toContain('WorkspaceCommandRiskClassifier');
@@ -220,7 +220,7 @@ describe('ApprovalLeaseControlledIntegration', () => {
 
   test('ApprovalDecisionCacheService is not imported by the lease adapter', () => {
     const adapterSource = fs.readFileSync(
-      path.resolve('src/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
+      path.resolve('src/domain/governance/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
       'utf8',
     );
     expect(adapterSource).not.toContain('ApprovalDecisionCacheService');
@@ -228,7 +228,7 @@ describe('ApprovalLeaseControlledIntegration', () => {
 
   test('adapter imports validateGateReceipt from ApprovalLeaseIntegrationPolicy', () => {
     const adapterSource = fs.readFileSync(
-      path.resolve('src/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
+      path.resolve('src/domain/governance/approval-leases/ApprovalLeaseDecisionAdapter.ts'),
       'utf8',
     );
     expect(adapterSource).toContain('validateGateReceipt');

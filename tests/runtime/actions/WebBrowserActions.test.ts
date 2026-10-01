@@ -16,8 +16,8 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 jest.mock('../../../src/services/SearchQueryService');
-jest.mock('../../../src/security/SafeFetchService');
-jest.mock('../../../src/security/EgressGuard');
+jest.mock('../../../src/domain/security/SafeFetchService');
+jest.mock('../../../src/domain/security/EgressGuard');
 jest.mock('../../../src/core/MinimalBrowserSidecarClient');
 
 describe('Web & Browser Actions Harness', () => {

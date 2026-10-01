@@ -5,7 +5,7 @@ import { safeFetch } from '../../src/security/SafeFetchService';
 
 jest.mock('../../src/services/ProviderConfigService');
 jest.mock('../../src/services/ProviderSecretStore');
-jest.mock('../../src/security/SafeFetchService', () => ({
+jest.mock('../../src/domain/security/SafeFetchService', () => ({
   safeFetch: jest.fn(),
 }));
 

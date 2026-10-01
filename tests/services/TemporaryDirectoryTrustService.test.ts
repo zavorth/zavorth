@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 // Mock WorkspaceResolver
-jest.mock('../../src/security/WorkspaceResolver.js', () => ({
+jest.mock('../../src/domain/security/WorkspaceResolver.js', () => ({
   WorkspaceResolver: {
     resolve: jest.fn((workspaceId) => {
       if (workspaceId === 'root' || !workspaceId) return WORKSPACE_ROOT;

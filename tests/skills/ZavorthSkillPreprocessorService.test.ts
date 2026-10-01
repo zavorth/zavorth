@@ -19,7 +19,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 // Mock the SecurityPolicyBroker
-jest.mock('../../src/security/SecurityPolicyBroker.js', () => ({
+jest.mock('../../src/domain/security/SecurityPolicyBroker.js', () => ({
   decideSecurityPolicy: jest.fn(),
 }));
 

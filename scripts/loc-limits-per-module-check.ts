@@ -31,7 +31,7 @@ const DEFAULT_BUDGETS: Record<string, number> = {
   'src/tools/': 400,
   'src/services/': 800,
   'src/cli/': 600,
-  'src/security/': 500,
+  'src/domain/security/': 500,
   'tests/': 1300,
 };
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, jest, afterEach } from '@jest/globals';
 
-jest.mock('../../../src/security/SafeFetchService.js');
+jest.mock('../../../src/domain/security/SafeFetchService.js');
 import { safeFetch } from '../../../src/security/SafeFetchService.js';
 import { GoogleGenAiAdapter } from '../../../src/adapters/llm/providers/GoogleGenAiAdapter.js';
 

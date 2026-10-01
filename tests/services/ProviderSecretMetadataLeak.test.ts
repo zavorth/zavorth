@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 jest.mock('../../src/services/ProviderConfigService');
-jest.mock('../../src/security/WorkspaceResolver');
+jest.mock('../../src/domain/security/WorkspaceResolver');
 
 describe('ProviderSecretMetadataLeak', () => {
   let service: ZavorthControlCoreRouteService;

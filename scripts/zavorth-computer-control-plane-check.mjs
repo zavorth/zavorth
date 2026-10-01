@@ -45,7 +45,7 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/external/ZavorthComputerControlPlaneContract.ts', ['computer.observe', 'computer.plan', 'computer.approve', 'terminalAutomationBlocked', 'runDialogBlocked', 'previewBeforeClickOrTyping', 'liveMutationPerformed: false']],
-    ['src/security/RiskRuleCatalog.ts', ['matchDesktopRisks', 'terminal', 'password-manager', 'file-manager-outside-workspace', 'banking-or-payment', 'seed-phrase-or-wallet', 'mfa-or-auth']],
+    ['src/domain/security/RiskRuleCatalog.ts', ['matchDesktopRisks', 'terminal', 'password-manager', 'file-manager-outside-workspace', 'banking-or-payment', 'seed-phrase-or-wallet', 'mfa-or-auth']],
     ['src/services/ZavorthComputerControlPlaneService.ts', ['decideDesktopRiskPolicy', 'RiskPolicyEngine']],
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts', ['ZavorthComputerControlPlaneService', 'handleComputer', 'parseComputerCommand', 'ZavorthPerceptionInvocationRouter', '/computer']],
     ['src/services/SharedSurfaceCommandContract.ts', ["discordSlashName: 'computer'", "tService('contract.computer_description')"]],

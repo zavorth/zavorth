@@ -7,7 +7,7 @@ import path from 'path';
 import fs from 'fs';
 
 jest.mock('../../src/services/SecurityAuditLogger');
-jest.mock('../../src/security/WorkspaceResolver');
+jest.mock('../../src/domain/security/WorkspaceResolver');
 
 describe('TemporaryDirectoryTrustAdversarial', () => {
   let service: TemporaryDirectoryTrustService;
