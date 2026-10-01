@@ -22,8 +22,13 @@ describe('SurfaceTaskDispatchService', () => {
     });
     const parser = {
       parse: jest.fn((text: string) => ({
-        normalized_message: text,
         command_type: '/task',
+        command_args: text,
+        normalized_message: text.toLowerCase(),
+        explicit_executor: null,
+        references_last_task: false,
+        is_slash_command: false,
+        raw_message: text,
       })),
     };
     const taskOrchestrationController = {

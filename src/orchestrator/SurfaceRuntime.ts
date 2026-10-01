@@ -5,6 +5,7 @@ import type { MessageTransportKind } from '../contracts/IMessageBroker.js';
 import type { TenantContext } from '../contracts/TenantContext.js';
 import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';
+import type { ParsedCommand } from '../channels/commands/ChannelCommandParser.js';
 
 // Task object returned by the task manager
 export type SurfaceTask = {
@@ -16,13 +17,14 @@ export type SurfaceTask = {
   [key: string]: unknown;
 };
 
-// Parsed message result from the parser
-export type ParsedSurfaceMessage = {
-  type: string;
-  intent?: string;
-  // Index signature required: parsers may attach dynamic properties (command_type, command_args, etc.)
-  [key: string]: unknown;
-};
+// Parsed message result from the parser.
+// This is the canonical parse result produced by every surface parser
+// (ChannelCommandParser via SharedSurfaceCommandService, BotGateway, CLI...).
+// Downstream routing reads command_type/command_args/normalized_message/
+// explicit_executor (IntentRouter, RiskClassifier, command routers).
+// The former phantom shape ({ type: string; intent?: string }) was a fiction:
+// zero code ever read `.type` or `.intent` off a surface parse result.
+export type ParsedSurfaceMessage = ParsedCommand;
 
 // Context passed to surface controllers
 export type SurfaceControllerContext = {
@@ -56,6 +58,7 @@ export type TaskManagerLike = {
 };
 
 export type ParserLike = {
+  /** Parses raw inbound text into the canonical surface parse result. */
   parse(rawMessage: string): ParsedSurfaceMessage;
 };
 

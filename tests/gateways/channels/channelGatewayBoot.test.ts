@@ -9,6 +9,7 @@ import {
   BUILTIN_SURFACE_DESCRIPTORS,
   telegramDescriptor,
   discordDescriptor,
+  whatsappDescriptor,
 } from '../../../src/gateways/channels/registerBuiltinChannels.js';
 import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../src/gateways/channels/managedShutdown.js';
 import type { SurfacePlatformDescriptor, ChannelGatewayRegistry } from '../../../src/gateways/ChannelGatewayRegistry.js';
@@ -301,5 +302,94 @@ describe('channelGatewayBoot', () => {
     expect(context.marked[0].message).toContain('runtime probe reported not running');
     expect(context.marked[0].message).toContain('gateway reported its own started state');
     expect(context.publications[0]).toMatchObject({ state: 'degraded' });
+  });
+
+  it('runs descriptor-declared sidecars through the generic loop, before the gateway start, with the boot context', async () => {
+    const order: string[] = [];
+    const sidecarStart = jest.fn(async (context) => {
+      order.push('sidecar');
+      expect(context.profile).toBe('test-profile');
+    });
+    const gateway = gatewaySpy();
+    gateway.start.mockImplementation(() => {
+      order.push('gateway');
+    });
+    const context = fakeContext();
+    const withSidecar: SurfacePlatformDescriptor = {
+      ...stagedDescriptor,
+      id: 'sample',
+      label: 'Sample',
+      boot: {
+        progressStage: 'telegram-gateway',
+        sidecars: [{ id: 'sample-sidecar', label: 'Sample sidecar', start: sidecarStart }],
+      },
+    };
+
+    await startRegisteredChannelGateways({ sample: gateway } as unknown as ChannelGatewayWiring, context, fakeRegistry([withSidecar]));
+
+    expect(sidecarStart).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['sidecar', 'gateway']);
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'active' });
+  });
+
+  it('skips sidecars entirely when the profile gate keeps the channel dormant', async () => {
+    const sidecarStart = jest.fn();
+    const gateway = gatewaySpy();
+    const context = fakeContext({ shouldBootChannel: () => false });
+    const withSidecar: SurfacePlatformDescriptor = {
+      ...stagedDescriptor,
+      id: 'sample',
+      label: 'Sample',
+      boot: {
+        sidecars: [{ id: 'sample-sidecar', label: 'Sample sidecar', start: sidecarStart }],
+      },
+    };
+
+    await startRegisteredChannelGateways({ sample: gateway } as unknown as ChannelGatewayWiring, context, fakeRegistry([withSidecar]));
+
+    expect(sidecarStart).not.toHaveBeenCalled();
+    expect(gateway.start).not.toHaveBeenCalled();
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'dormant' });
+  });
+
+  it('keeps booting when a declared sidecar throws, warning with the sidecar source', async () => {
+    const gateway = gatewaySpy();
+    const context = fakeContext();
+    const failingSidecar: SurfacePlatformDescriptor = {
+      ...stagedDescriptor,
+      id: 'sample',
+      label: 'Sample',
+      boot: {
+        sidecars: [{
+          id: 'broken-sidecar',
+          label: 'Broken sidecar',
+          start: () => {
+            throw new Error('sidecar exploded');
+          },
+        }],
+      },
+    };
+
+    await startRegisteredChannelGateways({ sample: gateway } as unknown as ChannelGatewayWiring, context, fakeRegistry([failingSidecar]));
+
+    expect(context.logs).toEqual([
+      expect.objectContaining({
+        level: 'warn',
+        source: 'sampleSidecar',
+        message: expect.stringContaining('sidecar exploded'),
+      }),
+    ]);
+    expect(gateway.start).toHaveBeenCalledTimes(1);
+    expect(context.marked[0]).toMatchObject({ channelId: 'sample', state: 'active' });
+  });
+
+  it('declares the Baileys bridge supervisor as a sidecar of the whatsapp descriptor (no bootstrap special-case)', () => {
+    expect(whatsappDescriptor.boot?.sidecars).toEqual([
+      expect.objectContaining({ id: 'whatsapp-bridge-supervisor' }),
+    ]);
+    for (const descriptor of BUILTIN_SURFACE_DESCRIPTORS) {
+      const sidecarIds = (descriptor.boot?.sidecars ?? []).map((sidecar) => sidecar.id);
+      expect(new Set(sidecarIds).size).toBe(sidecarIds.length);
+    }
   });
 });

@@ -29,7 +29,6 @@ import type {
   TaskOrchestrationControllerLike,
   WorkflowControllerLike,
   WorkflowRunServiceLike,
-  ParserLike,
   PermissionControllerLike,
 } from '../orchestrator/SurfaceRuntime.js';
 import type {
@@ -78,7 +77,7 @@ export function composeSurfaceRuntime(
       workflowRunService: ServiceRegistry.has(ServiceTokens.OperatorWorkflowRunService)
         ? ServiceRegistry.get(ServiceTokens.OperatorWorkflowRunService) as unknown as WorkflowRunServiceLike
         : undefined,
-      parser: botGateway.getParser() as unknown as ParserLike,
+      parser: botGateway.getParser(),
       taskOrchestrationController: botGateway.getTaskOrchestrationController() as unknown as TaskOrchestrationControllerLike,
       permissionController: botGateway.getPermissionController() as unknown as PermissionControllerLike,
       workflowController: botGateway.getWorkflowController() as unknown as WorkflowControllerLike,
