@@ -1,7 +1,8 @@
 /**
- * Real token measurement for the unified context pipeline.
- * Uses local tiktoken for structure metrics; optionally Gemini for a live completion
- * when GEMINI_API_KEY is present (does not print secrets).
+ * Real token measurement for the unified token economy pipeline
+ * (ZavorthTokenEconomyPipeline): tool-execution output filtering and
+ * history compaction — the two dimensions of the −70% acceptance claim
+ * (Seção 9 do ZAVORTH-ESTADO-E-TODO.md).
  *
  * Usage:
  *   npx tsx scripts/measure-context-pipeline-tokens.ts
@@ -9,13 +10,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { AgentTurnContextPipelineService } from '../src/services/AgentTurnContextPipelineService.js';
+import { ZavorthTokenEconomyPipeline } from '../src/application/tokens/ZavorthTokenEconomyPipeline.js';
 import { countMessagesTokens, countTokens } from '../src/utils/tokenCounter.js';
-import {
-  buildProgressiveExposure,
-  PROGRESSIVE_TOOL_CATALOG_NAME,
-} from '../src/runtime/agent/tools/ProgressiveToolExposure.js';
-import type { ToolDefinition, ChatMessage } from '../src/providers/ILlmProvider.js';
+import type { ChatMessage } from '../src/providers/ILlmProvider.js';
 
 function loadEnvFile(filePath: string): void {
   if (!fs.existsSync(filePath)) return;
@@ -39,152 +36,62 @@ function loadEnvFile(filePath: string): void {
   }
 }
 
-function fakeRegistry(count: number): Map<string, ToolDefinition> {
-  const map = new Map<string, ToolDefinition>();
-  const core = [
-    'web_search',
-    'get_datetime',
-    'read_file',
-    'list_directory',
-    'capability_discovery',
-    'plugin_suggest',
-    'zavorth_action',
-    'agent_manager',
-  ];
-  for (const name of core) {
-    map.set(name, {
-      name,
-      description: `${name} capability`,
-      category: 'core',
-      dangerLevel: 'safe',
-      requiresPermission: false,
-      parameters: {
-        type: 'object',
-        properties: { q: { type: 'string' } },
-        required: [],
-      },
-    });
-  }
-  for (let i = 0; i < count; i += 1) {
-    const name = `long_tail_tool_${i}`;
-    map.set(name, {
-      name,
-      description: `Long-tail tool ${i} for token bloat dryRun with a moderately long description of behavior and safety notes.`,
-      category: 'long-tail',
-      dangerLevel: 'safe',
-      requiresPermission: false,
-      parameters: {
-        type: 'object',
-        properties: {
-          input: { type: 'string', description: 'payload' },
-          path: { type: 'string', description: 'optional path' },
-          mode: { type: 'string', description: 'optional mode' },
+function buildToolOutputs(): Array<{ name: string; text: string }> {
+  const sourceFile = [
+    '// Module under inspection — verbose header comments and blank lines.',
+    '',
+    ...Array.from({ length: 160 }, (_, i) => [
+      `export function handler_${i}(input: string): string {`,
+      `  // handle step ${i} of the pipeline`,
+      `  return input.trim();`,
+      `}`,
+      '',
+    ].join('\n')),
+  ].join('\n');
+
+  const testOutput = [
+    Array.from({ length: 220 }, (_, i) => `  ✓ suite case ${i} (${10 + i}ms)`).join('\n'),
+    '',
+    'Test Suites: 42 passed, 42',
+    'Tests:       1873 passed, 1873',
+  ].join('\n');
+
+  const lockfile = JSON.stringify({
+    dependencies: Object.fromEntries(
+      Array.from({ length: 120 }, (_, i) => [
+        `pkg_${i}`,
+        {
+          version: '1.2.3',
+          resolved: 'https://registry.npmjs.org/pkg-_/-pkg-1.2.3.tgz',
+          integrity: 'sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa==',
         },
-        required: ['input'],
-      },
-    });
-  }
-  return map;
+      ]),
+    ),
+  }, null, 2);
+
+  const logDump = Array.from(
+    { length: 3_000 },
+    (_, i) => `2026-10-01T10:00:${String(i % 60).padStart(2, '0')}Z level=info worker=${i % 8} event=step seq=${i} detail=builtins scan chunk processed`,
+  ).join('\n');
+
+  const markdownDoc = Array.from({ length: 140 }, (_, i) => [
+    `## Section ${i}`,
+    '',
+    'Repeated explanatory filler prose describing the section, its subsections and related operational notes for readers.',
+    '',
+  ].join('\n')).join('\n');
+
+  return [
+    { name: 'source-file', text: sourceFile },
+    { name: 'test-output', text: testOutput },
+    { name: 'lockfile-json', text: lockfile },
+    { name: 'log-dump', text: logDump },
+    { name: 'markdown-doc', text: markdownDoc },
+  ];
 }
 
-function estimateToolsTokens(tools: ToolDefinition[]): number {
-  return tools.reduce((sum, tool) => {
-    const blob = JSON.stringify({
-      name: tool.name,
-      description: tool.description,
-      parameters: tool.parameters,
-    });
-    return sum + countTokens(blob);
-  }, 0);
-}
-
-async function maybeGeminiSmoke(promptTokens: number): Promise<void> {
-  const key = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
-  if (!key) {
-    console.log('Gemini live check: skipped (no GEMINI_API_KEY / GOOGLE_API_KEY)');
-    return;
-  }
-  const model = String(process.env.GEMINI_MODEL || 'gemini-2.0-flash').trim();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-  const body = {
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          {
-            text: 'Reply with exactly: ok',
-          },
-        ],
-      },
-    ],
-    generationConfig: {
-      maxOutputTokens: 8,
-      temperature: 0,
-    },
-  };
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20000),
-    });
-    const data = await response.json() as {
-      error?: { message?: string };
-      usageMetadata?: {
-        promptTokenCount?: number;
-        candidatesTokenCount?: number;
-        totalTokenCount?: number;
-      };
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    if (!response.ok) {
-      console.log(`Gemini live check: HTTP ${response.status} (${String(data.error?.message || 'error').slice(0, 120)})`);
-      return;
-    }
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    console.log('Gemini live check: ok');
-    console.log(`  model=${model}`);
-    console.log(`  promptTokenCount=${data.usageMetadata?.promptTokenCount ?? 'n/a'}`);
-    console.log(`  candidatesTokenCount=${data.usageMetadata?.candidatesTokenCount ?? 'n/a'}`);
-    console.log(`  totalTokenCount=${data.usageMetadata?.totalTokenCount ?? 'n/a'}`);
-    console.log(`  reply=${JSON.stringify(String(text).slice(0, 40))}`);
-    console.log(`  local_prompt_estimate=${promptTokens}`);
-  } catch (error) {
-    console.log(`Gemini live check: failed (${error instanceof Error ? error.message : String(error)})`);
-  }
-}
-
-async function main(): Promise<void> {
-  loadEnvFile(path.join(process.cwd(), '.env'));
-  const registry = fakeRegistry(90);
-  const fullTools = Array.from(registry.values());
-  const progressive = buildProgressiveExposure({
-    fullRegistry: registry,
-    profile: 'daily-ops',
-    brainToolNames: [
-      'web_search',
-      'get_datetime',
-      'read_file',
-      'list_directory',
-      'capability_discovery',
-      'plugin_suggest',
-      'zavorth_action',
-      'agent_manager',
-    ],
-    recommendedNames: ['read_file'],
-    toCompact: (tool) => ({
-      ...tool,
-      metadata: { ...(tool.metadata || {}), lazyCompact: true },
-      parameters: { type: 'object', properties: {}, required: [] },
-    }),
-    resolveName: (map, name) => (map.has(name) ? name : null),
-  });
-
-  const fullToolTokens = estimateToolsTokens(fullTools);
-  const progressiveToolTokens = estimateToolsTokens(progressive.activeTools);
-
-  const bulkyHistory: ChatMessage[] = [
+function buildBulkyHistory(): ChatMessage[] {
+  const history: ChatMessage[] = [
     {
       role: 'system',
       content: [
@@ -195,9 +102,9 @@ async function main(): Promise<void> {
     },
   ];
   for (let i = 0; i < 10; i += 1) {
-    bulkyHistory.push({ role: 'user', content: `Step ${i}: inspect file module_${i}.ts` });
-    bulkyHistory.push({ role: 'assistant', content: `I will read module_${i}.ts` });
-    bulkyHistory.push({
+    history.push({ role: 'user', content: `Step ${i}: inspect file module_${i}.ts` });
+    history.push({ role: 'assistant', content: `I will read module_${i}.ts` });
+    history.push({
       role: 'tool',
       toolName: 'read_file',
       content: JSON.stringify({
@@ -206,86 +113,107 @@ async function main(): Promise<void> {
       }),
     });
   }
-  bulkyHistory.push({
+  history.push({
     role: 'user',
     content: 'Continue the inspection and summarize findings so far.',
   });
+  return history;
+}
 
-  const pipeline = new AgentTurnContextPipelineService();
-  const beforeTokens = countMessagesTokens(
-    bulkyHistory.map((message) => ({
-      role: String(message.role),
-      content: String(message.content || ''),
-      toolName: message.toolName || null,
-    })),
-  );
-  const compacted = pipeline.run({
-    messages: bulkyHistory,
-    userMessage: 'Continue the inspection and summarize findings so far.',
-    usableContextTokens: 6_000,
-    skipMemoryInject: true,
-    skipConversationSummary: true,
-    trivialTurn: false,
-  });
+function toCountable(messages: ChatMessage[]): Array<{ role: string; content: string; toolName: string | null }> {
+  return messages.map((message) => ({
+    role: String(message.role),
+    content: String(message.content || ''),
+    toolName: message.toolName || null,
+  }));
+}
 
-  console.log('=== Zavorth context pipeline token measurement ===');
-  console.log(`tools.full.count=${fullTools.length} tokens≈${fullToolTokens}`);
-  console.log(
-    `tools.progressive.count=${progressive.activeTools.length} tokens≈${progressiveToolTokens} catalog=${progressive.activeTools.some((tool) => tool.name === PROGRESSIVE_TOOL_CATALOG_NAME)}`,
-  );
-  console.log(
-    `tools.savings≈${Math.max(0, fullToolTokens - progressiveToolTokens)} (${fullToolTokens > 0 ? Math.round((1 - progressiveToolTokens / fullToolTokens) * 100) : 0}%)`,
-  );
-  console.log(`history.before≈${beforeTokens}`);
-  console.log(
-    `history.after≈${compacted.metrics.tokensAfter} saved≈${compacted.metrics.tokensSaved} mode=${compacted.metrics.compactionMode} triggered=${compacted.metrics.compactionTriggered}`,
-  );
-  console.log(
-    `promptCache.stablePrefixChars=${compacted.metrics.promptCache.stablePrefixChars} variableSuffixChars=${compacted.metrics.promptCache.variableSuffixChars}`,
-  );
-
-  try {
-    const { ProviderPromptCacheService, getProviderPromptCache } =
-      await import('../src/services/llm/ProviderPromptCacheService.js');
-    const { classifyAggressiveModelRoute } =
-      await import('../src/services/llm/AggressiveModelRouter.js');
-    const cache = getProviderPromptCache();
-    const sampleMessages = [
-      { role: 'system' as const, content: 'You are Zavorth. Stable system policy for cache measurement.' },
-      { role: 'user' as const, content: 'oi' },
-    ];
-    const key = cache.buildKey({
-      providerName: 'gemini',
-      modelName: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-      messages: sampleMessages,
-      tools: [],
-    });
-    cache.storeResponse({
-      key: key.key,
-      response: { content: 'Hello!', toolCalls: [], finishReason: 'stop' },
-    });
-    const hit = cache.lookup({
-      providerName: 'gemini',
-      modelName: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-      messages: sampleMessages,
-      tools: [],
-    });
-    console.log(
-      `promptCache.local hit=${hit.hit} enabled=${ProviderPromptCacheService.isEnabled()} stats=${JSON.stringify(cache.getStats())}`,
-    );
-    const routes = [
-      classifyAggressiveModelRoute({ userMessage: 'oi' }),
-      classifyAggressiveModelRoute({ userMessage: 'Fix the TypeScript bug in index.ts' }),
-      classifyAggressiveModelRoute({ userMessage: 'Refactor security architecture for production multi-file migration' }),
-    ];
-    console.log(
-      `router.routes=${routes.map((route) => `${route.class}:${route.useFastModel ? 'fast' : 'normal'}`).join(',')}`,
-    );
-  } catch (error) {
-    console.log(`promptCache/router measure soft-fail: ${error instanceof Error ? error.message : String(error)}`);
+async function maybeGeminiSmoke(promptTokens: number): Promise<void> {
+  const key = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  if (!key) {
+    console.log('Gemini live check: skipped (no GEMINI_API_KEY / GOOGLE_API_KEY)');
+    return;
   }
+  const model = String(process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: ok' }] }],
+    generationConfig: { maxOutputTokens: 8, temperature: 0 },
+  };
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const data = await response.json() as {
+      error?: { message?: string };
+      usageMetadata?: { promptTokenCount?: number; totalTokenCount?: number };
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    if (!response.ok) {
+      console.log(`Gemini live check: HTTP ${response.status} (${String(data.error?.message || 'error').slice(0, 120)})`);
+      return;
+    }
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    console.log('Gemini live check: ok');
+    console.log(`  model=${model}`);
+    console.log(`  promptTokenCount=${data.usageMetadata?.promptTokenCount ?? 'n/a'}`);
+    console.log(`  local_prompt_estimate=${promptTokens}`);
+    console.log(`  reply=${JSON.stringify(String(text).slice(0, 40))}`);
+  } catch (error) {
+    console.log(`Gemini live check: failed (${error instanceof Error ? error.message : String(error)})`);
+  }
+}
 
-  const systemText = String(compacted.messages.find((message) => message.role === 'system')?.content || '');
+async function main(): Promise<void> {
+  loadEnvFile(path.join(process.cwd(), '.env'));
+  const pipeline = new ZavorthTokenEconomyPipeline();
+
+  console.log('=== Zavorth token economy measurement (Seção 9: −70% claim) ===');
+
+  // Dimension 1 — tool-execution outputs (filterToolOutput).
+  const cases = buildToolOutputs();
+  let toolsOriginal = 0;
+  let toolsFiltered = 0;
+  for (const testCase of cases) {
+    const before = countTokens(testCase.text);
+    const result = pipeline.filterToolOutput(testCase.text);
+    const after = countTokens(result.text);
+    toolsOriginal += before;
+    toolsFiltered += after;
+    console.log(
+      `tools.${testCase.name}: before≈${before} after≈${after} saved≈${Math.max(0, before - after)} (${before > 0 ? Math.round((1 - after / before) * 100) : 0}%)`,
+    );
+  }
+  const toolsPct = toolsOriginal > 0 ? Math.round((1 - toolsFiltered / toolsOriginal) * 100) : 0;
+  console.log(`tools.aggregate: before≈${toolsOriginal} after≈${toolsFiltered} saved≈${Math.max(0, toolsOriginal - toolsFiltered)} (${toolsPct}%)`);
+
+  // Dimension 2 — history compaction (compactTurnMessages).
+  const history = buildBulkyHistory();
+  const historyBefore = countMessagesTokens(toCountable(history));
+  const usableContextTokens = 6_000;
+  const compaction = pipeline.compactTurnMessages(history, usableContextTokens * 4, {
+    preservedRecentTurns: 2,
+  });
+  const historyAfter = countMessagesTokens(toCountable(history));
+  const historyPct = historyBefore > 0 ? Math.round((1 - historyAfter / historyBefore) * 100) : 0;
+  console.log(
+    `history: before≈${historyBefore} after≈${historyAfter} saved≈${Math.max(0, historyBefore - historyAfter)} (${historyPct}%) mode=compactTurnMessages triggered=${compaction.compacted} clearedToolOutputs=${compaction.clearedToolOutputs} compactedOlderMessages=${compaction.compactedOlderMessages} anchorPreserved=${compaction.anchorPreserved}`,
+  );
+
+  const metrics = pipeline.getMetrics();
+  console.log(`pipeline.metrics=${JSON.stringify(metrics)}`);
+
+  // Acceptance verdicts (Seção 9 — "mais de 70% em execuções de ferramentas e compacções de histórico").
+  console.log(`claim.tools.70pct=${toolsPct >= 70 ? 'PASS' : 'FAIL'} (${toolsPct}%)`);
+  console.log(`claim.history.70pct=${historyPct >= 70 ? 'PASS' : 'FAIL'} (${historyPct}%)`);
+  console.log(
+    `claim.composite.70pct=${toolsPct >= 70 && historyPct >= 70 ? 'PASS' : 'FAIL'} (tools=${toolsPct}%, history=${historyPct}%)`,
+  );
+
+  const systemText = String(history.find((message) => message.role === 'system')?.content || '');
   await maybeGeminiSmoke(countTokens(systemText.slice(0, 2_000)));
 }
 

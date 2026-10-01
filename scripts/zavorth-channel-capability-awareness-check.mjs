@@ -44,11 +44,11 @@ function ruleFilesExist() {
 
 function ruleMarkers() {
   const checks = [
-    ['src/contracts/ChannelCapabilityContract.ts', ['CHANNEL_CAPABILITY_CONTRACT_VERSION', 'telegram_inline_keyboard', 'discord_components', 'structured_text_fallback']],
-    ['src/services/ZavorthChannelCapabilityAwarenessService.ts', ['gate-7-channel-capability-awareness', 'renderSurfaceResponseForTarget', 'noTelegramPrivileging']],
+    ['src/contracts/channel/ChannelCapabilityContract.ts', ['CHANNEL_CAPABILITY_CONTRACT_VERSION', 'telegram_inline_keyboard', 'discord_components', 'structured_text_fallback']],
+    ['src/services/ZavorthChannelCapabilityAwarenessService.ts', ['checkpoint-7-channel-capability-awareness', 'renderSurfaceResponseForTarget', 'noTelegramPrivileging']],
     ['scripts/zavorth-channel-capability-awareness.ts', ['--channel=', 'ZavorthChannelCapabilityAwarenessService']],
     ['src/sdk/contracts.ts', ['ChannelCapabilityContract']],
-    ['src/sdk/index.ts', ['ZavorthChannelCapabilityAwarenessService']],
+    ['src/sdk/internal.ts', ['ZavorthChannelCapabilityAwarenessService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {
@@ -96,9 +96,11 @@ function runFallbackFixture() {
 }
 
 function ruleWorkspaceCheck() {
-  const text = read('package.json');
-  const marker = 'node scripts/zavorth-channel-capability-awareness-check.mjs';
-  return rule('workspace-check-wire', 'workspace:check includes Channel Capability Surface controls gate', text.includes(marker), text.includes(marker) ? 'wired' : 'missing', marker, []);
+  // F31.2 governance: checks are wired via scripts/registry/checks.json
+  // (consumed by scripts/qa-check.mjs), not via package.json chains.
+  const text = read('scripts/registry/checks.json');
+  const marker = 'scripts/zavorth-channel-capability-awareness-check.mjs';
+  return rule('workspace-check-wire', 'checks registry wires the Channel Capability Surface controls gate', text.includes(marker), text.includes(marker) ? 'wired (scripts/registry/checks.json)' : 'missing', marker, []);
 }
 
 function runTs(args) {

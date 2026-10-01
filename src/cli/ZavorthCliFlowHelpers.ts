@@ -407,7 +407,6 @@ export function formatCliTaskDispatchOutput(
 ): string {
   const taskId = String(result.task?.task_id || '').trim() || 'n/d';
   const commandType = String(result.parsed?.command_type || '').trim() || '/task';
-  const isContinue = String(result.parsed?.intent || '').trim() === 'continuation';
   const conversationLabel = formatCliConversationLabel(normalized);
   const meaningfulReplies = extractCliMeaningfulReplies(replies, /^task dispatched\b/i);
   const trimmedSessionId = String(sessionId || '').trim() || null;
@@ -415,8 +414,7 @@ export function formatCliTaskDispatchOutput(
   const historyHint = formatCliHistoryHint(trimmedSessionId);
 
   if (compactMode) {
-    const openingLine = isContinue ? 'I am resuming that now.'
-      : 'I have the request and started working.';
+    const openingLine = 'I have the request and started working.';
     const eventReply = meaningfulReplies
       .map((reply) => formatCliChatReplyEventCard(reply))
       .find(Boolean);
@@ -437,7 +435,7 @@ export function formatCliTaskDispatchOutput(
 
   const lines = [
     echoInput ? `Request: ${conversationLabel}` : null,
-    `Zavorth: ${isContinue ? 'I am resuming that now.' : 'I have the request and started working.'}`,
+    `Zavorth: I have the request and started working.`,
     `- task: ${taskId}`,
     `- command: ${commandType}`,
     `- operator: ${result.runtimeUserId}`,
@@ -446,10 +444,7 @@ export function formatCliTaskDispatchOutput(
   const baseLines = lines.filter(Boolean) as string[];
 
   if (meaningfulReplies.length === 0) {
-    baseLines.push(
-      isContinue ? '- status: Zavorth started resuming this work.'
-        : '- status: Zavorth started working on this request.',
-    );
+    baseLines.push('- status: Zavorth started working on this request.');
     baseLines.push(
       trimmedSessionId ? `- next: review with \`history ${trimmedSessionId}\` or keep talking here.`
         : '- next: review with `history` or keep talking here.',
