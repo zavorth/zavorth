@@ -22,7 +22,7 @@ describe('Prompt injection hardening', () => {
   });
 
   it('wires the same firewall helper into agent loops that create system prompts', () => {
-    expect(source('src/agents/ConversationalAgent.ts')).toContain('buildUntrustedContentFirewallInstruction');
+    expect(source('src/domain/execution/agents/ConversationalAgent.ts')).toContain('buildUntrustedContentFirewallInstruction');
     expect(source('src/services/EchoExecutionLoop.ts')).toContain('buildUntrustedContentFirewallInstruction');
     expect(source('src/runtime/agent/AgentRunLlmRequestBuilder.ts')).toContain('buildUntrustedContentFirewallInstruction');
   });

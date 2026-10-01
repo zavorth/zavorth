@@ -67,7 +67,7 @@ describe('SafeProcessExec (S3 command injection)', () => {
   });
 
   it('AgentChainBuilder keeps safe argv spawning and CLI live namespaces do not spawn processes', () => {
-    const chain = fs.readFileSync(resolve(__dirname, '../../src/agents/AgentChainBuilder.ts'), 'utf8');
+    const chain = fs.readFileSync(resolve(__dirname, '../../src/domain/execution/agents/AgentChainBuilder.ts'), 'utf8');
     const live = fs.readFileSync(resolve(__dirname, '../../src/cli/ZavorthCliLiveNamespaces.ts'), 'utf8');
     expect(chain).toContain('spawnSyncCommandLine');
     expect(chain).not.toMatch(/spawnSync\(command,\s*\[\],\s*\{[^}]*shell:\s*true/s);

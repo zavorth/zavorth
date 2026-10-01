@@ -5,3 +5,6 @@ export * from './infrastructure/SwarmScalePlaneService';
 export * from './domain/ExecutionDomainTypes';
 export * from './infrastructure/InternalExecutionApiAdapter';
 export * from './presentation/ExecutionDomainPresenter';
+
+// Consolidated from src/loop/index.ts (M4)
+export * from './loop/index.js';

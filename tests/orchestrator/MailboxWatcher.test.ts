@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { ZavorthBridgeAdapter } from '../../src/agents/ZavorthBridgeAdapter';
 
-jest.mock('../../src/agents/ZavorthBridgeAdapter', () => ({
+jest.mock('../../src/domain/execution/agents/ZavorthBridgeAdapter', () => ({
   ZavorthBridgeAdapter: jest.fn().mockImplementation(() => ({
     generatePlan: jest.fn().mockResolvedValue({
       objective: 'Plano seguro',
