@@ -55,6 +55,19 @@
       "notes": ["local library curated by Zavorth for ready-to-use skills."]
     },
     {
+      "id": "workspace-curated",
+      "label": "Workspace curated skills",
+      "kind": "workspace",
+      "trust": "trusted",
+      "enabled": true,
+      "ingestionMode": "local-scan",
+      "path": "skills",
+      "createIfMissing": false,
+      "ownership": "workspace",
+      "registrySource": "zavorth:local-workspace",
+      "notes": ["Curated skill packages promoted into the reviewed root."]
+    },
+    {
       "id": "nexus-core",
       "label": "Nexus Core Skill Library",
       "kind": "workspace",

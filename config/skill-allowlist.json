@@ -5,7 +5,8 @@
   "allowedSourceIds": [
     "zavorth-native",
     "workspace-agents",
-    "workspace-library"
+    "workspace-library",
+    "workspace-curated"
   ],
   "rules": [
     {
@@ -22,6 +23,11 @@
       "sourceId": "workspace-library",
       "mode": "all",
       "reason": "Biblioteca local curada e mantida no proprio workspace."
+    },
+    {
+      "sourceId": "workspace-curated",
+      "mode": "all",
+      "reason": "Pacotes de skills curados e revisados no proprio workspace."
     },
     {
       "sourceId": "workspace-imported-library",
