@@ -43,7 +43,7 @@ export type ZavorthNaturalInvocationSurfaceCommand = {
   command: string;
   label: string;
   description: string;
-  channels: Array<'cli' | 'telegram' | 'discord' | 'whatsapp' | 'signal' | 'imessage' | 'web'>;
+  channels: Array<'cli' | 'telegram' | 'discord' | 'whatsapp' | 'signal' | 'imessage' | 'web' | string>;
   interactiveWhenSupported: boolean;
   fallbackText: string;
   requiresApproval: boolean;

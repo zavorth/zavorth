@@ -435,6 +435,9 @@ export function createCompanionSurfaceDescriptor(options: {
     supportsMedia: true,
     supportsInteractiveApprovals: true,
     transportType: 'bridge-http',
+    sensory: {
+      modalities: ['streaming_text', 'interactive_cards', 'file_transfer'],
+    },
     probeReadiness: async (): Promise<SurfaceReadinessResult> => {
       const mgr =
         options.manager ||

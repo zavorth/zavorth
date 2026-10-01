@@ -14,7 +14,10 @@ import {
   type ChannelCapabilityNativeMode,
   type ChannelCapabilityProfile,
   type ChannelCapabilitySnapshot,
+  type SensoryMeshCapability,
+  type SensoryModality,
 } from '../contracts/ChannelCapabilityContract.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../domain/channels/infrastructure/transports/registerBuiltinChannels.js';
 import { getSharedSurfaceCommandContract } from './SharedSurfaceCommandContract.js';
 import {
   ChannelCapabilityEvidenceStore,
@@ -99,6 +102,22 @@ export class ZavorthChannelCapabilityAwarenessService {
         userChatMutationsAvoided: true,
       },
     };
+  }
+
+  /**
+   * Open sensory mesh (gap 6): resolve channels by MODALITY instead of
+   * hardcoded app-name lists. Data comes from descriptor declarations.
+   */
+  public channelsByModality(modality: SensoryModality): ChannelCapabilityChannel[] {
+    return BUILTIN_SURFACE_DESCRIPTORS
+      .filter((descriptor) => descriptor.sensory.modalities.includes(modality))
+      .map((descriptor) => descriptor.id);
+  }
+
+  public channelSupportsModality(channel: string, modality: SensoryModality): boolean {
+    const normalized = String(channel || '').trim().toLowerCase();
+    const descriptor = BUILTIN_SURFACE_DESCRIPTORS.find((entry) => entry.id === normalized);
+    return descriptor ? descriptor.sensory.modalities.includes(modality) : false;
   }
 
   public buildSnapshot(input: { channel?: ChannelCapabilityChannel | null } = {}): ChannelCapabilitySnapshot {
@@ -357,12 +376,34 @@ function profile(
     limits,
     fallbackStrategy: support.buttons ? 'native-controls-with-text-fallback' : 'structured-text-fallback',
     commandSurface: [...new Set(commandSurface)].sort(),
+    sensoryMesh: sensoryMeshFromDescriptor(channel),
     safety: {
       mentionsSafe: channel !== 'discord' || nativeMode === 'discord_components',
       mutatingActionsRequireApproval: true,
       untrustedContentDelimited: true,
       rawSecretsSerialized: false,
     },
+  };
+}
+
+/**
+ * Single source of truth: the profile's sensory mesh mirrors the channel's
+ * descriptor declaration (`descriptor.sensory.modalities`). A channel without
+ * a descriptor fails loudly instead of silently shipping an empty mesh.
+ */
+function sensoryMeshFromDescriptor(channel: ChannelCapabilityChannel): SensoryMeshCapability {
+  const descriptor = BUILTIN_SURFACE_DESCRIPTORS.find((entry) => entry.id === channel);
+  if (!descriptor) {
+    throw new Error(
+      `Channel "${channel}" has no builtin surface descriptor — declare sensory.modalities on the descriptor.`,
+    );
+  }
+  const supportedModalities = descriptor.sensory.modalities;
+  return {
+    supportedModalities,
+    streamingEnabled: supportedModalities.includes('streaming_text'),
+    duplexAudioCapable: supportedModalities.includes('voice_duplex'),
+    canvasRenderingCapable: supportedModalities.includes('rich_canvas'),
   };
 }
 

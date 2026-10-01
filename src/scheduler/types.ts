@@ -17,7 +17,7 @@ export interface JobSchedule {
 export type JobSessionTarget = 'isolated' | 'main';
 
 export interface JobDeliveryTarget {
-  channel: 'desktop' | 'telegram' | 'discord' | 'slack' | 'webhook' | 'cli';
+  channel: 'desktop' | 'telegram' | 'discord' | 'slack' | 'webhook' | 'cli' | string;
   recipientId?: string;
   webhookUrl?: string;
 }

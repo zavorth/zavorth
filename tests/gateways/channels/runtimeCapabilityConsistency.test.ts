@@ -6,6 +6,7 @@ import {
 import { listBootableChannelDescriptors } from '../../../src/gateways/channels/channelGatewayBoot.js';
 import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../src/gateways/channels/managedShutdown.js';
 import { buildCapabilityManifests } from '../../../src/services/capability-lifecycle/CapabilityLifecycleManifests.js';
+import { ZavorthChannelCapabilityAwarenessService } from '../../../src/services/ZavorthChannelCapabilityAwarenessService.js';
 import { ServiceTokens } from '../../../src/bootstrap/ServiceTokens.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -82,6 +83,25 @@ describe('runtime capability consistency gate', () => {
       .map((descriptor) => descriptor.id)
       .sort();
     expect(Array.from(EXTERNALLY_MANAGED_CHANNEL_KEYS).sort()).toEqual(declared);
+  });
+
+  it('declares non-empty sensory modalities on every builtin channel descriptor (open mesh data)', () => {
+    for (const descriptor of BUILTIN_SURFACE_DESCRIPTORS) {
+      expect(descriptor.sensory.modalities.length).toBeGreaterThan(0);
+      expect(descriptor.sensory.modalities).toContain('streaming_text');
+    }
+  });
+
+  it('keeps capability profiles in sync with descriptor sensory declarations (mesh derives from descriptors)', () => {
+    const snapshot = new ZavorthChannelCapabilityAwarenessService().buildSnapshot();
+    const descriptorById = new Map(BUILTIN_SURFACE_DESCRIPTORS.map((descriptor) => [descriptor.id, descriptor]));
+    expect(snapshot.profiles.length).toBe(BUILTIN_SURFACE_DESCRIPTORS.length);
+    for (const profile of snapshot.profiles) {
+      const descriptor = descriptorById.get(profile.channel);
+      expect(descriptor).toBeDefined();
+      expect(profile.sensoryMesh.supportedModalities).toEqual(descriptor?.sensory.modalities);
+      expect(profile.sensoryMesh.streamingEnabled).toBe(true);
+    }
   });
 
   it('keeps externally managed channels out of the loop-bootable set but inside the wiring', () => {

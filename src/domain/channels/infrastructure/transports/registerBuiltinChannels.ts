@@ -21,6 +21,9 @@ export const telegramDescriptor: SurfacePlatformDescriptor = {
   transportType: 'native-api',
   supportsMessageEditing: true,
   supportsDrafts: true,
+  sensory: {
+    modalities: ['streaming_text', 'interactive_cards', 'file_transfer', 'voice_duplex'],
+  },
   boot: {
     progressStage: 'telegram-gateway',
   },
@@ -54,6 +57,9 @@ export const discordDescriptor: SurfacePlatformDescriptor = {
   transportType: 'webhook',
   supportsMessageEditing: true,
   supportsDrafts: true,
+  sensory: {
+    modalities: ['streaming_text', 'interactive_cards', 'file_transfer'],
+  },
   boot: {
     onStartError: (error, context) => {
       const message = `Failed to start Discord gateway: ${describeError(error)}`;
@@ -94,6 +100,9 @@ export const whatsappDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: false,
   transportType: 'bridge-http',
+  sensory: {
+    modalities: ['streaming_text', 'file_transfer', 'headless_signals'],
+  },
   boot: {
     sidecars: [
       {
@@ -127,6 +136,9 @@ export const slackDescriptor: SurfacePlatformDescriptor = {
   transportType: 'native-api',
   supportsMessageEditing: true,
   supportsDrafts: true,
+  sensory: {
+    modalities: ['streaming_text', 'file_transfer', 'headless_signals'],
+  },
   probeReadiness: (env = process.env) => {
     const hasHook = Boolean(env.SLACK_WEBHOOK_URL || env.SLACK_BOT_TOKEN);
     return {
@@ -149,6 +161,9 @@ export const signalDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: false,
   transportType: 'bridge-http',
+  sensory: {
+    modalities: ['streaming_text', 'file_transfer', 'headless_signals'],
+  },
   probeReadiness: (env = process.env) => {
     const hasSignal = Boolean((env.SIGNAL_JSONRPC_URL || env.SIGNAL_CLI_PATH) && env.SIGNAL_ACCOUNT_NUMBER);
     return {
@@ -171,6 +186,9 @@ export const imessageDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: false,
   transportType: 'bridge-http',
+  sensory: {
+    modalities: ['streaming_text', 'file_transfer', 'headless_signals'],
+  },
   probeReadiness: (env = process.env) => {
     const hasBridge = Boolean(env.IMESSAGE_BRIDGE_URL || env.IMESSAGE_SCRIPT_PATH);
     return {
@@ -194,6 +212,9 @@ export const teamsDescriptor: SurfacePlatformDescriptor = {
   supportsInteractiveApprovals: true,
   transportType: 'webhook',
   supportsMessageEditing: true,
+  sensory: {
+    modalities: ['streaming_text', 'file_transfer', 'headless_signals'],
+  },
   probeReadiness: (env = process.env) => {
     const hasHook = Boolean(env.TEAMS_WEBHOOK_URL || env.MSTEAMS_WEBHOOK_URL || env.TEAMS_APP_ID);
     return {
@@ -216,6 +237,9 @@ export const emailDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: false,
   transportType: 'native-api',
+  sensory: {
+    modalities: ['streaming_text', 'file_transfer', 'headless_signals'],
+  },
   probeReadiness: (env = process.env) => {
     const hasEmail = Boolean(env.SMTP_HOST || env.EMAIL_SMTP_HOST || env.EMAIL_IMAP_HOST);
     return {
@@ -238,6 +262,9 @@ export const instagramDescriptor: SurfacePlatformDescriptor = {
   supportsMedia: true,
   supportsInteractiveApprovals: false,
   transportType: 'native-api',
+  sensory: {
+    modalities: ['streaming_text', 'file_transfer', 'headless_signals'],
+  },
   probeReadiness: (env = process.env) => {
     const hasToken = Boolean(env.INSTAGRAM_ACCESS_TOKEN);
     return {
@@ -259,6 +286,9 @@ export const cliDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 100000,
   supportsMedia: false,
   supportsInteractiveApprovals: true,
+  sensory: {
+    modalities: ['streaming_text', 'headless_signals'],
+  },
   probeReadiness: () => ({
     ready: true,
     status: 'pass',
@@ -277,6 +307,9 @@ export const webDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 100000,
   supportsMedia: true,
   supportsInteractiveApprovals: true,
+  sensory: {
+    modalities: ['streaming_text', 'interactive_cards', 'file_transfer', 'rich_canvas'],
+  },
   probeReadiness: () => ({
     ready: true,
     status: 'pass',

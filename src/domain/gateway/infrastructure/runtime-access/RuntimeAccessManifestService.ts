@@ -68,7 +68,7 @@ export type RuntimeAccessManifest = {
     trust: string;
   };
   launchers: Array<{
-    id: 'best' | 'local-control' | 'remote-control' | 'telegram' | 'discord' | 'cli';
+    id: 'best' | 'local-control' | 'remote-control' | 'telegram' | 'discord' | 'cli' | string;
     label: string;
     description: string;
     kind: 'url' | 'command';
@@ -84,9 +84,9 @@ export type RuntimeAccessManifest = {
     status: 'ready' | 'action' | 'optional';
   }>;
   surfaces: Array<{
-    id: 'control' | 'telegram' | 'discord' | 'cli';
+    id: 'control' | 'telegram' | 'discord' | 'cli' | string;
     label: string;
-    surface: 'web' | 'telegram' | 'discord' | 'cli';
+    surface: 'web' | 'telegram' | 'discord' | 'cli' | string;
     primary: boolean;
     ready: boolean;
     entry: string;

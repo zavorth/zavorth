@@ -157,6 +157,11 @@ export function defineChannel(options: DefineChannelOptions): DefinedChannel {
     supportsInteractiveApprovals,
     probeReadiness,
     metadata: options.metadata,
+    sensory: {
+      modalities: supportsMedia
+        ? ['streaming_text', 'file_transfer', 'headless_signals']
+        : ['streaming_text', 'headless_signals'],
+    },
   };
 
   return {

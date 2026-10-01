@@ -109,7 +109,7 @@ export type RuntimeAccessChannelProviderDoctorSnapshot = {
   ageMs: number | null;
   maxAgeMs: number;
   items: Array<{
-    channelId: 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'imessage' | 'teams' | 'email';
+    channelId: 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'imessage' | 'teams' | 'email' | string;
     mode: 'native' | 'cloud-api' | 'local' | 'local-outbox' | 'baileys' | 'bridge' | 'signal-cli' | 'mac-bridge' | 'graph-bot' | 'smtp-imap' | 'unknown';
     status: 'passed' | 'failed' | 'skipped';
     configured: boolean;

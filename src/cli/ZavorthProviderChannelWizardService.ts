@@ -38,7 +38,7 @@ export type ZavorthChannelWizardInput = {
   apply?: boolean;
 };
 
-export type ZavorthChannelWizardId = 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'email';
+export type ZavorthChannelWizardId = 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'email' | string;
 
 export type ZavorthWizardResult = {
   contractVersion: 'zavorth-provider-channel-wizard/1';

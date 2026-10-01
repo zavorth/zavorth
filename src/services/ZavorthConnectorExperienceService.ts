@@ -10,7 +10,7 @@ import type { ZavorthProductDemoConnectorCheck } from '../contracts/ZavorthProdu
 import { normalizePlatformKey, type PlatformKey } from '../contracts/PlatformContract.js';
 import { logger } from '../logger.js';
 
-export type ZavorthConnectorExperienceChannelId = 'github' | 'telegram' | 'discord';
+export type ZavorthConnectorExperienceChannelId = 'github' | 'telegram' | 'discord' | string;
 
 export type ZavorthConnectorSetupInput = {
   channelId: string;
@@ -264,7 +264,7 @@ export class ZavorthConnectorExperienceService {
   }
 
   private buildExtraEntries(
-    channelId: Extract<ZavorthConnectorExperienceChannelId, 'telegram' | 'discord'>,
+    channelId: string,
     input: ZavorthConnectorSetupInput,
   ): Array<{ key: string; value: string }> {
     if (channelId === 'telegram') {

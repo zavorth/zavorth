@@ -369,7 +369,7 @@ export function buildWebAppRuntimeUiSurfaceHints(
 export function readWebAppRuntimeChannelReadiness(
   companionPlane: LooseRecord | null,
   resourcePlane: LooseRecord | null,
-  channelId: 'telegram' | 'discord',
+  channelId: 'telegram' | 'discord' | string,
 ): boolean {
   const companionWarnings = Array.isArray(companionPlane?.warnings) ? companionPlane.warnings : [];
   const resourceWarnings = Array.isArray(resourcePlane?.warnings) ? resourcePlane.warnings : [];

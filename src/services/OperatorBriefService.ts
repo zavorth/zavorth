@@ -569,7 +569,7 @@ export class OperatorBriefService {
   }
 
   private describeDoctorProvider(
-    channelId: 'slack' | 'whatsapp' | 'telegram' | 'discord' | 'signal' | 'imessage' | 'teams' | 'email',
+    channelId: 'slack' | 'whatsapp' | 'telegram' | 'discord' | 'signal' | 'imessage' | 'teams' | 'email' | string,
     mode:
       | 'native'
       | 'cloud-api'

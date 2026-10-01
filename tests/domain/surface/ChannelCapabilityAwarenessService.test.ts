@@ -36,6 +36,26 @@ describe('ZavorthChannelCapabilityAwarenessService', () => {
     ]));
   });
 
+  it('derives the required sensory mesh from channel descriptors and answers modality queries (open mesh)', () => {
+    const service = new ZavorthChannelCapabilityAwarenessService({ now });
+
+    const snapshot = service.buildSnapshot();
+    expect(snapshot.profiles.length).toBeGreaterThan(0);
+    for (const profile of snapshot.profiles) {
+      expect(profile.sensoryMesh.supportedModalities.length).toBeGreaterThan(0);
+      expect(profile.sensoryMesh.streamingEnabled).toBe(true);
+    }
+
+    expect(service.channelsByModality('interactive_cards')).toEqual(['telegram', 'discord', 'web']);
+    expect(service.channelsByModality('rich_canvas')).toEqual(['web']);
+    expect(service.channelsByModality('headless_signals')).toEqual(
+      expect.arrayContaining(['cli', 'whatsapp', 'email']),
+    );
+    expect(service.channelSupportsModality('telegram', 'voice_duplex')).toBe(true);
+    expect(service.channelSupportsModality('discord', 'voice_duplex')).toBe(false);
+    expect(service.channelSupportsModality('unknown-channel', 'streaming_text')).toBe(false);
+  });
+
   it('adapts the same models response to Telegram inline buttons', () => {
     const service = new ZavorthChannelCapabilityAwarenessService({ now });
 

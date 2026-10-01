@@ -7,7 +7,7 @@
 import { EventEmitter } from 'node:events';
 import { logger } from '../../logger.js';
 
-export type ChannelPlatform = 'telegram' | 'discord' | 'slack' | 'web_console' | 'acp' | 'cli';
+export type ChannelPlatform = 'telegram' | 'discord' | 'slack' | 'web_console' | 'acp' | 'cli' | string;
 
 export interface InboundMessage {
   id: string;

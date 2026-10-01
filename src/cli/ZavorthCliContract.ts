@@ -55,6 +55,8 @@ export type ZavorthCliFlags = {
   json: boolean;
   live: boolean;
   userId: string;
+  // Kept rigid on purpose: flows into PlatformKey-typed sinks (ExperienceCore
+  // buildHome etc.) where `| string` would collapse the union and break them.
   platform: 'web' | 'telegram' | 'discord';
   chatId: string;
   sessionId: string;

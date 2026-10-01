@@ -23,7 +23,7 @@ export type ZavorthCapabilityCertificationStage = {
 };
 
 export type ZavorthGatewayMatrixChannel = {
-  id: 'cli' | 'web' | 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'email' | 'api';
+  id: 'cli' | 'web' | 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'email' | 'api' | string;
   label: string;
   status: 'live' | 'configured' | 'configurable';
   naturalFirst: boolean;

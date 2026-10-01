@@ -7,6 +7,9 @@ import type {
 export const CHANNEL_CAPABILITY_CONTRACT_VERSION =
   '2026-05-12.channel-capability-awareness-gate-7' as const;
 
+// Open channel registry: known ids stay for autocomplete/documentation, any
+// descriptor-registered channel id is accepted (runtime validates against the
+// builtin descriptors). Adding a channel must not require editing this union.
 export type ChannelCapabilityChannel =
   | 'telegram'
   | 'discord'
@@ -18,7 +21,8 @@ export type ChannelCapabilityChannel =
   | 'slack'
   | 'instagram'
   | 'teams'
-  | 'email';
+  | 'email'
+  | string;
 
 export type ChannelCapabilityNativeMode =
   | 'telegram_inline_keyboard'
@@ -74,7 +78,8 @@ export type ChannelCapabilityProfile = {
   limits: ChannelCapabilityLimits;
   fallbackStrategy: string;
   commandSurface: string[];
-  sensoryMesh?: SensoryMeshCapability;
+  /** Required: every profile carries the channel's sensory mesh (from descriptor data). */
+  sensoryMesh: SensoryMeshCapability;
   safety: {
     mentionsSafe: boolean;
     mutatingActionsRequireApproval: boolean;

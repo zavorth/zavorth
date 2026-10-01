@@ -5,8 +5,8 @@ import {
 } from './ProductModeService.js';
 
 export type ProductChannelJourneyId = 'web-only' | 'web+telegram';
-export type ProductChannelSurfaceId = 'control' | 'telegram' | 'discord' | 'cli';
-export type ProductChannelSurfaceKind = 'web' | 'telegram' | 'discord' | 'cli';
+export type ProductChannelSurfaceId = 'control' | 'telegram' | 'discord' | 'cli' | string;
+export type ProductChannelSurfaceKind = 'web' | 'telegram' | 'discord' | 'cli' | string;
 
 export type ProductChannelJourney = {
   id: ProductChannelJourneyId;

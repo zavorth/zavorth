@@ -55,7 +55,7 @@ export type ZavorthExternalSidecarCapabilityRecord = {
 export type ZavorthExternalSidecarChannelRecord = {
   id: string;
   sourceRuntimeId: string;
-  kind: 'telegram' | 'discord' | 'web' | 'cli' | 'api' | 'other';
+  kind: 'telegram' | 'discord' | 'web' | 'cli' | 'api' | 'other' | string;
   inboundSupported: boolean;
   outboundSupported: boolean;
   credentialBoundary: 'external-port' | 'zavorth-secret-ref' | 'unknown';

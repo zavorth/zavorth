@@ -391,6 +391,15 @@ function registerChannelPackage(
     supportsMedia: Boolean(channel?.supportsMedia),
     supportsInteractiveApprovals: Boolean(channel?.supportsInteractiveApprovals),
     probeReadiness: async () => ({ ready: true, status: 'pass', mode: 'live' }),
+    sensory: {
+      modalities: channel?.supportsInteractiveApprovals
+        ? channel.supportsMedia
+          ? ['streaming_text', 'interactive_cards', 'file_transfer']
+          : ['streaming_text', 'interactive_cards']
+        : channel?.supportsMedia
+          ? ['streaming_text', 'file_transfer']
+          : ['streaming_text'],
+    },
   };
 
   registry.registerPlatformDescriptor(descriptor);

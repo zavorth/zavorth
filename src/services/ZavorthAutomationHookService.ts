@@ -15,7 +15,7 @@ export type ZavorthAutomationHookAction =
     }
   | {
       type: 'notification.create';
-      channel?: 'local' | 'zavorthControl' | 'telegram' | 'discord' | 'slack' | 'email';
+      channel?: 'local' | 'zavorthControl' | 'telegram' | 'discord' | 'slack' | 'email' | string;
       title?: string;
       message?: string;
       requiresApproval?: boolean;

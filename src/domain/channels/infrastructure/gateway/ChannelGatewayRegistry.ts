@@ -9,6 +9,7 @@ import type {
   RuntimeCapabilityDescriptor,
   RuntimeReadinessResult,
 } from '../../../../contracts/runtime/RuntimeCapabilityDescriptor.js';
+import type { SensoryModality } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 
 export type SurfaceReadinessResult = RuntimeReadinessResult;
 
@@ -19,6 +20,14 @@ export interface SurfacePlatformDescriptor extends RuntimeCapabilityDescriptor {
   readonly maxMessageLength: number;
   readonly supportsMedia: boolean;
   readonly supportsInteractiveApprovals: boolean;
+  /**
+   * Open sensory mesh (gap 6): channels declare WHICH modalities they speak
+   * as data on the descriptor — consumers ask modality questions instead of
+   * hardcoding app-name unions. Required for every channel.
+   */
+  readonly sensory: {
+    readonly modalities: readonly SensoryModality[];
+  };
   readonly transportType?: 'native-api' | 'bridge-http' | 'webhook' | 'local-outbox';
   readonly adapterFactory?: () => unknown;
   readonly probeReadiness: (
