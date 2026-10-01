@@ -28,16 +28,35 @@ type CacheEntry = {
 const DEFAULT_MAX_ENTRIES = 100;
 const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
+import { UniversalPromptCacheOptimizerService } from './UniversalPromptCacheOptimizerService.js';
+import type {
+  PromptCacheTierPartition,
+  OptimizedPromptCacheResult,
+} from '../../domain/ports/IPromptCacheStrategy.js';
+
 export class PromptCacheService {
   private readonly cache = new Map<string, CacheEntry>();
   private readonly maxEntries: number;
   private readonly defaultTtlMs: number;
+  private readonly optimizer: UniversalPromptCacheOptimizerService;
   private hits = 0;
   private misses = 0;
 
-  constructor(options?: PromptCacheOptions) {
+  constructor(options?: PromptCacheOptions, optimizer?: UniversalPromptCacheOptimizerService) {
     this.maxEntries = options?.maxEntries ?? DEFAULT_MAX_ENTRIES;
     this.defaultTtlMs = options?.defaultTtlMs ?? DEFAULT_TTL_MS;
+    this.optimizer = optimizer || new UniversalPromptCacheOptimizerService();
+  }
+
+  public getOptimizer(): UniversalPromptCacheOptimizerService {
+    return this.optimizer;
+  }
+
+  public optimizePartition(
+    partition: PromptCacheTierPartition,
+    context?: { provider?: string; modelId?: string },
+  ): OptimizedPromptCacheResult {
+    return this.optimizer.optimize(partition, context);
   }
 
   /**

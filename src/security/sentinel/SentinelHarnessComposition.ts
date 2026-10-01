@@ -4,6 +4,9 @@ import { SentinelPersonaBridge } from './SentinelPersonaBridge.js';
 import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateTokenService.js';
 import { ZavorthSentinelDaemon, getDefaultSentinelSocketPath } from './ZavorthSentinelDaemon.js';
 import { SentinelIpcClient } from './SentinelIpcClient.js';
+import { SentinelOperationalGuard } from './SentinelOperationalGuard.js';
+import { ZavorthSubagentLifecycleSupervisor } from '../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+import { ZavorthProcessKillswitch } from '../../execution/ZavorthProcessKillswitch.js';
 
 export type SentinelHarnessState = 'not-started' | 'starting' | 'listening' | 'degraded' | 'stopped';
 
@@ -32,6 +35,9 @@ export class SentinelHarnessComposition {
 
   private readonly daemon: ZavorthSentinelDaemon;
   private bridge: SentinelPersonaBridge;
+  private readonly operationalGuard: SentinelOperationalGuard;
+  private readonly subagentSupervisor: ZavorthSubagentLifecycleSupervisor;
+  private readonly killswitch: ZavorthProcessKillswitch;
   private ipcClient: SentinelIpcClient | null = null;
   private state: SentinelHarnessState = 'not-started';
   private startedAt: string | null = null;
@@ -40,6 +46,11 @@ export class SentinelHarnessComposition {
 
   private constructor() {
     this.daemon = new ZavorthSentinelDaemon();
+    this.operationalGuard = new SentinelOperationalGuard(undefined, this.daemon);
+    this.killswitch = ZavorthProcessKillswitch.getInstance();
+    this.subagentSupervisor = new ZavorthSubagentLifecycleSupervisor({
+      killswitch: this.killswitch,
+    });
     this.bridge = new SentinelPersonaBridge({
       taintTracker: globalAgentContextTaintTracker,
       surrogateService: globalSurrogateTokenService,
@@ -80,6 +91,22 @@ export class SentinelHarnessComposition {
 
   public getIpcClient(): SentinelIpcClient | null {
     return this.ipcClient;
+  }
+
+  public getOperationalGuard(): SentinelOperationalGuard {
+    return this.operationalGuard;
+  }
+
+  public getSubagentSupervisor(): ZavorthSubagentLifecycleSupervisor {
+    return this.subagentSupervisor;
+  }
+
+  public getProcessKillswitch(): ZavorthProcessKillswitch {
+    return this.killswitch;
+  }
+
+  public getDaemon(): ZavorthSentinelDaemon {
+    return this.daemon;
   }
 
   /**

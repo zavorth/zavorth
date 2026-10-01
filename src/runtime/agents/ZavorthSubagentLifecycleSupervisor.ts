@@ -1,4 +1,12 @@
 import { EventEmitter } from 'node:events';
+import {
+  createSubagentResultReceipt,
+  type SubagentResultReceipt,
+} from '../agent/subagents/SubagentResultReceipt.js';
+import { createSubagentCapabilityScope } from '../agent/subagents/SubagentCapabilityScope.js';
+import { createSubagentBudget } from '../agent/subagents/SubagentBudget.js';
+import { createSubagentApprovalBoundary } from '../agent/subagents/SubagentApprovalBoundary.js';
+import type { ZavorthProcessKillswitch } from '../../execution/ZavorthProcessKillswitch.js';
 
 /**
  * Supervised execution status for a registered subagent.
@@ -13,6 +21,22 @@ export type SubagentExecutionStatus =
   | 'FAILED';
 
 /**
+ * Evidentiary partial progress rescued from a subagent that completed, timed out, stalled, or terminated.
+ */
+export interface RescuedPartialProgress {
+  readonly subagentId: string;
+  readonly parentId: string;
+  readonly status: SubagentExecutionStatus;
+  readonly durationMs: number;
+  readonly toolCallsCount: number;
+  readonly lastStep?: string;
+  readonly failureReason?: string;
+  readonly artifacts: string[];
+  readonly observations: string[];
+  readonly receipt: SubagentResultReceipt;
+}
+
+/**
  * Operational policy defining lifecycle bounds and thresholds for a subagent.
  */
 export interface SubagentLifecyclePolicy {
@@ -23,6 +47,7 @@ export interface SubagentLifecyclePolicy {
   readonly hardDeadlineMs: number;
   readonly maxMemoryBytes?: number;
   readonly allowedToolCalls?: number;
+  readonly pid?: number;
   readonly metadata?: Record<string, unknown>;
 }
 
@@ -35,6 +60,9 @@ export interface SubagentHeartbeatPayload {
   readonly toolCallsCount: number;
   readonly memoryUsageBytes?: number;
   readonly timestamp: number;
+  readonly pid?: number;
+  readonly partialArtifacts?: string[];
+  readonly partialObservations?: string[];
   readonly customMetadata?: Record<string, unknown>;
 }
 
@@ -52,6 +80,7 @@ export interface SubagentRecord {
   readonly heartbeats: SubagentHeartbeatPayload[];
   resultSummary?: string;
   failureReason?: string;
+  rescuedProgress?: RescuedPartialProgress;
 }
 
 /**
@@ -60,6 +89,7 @@ export interface SubagentRecord {
 export interface SupervisorOptions {
   readonly watchdogIntervalMs?: number;
   readonly autoStartWatchdog?: boolean;
+  readonly killswitch?: ZavorthProcessKillswitch;
   readonly onTermination?: (subagentId: string, reason: string) => void | Promise<void>;
   readonly onStatusChange?: (
     subagentId: string,
@@ -79,6 +109,7 @@ export interface ISubagentLifecycleSupervisor {
   getStatus(subagentId: string): SubagentExecutionStatus;
   checkLiveness(): { stalled: string[]; timedOut: string[] };
   terminateSubagent(subagentId: string, reason: string): Promise<boolean>;
+  rescuePartialProgress(subagentId: string): RescuedPartialProgress;
   dispose(): void;
 }
 
@@ -92,6 +123,7 @@ export class ZavorthSubagentLifecycleSupervisor
 {
   private readonly subagents = new Map<string, SubagentRecord>();
   private readonly watchdogIntervalMs: number;
+  private readonly killswitch?: ZavorthProcessKillswitch;
   private readonly onTermination?: (subagentId: string, reason: string) => void | Promise<void>;
   private readonly onStatusChange?: (
     subagentId: string,
@@ -104,6 +136,7 @@ export class ZavorthSubagentLifecycleSupervisor
   constructor(options: SupervisorOptions = {}) {
     super();
     this.watchdogIntervalMs = Math.max(10, options.watchdogIntervalMs ?? 1000);
+    this.killswitch = options.killswitch;
     this.onTermination = options.onTermination;
     this.onStatusChange = options.onStatusChange;
 
@@ -235,6 +268,7 @@ export class ZavorthSubagentLifecycleSupervisor
     record.resultSummary = resultSummary;
     this.updateStatus(record, 'COMPLETED');
     this.emit('completed', record);
+    this.rescuePartialProgress(subagentId);
   }
 
   /**
@@ -254,6 +288,8 @@ export class ZavorthSubagentLifecycleSupervisor
 
     this.updateStatus(record, 'FAILED');
     this.emit('failed', record, error);
+    void this.terminateSubagentProcess(record);
+    this.rescuePartialProgress(subagentId);
   }
 
   /**
@@ -335,6 +371,8 @@ export class ZavorthSubagentLifecycleSupervisor
         record.abortController.abort(new Error(record.failureReason));
         this.updateStatus(record, 'TIMED_OUT');
         this.emit('timed_out', record, record.failureReason);
+        void this.terminateSubagentProcess(record);
+        this.rescuePartialProgress(record.policy.subagentId);
 
         if (this.onTermination) {
           void Promise.resolve(this.onTermination(record.policy.subagentId, record.failureReason)).catch(
@@ -382,6 +420,8 @@ export class ZavorthSubagentLifecycleSupervisor
     record.abortController.abort(new Error(reason));
     this.updateStatus(record, 'KILLED');
     this.emit('killed', record, reason);
+    void this.terminateSubagentProcess(record);
+    this.rescuePartialProgress(subagentId);
 
     if (this.onTermination) {
       try {
@@ -392,6 +432,178 @@ export class ZavorthSubagentLifecycleSupervisor
     }
 
     return true;
+  }
+
+  /**
+   * Rescues partial progress and evidentiary receipts from a subagent.
+   * Compiles collected artifacts, observations, step progress, and tool calls into
+   * a canonical SubagentResultReceipt even if execution stalled or failed.
+   */
+  public rescuePartialProgress(subagentId: string): RescuedPartialProgress {
+    const record = this.getRequiredSubagent(subagentId);
+
+    const startTime = record.startedAt ?? record.registeredAt;
+    const endTime = record.completedAt ?? Date.now();
+    const durationMs = Math.max(0, endTime - startTime);
+
+    let maxToolCalls = 0;
+    let lastStep: string | undefined = undefined;
+    const artifactsSet = new Set<string>();
+    const observations: string[] = [];
+
+    // Collect evidence from heartbeats
+    for (const hb of record.heartbeats) {
+      if (typeof hb.toolCallsCount === 'number' && hb.toolCallsCount > maxToolCalls) {
+        maxToolCalls = hb.toolCallsCount;
+      }
+      if (hb.currentStep) {
+        lastStep = hb.currentStep;
+      }
+      if (Array.isArray(hb.partialArtifacts)) {
+        for (const artifact of hb.partialArtifacts) {
+          const trimmed = String(artifact || '').trim();
+          if (trimmed) {
+            artifactsSet.add(trimmed);
+          }
+        }
+      }
+      if (Array.isArray(hb.partialObservations)) {
+        for (const obs of hb.partialObservations) {
+          const trimmed = String(obs || '').trim();
+          if (trimmed) {
+            observations.push(trimmed);
+          }
+        }
+      }
+    }
+
+    // Include policy metadata artifacts if provided
+    if (Array.isArray(record.policy.metadata?.artifacts)) {
+      for (const item of record.policy.metadata.artifacts) {
+        const trimmed = String(item || '').trim();
+        if (trimmed) {
+          artifactsSet.add(trimmed);
+        }
+      }
+    }
+
+    const artifacts = Array.from(artifactsSet).sort();
+    const risks: string[] = [];
+    if (record.failureReason) {
+      risks.push(record.failureReason);
+    }
+    if (record.status === 'TIMED_OUT') {
+      risks.push('hard-deadline-exceeded');
+    } else if (record.status === 'STALLED') {
+      risks.push('silence-threshold-stalled');
+    } else if (record.status === 'KILLED') {
+      risks.push('subagent-forcefully-killed');
+    }
+
+    let receiptStatus: 'planned' | 'completed' | 'blocked' | 'budget_exceeded' | 'failed' = 'planned';
+    if (record.status === 'COMPLETED') {
+      receiptStatus = 'completed';
+    } else if (record.status === 'STALLED') {
+      receiptStatus = 'blocked';
+    } else if (record.status === 'TIMED_OUT' || record.status === 'KILLED' || record.status === 'FAILED') {
+      receiptStatus = 'failed';
+    }
+
+    const scope = createSubagentCapabilityScope({
+      roleId: record.policy.subagentId,
+      mode: 'tool_limited',
+      allowedTools: record.policy.allowedToolCalls ? ['supervised-tools'] : ['read-only'],
+      allowedPaths: [],
+      requiresApproval: false,
+      metadata: {
+        parentId: record.policy.parentId,
+      },
+    });
+
+    const budget = createSubagentBudget({
+      maxToolCalls: record.policy.allowedToolCalls ?? 0,
+      maxWallClockMs: record.policy.hardDeadlineMs,
+      policyTags: ['rescued-subagent-budget'],
+    });
+
+    const approvalBoundary = createSubagentApprovalBoundary({
+      scope,
+      budget,
+      risk: record.status === 'COMPLETED' ? 'low' : 'attention',
+      approvalReason: `Rescued execution from status ${record.status}`,
+    });
+
+    const summary = record.resultSummary ||
+      `[Evidentiary Rescue] Subagent "${record.policy.subagentId}" reached status "${record.status}" after ${durationMs}ms with ${maxToolCalls} tool call(s) executed and ${artifacts.length} artifact(s) captured.${record.failureReason ? ` Reason: ${record.failureReason}` : ''}`;
+
+    const receipt = createSubagentResultReceipt({
+      id: `receipt:rescue:${record.policy.subagentId}`,
+      roleId: record.policy.subagentId,
+      status: receiptStatus,
+      summary,
+      scope,
+      budget,
+      approvalBoundary,
+      artifacts,
+      risks,
+      policyTags: [
+        'subagent-evidentiary-rescue',
+        `lifecycle-status:${record.status.toLowerCase()}`,
+      ],
+      metadata: {
+        subagentId: record.policy.subagentId,
+        parentId: record.policy.parentId,
+        durationMs,
+        heartbeatsCount: record.heartbeats.length,
+        lastStep: lastStep ?? null,
+        toolCallsCount: maxToolCalls,
+      },
+    });
+
+    const rescued: RescuedPartialProgress = {
+      subagentId: record.policy.subagentId,
+      parentId: record.policy.parentId,
+      status: record.status,
+      durationMs,
+      toolCallsCount: maxToolCalls,
+      ...(lastStep ? { lastStep } : {}),
+      ...(record.failureReason ? { failureReason: record.failureReason } : {}),
+      artifacts,
+      observations,
+      receipt,
+    };
+
+    record.rescuedProgress = rescued;
+    this.emit('rescued', rescued);
+    return rescued;
+  }
+
+  private resolveSubagentPid(record: SubagentRecord): number | undefined {
+    if (typeof record.policy.pid === 'number' && record.policy.pid > 0) {
+      return record.policy.pid;
+    }
+    for (let i = record.heartbeats.length - 1; i >= 0; i--) {
+      const hb = record.heartbeats[i];
+      if (typeof hb?.pid === 'number' && hb.pid > 0) {
+        return hb.pid;
+      }
+    }
+    const metaPid = record.policy.metadata?.pid;
+    if (typeof metaPid === 'number' && metaPid > 0) {
+      return metaPid;
+    }
+    return undefined;
+  }
+
+  private async terminateSubagentProcess(record: SubagentRecord): Promise<void> {
+    const pid = this.resolveSubagentPid(record);
+    if (pid && this.killswitch) {
+      try {
+        await this.killswitch.terminateProcessTree(pid, { gracefulTimeoutMs: 500 });
+      } catch {
+        // Best-effort process tree termination
+      }
+    }
   }
 
   /**

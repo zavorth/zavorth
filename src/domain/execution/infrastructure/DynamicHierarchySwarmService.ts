@@ -11,6 +11,7 @@ import {
 import { CanonicalExecutionPipelineService } from '../../../services/CanonicalExecutionPipelineService.js';
 
 import { ZavorthEnsembleService } from '../../../agents/ZavorthEnsembleService.js';
+import { getSentinelHarness } from '../../../security/sentinel/SentinelHarnessComposition.js';
 
 export type DynamicHierarchyComplexity = 'low' | 'medium' | 'high';
 
@@ -184,6 +185,27 @@ export class DynamicHierarchySwarmService {
 
   public launchHierarchy(input: DynamicHierarchyRequest): DynamicHierarchyLaunchResult {
     const plan = this.planHierarchy(input);
+
+    const supervisor = getSentinelHarness().getSubagentSupervisor();
+    for (const role of plan.leafRoles) {
+      try {
+        supervisor.registerSubagent({
+          subagentId: `${plan.hierarchyId}:${role.id}`,
+          parentId: plan.hierarchyId,
+          heartbeatIntervalMs: 10_000,
+          silenceThresholdMs: 30_000,
+          hardDeadlineMs: input.subagentBudget?.maxWallClockMs ?? 300_000,
+          allowedToolCalls: input.subagentBudget?.maxToolCalls ?? undefined,
+          metadata: {
+            roleLabel: role.label,
+            hierarchyId: plan.hierarchyId,
+          },
+        });
+      } catch {
+        // Supervision registration is best-effort
+      }
+    }
+
     const snapshot = this.swarmLauncher.launchSwarm({
       swarmId: plan.hierarchyId,
       objective: `${plan.objective}\n\n[dynamic-hierarchy:${plan.complexity}]`,
@@ -202,6 +224,28 @@ export class DynamicHierarchySwarmService {
     const finalSnapshot = await this.swarmLauncher.waitForSwarm(
       launchResult.snapshot.swarmId || launchResult.plan.hierarchyId,
     );
+
+    const supervisor = getSentinelHarness().getSubagentSupervisor();
+    for (const role of launchResult.plan.leafRoles) {
+      const subId = `${launchResult.plan.hierarchyId}:${role.id}`;
+      try {
+        if (finalSnapshot.status === 'completed') {
+          supervisor.markCompleted(subId, `Hierarchy swarm role ${role.label} completed successfully.`);
+        } else if (
+          finalSnapshot.status === 'failed' ||
+          finalSnapshot.status === 'timed_out' ||
+          finalSnapshot.status === 'cancelled'
+        ) {
+          const rescued = supervisor.rescuePartialProgress(subId);
+          if (rescued?.receipt) {
+            launchResult.plan.subagentReceipts.push(rescued.receipt);
+          }
+        }
+      } catch {
+        // Bookkeeping best-effort
+      }
+    }
+
     return {
       plan: launchResult.plan,
       snapshot: finalSnapshot,

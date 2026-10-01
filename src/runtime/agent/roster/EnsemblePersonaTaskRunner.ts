@@ -91,27 +91,59 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
       return { ok: false, output: '', error: 'Persona task prompt cannot be empty.' };
     }
 
+    const supervisor = getSentinelHarness().getSubagentSupervisor();
+    const subagentId = `persona:${input.persona.id}:${Date.now()}`;
+    try {
+      supervisor.registerSubagent({
+        subagentId,
+        parentId: input.sessionId || 'persona-runner',
+        heartbeatIntervalMs: 10_000,
+        silenceThresholdMs: 30_000,
+        hardDeadlineMs: 120_000,
+        allowedToolCalls: input.persona.allowedTools?.length,
+        metadata: {
+          personaId: input.persona.id,
+          personaName: input.persona.name,
+        },
+      });
+      supervisor.startSubagent(subagentId);
+    } catch {
+      // Best-effort supervisor registration
+    }
+
     const isolationMode = input.persona.isolationMode || 'direct';
 
+    let result: PersonaTaskRunnerResult;
     // C6: When isolationMode !== 'direct', dispatch goes to ZavorthEnsembleService.launchSwarm
     // Fail-closed with honest typed error if backend is not certified on this host
     if (isolationMode !== 'direct') {
       const isCertified = this.isBackendCertified(isolationMode);
       if (!isCertified) {
-        return {
+        result = {
           ok: false,
           output: '',
           error: 'isolated backend not certified on this host',
         };
+      } else {
+        result = await this.runWithSwarm(input, prompt);
       }
-      return this.runWithSwarm(input, prompt);
+    } else if (this.llmRuntime) {
+      result = await this.runWithLlm(input, prompt);
+    } else {
+      result = await this.runWithSwarm(input, prompt);
     }
 
-    if (this.llmRuntime) {
-      return this.runWithLlm(input, prompt);
+    try {
+      if (result.ok) {
+        supervisor.markCompleted(subagentId, result.output);
+      } else {
+        supervisor.markFailed(subagentId, result.error || 'Execution failed');
+      }
+    } catch {
+      // Best-effort supervisor completion
     }
 
-    return this.runWithSwarm(input, prompt);
+    return result;
   }
 
   public async retrySubagentTask(

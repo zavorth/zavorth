@@ -1,6 +1,8 @@
 import { exec, execFile, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import process from 'node:process';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
@@ -28,6 +30,7 @@ export interface TrackedProcessInfo {
 export interface KillProcessOptions {
   readonly gracefulTimeoutMs?: number;
   readonly strategy?: KillStrategy;
+  readonly sanitizeResources?: boolean;
 }
 
 /**
@@ -40,6 +43,8 @@ export interface ProcessKillResult {
   readonly success: boolean;
   readonly strategyUsed: KillStrategy;
   readonly durationMs: number;
+  readonly releasedPorts?: number[];
+  readonly purgedResources?: string[];
   readonly errors?: string[];
 }
 
@@ -49,11 +54,21 @@ export interface ProcessKillResult {
 export interface IProcessKillswitch {
   registerProcess(pid: number, command?: string, parentPid?: number): void;
   unregisterProcess(pid: number): void;
+  registerAssociatedResource(pid: number, resourcePath: string): void;
+  registerAssociatedPort(pid: number, port: number): void;
   discoverProcessTree(rootPid: number): Promise<number[]>;
+  discoverListeningPorts(pid: number): Promise<number[]>;
+  purgeAssociatedResources(pid: number): Promise<{ purged: string[]; failed: string[] }>;
+  reapListeningPorts(pid: number): Promise<{ releasedPorts: number[]; freedPids: number[] }>;
   terminateProcessTree(
     rootPid: number,
-    options?: { gracefulTimeoutMs?: number },
-  ): Promise<{ killedPids: number[]; success: boolean }>;
+    options?: KillProcessOptions,
+  ): Promise<{
+    killedPids: number[];
+    success: boolean;
+    releasedPorts?: number[];
+    purgedResources?: string[];
+  }>;
   emergencyStopAll(): Promise<{ totalTerminated: number; errors: string[] }>;
   getTrackedProcesses(): TrackedProcessInfo[];
 }
@@ -90,6 +105,8 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
     knownTreePids: Set<number>;
     status: 'RUNNING' | 'TERMINATED' | 'ORPHANED';
   }>();
+  private readonly associatedResources = new Map<number, Set<string>>();
+  private readonly associatedPorts = new Map<number, Set<number>>();
 
   private exitHooksInstalled = false;
   private readonly exitBoundHandler: () => void;
@@ -109,6 +126,44 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
       ZavorthProcessKillswitch.instance = new ZavorthProcessKillswitch();
     }
     return ZavorthProcessKillswitch.instance;
+  }
+
+  /**
+   * Registers an associated file or directory resource (e.g. temporary workspace or scratch path) for a PID.
+   */
+  public registerAssociatedResource(pid: number, resourcePath: string): void {
+    if (typeof pid !== 'number' || pid <= 0 || !resourcePath || typeof resourcePath !== 'string') {
+      return;
+    }
+    const set = this.associatedResources.get(pid) ?? new Set<string>();
+    set.add(path.resolve(resourcePath));
+    this.associatedResources.set(pid, set);
+  }
+
+  /**
+   * Retrieves registered associated file or directory resources for a PID.
+   */
+  public getAssociatedResources(pid: number): string[] {
+    return Array.from(this.associatedResources.get(pid) ?? []);
+  }
+
+  /**
+   * Registers a dedicated TCP port known to be allocated to a process.
+   */
+  public registerAssociatedPort(pid: number, port: number): void {
+    if (typeof pid !== 'number' || pid <= 0 || typeof port !== 'number' || port <= 0 || port > 65535) {
+      return;
+    }
+    const set = this.associatedPorts.get(pid) ?? new Set<number>();
+    set.add(port);
+    this.associatedPorts.set(pid, set);
+  }
+
+  /**
+   * Retrieves registered associated TCP ports for a PID.
+   */
+  public getAssociatedPorts(pid: number): number[] {
+    return Array.from(this.associatedPorts.get(pid) ?? []);
   }
 
   /**
@@ -217,14 +272,28 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
    */
   public async terminateProcessTree(
     rootPid: number,
-    options: { gracefulTimeoutMs?: number } = {},
-  ): Promise<{ killedPids: number[]; success: boolean }> {
+    options: KillProcessOptions = {},
+  ): Promise<{
+    killedPids: number[];
+    success: boolean;
+    releasedPorts?: number[];
+    purgedResources?: string[];
+  }> {
     if (typeof rootPid !== 'number' || rootPid <= 0) {
       return { killedPids: [], success: false };
     }
 
     if (this.isProtectedPid(rootPid)) {
       throw new Error(`Security invariant violation: Cannot terminate protected PID ${rootPid}.`);
+    }
+
+    // Discover active listening ports before stopping the process tree
+    if (options.sanitizeResources !== false) {
+      try {
+        await this.discoverListeningPorts(rootPid);
+      } catch {
+        // Suppress port discovery error
+      }
     }
 
     // Publish the logical terminal state before asynchronous discovery or OS
@@ -311,10 +380,30 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
 
     this.markTrackedAsTerminated(rootPid);
 
+    let releasedPorts: number[] | undefined;
+    let purgedResources: string[] | undefined;
+
+    if (options.sanitizeResources !== false) {
+      try {
+        const portResult = await this.reapListeningPorts(rootPid);
+        releasedPorts = portResult.releasedPorts;
+      } catch {
+        // Suppress port reaping error
+      }
+      try {
+        const resourceResult = await this.purgeAssociatedResources(rootPid);
+        purgedResources = resourceResult.purged;
+      } catch {
+        // Suppress resource purge error
+      }
+    }
+
     const isRootDead = !this.isProcessAlive(rootPid);
     return {
       killedPids,
       success: isRootDead,
+      ...(releasedPorts ? { releasedPorts } : {}),
+      ...(purgedResources ? { purgedResources } : {}),
     };
   }
 
@@ -449,10 +538,196 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
   }
 
   /**
+   * Purges all registered associated temporary files and directories for a terminated process.
+   */
+  public async purgeAssociatedResources(pid: number): Promise<{ purged: string[]; failed: string[] }> {
+    const resources = this.associatedResources.get(pid);
+    if (!resources || resources.size === 0) {
+      return { purged: [], failed: [] };
+    }
+
+    const purged: string[] = [];
+    const failed: string[] = [];
+
+    for (const resourcePath of Array.from(resources)) {
+      if (!this.isSafeToPurgePath(resourcePath)) {
+        failed.push(resourcePath);
+        continue;
+      }
+      try {
+        await fs.promises.rm(resourcePath, { recursive: true, force: true });
+        purged.push(resourcePath);
+      } catch {
+        failed.push(resourcePath);
+      }
+    }
+
+    this.associatedResources.delete(pid);
+    return { purged, failed };
+  }
+
+  /**
+   * Discovers active listening TCP ports bound to a specific process PID.
+   */
+  public async discoverListeningPorts(pid: number): Promise<number[]> {
+    if (typeof pid !== 'number' || pid <= 0) {
+      return [];
+    }
+
+    const discoveredPorts: number[] = [];
+    const isWindows = process.platform === 'win32';
+
+    try {
+      if (isWindows) {
+        const { stdout } = await execAsync('netstat -ano -p tcp', { windowsHide: true });
+        const lines = stdout.split(/\r?\n/);
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (trimmed.startsWith('TCP') && trimmed.includes('LISTENING')) {
+            const parts = trimmed.split(/\s+/);
+            const linePid = parseInt(parts[parts.length - 1] ?? '', 10);
+            if (linePid === pid) {
+              const localAddr = parts[1] ?? '';
+              const portStr = localAddr.split(':').pop();
+              const port = parseInt(portStr ?? '', 10);
+              if (!isNaN(port) && port > 0 && !discoveredPorts.includes(port)) {
+                discoveredPorts.push(port);
+              }
+            }
+          }
+        }
+      } else {
+        const { stdout } = await execAsync(`lsof -nP -iTCP -sTCP:LISTEN -p ${pid}`);
+        const lines = stdout.split(/\r?\n/);
+        for (const line of lines) {
+          const match = line.match(/:(\d+)\s+\(LISTEN\)/);
+          if (match && match[1]) {
+            const port = parseInt(match[1], 10);
+            if (!isNaN(port) && port > 0 && !discoveredPorts.includes(port)) {
+              discoveredPorts.push(port);
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore discovery errors when netstat/lsof fails or yields no match
+    }
+
+    if (discoveredPorts.length > 0) {
+      const existing = this.associatedPorts.get(pid) ?? new Set<number>();
+      for (const p of discoveredPorts) {
+        existing.add(p);
+      }
+      this.associatedPorts.set(pid, existing);
+    }
+
+    return discoveredPorts;
+  }
+
+  /**
+   * Reaps any lingering orphan processes holding onto the process's allocated ports.
+   */
+  public async reapListeningPorts(pid: number): Promise<{ releasedPorts: number[]; freedPids: number[] }> {
+    const ports = this.associatedPorts.get(pid);
+    if (!ports || ports.size === 0) {
+      return { releasedPorts: [], freedPids: [] };
+    }
+
+    const releasedPorts: number[] = [];
+    const freedPids: number[] = [];
+    const isWindows = process.platform === 'win32';
+
+    for (const port of Array.from(ports)) {
+      try {
+        let orphanPid: number | null = null;
+        if (isWindows) {
+          const { stdout } = await execAsync('netstat -ano -p tcp', { windowsHide: true });
+          for (const line of stdout.split(/\r?\n/)) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('TCP') && trimmed.includes(`:${port}`) && trimmed.includes('LISTENING')) {
+              const parts = trimmed.split(/\s+/);
+              const foundPid = parseInt(parts[parts.length - 1] ?? '', 10);
+              if (!isNaN(foundPid) && foundPid > 0 && !this.isProtectedPid(foundPid)) {
+                orphanPid = foundPid;
+                break;
+              }
+            }
+          }
+        } else {
+          const { stdout } = await execAsync(`lsof -t -i :${port}`);
+          const pids = stdout
+            .trim()
+            .split(/\s+/)
+            .map((s) => parseInt(s, 10))
+            .filter((n) => !isNaN(n) && n > 0);
+          for (const p of pids) {
+            if (!this.isProtectedPid(p)) {
+              orphanPid = p;
+              break;
+            }
+          }
+        }
+
+        if (orphanPid && this.isProcessAlive(orphanPid)) {
+          await this.terminateProcessTree(orphanPid, { gracefulTimeoutMs: 500, sanitizeResources: false });
+          freedPids.push(orphanPid);
+        }
+        releasedPorts.push(port);
+      } catch {
+        // Suppress individual port release check error
+      }
+    }
+
+    this.associatedPorts.delete(pid);
+    return { releasedPorts, freedPids };
+  }
+
+  /**
+   * Validates whether a file/directory path is strictly safe to purge automatically.
+   */
+  public isSafeToPurgePath(targetPath: string): boolean {
+    if (!targetPath || typeof targetPath !== 'string') {
+      return false;
+    }
+    const normalizedRaw = targetPath.replace(/\\/g, '/').toLowerCase();
+    if (
+      normalizedRaw === '/' ||
+      normalizedRaw.startsWith('/etc') ||
+      normalizedRaw.startsWith('/usr') ||
+      normalizedRaw.startsWith('/bin') ||
+      normalizedRaw.startsWith('/sbin') ||
+      normalizedRaw.startsWith('/system')
+    ) {
+      return false;
+    }
+    const resolved = path.resolve(targetPath);
+    const root = path.parse(resolved).root;
+    if (resolved === root || resolved === path.dirname(resolved)) {
+      return false;
+    }
+    const lower = resolved.toLowerCase().replace(/\\/g, '/');
+    if (
+      lower.startsWith('c:/windows') ||
+      lower.startsWith('c:/program files') ||
+      lower.startsWith('c:/program files (x86)') ||
+      lower.startsWith('/bin') ||
+      lower.startsWith('/sbin') ||
+      lower.startsWith('/usr') ||
+      lower.startsWith('/etc') ||
+      lower.startsWith('/system')
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  /**
    * Clears internal state (useful for test isolation).
    */
   public clear(): void {
     this.trackedProcesses.clear();
+    this.associatedResources.clear();
+    this.associatedPorts.clear();
   }
 
   private async discoverWindowsProcessTree(rootPid: number): Promise<number[]> {

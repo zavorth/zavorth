@@ -157,6 +157,11 @@ export class ZavorthSentinelDaemon {
     return this.violations;
   }
 
+  public recordViolation(violation: SentinelViolationRecord): void {
+    this.violations.push(violation);
+    logger.warn(`[SentinelDaemon] Security violation recorded: ${violation.reason}`, violation);
+  }
+
   private handleClient(socket: net.Socket): void {
     let buffer = '';
 
