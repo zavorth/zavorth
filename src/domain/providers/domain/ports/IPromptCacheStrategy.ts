@@ -20,12 +20,23 @@ export interface OptimizedPromptCacheResult {
   readonly cacheKeyCandidate?: string;
 }
 
+/**
+ * Structured capability report used to select a cache strategy. Selection is
+ * data-driven: `supportsPromptCache` comes from the runtime route capability
+ * (or catalog cache pricing) and `cacheStrategy` is resolved from a
+ * protocol-keyed registry — never from provider-name string matching.
+ */
+export interface PromptCacheCapabilityReport {
+  /** Real, structured prompt-cache support reported by the provider/model. */
+  supportsPromptCache?: boolean;
+  /** Strategy kind resolved from the data-driven protocol registry. */
+  cacheStrategy?: string;
+  /** Provider id (informational only; never used for strategy matching). */
+  provider?: string;
+}
+
 export interface IPromptCacheStrategy {
   readonly kind: PromptCacheStrategyKind;
-  supports(capabilities?: {
-    supportsPromptCache?: boolean;
-    cacheStrategy?: string;
-    provider?: string;
-  }): boolean;
+  supports(capabilities?: PromptCacheCapabilityReport): boolean;
   optimize(partition: PromptCacheTierPartition): OptimizedPromptCacheResult;
 }

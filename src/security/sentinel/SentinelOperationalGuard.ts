@@ -47,6 +47,10 @@ export interface SentinelOperationalGuardConfig {
   readonly failureThreshold?: number;
   readonly windowSize?: number;
   readonly halfOpenSuccessThreshold?: number;
+  /** Per-tool OPEN -> HALF_OPEN cooldown window in milliseconds. Default: 30s. */
+  readonly coolDownMs?: number;
+  /** Injectable clock (ms since epoch) for deterministic cooldown tests. */
+  readonly now?: () => number;
 }
 
 interface NormalizedCallEntry {
@@ -60,10 +64,30 @@ interface NormalizedCallEntry {
 }
 
 /**
+ * Per-tool circuit breaker bookkeeping. Circuits are scoped per tool: one
+ * faulting tool never freezes healthy tools.
+ */
+interface ToolCircuitEntry {
+  state: CircuitBreakerState;
+  openedAt: number | null;
+  halfOpenSuccesses: number;
+}
+
+const DEFAULT_COOL_DOWN_MS = 30_000;
+
+/**
  * Super Sentinel Operational Guard.
- * Unified operational governance and circuit breaker engine combining reactive error
- * tracking with proactive semantic loop detection, cyclic sequence analysis, and
- * agentic reflection prompts.
+ *
+ * State machine (per tool):
+ *   CLOSED   -> OPEN      on N consecutive identical failures (failureThreshold)
+ *                         or on a confirmed loop pattern (identical repeat /
+ *                         cyclic sequence / semantic similarity BLOCK).
+ *   OPEN     -> HALF_OPEN after coolDownMs (never "forever").
+ *   HALF_OPEN -> CLOSED   on success (canary passes after halfOpenSuccessThreshold).
+ *   HALF_OPEN -> OPEN     on any failure (canary rejected; a fresh cooldown starts).
+ *
+ * WARN is advisory only: it emits a reflection prompt but never mutates circuit
+ * state and never blocks execution.
  */
 export class SentinelOperationalGuard {
   private readonly maxConsecutiveIdentical: number;
@@ -74,11 +98,12 @@ export class SentinelOperationalGuard {
   private readonly failureThreshold: number;
   private readonly windowSize: number;
   private readonly halfOpenSuccessThreshold: number;
+  private readonly coolDownMs: number;
+  private readonly now: () => number;
 
-  private circuitState: CircuitBreakerState = 'CLOSED';
   private history: NormalizedCallEntry[] = [];
-  private consecutiveHalfOpenSuccesses = 0;
   private readonly recordsByTool = new Map<string, ToolExecutionErrorRecord>();
+  private readonly circuitsByTool = new Map<string, ToolCircuitEntry>();
   private readonly daemon?: ZavorthSentinelDaemon;
 
   constructor(
@@ -93,13 +118,17 @@ export class SentinelOperationalGuard {
     this.failureThreshold = config?.failureThreshold ?? 3;
     this.windowSize = config?.windowSize ?? 30;
     this.halfOpenSuccessThreshold = config?.halfOpenSuccessThreshold ?? 1;
+    this.coolDownMs = config?.coolDownMs ?? DEFAULT_COOL_DOWN_MS;
+    this.now = config?.now ?? (() => Date.now());
     this.daemon = daemon;
   }
 
   /**
    * Evaluates an in-flight tool call against history before execution.
+   * The returned circuit state is the calling tool's own circuit.
    */
   public evaluateCall(call: ToolCallRecord): LoopEvaluationResult {
+    const nowMs = this.now();
     const canonicalArgsJson = SentinelOperationalGuard.canonicalizeArgs(call.args);
     const argsHash = SentinelOperationalGuard.computeSha256(canonicalArgsJson);
     const signature = `${call.toolName}:${argsHash}`;
@@ -110,20 +139,19 @@ export class SentinelOperationalGuard {
       canonicalArgsJson,
       argsHash,
       signature,
-      timestamp: call.timestamp || Date.now(),
+      timestamp: call.timestamp || nowMs,
       callId: call.callId,
     };
 
-    // If global circuit is OPEN, block immediately
-    if (this.circuitState === 'OPEN') {
-      return {
-        action: 'BLOCK',
-        circuitState: 'OPEN',
-        confidenceScore: 1.0,
-        reflectionPrompt:
-          `Operational Circuit Breaker is OPEN. Execution of tool '${call.toolName}' is suspended. ` +
-          `Please pause, inspect prior errors or feedback, and adjust your plan.`,
-      };
+    // Per-tool OPEN gate: block while the cooldown window is still running,
+    // promote to HALF_OPEN (canary) once it elapsed.
+    const circuit = this.circuitFor(call.toolName);
+    if (circuit.state === 'OPEN') {
+      if (this.coolDownElapsed(circuit, nowMs)) {
+        this.transitionCircuit(call.toolName, circuit, 'HALF_OPEN', 'cooldown elapsed');
+      } else {
+        return this.openGateResult(call.toolName, nowMs);
+      }
     }
 
     // 1. Check for consecutive identical calls
@@ -144,11 +172,11 @@ export class SentinelOperationalGuard {
     }
 
     if (identicalCount >= this.warnConsecutiveIdentical) {
-      this.circuitState = 'HALF_OPEN';
+      // WARN is reflection-only: no state mutation, no blocking.
       this.appendToHistory(currentEntry);
       return {
         action: 'WARN',
-        circuitState: 'HALF_OPEN',
+        circuitState: circuit.state,
         loopPatternDetected: 'IDENTICAL_REPEAT',
         confidenceScore: 0.85,
         reflectionPrompt:
@@ -206,11 +234,11 @@ export class SentinelOperationalGuard {
       semanticMatch.consecutiveSimilar >= 2 &&
       semanticMatch.maxSimilarity >= this.semanticSimilarityThreshold
     ) {
-      this.circuitState = 'HALF_OPEN';
+      // WARN is reflection-only: no state mutation, no blocking.
       this.appendToHistory(currentEntry);
       return {
         action: 'WARN',
-        circuitState: 'HALF_OPEN',
+        circuitState: circuit.state,
         loopPatternDetected: 'SEMANTIC_SIMILARITY',
         confidenceScore: semanticMatch.maxSimilarity,
         reflectionPrompt:
@@ -223,54 +251,66 @@ export class SentinelOperationalGuard {
     this.appendToHistory(currentEntry);
     return {
       action: 'ALLOW',
-      circuitState: this.circuitState,
+      circuitState: circuit.state,
       confidenceScore: 0.0,
     };
   }
 
   /**
-   * Pre-check for a tool before execution (checks for past consecutive identical errors).
+   * Pre-check for a tool before execution. Trips only while the tool's own
+   * circuit is inside its OPEN cooldown window; once the cooldown elapsed the
+   * circuit moves to HALF_OPEN and a canary attempt is allowed.
    */
   public check(toolName: string): ToolCircuitBreakerCheckResult {
-    const record = this.recordsByTool.get(toolName);
-    if (record?.tripped) {
-      const reason = `Tool "${toolName}" is paused after ${record.consecutiveCount} consecutive identical errors: "${record.rawError}".`;
-      return {
-        tripped: true,
-        reason,
-        record,
-        reflectionPrompt: `[Circuit Breaker Active] ${reason} Adapt your approach or use an alternative tool.`,
-      };
+    const nowMs = this.now();
+    const circuit = this.circuitFor(toolName);
+    if (circuit.state === 'OPEN') {
+      if (this.coolDownElapsed(circuit, nowMs)) {
+        this.transitionCircuit(toolName, circuit, 'HALF_OPEN', 'cooldown elapsed');
+      } else {
+        return this.openCheckResult(toolName, nowMs);
+      }
     }
-    return { tripped: false, reason: null, record };
+    return { tripped: false, reason: null, record: this.recordsByTool.get(toolName) };
   }
 
   /**
-   * Records a successful tool execution.
+   * Records a successful tool execution. HALF_OPEN canaries close the circuit;
+   * error bookkeeping for the tool is cleared.
    */
   public recordSuccess(toolName: string): void {
     this.recordsByTool.delete(toolName);
-    const hasAnyTripped = Array.from(this.recordsByTool.values()).some((r) => r.tripped);
-    if (!hasAnyTripped && this.circuitState === 'OPEN') {
-      this.circuitState = 'CLOSED';
+    const circuit = this.circuitsByTool.get(toolName);
+    if (!circuit) {
+      return;
     }
-    if (this.circuitState === 'HALF_OPEN') {
-      this.consecutiveHalfOpenSuccesses += 1;
-      if (this.consecutiveHalfOpenSuccesses >= this.halfOpenSuccessThreshold) {
-        this.circuitState = 'CLOSED';
-        this.consecutiveHalfOpenSuccesses = 0;
+    if (circuit.state === 'HALF_OPEN') {
+      circuit.halfOpenSuccesses += 1;
+      if (circuit.halfOpenSuccesses >= this.halfOpenSuccessThreshold) {
+        this.transitionCircuit(toolName, circuit, 'CLOSED', 'canary attempt succeeded');
+        this.circuitsByTool.delete(toolName);
       }
+      return;
+    }
+    if (circuit.state === 'OPEN') {
+      // Defensive: the executor gates OPEN circuits before execution, so a
+      // success here means a direct API consumer recovered out-of-band.
+      this.transitionCircuit(toolName, circuit, 'CLOSED', 'success recorded during OPEN');
+      this.circuitsByTool.delete(toolName);
     }
   }
 
   /**
-   * Records a tool execution failure with normalized error signature.
+   * Records a tool execution failure with normalized error signature
+   * (UUIDs/timestamps/numbers are normalized so trips agree across callers).
+   * Reaching failureThreshold trips the tool's circuit OPEN; any failure while
+   * HALF_OPEN re-opens it with a fresh cooldown.
    */
   public recordFailure(toolName: string, error: unknown): ToolCircuitBreakerCheckResult {
     const err = asErrorLike(error);
     const rawError = String(err.message || error || 'Unknown tool failure').trim();
     const signature = this.computeErrorSignature(rawError);
-    const currentTime = Date.now();
+    const currentTime = this.now();
 
     const existing = this.recordsByTool.get(toolName);
     let consecutiveCount = 1;
@@ -294,6 +334,7 @@ export class SentinelOperationalGuard {
 
     this.recordsByTool.set(toolName, record);
 
+    const circuit = this.circuitFor(toolName);
     if (tripped) {
       this.tripCircuit('CONSECUTIVE_ERRORS', toolName, `Consecutive identical errors (${consecutiveCount}x): ${rawError}`);
       return {
@@ -306,39 +347,132 @@ export class SentinelOperationalGuard {
       };
     }
 
-    if (this.circuitState === 'HALF_OPEN') {
-      this.tripCircuit('CONSECUTIVE_ERRORS', toolName, `Failure during HALF_OPEN canary trial: ${rawError}`);
+    if (circuit.state === 'HALF_OPEN') {
+      this.tripCircuit('HALF_OPEN_CANARY_FAILURE', toolName, `Failure during HALF_OPEN canary trial: ${rawError}`);
     }
 
     return { tripped: false, reason: null, record };
   }
 
   /**
-   * Resets the circuit state and optionally clears records for a specific tool.
+   * Resets the circuit state and error records for a specific tool, or every
+   * tool when no name is given.
    */
   public reset(toolName?: string): void {
     if (toolName) {
       this.recordsByTool.delete(toolName);
-      const hasAnyTripped = Array.from(this.recordsByTool.values()).some((r) => r.tripped);
-      if (!hasAnyTripped) {
-        this.circuitState = 'CLOSED';
-      }
-    } else {
-      this.circuitState = 'CLOSED';
-      this.history = [];
-      this.recordsByTool.clear();
-      this.consecutiveHalfOpenSuccesses = 0;
+      this.circuitsByTool.delete(toolName);
+      return;
     }
+    this.recordsByTool.clear();
+    this.circuitsByTool.clear();
+    this.history = [];
   }
 
-  public getCircuitState(): CircuitBreakerState {
-    return this.circuitState;
+  /** Circuit state for one tool; aggregate across tools when omitted. */
+  public getCircuitState(toolName?: string): CircuitBreakerState {
+    if (toolName) {
+      return this.circuitsByTool.get(toolName)?.state ?? 'CLOSED';
+    }
+    const states = Array.from(this.circuitsByTool.values(), (entry) => entry.state);
+    if (states.some((state) => state === 'OPEN')) {
+      return 'OPEN';
+    }
+    if (states.some((state) => state === 'HALF_OPEN')) {
+      return 'HALF_OPEN';
+    }
+    return 'CLOSED';
+  }
+
+  /** Read-only peek at the error record for a tool (no state transitions). */
+  public getErrorRecord(toolName: string): ToolExecutionErrorRecord | null {
+    return this.recordsByTool.get(toolName) || null;
+  }
+
+  private circuitFor(toolName: string): ToolCircuitEntry {
+    let circuit = this.circuitsByTool.get(toolName);
+    if (!circuit) {
+      circuit = { state: 'CLOSED', openedAt: null, halfOpenSuccesses: 0 };
+      this.circuitsByTool.set(toolName, circuit);
+    }
+    return circuit;
+  }
+
+  private coolDownElapsed(circuit: ToolCircuitEntry, nowMs: number): boolean {
+    if (circuit.openedAt === null) {
+      return false;
+    }
+    return nowMs - circuit.openedAt >= this.coolDownMs;
+  }
+
+  private openGateResult(toolName: string, nowMs: number): LoopEvaluationResult {
+    return {
+      action: 'BLOCK',
+      circuitState: 'OPEN',
+      confidenceScore: 1.0,
+      reflectionPrompt: this.composePausedReflection(toolName, nowMs),
+    };
+  }
+
+  private openCheckResult(toolName: string, nowMs: number): ToolCircuitBreakerCheckResult {
+    const record = this.recordsByTool.get(toolName);
+    return {
+      tripped: true,
+      reason: this.composePausedReason(toolName, nowMs),
+      record,
+      reflectionPrompt: `[Circuit Breaker Active] ${this.composePausedReason(toolName, nowMs)} Adapt your approach or use an alternative tool.`,
+    };
+  }
+
+  private composePausedReason(toolName: string, nowMs: number): string {
+    const record = this.recordsByTool.get(toolName);
+    const circuit = this.circuitsByTool.get(toolName);
+    const remainingSeconds = Math.ceil(Math.max(0, ((circuit?.openedAt ?? nowMs) + this.coolDownMs) - nowMs) / 1000);
+    const paused = record
+      ? `Tool "${toolName}" is paused after ${record.consecutiveCount} consecutive identical errors: "${record.rawError}".`
+      : `Tool "${toolName}" is paused by the operational circuit breaker.`;
+    return `${paused} The circuit reopens for a canary attempt in ${remainingSeconds}s.`;
+  }
+
+  private composePausedReflection(toolName: string, nowMs: number): string {
+    return `${this.composePausedReason(toolName, nowMs)} Do not repeat this call unchanged; adapt your approach or use an alternative tool.`;
+  }
+
+  private transitionCircuit(
+    toolName: string,
+    circuit: ToolCircuitEntry,
+    toState: CircuitBreakerState,
+    reason: string,
+  ): void {
+    const fromState = circuit.state;
+    circuit.state = toState;
+    if (toState === 'OPEN') {
+      circuit.openedAt = this.now();
+      circuit.halfOpenSuccesses = 0;
+    } else if (toState === 'CLOSED') {
+      circuit.openedAt = null;
+      circuit.halfOpenSuccesses = 0;
+    }
+    logger.info('[SentinelOperationalGuard] Circuit state transition', {
+      toolName,
+      fromState,
+      toState,
+      reason,
+      coolDownMs: this.coolDownMs,
+    });
   }
 
   private tripCircuit(pattern: string, toolName: string, details: string): void {
-    this.circuitState = 'OPEN';
-    this.consecutiveHalfOpenSuccesses = 0;
-    logger.warn('[SentinelOperationalGuard] Circuit breaker tripped', { pattern, toolName, details });
+    const circuit = this.circuitFor(toolName);
+    circuit.state = 'OPEN';
+    circuit.openedAt = this.now();
+    circuit.halfOpenSuccesses = 0;
+    logger.warn('[SentinelOperationalGuard] Circuit breaker tripped', {
+      pattern,
+      toolName,
+      details,
+      coolDownMs: this.coolDownMs,
+    });
 
     if (this.daemon) {
       this.daemon.recordViolation({

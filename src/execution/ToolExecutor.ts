@@ -290,6 +290,57 @@ export class ToolExecutor {
       throw new Error(`Tool "${toolName}" not found in the registry.`);
     }
 
+    // Tool-loop governance (H1/H2): evaluateCall runs on the hot pre-flight
+    // path of EVERY execution. BLOCK short-circuits with a user-visible
+    // reason; WARN carries a reflection prompt back to the LLM as part of the
+    // tool result without blocking.
+    const loopEvaluation = this.toolCircuitBreaker.evaluateCall({
+      toolName,
+      args: this.stripLoopDetectionPlumbing(input),
+      ...(String(metadata.toolCallId || input.toolCallId || '').trim()
+        ? { callId: String(metadata.toolCallId || input.toolCallId || '').trim() }
+        : {}),
+    });
+    if (loopEvaluation.action === 'BLOCK') {
+      const loopBlockMessage = [
+        `Tool "${toolName}" was blocked by the tool loop breaker.`,
+        loopEvaluation.reflectionPrompt || 'Adapt your approach or use an alternative tool.',
+      ].join(' ');
+      continuity = this.finalizeBlockedContinuity(continuity, {
+        action: 'deny',
+        allowed: false,
+        rule: 'TOOL_LOOP_BREAKER_BLOCKED',
+        reasons: [loopBlockMessage],
+        summary: loopBlockMessage,
+      });
+      this.logRepo.log('warn', 'ToolExecutor', `Tool loop breaker blocked "${toolName}": ${loopBlockMessage}`);
+      await this.recordTelemetry(traceId, 'tool.failed', 'loop_breaker_blocked', {
+        toolName,
+        argKeys,
+        loopPatternDetected: loopEvaluation.loopPatternDetected || null,
+        loopConfidenceScore: loopEvaluation.confidenceScore,
+        operatorContinuity: this.continuityKernel.toPublicView(continuity),
+      });
+      await this.hookPipeline.run({
+        event: 'runtime.exec_failed',
+        workspace,
+        context: {
+          traceId,
+          toolName,
+          reason: 'loop_breaker_blocked',
+          loopPatternDetected: loopEvaluation.loopPatternDetected || null,
+        },
+      });
+      throw new Error(loopBlockMessage);
+    }
+    const loopWarnReflection = loopEvaluation.action === 'WARN'
+      ? loopEvaluation.reflectionPrompt || null
+      : null;
+    if (loopWarnReflection) {
+      // Reflection logged once per warn trip; it also rides the tool result.
+      this.logRepo.log('warn', 'ToolExecutor', `Tool loop warning for "${toolName}": ${loopWarnReflection}`);
+    }
+
     const circuitBreakerStatus = this.toolCircuitBreaker.check(toolName);
     if (circuitBreakerStatus.tripped) {
       continuity = this.finalizeBlockedContinuity(continuity, {
@@ -644,7 +695,7 @@ export class ToolExecutor {
         },
       });
       this.toolCircuitBreaker.recordSuccess(toolName);
-      return finalResult;
+      return this.appendLoopAdvisory(finalResult, loopWarnReflection);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       try {
@@ -810,7 +861,7 @@ Return only the corrected TypeScript file content.`;
                       });
 
                       this.toolCircuitBreaker.recordSuccess(toolName);
-                      return healedResult;
+                      return this.appendLoopAdvisory(healedResult, loopWarnReflection);
                     }
                   }
                 }
@@ -825,9 +876,14 @@ Return only the corrected TypeScript file content.`;
 
       const failureRecord = this.toolCircuitBreaker.recordFailure(toolName, error);
       const rawErrorMessage = redactSensitiveText(err.message || String(error));
-      const message = failureRecord.tripped
-        ? `[CIRCUIT BREAKER TRIPPED] Tool "${toolName}" failed ${failureRecord.consecutiveCount} consecutive times with identical error: "${rawErrorMessage}". Task paused to prevent token burn.`
-        : rawErrorMessage;
+      const message = [
+        failureRecord.tripped
+          ? `[CIRCUIT BREAKER TRIPPED] Tool "${toolName}" failed ${failureRecord.consecutiveCount} consecutive times with identical error: "${rawErrorMessage}". Task paused to prevent token burn.`
+          : rawErrorMessage,
+        ...(loopWarnReflection
+          ? [`[Tool Loop Advisory] ${loopWarnReflection}`]
+          : []),
+      ].join('\n\n');
 
       continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
         ok: false,
@@ -865,8 +921,40 @@ Return only the corrected TypeScript file content.`;
       if (failureRecord.tripped) {
         throw new Error(message);
       }
+      if (loopWarnReflection) {
+        // Surface the loop advisory on the tool-result-shaped error the agent
+        // loop feeds back to the model, preserving the original cause.
+        const warnedError = new Error(message);
+        (warnedError as Error & { cause?: unknown }).cause = error;
+        throw warnedError;
+      }
       throw error;
     }
+  }
+
+  /**
+   * Appends the tool-loop reflection advisory to the tool result string. The
+   * agent loop wraps this string as the tool response message, so the WARN
+   * reflection reaches the LLM in tool-result shape.
+   */
+  private appendLoopAdvisory(result: string, loopWarnReflection: string | null): string {
+    if (!loopWarnReflection) {
+      return result;
+    }
+    return `${result}\n\n[Tool Loop Advisory] ${loopWarnReflection}`;
+  }
+
+  /**
+   * Drops executor-internal plumbing keys (continuity metadata) from the args
+   * used for loop detection so per-call correlation ids do not mask real
+   * identical-repeat loops.
+   */
+  private stripLoopDetectionPlumbing(input: Record<string, unknown>): Record<string, unknown> {
+    if (!('metadata' in input)) {
+      return input;
+    }
+    const { metadata: _metadata, ...loopArgs } = input;
+    return loopArgs;
   }
 
   private finalizeBlockedContinuity(

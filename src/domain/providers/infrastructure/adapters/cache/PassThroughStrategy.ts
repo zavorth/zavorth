@@ -1,5 +1,6 @@
 import type {
   IPromptCacheStrategy,
+  PromptCacheCapabilityReport,
   PromptCacheStrategyKind,
   PromptCacheTierPartition,
   OptimizedPromptCacheResult,
@@ -8,16 +9,13 @@ import type { ChatMessage } from '../../../domain/ports/ILanguageModelProvider.j
 
 /**
  * Pass Through Prompt Cache Strategy.
- * Fallback no-op strategy for providers or models without prompt caching support.
+ * Fallback no-op strategy for providers or models without real prompt caching
+ * support. Never annotates messages (zero cache control points).
  */
 export class PassThroughStrategy implements IPromptCacheStrategy {
   public readonly kind: PromptCacheStrategyKind = 'pass-through';
 
-  public supports(_capabilities?: {
-    supportsPromptCache?: boolean;
-    cacheStrategy?: string;
-    provider?: string;
-  }): boolean {
+  public supports(_capabilities?: PromptCacheCapabilityReport): boolean {
     return true; // Catch-all fallback
   }
 

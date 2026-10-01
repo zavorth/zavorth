@@ -54,6 +54,11 @@ import { StructuredOutputBoundary } from './StructuredOutputBoundary.js';
 import { ContextPressureTelemetryService, type ContextPressureSnapshot } from '../diagnostics/ContextPressureTelemetryService.js';
 import { getProviderPlugin } from '../../providers/plugin/ProviderPluginSeam.js';
 import { randomUUID } from 'crypto';
+import { UniversalPromptCacheOptimizerService } from '../../domain/providers/application/services/UniversalPromptCacheOptimizerService.js';
+import type {
+  OptimizedPromptCacheResult,
+  PromptCacheTierPartition,
+} from '../../domain/providers/domain/ports/IPromptCacheStrategy.js';
 
 export type LlmRunOptions = {
   providerName?: string;
@@ -246,6 +251,12 @@ export type LlmRuntimeServiceDeps = {
   toolCallMapper?: NormalizedToolCallMapper;
   structuredOutputBoundary?: StructuredOutputBoundary;
   contextPressure?: ContextPressureTelemetryService;
+  /**
+   * Prompt-cache optimizer applied on the prompt build path before every
+   * provider adapter call. Defaults to the universal optimizer with the
+   * data-driven protocol strategy registry.
+   */
+  promptCacheOptimizer?: UniversalPromptCacheOptimizerService;
   /** When false, the runtime pins the primary hop (user-stack fallback off). */
   defaultAllowFallback?: boolean;
 };
@@ -260,6 +271,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
   private readonly toolCallMapper: NormalizedToolCallMapper;
   private readonly structuredOutputBoundary: StructuredOutputBoundary;
   private readonly contextPressure: ContextPressureTelemetryService;
+  private readonly promptCacheOptimizer: UniversalPromptCacheOptimizerService;
   private readonly defaultAllowFallback: boolean;
 
   constructor(
@@ -274,6 +286,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     this.toolCallMapper = deps.toolCallMapper ?? new NormalizedToolCallMapper();
     this.structuredOutputBoundary = deps.structuredOutputBoundary ?? new StructuredOutputBoundary();
     this.contextPressure = deps.contextPressure ?? new ContextPressureTelemetryService();
+    this.promptCacheOptimizer = deps.promptCacheOptimizer ?? new UniversalPromptCacheOptimizerService();
     this.defaultAllowFallback = deps.defaultAllowFallback !== false;
   }
 
@@ -429,9 +442,13 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
           secondaryModelId && modelName && modelName === secondaryModelId,
         );
         try {
+          // Prompt-cache optimization happens on the prompt build path BEFORE
+          // the adapter call (H7): strategy choice is data-driven from the
+          // resolved route's structured capabilities.
+          const promptCachePlan = this.optimizePromptCacheForProvider(safeMessages, safeTools, providerName, modelName);
           if (this.isClaudeAgentSdkProvider(providerName)) {
             const adapter = createClaudeAgentSdkRuntimeFromEnv();
-            const result = await adapter.chatDetailed(safeMessages, safeTools, {
+            const result = await adapter.chatDetailed(promptCachePlan.messages, promptCachePlan.tools, {
               providerName,
               ...(modelName ? { modelName } : {}),
               allowFallback: false,
@@ -457,6 +474,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
               metadata: this.mergeMetadata(
                 result.metadata,
                 egressGuardMetadata,
+                promptCachePlan.metadata,
                 this.buildProviderNativeCapabilityMetadata({
                   providerName,
                   modelName,
@@ -471,8 +489,8 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
                 },
               ),
               route: this.buildRouteReceipt({
-                messages: safeMessages,
-                tools: safeTools,
+                messages: promptCachePlan.messages,
+                tools: promptCachePlan.tools,
                 requestedProviderName,
                 primaryProviderName,
                 providerName,
@@ -501,8 +519,8 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
             providerName,
             modelName,
             primaryProviderName,
-            messages: safeMessages,
-            tools: safeTools,
+            messages: promptCachePlan.messages,
+            tools: promptCachePlan.tools,
             providerOptions: {
               ...(providerOptions || {}),
               ...(modelName ? { modelName } : {}),
@@ -529,6 +547,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
             metadata: this.mergeMetadata(
               (response as unknown as { metadata?: Record<string, unknown> }).metadata,
               egressGuardMetadata,
+              promptCachePlan.metadata,
               this.buildProviderNativeCapabilityMetadata({
                 providerName,
                 modelName,
@@ -543,8 +562,8 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
               },
             ),
             route: this.buildRouteReceipt({
-              messages: safeMessages,
-              tools: safeTools,
+              messages: promptCachePlan.messages,
+              tools: promptCachePlan.tools,
               requestedProviderName,
               primaryProviderName,
               providerName,
@@ -974,6 +993,130 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
         inputChars: input.messages.reduce((total, message) => total + String(message.content || '').length, 0),
       },
     };
+  }
+
+  /**
+   * Prompt-cache optimization for one provider/model attempt (H7 wiring).
+   * Runs on the prompt build path BEFORE the adapter call; the strategy is
+   * resolved from the route's structured capabilities through the optimizer's
+   * data-driven protocol registry. Pass-through keeps the prompt untouched.
+   */
+  private optimizePromptCacheForProvider(
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    providerName: string,
+    modelName: string | null,
+  ): {
+    messages: ChatMessage[];
+    tools: ToolDefinition[] | undefined;
+    metadata?: Record<string, unknown>;
+  } {
+    const partition = this.buildPromptCacheTierPartition(messages, tools);
+    const context = this.resolvePromptCacheContext(providerName, modelName);
+    let optimized: OptimizedPromptCacheResult;
+    try {
+      optimized = this.promptCacheOptimizer.optimize(partition, context);
+    } catch (error: unknown) {
+      // Fail-open: caching is an optimization, never a correctness gate — but
+      // never silently: the degradation is logged with the cause.
+      logger.warn('[Llm Runtime] Prompt cache optimization failed; sending unoptimized prompt', {
+        providerName,
+        modelName,
+        error: this.errorMessage(error),
+      });
+      return { messages, tools };
+    }
+    if (optimized.strategyKind === 'pass-through') {
+      // No real cache support reported: the prompt is passed through verbatim.
+      return { messages, tools };
+    }
+    const savings = this.promptCacheOptimizer.calculateSavings(optimized, {
+      provider: providerName,
+      ...(modelName ? { modelId: modelName } : {}),
+    });
+    logger.info('[Llm Runtime] Prompt cache strategy applied', {
+      providerName,
+      modelName,
+      strategy: optimized.strategyKind,
+      cacheControlPoints: optimized.cacheControlPoints,
+      estimatedSavingsUsd: savings.estimatedSavingsUsd,
+    });
+    return {
+      messages: optimized.messages,
+      tools: optimized.tools,
+      metadata: {
+        promptCache: {
+          strategy: optimized.strategyKind,
+          cacheControlPoints: optimized.cacheControlPoints,
+          prefixTokens: optimized.estimatedPrefixTokens,
+          dynamicTokens: optimized.estimatedDynamicTokens,
+          estimatedSavingsUsd: savings.estimatedSavingsUsd,
+          ...(optimized.cacheKeyCandidate ? { cacheKeyCandidate: optimized.cacheKeyCandidate } : {}),
+        },
+      },
+    };
+  }
+
+  /** Splits a sanitized message list into the canonical prompt cache tiers. */
+  private buildPromptCacheTierPartition(
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+  ): PromptCacheTierPartition {
+    const leadingSystemContents: string[] = [];
+    let cursor = 0;
+    while (cursor < messages.length && messages[cursor].role === 'system') {
+      leadingSystemContents.push(String(messages[cursor].content || ''));
+      cursor += 1;
+    }
+    const conversation = messages.slice(cursor);
+    const ephemeralTurn = conversation.length > 0 ? conversation[conversation.length - 1] : undefined;
+    const conversationHistory = conversation.length > 1 ? conversation.slice(0, -1) : [];
+    return {
+      tierA_systemInstruction: leadingSystemContents.join('\n\n'),
+      ...(tools ? { tierB_canonicalTools: tools } : {}),
+      ...(conversationHistory.length > 0 ? { tierD_conversationHistory: conversationHistory } : {}),
+      ...(ephemeralTurn ? { tierE_ephemeralTurn: ephemeralTurn } : {}),
+    };
+  }
+
+  /**
+   * Structured cache context for the optimizer: the resolved route's protocol
+   * and promptCaching capability. Route failures degrade to pass-through with
+   * a logged warn (providers without canonical route metadata cannot report
+   * real cache support).
+   */
+  private resolvePromptCacheContext(
+    providerName: string,
+    modelName: string | null,
+  ): {
+    provider: string;
+    modelId?: string;
+    protocol?: string;
+    supportsPromptCache?: boolean;
+  } {
+    try {
+      const route = this.routeResolver.resolve({
+        ...(providerName ? { providerName } : {}),
+        ...(modelName ? { modelName } : {}),
+      });
+      return {
+        provider: providerName,
+        ...(modelName ? { modelId: modelName } : {}),
+        protocol: route.protocol,
+        supportsPromptCache: route.capabilities.promptCaching === true,
+      };
+    } catch (error: unknown) {
+      logger.warn('[Llm Runtime] Prompt cache route resolution failed; pass-through selected', {
+        providerName,
+        modelName,
+        error: this.errorMessage(error),
+      });
+      return {
+        provider: providerName,
+        ...(modelName ? { modelId: modelName } : {}),
+        supportsPromptCache: false,
+      };
+    }
   }
 
   public isProviderAvailable(name: string): boolean {

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type {
   IPromptCacheStrategy,
+  PromptCacheCapabilityReport,
   PromptCacheStrategyKind,
   PromptCacheTierPartition,
   OptimizedPromptCacheResult,
@@ -11,26 +12,16 @@ import type { ChatMessage, ToolDefinition } from '../../../domain/ports/ILanguag
  * Frozen Prefix Prompt Cache Strategy.
  * Stabilizes prompt prefixes by sorting and formatting tool definitions and static
  * system rules with byte-identical determinism for KV-cache reuse in engines like
- * Ollama, vLLM, LM Studio, SGLang, and OpenAI.
+ * Ollama, vLLM, LM Studio, SGLang, and OpenAI. Selected purely from structured
+ * capability data: real cache support reported by the provider AND a
+ * registry-resolved protocol mapping to this strategy kind.
  */
 export class FrozenPrefixStrategy implements IPromptCacheStrategy {
   public readonly kind: PromptCacheStrategyKind = 'frozen-prefix';
 
-  public supports(capabilities?: {
-    supportsPromptCache?: boolean;
-    cacheStrategy?: string;
-    provider?: string;
-  }): boolean {
-    if (capabilities?.cacheStrategy === 'frozen-prefix') return true;
-    const provider = capabilities?.provider?.toLowerCase() || '';
-    return (
-      capabilities?.supportsPromptCache === true ||
-      provider === 'openai' ||
-      provider === 'ollama' ||
-      provider === 'vllm' ||
-      provider === 'deepseek' ||
-      provider.includes('gpt')
-    );
+  public supports(capabilities?: PromptCacheCapabilityReport): boolean {
+    return capabilities?.supportsPromptCache === true
+      && capabilities?.cacheStrategy === 'frozen-prefix';
   }
 
   public optimize(partition: PromptCacheTierPartition): OptimizedPromptCacheResult {

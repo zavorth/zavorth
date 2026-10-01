@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type {
   IPromptCacheStrategy,
+  PromptCacheCapabilityReport,
   PromptCacheStrategyKind,
   PromptCacheTierPartition,
   OptimizedPromptCacheResult,
@@ -9,19 +10,17 @@ import type { ChatMessage, ToolDefinition } from '../../../domain/ports/ILanguag
 
 /**
  * Ephemeral Breakpoint Prompt Cache Strategy.
- * Injects explicit breakpoint markers at cache-stable boundaries (e.g. Anthropic cache_control).
+ * Injects explicit breakpoint markers at cache-stable boundaries (structured
+ * cache-control APIs). Selected purely from structured capability data: the
+ * provider must report real cache support AND the protocol registry must map
+ * its wire protocol to this strategy kind.
  */
 export class EphemeralBreakpointStrategy implements IPromptCacheStrategy {
   public readonly kind: PromptCacheStrategyKind = 'ephemeral-breakpoint';
 
-  public supports(capabilities?: {
-    supportsPromptCache?: boolean;
-    cacheStrategy?: string;
-    provider?: string;
-  }): boolean {
-    if (capabilities?.cacheStrategy === 'ephemeral-breakpoint') return true;
-    const provider = capabilities?.provider?.toLowerCase() || '';
-    return provider === 'anthropic' || provider.includes('claude');
+  public supports(capabilities?: PromptCacheCapabilityReport): boolean {
+    return capabilities?.supportsPromptCache === true
+      && capabilities?.cacheStrategy === 'ephemeral-breakpoint';
   }
 
   public optimize(partition: PromptCacheTierPartition): OptimizedPromptCacheResult {
