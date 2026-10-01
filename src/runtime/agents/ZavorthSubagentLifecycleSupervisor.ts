@@ -1,4 +1,8 @@
 import { EventEmitter } from 'node:events';
+import { exec, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { readFile } from 'node:fs/promises';
+import process from 'node:process';
 import {
   createSubagentResultReceipt,
   type SubagentResultReceipt,
@@ -7,6 +11,51 @@ import { createSubagentCapabilityScope } from '../agent/subagents/SubagentCapabi
 import { createSubagentBudget } from '../agent/subagents/SubagentBudget.js';
 import { createSubagentApprovalBoundary } from '../agent/subagents/SubagentApprovalBoundary.js';
 import type { ZavorthProcessKillswitch } from '../../execution/ZavorthProcessKillswitch.js';
+import { logger } from '../../logger.js';
+
+const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
+
+/**
+ * Maximum number of recent heartbeat payloads retained per subagent record.
+ * Older entries are dropped so long-running tasks cannot grow the array forever.
+ */
+const MAX_RETAINED_HEARTBEATS = 50;
+
+/**
+ * Safety bound for the inline parent-chain walk used during pid ownership
+ * verification; prevents unbounded walks on corrupted OS parent chains.
+ */
+const MAX_PARENT_CHAIN_HOPS = 64;
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * Reports whether a pid is currently a live OS process.
+ * EPERM means the process exists but this process lacks permission to signal it.
+ */
+function isPidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err: unknown) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * Minimal killswitch contract required by the supervisor, with the optional
+ * H5 ownership helpers. When the killswitch exposes `verifyOwnedPid`, the
+ * supervisor defers pid ownership verification to it (ownership is anchored
+ * to killswitch-registered roots — subagent-supplied pids are never trusted);
+ * otherwise it performs the same ownership check inline before ever deciding
+ * to kill.
+ */
+export type SupervisedProcessKillswitch = Pick<ZavorthProcessKillswitch, 'terminateProcessTree'> & {
+  readonly verifyOwnedPid?: (rootPid: number, candidatePid: number) => Promise<boolean>;
+};
 
 /**
  * Supervised execution status for a registered subagent.
@@ -89,7 +138,7 @@ export interface SubagentRecord {
 export interface SupervisorOptions {
   readonly watchdogIntervalMs?: number;
   readonly autoStartWatchdog?: boolean;
-  readonly killswitch?: ZavorthProcessKillswitch;
+  readonly killswitch?: SupervisedProcessKillswitch;
   readonly onTermination?: (subagentId: string, reason: string) => void | Promise<void>;
   readonly onStatusChange?: (
     subagentId: string,
@@ -106,6 +155,7 @@ export interface ISubagentLifecycleSupervisor {
   recordHeartbeat(payload: SubagentHeartbeatPayload): void;
   markCompleted(subagentId: string, resultSummary?: string): void;
   markFailed(subagentId: string, error: Error | string): void;
+  unregisterSubagent(subagentId: string): void;
   getStatus(subagentId: string): SubagentExecutionStatus;
   checkLiveness(): { stalled: string[]; timedOut: string[] };
   terminateSubagent(subagentId: string, reason: string): Promise<boolean>;
@@ -123,7 +173,7 @@ export class ZavorthSubagentLifecycleSupervisor
 {
   private readonly subagents = new Map<string, SubagentRecord>();
   private readonly watchdogIntervalMs: number;
-  private readonly killswitch?: ZavorthProcessKillswitch;
+  private readonly killswitch?: SupervisedProcessKillswitch;
   private readonly onTermination?: (subagentId: string, reason: string) => void | Promise<void>;
   private readonly onStatusChange?: (
     subagentId: string,
@@ -218,6 +268,11 @@ export class ZavorthSubagentLifecycleSupervisor
     const now = payload.timestamp || Date.now();
     record.lastHeartbeatAt = now;
     record.heartbeats.push({ ...payload });
+    // Keep only the most recent heartbeats: the array must not grow forever
+    // for long-running tasks (rescue reads the latest evidence anyway).
+    if (record.heartbeats.length > MAX_RETAINED_HEARTBEATS) {
+      record.heartbeats.splice(0, record.heartbeats.length - MAX_RETAINED_HEARTBEATS);
+    }
 
     // Transition REGISTERED or STALLED subagents back to RUNNING
     if (record.status === 'REGISTERED') {
@@ -260,7 +315,17 @@ export class ZavorthSubagentLifecycleSupervisor
   public markCompleted(subagentId: string, resultSummary?: string): void {
     this.assertNotDisposed();
     const record = this.subagents.get(subagentId);
-    if (!record || this.isTerminalStatus(record.status)) {
+    if (!record) {
+      logger.warn(`[SubagentSupervisor] cannot mark subagent "${subagentId}" completed: not registered.`);
+      return;
+    }
+    if (this.isTerminalStatus(record.status)) {
+      // Never silently flip a terminal receipt: the mismatch between the
+      // supervisor's terminal status and the runner's completion claim is
+      // surfaced loudly instead of misrepresenting success as failure.
+      logger.warn(
+        `[SubagentSupervisor] cannot mark subagent "${subagentId}" completed: already terminal (${record.status}); preserving terminal receipt.`,
+      );
       return;
     }
 
@@ -277,7 +342,14 @@ export class ZavorthSubagentLifecycleSupervisor
   public markFailed(subagentId: string, error: Error | string): void {
     this.assertNotDisposed();
     const record = this.subagents.get(subagentId);
-    if (!record || this.isTerminalStatus(record.status)) {
+    if (!record) {
+      logger.warn(`[SubagentSupervisor] cannot mark subagent "${subagentId}" failed: not registered.`);
+      return;
+    }
+    if (this.isTerminalStatus(record.status)) {
+      logger.warn(
+        `[SubagentSupervisor] cannot mark subagent "${subagentId}" failed: already terminal (${record.status}); preserving terminal receipt.`,
+      );
       return;
     }
 
@@ -290,6 +362,27 @@ export class ZavorthSubagentLifecycleSupervisor
     this.emit('failed', record, error);
     void this.terminateSubagentProcess(record);
     this.rescuePartialProgress(subagentId);
+  }
+
+  /**
+   * Removes a terminal subagent record from the live supervision registry.
+   * Active (non-terminal) records are refused: destroying live supervision
+   * state would silently stop tracking a task that is still executing.
+   */
+  public unregisterSubagent(subagentId: string): void {
+    this.assertNotDisposed();
+    const record = this.subagents.get(subagentId);
+    if (!record) {
+      logger.warn(`[SubagentSupervisor] cannot unregister subagent "${subagentId}": not registered.`);
+      return;
+    }
+    if (!this.isTerminalStatus(record.status)) {
+      logger.warn(
+        `[SubagentSupervisor] cannot unregister subagent "${subagentId}": still active (${record.status}); terminate or complete it first.`,
+      );
+      return;
+    }
+    this.subagents.delete(subagentId);
   }
 
   /**
@@ -376,8 +469,11 @@ export class ZavorthSubagentLifecycleSupervisor
 
         if (this.onTermination) {
           void Promise.resolve(this.onTermination(record.policy.subagentId, record.failureReason)).catch(
-            () => {
-              // Swallow handler error to preserve watchdog continuity
+            (err: unknown) => {
+              // Keep the watchdog loop alive, but never hide the handler failure.
+              logger.warn(
+                `[SubagentSupervisor] onTermination handler failed for subagent "${record.policy.subagentId}": ${errorMessage(err)}`,
+              );
             },
           );
         }
@@ -427,7 +523,10 @@ export class ZavorthSubagentLifecycleSupervisor
       try {
         await Promise.resolve(this.onTermination(subagentId, reason));
       } catch (err: unknown) {
-        this.emit('error', err);
+        logger.warn(
+          `[SubagentSupervisor] onTermination handler failed for subagent "${subagentId}": ${errorMessage(err)}`,
+        );
+        this.emitErrorIfListened(err);
       }
     }
 
@@ -595,13 +694,152 @@ export class ZavorthSubagentLifecycleSupervisor
     return undefined;
   }
 
+  /**
+   * Terminates the OS process tree of a subagent — but only after the recorded
+   * pid has been verified as owned by this process. A pid that cannot be
+   * verified (unreachable, unverifiable, or not descended from this process)
+   * is NEVER killed: the refusal is warned loudly instead of silently skipped.
+   */
   private async terminateSubagentProcess(record: SubagentRecord): Promise<void> {
     const pid = this.resolveSubagentPid(record);
-    if (pid && this.killswitch) {
+    if (pid === undefined) {
+      // In-process subagents (persona dispatches, swarm roles) have no OS pid;
+      // there is nothing to terminate at the process level.
+      return;
+    }
+    if (!this.killswitch) {
+      logger.warn(
+        `[SubagentSupervisor] cannot terminate pid ${pid} for subagent "${record.policy.subagentId}": no killswitch configured.`,
+      );
+      return;
+    }
+
+    const owned = await this.verifyPidOwnership(pid);
+    if (owned !== true) {
+      logger.warn(
+        `[SubagentSupervisor] cannot verify ownership of pid ${pid}; refusing to kill (subagent "${record.policy.subagentId}").`,
+      );
+      return;
+    }
+
+    try {
+      await this.killswitch.terminateProcessTree(pid, { gracefulTimeoutMs: 500 });
+    } catch (err: unknown) {
+      // A failed kill-purge must never be hidden.
+      logger.warn(
+        `[SubagentSupervisor] killswitch failed to terminate pid ${pid} for subagent "${record.policy.subagentId}": ${errorMessage(err)}`,
+      );
+    }
+  }
+
+  /**
+   * Verifies that a recorded pid is owned by this process before any kill.
+   * Prefers the killswitch's `verifyOwnedPid` helper (H5) when importable;
+   * otherwise performs the same ownership check inline.
+   */
+  private async verifyPidOwnership(pid: number): Promise<boolean> {
+    // Universal host-safety guard, before any delegation: never kill this
+    // process or its own parent, no matter which source claimed the pid
+    // (the killswitch enforces the same invariant — this refuses earlier).
+    if (pid === process.pid || pid === process.ppid) {
+      return false;
+    }
+    const killswitchVerify = this.killswitch?.verifyOwnedPid;
+    if (typeof killswitchVerify === 'function') {
       try {
-        await this.killswitch.terminateProcessTree(pid, { gracefulTimeoutMs: 500 });
-      } catch {
-        // Best-effort process tree termination
+        // H5: verifyOwnedPid(rootPid, candidatePid) anchors ownership to
+        // killswitch-registered roots; a pid is ours to kill only when the
+        // killswitch itself registered it (or it belongs to a tracked tree).
+        return (await killswitchVerify(pid, pid)) === true;
+      } catch (err: unknown) {
+        logger.warn(
+          `[SubagentSupervisor] killswitch verifyOwnedPid threw for pid ${pid}: ${errorMessage(err)}`,
+        );
+        return false;
+      }
+    }
+    return this.walkOwnsPidInline(pid);
+  }
+
+  /**
+   * Inline ownership check (H5 fallback for killswitches without
+   * verifyOwnedPid): a recorded pid may only be killed when its parent chain
+   * demonstrably descends from this process (the walk passes through
+   * process.pid). Pids that are unreachable, unreadable, or foreign (the walk
+   * reaches the OS root without passing through process.pid) are refused —
+   * remote pid claims never kill.
+   */
+  private async walkOwnsPidInline(pid: number): Promise<boolean> {
+    if (!isPidAlive(pid)) {
+      return false; // Unreachable pid: ownership cannot be verified.
+    }
+
+    let currentPid: number | undefined = pid;
+    for (
+      let hop = 0;
+      hop < MAX_PARENT_CHAIN_HOPS && typeof currentPid === 'number' && currentPid > 1;
+      hop++
+    ) {
+      if (currentPid === process.pid) {
+        return true; // Owned: the pid descends from this process.
+      }
+      currentPid = await this.readParentPid(currentPid);
+    }
+    // Reached the OS root (or an unverifiable hop) without passing through
+    // this process: the pid is not ours to kill.
+    return false;
+  }
+
+  private async readParentPid(pid: number): Promise<number | undefined> {
+    if (process.platform === 'win32') {
+      return this.readWindowsParentPid(pid);
+    }
+    return this.readUnixParentPid(pid);
+  }
+
+  private async readUnixParentPid(pid: number): Promise<number | undefined> {
+    try {
+      const status = await readFile(`/proc/${pid}/status`, 'utf8');
+      const match = /^PPid:\s+(\d+)$/m.exec(status);
+      if (match?.[1]) {
+        const parsed = Number(match[1]);
+        return Number.isInteger(parsed) && parsed >= 0 ? parsed : undefined;
+      }
+      return undefined;
+    } catch {
+      // /proc is unavailable (e.g. macOS): fall back to ps before giving up.
+      try {
+        const { stdout } = await execFileAsync('ps', ['-o', 'ppid=', '-p', String(pid)]);
+        const parsed = Number(stdout.trim());
+        return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+      } catch (err: unknown) {
+        logger.warn(`[SubagentSupervisor] parent lookup failed for pid ${pid}: ${errorMessage(err)}`);
+        return undefined;
+      }
+    }
+  }
+
+  private async readWindowsParentPid(pid: number): Promise<number | undefined> {
+    try {
+      const { stdout } = await execAsync(`wmic process where processid=${pid} get parentprocessid /format:csv`, {
+        windowsHide: true,
+      });
+      const lines = stdout.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const csvTail = lines[lines.length - 1]?.split(',').pop();
+      const parsed = Number(csvTail);
+      return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+    } catch {
+      // WMIC is deprecated/absent on modern Windows: fall back to PowerShell.
+      try {
+        const { stdout } = await execAsync(
+          `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').ParentProcessId"`,
+          { windowsHide: true },
+        );
+        const parsed = Number(stdout.trim());
+        return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+      } catch (err: unknown) {
+        logger.warn(`[SubagentSupervisor] parent lookup failed for pid ${pid}: ${errorMessage(err)}`);
+        return undefined;
       }
     }
   }
@@ -618,7 +856,8 @@ export class ZavorthSubagentLifecycleSupervisor
       try {
         this.checkLiveness();
       } catch (err: unknown) {
-        this.emit('error', err);
+        logger.warn(`[SubagentSupervisor] watchdog liveness check failed: ${errorMessage(err)}`);
+        this.emitErrorIfListened(err);
       }
     }, this.watchdogIntervalMs);
 
@@ -679,9 +918,24 @@ export class ZavorthSubagentLifecycleSupervisor
     if (this.onStatusChange) {
       try {
         this.onStatusChange(record.policy.subagentId, oldStatus, newStatus);
-      } catch {
-        // Suppress callback exception to avoid crashing supervisor
+      } catch (err: unknown) {
+        // Keep supervision alive, but never hide the observer failure.
+        logger.warn(
+          `[SubagentSupervisor] onStatusChange handler failed for subagent "${record.policy.subagentId}": ${errorMessage(err)}`,
+        );
       }
+    }
+  }
+
+  /**
+   * Emits an 'error' event only when someone actually listens. Node's
+   * EventEmitter throws on unlistened 'error' emissions; supervision failures
+   * are already recorded through logger.warn, so a missing subscriber must
+   * never crash the host process.
+   */
+  private emitErrorIfListened(err: unknown): void {
+    if (this.listenerCount('error') > 0) {
+      this.emit('error', err);
     }
   }
 

@@ -9,6 +9,8 @@ import { EgressNetPolicyGuard } from '../../../security/EgressNetPolicyGuard.js'
 import { ZavorthTerminalBackendsService } from '../../../services/ZavorthTerminalBackendsService.js';
 import { createGovernedToolProxy } from '../../../domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
 import { getSentinelHarness } from '../../../security/sentinel/SentinelHarnessComposition.js';
+import type { ZavorthSubagentLifecycleSupervisor } from '../../agents/ZavorthSubagentLifecycleSupervisor.js';
+import { logger } from '../../../logger.js';
 
 const ISOLATED_MODES = new Set<PersonaIsolationMode>([
   'docker',
@@ -16,7 +18,26 @@ const ISOLATED_MODES = new Set<PersonaIsolationMode>([
   'wsl',
 ]);
 
+/**
+ * Monotonic per-process dispatch sequence backing deterministic, collision-free
+ * subagent ids (M1). A plain Date.now() suffix is non-deterministic and collides
+ * when the same persona is dispatched twice within the same millisecond.
+ */
+let personaTaskDispatchSequence = 0;
+
+function nextPersonaSubagentId(personaId: string): string {
+  personaTaskDispatchSequence += 1;
+  return `persona:${personaId}:${personaTaskDispatchSequence}`;
+}
+
 type PersonaLlmRuntime = Pick<LlmRuntimeService, 'chatDetailed'>;
+
+/**
+ * Real-signal step notifier piped into the persona execution path. Each call
+ * records a supervisor heartbeat for the actual dispatch boundary being crossed
+ * (H3) — never a fabricated synthetic stream.
+ */
+type StepHeartbeatNotifier = (step: string) => void;
 
 export interface ToolRegistryLike {
   getToolDefinitions?: () => ToolDefinition[];
@@ -92,26 +113,38 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     }
 
     const supervisor = getSentinelHarness().getSubagentSupervisor();
-    const subagentId = `persona:${input.persona.id}:${Date.now()}`;
+    const subagentId = nextPersonaSubagentId(input.persona.id);
+    let notifyStep: StepHeartbeatNotifier = () => {};
     try {
       supervisor.registerSubagent({
         subagentId,
         parentId: input.sessionId || 'persona-runner',
         heartbeatIntervalMs: 10_000,
-        silenceThresholdMs: 30_000,
-        hardDeadlineMs: 120_000,
-        allowedToolCalls: input.persona.allowedTools?.length,
+        // Time-based-only supervision (H3): persona dispatches emit REAL
+        // heartbeats at their own execution boundaries, but no consumer should
+        // enforce a guessed wall-clock budget on them — a slow-but-healthy LLM
+        // segment must never be invented into a TIMED_OUT failure. Silence and
+        // hard-deadline enforcement stay off; only explicit terminate calls act.
+        silenceThresholdMs: 0,
+        hardDeadlineMs: 0,
+        // NOTE: persona.allowedTools is a tool NAME allowlist, not a call
+        // budget — its length must never be fed into allowedToolCalls (M3).
+        // Personas declare no real call budget, so none is registered.
         metadata: {
           personaId: input.persona.id,
           personaName: input.persona.name,
         },
       });
       supervisor.startSubagent(subagentId);
-    } catch {
-      // Best-effort supervisor registration
+      notifyStep = (step: string) => this.recordStepHeartbeat(supervisor, subagentId, step);
+    } catch (err: unknown) {
+      logger.warn(
+        `[PersonaTaskRunner] supervisor registration failed for "${subagentId}": ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     const isolationMode = input.persona.isolationMode || 'direct';
+    notifyStep(`persona dispatch started (isolation: ${isolationMode})`);
 
     let result: PersonaTaskRunnerResult;
     // C6: When isolationMode !== 'direct', dispatch goes to ZavorthEnsembleService.launchSwarm
@@ -125,12 +158,12 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
           error: 'isolated backend not certified on this host',
         };
       } else {
-        result = await this.runWithSwarm(input, prompt);
+        result = await this.runWithSwarm(input, prompt, notifyStep);
       }
     } else if (this.llmRuntime) {
-      result = await this.runWithLlm(input, prompt);
+      result = await this.runWithLlm(input, prompt, notifyStep);
     } else {
-      result = await this.runWithSwarm(input, prompt);
+      result = await this.runWithSwarm(input, prompt, notifyStep);
     }
 
     try {
@@ -139,11 +172,37 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
       } else {
         supervisor.markFailed(subagentId, result.error || 'Execution failed');
       }
-    } catch {
-      // Best-effort supervisor completion
+    } catch (err: unknown) {
+      logger.warn(
+        `[PersonaTaskRunner] supervisor finalization failed for "${subagentId}": ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     return result;
+  }
+
+  /**
+   * Records a REAL execution-boundary heartbeat for an actively supervised
+   * persona dispatch. Heartbeat toolCallsCount stays 0 — the runner cannot
+   * observe tool invocations inside the LLM segment, so no count is invented.
+   */
+  private recordStepHeartbeat(
+    supervisor: ZavorthSubagentLifecycleSupervisor,
+    subagentId: string,
+    step: string,
+  ): void {
+    try {
+      supervisor.recordHeartbeat({
+        subagentId,
+        currentStep: step,
+        toolCallsCount: 0,
+        timestamp: Date.now(),
+      });
+    } catch (err: unknown) {
+      logger.warn(
+        `[PersonaTaskRunner] heartbeat failed for "${subagentId}": ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   public async retrySubagentTask(
@@ -190,7 +249,10 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
       });
       const backendDesc = snapshot.backends?.find((b) => b.id === targetBackend);
       return Boolean(backendDesc?.liveReady);
-    } catch {
+    } catch (err: unknown) {
+      logger.warn(
+        `[PersonaTaskRunner] isolated backend certification probe failed for "${mode}": ${err instanceof Error ? err.message : String(err)}`,
+      );
       return false;
     }
   }
@@ -198,8 +260,10 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
   private async runWithLlm(
     input: PersonaTaskRunnerInput,
     prompt: string,
+    notifyStep: StepHeartbeatNotifier,
   ): Promise<PersonaTaskRunnerResult> {
     // 1. Resolve domain egress policy if persona restricts domains (C5)
+    notifyStep('resolving egress policy, provider and governed tools');
     if (Array.isArray(input.persona.allowedDomains) && input.persona.allowedDomains.length > 0) {
       const allowedHosts = input.persona.allowedDomains.map((d) => d.toLowerCase().trim()).filter(Boolean);
       const urlMatches = prompt.match(/https?:\/\/[^\s"'<>]+/gi) || [];
@@ -315,6 +379,10 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     ];
 
     try {
+      // H3: real-signal heartbeat before the LLM segment call.
+      notifyStep(
+        `llm segment started (${providerName || 'default-provider'}/${modelName || 'default-model'})`,
+      );
       const result = await this.llmRuntime!.chatDetailed(messages, tools, {
         ...(providerName ? { providerName } : {}),
         ...(modelName ? { modelName } : {}),
@@ -331,6 +399,8 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
         return { ok: false, output: '', error: `Persona @${input.persona.id} received an empty LLM response.` };
       }
 
+      // H3: real-signal heartbeat after the LLM segment call.
+      notifyStep('llm segment completed');
       return { ok: true, output };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
@@ -341,6 +411,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
   private async runWithSwarm(
     input: PersonaTaskRunnerInput,
     prompt: string,
+    notifyStep: StepHeartbeatNotifier,
   ): Promise<PersonaTaskRunnerResult> {
     const role: SwarmRole = {
       id: input.persona.id,
@@ -353,11 +424,15 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     };
 
     try {
+      // H3: real-signal heartbeat before delegating to the ensemble swarm.
+      notifyStep(`swarm delegation started (isolation: ${role.isolation?.mode ?? 'direct'})`);
       const snapshot = this.ensemble.launchSwarm({
         objective: prompt,
         roles: [role],
         isolationMode: input.persona.isolationMode,
       });
+      // H3: real-signal heartbeat once the swarm accepted the delegation.
+      notifyStep(`swarm delegation accepted (swarm ${snapshot.swarmId}, status: ${snapshot.status})`);
       return {
         ok: true,
         output: `Persona @${input.persona.id} delegated to Zavorth Ensemble (swarm ${snapshot.swarmId}). Status: ${snapshot.status}.`,
@@ -385,8 +460,10 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
           executedVia: 'local-ollama',
         };
       }
-    } catch {
-      // Ollama not reachable
+    } catch (err: unknown) {
+      logger.warn(
+        `[PersonaTaskRunner] local ollama intelligence probe failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     try {
@@ -401,8 +478,10 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
           executedVia: 'local-lmstudio',
         };
       }
-    } catch {
-      // LM Studio not reachable
+    } catch (err: unknown) {
+      logger.warn(
+        `[PersonaTaskRunner] local lmstudio intelligence probe failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
 
     return null;

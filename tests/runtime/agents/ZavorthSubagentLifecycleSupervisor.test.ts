@@ -146,6 +146,25 @@ describe('ZavorthSubagentLifecycleSupervisor', () => {
       expect(supervisor.getStatus('sub-agent-001')).toBe('RUNNING');
     });
 
+    it('should cap retained heartbeats at the last 50 entries', () => {
+      supervisor.registerSubagent(basePolicy);
+      supervisor.startSubagent('sub-agent-001');
+
+      for (let i = 1; i <= 120; i++) {
+        supervisor.recordHeartbeat({
+          subagentId: 'sub-agent-001',
+          currentStep: `step-${i}`,
+          toolCallsCount: 1,
+          timestamp: Date.now(),
+        });
+      }
+
+      const record = supervisor.getSubagent('sub-agent-001');
+      expect(record?.heartbeats).toHaveLength(50);
+      expect(record?.heartbeats[0]?.currentStep).toBe('step-71');
+      expect(record?.heartbeats[49]?.currentStep).toBe('step-120');
+    });
+
     it('should fail subagent if tool calls exceed allowed quota', () => {
       supervisor.registerSubagent(basePolicy);
       supervisor.startSubagent('sub-agent-001');

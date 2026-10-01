@@ -8,10 +8,12 @@ import {
   type SubagentBudgetInput,
   type SubagentResultReceipt,
 } from '../../../runtime/agent/subagents/index.js';
+import type { RescuedPartialProgress } from '../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { CanonicalExecutionPipelineService } from '../../../services/CanonicalExecutionPipelineService.js';
 
 import { ZavorthEnsembleService } from '../../../agents/ZavorthEnsembleService.js';
 import { getSentinelHarness } from '../../../security/sentinel/SentinelHarnessComposition.js';
+import { logger } from '../../../logger.js';
 
 export type DynamicHierarchyComplexity = 'low' | 'medium' | 'high';
 
@@ -193,16 +195,23 @@ export class DynamicHierarchySwarmService {
           subagentId: `${plan.hierarchyId}:${role.id}`,
           parentId: plan.hierarchyId,
           heartbeatIntervalMs: 10_000,
-          silenceThresholdMs: 30_000,
-          hardDeadlineMs: input.subagentBudget?.maxWallClockMs ?? 300_000,
+          // Time-based-only supervision (H3): the swarm orchestrator owns role
+          // wall-clock timeouts (single source of truth); the supervisor has no
+          // heartbeat stream from swarm workers, so silence and hard-deadline
+          // enforcement stay off and never invent TIMED_OUT evidence for
+          // healthy roles. Only explicit terminate calls act on these records.
+          silenceThresholdMs: 0,
+          hardDeadlineMs: 0,
           allowedToolCalls: input.subagentBudget?.maxToolCalls ?? undefined,
           metadata: {
             roleLabel: role.label,
             hierarchyId: plan.hierarchyId,
           },
         });
-      } catch {
-        // Supervision registration is best-effort
+      } catch (err: unknown) {
+        logger.warn(
+          `[DynamicHierarchy] supervisor registration failed for role "${role.id}": ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
 
@@ -225,31 +234,73 @@ export class DynamicHierarchySwarmService {
       launchResult.snapshot.swarmId || launchResult.plan.hierarchyId,
     );
 
-    const supervisor = getSentinelHarness().getSubagentSupervisor();
-    for (const role of launchResult.plan.leafRoles) {
-      const subId = `${launchResult.plan.hierarchyId}:${role.id}`;
-      try {
-        if (finalSnapshot.status === 'completed') {
-          supervisor.markCompleted(subId, `Hierarchy swarm role ${role.label} completed successfully.`);
-        } else if (
-          finalSnapshot.status === 'failed' ||
-          finalSnapshot.status === 'timed_out' ||
-          finalSnapshot.status === 'cancelled'
-        ) {
-          const rescued = supervisor.rescuePartialProgress(subId);
-          if (rescued?.receipt) {
-            launchResult.plan.subagentReceipts.push(rescued.receipt);
-          }
-        }
-      } catch {
-        // Bookkeeping best-effort
-      }
-    }
+    this.reconcileSupervisedRoles(launchResult.plan, finalSnapshot);
 
     return {
       plan: launchResult.plan,
       snapshot: finalSnapshot,
     };
+  }
+
+  /**
+   * Swarm failure/success handler for supervised hierarchy roles (H4):
+   * settles every leaf-role subagent against the real swarm snapshot and
+   * aggregates the supervisor's 'rescued' receipts into the hierarchy plan's
+   * returned artifacts, so the caller sees exactly what evidence was rescued
+   * before a cancel/failure — receipts are data, not just pub.
+   */
+  private reconcileSupervisedRoles(plan: DynamicHierarchyPlan, finalSnapshot: SwarmSnapshot): void {
+    const supervisor = getSentinelHarness().getSubagentSupervisor();
+
+    const rescuedReceipts = new Map<string, SubagentResultReceipt>();
+    const onRescued = (rescued: RescuedPartialProgress): void => {
+      if (rescued?.parentId === plan.hierarchyId && rescued.receipt) {
+        rescuedReceipts.set(rescued.receipt.id, rescued.receipt);
+      }
+    };
+    supervisor.on('rescued', onRescued);
+    try {
+      for (const role of plan.leafRoles) {
+        const subagentId = `${plan.hierarchyId}:${role.id}`;
+        try {
+          this.settleSupervisedRole(subagentId, role, finalSnapshot);
+        } catch (err: unknown) {
+          logger.warn(
+            `[DynamicHierarchy] failed to settle supervised role "${subagentId}": ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      }
+    } finally {
+      supervisor.removeListener('rescued', onRescued);
+    }
+
+    plan.subagentReceipts.push(...rescuedReceipts.values());
+  }
+
+  /**
+   * Marks a hierarchy role's supervised lifecycle with the REAL per-role
+   * outcome from the swarm snapshot, then releases the record. The explicit
+   * 'completed' branch mirrors markCompleted; anything else carries the
+   * swarm-level terminal status as the failure reason — never a fabricated
+   * timeout.
+   */
+  private settleSupervisedRole(subagentId: string, role: SwarmRole, finalSnapshot: SwarmSnapshot): void {
+    const supervisor = getSentinelHarness().getSubagentSupervisor();
+    const roleResult = finalSnapshot.roles.find((result) => result.roleId === role.id);
+    if (finalSnapshot.status === 'completed' || roleResult?.status === 'IDLE') {
+      supervisor.markCompleted(
+        subagentId,
+        `Hierarchy swarm role ${role.label} settled as ${roleResult?.status ?? finalSnapshot.status}.`,
+      );
+    } else {
+      supervisor.markFailed(
+        subagentId,
+        `Hierarchy swarm role ${role.label} settled as ${roleResult?.status ?? 'unsettled'} (swarm ${finalSnapshot.status}).`,
+      );
+    }
+    // Evidence already flowed into the plan's aggregated receipts; release
+    // the terminal record so the live registry only tracks active tasks.
+    supervisor.unregisterSubagent(subagentId);
   }
 
   private deriveComplexity(objective: string, roles: SwarmRole[]): DynamicHierarchyComplexity {

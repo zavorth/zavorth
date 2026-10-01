@@ -1,4 +1,5 @@
 import { DynamicHierarchySwarmService } from '../../src/domain/execution/infrastructure/DynamicHierarchySwarmService.js';
+import { getSentinelHarness } from '../../src/security/sentinel/SentinelHarnessComposition.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -128,5 +129,64 @@ describe('DynamicHierarchySwarmService', () => {
       status: 'completed',
       synthesizedOutput: 'Governance closed by final swarm synthesis.',
     }));
+  });
+
+  it('(c) consumes the supervisor rescued event on swarm failure and aggregates rescue receipts into the returned plan artifacts', async () => {
+    const launchSwarm = jest.fn((input: unknown) => ({
+      swarmId: input.swarmId,
+      status: 'running',
+      objective: input.objective,
+      roles: [],
+      startedAt: '2026-04-18T10:00:00.000Z',
+      finishedAt: null,
+      synthesizedOutput: null,
+    }));
+    const waitForSwarm = jest.fn((swarmId: string) => Promise.resolve({
+      swarmId,
+      status: 'failed',
+      objective: 'Close runtime cycle',
+      roles: [],
+      startedAt: '2026-04-18T10:00:00.000Z',
+      finishedAt: '2026-04-18T10:00:02.000Z',
+      synthesizedOutput: null,
+    }));
+
+    const service = new DynamicHierarchySwarmService({
+      swarmLauncher: asPartial({ launchSwarm, waitForSwarm }),
+    });
+
+    const result = await service.launchHierarchyAndWait({
+      hierarchyId: 'hierarchy-3',
+      objective: 'Revisao objetiva da arquitetura.',
+      complexity: 'low',
+      roles: [
+        { id: 'planner', label: 'Planner', systemPrompt: 'Planeje.' },
+        { id: 'verifier', label: 'Verifier', systemPrompt: 'Valide.' },
+      ],
+      requestedBy: 'tester',
+    });
+
+    expect(result.plan.leafRoles).toHaveLength(2);
+    const plannedReceipts = result.plan.subagentReceipts.filter((receipt) => receipt.status === 'planned');
+    // Rescued receipts aggregated by the swarm failure handler: one per leaf
+    // role, emitted by the supervisor's 'rescued' event and consumed into the
+    // returned plan artifacts (the caller sees what was rescued before cancel).
+    const rescuedReceipts = result.plan.subagentReceipts.filter((receipt) =>
+      receipt.policyTags.includes('subagent-evidentiary-rescue'),
+    );
+
+    expect(plannedReceipts).toHaveLength(2);
+    expect(rescuedReceipts).toHaveLength(2);
+    expect(result.plan.subagentReceipts).toHaveLength(4);
+    for (const receipt of rescuedReceipts) {
+      expect(receipt.status).toBe('failed');
+      expect(receipt.risks.join(' ')).toContain('swarm failed');
+      expect(receipt.metadata.parentId).toBe('hierarchy-3');
+    }
+
+    // Terminal role records are released after their evidence is aggregated.
+    expect(() =>
+      getSentinelHarness().getSubagentSupervisor().getStatus('hierarchy-3:planner'),
+    ).toThrow('not registered');
   });
 });
