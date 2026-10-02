@@ -591,6 +591,22 @@ export interface BotTranslations {
   personaNotFound: string;
 }
 
+/** Builtin command copy resolved through the localization facade (slug keys per command family). */
+export interface CommandsTranslations {
+  redeem: {
+    title: string;
+    missing_summary: string;
+    missing_code: string;
+    failed_title: string;
+    success_title: string;
+    permissions_granted: string;
+    view_menu: string;
+    usage_title: string;
+    success: string;
+    failed: string;
+  };
+}
+
 export interface LocalizationCatalog {
   common: CommonTranslations;
   app: AppTranslations;
@@ -615,6 +631,8 @@ export interface LocalizationCatalog {
   gateway?: GatewayCatalogSection;
   /** Autonomous living bot/persona interactions and pipeline command copy. */
   bot?: BotTranslations;
+  /** Builtin command copy (slash/typed/natural-language command families). */
+  commands?: CommandsTranslations;
 }
 
 // ==== Migrated legacy catalog contracts (generated once by scripts/merge-legacy-i18n-catalogs.mjs) ====

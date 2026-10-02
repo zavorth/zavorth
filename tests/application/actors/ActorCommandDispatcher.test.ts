@@ -129,6 +129,30 @@ describe('ActorCommandDispatcher', () => {
       expect(response?.title).toBe('Redemption Failed');
       expect(response?.tone).toBe('danger');
     });
+
+    it('renders localized copy when the central binding supplies a locale', async () => {
+      const localizedPrompt = await dispatcher.dispatch({
+        text: '/redeem',
+        actor: guest,
+        surface: 'telegram',
+        locale: 'pt',
+      });
+
+      expect(localizedPrompt).not.toBeNull();
+      expect(localizedPrompt?.title).toBe('Resgate de Cupom');
+      expect(localizedPrompt?.summary).toContain('Código do cupom ausente');
+
+      const localizedFailure = await dispatcher.dispatch({
+        text: '/redeem NON_EXISTENT_CODE',
+        actor: guest,
+        surface: 'telegram',
+        locale: 'pt',
+      });
+
+      expect(localizedFailure).not.toBeNull();
+      expect(localizedFailure?.title).toBe('Falha no Resgate');
+      expect(localizedFailure?.summary).toContain('Falha no resgate');
+    });
   });
 
   describe('Owner Administrative Commands', () => {

@@ -44,6 +44,7 @@ import { PersonaRoutineScheduler } from '../../services/automation/PersonaRoutin
 import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
 import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../../services/approval/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from '../../services/approvals/SurfaceDecisionContract.js';
+import { resolveSurfaceLocale } from '../../services/localization/surfaceLocaleRuntime.js';
 
 export interface CentralAgentOrchestratorPort {
   processMessage(context: {
@@ -333,12 +334,25 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       lineage,
     };
 
+    // 2b. Central surface-locale binding: every ingress (all current and future
+    // channels) resolves the effective user locale (explicit > session > stored
+    // > detected message language > system) and records it as the ephemeral
+    // session override. Failures never block ingress.
+    const surfaceLocale = await resolveSurfaceLocale({
+      userId: actor.actorId,
+      text: processedMessage.text,
+      surface: event.surface,
+      explicitLocale:
+        typeof event.metadata?.locale === 'string' ? (event.metadata.locale as string) : null,
+    }).catch(() => null);
+
     // 3. Conversational Actor Commands Interception (/menu, /redeem, /actors, etc.)
     if (this.actorCommandDispatcher && processedMessage.text) {
       const surfaceResponse = await this.actorCommandDispatcher.dispatch({
         text: processedMessage.text,
         actor,
         surface: event.surface,
+        locale: surfaceLocale,
       });
 
       if (surfaceResponse) {
@@ -436,7 +450,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       }
 
       try {
-        const agentResponse = await this.dispatchToAgent(session, processedMessage);
+        const agentResponse = await this.dispatchToAgent(session, processedMessage, surfaceLocale);
         const receipt = await this.sendReply(session, {
           responseId: agentResponse.responseId,
           text: agentResponse.text,
@@ -466,6 +480,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   public async dispatchToAgent(
     session: ChannelSessionContext,
     message: CanonicalChannelMessage,
+    locale?: string | null,
   ): Promise<CanonicalAgentResponse> {
     const text = String(message.text || '').trim();
     if (text.startsWith('/interview') || text.startsWith('/provider ') || text.startsWith('/providers ')) {
@@ -544,6 +559,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         text: message.text,
         attachments: message.attachments,
         signal: interruptController.signal,
+        metadata: {
+          ...(typeof locale === 'string' && locale.length > 0 ? { locale } : {}),
+        },
       });
     } finally {
       disposeInterrupt?.();

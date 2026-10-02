@@ -22,6 +22,8 @@ export interface CommandExecutionContext {
   readonly sessionId?: string | null;
   readonly userId?: string | null;
   readonly channel?: string | null;
+  /** Effective user locale resolved by the central surface-locale binding. */
+  readonly locale?: string | null;
   readonly isCliDirect?: boolean;
   readonly metadata?: Record<string, unknown>;
 }

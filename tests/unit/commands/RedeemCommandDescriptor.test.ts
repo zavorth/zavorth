@@ -97,4 +97,44 @@ describe('RedeemCommandDescriptor', () => {
     expect(result.receipts).toBeDefined();
     expect(result.receipts?.[0]).toContain(`coupon_redeemed:${actorId}`);
   });
+
+  it('localizes the missing-code prompt when the execution context carries a locale', async () => {
+    const descriptor = createRedeemCommandDescriptor({
+      couponService,
+      actorRegistry: registry,
+      actorStore: store,
+      actorAudit: auditService,
+    });
+
+    const result = await descriptor.execute({}, { userId: actorId, channel: 'cli', locale: 'pt' });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('MISSING_COUPON_CODE');
+    expect(result.message).toContain('Informe o código do cupom');
+    expect(result.formattedOutput).toContain('Informe o código do cupom');
+  });
+
+  it('renders localized success copy and formatted output for pt', async () => {
+    couponService.createCoupon({
+      code: 'WELCOME_CODE_PT',
+      label: 'Welcome Test Pack',
+      bundleId: 'bundle_guest_public_default',
+    });
+
+    const descriptor = createRedeemCommandDescriptor({
+      couponService,
+      actorRegistry: registry,
+      actorStore: store,
+      actorAudit: auditService,
+    });
+
+    const result = await descriptor.execute(
+      { code: 'WELCOME_CODE_PT' },
+      { userId: actorId, channel: 'cli', locale: 'pt' },
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.message).toContain('resgatado com sucesso');
+    expect(result.formattedOutput).toContain('resgatado com sucesso');
+  });
 });

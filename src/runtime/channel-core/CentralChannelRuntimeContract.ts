@@ -134,7 +134,7 @@ export interface CanonicalEventDispatchResult {
  */
 export interface CentralChannelRuntimeContract {
   receiveCanonicalEvent(event: CanonicalChannelEvent): Promise<CanonicalEventDispatchResult>;
-  dispatchToAgent(session: ChannelSessionContext, message: CanonicalChannelMessage): Promise<CanonicalAgentResponse>;
+  dispatchToAgent(session: ChannelSessionContext, message: CanonicalChannelMessage, locale?: string | null): Promise<CanonicalAgentResponse>;
   sendReply(session: ChannelSessionContext, response: CanonicalChannelResponse): Promise<ChannelDeliveryReceipt>;
   deliverOutbound?(input: CentralChannelDeliveryInput): Promise<ChannelDeliveryReceipt>;
   resolveActor(event: CanonicalChannelEvent): Promise<CanonicalActorIdentity>;

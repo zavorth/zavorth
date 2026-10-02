@@ -80,10 +80,15 @@ export function createRedeemCommandDescriptor(
       context?: CommandExecutionContext,
     ): Promise<CommandExecutionResult<RedeemCouponResult>> => {
       const i18n = getI18nService();
+      const locale =
+        typeof context?.locale === 'string' && context.locale.trim().length > 0
+          ? context.locale.trim()
+          : undefined;
       const code = typeof args.code === 'string' ? args.code.trim() : '';
 
       if (!code) {
         const missingMsg = i18n.t('commands.redeem.missing_code', {
+          locale,
           fallback: 'Please provide a coupon code: /redeem <CODE>',
         });
         return {
@@ -113,6 +118,7 @@ export function createRedeemCommandDescriptor(
 
       if (!result.success) {
         const failedMsg = i18n.t('commands.redeem.failed', {
+          locale,
           fallback: `Redemption failed: ${result.reason}`,
           vars: { reason: result.reason },
         });
@@ -121,7 +127,7 @@ export function createRedeemCommandDescriptor(
           message: failedMsg,
           error: 'REDEMPTION_REJECTED',
           data: result,
-          formattedOutput: `[Redeem] Error: ${result.reason}`,
+          formattedOutput: `[Redeem] ${failedMsg}`,
         };
       }
 
@@ -136,6 +142,7 @@ export function createRedeemCommandDescriptor(
 
       const bundleLabel = result.bundle?.label || 'Custom';
       const successMsg = i18n.t('commands.redeem.success', {
+        locale,
         fallback: `Coupon "${bundleLabel}" redeemed successfully. Permissions updated.`,
         vars: { label: bundleLabel },
       });
@@ -144,7 +151,7 @@ export function createRedeemCommandDescriptor(
         success: true,
         message: successMsg,
         data: result,
-        formattedOutput: `[Redeem] Success: Activated capability bundle "${bundleLabel}".`,
+        formattedOutput: `[Redeem] ${successMsg}`,
         receipts: [
           `coupon_redeemed:${actorId}:${surface}:${Date.now()}`,
         ],

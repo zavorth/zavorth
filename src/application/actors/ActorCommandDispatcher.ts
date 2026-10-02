@@ -13,6 +13,8 @@ import type { ActorAuditService } from './ActorAuditService.js';
 import type { ActorRegistryService } from './ActorRegistryService.js';
 import type { CouponService } from './CouponService.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/commands/index.js';
+import { getI18nService } from '../../i18n/ZavorthI18nService.js';
+import type { TranslationOptions } from '../../i18n/types.js';
 
 import type { CanonicalActorIdentity } from '../../runtime/channel-core/CentralChannelRuntimeContract.js';
 
@@ -20,6 +22,8 @@ export interface DispatchActorCommandInput {
   readonly text: string;
   readonly actor: ActorIdentity | CanonicalActorIdentity;
   readonly surface: string;
+  /** Effective user locale resolved by the central surface-locale binding. */
+  readonly locale?: string | null;
 }
 
 export class ActorCommandDispatcher {
@@ -35,6 +39,14 @@ export class ActorCommandDispatcher {
     if (!raw) {
       return null;
     }
+
+    const i18n = getI18nService();
+    const locale =
+      typeof input.locale === 'string' && input.locale.trim().length > 0
+        ? input.locale.trim()
+        : undefined;
+    const t = (key: string, extra: TranslationOptions = {}): string =>
+      i18n.t(key, { locale, ...extra });
 
     const actor: ActorIdentity =
       'platformActorRef' in input.actor
@@ -76,14 +88,16 @@ export class ActorCommandDispatcher {
           version: SURFACE_RESPONSE_CONTRACT_VERSION,
           id: `resp_redeem_err_${Date.now()}`,
           intent: 'help',
-          title: 'Coupon Redemption',
-          summary: 'Missing coupon code.',
+          title: t('commands.redeem.title', { fallback: 'Coupon Redemption' }),
+          summary: t('commands.redeem.missing_summary', { fallback: 'Missing coupon code.' }),
           tone: 'warning',
           blocks: [
             {
               kind: 'text',
-              title: 'Usage Instructions',
-              text: 'Please provide the coupon code: `/redeem <CODE>`',
+              title: t('commands.redeem.usage_title', { fallback: 'Usage Instructions' }),
+              text: t('commands.redeem.missing_code', {
+                fallback: 'Please provide the coupon code: `/redeem <CODE>`',
+              }),
               tone: 'info',
             },
           ],
@@ -100,6 +114,7 @@ export class ActorCommandDispatcher {
         {
           userId: actor.actorId,
           channel: input.surface,
+          locale,
         },
       );
 
@@ -108,13 +123,13 @@ export class ActorCommandDispatcher {
           version: SURFACE_RESPONSE_CONTRACT_VERSION,
           id: `resp_redeem_fail_${Date.now()}`,
           intent: 'receipt',
-          title: 'Redemption Failed',
+          title: t('commands.redeem.failed_title', { fallback: 'Redemption Failed' }),
           summary: execResult.message,
           tone: 'danger',
           blocks: [
             {
               kind: 'text',
-              title: 'Error',
+              title: t('common.error', { fallback: 'Error' }),
               text: execResult.message,
               tone: 'danger',
             },
@@ -127,13 +142,13 @@ export class ActorCommandDispatcher {
         version: SURFACE_RESPONSE_CONTRACT_VERSION,
         id: `resp_redeem_ok_${Date.now()}`,
         intent: 'receipt',
-        title: 'Coupon Successfully Redeemed!',
+        title: t('commands.redeem.success_title', { fallback: 'Coupon Successfully Redeemed!' }),
         summary: execResult.message,
         tone: 'success',
         blocks: [
           {
             kind: 'text',
-            title: 'Permissions Granted',
+            title: t('commands.redeem.permissions_granted', { fallback: 'Permissions Granted' }),
             text: execResult.formattedOutput || execResult.message,
             tone: 'success',
           },
@@ -141,7 +156,7 @@ export class ActorCommandDispatcher {
         actions: [
           {
             id: 'act_view_unlocked_menu',
-            label: 'View New Menu',
+            label: t('commands.redeem.view_menu', { fallback: 'View New Menu' }),
             kind: 'command',
             command: '/menu',
             style: 'primary',

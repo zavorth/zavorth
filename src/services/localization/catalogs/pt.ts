@@ -241,4 +241,18 @@ export const pt: LocalizationCatalog = {
     invalidSyntax: 'Sintaxe inválida. Formato esperado: /bot pipeline <bot1> -> <bot2>',
     personaNotFound: 'Persona {id} não encontrada no registro.',
   },
+  commands: {
+    redeem: {
+      title: 'Resgate de Cupom',
+      missing_summary: 'Código do cupom ausente.',
+      missing_code: 'Informe o código do cupom: /redeem <CODE>',
+      failed_title: 'Falha no Resgate',
+      success_title: 'Cupom Resgatado com Sucesso!',
+      permissions_granted: 'Permissões Concedidas',
+      view_menu: 'Ver Novo Menu',
+      usage_title: 'Instruções de Uso',
+      success: 'Cupom "{label}" resgatado com sucesso. Permissões atualizadas.',
+      failed: 'Falha no resgate: {reason}',
+    },
+  },
 };

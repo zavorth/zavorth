@@ -241,4 +241,18 @@ export const en: LocalizationCatalog = {
     invalidSyntax: 'Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>',
     personaNotFound: 'Persona {id} not found in registry.',
   },
+  commands: {
+    redeem: {
+      title: 'Coupon Redemption',
+      missing_summary: 'Missing coupon code.',
+      missing_code: 'Please provide the coupon code: /redeem <CODE>',
+      failed_title: 'Redemption Failed',
+      success_title: 'Coupon Successfully Redeemed!',
+      permissions_granted: 'Permissions Granted',
+      view_menu: 'View New Menu',
+      usage_title: 'Usage Instructions',
+      success: 'Coupon "{label}" redeemed successfully. Permissions updated.',
+      failed: 'Redemption failed: {reason}',
+    },
+  },
 };
