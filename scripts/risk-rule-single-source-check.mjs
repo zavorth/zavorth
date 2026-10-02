@@ -23,7 +23,7 @@ const SURFACES = [
   'src/services/ZavorthAndroidAdbBridgeService.ts',
   'src/hardware/ZavorthAndroidAdbBridgeService.ts',
   'src/services/ZavorthNativeBrowserComputerUseService.ts',
-  'src/tools/DesktopAutomationTool.ts',
+  'src/domain/ecosystem/tools/DesktopAutomationTool.ts',
 ];
 
 const FORBIDDEN_DECLARATIONS = [
@@ -37,7 +37,7 @@ const REQUIRED_WIRING = [
   { file: 'src/services/ZavorthComputerControlPlaneService.ts', marker: 'decideDesktopRiskPolicy' },
   { file: 'src/hardware/ZavorthAndroidAdbBridgeService.ts', marker: 'decideAndroidRiskPolicy' },
   { file: 'src/services/ZavorthNativeBrowserComputerUseService.ts', marker: 'decideBrowserRiskPolicy' },
-  { file: 'src/tools/DesktopAutomationTool.ts', marker: 'decideDesktopAutomationPolicy' },
+  { file: 'src/domain/ecosystem/tools/DesktopAutomationTool.ts', marker: 'decideDesktopAutomationPolicy' },
   { file: 'src/runtime/actions/ZavorthActionHandlersRiskPolicy.ts', marker: 'RiskPolicyPostureService' },
   { file: 'src/runtime/actions/ZavorthActionCatalog.ts', marker: 'policy.risk.set' },
   { file: 'src/services/ZavorthPerceptionInvocationRouter.ts', marker: 'decideRiskPolicy' },

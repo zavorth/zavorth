@@ -1,4 +1,1 @@
-export * from './ZavorthToolRuntimeOrchestrator.js';
-export {
-  ZavorthToolRuntimeOrchestrator as ZavorthEchoOrchestrator,
-} from './ZavorthToolRuntimeOrchestrator.js';
+export * from '../../domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';

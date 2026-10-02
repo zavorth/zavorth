@@ -380,7 +380,7 @@ function buildWebSearchReadiness(
 function buildSkillReadiness(projectRoot: string): ZavorthSetupStudioSkillReadiness {
   const capabilityDirs = [
     path.join(projectRoot, 'src', 'runtime', 'capabilities'),
-    path.join(projectRoot, 'src', 'tools'),
+    path.join(projectRoot, 'src', 'domain', 'undefined'),
     path.join(projectRoot, 'src', 'services'),
   ];
   const eligible = capabilityDirs.reduce((total, dir) => total + countTypeScriptFiles(dir), 0);

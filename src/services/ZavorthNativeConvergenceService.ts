@@ -131,7 +131,7 @@ export class ZavorthNativeConvergenceService {
       const catalog = new ZavorthActionCatalog();
       const actions = catalog.list();
       const ids = new Set(actions.map((action) => action.id));
-      const hasTool = this.exists('src/tools/ZavorthActionTool.ts');
+      const hasTool = this.exists('src/domain/ecosystem/tools/ZavorthActionTool.ts');
       const required = [
         'skills.governance.set',
         'providers.status',

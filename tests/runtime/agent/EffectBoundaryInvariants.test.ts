@@ -27,7 +27,7 @@ describe('Effect Boundary invariants', () => {
   });
 
   it('keeps safe observation tools explicit and auditable', () => {
-    const safeTools = read('src/tools/governance/SafeObservationTools.ts');
+    const safeTools = read('src/domain/ecosystem/tools/governance/SafeObservationTools.ts');
     const nativeLoop = read('src/runtime/agent/AgentRunNativeToolLoopService.ts');
 
     for (const toolName of ['get_datetime', 'read_file', 'list_directory', 'workspace.read', 'workspace.list']) {

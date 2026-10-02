@@ -871,7 +871,7 @@ export function createCanonicalPluginToolExposurePolicyFixtures(): ExternalAgent
       sourceEvidence: commandHttpSourceEvidence({
         sourcePaths: [
           'src/plugins/registry-types.ts',
-          'src/security',
+          'src/domain/security',
           'src/plugins/manifest-types.ts',
         ],
         sourceToolName: 'external-executor.workspace.forceDelete',
@@ -894,7 +894,7 @@ export function createCanonicalPluginToolExposurePolicyFixtures(): ExternalAgent
       sourceEvidence: commandHttpSourceEvidence({
         sourcePaths: [
           'src/plugins/registry-types.ts',
-          'src/security',
+          'src/domain/security',
           'src/plugins/manifest-types.ts',
         ],
         sourceToolName: 'external-executor.web.fetch',

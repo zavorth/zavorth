@@ -5,7 +5,7 @@ import {
   isOperatorContinuityEnvelope,
 } from '../../src/runtime/operator/OperatorContinuityEnvelope';
 
-jest.mock('../../src/tool-runtime/tools/iot/HomeAssistantBridge', () => ({
+jest.mock('../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge', () => ({
   HomeAssistantBridge: class MockHomeAssistantBridge {
     name = 'iot_home_assistant';
     description = 'Mock Home Assistant';
@@ -18,7 +18,7 @@ jest.mock('../../src/tool-runtime/tools/iot/HomeAssistantBridge', () => ({
   },
 }));
 
-jest.mock('../../src/tool-runtime/tools/iot/MQTTPublisher', () => ({
+jest.mock('../../src/domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher', () => ({
   MQTTPublisher: class MockMqttPublisher {
     name = 'iot_mqtt_publish';
     description = 'Mock MQTT publisher';

@@ -137,7 +137,7 @@ export class ProjectDigitalTwinService {
   }
 
   private moduleMap(root: string): AgentOsProjectTwinSnapshot['moduleMap'] {
-    const candidates = ['src/runtime', 'src/services', 'src/contracts', 'src/security', 'src/tools', 'tests', 'scripts'];
+    const candidates = ['src/runtime', 'src/services', 'src/contracts', 'src/domain/security', 'src/domain/ecosystem/tools', 'tests', 'scripts'];
     return candidates
       .filter((relative) => this.existsSync(path.join(root, relative)))
       .map((relative) => ({

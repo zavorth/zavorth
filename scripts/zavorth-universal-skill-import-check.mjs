@@ -48,7 +48,7 @@ if (failed.length > 0) {
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthUniversalSkillImportContract.ts',
-    'src/skills/UniversalSkillTrustImportService.ts',
+    'src/domain/ecosystem/skills/UniversalSkillTrustImportService.ts',
     'scripts/zavorth-universal-skill-import.ts',
     'scripts/zavorth-universal-skill-import-check.mjs',
     'tests/skills/UniversalSkillTrustImportService.test.ts',
@@ -75,7 +75,7 @@ function ruleContainsMarkers() {
       'targetIsImportedLibrary',
       'Approval gate - Skill Bridge Runtime',
     ]],
-    ['src/skills/UniversalSkillTrustImportService.ts', [
+    ['src/domain/ecosystem/skills/UniversalSkillTrustImportService.ts', [
       'buildSnapshot',
       'previewSource',
       'ORIGIN.json',

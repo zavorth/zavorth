@@ -12,7 +12,7 @@ const INSPECTED_DIRS = [
   'src/providers',
   'src/services',
   'src/telegram',
-  'src/tools',
+  'src/domain/ecosystem/tools/',
 ];
 
 // Segments for exclusion - using path.sep for correct Windows path matching

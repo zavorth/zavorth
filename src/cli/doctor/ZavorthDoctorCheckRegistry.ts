@@ -488,8 +488,8 @@ function checkChannelPlatforms(env: Record<string, string>): ZavorthDoctorPremiu
 
 function checkSandboxAndEffectBoundary(projectRoot: string): ZavorthDoctorPremiumCheck {
   const required = [
-    'src/security/EffectPolicyKernel.ts',
-    'src/tools/governance/ToolEffectMapper.ts',
+    'src/domain/security/EffectPolicyKernel.ts',
+    'src/domain/ecosystem/tools/governance/ToolEffectMapper.ts',
     'src/runtime/rehearsal/RehearsalRunner.ts',
     'src/runtime/commit/CommitExecutor.ts',
     'scripts/effect-boundary-invariants-check.mjs',

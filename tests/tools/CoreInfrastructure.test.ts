@@ -99,7 +99,7 @@ describe('Source Code Structure', () => {
   });
 
   it('src/tools directory exists', () => {
-    expect(fs.existsSync('src/tools')).toBe(true);
+    expect(fs.existsSync('src/domain/ecosystem/tools/')).toBe(true);
   });
 
   it('src/services directory exists', () => {

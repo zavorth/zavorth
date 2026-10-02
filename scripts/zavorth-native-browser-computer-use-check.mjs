@@ -65,7 +65,7 @@ function markerCheck() {
       'noClickOrTypeWithoutApproval',
       'receiptsForVisualInteractions',
     ]],
-    ['src/mcp/tools/AutomaticBrowserTool.ts', [
+    ['src/domain/ecosystem/mcp/tools/AutomaticBrowserTool.ts', [
       'browser_screenshot',
       'browser_click',
       'browser_type',

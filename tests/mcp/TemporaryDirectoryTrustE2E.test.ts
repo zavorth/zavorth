@@ -68,7 +68,7 @@ describe('Temporary Directory Trust MCP E2E Integration', () => {
 
     // Spawn MCP server subprocess, passing the serialized trust env
     const registry = new ToolRegistry();
-    const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
     const manager = new McpClientManager(

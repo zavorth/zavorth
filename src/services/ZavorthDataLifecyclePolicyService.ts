@@ -124,7 +124,7 @@ const DATASETS: ZavorthDataLifecycleDataset[] = [
       delete: 'zavorth retention apply --class provider-cache --confirm',
     },
     evidence: [
-      'src/security/SensitiveDataGuard.ts',
+      'src/domain/security/SensitiveDataGuard.ts',
       'src/core/MinimalRuntimeArtifactRetentionCatalog.ts',
     ],
     residualRisk: 'Cache can approximate prompts, tool outputs, and provider metadata; never export raw secrets.',
@@ -194,7 +194,7 @@ const DATASETS: ZavorthDataLifecycleDataset[] = [
     },
     evidence: [
       'src/services/ZavorthTelemetryLedgerService.ts',
-      'src/security/SensitiveDataGuard.ts',
+      'src/domain/security/SensitiveDataGuard.ts',
     ],
     residualRisk: 'Receipts help audit; deletion requires balance between privacy and traceability.',
   },
@@ -217,7 +217,7 @@ const DATASETS: ZavorthDataLifecycleDataset[] = [
     },
     evidence: [
       'src/services/ZavorthMaturityService.ts',
-      'src/security/SensitiveDataGuard.ts',
+      'src/domain/security/SensitiveDataGuard.ts',
     ],
     residualRisk: 'Receipts can prove consent; removal must be governed and logged.',
   },

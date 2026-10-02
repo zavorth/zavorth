@@ -77,8 +77,8 @@ describe('Zavorth premium doctor', () => {
   function createWorkspace(): string {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-doctor-'));
     tempDirs.push(root);
-    fs.mkdirSync(path.join(root, 'src', 'security'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'src', 'tools', 'governance'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'domain', 'undefined'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'domain', 'undefined', 'governance'), { recursive: true });
     fs.mkdirSync(path.join(root, 'src', 'runtime', 'rehearsal'), { recursive: true });
     fs.mkdirSync(path.join(root, 'src', 'runtime', 'commit'), { recursive: true });
     fs.mkdirSync(path.join(root, 'src', 'zavorth-control', 'app', '(dashboard)', 'control'), { recursive: true });
@@ -86,8 +86,8 @@ describe('Zavorth premium doctor', () => {
     fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
     fs.writeFileSync(path.join(root, 'package.json'), '{}', 'utf8');
     fs.writeFileSync(path.join(root, 'src', 'host.ts'), '', 'utf8');
-    fs.writeFileSync(path.join(root, 'src', 'security', 'EffectPolicyKernel.ts'), '', 'utf8');
-    fs.writeFileSync(path.join(root, 'src', 'tools', 'governance', 'ToolEffectMapper.ts'), '', 'utf8');
+    fs.writeFileSync(path.join(root, 'src', 'domain', 'undefined', 'EffectPolicyKernel.ts'), '', 'utf8');
+    fs.writeFileSync(path.join(root, 'src', 'domain', 'undefined', 'governance', 'ToolEffectMapper.ts'), '', 'utf8');
     fs.writeFileSync(path.join(root, 'src', 'runtime', 'rehearsal', 'RehearsalRunner.ts'), '', 'utf8');
     fs.writeFileSync(path.join(root, 'src', 'runtime', 'commit', 'CommitExecutor.ts'), '', 'utf8');
     fs.writeFileSync(path.join(root, 'scripts', 'effect-boundary-invariants-check.mjs'), '', 'utf8');

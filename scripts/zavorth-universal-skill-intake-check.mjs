@@ -48,8 +48,8 @@ if (failed.length > 0) {
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthUniversalSkillIntakeContract.ts',
-    'src/skills/SkillSourceProfileRegistry.ts',
-    'src/skills/UniversalSkillIntakeService.ts',
+    'src/domain/ecosystem/skills/SkillSourceProfileRegistry.ts',
+    'src/domain/ecosystem/skills/UniversalSkillIntakeService.ts',
     'scripts/zavorth-universal-skill-intake.ts',
     'scripts/zavorth-universal-skill-intake-check.mjs',
     'tests/skills/UniversalSkillIntakeService.test.ts',
@@ -76,7 +76,7 @@ function ruleContainsMarkers() {
       'zipSlipBlocked',
       'Preview engine - Trust-Governed Import Pipeline',
     ]],
-    ['src/skills/UniversalSkillIntakeService.ts', [
+    ['src/domain/ecosystem/skills/UniversalSkillIntakeService.ts', [
       'previewSource',
       'collectZipFiles',
       'collectDirectoryFiles',

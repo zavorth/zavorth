@@ -39,7 +39,7 @@ jest.mock('@modelcontextprotocol/sdk/types.js', () => ({
   ListToolsRequestSchema: 'LIST_TOOLS_SCHEMA',
 }));
 
-jest.mock('../../src/mcp/tools/AutomaticBrowserTool.js', () => ({
+jest.mock('../../src/domain/ecosystem/mcp/tools/AutomaticBrowserTool.js', () => ({
   AutomaticBrowserTool: jest.fn().mockImplementation(() => ({
     getToolDefinitions: getToolDefinitionsMock,
     handleToolCall: handleToolCallMock,

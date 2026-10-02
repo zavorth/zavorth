@@ -109,7 +109,7 @@ const CANDIDATES: CandidateTemplate[] = [
       'src/services/UniversalSkillExpansionService.ts',
       'src/services/ZavorthSkillAbsorptionMaterializationService.ts',
       'src/services/UniversalSkillBridgeRegistryService.ts',
-      'src/skills/UniversalSkillBridgeRuntimeService.ts',
+      'src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts',
     ],
     desiredActionIds: [
       'skills.catalog.list',

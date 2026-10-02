@@ -998,7 +998,7 @@ Return only the corrected TypeScript file content.`;
     ];
 
     for (const root of possibleRoots) {
-      const toolsDir = path.join(root, 'src/tools');
+      const toolsDir = path.join(root, 'src/domain/ecosystem/tools');
       if (fs.existsSync(toolsDir)) {
         const found = this.searchDirRecursive(toolsDir, `${className}.ts`);
         if (found) return found;

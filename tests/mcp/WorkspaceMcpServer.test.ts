@@ -65,7 +65,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
 
   it('connects to server and registers read-only git tools', async () => {
     const registry = new ToolRegistry();
-    const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
     const manager = new McpClientManager(
@@ -101,7 +101,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
 
   it('executes status, branch, log and diff tools successfully', async () => {
     const registry = new ToolRegistry();
-    const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
     const manager = new McpClientManager(
@@ -162,7 +162,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     process.env.ZAVORTH_WORKSPACE_ROOT = nonGitDir;
 
     const registry = new ToolRegistry();
-    const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
     const manager = new McpClientManager(
@@ -188,7 +188,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
 
   it('registers filesystem read, list, and search tools', async () => {
     const registry = new ToolRegistry();
-    const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
     const manager = new McpClientManager(
@@ -222,7 +222,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
 
   it('performs filesystem read, list, and search with all validation checks', async () => {
     const registry = new ToolRegistry();
-    const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
     const manager = new McpClientManager(
@@ -335,7 +335,7 @@ if (err.code !== 'EPERM') throw err;
     (asPartial(Database)).initPromise = null;
 
     const registry = new ToolRegistry();
-    const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
     const manager = new McpClientManager(

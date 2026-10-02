@@ -262,5 +262,5 @@ export const RISK_RULE_CATALOG_SURFACES = [
   'src/services/ZavorthComputerControlPlaneService.ts',
   'src/services/ZavorthAndroidAdbBridgeService.ts',
   'src/services/ZavorthNativeBrowserComputerUseService.ts',
-  'src/tools/DesktopAutomationTool.ts',
+  'src/domain/ecosystem/tools/DesktopAutomationTool.ts',
 ] as const;

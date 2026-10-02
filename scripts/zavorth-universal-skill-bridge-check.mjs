@@ -49,7 +49,7 @@ if (failed.length > 0) {
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthUniversalSkillBridgeRuntimeContract.ts',
-    'src/skills/UniversalSkillBridgeRuntimeService.ts',
+    'src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts',
     'scripts/zavorth-universal-skill-bridge.ts',
     'scripts/zavorth-universal-skill-bridge-check.mjs',
     'tests/skills/UniversalSkillBridgeRuntimeService.test.ts',
@@ -76,7 +76,7 @@ function ruleContainsMarkers() {
       'noUpstreamRuntimeCodeExecuted',
       'Connector registry - Expansion Registry and Catalog Integration',
     ]],
-    ['src/skills/UniversalSkillBridgeRuntimeService.ts', [
+    ['src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts', [
       'detectPromptInjectionIndicators',
       'wrapUntrustedContent',
       'decideSecurityPolicy',

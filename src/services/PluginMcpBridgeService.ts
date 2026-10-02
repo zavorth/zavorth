@@ -477,7 +477,7 @@ function renderBridgeIndex(pluginId: string, server: McpServerCandidate): string
     "      path.resolve(workspace, 'dist/services/PluginOsMcpRuntimeAccess.js'),",
     "      path.resolve(workspace, 'src/services/PluginOsMcpRuntimeAccess.js'),",
     "      path.resolve(workspace, 'dist/mcp/McpRuntimeService.js'),",
-    "      path.resolve(workspace, 'src/mcp/McpRuntimeService.js'),",
+    "      path.resolve(workspace, 'src/domain/ecosystem/mcp/McpRuntimeService.js'),",
     "      path.resolve(__dirname, '../../dist/services/PluginOsMcpRuntimeAccess.js'),",
     "      path.resolve(__dirname, '../../src/services/PluginOsMcpRuntimeAccess.js'),",
     "      path.resolve(__dirname, '../../dist/mcp/McpRuntimeService.js'),",

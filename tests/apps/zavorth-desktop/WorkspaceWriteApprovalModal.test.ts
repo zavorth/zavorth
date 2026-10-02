@@ -83,7 +83,7 @@ describe('WorkspaceWriteApproval Integration Tests', () => {
   // 1. Isolate payload cache
   it('verifies that WorkspaceWriteApprovalService and MCP server do not import the payload cache', () => {
     const serviceSrcPath = path.resolve('src/services/WorkspaceWriteApprovalService.ts');
-    const mcpServerSrcPath = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');
+    const mcpServerSrcPath = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
 
     const serviceSrc = fs.readFileSync(serviceSrcPath, 'utf8');
     const mcpServerSrc = fs.readFileSync(mcpServerSrcPath, 'utf8');

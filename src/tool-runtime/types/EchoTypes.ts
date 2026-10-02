@@ -1,1 +1,1 @@
-export * from './ToolRuntimeTypes.js';
+export * from '../../domain/ecosystem/tool-runtime/types/EchoTypes.js';

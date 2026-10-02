@@ -88,7 +88,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodePairingService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'nodeIdInput' },
@@ -106,7 +106,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/SatelliteContract.ts',
       service: 'src/services/NodeHeartbeatService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'heartbeat.ping' },
@@ -125,7 +125,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeInvokeService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'capability.invoke' },
@@ -143,7 +143,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'camera.capture' },
@@ -161,7 +161,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'location.read' },
@@ -179,7 +179,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'notifications.send' },
@@ -197,7 +197,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'credentials.get' },
@@ -216,7 +216,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'navigator.vibrate' },
@@ -234,7 +234,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
       client: 'src/satellite',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'serviceWorker', marker: 'caches.open' },
@@ -253,7 +253,7 @@ const SPECS: SurfaceSpec[] = [
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
       client: 'src/satellite/satellite.js',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'satelliteJs', marker: 'navigator.serviceWorker' },
@@ -585,7 +585,7 @@ function baseTargets(client: string): SatelliteAppConsistencyEntry['targetFiles'
     contract: 'src/contracts/SatelliteContract.ts',
     service: 'src/services/SatelliteTransportService.ts',
     client,
-    policy: 'src/security',
+    policy: 'src/domain/security',
   };
 }
 

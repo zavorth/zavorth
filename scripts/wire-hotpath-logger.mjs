@@ -16,7 +16,7 @@ const HOT_DIRS = [
   'src/runtime',
   'src/host',
   'src/api',
-  'src/mcp',
+  'src/domain/ecosystem/mcp/',
   'src/core',
   'src/domain/security',
   'src/domain/governance/approval-leases',

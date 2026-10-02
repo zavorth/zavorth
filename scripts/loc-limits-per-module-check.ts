@@ -28,7 +28,7 @@ const workspaceRoot = process.cwd();
 
 const DEFAULT_BUDGETS: Record<string, number> = {
   'src/providers/': 500,
-  'src/tools/': 400,
+  'src/domain/ecosystem/tools/': 400,
   'src/services/': 800,
   'src/cli/': 600,
   'src/domain/security/': 500,

@@ -38,7 +38,7 @@ async function main() {
         '-e',
         `
 import { signSkillPackage, verifySkillPackageSignature } from ${JSON.stringify(
-          path.join(root, 'src/skills/marketplace/SkillMarketplaceSecurity.ts').replace(/\\/g, '/'),
+          path.join(root, 'src/domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.ts').replace(/\\/g, '/'),
         )};
 import { SkillRegistryOpsService } from ${JSON.stringify(
           path.join(root, 'src/services/SkillRegistryOpsService.ts').replace(/\\/g, '/'),

@@ -157,7 +157,7 @@ const FEATURES: FeatureSpec[] = [
       'src/services/McpCapabilityControlPlaneService.ts',
       'src/services/SkillLibraryPresentationService.ts',
       'src/services/SkillInstallPlanPresentationService.ts',
-      'src/skills/UniversalSkillIntakeService.ts',
+      'src/domain/ecosystem/skills/UniversalSkillIntakeService.ts',
       'src/services/ZavorthHubControlPlaneService.ts',
       'tests/services/McpCapabilityControlPlaneService.test.ts',
       'tests/skills/UniversalSkillIntakeService.test.ts',
@@ -187,7 +187,7 @@ const FEATURES: FeatureSpec[] = [
     title: 'Skill curator plane with optional LLM reviewer',
     baselineFiles: ['agent/skill_commands.py', 'tools/skills_guard.py', 'tests/baseline_cli/test_goals.py'],
     zavorthFiles: [
-      'src/skills/SkillCuratorPlaneService.ts',
+      'src/domain/ecosystem/skills/SkillCuratorPlaneService.ts',
       'src/services/ZavorthSkillCuratorLiveLoopService.ts',
       'tests/services/SkillCuratorPlaneService.test.ts',
       'tests/services/ZavorthSkillCuratorLiveLoopService.test.ts',
@@ -203,7 +203,7 @@ const FEATURES: FeatureSpec[] = [
     zavorthFiles: [
       'src/cli/ZavorthCliLiveNamespaces.ts',
       'src/runtime/actions/ZavorthActionCatalog.ts',
-      'src/tools/ZavorthActionTool.ts',
+      'src/domain/ecosystem/tools/ZavorthActionTool.ts',
       'tests/runtime/actions/ZavorthActionHarness.test.ts',
       'tests/cli/ZavorthDailyOpsCommand.test.ts',
     ],

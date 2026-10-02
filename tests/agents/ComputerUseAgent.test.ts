@@ -12,7 +12,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 const mockDesktopExecute = jest.fn();
 
-jest.mock('../../src/tools/DesktopAutomationTool.js', () => ({
+jest.mock('../../src/domain/ecosystem/tools/DesktopAutomationTool.js', () => ({
   DesktopAutomationTool: jest.fn().mockImplementation(() => ({
     execute: mockDesktopExecute,
   })),

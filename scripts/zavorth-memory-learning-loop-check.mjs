@@ -19,8 +19,8 @@ const service = fs.existsSync('src/services/ZavorthMemoryLearningLoopService.ts'
   ? fs.readFileSync('src/services/ZavorthMemoryLearningLoopService.ts', 'utf8')
   : '';
 const packageJson = fs.existsSync('package.json') ? readPackageEntryPoints(process.cwd()) : '';
-const skillEvolution = fs.existsSync('src/skills/ZavorthSkillEvolutionService.ts')
-  ? fs.readFileSync('src/skills/ZavorthSkillEvolutionService.ts', 'utf8')
+const skillEvolution = fs.existsSync('src/domain/ecosystem/skills/ZavorthSkillEvolutionService.ts')
+  ? fs.readFileSync('src/domain/ecosystem/skills/ZavorthSkillEvolutionService.ts', 'utf8')
   : '';
 
 const markers = [

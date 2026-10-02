@@ -69,7 +69,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/ArtifactPipelineService.ts',
       storage: 'runtime artifact ledger',
       surface: 'CLI, Telegram, ZavorthControl',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'artifactContract', marker: 'ArtifactRecord' },
@@ -89,7 +89,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/runtime/agent/ArtifactMemoryService.ts',
       storage: 'run.metadata.artifactMemory',
       surface: 'src/cli/ZavorthCliArtifactMemoryRenderer.ts',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'artifactMemory', marker: 'ARTIFACT_MEMORY_CONTRACT_VERSION' },
@@ -109,7 +109,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/runtime/agent/MemoryWithReceiptsService.ts',
       storage: 'run.metadata.memoryWithReceipts',
       surface: 'src/cli/ZavorthCliMemoryWithReceiptsRenderer.ts',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'memoryWithReceipts', marker: 'MEMORY_WITH_RECEIPTS_CONTRACT_VERSION' },
@@ -129,7 +129,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/runtime/agent/RunArtifactReceiptReplayService.ts',
       storage: 'run observatory receipts',
       surface: 'src/cli/ZavorthCliRunArtifactReceiptReplayRenderer.ts',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'runArtifactReplay', marker: 'RUN_ARTIFACT_RECEIPT_REPLAY_CONTRACT_VERSION' },
@@ -149,7 +149,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/HybridMemoryService.ts',
       storage: 'src/storage/MemoryVectorStore.ts',
       surface: '/api/web/memory/recall',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'hybridMemoryContract', marker: 'HYBRID_MEMORY_CONTRACT_VERSION' },
@@ -169,7 +169,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/HybridMemoryService.ts',
       storage: 'memory plane and vector store',
       surface: '/api/web/memory/sources',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'hybridMemoryContract', marker: 'HybridMemorySourcesResult' },
@@ -189,7 +189,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/MemoryService.ts',
       storage: 'user_memory and user_memory_history',
       surface: 'CLI, Web API, runtime context',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'memoryService', marker: 'remember(' },
@@ -209,7 +209,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/ZavorthMemoryPlaneService.ts',
       storage: 'user_memory_history',
       surface: '/zavorthControl memory plane',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'memoryService', marker: 'user_memory_history' },
@@ -229,7 +229,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/storage/MemoryVectorStore.ts',
       storage: 'data/memory/memory_vectors.sqlite',
       surface: 'HybridMemoryService',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'memoryVectorStore', marker: 'MemoryVectorStore' },
@@ -249,7 +249,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/ZavorthMemoryPlaneService.ts',
       storage: 'workspace operational memory',
       surface: '/zavorthControl memory plane',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'memoryPlane', marker: 'WorkspaceOperationalMemoryService' },
@@ -269,7 +269,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/GatewaySessionService.ts',
       storage: 'GatewaySessionLedgerService',
       surface: 'ZavorthControl and CLI',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'sessionReplay', marker: 'SessionReplaySnapshot' },
@@ -289,7 +289,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/GatewaySessionService.ts',
       storage: 'GatewaySessionLedgerService',
       surface: 'session list and ZavorthControl',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'gatewaySession', marker: 'runtimeUserId' },
@@ -309,7 +309,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/MemoryWikiService.ts',
       storage: 'memory wiki page store',
       surface: 'memory wiki service',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'hybridMemoryContract', marker: 'MEMORY_WIKI_CAPABILITY_ID' },
@@ -331,7 +331,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/MemoryArtifactConsistencyService.ts',
       storage: 'future memory portable bundle',
       surface: 'settings import/export and CLI',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'settingsExport', marker: 'export' },
@@ -351,7 +351,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       service: 'src/services/HybridMemoryService.ts',
       storage: 'MemoryVectorStore',
       surface: 'HybridMemoryService',
-      policy: 'src/security',
+      policy: 'src/domain/security',
     },
     markers: [
       { file: 'memoryVectorStore', marker: 'MemoryVectorStore' },

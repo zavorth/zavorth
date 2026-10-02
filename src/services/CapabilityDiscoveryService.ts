@@ -126,7 +126,7 @@ export class CapabilityDiscoveryService {
     const capabilities: CapabilityEntry[] = [];
     const scannedFiles = new Set<string>();
 
-    this.scanDirectory(path.join(this.projectRoot, 'src', 'tools'), capabilities, scannedFiles);
+    this.scanDirectory(path.join(this.projectRoot, 'src', 'domain', 'undefined'), capabilities, scannedFiles);
     this.scanDirectory(path.join(this.projectRoot, 'src', 'providers'), capabilities, scannedFiles);
     this.scanDirectory(path.join(this.projectRoot, 'src', 'channels'), capabilities, scannedFiles);
     this.scanDirectory(path.join(this.projectRoot, 'src', 'services'), capabilities, scannedFiles);
@@ -384,7 +384,7 @@ export class CapabilityDiscoveryService {
         category: 'security',
         description: 'Security layer that validates agent decisions before execution',
         status: 'available',
-        source: 'src/cognitive-firewall/',
+        source: 'src/domain/security/cognitive-firewall/',
         surfaces: ['all'],
         tags: ['security', 'ai-safety'],
         configRequired: [],
@@ -406,7 +406,7 @@ export class CapabilityDiscoveryService {
         category: 'skill',
         description: 'Auto-creates skills from workflow patterns, improves them over time',
         status: 'available',
-        source: 'src/skills/ZavorthSkillEvolutionService.ts',
+        source: 'src/domain/ecosystem/skills/ZavorthSkillEvolutionService.ts',
         surfaces: ['all'],
         tags: ['skill', 'self-improvement', 'learning'],
         configRequired: [],
@@ -450,7 +450,7 @@ export class CapabilityDiscoveryService {
         category: 'integration',
         description: 'Model Context Protocol client and server with security guard and tool policy',
         status: 'available',
-        source: 'src/mcp/',
+        source: 'src/domain/ecosystem/mcp/',
         surfaces: ['all'],
         tags: ['mcp', 'integration', 'protocol'],
         configRequired: [],
@@ -483,7 +483,7 @@ export class CapabilityDiscoveryService {
         category: 'automation',
         description: 'Schedule recurring tasks and automations',
         status: 'available',
-        source: 'src/tools/ZavorthCronSchedulerTool.ts',
+        source: 'src/domain/ecosystem/tools/ZavorthCronSchedulerTool.ts',
         surfaces: ['all'],
         tags: ['automation', 'scheduling'],
         configRequired: [],
@@ -494,7 +494,7 @@ export class CapabilityDiscoveryService {
         category: 'automation',
         description: 'Multi-agent task board with dispatch and coordination',
         status: 'available',
-        source: 'src/tools/KanbanTool.ts',
+        source: 'src/domain/ecosystem/tools/KanbanTool.ts',
         surfaces: ['cli', 'zavorthControl'],
         tags: ['kanban', 'tasks', 'multi-agent'],
         configRequired: [],
@@ -505,7 +505,7 @@ export class CapabilityDiscoveryService {
         category: 'hardware',
         description: 'Run agents on edge devices and IoT',
         status: 'available',
-        source: 'src/tools/ZavorthEdgeComputingTool.ts',
+        source: 'src/domain/ecosystem/tools/ZavorthEdgeComputingTool.ts',
         surfaces: ['all'],
         tags: ['edge', 'iot', 'hardware'],
         configRequired: [],

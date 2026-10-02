@@ -286,7 +286,7 @@ const INVENTORY_ITEMS: InventoryItemDefinition[] = [
     naturalFirstRoute: 'capability-discovery',
     sourcePaths: [
       compatibilitySidecarPath('packages/plugin-sdk', 'public plugin SDK package reference'),
-      compatibilitySidecarPath('src/plugin-sdk', 'runtime SDK source reference'),
+      compatibilitySidecarPath('src/domain/ecosystem/plugin-sdk', 'runtime SDK source reference'),
       compatibilitySidecarPath('src/plugins', 'plugin loader/lifecycle reference'),
     ],
     evidenceDocs: ACP_COMPATIBILITY_DOCS,

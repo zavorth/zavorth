@@ -110,7 +110,7 @@ const INVENTORY_ENTRIES: AiFirstRouterInventoryEntry[] = [
   {
     id: 'intent-classifier',
     label: 'local intent classifier',
-    filePath: 'src/cognitive-firewall/IntentClassifier.ts',
+    filePath: 'src/domain/security/cognitive-firewall/IntentClassifier.ts',
     currentRole: 'Classifies conversation, file, execution, configuration, memory, desktop and research via regex.',
     currentDecisionStyle: 'regex-heuristic',
     migrationDecision: 'promote-ai-first',
@@ -122,7 +122,7 @@ const INVENTORY_ENTRIES: AiFirstRouterInventoryEntry[] = [
   {
     id: 'natural-language-router',
     label: 'Natural language router',
-    filePath: 'src/cognitive-firewall/NaturalLanguageRouter.ts',
+    filePath: 'src/domain/security/cognitive-firewall/NaturalLanguageRouter.ts',
     currentRole: 'Enriches free text with local category and suggested internal command.',
     currentDecisionStyle: 'regex-heuristic',
     migrationDecision: 'promote-ai-first',
@@ -134,7 +134,7 @@ const INVENTORY_ENTRIES: AiFirstRouterInventoryEntry[] = [
   {
     id: 'tool-gatekeeper',
     label: 'Tool gatekeeper',
-    filePath: 'src/cognitive-firewall/ToolGatekeeper.ts',
+    filePath: 'src/domain/security/cognitive-firewall/ToolGatekeeper.ts',
     currentRole: 'Reduces tools exposed to LLM by intent category.',
     currentDecisionStyle: 'policy-guardrail',
     migrationDecision: 'keep-policy-guardrail',
@@ -231,7 +231,7 @@ const INVENTORY_ENTRIES: AiFirstRouterInventoryEntry[] = [
   {
     id: 'skill-router',
     label: 'Skill router',
-    filePath: 'src/skills/SkillRouter.ts',
+    filePath: 'src/domain/ecosystem/skills/SkillRouter.ts',
     currentRole: 'Selects skills via strong heuristics and LLM when necessary.',
     currentDecisionStyle: 'llm-assisted',
     migrationDecision: 'promote-ai-first',

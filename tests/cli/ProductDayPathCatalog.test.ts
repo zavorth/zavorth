@@ -116,7 +116,7 @@ jest.mock('../../src/services/CapabilityDiscoveryService.js', () => ({
   },
 }));
 
-jest.mock('../../src/tools/CapabilityDiscoveryTool.js', () => ({
+jest.mock('../../src/domain/ecosystem/tools/CapabilityDiscoveryTool.js', () => ({
   CapabilityDiscoveryTool: class {
     async execute(args: Record<string, unknown>) {
       if (args.action === 'daypath') {

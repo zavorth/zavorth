@@ -44,7 +44,7 @@ export class SkillLoader {
     const root = basePath || process.cwd();
 
     const directories = [
-      path.join(root, 'src', 'skills'),
+      path.join(root, 'src', 'domain', 'undefined'),
       path.join(root, 'skill-library'),
     ];
 
