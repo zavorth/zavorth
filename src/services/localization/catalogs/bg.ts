@@ -306,5 +306,19 @@ export const bg: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Трубопроводът е активиран: {chain}.",
     "invalidSyntax": "Невалиден синтаксис. Очакван формат: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Персоната {id} не е намерена в регистъра."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Осребряване на купон",
+      "missing_summary": "Липсва код на купон.",
+      "missing_code": "Моля, предоставете кода на купона: /redeem <CODE>",
+      "failed_title": "Неуспешно изкупуване",
+      "success_title": "Купонът е успешно осребрен!",
+      "permissions_granted": "Предоставени разрешения",
+      "view_menu": "Преглед на ново меню",
+      "usage_title": "Инструкции за употреба",
+      "success": "Купонът „{label}“ е изкупен успешно. Разрешенията са актуализирани.",
+      "failed": "Неуспешно изкупуване: {reason}"
+    }
   }
 });

@@ -305,5 +305,19 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline devreye alındı: {chain}.",
     "invalidSyntax": "Geçersiz sözdizimi. Beklenen biçim: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "{id} kişiliği kayıt defterinde bulunamadı."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Kupon Kullanımı",
+      "missing_summary": "Kupon kodu eksik.",
+      "missing_code": "Lütfen kupon kodunu girin: /redeem <CODE>",
+      "failed_title": "Tekliften yararlanma başarısız oldu",
+      "success_title": "Kupon Başarıyla Kullanıldı!",
+      "permissions_granted": "Verilen İzinler",
+      "view_menu": "Yeni Menüyü Görüntüle",
+      "usage_title": "Kullanım Talimatları",
+      "success": "\"{label}\" kuponu başarıyla kullanıldı. İzinler güncellendi.",
+      "failed": "Kullanma başarısız oldu: {reason}"
+    }
   }
 });

@@ -7,10 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const de: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "details": "Details",
-    "status": "Status",
-    "details": "Details",
-    "status": "Status",
     "save": "Speichern",
     "saving": "Speichern...",
     "cancel": "Abbrechen",
@@ -34,10 +30,6 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "none": "Keine"
   },
   "app": {
-    "plugins": "Plugins",
-    "chat": "Chat",
-    "plugins": "Plugins",
-    "chat": "Chat",
     "tagline": "Autonome KI-Entwicklungssuite",
     "files": "Dateien",
     "approvals": "Genehmigungen",
@@ -161,8 +153,6 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Noch keine Speicherfakten aufgezeichnet."
   },
   "kanban": {
-    "backlog": "Backlog",
-    "backlog": "Backlog",
     "title": "Swarm-Kanban-Matrix",
     "description": "Echtzeit-Aufgaben-DAG-Fortschritt, Worker-Zuweisungen und Reparaturzustände.",
     "inProgress": "In Bearbeitung",
@@ -261,8 +251,6 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
-    "statusLabel": "Status",
     "title": "Universelles Verbindungs-Subsystem",
     "connectedSuccess": "Erfolgreich mit **{target}** verbunden!",
     "disconnectedSuccess": "Verbindung zu **{target}** getrennt. Lokale Secrets wurden gelöscht.",
@@ -311,5 +299,19 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline aktiviert: {chain}.",
     "invalidSyntax": "Ungültige Syntax. Erwartetes Format: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} nicht im Register gefunden."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Couponeinlösung",
+      "missing_summary": "Gutscheincode fehlt.",
+      "missing_code": "Bitte geben Sie den Gutscheincode ein: /redeem <CODE>",
+      "failed_title": "Einlösung fehlgeschlagen",
+      "success_title": "Gutschein erfolgreich eingelöst!",
+      "permissions_granted": "Berechtigungen erteilt",
+      "view_menu": "Neues Menü anzeigen",
+      "usage_title": "Gebrauchsanweisung",
+      "success": "Gutschein „{label}“ erfolgreich eingelöst. Berechtigungen aktualisiert.",
+      "failed": "Einlösung fehlgeschlagen: {reason}"
+    }
   }
 });

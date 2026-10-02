@@ -305,5 +305,19 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "تم تفعيل خط المعالجة: {chain}.",
     "invalidSyntax": "صياغة غير صالحة. التنسيق المتوقع: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "الشخصية {id} غير موجودة في السجل."
+  },
+  "commands": {
+    "redeem": {
+      "title": "استرداد القسيمة",
+      "missing_summary": "رمز القسيمة مفقود.",
+      "missing_code": "يرجى تقديم رمز القسيمة: /استرداد <CODE>",
+      "failed_title": "فشل الفداء",
+      "success_title": "تم استرداد القسيمة بنجاح!",
+      "permissions_granted": "الأذونات الممنوحة",
+      "view_menu": "عرض القائمة الجديدة",
+      "usage_title": "تعليمات الاستخدام",
+      "success": "تم استرداد القسيمة \"{label}\" بنجاح. تم تحديث الأذونات.",
+      "failed": "فشل الاسترداد: {reason}"
+    }
   }
 });

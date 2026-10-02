@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const pl: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "status": "Status",
-    "status": "Status",
     "save": "Zapisz",
     "saving": "Zapisywanie...",
     "cancel": "Anuluj",
@@ -257,7 +256,6 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
   },
   "connections": {
     "statusLabel": "Status",
-    "statusLabel": "Status",
     "title": "Uniwersalny podsystem połączeń",
     "connectedSuccess": "Pomyślnie połączono z **{target}**!",
     "disconnectedSuccess": "Rozłączono z **{target}**. Lokalne sekrety zostały usunięte.",
@@ -306,5 +304,19 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Potok uruchomiony: {chain}.",
     "invalidSyntax": "Nieprawidłowa składnia. Oczekiwany format: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} nie została znaleziona w rejestrze."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Realizacja kuponu",
+      "missing_summary": "Brak kodu kuponu.",
+      "missing_code": "Podaj kod kuponu: /realizuj <CODE>",
+      "failed_title": "Odkupienie nie powiodło się",
+      "success_title": "Kupon zrealizowany pomyślnie!",
+      "permissions_granted": "Uprawnienia przyznane",
+      "view_menu": "Zobacz nowe menu",
+      "usage_title": "Instrukcje użytkowania",
+      "success": "Kupon „{label}” został pomyślnie wykorzystany. Uprawnienia zaktualizowano.",
+      "failed": "Realizacja nie powiodła się: {reason}"
+    }
   }
 });

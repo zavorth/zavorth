@@ -304,5 +304,19 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline activat: {chain}.",
     "invalidSyntax": "Sintaxă invalidă. Format așteptat: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Personalitatea {id} nu a fost găsită în registru."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Rascumpărarea cuponului",
+      "missing_summary": "Lipsește codul de cupon.",
+      "missing_code": "Vă rugăm să furnizați codul cuponului: /redeem <CODE>",
+      "failed_title": "Răscumpărarea a eșuat",
+      "success_title": "Cupon valorificat cu succes!",
+      "permissions_granted": "Permisiuni acordate",
+      "view_menu": "Vizualizare meniu nou",
+      "usage_title": "Instrucțiuni de utilizare",
+      "success": "Cuponul „{label}” a fost valorificat cu succes. Permisiunile au fost actualizate.",
+      "failed": "Valorificarea eșuată: {reason}"
+    }
   }
 });

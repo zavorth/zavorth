@@ -306,5 +306,19 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "流水线已启动：{chain}。",
     "invalidSyntax": "语法无效。预期格式：/bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "在注册表中未找到人格 {id}。"
+  },
+  "commands": {
+    "redeem": {
+      "title": "优惠券兑换",
+      "missing_summary": "缺少优惠券代码。",
+      "missing_code": "请提供优惠券代码：/redeem <CODE>",
+      "failed_title": "兑换失败",
+      "success_title": "优惠券兑换成功！",
+      "permissions_granted": "授予的权限",
+      "view_menu": "查看新菜单",
+      "usage_title": "使用说明",
+      "success": "优惠券“{label}”兑换成功。权限已更新。",
+      "failed": "兑换失败：{reason}"
+    }
   }
 });

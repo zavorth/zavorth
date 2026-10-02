@@ -305,5 +305,19 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Píblíne gníomhachtaithe: {chain}.",
     "invalidSyntax": "Comhréir neamhbhailí. Formáid ionchais: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Níor aimsíodh an phearsa {id} sa chlár."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Fuascailt Cúpóin",
+      "missing_summary": "Cód cúpón ar iarraidh.",
+      "missing_code": "Tabhair an cód cúpón le do thoil: /fuascailt <CODE>",
+      "failed_title": "Theip ar an bhFuascailt",
+      "success_title": "Cúpón Fuascailte go rathúil!",
+      "permissions_granted": "Ceadanna Deonaithe",
+      "view_menu": "Féach ar an Roghchlár Nua",
+      "usage_title": "Treoracha Úsáide",
+      "success": "D'éirigh le cúpón \"{label}\" a fhuascailt. Ceadanna nuashonraithe.",
+      "failed": "Theip ar an bhfuascailt: {reason}"
+    }
   }
 });

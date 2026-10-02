@@ -306,5 +306,19 @@ export const bn: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "পাইপলাইন চালু হয়েছে: {chain}।",
     "invalidSyntax": "অবৈধ সিনট্যাক্স। প্রত্যাশিত ফরম্যাট: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "রেজিস্ট্রিতে পারসোনা {id} পাওয়া যায়নি।"
+  },
+  "commands": {
+    "redeem": {
+      "title": "কুপন রিডেম্পশন",
+      "missing_summary": "অনুপস্থিত কুপন কোড.",
+      "missing_code": "অনুগ্রহ করে কুপন কোড প্রদান করুন: /<CODE> রিডিম করুন",
+      "failed_title": "রিডেম্পশন ব্যর্থ হয়েছে৷",
+      "success_title": "কুপন সফলভাবে রিডিম হয়েছে!",
+      "permissions_granted": "অনুমতি দেওয়া হয়েছে",
+      "view_menu": "নতুন মেনু দেখুন",
+      "usage_title": "ব্যবহারের নির্দেশাবলী",
+      "success": "কুপন \"{label}\" সফলভাবে ভাঙানো হয়েছে৷ অনুমতি আপডেট করা হয়েছে।",
+      "failed": "রিডেম্পশন ব্যর্থ হয়েছে: {reason}"
+    }
   }
 });

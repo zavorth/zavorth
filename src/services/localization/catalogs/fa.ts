@@ -306,5 +306,19 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "پایپ‌لاین فعال شد: {chain}.",
     "invalidSyntax": "سینتکس نامعتبر است. قالب مورد انتظار: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "پرسونای {id} در رجیستری یافت نشد."
+  },
+  "commands": {
+    "redeem": {
+      "title": "بازخرید کوپن",
+      "missing_summary": "کد کوپن موجود نیست",
+      "missing_code": "لطفا کد کوپن را وارد کنید: /redeem <CODE>",
+      "failed_title": "بازخرید ناموفق بود",
+      "success_title": "کوپن با موفقیت بازخرید شد!",
+      "permissions_granted": "مجوزهای داده شده",
+      "view_menu": "مشاهده منوی جدید",
+      "usage_title": "دستورالعمل استفاده",
+      "success": "کوپن \"{label}\" با موفقیت بازخرید شد. مجوزها به روز شد.",
+      "failed": "بازخرید ناموفق بود: {reason}"
+    }
   }
 });

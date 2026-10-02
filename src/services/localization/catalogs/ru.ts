@@ -306,5 +306,19 @@ export const ru: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Конвейер запущен: {chain}.",
     "invalidSyntax": "Неверный синтаксис. Ожидаемый формат: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Персона {id} не найдена в реестре."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Погашение купона",
+      "missing_summary": "Отсутствует код купона.",
+      "missing_code": "Укажите код купона: /redeem <CODE>.",
+      "failed_title": "Погашение не удалось",
+      "success_title": "Купон успешно погашен!",
+      "permissions_granted": "Разрешения предоставлены",
+      "view_menu": "Посмотреть новое меню",
+      "usage_title": "Инструкции по использованию",
+      "success": "Купон «{label}» успешно погашен. Разрешения обновлены.",
+      "failed": "Не удалось погасить: {reason}."
+    }
   }
 });

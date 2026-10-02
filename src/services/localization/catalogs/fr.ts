@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const fr: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "actions": "Actions",
-    "actions": "Actions",
     "save": "Enregistrer",
     "saving": "Enregistrement...",
     "cancel": "Annuler",
@@ -306,5 +305,19 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline engagé : {chain}.",
     "invalidSyntax": "Syntaxe invalide. Format attendu : /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} introuvable dans le registre."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Échange de coupons",
+      "missing_summary": "Code promo manquant.",
+      "missing_code": "Veuillez fournir le code promo : /échanger <CODE>",
+      "failed_title": "Échec du rachat",
+      "success_title": "Coupon utilisé avec succès !",
+      "permissions_granted": "Autorisations accordées",
+      "view_menu": "Afficher le nouveau menu",
+      "usage_title": "Instructions d'utilisation",
+      "success": "Coupon \"{label}\" utilisé avec succès. Autorisations mises à jour.",
+      "failed": "Échec du rachat : {reason}"
+    }
   }
 });

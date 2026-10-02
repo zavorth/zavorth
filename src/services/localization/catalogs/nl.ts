@@ -9,8 +9,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "details": "Details",
     "status": "Status",
-    "details": "Details",
-    "status": "Status",
     "save": "Opslaan",
     "saving": "Opslaan...",
     "cancel": "Annuleren",
@@ -36,8 +34,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
   "app": {
     "plugins": "Plugins",
     "chat": "Chat",
-    "plugins": "Plugins",
-    "chat": "Chat",
     "tagline": "Autonome AI-ontwikkelingssuite",
     "files": "Bestanden",
     "approvals": "Goedkeuringen",
@@ -49,11 +45,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
-    "whatsapp": "WhatsApp Gateway",
-    "slack": "Slack Gateway",
-    "discord": "Discord Gateway",
-    "telegram": "Telegram-gateway",
-    "tokens": "tokens",
     "whatsapp": "WhatsApp Gateway",
     "slack": "Slack Gateway",
     "discord": "Discord Gateway",
@@ -167,7 +158,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
   },
   "kanban": {
     "backlog": "Backlog",
-    "backlog": "Backlog",
     "title": "Zwerm Kanban Matrix",
     "description": "Realtime taak DAG voortgang, werknemerstoewijzingen en reparatiestatussen.",
     "inProgress": "In Uitvoering",
@@ -267,8 +257,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
   "connections": {
     "authLabel": "Auth",
     "statusLabel": "Status",
-    "authLabel": "Auth",
-    "statusLabel": "Status",
     "title": "Universeel Verbindingssubsysteem",
     "connectedSuccess": "Succesvol verbonden met **{target}**!",
     "disconnectedSuccess": "Verbinding met **{target}** verbroken. Lokale geheimen gewist.",
@@ -316,5 +304,19 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline gestart: {chain}.",
     "invalidSyntax": "Ongeldige syntaxis. Verwacht formaat: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} niet gevonden in het register."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Couponverzilvering",
+      "missing_summary": "Ontbrekende couponcode.",
+      "missing_code": "Geef de couponcode op: /redeem <CODE>",
+      "failed_title": "Inwisseling mislukt",
+      "success_title": "Coupon succesvol ingewisseld!",
+      "permissions_granted": "Machtigingen verleend",
+      "view_menu": "Bekijk nieuw menu",
+      "usage_title": "Gebruiksinstructies",
+      "success": "Coupon \"{label}\" succesvol ingewisseld. Machtigingen bijgewerkt.",
+      "failed": "Inwisseling mislukt: {reason}"
+    }
   }
 });

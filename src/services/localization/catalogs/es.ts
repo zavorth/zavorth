@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const es: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "error": "Error",
-    "error": "Error",
     "save": "Guardar",
     "saving": "Guardando...",
     "cancel": "Cancelar",
@@ -35,7 +34,6 @@ export const es: LocalizationCatalog = overlayOnEnglish({
   "app": {
     "chat": "Chat",
     "plugins": "Complementos",
-    "chat": "Chat",
     "title": "Zavorth Escritorio",
     "tagline": "Suite de Desarrollo Autónomo con IA",
     "files": "Archivos",
@@ -48,7 +46,6 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analíticas"
   },
   "chat": {
-    "tokens": "tokens",
     "tokens": "tokens",
     "placeholder": "Pregunta lo que quieras a Zavorth o asígnale una misión de programación...",
     "send": "Enviar",
@@ -308,5 +305,19 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline activado: {chain}.",
     "invalidSyntax": "Sintaxis no válida. Formato esperado: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} no encontrada en el registro."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Canje de cupón",
+      "missing_summary": "Falta el código de cupón.",
+      "missing_code": "Proporcione el código de cupón: /redeem <CODE>",
+      "failed_title": "Canje fallido",
+      "success_title": "¡Cupón canjeado exitosamente!",
+      "permissions_granted": "Permisos concedidos",
+      "view_menu": "Ver nuevo menú",
+      "usage_title": "Instrucciones de uso",
+      "success": "Cupón \"{label}\" canjeado exitosamente. Permisos actualizados.",
+      "failed": "Error de canje: {reason}"
+    }
   }
 });

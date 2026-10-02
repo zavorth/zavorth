@@ -306,5 +306,19 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "A folyamat elindítva: {chain}.",
     "invalidSyntax": "Érvénytelen szintaxis. Elvárt formátum: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "A {id} személyiség nem található a nyilvántartásban."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Kupon beváltás",
+      "missing_summary": "Hiányzó kuponkód.",
+      "missing_code": "Kérjük, adja meg a kuponkódot: /redeem <CODE>",
+      "failed_title": "A beváltás sikertelen",
+      "success_title": "A kupon sikeresen beváltva!",
+      "permissions_granted": "Engedélyek megadva",
+      "view_menu": "Új menü megtekintése",
+      "usage_title": "Használati utasítások",
+      "success": "A „{label}” kupon sikeresen beváltva. Az engedélyek frissítve.",
+      "failed": "Sikertelen beváltás: {reason}"
+    }
   }
 });

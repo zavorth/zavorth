@@ -306,5 +306,19 @@ export const uk: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Конвеєр активовано: {chain}.",
     "invalidSyntax": "Неправильний синтаксис. Очікуваний формат: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Персону {id} не знайдено в реєстрі."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Погашення купона",
+      "missing_summary": "Відсутній код купону.",
+      "missing_code": "Будь ласка, введіть код купона: /redeem <CODE>",
+      "failed_title": "Погашення не вдалося",
+      "success_title": "Купон успішно використано!",
+      "permissions_granted": "Дозволи надано",
+      "view_menu": "Переглянути нове меню",
+      "usage_title": "Інструкція з використання",
+      "success": "Купон \"{label}\" успішно викуплено. Дозволи оновлено.",
+      "failed": "Погашення не вдалося: {reason}"
+    }
   }
 });

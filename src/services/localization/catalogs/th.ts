@@ -305,5 +305,19 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "เริ่มไปป์ไลน์แล้ว: {chain}",
     "invalidSyntax": "รูปแบบไม่ถูกต้อง รูปแบบที่คาดหวัง: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "ไม่พบเพอร์โซนา {id} ในรีจิสทรี"
+  },
+  "commands": {
+    "redeem": {
+      "title": "การแลกคูปอง",
+      "missing_summary": "รหัสคูปองหายไป",
+      "missing_code": "โปรดระบุรหัสคูปอง: /แลก <CODE>",
+      "failed_title": "การไถ่ถอนล้มเหลว",
+      "success_title": "แลกคูปองสำเร็จแล้ว!",
+      "permissions_granted": "สิทธิ์ที่ได้รับ",
+      "view_menu": "ดูเมนูใหม่",
+      "usage_title": "คำแนะนำการใช้งาน",
+      "success": "แลกคูปอง \"{label}\" เรียบร้อยแล้ว อัปเดตสิทธิ์แล้ว",
+      "failed": "การไถ่ถอนล้มเหลว: {reason}"
+    }
   }
 });

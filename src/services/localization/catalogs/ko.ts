@@ -306,5 +306,19 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "파이프라인 시작됨: {chain}.",
     "invalidSyntax": "잘못된 구문입니다. 예상 형식: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "페르소나 {id}를 레지스트리에서 찾을 수 없습니다."
+  },
+  "commands": {
+    "redeem": {
+      "title": "쿠폰 교환",
+      "missing_summary": "쿠폰 코드가 누락되었습니다.",
+      "missing_code": "쿠폰 코드를 입력해주세요: /redeem <CODE>",
+      "failed_title": "상환 실패",
+      "success_title": "쿠폰이 성공적으로 사용되었습니다!",
+      "permissions_granted": "부여된 권한",
+      "view_menu": "새로운 메뉴 보기",
+      "usage_title": "사용 지침",
+      "success": "\"{label}\" 쿠폰이 성공적으로 사용되었습니다. 권한이 업데이트되었습니다.",
+      "failed": "상환 실패: {reason}"
+    }
   }
 });

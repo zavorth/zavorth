@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const no: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "status": "Status",
-    "status": "Status",
     "save": "Lagre",
     "saving": "Lagrer...",
     "cancel": "Avbryt",
@@ -35,7 +34,6 @@ export const no: LocalizationCatalog = overlayOnEnglish({
   "app": {
     "chat": "Chat",
     "plugins": "Programtillegg",
-    "chat": "Chat",
     "tagline": "Selvstendig AI-utviklingssuite",
     "files": "Filer",
     "approvals": "Godkjenninger",
@@ -47,8 +45,6 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
-    "tokens": "tokens",
-    "send": "Send",
     "tokens": "tokens",
     "send": "Send",
     "placeholder": "Spør Zavorth om hva som helst eller tildel en kodeoppgave ...",
@@ -260,7 +256,6 @@ export const no: LocalizationCatalog = overlayOnEnglish({
   },
   "connections": {
     "statusLabel": "Status",
-    "statusLabel": "Status",
     "title": "Universelt Tilkoblingssystem",
     "connectedSuccess": "Koblet til **{target}** vellykket!",
     "disconnectedSuccess": "Koblet fra **{target}**. Lokale hemmeligheter er fjernet.",
@@ -309,5 +304,19 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline aktivert: {chain}.",
     "invalidSyntax": "Ugyldig syntaks. Forventet format: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} ble ikke funnet i registeret."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Innløsning av kuponger",
+      "missing_summary": "Mangler kupongkode.",
+      "missing_code": "Vennligst oppgi kupongkoden: /redeem <CODE>",
+      "failed_title": "Innløsning mislyktes",
+      "success_title": "Kupongen er innløst!",
+      "permissions_granted": "Tillatelser gitt",
+      "view_menu": "Vis ny meny",
+      "usage_title": "Bruksanvisning",
+      "success": "Kupongen \"{label}\" er innløst. Tillatelser oppdatert.",
+      "failed": "Innløsning mislyktes: {reason}"
+    }
   }
 });

@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const ms: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "status": "Status",
-    "status": "Status",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -259,7 +258,6 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
   "connections": {
     "statusLabel": "Status",
     "authLabel": "Pengesahan",
-    "statusLabel": "Status",
     "title": "Sistem Sambungan Sejagat",
     "connectedSuccess": "Berjaya disambungkan ke **{target}**!",
     "disconnectedSuccess": "Terputus daripada **{target}**. Rahsia tempatan telah dibersihkan.",
@@ -307,5 +305,19 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline diaktifkan: {chain}.",
     "invalidSyntax": "Sintaks tidak sah. Format yang dijangka: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} tidak dijumpai dalam pendaftaran."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Penebusan Kupon",
+      "missing_summary": "Tiada kod kupon.",
+      "missing_code": "Sila berikan kod kupon: /tebus <CODE>",
+      "failed_title": "Penebusan Gagal",
+      "success_title": "Kupon Berjaya Ditebus!",
+      "permissions_granted": "Kebenaran Diberikan",
+      "view_menu": "Lihat Menu Baharu",
+      "usage_title": "Arahan Penggunaan",
+      "success": "Kupon \"{label}\" berjaya ditebus. Kebenaran dikemas kini.",
+      "failed": "Penebusan gagal: {reason}"
+    }
   }
 });

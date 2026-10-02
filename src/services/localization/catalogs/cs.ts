@@ -33,7 +33,6 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
   },
   "app": {
     "chat": "Chat",
-    "chat": "Chat",
     "tagline": "Autonomní AI vývojová sada",
     "files": "Soubory",
     "approvals": "Schválení",
@@ -305,5 +304,19 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline spuštěna: {chain}.",
     "invalidSyntax": "Neplatná syntaxe. Očekávaný formát: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} nenalezena v registru."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Uplatnění kuponu",
+      "missing_summary": "Chybí kód kupónu.",
+      "missing_code": "Zadejte prosím kód kupónu: /redeem <CODE>",
+      "failed_title": "Uplatnění se nezdařilo",
+      "success_title": "Kupon byl úspěšně uplatněn!",
+      "permissions_granted": "Oprávnění uděleno",
+      "view_menu": "Zobrazit nové menu",
+      "usage_title": "Návod k použití",
+      "success": "Kupon \"{label}\" byl úspěšně uplatněn. Oprávnění aktualizována.",
+      "failed": "Uplatnění se nezdařilo: {reason}"
+    }
   }
 });

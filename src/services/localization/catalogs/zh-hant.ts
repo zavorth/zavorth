@@ -305,5 +305,19 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "管線已啟動：{chain}。",
     "invalidSyntax": "語法無效。預期格式：/bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "在註冊表中找不到人格 {id}。"
+  },
+  "commands": {
+    "redeem": {
+      "title": "優惠券兌換",
+      "missing_summary": "缺少優惠券代碼。",
+      "missing_code": "請提供優惠券代碼：/redeem <CODE>",
+      "failed_title": "兌換失敗",
+      "success_title": "優惠券兌換成功！",
+      "permissions_granted": "授予的權限",
+      "view_menu": "查看新選單",
+      "usage_title": "使用說明",
+      "success": "優惠券「{label}」兌換成功。權限已更新。",
+      "failed": "兌換失敗：{reason}"
+    }
   }
 });

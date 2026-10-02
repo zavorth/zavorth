@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const id: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "status": "Status",
-    "status": "Status",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -257,7 +256,6 @@ export const id: LocalizationCatalog = overlayOnEnglish({
   },
   "connections": {
     "statusLabel": "Status",
-    "statusLabel": "Status",
     "title": "Subsistem Koneksi Universal",
     "connectedSuccess": "Berhasil terhubung ke **{target}**!",
     "disconnectedSuccess": "Terputus dari **{target}**. Rahasia lokal telah dihapus.",
@@ -306,5 +304,19 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline diaktifkan: {chain}.",
     "invalidSyntax": "Sintaks tidak valid. Format yang diharapkan: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} tidak ditemukan dalam registri."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Penukaran Kupon",
+      "missing_summary": "Kode kupon tidak ada.",
+      "missing_code": "Harap berikan kode kupon: /tukarkan <CODE>",
+      "failed_title": "Penukaran Gagal",
+      "success_title": "Kupon Berhasil Ditebus!",
+      "permissions_granted": "Izin Diberikan",
+      "view_menu": "Lihat Menu Baru",
+      "usage_title": "Petunjuk Penggunaan",
+      "success": "Kupon \"{label}\" berhasil ditukarkan. Izin diperbarui.",
+      "failed": "Penukaran gagal: {reason}"
+    }
   }
 });

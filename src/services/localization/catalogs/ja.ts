@@ -306,5 +306,19 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "パイプラインが開始されました：{chain}。",
     "invalidSyntax": "無効な構文です。期待される形式：/bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "ペルソナ{id}がレジストリに見つかりません。"
+  },
+  "commands": {
+    "redeem": {
+      "title": "クーポンの引き換え",
+      "missing_summary": "クーポンコードがありません。",
+      "missing_code": "クーポンコードを入力してください: /redeem <CODE>",
+      "failed_title": "引き換えに失敗しました",
+      "success_title": "クーポンが正常に引き換えられました。",
+      "permissions_granted": "付与された権限",
+      "view_menu": "新しいメニューを見る",
+      "usage_title": "使用上の注意",
+      "success": "クーポン「{label}」が正常に引き換えられました。権限が更新されました。",
+      "failed": "引き換えに失敗しました: {reason}"
+    }
   }
 });

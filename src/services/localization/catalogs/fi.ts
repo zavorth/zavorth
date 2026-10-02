@@ -33,7 +33,6 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
   },
   "app": {
     "chat": "Chat",
-    "chat": "Chat",
     "title": "Zavorth-työpöytä",
     "tagline": "Autonominen tekoälykehityspaketti",
     "files": "Tiedostot",
@@ -306,5 +305,19 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Putki käytössä: {chain}.",
     "invalidSyntax": "Virheellinen syntaksi. Odotettu muoto: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Personaa {id} ei löytynyt rekisteristä."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Kupongin lunastus",
+      "missing_summary": "Kuponkikoodi puuttuu.",
+      "missing_code": "Anna kuponkikoodi: /redeem <CODE>",
+      "failed_title": "Lunastus epäonnistui",
+      "success_title": "Kuponki lunastettu onnistuneesti!",
+      "permissions_granted": "Luvat myönnetty",
+      "view_menu": "Näytä uusi valikko",
+      "usage_title": "Käyttöohjeet",
+      "success": "Kuponki \"{label}\" lunastettu onnistuneesti. Käyttöoikeudet päivitetty.",
+      "failed": "Lunastus epäonnistui: {reason}"
+    }
   }
 });

@@ -306,5 +306,19 @@ export const hi: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "पाइपलाइन सक्रिय: {chain}।",
     "invalidSyntax": "अमान्य सिंटैक्स। अपेक्षित प्रारूप: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "पर्सोना {id} रजिस्ट्री में नहीं मिला।"
+  },
+  "commands": {
+    "redeem": {
+      "title": "कूपन मोचन",
+      "missing_summary": "कूपन कोड गुम है.",
+      "missing_code": "कृपया कूपन कोड प्रदान करें: /<CODE> भुनाएं",
+      "failed_title": "मोचन विफल",
+      "success_title": "कूपन सफलतापूर्वक भुनाया गया!",
+      "permissions_granted": "अनुमतियाँ प्रदान की गईं",
+      "view_menu": "नया मेनू देखें",
+      "usage_title": "उपयोग निर्देश",
+      "success": "कूपन \"{label}\" सफलतापूर्वक भुनाया गया। Permissions updated.",
+      "failed": "मोचन विफल: {reason}"
+    }
   }
 });

@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const sv: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "status": "Status",
-    "status": "Status",
     "save": "Spara",
     "saving": "Sparar...",
     "cancel": "Avbryt",
@@ -257,7 +256,6 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
   },
   "connections": {
     "statusLabel": "Status",
-    "statusLabel": "Status",
     "title": "Universellt anslutningssystem",
     "connectedSuccess": "Ansluten till **{target}** utan problem!",
     "disconnectedSuccess": "Kopplade från **{target}**. Lokala hemligheter rensades.",
@@ -306,5 +304,19 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline aktiverad: {chain}.",
     "invalidSyntax": "Ogiltig syntax. Förväntat format: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Personan {id} hittades inte i registret."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Kuponginlösen",
+      "missing_summary": "Kupongkod saknas.",
+      "missing_code": "Ange kupongkoden: /redeem <CODE>",
+      "failed_title": "Inlösen misslyckades",
+      "success_title": "Kupongen har lösts in framgångsrikt!",
+      "permissions_granted": "Behörigheter beviljade",
+      "view_menu": "Visa ny meny",
+      "usage_title": "Användningsinstruktioner",
+      "success": "Kupongen \"{label}\" har lösts in. Behörigheter uppdaterade.",
+      "failed": "Inlösen misslyckades: {reason}"
+    }
   }
 });

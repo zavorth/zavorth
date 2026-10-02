@@ -304,5 +304,19 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Naka-engage ang pipeline: {chain}.",
     "invalidSyntax": "Invalid syntax. Inaasahang format: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Hindi natagpuan ang persona {id} sa registry."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Pagtubos ng Kupon",
+      "missing_summary": "Nawawalang coupon code.",
+      "missing_code": "Pakibigay ang coupon code: /redeem <CODE>",
+      "failed_title": "Nabigo ang Pagkuha",
+      "success_title": "Matagumpay na Na-redeem ang Kupon!",
+      "permissions_granted": "Ipinagkaloob ang mga Pahintulot",
+      "view_menu": "Tingnan ang Bagong Menu",
+      "usage_title": "Mga Tagubilin sa Paggamit",
+      "success": "Matagumpay na na-redeem ang kupon na \"{label}\". Na-update ang mga pahintulot.",
+      "failed": "Nabigo ang pagkuha: {reason}"
+    }
   }
 });

@@ -305,5 +305,19 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Đã khởi động pipeline: {chain}.",
     "invalidSyntax": "Cú pháp không hợp lệ. Định dạng mong đợi: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Không tìm thấy nhân cách {id} trong registry."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Đổi phiếu giảm giá",
+      "missing_summary": "Thiếu mã phiếu giảm giá.",
+      "missing_code": "Vui lòng cung cấp mã phiếu giảm giá: /đổi <CODE>",
+      "failed_title": "Đổi thưởng không thành công",
+      "success_title": "Phiếu giảm giá đã được đổi thành công!",
+      "permissions_granted": "Quyền được cấp",
+      "view_menu": "Xem thực đơn mới",
+      "usage_title": "Hướng dẫn sử dụng",
+      "success": "Phiếu giảm giá \"{label}\" đã được đổi thành công. Đã cập nhật quyền.",
+      "failed": "Quy đổi không thành công: {reason}"
+    }
   }
 });

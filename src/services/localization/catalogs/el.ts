@@ -304,5 +304,19 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Ο pipeline ενεργοποιήθηκε: {chain}.",
     "invalidSyntax": "Μη έγκυρη σύνταξη. Αναμενόμενη μορφή: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Η προσωπικότητα {id} δεν βρέθηκε στο μητρώο."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Εξαργύρωση κουπονιού",
+      "missing_summary": "Λείπει ο κωδικός κουπονιού.",
+      "missing_code": "Καταχωρίστε τον κωδικό κουπονιού: /redeem <CODE>",
+      "failed_title": "Η εξαργύρωση απέτυχε",
+      "success_title": "Το κουπόνι εξαργυρώθηκε με επιτυχία!",
+      "permissions_granted": "Χορηγούνται άδειες",
+      "view_menu": "Προβολή Νέου Μενού",
+      "usage_title": "Οδηγίες χρήσης",
+      "success": "Το κουπόνι \"{label}\" εξαργυρώθηκε με επιτυχία. Τα δικαιώματα ενημερώθηκαν.",
+      "failed": "Η εξαργύρωση απέτυχε: {reason}"
+    }
   }
 });

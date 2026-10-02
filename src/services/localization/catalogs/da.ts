@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const da: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "status": "Status",
-    "status": "Status",
     "save": "Gem",
     "saving": "Gemmer...",
     "cancel": "Annuller",
@@ -35,8 +34,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
   "app": {
     "plugins": "Plugins",
     "chat": "Chat",
-    "plugins": "Plugins",
-    "chat": "Chat",
     "tagline": "Autonom AI-udviklingssuite",
     "files": "Filer",
     "approvals": "Godkendelser",
@@ -48,9 +45,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
-    "tokens": "tokens",
-    "stop": "Stop",
-    "send": "Send",
     "tokens": "tokens",
     "stop": "Stop",
     "send": "Send",
@@ -164,7 +158,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
   },
   "kanban": {
     "backlog": "Backlog",
-    "backlog": "Backlog",
     "title": "Sværm Kanban-matrix",
     "description": "Realtidsprogression af DAG-opgaver, arbejderfordeling og reparationstilstande.",
     "inProgress": "I gang",
@@ -263,7 +256,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
   },
   "connections": {
     "statusLabel": "Status",
-    "statusLabel": "Status",
     "title": "Universelt Forbindelsessubsystem",
     "connectedSuccess": "Forbundet til **{target}** med succes!",
     "disconnectedSuccess": "Afbrudt fra **{target}**. Lokale hemmeligheder er slettet.",
@@ -312,5 +304,19 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline aktiveret: {chain}.",
     "invalidSyntax": "Ugyldig syntaks. Forventet format: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} blev ikke fundet i registret."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Kuponindløsning",
+      "missing_summary": "Manglende kuponkode.",
+      "missing_code": "Angiv venligst kuponkoden: /indløs <CODE>",
+      "failed_title": "Indløsning mislykkedes",
+      "success_title": "Kuponen er blevet indløst!",
+      "permissions_granted": "Tilladelser givet",
+      "view_menu": "Se ny menu",
+      "usage_title": "Brugsvejledning",
+      "success": "Kuponen \"{label}\" blev indløst. Tilladelser opdateret.",
+      "failed": "Indløsning mislykkedes: {reason}"
+    }
   }
 });

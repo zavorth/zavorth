@@ -304,5 +304,19 @@ export const he: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "צינור העיבוד הופעל: {chain}.",
     "invalidSyntax": "תחביר שגוי. הפורמט הצפוי: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "פרסונה {id} לא נמצאה ברישום."
+  },
+  "commands": {
+    "redeem": {
+      "title": "מימוש קופון",
+      "missing_summary": "חסר קוד קופון.",
+      "missing_code": "אנא ספק את קוד הקופון: /redeem <CODE>",
+      "failed_title": "הגאולה נכשלה",
+      "success_title": "קופון מומש בהצלחה!",
+      "permissions_granted": "הרשאות ניתנו",
+      "view_menu": "הצג תפריט חדש",
+      "usage_title": "הוראות שימוש",
+      "success": "קופון \"{label}\" מומש בהצלחה. ההרשאות עודכנו.",
+      "failed": "המימוש נכשל: {reason}"
+    }
   }
 });

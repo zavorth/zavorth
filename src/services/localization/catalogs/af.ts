@@ -8,7 +8,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 export const af: LocalizationCatalog = overlayOnEnglish({
   "common": {
     "status": "Status",
-    "status": "Status",
     "save": "Stoor",
     "saving": "Stoor tans...",
     "cancel": "Kanselleer",
@@ -47,8 +46,6 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analise"
   },
   "chat": {
-    "tokens": "tokens",
-    "stop": "Stop",
     "tokens": "tokens",
     "stop": "Stop",
     "placeholder": "Vra Zavorth enigiets of ken 'n koderingstaak toe...",
@@ -262,7 +259,6 @@ export const af: LocalizationCatalog = overlayOnEnglish({
   "connections": {
     "statusLabel": "Status",
     "authLabel": "Magtiging",
-    "statusLabel": "Status",
     "title": "Universele Verbindingsubstelsel",
     "connectedSuccess": "Suksesvol gekoppel aan **{target}**!",
     "disconnectedSuccess": "Ontkoppel van **{target}**. Plaaslike geheime is uitgewis.",
@@ -310,5 +306,19 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pyplyn geaktiveer: {chain}.",
     "invalidSyntax": "Ongeldige sintaksis. Verwagte formaat: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} nie in register gevind nie."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Aflossing van koepons",
+      "missing_summary": "Koeponkode ontbreek.",
+      "missing_code": "Verskaf asseblief die koeponkode: /redeem <CODE>",
+      "failed_title": "Verlossing het misluk",
+      "success_title": "Koepon suksesvol afgelos!",
+      "permissions_granted": "Toestemmings verleen",
+      "view_menu": "Bekyk nuwe spyskaart",
+      "usage_title": "Gebruiksinstruksies",
+      "success": "Koepon \"{label}\" is suksesvol afgelos. Toestemmings opgedateer.",
+      "failed": "Aflossing het misluk: {reason}"
+    }
   }
 });

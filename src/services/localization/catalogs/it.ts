@@ -33,7 +33,6 @@ export const it: LocalizationCatalog = overlayOnEnglish({
   },
   "app": {
     "chat": "Chat",
-    "chat": "Chat",
     "tagline": "Suite di Sviluppo Autonomo con IA",
     "files": "File",
     "approvals": "Approvazioni",
@@ -158,7 +157,6 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Nessun fatto di memoria ancora registrato."
   },
   "kanban": {
-    "backlog": "Backlog",
     "backlog": "Backlog",
     "title": "Matrice Kanban Swarm",
     "description": "Progressione in tempo reale delle attività DAG, assegnazioni dei worker e stati di riparazione.",
@@ -307,5 +305,19 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "pipelineStarted": "Pipeline attivata: {chain}.",
     "invalidSyntax": "Sintassi non valida. Formato previsto: /bot pipeline <bot1> -> <bot2>",
     "personaNotFound": "Persona {id} non trovata nel registro."
+  },
+  "commands": {
+    "redeem": {
+      "title": "Rimborso del buono",
+      "missing_summary": "Codice coupon mancante.",
+      "missing_code": "Si prega di fornire il codice coupon: /redeem <CODE>",
+      "failed_title": "Riscatto fallito",
+      "success_title": "Coupon riscattato con successo!",
+      "permissions_granted": "Autorizzazioni concesse",
+      "view_menu": "Visualizza il nuovo menu",
+      "usage_title": "Istruzioni per l'uso",
+      "success": "Coupon \"{label}\" riscattato con successo. Autorizzazioni aggiornate.",
+      "failed": "Riscatto non riuscito: {reason}"
+    }
   }
 });
