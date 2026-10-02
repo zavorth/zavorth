@@ -106,7 +106,7 @@ describe('ToolExecutionCircuitBreaker', () => {
 
     it('guard remains the one recordsByTool owner', () => {
       const guardSource = fs.readFileSync(
-        path.resolve(__dirname, '..', '..', 'src', 'security', 'sentinel', 'SentinelOperationalGuard.ts'),
+        path.resolve(__dirname, '..', '..', 'src', 'domain', 'security', 'sentinel', 'SentinelOperationalGuard.ts'),
         'utf-8',
       );
       expect(guardSource).toContain('private readonly recordsByTool');
