@@ -37,6 +37,16 @@ export function withAnthropicToolCacheBreakpoint(tools: Array<Record<string, unk
   );
 }
 
+/**
+ * Anthropic (and Claude-compatible) wire format: `cache_control: { type: 'ephemeral' }`
+ * marks a block as a prefix-cache boundary. The EphemeralBreakpointStrategy stamps
+ * `cacheBreakpoint: true` on ChatMessages; this converter is the only place those
+ * marks become real wire metadata. Without it the optimizer's markers were noise.
+ */
+function cacheBreakpointBlock(message: ChatMessage): { type: 'ephemeral' } | undefined {
+  return message.cacheBreakpoint ? { type: 'ephemeral' } : undefined;
+}
+
 export function toAnthropicMessages(messages: ChatMessage[]): Array<Record<string, unknown>> {
   const systemImages: Array<Record<string, unknown>> = [];
   for (const msg of messages) {
@@ -59,8 +69,12 @@ export function toAnthropicMessages(messages: ChatMessage[]): Array<Record<strin
   return messages
     .filter((message) => message.role !== 'system')
     .map((message) => {
+      const breakpoint = cacheBreakpointBlock(message);
       if (message.role === 'assistant') {
-        return { role: 'assistant', content: message.content || '' };
+        const text = message.content || '';
+        return breakpoint
+          ? { role: 'assistant', content: [{ type: 'text', text, cache_control: breakpoint }] }
+          : { role: 'assistant', content: text };
       }
       if (message.role === 'tool') {
         return {
@@ -69,6 +83,7 @@ export function toAnthropicMessages(messages: ChatMessage[]): Array<Record<strin
             type: 'tool_result',
             tool_use_id: message.toolCallId || 'unknown',
             content: message.content || '',
+            ...(breakpoint ? { cache_control: breakpoint } : {}),
           }],
         };
       }
@@ -101,13 +116,20 @@ export function toAnthropicMessages(messages: ChatMessage[]): Array<Record<strin
       }
 
       if (contentParts.length > 0) {
-        if (contentParts.length === 1 && contentParts[0].type === 'text') {
+        if (breakpoint) {
+          const last = contentParts.length - 1;
+          contentParts[last] = { ...contentParts[last], cache_control: breakpoint };
+        }
+        if (contentParts.length === 1 && contentParts[0].type === 'text' && !breakpoint) {
           return { role: 'user', content: contentParts[0].text };
         }
         return { role: 'user', content: contentParts };
       }
 
-      return { role: 'user', content: message.content || '' };
+      const plain = message.content || '';
+      return breakpoint
+        ? { role: 'user', content: [{ type: 'text', text: plain, cache_control: breakpoint }] }
+        : { role: 'user', content: plain };
     });
 }
 

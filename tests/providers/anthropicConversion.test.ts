@@ -100,4 +100,26 @@ describe('anthropicConversion', () => {
       input_schema: tool.parameters,
     });
   });
+
+  it('translates message cacheBreakpoint marks into wire cache_control blocks', () => {
+    const messages: ChatMessage[] = [
+      { role: 'user', content: 'first turn', cacheBreakpoint: true },
+      { role: 'assistant', content: 'second turn', cacheBreakpoint: true },
+      { role: 'user', content: 'third turn' },
+    ];
+
+    const converted = toAnthropicMessages(messages);
+
+    expect(converted[0]).toEqual({
+      role: 'user',
+      content: [{ type: 'text', text: 'first turn', cache_control: { type: 'ephemeral' } }],
+    });
+    expect(converted[1]).toEqual({
+      role: 'assistant',
+      content: [{ type: 'text', text: 'second turn', cache_control: { type: 'ephemeral' } }],
+    });
+    // Unmarked messages keep their plain-string shape byte-identical to before,
+    // so non-Anthropic providers receive zero wire variance.
+    expect(converted[2]).toEqual({ role: 'user', content: 'third turn' });
+  });
 });
