@@ -1210,17 +1210,19 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
             continue;
           }
 
-          const killResult = await this.terminateProcessTree(ownerPid, {
-            gracefulTimeoutMs: 500,
-            sanitizeResources: false,
-          });
-          freedPids.push(ownerPid);
-          freedAnyOwner = true;
-          if (!killResult.success && !this.dryRunKill && this.isProcessAlive(ownerPid)) {
-            killswitchLogger.warn(
-              `[Killswitch] Reap kill for port ${port} (PID ${ownerPid}) did not fully succeed; the port may remain in use.`,
-            );
-          }
+            const killResult = await this.terminateProcessTree(ownerPid, {
+              gracefulTimeoutMs: 500,
+              sanitizeResources: false,
+            });
+            freedPids.push(ownerPid);
+            if (killResult.success && !this.isProcessAlive(ownerPid)) {
+              freedAnyOwner = true;
+            }
+            if (!killResult.success && !this.dryRunKill && this.isProcessAlive(ownerPid)) {
+              killswitchLogger.warn(
+                `[Killswitch] Reap kill for port ${port} (PID ${ownerPid}) did not fully succeed; the port may remain in use.`,
+              );
+            }
         }
 
         if (ownerPids.length === 0 || (freedAnyOwner && !this.dryRunKill)) {
@@ -1314,9 +1316,31 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
     const normalizeForCompare = (value: string): string =>
       caseInsensitive ? value.toLowerCase() : value;
 
-    const normalizedCandidate = normalizeForCompare(resolved);
+    // Junctions/symlinks inside a scratch root could point outside it; the
+    // lexical containment check cannot see that, so canonicalize through
+    // realpath whenever the candidate exists. Absent paths are no-op for rm
+    // anyway, and their lexical check above is the only signal we have.
+    let canonicalCandidate = resolved;
+    if (fs.existsSync(resolved)) {
+      try {
+        canonicalCandidate = fs.realpathSync(resolved);
+      } catch {
+        // Fail closed: a path we cannot canonicalize cannot be trusted.
+        return false;
+      }
+    }
+
+    const normalizedCandidate = normalizeForCompare(canonicalCandidate);
     for (const scratchRoot of this.resolveScratchRoots()) {
-      const normalizedRoot = normalizeForCompare(scratchRoot);
+      let canonicalRoot = scratchRoot;
+      if (fs.existsSync(scratchRoot)) {
+        try {
+          canonicalRoot = fs.realpathSync(scratchRoot);
+        } catch {
+          continue;
+        }
+      }
+      const normalizedRoot = normalizeForCompare(canonicalRoot);
       // Strictly inside: the candidate must start with "<root><sep>" and not
       // be the root itself.
       if (
