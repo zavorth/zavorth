@@ -196,7 +196,15 @@ describe('TelegramSelfModificationController', () => {
 
     await controller.handleCommand(ctx, 'src/sample.ts -- ajuste o guard');
 
-    expect(deps.selfModificationService.createPreview).toHaveBeenCalledWith('src/sample.ts', 'ajuste o guard', '42');
+    expect(deps.selfModificationService.createPreview).toHaveBeenCalledWith(
+      'src/sample.ts',
+      'ajuste o guard',
+      '42',
+      expect.objectContaining({
+        buildMode: expect.any(Boolean),
+        ownerOrTrusted: expect.any(Boolean),
+      }),
+    );
     expect(task.status).toBe('completed');
     expect(task.metadata.preview_id).toBe('preview-1');
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('/selfmod apply preview-1');
@@ -282,7 +290,14 @@ describe('TelegramSelfModificationController', () => {
     await controller.handleCommand(ctx, 'goal -- criar capability de teste');
     await controller.handleCommand(ctx, 'rollback change-123');
 
-    expect(deps.selfModificationService.createGoalPreview).toHaveBeenCalledWith('criar capability de teste', '42');
+    expect(deps.selfModificationService.createGoalPreview).toHaveBeenCalledWith(
+      'criar capability de teste',
+      '42',
+      expect.objectContaining({
+        buildMode: expect.any(Boolean),
+        ownerOrTrusted: expect.any(Boolean),
+      }),
+    );
     expect(deps.selfModificationService.rollbackChangeSet).toHaveBeenCalledWith('change-123', '42');
   });
 

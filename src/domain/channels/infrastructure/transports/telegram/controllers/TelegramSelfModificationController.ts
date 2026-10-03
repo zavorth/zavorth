@@ -8,6 +8,7 @@ import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import {
   SelfModificationCommandService,
 } from '@zavorth/services/SelfModificationCommandService.js';
+import type { SelfmodPathCheckContext } from '@zavorth/services/selfmod-command/SelfModificationPathPolicyService.js';
 import { TelegramSelfModificationExecutionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramSelfModificationExecutionService.js';
 
 type PersistTaskFn = (task: Task) => void;
@@ -94,12 +95,12 @@ export class TelegramSelfModificationController {
     this.deps.taskManager.advanceState(task, 'parsed');
 
     if (parsed.mode === 'preview') {
-      await this.executionService.runPreview(ctx, task, parsed.filePath, parsed.instruction, userId);
+      await this.executionService.runPreview(ctx, task, parsed.filePath, parsed.instruction, userId, this.buildPolicyContext(modeManager, canApplyChanges));
       return;
     }
 
     if (parsed.mode === 'goal') {
-      await this.executionService.runGoalPreview(ctx, task, parsed.goal, userId);
+      await this.executionService.runGoalPreview(ctx, task, parsed.goal, userId, this.buildPolicyContext(modeManager, canApplyChanges));
       return;
     }
 
@@ -175,6 +176,16 @@ export class TelegramSelfModificationController {
       '/selfmod goal -- create a new capability for on-demand media',
       '/selfmod apply 123e4567-e89b-12d3-a456-426614174000',
     ].join('\n');
+  }
+
+  private buildPolicyContext(
+    modeManager: { isSufficientFor(level: string): boolean },
+    ownerOrTrusted: boolean,
+  ): SelfmodPathCheckContext {
+    return {
+      buildMode: modeManager.isSufficientFor('exec'),
+      ownerOrTrusted,
+    };
   }
 
   private canApplySelfModification(userId: string): boolean {

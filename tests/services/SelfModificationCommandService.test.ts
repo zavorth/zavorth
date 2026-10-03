@@ -57,6 +57,38 @@ describe('SelfModificationCommandService', () => {
     expect(engine.previewModification).not.toHaveBeenCalled();
   });
 
+  it('blocks core previews before touching the engine when the policy context is absent', async () => {
+    fs.mkdirSync(path.join(projectRoot, 'src', 'services'), { recursive: true });
+    fs.writeFileSync(path.join(projectRoot, 'src', 'services', 'Foo.ts'), 'export const x = 1;\n', 'utf8');
+
+    const engine = asPartial({
+      previewModification: jest.fn(),
+    });
+    const safeModificationService = asPartial({
+      validateCandidate: jest.fn(),
+      safeApply: jest.fn(),
+    });
+    const service = new SelfModificationCommandService({
+      projectRoot,
+      previewDir,
+      engine,
+      safeModificationService,
+    });
+
+    const result = await service.createPreview('src/services/Foo.ts', 'alterar algo', '42');
+
+    expect(result.success).toBe(false);
+    expect(result.summary).toMatch(/BUILD mode/i);
+    expect(engine.previewModification).not.toHaveBeenCalled();
+
+    const allowed = await service.createPreview('src/services/Foo.ts', 'alterar algo', '42', {
+      buildMode: true,
+      ownerOrTrusted: true,
+    });
+    expect(engine.previewModification).toHaveBeenCalled();
+    expect(allowed.summary).not.toMatch(/BUILD mode|owner or trusted/i);
+  });
+
   it('rejects extensions without a safe validator', async () => {
     const engine = asPartial({
       previewModification: jest.fn(),
@@ -160,7 +192,10 @@ describe('SelfModificationCommandService', () => {
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
-    const preview = await service.createPreview('src/sample.ts', 'atualize o valor para 2', '42');
+    const preview = await service.createPreview('src/sample.ts', 'atualize o valor para 2', '42', {
+      buildMode: true,
+      ownerOrTrusted: true,
+    });
 
     expect(preview.success).toBe(true);
     expect(preview.previewId).toBeTruthy();
@@ -233,7 +268,10 @@ describe('SelfModificationCommandService', () => {
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
-    const preview = await service.createPreview('src/sample.ts', 'atualize o valor para 2', '42');
+    const preview = await service.createPreview('src/sample.ts', 'atualize o valor para 2', '42', {
+      buildMode: true,
+      ownerOrTrusted: true,
+    });
     fs.writeFileSync(absolutePath, 'export const value = 99;\n', 'utf8');
 
     const apply = await service.applyPreview(preview.previewId!, '42');
@@ -354,7 +392,10 @@ describe('SelfModificationCommandService', () => {
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
-    const preview = await service.createGoalPreview('fortalecer o gateway web com seguranca operacional', '42');
+    const preview = await service.createGoalPreview('fortalecer o gateway web com seguranca operacional', '42', {
+      buildMode: true,
+      ownerOrTrusted: true,
+    });
 
     expect(preview.success).toBe(true);
     expect(preview.mode).toBe('goal');

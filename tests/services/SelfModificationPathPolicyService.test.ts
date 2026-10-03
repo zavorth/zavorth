@@ -75,6 +75,20 @@ describe('SelfModificationPathPolicyService', () => {
     expect(policy.check('.env').allowed).toBe(false);
   });
 
+  it('blocks src/** fail-closed when the policy context is absent', () => {
+    const policy = new SelfModificationPathPolicyService({ projectRoot: root });
+    const noContext = policy.check('src/services/Foo.ts');
+    expect(noContext.allowed).toBe(false);
+    expect(noContext.tier).toBe('core');
+    expect(noContext.reason).toMatch(/BUILD/i);
+
+    const emptyContext = policy.check('src/services/Foo.ts', {});
+    expect(emptyContext.allowed).toBe(false);
+
+    const standardWithoutContext = policy.check('skills/demo/SKILL.md');
+    expect(standardWithoutContext.allowed).toBe(true);
+  });
+
   it('marks src/** as core requiring BUILD + owner when context false', () => {
     const policy = new SelfModificationPathPolicyService({ projectRoot: root });
     const blockedBuild = policy.check('src/services/Foo.ts', {

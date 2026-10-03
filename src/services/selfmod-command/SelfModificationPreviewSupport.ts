@@ -79,9 +79,10 @@ export class SelfModificationPreviewSupport {
     rawFilePath: string,
     instruction: string,
     requestedBy: string,
+    policyContext: SelfmodPathCheckContext = {},
   ): Promise<SelfModificationPreviewResult> {
     try {
-      const commandValidation = this.options.validateCommandTarget(rawFilePath);
+      const commandValidation = this.options.validateCommandTarget(rawFilePath, policyContext);
       if (!commandValidation.allowed) {
         return {
           success: false,
@@ -180,7 +181,11 @@ export class SelfModificationPreviewSupport {
     }
   }
 
-  public async createGoalPreview(goal: string, requestedBy: string): Promise<SelfModificationPreviewResult> {
+  public async createGoalPreview(
+    goal: string,
+    requestedBy: string,
+    policyContext: SelfmodPathCheckContext = {},
+  ): Promise<SelfModificationPreviewResult> {
     const normalizedGoal = String(goal || '').trim();
     if (!normalizedGoal) {
       return {
@@ -205,7 +210,7 @@ export class SelfModificationPreviewSupport {
       const validations: SelfmodValidationReport[] = [];
 
       for (const plannedChange of plan.changes.slice(0, 6)) {
-        const targetValidation = this.options.validateCommandTarget(plannedChange.filePath);
+        const targetValidation = this.options.validateCommandTarget(plannedChange.filePath, policyContext);
         if (!targetValidation.allowed) {
           return {
             success: false,

@@ -172,8 +172,9 @@ export class SelfModificationCommandService {
     rawFilePath: string,
     instruction: string,
     requestedBy: string,
+    policyContext: SelfmodPathCheckContext = {},
   ): Promise<SelfModificationPreviewResult> {
-    const result = await this.previewSupport.createPreview(rawFilePath, instruction, requestedBy);
+    const result = await this.previewSupport.createPreview(rawFilePath, instruction, requestedBy, policyContext);
     return this.withSelfModificationLifecycle(result, {
       operation: 'preview',
       requestedBy,
@@ -183,8 +184,12 @@ export class SelfModificationCommandService {
     });
   }
 
-  public async createGoalPreview(goal: string, requestedBy: string): Promise<SelfModificationPreviewResult> {
-    const result = await this.previewSupport.createGoalPreview(goal, requestedBy);
+  public async createGoalPreview(
+    goal: string,
+    requestedBy: string,
+    policyContext: SelfmodPathCheckContext = {},
+  ): Promise<SelfModificationPreviewResult> {
+    const result = await this.previewSupport.createGoalPreview(goal, requestedBy, policyContext);
     return this.withSelfModificationLifecycle(result, {
       operation: 'preview',
       requestedBy,

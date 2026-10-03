@@ -15,6 +15,11 @@ import {
 
 type PersistTaskFn = (task: Task) => void;
 
+type SelfmodPolicyContext = {
+  buildMode?: boolean;
+  ownerOrTrusted?: boolean;
+};
+
 type SelfModificationExecutionServiceDeps = {
   taskManager: {
     advanceState(task: Task, status: Task['status']): void;
@@ -34,6 +39,7 @@ export class TelegramSelfModificationExecutionService {
     filePath: string,
     instruction: string,
     userId: string,
+    policyContext: SelfmodPolicyContext = {},
   ): Promise<void> {
     this.deps.taskManager.advanceState(task, 'running');
     await this.deps.auditLogger
@@ -58,7 +64,10 @@ export class TelegramSelfModificationExecutionService {
         logger.warn('[TelegramSelfModificationExecution] Selfmod preview request audit-log append failed', err);
       });
 
-    const result = await this.deps.selfModificationService.createPreview(filePath, instruction, userId);
+    const result = await this.deps.selfModificationService.createPreview(filePath, instruction, userId, {
+      buildMode: policyContext.buildMode,
+      ownerOrTrusted: policyContext.ownerOrTrusted,
+    });
     await this.finishPreviewTask(ctx, task, result, filePath);
   }
 
@@ -126,7 +135,13 @@ export class TelegramSelfModificationExecutionService {
     await SmartOutputService.reply(ctx, this.formatApplyReply(result));
   }
 
-  public async runGoalPreview(ctx: Context, task: Task, goal: string, userId: string): Promise<void> {
+  public async runGoalPreview(
+    ctx: Context,
+    task: Task,
+    goal: string,
+    userId: string,
+    policyContext: SelfmodPolicyContext = {},
+  ): Promise<void> {
     this.deps.taskManager.advanceState(task, 'running');
     await this.deps.auditLogger
       .logEvent({
@@ -150,7 +165,10 @@ export class TelegramSelfModificationExecutionService {
         logger.warn('[TelegramSelfModificationExecution] Selfmod goal preview request audit-log append failed', err);
       });
 
-    const result = await this.deps.selfModificationService.createGoalPreview(goal, userId);
+    const result = await this.deps.selfModificationService.createGoalPreview(goal, userId, {
+      buildMode: policyContext.buildMode,
+      ownerOrTrusted: policyContext.ownerOrTrusted,
+    });
     await this.finishPreviewTask(ctx, task, result, goal);
   }
 

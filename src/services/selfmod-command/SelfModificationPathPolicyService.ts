@@ -208,7 +208,7 @@ export class SelfModificationPathPolicyService {
     const requiresBuildMode = matched.requiresBuildMode === true || tier === 'core';
     const requiresOwnerOrTrusted = matched.requiresOwnerOrTrusted === true || tier === 'core';
 
-    if (requiresBuildMode && context.buildMode === false) {
+    if (requiresBuildMode && context.buildMode !== true) {
       return fail(
         `Core path ${relativePath} requires BUILD mode for selfmod.`,
         'core',
@@ -218,7 +218,7 @@ export class SelfModificationPathPolicyService {
         requiresOwnerOrTrusted,
       );
     }
-    if (requiresOwnerOrTrusted && context.ownerOrTrusted === false) {
+    if (requiresOwnerOrTrusted && context.ownerOrTrusted !== true) {
       return fail(
         `Core path ${relativePath} requires owner or trusted operator for selfmod apply/preview.`,
         'core',
