@@ -335,7 +335,7 @@ export class DesignCommentService {
             usage: actualUsage,
           };
         }
-      } catch (error) {
+      } catch (error: unknown) {
         logger.warn('[DesignCommentService] LLM scoped refinement failed, using deterministic fallback', error);
       }
     }
@@ -438,7 +438,7 @@ export class DesignCommentService {
           }
         }
       }
-    } catch (error) {
+    } catch (error: unknown) {
       logger.warn('[DesignCommentService] Failed to load durable comments', error);
     }
   }
@@ -456,7 +456,7 @@ export class DesignCommentService {
       const data = JSON.stringify(Array.from(this.comments.values()), null, 2);
       fs.writeFileSync(tempFile, data, 'utf8');
       fs.renameSync(tempFile, this.commentsFile);
-    } catch (error) {
+    } catch (error: unknown) {
       logger.warn('[DesignCommentService] Failed to persist durable comments', error);
     }
   }

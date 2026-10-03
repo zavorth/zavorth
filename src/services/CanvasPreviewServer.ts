@@ -10,6 +10,7 @@ import type {
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
 import { DesignSelectionBridge } from './design/DesignSelectionBridge';
 import { getDefaultCanvasShareLinkService } from './design/CanvasShareLinkService';
+import { logger } from '../logger.js';
 
 type PreviewRecord = {
   session: CanvasSessionSnapshot;
@@ -118,7 +119,11 @@ export class CanvasPreviewServer {
       try {
         client.write(message);
         delivered++;
-      } catch (_) {
+      } catch (error: unknown) {
+        logger.debug('[CanvasPreviewServer] Failed to write HMR patch to SSE client, removing client', {
+          sessionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
         clients.delete(client);
       }
     }
@@ -135,7 +140,11 @@ export class CanvasPreviewServer {
       try {
         client.write(message);
         delivered++;
-      } catch (_) {
+      } catch (error: unknown) {
+        logger.debug('[CanvasPreviewServer] Failed to write tokens to SSE client, removing client', {
+          sessionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
         clients.delete(client);
       }
     }
@@ -147,7 +156,11 @@ export class CanvasPreviewServer {
       for (const client of clients) {
         try {
           client.end();
-        } catch (_) {}
+        } catch (error: unknown) {
+          logger.debug('[CanvasPreviewServer] Error closing SSE client on server stop', {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
       }
     }
     this.sseClients.clear();
@@ -333,7 +346,11 @@ export class CanvasPreviewServer {
     const heartbeat = setInterval(() => {
       try {
         response.write(': ping\n\n');
-      } catch (_) {
+      } catch (error: unknown) {
+        logger.debug('[CanvasPreviewServer] SSE ping failed, clearing heartbeat interval', {
+          sessionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
         clearInterval(heartbeat);
       }
     }, 15000);
@@ -481,7 +498,12 @@ export class CanvasPreviewServer {
           for (const client of clients) {
             try {
               client.end();
-            } catch (_) {}
+            } catch (error: unknown) {
+              logger.debug('[CanvasPreviewServer] Failed to end expired SSE client', {
+                sessionId,
+                error: error instanceof Error ? error.message : String(error),
+              });
+            }
           }
           this.sseClients.delete(sessionId);
         }
@@ -500,7 +522,12 @@ export class CanvasPreviewServer {
         for (const client of clients) {
           try {
             client.end();
-          } catch (_) {}
+          } catch (error: unknown) {
+            logger.debug('[CanvasPreviewServer] Failed to end evicted SSE client', {
+              sessionId,
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }
         }
         this.sseClients.delete(sessionId);
       }

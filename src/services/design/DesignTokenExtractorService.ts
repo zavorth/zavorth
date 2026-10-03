@@ -215,7 +215,7 @@ export class DesignTokenExtractorService {
           const content = fs.readFileSync(fullPath, 'utf8');
           aggregatedContent += `\n/* file: ${rel} */\n${content}`;
           foundFiles.push(rel);
-        } catch (err) {
+        } catch (err: unknown) {
           logger.warn(`[DesignTokenExtractorService] Failed to read ${fullPath}`, err);
         }
       }

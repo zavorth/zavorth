@@ -310,7 +310,7 @@ export class CanvasSessionService {
         if (fs.existsSync(filePath)) {
           fs.unlinkSync(filePath);
         }
-      } catch (error) {
+      } catch (error: unknown) {
         logger.warn(`[Canvas Session] Failed to delete session file for ${sessionId}`, error);
       }
     }
@@ -343,11 +343,11 @@ export class CanvasSessionService {
           if (parsed && typeof parsed.sessionId === 'string' && Array.isArray(parsed.attempts)) {
             this.sessions.set(parsed.sessionId, parsed);
           }
-        } catch (fileError) {
+        } catch (fileError: unknown) {
           logger.warn(`[Canvas Session] Failed to load session from ${fileName}`, fileError);
         }
       }
-    } catch (error) {
+    } catch (error: unknown) {
       logger.warn('[Canvas Session] Failed to initialize storage directory', error);
     }
   }
@@ -367,7 +367,7 @@ export class CanvasSessionService {
       const tempPath = `${filePath}.${randomUUID().slice(0, 8)}.tmp`;
       fs.writeFileSync(tempPath, JSON.stringify(session, null, 2), 'utf8');
       fs.renameSync(tempPath, filePath);
-    } catch (error) {
+    } catch (error: unknown) {
       logger.warn(`[Canvas Session] Failed to persist session ${session.sessionId} to disk`, error);
     }
   }

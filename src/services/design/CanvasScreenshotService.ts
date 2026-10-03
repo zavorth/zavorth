@@ -145,7 +145,11 @@ export class CanvasScreenshotService {
         const screenshot = await page.screenshot({ type: 'png' });
         return Buffer.from(screenshot);
       } finally {
-        await browser.close().catch(() => undefined);
+        await browser.close().catch((closeError: unknown) => {
+          logger.debug('[CanvasScreenshotService] Headless browser close error suppressed', {
+            error: closeError instanceof Error ? closeError.message : String(closeError),
+          });
+        });
       }
     } catch (err: unknown) {
       logger.warn('[CanvasScreenshotService] Headless browser screenshot capture failed, falling back to valid PNG buffer', err);

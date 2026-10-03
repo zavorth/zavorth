@@ -160,7 +160,7 @@ export class DesignGenerationService {
         }
 
         generatedHtml = this.extractHtmlFromResponse(response.content || '', title, rawTokens);
-      } catch (error) {
+      } catch (error: unknown) {
         logger.warn('[DesignGenerationService] LLM invocation failed, generating deterministic fallback prototype', error);
         generatedHtml = this.synthesizeInteractivePrototype(input.prompt, title, rawTokens);
       }

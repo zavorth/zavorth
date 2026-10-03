@@ -98,7 +98,13 @@ export class DockerSandboxRuntime implements ISandboxRuntime {
 
     if (!DockerSandboxRuntime.garbageCollected) {
       DockerSandboxRuntime.garbageCollected = true;
-      setTimeout(() => this.cleanupOrphanedJails().catch(() => undefined), 1000);
+      setTimeout(() => {
+        this.cleanupOrphanedJails().catch((err: unknown) => {
+          logger.debug('[DockerSandboxRuntime] Initial cleanup warning', {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+      }, 1000);
     }
   }
 
@@ -658,7 +664,10 @@ export class DockerSandboxRuntime implements ISandboxRuntime {
               cleaned++;
             }
           } catch (error: unknown) {
-            // ignore stat or delete errors for specific folders
+            logger.debug('[DockerSandboxRuntime] Failed to stat or clean orphaned temp entry', {
+              entry,
+              error: error instanceof Error ? error.message : String(error),
+            });
           }
         }
       }

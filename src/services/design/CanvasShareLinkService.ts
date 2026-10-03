@@ -196,7 +196,7 @@ export class CanvasShareLinkService {
           }
         }
       }
-    } catch (err) {
+    } catch (err: unknown) {
       logger.warn('[CanvasShareLinkService] Failed to load share links from disk', err);
     }
   }
@@ -212,7 +212,7 @@ export class CanvasShareLinkService {
       const tempFile = `${this.storageFile}.tmp`;
       fs.writeFileSync(tempFile, JSON.stringify(Array.from(this.links.values()), null, 2), 'utf8');
       fs.renameSync(tempFile, this.storageFile);
-    } catch (err) {
+    } catch (err: unknown) {
       logger.warn('[CanvasShareLinkService] Failed to persist share links to disk', err);
     }
   }

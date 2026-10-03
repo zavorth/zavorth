@@ -212,7 +212,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     });
 
     let childProcess: ChildProcess | null = null;
-    let containerId: string | null = null;
+    const containerId: string | null = null;
 
     try {
       const parts = request.command.trim().split(/\s+/);
@@ -233,7 +233,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       childProcess.on('error', (err) => {
         logger.warn(`[SandboxProcessRuntime] Process error for session ${request.sessionId}:`, err);
       });
-    } catch (error) {
+    } catch (error: unknown) {
       logger.warn(`[SandboxProcessRuntime] Spawn failed for session ${request.sessionId}:`, error);
     }
 
@@ -340,7 +340,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     if (entry.proxyServer) {
       try {
         await new Promise<void>((resolve) => entry.proxyServer!.close(() => resolve()));
-      } catch (err) {
+      } catch (err: unknown) {
         logger.warn(`[SandboxProcessRuntime] Proxy close warning:`, err);
       }
     }
@@ -392,7 +392,12 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
                 blockedAt: new Date().toISOString(),
               };
               egressEvents.push(event);
-            } catch (_) {}
+            } catch (err: unknown) {
+              logger.debug('[SandboxProcessRuntime] Failed to parse client egress report', {
+                sessionId,
+                error: err instanceof Error ? err.message : String(err),
+              });
+            }
             res.writeHead(204);
             res.end();
           });
@@ -469,7 +474,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       });
       server.listen(proxyPort, '127.0.0.1');
       return server;
-    } catch (err) {
+    } catch (err: unknown) {
       logger.warn(`[SandboxProcessRuntime] Failed to bind proxy server on port ${proxyPort}:`, err);
       return null;
     }
@@ -502,12 +507,15 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       if (process.platform === 'win32' && pid && !this.isCustomSpawnRunner) {
         try {
           execSync(`taskkill /pid ${pid} /T /F`, { stdio: 'ignore', timeout: 2000 });
-        } catch {
-          // Process tree may already be dead or taskkill exited non-zero
+        } catch (killError: unknown) {
+          logger.debug('[SandboxProcessRuntime] Taskkill exited with notice (process tree may already be dead)', {
+            pid,
+            error: killError instanceof Error ? killError.message : String(killError),
+          });
         }
       }
       child.kill('SIGTERM');
-    } catch (err) {
+    } catch (err: unknown) {
       logger.warn('[SandboxProcessRuntime] Process termination error:', err);
     }
   }

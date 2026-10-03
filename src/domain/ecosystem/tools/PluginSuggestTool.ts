@@ -5,6 +5,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { PluginOsSuggestService } from '../../../services/PluginOsSuggestService.js';
 import { CapabilityMissService } from '../../../services/CapabilityMissService.js';
 import { config as runtimeConfig } from '../../../config/index.js';
+import { logger } from '../../../logger.js';
 
 /**
  * Daily agent tool: suggest a plugin for the user's need with Enable vs Recommend-only.
@@ -160,8 +161,11 @@ export class PluginSuggestTool extends BaseTool {
           root: this.projectRoot,
         });
         installSuggestions = miss.suggestions;
-      } catch {
-        /* soft */
+      } catch (err: unknown) {
+        logger.debug('[PluginSuggestTool] Soft capability miss resolution failed', {
+          intent,
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
 
       return JSON.stringify(

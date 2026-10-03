@@ -5,6 +5,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { PluginRouterService } from '../../../services/PluginRouterService.js';
 import { CapabilityMissService } from '../../../services/CapabilityMissService.js';
 import { config as runtimeConfig } from '../../../config/index.js';
+import { logger } from '../../../logger.js';
 
 /**
  * Agent-facing Plugin OS router. Recommends plugins for a natural-language
@@ -185,8 +186,11 @@ export class PluginRecommendTool extends BaseTool {
           limit,
           root: this.projectRoot,
         }).suggestions;
-      } catch {
-        /* soft */
+      } catch (err: unknown) {
+        logger.debug('[PluginRecommendTool] Soft capability miss resolution failed', {
+          intent,
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
 
       return JSON.stringify(

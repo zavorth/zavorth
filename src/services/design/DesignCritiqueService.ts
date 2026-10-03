@@ -16,6 +16,7 @@ import type {
 import { CanvasScreenshotService } from './CanvasScreenshotService.js';
 import { CanvasSessionService } from '../CanvasSessionService.js';
 import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
+import { logger } from '../../logger.js';
 
 export interface DesignCritiqueServiceOptions {
   readonly sessionService?: CanvasSessionService;
@@ -244,8 +245,12 @@ export class DesignCritiqueService {
         visionRef = screenshotResult.artifactRef;
         promptInjectionDetected = screenshotResult.promptInjectionDetected;
         policyDecision = screenshotResult.policyDecision;
-      } catch (_) {
-        // Fallback gracefully without breaking audit
+      } catch (error: unknown) {
+        logger.warn('[DesignCritiqueService] Screenshot capture fallback triggered during critique', {
+          sessionId: session.sessionId,
+          attemptId: attempt.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
     }
 

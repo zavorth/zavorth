@@ -1,6 +1,7 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { SandboxProcessRuntime } from '../../../services/sandbox/SandboxProcessRuntime.js';
+import { logger } from '../../../logger.js';
 
 let defaultRuntimeInstance: SandboxProcessRuntime | null = null;
 
@@ -183,7 +184,8 @@ export class SandboxServeTool extends BaseTool {
         ok: false,
         error: `Unknown action "${action}". Supported actions: "start", "stop", "status", "list".`,
       });
-    } catch (error) {
+    } catch (error: unknown) {
+      logger.warn(`[SandboxServeTool] Execution failed for action ${action}`, error);
       return JSON.stringify({
         ok: false,
         action,

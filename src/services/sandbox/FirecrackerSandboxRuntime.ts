@@ -274,23 +274,34 @@ export class FirecrackerSandboxRuntime implements ISandboxRuntime {
     try {
       this.firecrackerApiCall(socketPath, 'PUT', '/actions', {
         action_type: 'SendCtrlAltDel',
-      }).catch((err) => { logger.warn("[auto-fix] Empty catch block", err); });
-    } catch (error: unknown) {// ignore
-      logger.warn('[Firecracker Sandbox Runtime] process execution failed', error);
+      }).catch((err: unknown) => {
+        logger.debug('[FirecrackerSandboxRuntime] Shutdown action SendCtrlAltDel warning', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+    } catch (error: unknown) {
+      logger.debug('[FirecrackerSandboxRuntime] Failed to issue API teardown call', {
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
 
     if (firecrackerProcess) {
       try {
         firecrackerProcess.kill('SIGKILL');
-      } catch (error: unknown) {// ignore
-      logger.warn('[Firecracker Sandbox Runtime] operation failed', error);
-    }
+      } catch (error: unknown) {
+        logger.debug('[FirecrackerSandboxRuntime] Firecracker process kill warning', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
     }
 
     try {
       fs.rmSync(vmDir, { recursive: true, force: true });
-    } catch (error: unknown) {// ignore
-      logger.warn('[Firecracker Sandbox Runtime] operation failed', error);
+    } catch (error: unknown) {
+      logger.debug('[FirecrackerSandboxRuntime] VM directory cleanup warning', {
+        vmDir,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
