@@ -66,6 +66,7 @@ import { DesignDirectEditTool } from '../tools/DesignDirectEditTool.js';
 import { DesignCritiqueTool } from '../tools/DesignCritiqueTool.js';
 import { DesignShareTool } from '../tools/DesignShareTool.js';
 import { DesignTokenTool } from '../tools/DesignTokenTool.js';
+import { SandboxServeTool } from '../tools/SandboxServeTool.js';
 import { MediaAnalysisTool } from '../tools/MediaAnalysisTool.js';
 import { NodeMeshTool } from '../tools/NodeMeshTool.js';
 import { VideoGenerationTool } from '../tools/VideoGenerationTool.js';
@@ -517,6 +518,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new DesignCritiqueTool());
   toolRegistry.register(new DesignShareTool());
   toolRegistry.register(new DesignTokenTool());
+  toolRegistry.register(new SandboxServeTool());
 
   // Multi-model consensus — user-owned panel (no product-default models)
   const consensusLlmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();

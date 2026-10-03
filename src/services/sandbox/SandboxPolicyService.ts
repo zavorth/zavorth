@@ -325,4 +325,55 @@ export class SandboxPolicyService {
 
     return 'shell';
   }
+
+  public isPortAllowed(port: number): boolean {
+    if (!Number.isInteger(port) || port <= 1024 || port > 65535) {
+      return false;
+    }
+    const blockedPorts = new Set([
+      1433, 1521, 2049, 2375, 2376, 3306, 3389, 4369, 5000, 5432, 5900, 6379, 8080, 8443, 9042, 9092, 11211, 27017, 28017,
+    ]);
+    return !blockedPorts.has(port);
+  }
+
+  public validateServePolicy(request: {
+    port: number;
+    host?: string;
+    userApproved?: boolean;
+    command?: string;
+  }): { allowed: boolean; reason?: string } {
+    const host = request.host || '127.0.0.1';
+    if (host !== '127.0.0.1' && host !== 'localhost') {
+      return {
+        allowed: false,
+        reason: 'Publish host must be bound to 127.0.0.1 only (binding to 0.0.0.0 or external interface is prohibited).',
+      };
+    }
+
+    if (!this.isPortAllowed(request.port)) {
+      return {
+        allowed: false,
+        reason: `Port ${request.port} is outside the allowed non-privileged unreserved port range (1025-65535 excluding database and infrastructure ports).`,
+      };
+    }
+
+    if (request.userApproved !== true) {
+      return {
+        allowed: false,
+        reason: 'Explicit user approval is required to escalate beyond StaticHtmlRuntime to SandboxProcessRuntime.',
+      };
+    }
+
+    if (request.command) {
+      const isHighRisk = HIGH_RISK_CODE_PATTERNS.some((pattern) => pattern.test(request.command!));
+      if (isHighRisk) {
+        return {
+          allowed: false,
+          reason: 'Command contains critical high-risk execution patterns rejected by SandboxPolicyService.',
+        };
+      }
+    }
+
+    return { allowed: true };
+  }
 }
