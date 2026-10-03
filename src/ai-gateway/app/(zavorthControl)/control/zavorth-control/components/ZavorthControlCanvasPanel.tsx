@@ -48,6 +48,15 @@ export interface CanvasCritiqueReport {
   issues: CanvasCritiqueIssue[];
   autoFixApplied?: boolean;
   summary?: string;
+  a11yAudit?: {
+    score?: number;
+    passed?: boolean;
+    contrastIssues?: readonly unknown[];
+    tapTargetIssues?: readonly unknown[];
+    semanticIssues?: readonly unknown[];
+    focusIssues?: readonly unknown[];
+    colorBlindWarnings?: readonly unknown[];
+  };
 }
 
 export interface CanvasInspectedElement {
@@ -659,6 +668,34 @@ export function ZavorthControlCanvasPanel({
       !k.includes('color') && !v.startsWith('#') && !v.startsWith('rgb') && !v.startsWith('hsl'),
     );
   }, [resolvedTokens]);
+
+  const hasContrastIssue = useMemo(
+    () =>
+      Boolean(critique?.a11yAudit?.contrastIssues && critique.a11yAudit.contrastIssues.length > 0) ||
+      (critique?.issues?.some((i) => i.category === 'contrast' || /contrast/i.test(i.label)) ?? false),
+    [critique?.a11yAudit?.contrastIssues, critique?.issues],
+  );
+
+  const hasTapTargetIssue = useMemo(
+    () =>
+      Boolean(critique?.a11yAudit?.tapTargetIssues && critique.a11yAudit.tapTargetIssues.length > 0) ||
+      (critique?.issues?.some((i) => i.category === 'touch' || i.category === 'tap-target' || /touch|tap\s*target/i.test(i.label)) ?? false),
+    [critique?.a11yAudit?.tapTargetIssues, critique?.issues],
+  );
+
+  const hasSemanticIssue = useMemo(
+    () =>
+      Boolean(critique?.a11yAudit?.semanticIssues && critique.a11yAudit.semanticIssues.length > 0) ||
+      (critique?.issues?.some((i) => i.category === 'semantic' || /heading|monotonic|semantic/i.test(i.label)) ?? false),
+    [critique?.a11yAudit?.semanticIssues, critique?.issues],
+  );
+
+  const hasSecurityIssue = useMemo(
+    () =>
+      critique?.complianceLevel === 'FAIL' ||
+      (critique?.issues?.some((i) => i.severity === 'high' && /egress|csp|security/i.test(i.label)) ?? false),
+    [critique?.complianceLevel, critique?.issues],
+  );
 
   // View Mode & Split State
   const [internalViewMode, setInternalViewMode] = useState<CanvasViewMode>(isFullScreen ? 'full' : controlledViewMode);
@@ -1988,32 +2025,48 @@ export function ZavorthControlCanvasPanel({
               <section className="zv-canvas-critique-checklist">
                 <h4>Heuristic Quality Checks</h4>
                 <div className="zv-canvas-checklist-items">
-                  <div className="zv-canvas-check-row zv-canvas-check-row--pass">
-                    <span>✓</span>
+                  <div className={`zv-canvas-check-row ${hasContrastIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                    <span>{hasContrastIssue ? '⚠' : '✓'}</span>
                     <div>
                       <strong>Text Contrast Ratio</strong>
-                      <small>All text elements exceed 4.5:1 against background (AA standard).</small>
+                      <small>
+                        {hasContrastIssue
+                          ? 'Contrast issues detected below 4.5:1 ratio (AA standard).'
+                          : 'All text elements exceed 4.5:1 against background (AA standard).'}
+                      </small>
                     </div>
                   </div>
-                  <div className="zv-canvas-check-row zv-canvas-check-row--pass">
-                    <span>✓</span>
+                  <div className={`zv-canvas-check-row ${hasTapTargetIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                    <span>{hasTapTargetIssue ? '⚠' : '✓'}</span>
                     <div>
                       <strong>Touch Target Dimensions</strong>
-                      <small>Interactive buttons and inputs exceed 44×44px on mobile viewports.</small>
+                      <small>
+                        {hasTapTargetIssue
+                          ? 'Interactive buttons or inputs below 44×44px detected.'
+                          : 'Interactive buttons and inputs exceed 44×44px on mobile viewports.'}
+                      </small>
                     </div>
                   </div>
-                  <div className="zv-canvas-check-row zv-canvas-check-row--pass">
-                    <span>✓</span>
+                  <div className={`zv-canvas-check-row ${hasSemanticIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                    <span>{hasSemanticIssue ? '⚠' : '✓'}</span>
                     <div>
                       <strong>Heading Monotonicity</strong>
-                      <small>Heading ranks follow strict sequential hierarchy (H1 → H2 → H3).</small>
+                      <small>
+                        {hasSemanticIssue
+                          ? 'Heading ranks or semantic structure require attention.'
+                          : 'Heading ranks follow strict sequential hierarchy (H1 → H2 → H3).'}
+                      </small>
                     </div>
                   </div>
-                  <div className="zv-canvas-check-row zv-canvas-check-row--pass">
-                    <span>✓</span>
+                  <div className={`zv-canvas-check-row ${hasSecurityIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                    <span>{hasSecurityIssue ? '⚠' : '✓'}</span>
                     <div>
                       <strong>Dual Egress & CSP Guard</strong>
-                      <small>Unapproved external endpoints quarantined by CanvasEgressGuardService.</small>
+                      <small>
+                        {hasSecurityIssue
+                          ? 'Unapproved network egress attempt detected.'
+                          : 'Unapproved external endpoints quarantined by CanvasEgressGuardService.'}
+                      </small>
                     </div>
                   </div>
                 </div>

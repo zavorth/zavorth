@@ -45,7 +45,7 @@ describe('plugins singular alias surface', () => {
   });
 
   it('LiveNamespaces switch includes plugin alias (source contract)', () => {
-    const livePath = path.resolve(__dirname, '../../../src/cli/ZavorthCliLiveNamespaces.ts');
+    const livePath = path.resolve(__dirname, '../../../src/presentation/cli/ZavorthCliLiveNamespaces.ts');
     const source = fs.readFileSync(livePath, 'utf8');
     expect(source).toContain("case 'plugin'");
     expect(source).toContain("case 'plugins'");

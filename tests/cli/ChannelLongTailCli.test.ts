@@ -87,7 +87,7 @@ describe('ChannelCompletenessCli intents', () => {
 });
 
 describe('channels completeness launcher wiring', () => {
-  const launcher = readFileSync(join(root, 'src/cli/ZavorthCliBuiltinLauncher.ts'), 'utf8');
+  const launcher = readFileSync(join(root, 'src/presentation/cli//ZavorthCliBuiltinLauncher.ts'), 'utf8');
 
   it('wires atlas matrix and long-tail activation before doctor deepening', () => {
     expect(launcher).toContain("['atlas', 'matrix', 'capability-atlas'");

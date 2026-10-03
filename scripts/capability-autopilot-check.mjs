@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/CapabilityAutopilotService.ts',
-      'src/cli/ZavorthCliCapabilityAutopilotRenderer.ts',
+      'src/presentation/cli//ZavorthCliCapabilityAutopilotRenderer.ts',
       'tests/runtime/agent/capabilityAutopilotService.test.ts',
       'tests/runtime/agent/AgentRunServiceCapabilityAutopilot.test.ts',
       'tests/cli/ZavorthCliCapabilityAutopilot.test.ts',
@@ -58,8 +58,8 @@ const rules = [
     label: 'CLI exposes Personal Ops Autopilot',
     target: 'zavorth capability renders governed suggestions in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliCapabilityAutopilotRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliCapabilityAutopilotRenderer.ts',
       'tests/cli/ZavorthCliCapabilityAutopilot.test.ts',
     ],
     needles: [

@@ -46,12 +46,12 @@ function exists(rel) {
       mustNot: [],
     },
     {
-      file: 'src/services/control/ControlTrustLoopModel.ts',
+      file: 'src/domain/surface/application/services/control//ControlTrustLoopModel.ts',
       must: [/liveReady === true/, /Catalog only|catalog/],
       mustNot: [],
     },
     {
-      file: 'src/cli/ZavorthCliVisualTheme.ts',
+      file: 'src/presentation/cli//ZavorthCliVisualTheme.ts',
       must: [/NO_COLOR/, /FORCE_COLOR/, /00e88f|#00e88f|232.*143/],
       mustNot: [/255;122;24/], // orange brand retired in primary tokens
     },

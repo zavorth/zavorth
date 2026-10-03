@@ -58,7 +58,7 @@ checks.push(contains('scripts/installer-release-manifest.mjs', [
 checks.push(noMojibake('scripts/install.sh'));
 checks.push(noMojibake('scripts/install.ps1'));
 checks.push(noMojibake('scripts/installer-release-manifest.mjs'));
-checks.push(noMojibake('src/cli/presentation/TerminalTheme.ts'));
+checks.push(noMojibake('src/presentation/cli//presentation/TerminalTheme.ts'));
 
 const failed = checks.filter((check) => !check.passed);
 if (failed.length > 0) {

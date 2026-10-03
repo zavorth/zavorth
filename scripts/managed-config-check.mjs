@@ -5,9 +5,9 @@ import path from 'node:path';
 const root = process.cwd();
 const checks = [
   fileExists('src/services/ZavorthManagedConfigService.ts'),
-  fileExists('src/cli/managed-config/ZavorthManagedConfigCommand.ts'),
+  fileExists('src/presentation/cli//managed-config/ZavorthManagedConfigCommand.ts'),
   fileExists('tests/cli/managed-config/ZavorthManagedConfigCommand.test.ts'),
-  contains('src/cli/ZavorthCliRegistry.ts', ['handleZavorthManagedConfigCommand']),
+  contains('src/presentation/cli//ZavorthCliRegistry.ts', ['handleZavorthManagedConfigCommand']),
   contains('src/services/ZavorthManagedConfigService.ts', [
     'ZAVORTH_DEPLOYMENT_KEY',
     'ZAVORTH_MANAGED_CONFIG_URL',
@@ -15,7 +15,7 @@ const checks = [
     'Raw secret-like value is not allowed',
     'managed_config_receipts.jsonl',
   ]),
-  contains('src/cli/managed-config/ZavorthManagedConfigCommand.ts', [
+  contains('src/presentation/cli//managed-config/ZavorthManagedConfigCommand.ts', [
     'Managed Config Preview',
     'checksum',
     'deployment-key',

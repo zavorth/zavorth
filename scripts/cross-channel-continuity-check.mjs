@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/CrossChannelContinuityService.ts',
-      'src/cli/ZavorthCliCrossChannelContinuityRenderer.ts',
+      'src/presentation/cli//ZavorthCliCrossChannelContinuityRenderer.ts',
       'tests/runtime/agent/CrossChannelContinuityService.test.ts',
       'tests/runtime/agent/AgentRunServiceCrossChannelContinuity.test.ts',
       'tests/cli/ZavorthCliCrossChannelContinuity.test.ts',
@@ -58,8 +58,8 @@ const rules = [
     label: 'CLI exposes Cross-Channel Continuity',
     target: 'zavorth continuity renders channel continuity in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliCrossChannelContinuityRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliCrossChannelContinuityRenderer.ts',
       'tests/cli/ZavorthCliCrossChannelContinuity.test.ts',
     ],
     needles: [

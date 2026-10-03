@@ -180,13 +180,13 @@ function isExcludedFromUnusedCheck(file: string): boolean {
   const normalized = file.replace(/\\/g, '/');
   const ignoreDirs = [
     'src/sdk/',
-    'src/zavorth-control/',
-    'src/web/',
+    'src/presentation/zavorth-control//',
+    'src/presentation/web//',
     'src/gateways/',
     'src/providers/',
     'src/domain/ecosystem/tools/',
     'src/adapters/',
-    'src/cli/',
+    'src/presentation/cli//',
     'src/types/',
     'src/nodes/',
     'src/satellite/',

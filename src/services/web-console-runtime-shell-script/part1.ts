@@ -1,7 +1,1 @@
-import { runtimeShellScriptPart1Seg1 } from './part1-seg1.js';
-import { runtimeShellScriptPart1Seg2 } from './part1-seg2.js';
-
-export const runtimeShellScriptPart1: string = [
-  runtimeShellScriptPart1Seg1,
-  runtimeShellScriptPart1Seg2,
-].join('\n');
+export * from '../../domain/surface/infrastructure/adapters/web-console-runtime-shell-script/part1.js';

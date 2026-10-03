@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/SafetyNarrativeService.ts',
-      'src/cli/ZavorthCliSafetyNarrativeRenderer.ts',
+      'src/presentation/cli//ZavorthCliSafetyNarrativeRenderer.ts',
       'tests/runtime/agent/SafetyNarrativeService.test.ts',
       'tests/runtime/agent/AgentRunServiceSafetyNarrative.test.ts',
       'tests/cli/ZavorthCliSafetyNarrative.test.ts',
@@ -59,9 +59,9 @@ const rules = [
     label: 'CLI exposes Safety Narrative',
     target: 'zavorth safety renders reasons and safe alternatives in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliSafetyNarrativeRenderer.ts',
-      'src/cli/ZavorthCliSurfaceHelpers.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliSafetyNarrativeRenderer.ts',
+      'src/presentation/cli//ZavorthCliSurfaceHelpers.ts',
       'tests/cli/ZavorthCliSafetyNarrative.test.ts',
     ],
     needles: [

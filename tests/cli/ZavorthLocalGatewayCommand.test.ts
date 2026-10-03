@@ -20,7 +20,7 @@ jest.mock('../../src/storage/Database.js', () => ({
   },
 }));
 
-jest.mock('../../src/cli/ZavorthCliCommandHelpers.js', () => ({
+jest.mock('../../src/presentation/cli/ZavorthCliCommandHelpers.js', () => ({
   buildCliRuntimeFromOverrides: jest.fn().mockResolvedValue({
     agentGateway: {
       handle: jest.fn().mockResolvedValue({ ok: true, output: 'Mocked reply' }),

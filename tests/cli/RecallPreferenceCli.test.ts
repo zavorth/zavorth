@@ -52,7 +52,7 @@ jest.mock('../../src/services/ZavorthLearningRuntimeHubService.js', () => ({
   },
 }));
 
-jest.mock('../../src/cli/RecallCli.js', () => ({
+jest.mock('../../src/presentation/cli/RecallCli.js', () => ({
   formatRecallHelp() {
     return 'zavorth recall\nsession:<id>#msg:<messageId>';
   },

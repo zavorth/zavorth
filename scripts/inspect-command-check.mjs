@@ -5,9 +5,9 @@ import path from 'node:path';
 const root = process.cwd();
 const checks = [
   fileExists('src/services/ZavorthInspectService.ts'),
-  fileExists('src/cli/inspect/ZavorthInspectCommand.ts'),
+  fileExists('src/presentation/cli//inspect/ZavorthInspectCommand.ts'),
   fileExists('tests/cli/inspect/ZavorthInspectCommand.test.ts'),
-  contains('src/cli/ZavorthCliRegistry.ts', [
+  contains('src/presentation/cli//ZavorthCliRegistry.ts', [
     'handleZavorthInspectCommand',
     "commandName === 'inspect'",
   ]),
@@ -17,7 +17,7 @@ const checks = [
     'pendingApprovals',
     'credentialRefs',
   ]),
-  contains('src/cli/inspect/ZavorthInspectCommand.ts', [
+  contains('src/presentation/cli//inspect/ZavorthInspectCommand.ts', [
     'Zavorth Inspect',
     'static workspace scan',
     'live runtime enriched',

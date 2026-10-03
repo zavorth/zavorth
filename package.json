@@ -193,7 +193,7 @@
   ],
   "scripts": {
     "build": "npm run runtime:build --silent && npm run surfaces:check --silent && npm run product:launchers:build --silent",
-    "build:cli": "npx esbuild src/cli/main.ts --bundle --platform=node --format=esm --outfile=dist/cli/main.js --packages=external",
+    "build:cli": "npx esbuild src/presentation/cli/main.ts --bundle --platform=node --format=esm --outfile=dist/cli/main.js --packages=external",
     "runtime:build": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc",
     "product:launchers:build": "npx tsc -p tsconfig.ops.json",
     "dev": "npx nodemon --watch src --ext ts --exec \"npx tsx src/index.ts\"",

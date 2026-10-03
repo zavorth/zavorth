@@ -88,7 +88,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       contract: 'src/runtime/agent/ArtifactMemoryService.ts',
       service: 'src/runtime/agent/ArtifactMemoryService.ts',
       storage: 'run.metadata.artifactMemory',
-      surface: 'src/cli/ZavorthCliArtifactMemoryRenderer.ts',
+      surface: 'src/presentation/cli//ZavorthCliArtifactMemoryRenderer.ts',
       policy: 'src/domain/security',
     },
     markers: [
@@ -108,7 +108,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       contract: 'src/runtime/agent/MemoryWithReceiptsService.ts',
       service: 'src/runtime/agent/MemoryWithReceiptsService.ts',
       storage: 'run.metadata.memoryWithReceipts',
-      surface: 'src/cli/ZavorthCliMemoryWithReceiptsRenderer.ts',
+      surface: 'src/presentation/cli//ZavorthCliMemoryWithReceiptsRenderer.ts',
       policy: 'src/domain/security',
     },
     markers: [
@@ -128,7 +128,7 @@ export const SPECS: MemoryArtifactSpec[] = [
       contract: 'src/runtime/agent/RunArtifactReceiptReplayService.ts',
       service: 'src/runtime/agent/RunArtifactReceiptReplayService.ts',
       storage: 'run observatory receipts',
-      surface: 'src/cli/ZavorthCliRunArtifactReceiptReplayRenderer.ts',
+      surface: 'src/presentation/cli//ZavorthCliRunArtifactReceiptReplayRenderer.ts',
       policy: 'src/domain/security',
     },
     markers: [

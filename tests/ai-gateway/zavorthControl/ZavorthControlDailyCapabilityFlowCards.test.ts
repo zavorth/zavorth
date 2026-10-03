@@ -13,7 +13,7 @@ describe('Zavorth Control daily capability flow cards', () => {
     const source = read('src/ai-gateway/app/(zavorthControl)/control/TerminalInboxSector.tsx');
     const mirrorSource = read('src/ai-gateway/app/(zavorthControl)/control/TerminalInboxSector.tsx');
     const appCss = read('apps/zavorth-control-vite-shell/public/styles/chat.css');
-    const gatewayCss = read('src/zavorth-control/public/zavorth-control-vite-shell/styles/chat.css');
+    const gatewayCss = read('src/presentation/zavorth-control//public/zavorth-control-vite-shell/styles/chat.css');
 
     for (const id of [
       'improve-behavior',

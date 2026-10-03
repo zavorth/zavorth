@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/BlueprintCompletionGateService.ts',
-      'src/cli/ZavorthCliBlueprintCompletionRenderer.ts',
+      'src/presentation/cli//ZavorthCliBlueprintCompletionRenderer.ts',
       'tests/runtime/agent/BlueprintCompletionGateService.test.ts',
       'tests/runtime/agent/AgentRunServiceBlueprintCompletionGate.test.ts',
       'tests/cli/ZavorthCliBlueprintCompletion.test.ts',
@@ -66,8 +66,8 @@ const rules = [
     label: 'CLI exposes blueprint completion',
     target: 'zavorth blueprint-completion renders final blueprint status in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliBlueprintCompletionRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliBlueprintCompletionRenderer.ts',
       'tests/cli/ZavorthCliBlueprintCompletion.test.ts',
     ],
     needles: [

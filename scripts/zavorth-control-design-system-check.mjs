@@ -18,8 +18,8 @@ const files = {
   baseCss: 'apps/zavorth-control-vite-shell/public/styles/base.css',
   componentCss: 'apps/zavorth-control-vite-shell/public/styles/components.css',
   pagesCss: 'apps/zavorth-control-vite-shell/public/styles/pages.css',
-  runtimeIndex: 'src/zavorth-control/public/zavorth-control-vite-shell/index.html',
-  runtimePagesCss: 'src/zavorth-control/public/zavorth-control-vite-shell/styles/pages.css',
+  runtimeIndex: 'src/presentation/zavorth-control//public/zavorth-control-vite-shell/index.html',
+  runtimePagesCss: 'src/presentation/zavorth-control//public/zavorth-control-vite-shell/styles/pages.css',
 };
 
 for (const file of Object.values(files)) {

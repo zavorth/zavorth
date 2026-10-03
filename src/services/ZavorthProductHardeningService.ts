@@ -166,10 +166,10 @@ export class ZavorthProductHardeningService {
 
   private installUx(): ZavorthProductHardeningArea {
     const setupScript = this.exists('scripts/setup-v3.ts') && Boolean(this.packageScripts().setup);
-    const setupStudio = this.hasMarker('src/cli/ZavorthSetupStudioService.ts', 'skillsGovernanceMode')
-      && this.hasMarker('src/cli/ZavorthProviderChannelWizardService.ts', 'wakeDetector');
+    const setupStudio = this.hasMarker('src/presentation/cli//ZavorthSetupStudioService.ts', 'skillsGovernanceMode')
+      && this.hasMarker('src/presentation/cli//ZavorthProviderChannelWizardService.ts', 'wakeDetector');
     const homeCommands = this.exists('src/services/ZavorthHomePathService.ts')
-      && this.exists('src/cli/home/ZavorthCliHomeCommand.ts')
+      && this.exists('src/presentation/cli//home/ZavorthCliHomeCommand.ts')
       && this.hasMarker('src/services/ZavorthHomePathService.ts', 'migratePreviewCommand');
     const wakeCommands = this.exists('src/services/VoiceWakeRuntimeService.ts')
       && this.exists('src/services/VoiceWakeDetectorSetupService.ts')

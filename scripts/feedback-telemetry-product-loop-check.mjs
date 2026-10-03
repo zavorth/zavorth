@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/FeedbackTelemetryProductLoopService.ts',
-      'src/cli/ZavorthCliFeedbackTelemetryProductLoopRenderer.ts',
+      'src/presentation/cli//ZavorthCliFeedbackTelemetryProductLoopRenderer.ts',
       'tests/runtime/agent/FeedbackTelemetryProductLoopService.test.ts',
       'tests/runtime/agent/AgentRunServiceFeedbackTelemetryProductLoop.test.ts',
       'tests/cli/ZavorthCliFeedbackTelemetryProductLoop.test.ts',
@@ -61,8 +61,8 @@ const rules = [
     label: 'CLI exposes feedback product loop',
     target: 'zavorth feedback-product-loop renders opt-in, redaction preview, revoke/delete and local ledger',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliFeedbackTelemetryProductLoopRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliFeedbackTelemetryProductLoopRenderer.ts',
       'tests/cli/ZavorthCliFeedbackTelemetryProductLoop.test.ts',
     ],
     needles: [

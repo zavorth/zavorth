@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/CapabilityNegotiationService.ts',
-      'src/cli/ZavorthCliCapabilityNegotiationRenderer.ts',
+      'src/presentation/cli//ZavorthCliCapabilityNegotiationRenderer.ts',
       'tests/runtime/agent/CapabilityNegotiationService.test.ts',
       'tests/runtime/agent/AgentRunServiceCapabilityNegotiation.test.ts',
       'tests/cli/ZavorthCliCapabilityNegotiation.test.ts',
@@ -60,8 +60,8 @@ const rules = [
     label: 'CLI exposes Capability Negotiation',
     target: 'zavorth negotiate renders negotiated capabilities in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliCapabilityNegotiationRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliCapabilityNegotiationRenderer.ts',
       'tests/cli/ZavorthCliCapabilityNegotiation.test.ts',
     ],
     needles: [

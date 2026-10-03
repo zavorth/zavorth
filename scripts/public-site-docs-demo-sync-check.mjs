@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/PublicSiteDocsDemoSyncService.ts',
-      'src/cli/ZavorthCliPublicSiteDocsDemoSyncRenderer.ts',
+      'src/presentation/cli//ZavorthCliPublicSiteDocsDemoSyncRenderer.ts',
       'tests/runtime/agent/PublicSiteDocsDemoSyncService.test.ts',
       'tests/runtime/agent/AgentRunServicePublicSiteDocsDemoSync.test.ts',
       'tests/cli/ZavorthCliPublicSiteDocsDemoSync.test.ts',
@@ -63,8 +63,8 @@ const rules = [
     label: 'CLI exposes public sync',
     target: 'zavorth public-sync renders website, docs, demo and release sync in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliPublicSiteDocsDemoSyncRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliPublicSiteDocsDemoSyncRenderer.ts',
       'tests/cli/ZavorthCliPublicSiteDocsDemoSync.test.ts',
     ],
     needles: [

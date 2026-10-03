@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/RunArtifactReceiptReplayService.ts',
-      'src/cli/ZavorthCliRunArtifactReceiptReplayRenderer.ts',
+      'src/presentation/cli//ZavorthCliRunArtifactReceiptReplayRenderer.ts',
       'tests/runtime/agent/RunArtifactReceiptReplayService.test.ts',
       'tests/runtime/agent/AgentRunServiceRunArtifactReceiptReplay.test.ts',
       'tests/cli/ZavorthCliRunArtifactReceiptReplay.test.ts',
@@ -59,8 +59,8 @@ const rules = [
     label: 'CLI exposes replay hardening',
     target: 'zavorth replay renders frames, artifacts and receipts in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliRunArtifactReceiptReplayRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliRunArtifactReceiptReplayRenderer.ts',
       'tests/cli/ZavorthCliRunArtifactReceiptReplay.test.ts',
     ],
     needles: [

@@ -11,7 +11,7 @@ const files = {
   shell: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
   hook: 'src/ai-gateway/app/(zavorthControl)/control/useControlPageClient.ts',
   types: 'src/ai-gateway/app/(zavorthControl)/control/zavorthControlPageClient.types.ts',
-  css: 'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css',
+  css: 'src/presentation/zavorth-control//app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css',
   packageJson: 'package.json',
   productGate: 'scripts/zavorth-product-readiness-gate.mjs',
 };

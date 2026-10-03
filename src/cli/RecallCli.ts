@@ -1,2 +1,1 @@
-// Local for test resolution — jest.local replaces this at runtime
-export function formatRecallHelp(): string { return ''; }
+export * from '../presentation/cli/RecallCli.js';

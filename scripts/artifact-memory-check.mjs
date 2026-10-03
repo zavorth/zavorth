@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ArtifactMemoryService.ts',
-      'src/cli/ZavorthCliArtifactMemoryRenderer.ts',
+      'src/presentation/cli//ZavorthCliArtifactMemoryRenderer.ts',
       'tests/runtime/agent/ArtifactMemoryService.test.ts',
       'tests/runtime/agent/AgentRunServiceArtifactMemory.test.ts',
       'tests/cli/ZavorthCliArtifactMemory.test.ts',
@@ -58,8 +58,8 @@ const rules = [
     label: 'CLI exposes Artifact Memory',
     target: 'zavorth artifact-memory renders reusable artifact index in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliArtifactMemoryRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliArtifactMemoryRenderer.ts',
       'tests/cli/ZavorthCliArtifactMemory.test.ts',
     ],
     needles: [

@@ -15,7 +15,7 @@ const rules = [
     target: 'service, CLI, runtime route, desktop surface, docs and tests are present',
     files: [
       'src/services/ZavorthMemoryEncryptionStatusService.ts',
-      'src/cli/ZavorthMemoryEncryptionCommand.ts',
+      'src/presentation/cli//ZavorthMemoryEncryptionCommand.ts',
       'src/services/DashboardCoreRouteService.ts',
       'src/ai-gateway/app/api/experience/memory/encryption/route.ts',
       'apps/zavorth-desktop/src/apiClient.ts',
@@ -46,7 +46,7 @@ const rules = [
     id: 'memory-encryption-cli-contract',
     label: 'CLI exposes human and JSON commands',
     target: 'operator can inspect or migrate memory without opening the UI',
-    files: ['src/cli/ZavorthMemoryEncryptionCommand.ts', 'src/zavorth-cli.ts', 'package.json'],
+    files: ['src/presentation/cli//ZavorthMemoryEncryptionCommand.ts', 'src/zavorth-cli.ts', 'package.json'],
     needles: [
       'zavorth memory encryption status',
       'zavorth memory encryption preview --mode required',

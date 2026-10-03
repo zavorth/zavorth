@@ -126,7 +126,7 @@ export function getConvergenceRules() {
       label: 'CLI consumes model picker service',
       target: 'CLI builds UniversalAgentModelProfile from ModelPickerService',
       files: [
-        'src/cli/ZavorthCliModelPickerHelpers.ts',
+        'src/presentation/cli//ZavorthCliModelPickerHelpers.ts',
       ],
       needles: [
         'ModelPickerService',

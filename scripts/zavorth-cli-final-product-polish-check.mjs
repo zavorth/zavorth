@@ -68,7 +68,7 @@ function ruleContainsMarkers() {
       'Receipt Preview',
       'This preview renders once and never redraws in a loop.',
     ]],
-    ['src/cli/ZavorthCliRegistry.ts', [
+    ['src/presentation/cli//ZavorthCliRegistry.ts', [
       'formatDailyUseCliProjection',
       'Provider Mesh',
       'Channel Mesh',
@@ -79,7 +79,7 @@ function ruleContainsMarkers() {
       'Subagents',
       'canExecuteMutations: false',
     ]],
-    ['src/cli/ZavorthCliSurfaceHelpers.ts', [
+    ['src/presentation/cli//ZavorthCliSurfaceHelpers.ts', [
       'zavorth setup',
       'zavorth start',
       'zavorth open',

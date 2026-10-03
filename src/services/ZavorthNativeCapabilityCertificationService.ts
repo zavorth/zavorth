@@ -174,7 +174,7 @@ const FEATURES: FeatureSpec[] = [
     zavorthFiles: [
       'src/services/ZavorthXaiRuntimeService.ts',
       'tests/cli/ZavorthDailyOpsCommand.test.ts',
-      'src/cli/ZavorthCliLiveNamespaces.ts',
+      'src/presentation/cli//ZavorthCliLiveNamespaces.ts',
     ],
     credentialGated: true,
     notes: [
@@ -201,7 +201,7 @@ const FEATURES: FeatureSpec[] = [
     title: 'Daily ops commands with one governed action surface',
     baselineFiles: ['cli.py', 'tui_gateway', 'ui-tui'],
     zavorthFiles: [
-      'src/cli/ZavorthCliLiveNamespaces.ts',
+      'src/presentation/cli//ZavorthCliLiveNamespaces.ts',
       'src/runtime/actions/ZavorthActionCatalog.ts',
       'src/domain/ecosystem/tools/ZavorthActionTool.ts',
       'tests/runtime/actions/ZavorthActionHarness.test.ts',

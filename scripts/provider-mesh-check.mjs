@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ProviderMeshConsolidationService.ts',
-      'src/cli/ZavorthCliProviderMeshConsolidationRenderer.ts',
+      'src/presentation/cli//ZavorthCliProviderMeshConsolidationRenderer.ts',
       'tests/runtime/agent/ProviderMeshConsolidationService.test.ts',
       'tests/runtime/agent/AgentRunServiceProviderMeshConsolidation.test.ts',
       'tests/cli/ZavorthCliProviderMeshConsolidation.test.ts',
@@ -61,8 +61,8 @@ const rules = [
     label: 'CLI exposes Provider Mesh consolidation',
     target: 'zavorth provider-mesh renders picker/route/onboarding state in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliProviderMeshConsolidationRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliProviderMeshConsolidationRenderer.ts',
       'tests/cli/ZavorthCliProviderMeshConsolidation.test.ts',
     ],
     needles: [

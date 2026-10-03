@@ -4,11 +4,11 @@ import path from 'node:path';
 
 const root = process.cwd();
 const checks = [
-  fileExists('src/cli/completions/ZavorthCompletionsCommand.ts'),
-  fileExists('src/cli/completions/ZavorthCompletionData.ts'),
-  fileExists('src/cli/completions/templates/README.md'),
-  contains('src/cli/ZavorthCliRegistry.ts', ['handleZavorthCompletionsCommand']),
-  contains('src/cli/completions/ZavorthCompletionsCommand.ts', [
+  fileExists('src/presentation/cli//completions/ZavorthCompletionsCommand.ts'),
+  fileExists('src/presentation/cli//completions/ZavorthCompletionData.ts'),
+  fileExists('src/presentation/cli//completions/templates/README.md'),
+  contains('src/presentation/cli//ZavorthCliRegistry.ts', ['handleZavorthCompletionsCommand']),
+  contains('src/presentation/cli//completions/ZavorthCompletionsCommand.ts', [
     'zavorth completions bash',
     '--approval-mode',
     'approval_modes',

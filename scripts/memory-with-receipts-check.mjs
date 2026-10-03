@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/MemoryWithReceiptsService.ts',
-      'src/cli/ZavorthCliMemoryWithReceiptsRenderer.ts',
+      'src/presentation/cli//ZavorthCliMemoryWithReceiptsRenderer.ts',
       'tests/runtime/agent/MemoryWithReceiptsService.test.ts',
       'tests/runtime/agent/AgentRunServiceMemoryWithReceipts.test.ts',
       'tests/cli/ZavorthCliMemoryWithReceipts.test.ts',
@@ -59,8 +59,8 @@ const rules = [
     label: 'CLI exposes Memory With Receipts',
     target: 'zavorth memory receipts renders source/correct/forget in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistrySessions.ts',
-      'src/cli/ZavorthCliMemoryWithReceiptsRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistrySessions.ts',
+      'src/presentation/cli//ZavorthCliMemoryWithReceiptsRenderer.ts',
       'tests/cli/ZavorthCliMemoryWithReceipts.test.ts',
     ],
     needles: [

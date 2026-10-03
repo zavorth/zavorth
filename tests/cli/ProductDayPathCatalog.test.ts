@@ -70,7 +70,7 @@ jest.mock('../../src/services/ProductDayPathCatalogService.js', () => ({
   },
 }));
 
-jest.mock('../../src/cli/ProductDayPathCli.js', () => ({
+jest.mock('../../src/presentation/cli/ProductDayPathCli.js', () => ({
   formatCommandsHelp() {
     return 'zavorth commands - Browse and search day-path commands\n--intent, --match for progressive discovery';
   },

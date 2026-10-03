@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/NaturalCapabilityDiscoveryService.ts',
-      'src/cli/ZavorthCliCapabilityDiscoveryRenderer.ts',
+      'src/presentation/cli//ZavorthCliCapabilityDiscoveryRenderer.ts',
       'tests/runtime/agent/NaturalCapabilityDiscoveryService.test.ts',
       'tests/runtime/agent/AgentRunServiceNaturalCapabilityDiscovery.test.ts',
       'tests/cli/ZavorthCliCapabilityDiscovery.test.ts',
@@ -60,9 +60,9 @@ const rules = [
     label: 'CLI exposes discovery',
     target: 'zavorth discover renders the same snapshot as text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliCapabilityDiscoveryRenderer.ts',
-      'src/cli/ZavorthCliSurfaceHelpers.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliCapabilityDiscoveryRenderer.ts',
+      'src/presentation/cli//ZavorthCliSurfaceHelpers.ts',
       'tests/cli/ZavorthCliCapabilityDiscovery.test.ts',
     ],
     needles: [

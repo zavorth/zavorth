@@ -29,11 +29,11 @@ function createPendingPlan(mutationPlane: ZavorthMutationPlaneService, title = '
     rollbackPlan: ['restore previous file snapshot'],
     payload: {
       title,
-      files: ['src/cli/hud/ZavorthCliHudCommand.ts'],
+      files: ['src/presentation/cli//hud/ZavorthCliHudCommand.ts'],
       diffPreview: {
         entries: [
           {
-            path: 'src/cli/hud/ZavorthCliHudCommand.ts',
+            path: 'src/presentation/cli//hud/ZavorthCliHudCommand.ts',
             summary: 'Add double confirmation shortcut.',
             before: 'single key',
             after: 'double key',

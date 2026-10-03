@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/AskBeforeAssumptionPolicyService.ts',
-      'src/cli/ZavorthCliAskBeforeAssumptionPolicyRenderer.ts',
+      'src/presentation/cli//ZavorthCliAskBeforeAssumptionPolicyRenderer.ts',
       'tests/runtime/agent/AskBeforeAssumptionPolicyService.test.ts',
       'tests/runtime/agent/AgentRunServiceAskBeforeAssumptionPolicy.test.ts',
       'tests/cli/ZavorthCliAskBeforeAssumptionPolicy.test.ts',
@@ -58,8 +58,8 @@ const rules = [
     label: 'CLI exposes Ask Before Assumption Policy',
     target: 'zavorth assumptions renders pending questions in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliAskBeforeAssumptionPolicyRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliAskBeforeAssumptionPolicyRenderer.ts',
       'tests/cli/ZavorthCliAskBeforeAssumptionPolicy.test.ts',
     ],
     needles: [

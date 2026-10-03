@@ -100,13 +100,13 @@ const checks = [
     ],
   },
   {
-    file: 'src/cli/ZavorthCliContract.ts',
+    file: 'src/presentation/cli//ZavorthCliContract.ts',
     includes: [
       'legacyUnifiedGateway?: Pick<LegacyUnifiedGatewayAdapter',
     ],
   },
   {
-    file: 'src/cli/ZavorthCliFlowHelpers.ts',
+    file: 'src/presentation/cli//ZavorthCliFlowHelpers.ts',
     includes: [
       'executeCliLegacyUnifiedConversation',
       'resolveCliLegacyUnifiedGateway',

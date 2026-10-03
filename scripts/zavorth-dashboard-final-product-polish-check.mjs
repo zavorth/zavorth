@@ -59,7 +59,7 @@ function ruleContainsMarkers() {
     ['src/ai-gateway/app/(zavorthControl)/control/page.tsx', [
       'HomePageClient',
     ]],
-    ['src/zavorth-control/app/(dashboard)/dashboard/HomePageClient.tsx', [
+    ['src/presentation/zavorth-control//app/(dashboard)/dashboard/HomePageClient.tsx', [
       'providerSignal',
       'approvalsSignal',
       'runtimeGuidedFixes',

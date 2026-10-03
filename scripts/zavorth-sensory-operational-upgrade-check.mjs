@@ -31,7 +31,7 @@ const checks = [
   },
   {
     id: 'cron-task-plane-bridge',
-    file: 'src/cli/ZavorthCliLiveNamespaces.ts',
+    file: 'src/presentation/cli//ZavorthCliLiveNamespaces.ts',
     markers: ['materializeCronItemToTaskPlane', 'lastMaterializedTaskId', 'commandDigest'],
   },
   {
@@ -56,7 +56,7 @@ const checks = [
   },
   {
     id: 'tui-surface',
-    file: 'src/cli/hud/ZavorthCliRuntimeTuiTypes.ts',
+    file: 'src/presentation/cli//hud/ZavorthCliRuntimeTuiTypes.ts',
     markers: ['voice', 'tasks', 'sandbox', 'home'],
   },
   {

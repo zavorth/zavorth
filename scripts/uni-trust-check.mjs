@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/UniversalIntentTrustEnforcementService.ts',
-      'src/cli/ZavorthCliUniversalIntentTrustRenderer.ts',
+      'src/presentation/cli//ZavorthCliUniversalIntentTrustRenderer.ts',
       'tests/runtime/agent/UniversalIntentTrustEnforcementService.test.ts',
       'tests/runtime/agent/AgentRunServiceUniversalIntentTrust.test.ts',
       'tests/cli/ZavorthCliUniversalIntentTrust.test.ts',
@@ -59,8 +59,8 @@ const rules = [
     label: 'CLI exposes UNI / Trust Slider enforcement',
     target: 'zavorth uni and trust-slider render intent, permission and trust gates',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliUniversalIntentTrustRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliUniversalIntentTrustRenderer.ts',
       'tests/cli/ZavorthCliUniversalIntentTrust.test.ts',
     ],
     needles: [

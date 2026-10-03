@@ -1,3 +1,1 @@
-export * from './ZavorthDoctorCheckRegistry.js';
-export * from './ZavorthDoctorPremiumCommand.js';
-export * from './ZavorthDoctorPremiumTypes.js';
+export * from '../../presentation/cli/doctor/index.js';

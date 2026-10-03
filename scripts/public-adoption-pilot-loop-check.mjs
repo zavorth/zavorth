@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/PublicAdoptionPilotLoopService.ts',
-      'src/cli/ZavorthCliPublicAdoptionPilotLoopRenderer.ts',
+      'src/presentation/cli//ZavorthCliPublicAdoptionPilotLoopRenderer.ts',
       'tests/runtime/agent/PublicAdoptionPilotLoopService.test.ts',
       'tests/runtime/agent/AgentRunServicePublicAdoptionPilotLoop.test.ts',
       'tests/cli/ZavorthCliPublicAdoptionPilotLoop.test.ts',
@@ -61,8 +61,8 @@ const rules = [
     label: 'CLI exposes public adoption pilot loop',
     target: 'zavorth public-adoption-pilot-loop renders pilot readiness, ledger and zavorthControl in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliPublicAdoptionPilotLoopRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliPublicAdoptionPilotLoopRenderer.ts',
       'tests/cli/ZavorthCliPublicAdoptionPilotLoop.test.ts',
     ],
     needles: [

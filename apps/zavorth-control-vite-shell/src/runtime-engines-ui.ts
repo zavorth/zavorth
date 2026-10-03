@@ -29,12 +29,27 @@ type EngineAvailability = {
   nextSafeAction: string | null;
 };
 
+type RuntimeTraceEvent = {
+  id?: string;
+  kind?: string;
+  title?: string;
+  detail?: string;
+  status?: string;
+  createdAt?: string;
+  engineId?: EngineId;
+  metadata?: {
+    targetPath?: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+};
+
 type EngineSnapshot = {
   ok: boolean;
   activeEngineId: EngineId;
   policies: EnginePolicy[];
   availability: EngineAvailability[];
-  traces?: Array<Record<string, any>>;
+  traces?: RuntimeTraceEvent[];
   decision?: {
     engineId: EngineId;
     mode: string;
@@ -90,9 +105,9 @@ declare global {
       selectEngine: (engineId: EngineId) => Promise<EngineSnapshot>;
     };
     ZavorthControlChat?: {
-      ingestRuntimeEvents?: (events: Array<Record<string, any>>, options?: Record<string, any>) => void;
-      recordTraceEvent?: (event: Record<string, any>) => void;
-      openTraceSheet?: (query?: Record<string, any>) => void;
+      ingestRuntimeEvents?: (events: RuntimeTraceEvent[], options?: Record<string, unknown>) => void;
+      recordTraceEvent?: (event: RuntimeTraceEvent) => void;
+      openTraceSheet?: (query?: Record<string, unknown>) => void;
     };
   }
 }
@@ -148,7 +163,7 @@ function persistEngineId(engineId: EngineId) {
   }
 }
 
-function localDecisionForPrompt(body: Record<string, any>, activeEngineId: EngineId) {
+function localDecisionForPrompt(body: { operation?: unknown; [key: string]: unknown }, activeEngineId: EngineId) {
   const operation = String(body.operation || '').toLowerCase();
   const risky = ['delete', 'shell', 'network', 'deploy', 'transaction'].includes(operation);
   const write = risky || operation === 'write';
@@ -258,7 +273,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
       xhr.open(init?.method || 'GET', url, true);
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = () => {
-        let payload: any = null;
+        let payload: (T & { ok?: boolean; error?: unknown; selection?: { availability?: { reason?: string } } }) | null = null;
         try {
           payload = JSON.parse(xhr.responseText || '{}');
         } catch {
@@ -287,7 +302,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   } catch (error: unknown) {
     throw new TransportFallbackError(errorMessage(error, `Network request failed: ${url}`));
   }
-  let payload: any = null;
+  let payload: (T & { ok?: boolean; error?: unknown; selection?: { availability?: { reason?: string } } }) | null = null;
   try {
     payload = await response.json();
   } catch {
@@ -321,7 +336,7 @@ function traceTypeFromEngineKind(kind: unknown): string {
   return 'step';
 }
 
-function ingestEngineTraces(events: Array<Record<string, any>> = []) {
+function ingestEngineTraces(events: RuntimeTraceEvent[] = []) {
   if (!events.length) return;
   const mapped = events.map((event) => ({
     id: event.id,
@@ -762,13 +777,20 @@ async function addTrustedWorkspace(form: HTMLFormElement) {
   window.emitSignal?.('success', 'Trusted folder added', 'Velocity can review and apply accepted low-risk diffs in this folder.');
 }
 
-function fileSystemEntryName(entry: any): string {
+type FileSystemEntryLike = {
+  name?: string;
+  fullPath?: string;
+  isDirectory?: boolean;
+  isFile?: boolean;
+};
+
+function fileSystemEntryName(entry: FileSystemEntryLike | null | undefined): string {
   return String(entry?.name || '').trim();
 }
 
-function droppedFolderPath(item: DataTransferItem, entry: any): string {
+function droppedFolderPath(item: DataTransferItem, entry: FileSystemEntryLike | null | undefined): string {
   const file = item.getAsFile();
-  const directPath = String((file as any)?.path || '').trim();
+  const directPath = String((file as (File & { path?: string }) | null)?.path || '').trim();
   if (directPath) return directPath;
   const relative = String(file?.webkitRelativePath || '').trim();
   if (relative && relative.includes('/')) {
@@ -859,8 +881,11 @@ function renderCanvas(session: CanvasSession) {
   `;
 }
 
-function unwrapA2UIData<T>(payload: any): T {
-  return (payload?.data || payload) as T;
+function unwrapA2UIData<T>(payload: { data?: T } | T): T {
+  if (payload && typeof payload === 'object' && 'data' in payload) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
 }
 
 async function loadA2UIState(): Promise<A2UIRuntimeState | null> {
@@ -942,7 +967,7 @@ async function selectCanvasAttempt(attemptId: string) {
 
 async function sendDiffAction(action: string) {
   const engineId = cachedEngineSnapshot?.activeEngineId || cachedCanvasSession?.engineId || 'lite';
-  const payload = await fetchJson<{ ok: boolean; review: { summary: string; status: string; events?: Array<Record<string, any>> }; result?: { events?: Array<Record<string, any>> } }>('/api/web/diff/review', {
+  const payload = await fetchJson<{ ok: boolean; review: { summary: string; status: string; events?: RuntimeTraceEvent[] }; result?: { events?: RuntimeTraceEvent[] } }>('/api/web/diff/review', {
     method: 'POST',
     body: JSON.stringify({
       action,

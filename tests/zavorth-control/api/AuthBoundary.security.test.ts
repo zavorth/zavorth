@@ -6,23 +6,35 @@ const repoRoot = join(__dirname, "..", "..", "..");
 const apiRoot = join(repoRoot, "src", "ai-gateway", "app", "api");
 
 function readApiRouteSource(relativePath: string): string {
-  const filePath = join(apiRoot, ...relativePath.split("/"));
-  let source = readFileSync(filePath, "utf8");
-  const reexport = source.match(/^\s*export\s*\{[^}]*\}\s*from\s*['"]([^'"]+)['"];\s*$/);
-  if (reexport) {
-    const target = reexport[1];
-    let targetPath = resolve(dirname(filePath), target);
+  // Follow re-export indirections (both `export { x } from` and M7 forwarder
+  // `export * from`) so forwarder barrels cannot shield the real route from
+  // the auth scan.
+  const visited = new Set<string>();
+  let filePath = join(apiRoot, ...relativePath.split("/"));
+  while (existsSync(filePath) && !visited.has(filePath)) {
+    visited.add(filePath);
+    const source = readFileSync(filePath, "utf8");
+    const reexport = source.match(/^\s*export\s*\{[^}]*\}\s*from\s*['"]([^'"]+)['"];\s*$/)
+      ?? source.match(/^\s*export\s*\*\s*from\s*['"]([^'"]+)['"];\s*$/);
+    if (!reexport) {
+      return source;
+    }
+    let targetPath = resolve(dirname(filePath), reexport[1]);
     if (!existsSync(targetPath)) {
       const swapped = targetPath.replace(/\.js$/, ".ts");
       if (existsSync(swapped)) {
         targetPath = swapped;
       }
     }
-    if (existsSync(targetPath)) {
-      source = readFileSync(targetPath, "utf8");
+    if (!existsSync(targetPath) && reexport[1].includes(".js")) {
+      const swappedTs = targetPath.replace(/\.js$/, ".ts");
+      if (existsSync(swappedTs)) {
+        targetPath = swappedTs;
+      }
     }
+    filePath = targetPath;
   }
-  return source;
+  return existsSync(filePath) ? readFileSync(filePath, "utf8") : "";
 }
 
 // Routes that currently exist under the ai-gateway control surface and must stay authenticated.

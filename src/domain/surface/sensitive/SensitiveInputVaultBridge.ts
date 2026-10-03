@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type { ExternalAgentSecretRef, UserCredentialVaultService } from '../../../vault/UserCredentialVaultService.js';
 
 export interface ProtectedSensitiveInput {

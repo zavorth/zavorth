@@ -8,7 +8,7 @@ const expectedLabPackage = path.join(root, 'tools', 'cli', 'ink-test-env', 'pack
 const failures = [];
 
 if (fs.existsSync(forbiddenRuntimeExperiment)) {
-  failures.push('src/cli/ink-test-env must stay out of the runtime source tree. Use tools/cli/ink-test-env instead.');
+  failures.push('src/presentation/cli//ink-test-env must stay out of the runtime source tree. Use tools/cli/ink-test-env instead.');
 }
 
 if (!fs.existsSync(expectedLabPackage)) {

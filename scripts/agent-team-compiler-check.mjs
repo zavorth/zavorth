@@ -15,7 +15,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/AgentTeamCompilerService.ts',
-      'src/cli/ZavorthCliAgentTeamCompilerRenderer.ts',
+      'src/presentation/cli//ZavorthCliAgentTeamCompilerRenderer.ts',
       'tests/runtime/agent/AgentTeamCompilerService.test.ts',
       'tests/runtime/agent/AgentRunServiceAgentTeamCompiler.test.ts',
       'tests/cli/ZavorthCliAgentTeamCompiler.test.ts',
@@ -63,8 +63,8 @@ const rules = [
     label: 'CLI exposes Agent Team Compiler',
     target: 'zavorth agent-team renders compiled roles in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliAgentTeamCompilerRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliAgentTeamCompilerRenderer.ts',
       'tests/cli/ZavorthCliAgentTeamCompiler.test.ts',
     ],
     needles: [

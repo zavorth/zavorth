@@ -9,6 +9,7 @@ import type {
 } from '../contracts/ExecutionEngineContract';
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
 import { DesignSelectionBridge } from './design/DesignSelectionBridge';
+import { getDefaultCanvasShareLinkService } from './design/CanvasShareLinkService';
 
 type PreviewRecord = {
   session: CanvasSessionSnapshot;
@@ -249,7 +250,6 @@ export class CanvasPreviewServer {
     assetPath: string,
     response: http.ServerResponse,
   ): void {
-    const { getDefaultCanvasShareLinkService } = require('./design/CanvasShareLinkService.js');
     const shareService = getDefaultCanvasShareLinkService();
     const validation = shareService.validateAccess(token, 'view');
     if (!validation.allowed || !validation.link) {
@@ -374,7 +374,9 @@ export class CanvasPreviewServer {
       try {
         const data = JSON.parse(e.data);
         if (data.tokens) applyTokens(data.tokens);
-      } catch (_) {}
+      } catch (err) {
+        console.debug('[Zavorth HMR tokens]', err);
+      }
     });
 
     evtSource.addEventListener('canvas:patch', (e) => {
@@ -392,9 +394,13 @@ export class CanvasPreviewServer {
             document.body.innerHTML = doc.body.innerHTML;
           }
         }
-      } catch (_) {}
+      } catch (err) {
+        console.debug('[Zavorth HMR patch]', err);
+      }
     });
-  } catch (_) {}
+  } catch (err) {
+    console.debug('[Zavorth HMR init]', err);
+  }
 
   window.addEventListener('message', (e) => {
     if (!e.data || typeof e.data !== 'object') return;

@@ -48,7 +48,7 @@ const checks = [
     ],
   },
   {
-    file: 'src/web/components/SwarmMonitor.tsx',
+    file: 'src/presentation/web//components/SwarmMonitor.tsx',
     markers: [
       '/api/web/gateway/zavorth-ensemble',
       'Official Zavorth Ensemble',

@@ -43,7 +43,7 @@ function escapeScriptJson(value: unknown): string {
 
 function buildPreviewHtml(defaultFixtureId: string): string {
   const css = fs.readFileSync(
-    path.join(rootDir, "src/zavorth-control/app/(dashboard)/control/command-center/styles/commandCenter.css"),
+    path.join(rootDir, "src/presentation/zavorth-control//app/(dashboard)/control/command-center/styles/commandCenter.css"),
     "utf8",
   );
   const options = listZavorthControlZavorthControlFixturePreviewOptions();

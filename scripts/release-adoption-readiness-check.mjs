@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ReleaseAdoptionReadinessService.ts',
-      'src/cli/ZavorthCliReleaseAdoptionReadinessRenderer.ts',
+      'src/presentation/cli//ZavorthCliReleaseAdoptionReadinessRenderer.ts',
       'tests/runtime/agent/ReleaseAdoptionReadinessService.test.ts',
       'tests/runtime/agent/AgentRunServiceReleaseAdoptionReadiness.test.ts',
       'tests/cli/ZavorthCliReleaseAdoptionReadiness.test.ts',
@@ -61,8 +61,8 @@ const rules = [
     label: 'CLI exposes release adoption readiness',
     target: 'zavorth release-adoption-readiness renders release train, adoption score, support and policy in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliReleaseAdoptionReadinessRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliReleaseAdoptionReadinessRenderer.ts',
       'tests/cli/ZavorthCliReleaseAdoptionReadiness.test.ts',
     ],
     needles: [

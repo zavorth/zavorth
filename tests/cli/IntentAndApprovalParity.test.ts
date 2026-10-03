@@ -1,5 +1,5 @@
-jest.mock('../../src/cli/ZavorthCliIntentCommands.js', () => {
-  const actual = jest.requireActual('../../src/cli/ZavorthCliIntentCommands.js');
+jest.mock('../../src/presentation/cli/ZavorthCliIntentCommands.js', () => {
+  const actual = jest.requireActual('../../src/presentation/cli/ZavorthCliIntentCommands.js');
   return {
     ...actual,
     resolveUseIntent: (args: string[]) => {
@@ -33,13 +33,13 @@ import {
   formatUseHelp,
   formatFixHelp,
   formatProveHelp,
-} from '../../src/cli/ZavorthCliIntentCommands.js';
+} from '../../src/presentation/cli/ZavorthCliIntentCommands.js';
 import {
   toUnifiedApprovalCard,
   mapChannelDecisionToTrustLoop,
   formatUnifiedApprovalCardText,
 } from '../services/approval/SurfaceApprovalParity.js';
-import { PUBLIC_COMMANDS } from '../../src/cli/ZavorthCliCommonInfrastructure.js';
+import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
 
 describe('intent verbs', () => {
   it('exposes use/fix/prove on public command list', () => {

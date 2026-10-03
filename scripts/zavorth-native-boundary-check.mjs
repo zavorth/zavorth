@@ -30,7 +30,7 @@ const requiredCompatibilityBoundaries = [
   'src/ai-gateway/lib/db/storagePlane.ts',
   'src/ai-gateway/lib/db/jsonBackupAdapters.ts',
   'src/ai-gateway/lib/oauth/authPlane.ts',
-  'src/zavorth-control/mitm/proxyPlane.cjs',
+  'src/presentation/zavorth-control//mitm/proxyPlane.cjs',
   'src/ai-gateway/sse/transportPlane.ts',
   'src/ai-gateway/sse/compat/openSseCompat.ts',
 ];
@@ -82,7 +82,7 @@ for (const note of notes) {
 
 function checkFreezeDoc() {
   if (!fs.existsSync(freezeDocPath)) {
-    failures.push('src/zavorth-control/NATIVE_BOUNDARY.md: missing active boundary document');
+    failures.push('src/presentation/zavorth-control//NATIVE_BOUNDARY.md: missing active boundary document');
     return;
   }
 

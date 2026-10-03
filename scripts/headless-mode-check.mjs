@@ -4,10 +4,10 @@ import path from 'node:path';
 
 const root = process.cwd();
 const checks = [
-  fileExists('src/cli/headless/ZavorthHeadlessCommand.ts'),
-  contains('src/cli/ZavorthCliCommandHelpers.ts', ['normalizeZavorthHeadlessArgs', 'headless.enabled', 'approvalMode']),
-  contains('src/cli/ZavorthCli.ts', ['Headless mode requires a prompt', 'flags.headless']),
-  contains('src/cli/ZavorthCliRegistry.ts', ['headless: effectiveFlags.headless', 'approvalMode: effectiveFlags.approvalMode']),
+  fileExists('src/presentation/cli//headless/ZavorthHeadlessCommand.ts'),
+  contains('src/presentation/cli//ZavorthCliCommandHelpers.ts', ['normalizeZavorthHeadlessArgs', 'headless.enabled', 'approvalMode']),
+  contains('src/presentation/cli//ZavorthCli.ts', ['Headless mode requires a prompt', 'flags.headless']),
+  contains('src/presentation/cli//ZavorthCliRegistry.ts', ['headless: effectiveFlags.headless', 'approvalMode: effectiveFlags.approvalMode']),
   contains('docs/install.md', ['zavorth -p "explain this repo"', '--approval-mode governed']),
   contains('package.json', ['headless-mode:check', 'zavorth:cli-headless:check']),
 ];

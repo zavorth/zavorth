@@ -25,7 +25,7 @@ describe('Gateway Control read routes', () => {
     boundary: {
       stableEntry: 'ZavorthGatewayRuntimeService.buildGatewayControlApiSnapshot',
       currentCut: 'P2-006h',
-      doNotBypass: ['src/zavorth-control/app/api/* internals'],
+      doNotBypass: ['src/presentation/zavorth-control//app/api/* internals'],
     },
     health: {
       status: 'ready',

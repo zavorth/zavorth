@@ -198,7 +198,7 @@ function buildSourceSpecs() {
       classification: 'canonical-owned',
     },
     { id: 'agent-shell', label: 'Agent shell locale JSON', kind: 'catalog-json', path: 'agent/locales', classification: 'declarer' },
-    { id: 'cli-locales', label: 'CLI locale catalogs', kind: 'catalog-ts', path: 'src/cli/locales', classification: 'declarer' },
+    { id: 'cli-locales', label: 'CLI locale catalogs', kind: 'catalog-ts', path: 'src/presentation/cli//locales', classification: 'declarer' },
     {
       id: 'code-cli-tui',
       label: 'Code CLI TUI locales',

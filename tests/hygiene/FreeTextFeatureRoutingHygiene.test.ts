@@ -27,7 +27,7 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   {
     label: 'experience profile free-text resuma→executive',
     re: /\(resuma\|resumo\)\.\*\(impacto\|decisao\)|resuma.*impacto.*decisao/i,
-    files: ['src/cli/ZavorthCliRegistryExperience.ts', 'src/ai-gateway/app/api/experience/experienceRouteSupport.ts'],
+    files: ['src/presentation/cli//ZavorthCliRegistryExperience.ts', 'src/ai-gateway/app/api/experience/experienceRouteSupport.ts'],
   },
   {
     label: 'team/swarm free-text intent regex',
@@ -86,7 +86,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
     ],
   },
   {
-    file: 'src/cli/ZavorthCliRegistryExperience.ts',
+    file: 'src/presentation/cli//ZavorthCliRegistryExperience.ts',
     markers: [
       { label: 'explicit CLI profile tokens', re: /Explicit CLI profile tokens only|never free-text keyword/i },
     ],
@@ -134,7 +134,7 @@ const EN_CRITICAL_FILES: Array<{ file: string; forbidden: RegExp; allowlist?: Re
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {
-    file: 'src/cli/ZavorthCliRegistryExperience.ts',
+    file: 'src/presentation/cli//ZavorthCliRegistryExperience.ts',
     forbidden: /neste runtime/,
   },
 ];

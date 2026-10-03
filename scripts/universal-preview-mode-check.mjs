@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/UniversalPreviewModeService.ts',
-      'src/cli/ZavorthCliUniversalPreviewRenderer.ts',
+      'src/presentation/cli//ZavorthCliUniversalPreviewRenderer.ts',
       'tests/runtime/agent/UniversalPreviewModeService.test.ts',
       'tests/runtime/agent/AgentRunServiceUniversalPreviewMode.test.ts',
       'tests/cli/ZavorthCliUniversalPreview.test.ts',
@@ -59,9 +59,9 @@ const rules = [
     label: 'CLI exposes Universal Preview',
     target: 'zavorth preview renders a Universal Preview snapshot in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliUniversalPreviewRenderer.ts',
-      'src/cli/ZavorthCliSurfaceHelpers.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliUniversalPreviewRenderer.ts',
+      'src/presentation/cli//ZavorthCliSurfaceHelpers.ts',
       'tests/cli/ZavorthCliUniversalPreview.test.ts',
     ],
     needles: [

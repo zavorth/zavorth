@@ -6,12 +6,12 @@ const root = process.cwd();
 const requiredChannels = ['stable', 'beta', 'nightly', 'dev'];
 const checks = [
   fileExists('scripts/release-manifest.json'),
-  fileExists('src/cli/update/ZavorthReleaseChannelService.ts'),
-  fileExists('src/cli/update/ZavorthUpdateCommand.ts'),
+  fileExists('src/presentation/cli//update/ZavorthReleaseChannelService.ts'),
+  fileExists('src/presentation/cli//update/ZavorthUpdateCommand.ts'),
   contains('scripts/install.sh', ['ZAVORTH_CHANNEL', '--channel', 'stable', 'beta', 'nightly', 'dev']),
   contains('scripts/install.ps1', ['ZAVORTH_CHANNEL', 'ValidateSet', 'stable', 'beta', 'nightly', 'dev']),
-  contains('src/cli/ZavorthCliRegistry.ts', ['handleZavorthUpdateCommand']),
-  contains('src/cli/update/ZavorthUpdateCommand.ts', ['zavorth update --channel', '--yes', 'Zavorth Version']),
+  contains('src/presentation/cli//ZavorthCliRegistry.ts', ['handleZavorthUpdateCommand']),
+  contains('src/presentation/cli//update/ZavorthUpdateCommand.ts', ['zavorth update --channel', '--yes', 'Zavorth Version']),
   contains('docs/install.md', ['ZAVORTH_CHANNEL=beta', 'zavorth update --channel beta', 'Release Channels']),
   manifestChannels(),
 ];

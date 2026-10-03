@@ -134,7 +134,7 @@ const sensitiveRouteTargets = [
   },
   {
     id: 'keys_reveal',
-    path: 'src/zavorth-control/app/api/keys/[id]/reveal/route.ts',
+    path: 'src/presentation/zavorth-control//app/api/keys/[id]/reveal/route.ts',
     surface: 'keys-reveal',
   },
 ];

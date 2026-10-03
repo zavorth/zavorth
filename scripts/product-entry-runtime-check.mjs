@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ProductEntryRuntimeService.ts',
-      'src/cli/ZavorthCliProductEntryRuntimeRenderer.ts',
+      'src/presentation/cli//ZavorthCliProductEntryRuntimeRenderer.ts',
       'tests/runtime/agent/ProductEntryRuntimeService.test.ts',
       'tests/runtime/agent/AgentRunServiceProductEntryRuntime.test.ts',
       'tests/cli/ZavorthCliProductEntryRuntime.test.ts',
@@ -61,8 +61,8 @@ const rules = [
     label: 'CLI exposes product entry runtime',
     target: 'zavorth product-entry renders first-run state and handoff in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliProductEntryRuntimeRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliProductEntryRuntimeRenderer.ts',
       'tests/cli/ZavorthCliProductEntryRuntime.test.ts',
     ],
     needles: [

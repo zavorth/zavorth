@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ProductizationEvidenceService.ts',
-      'src/cli/ZavorthCliProductizationEvidenceRenderer.ts',
+      'src/presentation/cli//ZavorthCliProductizationEvidenceRenderer.ts',
       'tests/runtime/agent/ProductizationEvidenceService.test.ts',
       'tests/runtime/agent/AgentRunServiceProductizationEvidence.test.ts',
       'tests/cli/ZavorthCliProductizationEvidence.test.ts',
@@ -60,8 +60,8 @@ const rules = [
     label: 'CLI exposes productization evidence',
     target: 'zavorth productization-evidence renders release readiness in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliProductizationEvidenceRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliProductizationEvidenceRenderer.ts',
       'tests/cli/ZavorthCliProductizationEvidence.test.ts',
     ],
     needles: [

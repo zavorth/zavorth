@@ -7,9 +7,9 @@ const root = resolve(__dirname, '../../');
 describe('Zavorth CLI happy path commands', () => {
   it('routes start/open to ops-go and keeps connect/learn/tools as read-only live surfaces', () => {
     const cli = readFileSync(join(root, 'src/zavorth-cli.ts'), 'utf8');
-    const live = readFileSync(join(root, 'src/cli/ZavorthCliLiveNamespaces.ts'), 'utf8');
-    const liveServices = readFileSync(join(root, 'src/cli/live/ZavorthCliSatelliteAndServicesNamespace.ts'), 'utf8');
-    const launcher = readFileSync(join(root, 'src/cli/ZavorthCliBuiltinLauncher.ts'), 'utf8');
+    const live = readFileSync(join(root, 'src/presentation/cli//ZavorthCliLiveNamespaces.ts'), 'utf8');
+    const liveServices = readFileSync(join(root, 'src/presentation/cli//live/ZavorthCliSatelliteAndServicesNamespace.ts'), 'utf8');
+    const launcher = readFileSync(join(root, 'src/presentation/cli//ZavorthCliBuiltinLauncher.ts'), 'utf8');
 
     // Daily open surface: start/open are live (ops-go), not guide-only.
     expect(cli).toMatch(/if \(command === 'start'\)[\s\S]{0,200}?runPromotedScript\('ops-go'/);

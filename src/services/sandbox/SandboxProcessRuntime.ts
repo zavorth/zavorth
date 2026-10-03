@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, execSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { logger } from '../../logger.js';
 import { config } from '../../config/index.js';
@@ -41,6 +41,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
   private readonly traceService: GlassBoxTraceService;
   private readonly spawnRunner: typeof spawn;
   private readonly now: () => number;
+  private readonly isCustomSpawnRunner: boolean;
   private readonly activeServers = new Map<string, ActiveServerEntry>();
 
   public constructor(options: SandboxProcessRuntimeOptions = {}) {
@@ -48,6 +49,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     this.egressGuard = options.egressGuard || new CanvasEgressGuardService();
     this.traceService = options.traceService || new GlassBoxTraceService();
     this.spawnRunner = options.spawnRunner || spawn;
+    this.isCustomSpawnRunner = Boolean(options.spawnRunner);
     this.now = options.now || (() => Date.now());
   }
 
@@ -99,6 +101,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
         return;
       }
 
+      let timer: NodeJS.Timeout | null = null;
       const done = (code: number | null) => {
         if (resolved) return;
         resolved = true;
@@ -114,12 +117,8 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       };
 
       const timeoutMs = request.timeoutMs ?? 15000;
-      const timer = setTimeout(() => {
-        try {
-          child.kill('SIGTERM');
-        } catch {
-          // Ignore kill error
-        }
+      timer = setTimeout(() => {
+        this.terminateChildProcess(child);
         stderr += '\nProcess execution timed out.';
         done(124);
       }, timeoutMs);
@@ -238,7 +237,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       logger.warn(`[SandboxProcessRuntime] Spawn failed for session ${request.sessionId}:`, error);
     }
 
-    const proxyPort = request.port + 1000 <= 65535 ? request.port + 1000 : request.port - 1000;
+    const proxyPort = this.allocateAllowedProxyPort(request.port);
     const proxyUrl = `http://127.0.0.1:${proxyPort}`;
     const egressEvents: CanvasEgressEvent[] = [];
 
@@ -346,12 +345,8 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       }
     }
 
-    if (entry.childProcess && !entry.childProcess.killed) {
-      try {
-        entry.childProcess.kill('SIGTERM');
-      } catch (err) {
-        logger.warn(`[SandboxProcessRuntime] Process termination error:`, err);
-      }
+    if (entry.childProcess) {
+      this.terminateChildProcess(entry.childProcess);
     }
 
     entry.process.status = reason;
@@ -469,11 +464,51 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
         req.pipe(proxyReq);
       });
 
+      server.on('error', (err) => {
+        logger.warn(`[SandboxProcessRuntime] Proxy server error on port ${proxyPort}:`, err);
+      });
       server.listen(proxyPort, '127.0.0.1');
       return server;
     } catch (err) {
       logger.warn(`[SandboxProcessRuntime] Failed to bind proxy server on port ${proxyPort}:`, err);
       return null;
+    }
+  }
+
+  private allocateAllowedProxyPort(targetPort: number): number {
+    let candidate = targetPort + 1000 <= 65535 ? targetPort + 1000 : targetPort - 1000;
+    let offset = 1000;
+    while ((!this.policyService.isPortAllowed(candidate) || candidate === targetPort) && offset < 10000) {
+      offset += 1;
+      candidate = targetPort + offset <= 65535 ? targetPort + offset : targetPort - offset;
+    }
+    if (this.policyService.isPortAllowed(candidate) && candidate !== targetPort) {
+      return candidate;
+    }
+    for (let p = 20000; p <= 45000; p++) {
+      if (this.policyService.isPortAllowed(p) && p !== targetPort) {
+        return p;
+      }
+    }
+    return targetPort !== 39999 ? 39999 : 39998;
+  }
+
+  private terminateChildProcess(child: ChildProcess): void {
+    if (child.killed) {
+      return;
+    }
+    const pid = child.pid;
+    try {
+      if (process.platform === 'win32' && pid && !this.isCustomSpawnRunner) {
+        try {
+          execSync(`taskkill /pid ${pid} /T /F`, { stdio: 'ignore', timeout: 2000 });
+        } catch {
+          // Process tree may already be dead or taskkill exited non-zero
+        }
+      }
+      child.kill('SIGTERM');
+    } catch (err) {
+      logger.warn('[SandboxProcessRuntime] Process termination error:', err);
     }
   }
 }

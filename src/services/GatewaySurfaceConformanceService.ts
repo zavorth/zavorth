@@ -538,8 +538,8 @@ export function buildCliGatewaySurfaceDescriptor(): GatewaySurfaceDescriptor {
       commandShortcutAllowed: true,
       llmDirectEntryAllowed: false,
       sourceFiles: [
-        'src/cli/ZavorthCliFlowHelpers.ts',
-        'src/cli/ZavorthCliCommandHelpers.ts',
+        'src/presentation/cli//ZavorthCliFlowHelpers.ts',
+        'src/presentation/cli//ZavorthCliCommandHelpers.ts',
       ],
     },
     degradedMode: {

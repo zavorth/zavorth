@@ -90,9 +90,9 @@ const rules = [
     label: 'CLI exposes Run Observatory',
     target: 'zavorth observatory renders the same snapshot in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliRunObservatoryRenderer.ts',
-      'src/cli/ZavorthCliSurfaceHelpers.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliRunObservatoryRenderer.ts',
+      'src/presentation/cli//ZavorthCliSurfaceHelpers.ts',
       'tests/cli/ZavorthCliRunObservatory.test.ts',
     ],
     needles: [

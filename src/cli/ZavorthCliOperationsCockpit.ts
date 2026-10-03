@@ -1,1 +1,1 @@
-export * from './ZavorthCliOperationsDashboard.js';
+export * from '../presentation/cli/ZavorthCliOperationsCockpit.js';

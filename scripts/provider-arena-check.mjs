@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ProviderArenaService.ts',
-      'src/cli/ZavorthCliProviderArenaRenderer.ts',
+      'src/presentation/cli//ZavorthCliProviderArenaRenderer.ts',
       'tests/runtime/agent/ProviderArenaService.test.ts',
       'tests/runtime/agent/AgentRunServiceProviderArena.test.ts',
       'tests/cli/ZavorthCliProviderArena.test.ts',
@@ -58,8 +58,8 @@ const rules = [
     label: 'CLI exposes Provider Arena',
     target: 'zavorth arena renders provider/model candidates in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliProviderArenaRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliProviderArenaRenderer.ts',
       'tests/cli/ZavorthCliProviderArena.test.ts',
     ],
     needles: [

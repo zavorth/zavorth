@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ReleaseInstallerRollbackPathService.ts',
-      'src/cli/ZavorthCliReleaseInstallerRollbackRenderer.ts',
+      'src/presentation/cli//ZavorthCliReleaseInstallerRollbackRenderer.ts',
       'tests/runtime/agent/ReleaseInstallerRollbackPathService.test.ts',
       'tests/runtime/agent/AgentRunServiceReleaseInstallerRollbackPath.test.ts',
       'tests/cli/ZavorthCliReleaseInstallerRollback.test.ts',
@@ -61,8 +61,8 @@ const rules = [
     label: 'CLI exposes release path',
     target: 'zavorth release-path renders release, installer and rollback readiness in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliReleaseInstallerRollbackRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliReleaseInstallerRollbackRenderer.ts',
       'tests/cli/ZavorthCliReleaseInstallerRollback.test.ts',
     ],
     needles: [

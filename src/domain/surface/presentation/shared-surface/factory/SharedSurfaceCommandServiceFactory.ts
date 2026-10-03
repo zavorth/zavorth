@@ -1,4 +1,3 @@
-import { config } from "../../../../../config/index.js";
 import { resolveCanonicalActorUserId } from "../../../../../identity/CanonicalActorResolver.js";
 import { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import { AutoRepairService } from "../../../../../services/AutoRepairService.js";

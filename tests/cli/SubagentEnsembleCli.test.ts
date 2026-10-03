@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { formatSubagentsHelp, resolveSubagentsIntent } from '../../src/cli/SubagentEnsembleCli.js';
 
 
-jest.mock('../../src/cli/SubagentEnsembleCli.js', () => ({
+jest.mock('../../src/presentation/cli/SubagentEnsembleCli.js', () => ({
   resolveSubagentsIntent(args: string[]) {
     const kind = args[0] || 'list';
     const json = args.includes('--json');
@@ -37,9 +37,9 @@ describe('Subagent CLI', () => {
 
   it('is wired into both command registries', () => {
     const projectRoot = process.cwd();
-    const launcher = readFileSync(join(projectRoot, 'src/cli/ZavorthCliBuiltinLauncher.ts'), 'utf8');
-    const publicInfra = readFileSync(join(projectRoot, 'src/cli/ZavorthCliCommonInfrastructure.ts'), 'utf8');
-    const publicRuntime = readFileSync(join(projectRoot, 'src/cli/ZavorthCliCommandRuntime.ts'), 'utf8');
+    const launcher = readFileSync(join(projectRoot, 'src/presentation/cli//ZavorthCliBuiltinLauncher.ts'), 'utf8');
+    const publicInfra = readFileSync(join(projectRoot, 'src/presentation/cli//ZavorthCliCommonInfrastructure.ts'), 'utf8');
+    const publicRuntime = readFileSync(join(projectRoot, 'src/presentation/cli//ZavorthCliCommandRuntime.ts'), 'utf8');
     expect(launcher).toContain('runBuiltinLauncher');
     expect(launcher).toContain("command === 'help'");
     expect(publicInfra).toMatch(/PUBLIC_COMMANDS/);

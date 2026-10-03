@@ -305,7 +305,7 @@ function checkRootGateScripts(root) {
  * @returns {CheckResult}
  */
 function checkViteShellArtifact(root) {
- const dirRel = 'src/zavorth-control/public/zavorth-control-vite-shell';
+ const dirRel = 'src/presentation/zavorth-control//public/zavorth-control-vite-shell';
  const dirAbs = path.join(root, dirRel);
  if (!fs.existsSync(dirAbs)) {
  return {

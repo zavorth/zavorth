@@ -50,9 +50,9 @@ const rules = [
     label: 'CLI renders the same contract',
     target: 'zavorth productization renders ZavorthProductizationContractSnapshot in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliProductizationRenderer.ts',
-      'src/cli/ZavorthCliCommandHelpers.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliProductizationRenderer.ts',
+      'src/presentation/cli//ZavorthCliCommandHelpers.ts',
     ],
     needles: [
       'productization',

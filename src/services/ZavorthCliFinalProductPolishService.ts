@@ -15,8 +15,8 @@ type Runtime = {
 
 const FILES = {
   bin: 'bin/zavorth.js',
-  registry: 'src/cli/ZavorthCliRegistry.ts',
-  helpers: 'src/cli/ZavorthCliSurfaceHelpers.ts',
+  registry: 'src/presentation/cli//ZavorthCliRegistry.ts',
+  helpers: 'src/presentation/cli//ZavorthCliSurfaceHelpers.ts',
   inkIndex: 'tools/cli/ink-test-env/index.tsx',
   inkPackage: 'tools/cli/ink-test-env/package.json',
 } as const;

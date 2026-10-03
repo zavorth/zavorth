@@ -534,6 +534,8 @@ const isCanvasReady = true;
       expect(html).toContain('Insufficient contrast ratio on secondary button text');
       expect(html).toContain('Auto-Fix A11y (0 tokens)');
       expect(html).toContain('Heuristic Quality Checks');
+      expect(html).toContain('zv-canvas-check-row--fail');
+      expect(html).toContain('Contrast issues detected below 4.5:1 ratio');
     });
 
     it('uses previewUrl with allow-scripts allow-same-origin sandbox for live engine preview', () => {

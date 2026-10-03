@@ -525,7 +525,9 @@ export class DesignSelectionBridge {
 
     try {
       window.dispatchEvent(new CustomEvent('zavorth:design:selection', { detail: selection }));
-    } catch (_) {}
+    } catch (err) {
+      console.debug('[DesignSelectionBridge:selection]', err);
+    }
 
     return selection;
   }
@@ -573,7 +575,9 @@ export class DesignSelectionBridge {
         }
         try {
           window.dispatchEvent(new CustomEvent('zavorth:design:text-edit', { detail: payload }));
-        } catch (_) {}
+        } catch (err) {
+          console.debug('[DesignSelectionBridge:text-edit]', err);
+        }
       }
     }
 

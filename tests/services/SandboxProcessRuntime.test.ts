@@ -121,6 +121,23 @@ describe('SandboxProcessRuntime Suite (Wave 9 / P8 / G3)', () => {
       expect(sandboxTraces.some((t) => t.status === 'success')).toBe(true);
     });
 
+    it('allocates allowed proxyPort avoiding sensitive database port collisions (e.g. 5432)', async () => {
+      const server = await runtime.serve({
+        sessionId: 'sess-app-postgres-edge',
+        command: 'node server.js',
+        port: 4432, // 4432 + 1000 = 5432 (Postgres, blocked)
+        workspaceDir: process.cwd(),
+        userApproved: true,
+      });
+
+      expect(server.port).toBe(4432);
+      expect(server.proxyUrl).not.toBe('http://127.0.0.1:5432');
+      const proxyPort = Number(new URL(server.proxyUrl).port);
+      expect(policyService.isPortAllowed(proxyPort)).toBe(true);
+      expect(proxyPort).not.toBe(4432);
+      expect(proxyPort).not.toBe(5432);
+    });
+
     it('manually stops a running server and cleans up resources', async () => {
       await runtime.serve({
         sessionId: 'sess-app-beta',

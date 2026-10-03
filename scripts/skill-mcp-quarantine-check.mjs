@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/SkillMcpQuarantineService.ts',
-      'src/cli/ZavorthCliSkillMcpQuarantineRenderer.ts',
+      'src/presentation/cli//ZavorthCliSkillMcpQuarantineRenderer.ts',
       'tests/runtime/agent/SkillMcpQuarantineService.test.ts',
       'tests/runtime/agent/AgentRunServiceSkillMcpQuarantine.test.ts',
       'tests/cli/ZavorthCliSkillMcpQuarantine.test.ts',
@@ -58,8 +58,8 @@ const rules = [
     label: 'CLI exposes Skill/MCP Quarantine',
     target: 'zavorth quarantine renders origin/risk/trust in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliSkillMcpQuarantineRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliSkillMcpQuarantineRenderer.ts',
       'tests/cli/ZavorthCliSkillMcpQuarantine.test.ts',
     ],
     needles: [

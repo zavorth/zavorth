@@ -46,7 +46,7 @@ function ruleFilesExist() {
     'tests/services/ZavorthSmartCommandSurfaceService.test.ts',
     'package.json',
     'src/zavorth-cli.ts',
-    'src/cli/ZavorthCliRegistry.ts',
+    'src/presentation/cli//ZavorthCliRegistry.ts',
     'src/services/SharedSurfaceCommandService.ts',
     'tests/domain/surface/SharedSurfaceCommandService.smart-commands.test.ts',
   ];
@@ -86,7 +86,7 @@ function ruleMarkers() {
       '/sethome <path>',
       'noRuntimeAdapterInvocation: true',
     ]],
-    ['src/cli/ZavorthCliRegistry.ts', [
+    ['src/presentation/cli//ZavorthCliRegistry.ts', [
       'ZavorthSmartCommandSurfaceService',
       'smartCommandSurface',
     ]],

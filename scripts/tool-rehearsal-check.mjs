@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ToolRehearsalService.ts',
-      'src/cli/ZavorthCliToolRehearsalRenderer.ts',
+      'src/presentation/cli//ZavorthCliToolRehearsalRenderer.ts',
       'tests/runtime/agent/ToolRehearsalService.test.ts',
       'tests/runtime/agent/AgentRunServiceToolRehearsal.test.ts',
       'tests/cli/ZavorthCliToolRehearsal.test.ts',
@@ -59,8 +59,8 @@ const rules = [
     label: 'CLI exposes Tool Rehearsal',
     target: 'zavorth rehearse renders dry-run tool calls in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliToolRehearsalRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliToolRehearsalRenderer.ts',
       'tests/cli/ZavorthCliToolRehearsal.test.ts',
     ],
     needles: [

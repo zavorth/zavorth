@@ -34,6 +34,10 @@ export interface DesignDirectEditServiceOptions {
   readonly mutationPlane?: ZavorthMutationPlaneService | null;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 const ZERO_USAGE: CanvasAttemptUsage = {
   promptTokens: 0,
   completionTokens: 0,
@@ -629,8 +633,9 @@ export class DesignDirectEditService {
     }
 
     if (selection.stableId) {
+      const escapedId = escapeRegExp(selection.stableId);
       const stableRegex = new RegExp(
-        `(<[a-zA-Z0-9_-]+[^>]*data-zv-id=["']${selection.stableId}["'][^>]*>)[\\s\\S]*?(<\\/[a-zA-Z0-9_-]+>)`,
+        `(<[a-zA-Z0-9_-]+[^>]*data-zv-id=["']${escapedId}["'][^>]*>)[\\s\\S]*?(<\\/[a-zA-Z0-9_-]+>)`,
         'i',
       );
       if (stableRegex.test(html)) {
@@ -639,7 +644,7 @@ export class DesignDirectEditService {
     }
 
     if (selection.selector && selection.selector.startsWith('#')) {
-      const idVal = selection.selector.slice(1);
+      const idVal = escapeRegExp(selection.selector.slice(1));
       const idRegex = new RegExp(
         `(<[a-zA-Z0-9_-]+[^>]*id=["']${idVal}["'][^>]*>)[\\s\\S]*?(<\\/[a-zA-Z0-9_-]+>)`,
         'i',
@@ -662,7 +667,8 @@ export class DesignDirectEditService {
       .join('; ');
 
     if (selection.stableId) {
-      const regex = new RegExp(`(<[a-zA-Z0-9_-]+[^>]*data-zv-id=["']${selection.stableId}["'][^>]*)>`, 'i');
+      const escapedId = escapeRegExp(selection.stableId);
+      const regex = new RegExp(`(<[a-zA-Z0-9_-]+[^>]*data-zv-id=["']${escapedId}["'][^>]*)>`, 'i');
       if (regex.test(html)) {
         return html.replace(regex, (match, openTag) => {
           if (/style=["']([^"']*)["']/.test(openTag)) {
@@ -674,7 +680,7 @@ export class DesignDirectEditService {
     }
 
     if (selection.selector && selection.selector.startsWith('#')) {
-      const idVal = selection.selector.slice(1);
+      const idVal = escapeRegExp(selection.selector.slice(1));
       const regex = new RegExp(`(<[a-zA-Z0-9_-]+[^>]*id=["']${idVal}["'][^>]*)>`, 'i');
       if (regex.test(html)) {
         return html.replace(regex, (match, openTag) => {

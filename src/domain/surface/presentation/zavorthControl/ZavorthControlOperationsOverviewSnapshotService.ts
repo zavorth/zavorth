@@ -131,7 +131,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
         }).buildSnapshot(input),
       },
       ecosystemControlPlaneService: {
-        buildSnapshot: (input?: { workspace?: string | null; profile?: string | null; rolloutScope?: string | null }) => new ZavorthEcosystemControlPlaneService({
+        buildSnapshot: (_input?: { workspace?: string | null; profile?: string | null; rolloutScope?: string | null }) => new ZavorthEcosystemControlPlaneService({
           workspaceRoot: deps.workspaceRoot,
           platformRegistryService: asDomain<Pick<import('../../../../services/ZavorthPlatformRegistryService.js').ZavorthPlatformRegistryService, 'buildSnapshot'>>(deps.platformRegistry),
         }).buildSnapshot({ selectedId: null, query: null }),

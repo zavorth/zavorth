@@ -13,7 +13,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/ReleaseCandidatePreCanaryGateService.ts',
-      'src/cli/ZavorthCliReleaseCandidatePreCanaryGateRenderer.ts',
+      'src/presentation/cli//ZavorthCliReleaseCandidatePreCanaryGateRenderer.ts',
       'tests/runtime/agent/ReleaseCandidatePreCanaryGateService.test.ts',
       'tests/runtime/agent/AgentRunServiceReleaseCandidatePreCanaryGate.test.ts',
       'tests/cli/ZavorthCliReleaseCandidatePreCanaryGate.test.ts',
@@ -65,8 +65,8 @@ const rules = [
     label: 'CLI exposes release candidate pre-canary gate',
     target: 'zavorth release-candidate-pre-canary renders evidence, ecosystem, Autopilot and policy in text or JSON',
     files: [
-      'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliReleaseCandidatePreCanaryGateRenderer.ts',
+      'src/presentation/cli//ZavorthCliRegistryOps.ts',
+      'src/presentation/cli//ZavorthCliReleaseCandidatePreCanaryGateRenderer.ts',
       'tests/cli/ZavorthCliReleaseCandidatePreCanaryGate.test.ts',
     ],
     needles: [
