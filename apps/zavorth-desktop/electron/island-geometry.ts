@@ -29,7 +29,7 @@ export interface IslandRect {
 }
 
 export function selectIslandDisplay<T extends DisplayLike>(displays: T[], primary: T): T {
-  // Prefer internal built-in panel (e.g. MacBook notch display or primary laptop screen)
+  // Prefer internal built-in panel (primary laptop screen)
   return displays.find((d) => d.internal === true) ?? primary;
 }
 

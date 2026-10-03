@@ -3,7 +3,7 @@ import type { EyeShapeId } from '../core/StateMachine.js';
 
 export class AegisOptics {
   /**
-   * Renders the high-precision Grok-bot inspired stadium CNC eye optics.
+   * Renders high-precision vertical stadium optics with dual specular reflection.
    */
   public static drawEye(
     ctx: CanvasRenderingContext2D,

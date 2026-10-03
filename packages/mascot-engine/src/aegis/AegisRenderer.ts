@@ -278,7 +278,7 @@ export class AegisRenderer {
     ctx.stroke();
     ctx.restore();
 
-    // 4. GROK STADIUM CNC OPTICS
+    // 4. Dual stadium optics
     const eyeSpacing = radius * 0.38;
     const eyeW = radius * 0.22;
     const eyeH = radius * 0.44;
