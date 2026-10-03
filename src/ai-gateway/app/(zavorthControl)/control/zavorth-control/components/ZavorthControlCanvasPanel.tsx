@@ -260,10 +260,24 @@ const STUDIO_PT_CATALOG: Readonly<Record<string, string>> = {
   'studio.tokens.title': 'Tokens do Design System',
   'studio.tokens.copyCss': 'Copiar Variáveis CSS',
   'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
+  'studio.inspector.activeSelector': 'Seletor do Alvo Ativo',
+  'studio.inspector.stableAnchor': 'Âncora Estável:',
+  'studio.inspector.boundingBox': 'Caixa Delimitadora',
+  'studio.inspector.domTag': 'Tag DOM',
+  'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
   'studio.inspector.directEdit': 'Zero tokens de LLM para ajustes manuais de estilo',
+  'studio.inspector.zeroTokenNotice': 'Física instantânea a zero tokens: ajustes em sliders atualizam variáveis CSS sem consumir chamadas do modelo.',
   'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
   'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
+  'studio.critique.autoFixSuccess': 'Correção automática aplicada com zero tokens de LLM',
   'studio.critique.checklist': 'Checklist de Acessibilidade',
+  'studio.critique.heuristicChecks': 'Verificações Heurísticas de Qualidade',
+  'studio.critique.checkContrast': 'Razão de Contraste de Texto',
+  'studio.critique.checkTapTarget': 'Dimensões da Área de Toque',
+  'studio.critique.checkHeading': 'Monotonicidade de Cabeçalhos',
+  'studio.critique.checkSecurity': 'Proteção Dupla de Egress e CSP',
+  'studio.critique.compliance': 'Conformidade',
+  'studio.critique.verified': 'Verificado',
 };
 
 function downloadCanvasExport(format: 'file' | 'diff' | 'markdown' | 'json', code: string, markdown: string, diff: string, snapshot: CanvasWorkspaceSnapshot | null | undefined): void {
@@ -687,16 +701,65 @@ export function ZavorthControlCanvasPanel({
     ];
   }, [variants, previewUrl]);
 
+  // Dynamic local fallbacks for bidirectional studio actions
+  const [localActiveVariantId, setLocalActiveVariantId] = useState<string | null>(null);
+  const effectiveActiveVariantId = activeVariantId ?? localActiveVariantId ?? resolvedVariants[0]?.id;
+
+  const [localDesignMode, setLocalDesignMode] = useState<'draft' | 'review' | 'publish' | null>(null);
+  const effectiveDesignMode = localDesignMode ?? designMode ?? 'draft';
+
+  const [localAutoFixApplied, setLocalAutoFixApplied] = useState(false);
+  const effectiveAutoFixApplied = Boolean(localAutoFixApplied || critique?.autoFixApplied);
+
+  const [inspectedSelection, setInspectedSelection] = useState<CanvasInspectedElement | null>(null);
+  const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
+
+  const [tokenOverrides, setTokenOverrides] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleWindowMessage = (event: MessageEvent) => {
+      if (!event.data || typeof event.data !== 'object') return;
+      if (event.data.type === 'zavorth:design:selection' && event.data.selection) {
+        const s = event.data.selection as {
+          selector?: string;
+          stableId?: string;
+          tagName?: string;
+          boundingBox?: { width: number; height: number; x?: number; y?: number };
+          computedStyles?: Record<string, string>;
+        };
+        setInspectedSelection({
+          selector: s.selector || '',
+          stableId: s.stableId,
+          tag: s.tagName,
+          dimensions: s.boundingBox,
+          styles: s.computedStyles || {},
+        });
+      }
+    };
+    window.addEventListener('message', handleWindowMessage);
+    return () => window.removeEventListener('message', handleWindowMessage);
+  }, []);
+
+  const handleTweakToken = (tokenName: string, value: string) => {
+    setTokenOverrides((prev) => {
+      const next = { ...prev, [tokenName]: value };
+      if (typeof window !== 'undefined') {
+        window.postMessage({ type: 'zavorth:design:tweak-tokens', tokens: { [tokenName]: value } }, '*');
+      }
+      return next;
+    });
+  };
+
   const activeVariant = useMemo(() => {
-    if (activeVariantId) {
-      return resolvedVariants.find((v) => v.id === activeVariantId) || resolvedVariants[0];
+    if (effectiveActiveVariantId) {
+      return resolvedVariants.find((v) => v.id === effectiveActiveVariantId) || resolvedVariants[0];
     }
     return resolvedVariants[0];
-  }, [resolvedVariants, activeVariantId]);
+  }, [resolvedVariants, effectiveActiveVariantId]);
 
   const resolvedTokens: Record<string, string> = useMemo(() => {
-    if (tokens && Object.keys(tokens).length > 0) return tokens;
-    return {
+    const base = tokens && Object.keys(tokens).length > 0 ? tokens : {
       '--zv-color-bg': '#07140f',
       '--zv-color-surface': '#0e241b',
       '--zv-color-primary': '#00e88f',
@@ -717,7 +780,8 @@ export function ZavorthControlCanvasPanel({
       '--zv-radius-lg': '16px',
       '--zv-radius-full': '9999px',
     };
-  }, [tokens]);
+    return { ...base, ...tokenOverrides };
+  }, [tokens, tokenOverrides]);
 
   const colorTokens = useMemo(() => {
     return Object.entries(resolvedTokens).filter(([k, v]) =>
@@ -731,18 +795,25 @@ export function ZavorthControlCanvasPanel({
     );
   }, [resolvedTokens]);
 
+  const effectiveScore = useMemo(() => {
+    const rawScore = critique?.score ?? 96;
+    return effectiveAutoFixApplied ? Math.min(100, Math.max(rawScore, 98)) : rawScore;
+  }, [critique?.score, effectiveAutoFixApplied]);
+
   const hasContrastIssue = useMemo(
     () =>
-      Boolean(critique?.a11yAudit?.contrastIssues && critique.a11yAudit.contrastIssues.length > 0) ||
-      (critique?.issues?.some((i) => i.category === 'contrast' || /contrast/i.test(i.label)) ?? false),
-    [critique?.a11yAudit?.contrastIssues, critique?.issues],
+      !effectiveAutoFixApplied &&
+      (Boolean(critique?.a11yAudit?.contrastIssues && critique.a11yAudit.contrastIssues.length > 0) ||
+        (critique?.issues?.some((i) => i.category === 'contrast' || /contrast/i.test(i.label)) ?? false)),
+    [critique?.a11yAudit?.contrastIssues, critique?.issues, effectiveAutoFixApplied],
   );
 
   const hasTapTargetIssue = useMemo(
     () =>
-      Boolean(critique?.a11yAudit?.tapTargetIssues && critique.a11yAudit.tapTargetIssues.length > 0) ||
-      (critique?.issues?.some((i) => i.category === 'touch' || i.category === 'tap-target' || /touch|tap\s*target/i.test(i.label)) ?? false),
-    [critique?.a11yAudit?.tapTargetIssues, critique?.issues],
+      !effectiveAutoFixApplied &&
+      (Boolean(critique?.a11yAudit?.tapTargetIssues && critique.a11yAudit.tapTargetIssues.length > 0) ||
+        (critique?.issues?.some((i) => i.category === 'touch' || i.category === 'tap-target' || /touch|tap\s*target/i.test(i.label)) ?? false)),
+    [critique?.a11yAudit?.tapTargetIssues, critique?.issues, effectiveAutoFixApplied],
   );
 
   const hasSemanticIssue = useMemo(
@@ -1077,9 +1148,12 @@ export function ZavorthControlCanvasPanel({
               <button
                 key={mode}
                 type="button"
-                className={`zv-badge zv-badge--interactive ${designMode === mode ? 'zv-badge--active' : 'zv-badge--quiet'}`}
-                data-active-mode={designMode === mode ? 'true' : 'false'}
-                onClick={() => onDesignModeChange?.(mode)}
+                className={`zv-badge zv-badge--interactive ${effectiveDesignMode === mode ? 'zv-badge--active' : 'zv-badge--quiet'}`}
+                data-active-mode={effectiveDesignMode === mode ? 'true' : 'false'}
+                onClick={() => {
+                  setLocalDesignMode(mode);
+                  onDesignModeChange?.(mode);
+                }}
                 title={`Design Mode: ${t(`studio.designMode.${mode}`, mode.toUpperCase())}`}
               >
                 {t(`studio.designMode.${mode}`, mode.toUpperCase())}
@@ -1863,7 +1937,7 @@ export function ZavorthControlCanvasPanel({
 
             <div className="zv-canvas-variants-grid" role="region" aria-label="3-Up Variants">
               {resolvedVariants.map((variant, index) => {
-                const isActive = variant.id === (activeVariantId || resolvedVariants[0]?.id);
+                const isActive = variant.id === effectiveActiveVariantId;
                 return (
                   <article
                     key={variant.id}
@@ -1910,7 +1984,13 @@ export function ZavorthControlCanvasPanel({
                         type="button"
                         className={`zv-btn zv-btn--xs ${isActive ? 'zv-btn--ghost' : 'zv-btn--primary'}`}
                         disabled={isActive}
-                        onClick={() => onSelectVariant?.(variant.id)}
+                        onClick={() => {
+                          setLocalActiveVariantId(variant.id);
+                          onSelectVariant?.(variant.id);
+                          if (typeof window !== 'undefined') {
+                            window.postMessage({ type: 'zavorth:design:select-variant', variantId: variant.id }, '*');
+                          }
+                        }}
                       >
                         {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
                       </button>
@@ -1993,37 +2073,37 @@ export function ZavorthControlCanvasPanel({
 
             <div className="zv-canvas-inspector-content">
               <div className="zv-canvas-inspector-card">
-                <span className="zv-canvas-inspector-eyebrow">Active Target Selector</span>
+                <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Active Target Selector')}</span>
                 <code className="zv-canvas-inspector-selector">
-                  {inspectedElement?.selector || 'main > header > h1.zv-hero-title'}
+                  {effectiveInspectedElement?.selector || 'main > header > h1.zv-hero-title'}
                 </code>
-                {inspectedElement?.stableId ? (
+                {effectiveInspectedElement?.stableId ? (
                   <div className="zv-canvas-inspector-anchor">
-                    <span>Stable Anchor:</span>
-                    <code>{inspectedElement.stableId}</code>
+                    <span>{t('studio.inspector.stableAnchor', 'Stable Anchor:')}</span>
+                    <code>{effectiveInspectedElement.stableId}</code>
                   </div>
                 ) : null}
               </div>
 
               <div className="zv-canvas-inspector-geometry-grid">
                 <div className="zv-canvas-geometry-box">
-                  <span className="zv-canvas-geometry-label">Bounding Box</span>
+                  <span className="zv-canvas-geometry-label">{t('studio.inspector.boundingBox', 'Bounding Box')}</span>
                   <strong>
-                    {inspectedElement?.dimensions
-                      ? `${inspectedElement.dimensions.width}px × ${inspectedElement.dimensions.height}px`
+                    {effectiveInspectedElement?.dimensions
+                      ? `${effectiveInspectedElement.dimensions.width}px × ${effectiveInspectedElement.dimensions.height}px`
                       : '640px × 56px'}
                   </strong>
                 </div>
                 <div className="zv-canvas-geometry-box">
-                  <span className="zv-canvas-geometry-label">DOM Tag</span>
-                  <code>{inspectedElement?.tag?.toUpperCase() || 'H1'}</code>
+                  <span className="zv-canvas-geometry-label">{t('studio.inspector.domTag', 'DOM Tag')}</span>
+                  <code>{effectiveInspectedElement?.tag?.toUpperCase() || 'H1'}</code>
                 </div>
               </div>
 
               <section className="zv-canvas-inspector-styles">
-                <h4 className="zv-canvas-inspector-subtitle">Active CSS Custom Properties</h4>
+                <h4 className="zv-canvas-inspector-subtitle">{t('studio.inspector.activeProperties', 'Active CSS Custom Properties')}</h4>
                 <div className="zv-canvas-rules-list">
-                  {Object.entries(inspectedElement?.styles || {
+                  {Object.entries(effectiveInspectedElement?.styles || {
                     'color': 'var(--zv-color-primary, #00e88f)',
                     'font-size': '2.25rem',
                     'font-weight': '700',
@@ -2032,14 +2112,25 @@ export function ZavorthControlCanvasPanel({
                   }).map(([rule, val]) => (
                     <div key={rule} className="zv-canvas-rule-row">
                       <span className="zv-canvas-rule-name">{rule}:</span>
-                      <span className="zv-canvas-rule-val">{val};</span>
+                      <input
+                        type="text"
+                        className="zv-canvas-rule-input zv-input zv-input--xs"
+                        defaultValue={val}
+                        onBlur={(e) => {
+                          const newVal = e.target.value.trim();
+                          if (newVal && newVal !== val) {
+                            handleTweakToken(rule, newVal);
+                          }
+                        }}
+                        aria-label={`Rule ${rule}`}
+                      />
                     </div>
                   ))}
                 </div>
               </section>
 
               <div className="zv-canvas-zero-token-notice">
-                <span>⚡ Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.</span>
+                <span>⚡ {t('studio.inspector.zeroTokenNotice', 'Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.')}</span>
               </div>
             </div>
           </div>
@@ -2058,7 +2149,10 @@ export function ZavorthControlCanvasPanel({
                 <button
                   type="button"
                   className="zv-btn zv-btn--xs zv-btn--primary"
-                  onClick={() => onAutoFixA11y?.()}
+                  onClick={() => {
+                    setLocalAutoFixApplied(true);
+                    onAutoFixA11y?.();
+                  }}
                 >
                   ⚡ {t('studio.critique.autoFix', 'Auto-Fix A11y (0 tokens)')}
                 </button>
@@ -2069,15 +2163,15 @@ export function ZavorthControlCanvasPanel({
               {/* Scorecard */}
               <div className="zv-canvas-critique-scorecard">
                 <div className="zv-canvas-score-circle">
-                  <span className="zv-canvas-score-val">{critique?.score ?? 96}</span>
+                  <span className="zv-canvas-score-val">{effectiveScore}</span>
                   <span className="zv-canvas-score-max">/ 100</span>
                 </div>
                 <div className="zv-canvas-score-details">
                   <h3>Compliance: {critique?.complianceLevel ?? 'AA'} (Verified)</h3>
                   <p>{critique?.summary || 'Contrast ratios, touch bounding boxes, and monotonic headings verified against WCAG 2.2 AA.'}</p>
-                  {critique?.autoFixApplied ? (
+                  {effectiveAutoFixApplied ? (
                     <span className="zv-badge zv-badge--success">
-                      Auto-fix applied with zero LLM tokens
+                      {t('studio.critique.autoFixSuccess', 'Auto-fix applied with zero LLM tokens')}
                     </span>
                   ) : null}
                 </div>

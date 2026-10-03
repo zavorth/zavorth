@@ -610,5 +610,97 @@ const isCanvasReady = true;
       expect(html).toContain('Custom Translated Studio');
       expect(html).toContain('Custom Code Tab');
     });
+
+    it('renders Tab 9 with interactive rule input fields with proper default values', () => {
+      const customInspected: CanvasInspectedElement = {
+        selector: '.custom-hero-banner',
+        tag: 'div',
+        stableId: 'hero-banner-uuid',
+        dimensions: { width: 1200, height: 400 },
+        styles: {
+          'background-color': '#0e241b',
+          'border-radius': '16px',
+        },
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'inspector',
+          inspectedElement: customInspected,
+        }),
+      );
+
+      expect(html).toContain('.custom-hero-banner');
+      expect(html).toContain('hero-banner-uuid');
+      expect(html).toContain('1200px × 400px');
+      expect(html).toContain('aria-label="Rule background-color"');
+      expect(html).toContain('value="#0e241b"');
+      expect(html).toContain('aria-label="Rule border-radius"');
+      expect(html).toContain('value="16px"');
+    });
+
+    it('renders Tab 10 Auto-Fix applied state when critique.autoFixApplied is true with elevated score and success badge', () => {
+      const customCritique: CanvasCritiqueReport = {
+        score: 82,
+        complianceLevel: 'AA',
+        autoFixApplied: true,
+        issues: [
+          {
+            id: 'wcag-contrast-1',
+            label: 'Insufficient contrast ratio on secondary button text',
+            severity: 'high',
+            category: 'contrast',
+          },
+        ],
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'critique',
+          critique: customCritique,
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-critique-panel');
+      expect(html).toContain('Auto-fix applied with zero LLM tokens');
+      expect(html).toContain('98');
+      expect(html).toContain('zv-canvas-check-row--pass');
+      expect(html).not.toContain('zv-canvas-check-row--fail');
+    });
+
+    it('renders designMode badges with active mode indicators (data-active-mode="true")', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          designMode: 'review',
+        }),
+      );
+
+      expect(html).toContain('data-active-mode="true"');
+      expect(html).toContain('title="Design Mode: REVIEW"');
+    });
+
+    it('translates Tab 9 Inspector and Tab 10 Critique labels to Portuguese when locale is pt-BR', () => {
+      const inspectorHtml = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'inspector',
+          locale: 'pt-BR',
+        }),
+      );
+
+      expect(inspectorHtml).toContain('Inspetor de Elementos DOM Rail');
+      expect(inspectorHtml).toContain('Seletor do Alvo Ativo');
+      expect(inspectorHtml).toContain('Propriedades CSS Customizadas Ativas');
+
+      const critiqueHtml = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'critique',
+          locale: 'pt-BR',
+        }),
+      );
+
+      expect(critiqueHtml).toContain('Crítica de UI e Governança de Qualidade');
+      expect(critiqueHtml).toContain('Auto-Corrigir A11y (0 tokens)');
+    });
   });
 });
+

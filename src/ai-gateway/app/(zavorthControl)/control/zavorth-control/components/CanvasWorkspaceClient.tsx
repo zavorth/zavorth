@@ -31,6 +31,31 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
   const [designMode, setDesignMode] = useState<'draft' | 'review' | 'publish'>(panelProps.designMode || 'draft');
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(panelProps.activeVariantId || null);
   const [critiqueState, setCritiqueState] = useState<CanvasCritiqueReport | null>(panelProps.critique || null);
+  const [localInspectedElement, setLocalInspectedElement] = useState<CanvasInspectedElement | null>(panelProps.inspectedElement || null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleSelectionMessage = (e: MessageEvent) => {
+      if (e.data && typeof e.data === 'object' && e.data.type === 'zavorth:design:selection' && e.data.selection) {
+        const s = e.data.selection as {
+          selector?: string;
+          stableId?: string;
+          tagName?: string;
+          boundingBox?: { width: number; height: number; x?: number; y?: number };
+          computedStyles?: Record<string, string>;
+        };
+        setLocalInspectedElement({
+          selector: s.selector || '',
+          stableId: s.stableId,
+          tag: s.tagName,
+          dimensions: s.boundingBox,
+          styles: s.computedStyles || {},
+        });
+      }
+    };
+    window.addEventListener('message', handleSelectionMessage);
+    return () => window.removeEventListener('message', handleSelectionMessage);
+  }, []);
 
   const currentUser = panelProps.currentUser || 'operator';
 
@@ -76,7 +101,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
     try {
       await mutate('select-variant', { variantId });
     } catch (error: unknown) {
-      // Non-fatal graceful degradation
+      console.warn('[CanvasWorkspaceClient] select-variant mutation failed', { variantId, error: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -90,7 +115,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
     try {
       await mutate('autofix-a11y', {});
     } catch (error: unknown) {
-      // Non-fatal graceful degradation
+      console.warn('[CanvasWorkspaceClient] autofix-a11y mutation failed', { error: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -100,7 +125,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
     try {
       await mutate('set-design-mode', { mode });
     } catch (error: unknown) {
-      // Non-fatal graceful degradation
+      console.warn('[CanvasWorkspaceClient] set-design-mode mutation failed', { mode, error: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -115,6 +140,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       ? (studioMeta.tokens as Record<string, string>)
       : undefined);
   const rawInspectedElement =
+    localInspectedElement ??
     panelProps.inspectedElement ??
     (typeof studioMeta.inspectedElement === 'object' && studioMeta.inspectedElement !== null
       ? (studioMeta.inspectedElement as CanvasInspectedElement)
