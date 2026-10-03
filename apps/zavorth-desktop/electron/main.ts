@@ -241,7 +241,7 @@ import { cursorPointInWindow } from './hud-cursor'
 import { startHudGameOverlayWatch } from './hud-game-overlay'
 import { applyHudResetBounds, defaultHudBounds } from './hud-geometry'
 import { registerHudIpc } from './hud-ipc'
-import { applyHudElectronOverlay, promoteHudOverlay } from './hud-overlay'
+import { applyHudElectronOverlay, clearHudElectronOverlay, promoteHudOverlay } from './hud-overlay'
 import { snapHudBounds } from './hud-snap'
 import { createHudSnapShortcut } from './hud-snap-shortcut'
 import { buildHudWindowUrl } from './hud-url'
@@ -13944,9 +13944,11 @@ function closePetOverlay() {
 
 // ── HUD mode ────────────────────────────────────────────────────────────────
 //
-// The chrome-free floating chat: a transparent, frameless, always-on-top
-// window showing only the composer and its scrollback, so Zavorth can be driven
-// while the user works in another app.
+// The chrome-free floating chat: a transparent, frameless window showing only
+// the composer and its scrollback, so Zavorth can be driven while the user
+// works in another app. Overlay z-order (always-on-top) is OPT-IN and defaults
+// OFF — the pin toggle in the HUD's quick-actions row flips it live and the
+// choice persists for the next spawn.
 //
 // Unlike the pet overlay / quick entry, this is a FULL app renderer with its
 // own gateway — the same thing createInstanceWindow() spawns, reshaped. That
@@ -14039,6 +14041,60 @@ function resetHudWindowLayout(): boolean {
 }
 
 const schedulePersistHudState = debounce(persistHudState, 250)
+
+// Always-on-top is OPT-IN (default OFF). Main owns the value and its
+// persistence because the HUD window is spawned before any renderer exists to
+// ask; the HUD's quick-actions row is the visible toggle (hud-ipc reads and
+// writes it here). A malformed or absent file reads as the OFF default —
+// never a crash, never a silently floating window.
+const HUD_PREFS_PATH = path.join(app.getPath('userData'), 'hud-prefs.json')
+
+function readHudAlwaysOnTopPref() {
+  try {
+    return JSON.parse(fs.readFileSync(HUD_PREFS_PATH, 'utf8'))?.alwaysOnTop === true
+  } catch {
+    // First run / unreadable / malformed — the OFF default.
+    return false
+  }
+}
+
+let hudAlwaysOnTop = readHudAlwaysOnTopPref()
+
+function persistHudAlwaysOnTopPref() {
+  try {
+    fs.mkdirSync(path.dirname(HUD_PREFS_PATH), { recursive: true })
+    writeFileAtomic(HUD_PREFS_PATH, JSON.stringify({ alwaysOnTop: hudAlwaysOnTop }, null, 2))
+  } catch (err) {
+    rememberLog(`[hud-prefs] persist failed: ${err?.message || err}`)
+  }
+}
+
+/** Flip the pref, persist it, and apply it to the live window when one is up.
+ *  Returns the authoritative value for the renderer to adopt. */
+function setHudAlwaysOnTopPref(next) {
+  hudAlwaysOnTop = next === true
+  persistHudAlwaysOnTopPref()
+
+  const win = hudWindow
+
+  if (win && !win.isDestroyed()) {
+    if (hudAlwaysOnTop) {
+      applyHudElectronOverlay(win, process.platform)
+    } else {
+      clearHudElectronOverlay(win)
+    }
+
+    // Mission-control hiding rides the overlay identity (see spawnHudWindow):
+    // an unpinned window must stay findable.
+    try {
+      win.setHiddenInMissionControl?.(hudAlwaysOnTop)
+    } catch {
+      // Window-manager capability — best effort.
+    }
+  }
+
+  return hudAlwaysOnTop
+}
 
 // How often Linux gets told where the cursor is. Fast enough that the bar is
 // solid before a click lands after the pointer arrives, cheap enough to leave
@@ -14291,10 +14347,14 @@ function spawnHudWindow(sessionId, profile) {
     fullscreenable: false,
     // Keep the interactive macOS HUD as an ordinary NSWindow. NSPanel defaults
     // hidesOnDeactivate to true, which removes the HUD while the user works in
-    // another app; the floating/all-spaces setup below supplies overlay behavior.
+    // another app; the floating/all-spaces setup below supplies overlay
+    // behavior — but only when the user's always-on-top toggle is ON (the
+    // window is an ordinary one until then).
     skipTaskbar: !IS_MAC,
     hasShadow: false,
-    alwaysOnTop: true,
+    // Deliberately NOT alwaysOnTop: overlay z-order is the user's opt-in
+    // (default OFF — see the hud-prefs block above), applied right after the
+    // constructor reads the persisted answer.
     // Clips the vibrancy layer to the HUD's silhouette rather than a hard
     // rectangle — the frost stops where the window's corners do.
     roundedCorners: true,
@@ -14302,7 +14362,10 @@ function spawnHudWindow(sessionId, profile) {
     // another app is the whole feature, and the default 'followWindow' kills
     // the frost the moment something else takes focus.
     visualEffectState: 'active',
-    hiddenInMissionControl: IS_MAC,
+    // Mission-control hiding is part of the OVERLAY identity — a pinned
+    // floating panel is chrome, an ordinary window must stay findable. Rides
+    // the same opt-in as alwaysOnTop.
+    hiddenInMissionControl: IS_MAC && hudAlwaysOnTop,
     show: false,
     backgroundColor: '#00000000',
     // The full chat webPreferences — this window streams a real transcript, so
@@ -14311,8 +14374,13 @@ function spawnHudWindow(sessionId, profile) {
     webPreferences: chatWindowWebPreferences(PRELOAD_PATH)
   })
 
-  applyHudElectronOverlay(win, process.platform)
-  win.setHiddenInMissionControl?.(true)
+  // Overlay z-order, applied from the persisted pref (default OFF). Only the
+  // opted-in window gets the float level + all-spaces visibility; the ordinary
+  // window stays exactly what the constructor made it.
+  if (hudAlwaysOnTop) {
+    applyHudElectronOverlay(win, process.platform)
+    win.setHiddenInMissionControl?.(true)
+  }
 
   // Linux intentionally starts on ONE virtual desktop. During a renderer
   // grab, the HUD workspace-transfer call temporarily makes the X11 window
@@ -14343,8 +14411,11 @@ function spawnHudWindow(sessionId, profile) {
       }
 
       // Compositor overlay adapters (Hyprland float+pin today). Electron
-      // alwaysOnTop is already set; this is the dialect some WMs actually hear.
-      void promoteHudOverlay({ title: HUD_WINDOW_TITLE })
+      // alwaysOnTop is already set when the user opted in; this is the dialect
+      // some WMs actually hear, so it rides the same pref.
+      if (hudAlwaysOnTop) {
+        void promoteHudOverlay({ title: HUD_WINDOW_TITLE })
+      }
     }
   })
 
@@ -15285,6 +15356,8 @@ const hudIpc = registerHudIpc({
   isMac: IS_MAC,
   getTranslucencyState: () => translucencyState,
   getHudWindow: () => hudWindow,
+  getHudAlwaysOnTop: () => hudAlwaysOnTop,
+  setHudAlwaysOnTop: setHudAlwaysOnTopPref,
   openHudWindow,
   closeHudWindow,
   resetHudLayout: resetHudWindowLayout,

@@ -1,9 +1,10 @@
 /**
  * HUD mode — the chrome-free floating chat.
  *
- * A transparent, frameless, always-on-top window showing nothing but the REAL
- * composer with the reply scrolling above it, so Zavorth can be driven while
- * the user works in another app (Figma, a browser).
+ * A transparent, frameless window showing nothing but the REAL composer with
+ * the reply scrolling above it, so Zavorth can be driven while the user works
+ * in another app (Figma, a browser). Overlay z-order is opt-in via the HUD's
+ * pin toggle (see store/hud-always-on-top); the window starts ordinary.
  *
  * It is NOT a puppet window. Unlike the pet overlay / quick entry, the HUD is
  * a full app renderer with its own gateway — the same thing `openWindow()`

@@ -11,7 +11,7 @@ it('defaults the transcript mask OFF', async () => {
   expect(privacy.$hudRedactTranscript.get()).toBe(false)
 })
 
-it('persists the choice and never throws when storage rejects the write', () => {
+it('persists the choice and never throws when storage rejects the write', async () => {
   for (const fails of [false, true]) {
     localStorage.clear()
     vi.resetModules()
