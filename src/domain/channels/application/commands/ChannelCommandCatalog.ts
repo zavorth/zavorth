@@ -36,7 +36,6 @@ const capabilityRegistry = getDefaultCapabilityRegistry();
 const STATIC_COMMAND_ALIASES: Record<string, string> = {
   '/menu': '/zavorth',
   '/remote': '/remote',
-  '/selfmodify': '/selfmod',
   '/reload': '/selfupdate',
   '/repair': '/autorepair',
   '/agent': '/agents',
@@ -157,14 +156,6 @@ const STATIC_COMMAND_CATALOG: CommandCatalogEntry[] = [
     section: 'execution',
     usage: '<request>',
     hidden: true,
-  },
-  {
-    command: 'selfmod',
-    description: 'Guarded Zavorth self-modification.',
-    section: 'execution',
-    usage: '[preview <file> -- <instruction>|goal -- <objective>|apply <preview_id>|rollback <change_id>]',
-    hidden: true,
-    privateMenu: false,
   },
   {
     command: 'run',
