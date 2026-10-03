@@ -132,11 +132,14 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       });
     }
 
+    // directExecution marks that the natural agent loop never mutates without approval;
+    // the mutation itself is executed by the supervised runtime only after this approval
+    // is approved (see acknowledgeApprovedSelfModificationActionProposalIfNeeded).
     const approval: UniversalApprovalRequest = {
       id: this.idFactory('approval'),
       runId: run.id,
       title: `Approve proposed ${action.toolId}`,
-      reason: `${action.toolId} requested via natural language for ${action.targetField} ${action.targetId}; approval records the proposal without executing the mutation directly.`,
+      reason: `${action.toolId} requested via natural language for ${action.targetField} ${action.targetId}; the mutation is executed by the supervised runtime only after this approval is approved.`,
       risk: tool?.risk || 'danger',
       status: 'pending',
       createdAt: now,
@@ -233,17 +236,31 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       `Modo: ${preview.mode}`,
       `changes planejadas: ${preview.changeCount || 0}`,
       preview.validationPlan?.length ? `Validation sugerida: ${preview.validationPlan.join(', ')}` : '',
-      'Apply was not executed. Applying or reverting remains restricted to the existing owner/trusted flow.',
+      'Apply was not executed. Apply or rollback runs only after an approved selfmod proposal.',
     ].filter(Boolean).join('\n');
   };
 
-  proto.acknowledgeApprovedSelfModificationActionProposalIfNeeded = function (this: AgentRunFlowHost,
+  proto.acknowledgeApprovedSelfModificationActionProposalIfNeeded = async function (this: AgentRunFlowHost,
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
-  ): UniversalAgentRunResult | null {
+  ): Promise<UniversalAgentRunResult | null> {
     const proposal = recordOrNull(run.metadata?.selfModificationActionProposal);
     const operation = normalizeText(proposal?.operation).toLowerCase();
     if (operation !== 'apply' && operation !== 'rollback') {
+      return null;
+    }
+
+    const approvalId = normalizeText(proposal?.approvalId);
+    const approval = approvalId
+      ? run.approvals.find((candidate) => candidate.id === approvalId) || null
+      : null;
+    if (!approval || approval.status !== 'approved') {
+      return null;
+    }
+
+    // Single-shot guard: an approved proposal executes/acknowledges exactly once,
+    // even if the run resumes again through another approval or workflow retry.
+    if (normalizeText(proposal?.executedAt) || normalizeText(proposal?.acknowledgedAt)) {
       return null;
     }
 
@@ -251,7 +268,118 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
     const targetId = normalizeText(proposal?.targetId);
     const now = this.now().toISOString();
     const toolId = normalizeText(proposal?.toolId, `selfmod.${operation}`);
-    const summary = `Approval of ${toolId} recorded for ${targetField} ${targetId || 'not provided'}; direct execution was not performed.`;
+    const requestedBy = normalizeText(request.userId, run.userId);
+
+    if (operation === 'apply' && targetId && this.selfModificationService) {
+      const execution = await this.selfModificationService.applyPreview(targetId, requestedBy);
+      const executionSummary = normalizeText(
+        execution.summary,
+        execution.success
+          ? `Apply of preview ${targetId} executed by the supervised runtime through the approved approval.`
+          : `Apply of preview ${targetId} did not complete in the supervised runtime.`,
+      );
+
+      run.status = execution.success ? 'completed' : 'failed';
+      run.summary = executionSummary;
+      run.updatedAt = now;
+      run.metadata = {
+        ...run.metadata,
+        selfModificationActionProposal: {
+          ...proposal,
+          approvedAt: now,
+          executedAt: now,
+          executedViaApproval: true,
+          approvalOnly: false,
+          directExecution: false,
+          applyServiceCalled: true,
+          rollbackServiceCalled: false,
+          applyResult: {
+            source: 'SelfModificationCommandService',
+            operation: 'apply',
+            success: execution.success === true,
+            previewId: execution.previewId || targetId,
+            changeId: execution.changeId || null,
+            changeCount: execution.changeCount || 0,
+            summary: executionSummary,
+          },
+        },
+      };
+      run.events.push({
+        id: this.idFactory('agent-event'),
+        runId: run.id,
+        kind: 'approval',
+        title: 'Selfmod action approval acknowledged',
+        detail: `Approval of ${toolId} approved for ${targetField} ${targetId}; the approval gate released the supervised execution.`,
+        status: 'done',
+        createdAt: now,
+        metadata: {
+          approvalId: approval.id,
+          target: 'selfmod',
+          operation,
+          toolId,
+          targetId: targetId || null,
+          targetField,
+          approvalOnly: false,
+          directExecution: false,
+          executedViaApproval: true,
+        },
+      });
+      run.events.push({
+        id: this.idFactory('agent-event'),
+        runId: run.id,
+        kind: 'tool',
+        title: 'Selfmod apply executed via approved approval',
+        detail: executionSummary,
+        status: execution.success ? 'done' : 'failed',
+        createdAt: now,
+        metadata: {
+          source: 'SelfModificationCommandService',
+          operation: 'apply',
+          toolId,
+          approvalId: approval.id,
+          executedViaApproval: true,
+          directExecution: false,
+          previewId: execution.previewId || targetId,
+          changeId: execution.changeId || null,
+          changeCount: execution.changeCount || 0,
+          requestedBy,
+          applyServiceCalled: true,
+          rollbackServiceCalled: false,
+        },
+      });
+
+      const artifactId = normalizeText(execution.changeId, normalizeText(execution.previewId, targetId));
+      if (artifactId) {
+        run.artifacts.push({
+          id: artifactId,
+          title: 'Selfmod apply',
+          kind: 'diff',
+          createdAt: now,
+          sessionId: run.sessionId,
+          status: execution.success ? 'ready' : 'failed',
+        });
+      }
+
+      this.applyCapabilityLoopGovernance(run, request);
+      return this.replyPipeline.buildResult({
+        run,
+        text: [
+          executionSummary,
+          `Preview: ${targetId}`,
+          execution.changeId ? `Changeset: ${execution.changeId}` : '',
+          `Changes aplicadas: ${execution.changeCount || 0}`,
+          execution.success
+            ? 'Execution ran through the approved approval inside the supervised runtime.'
+            : 'Apply did not complete; review the result before requesting a new preview.',
+        ].filter(Boolean).join('\n'),
+      });
+    }
+
+    // Rollback (and apply without a resolvable target/service) stays acknowledgment-only:
+    // the approval is recorded for audit and the mutation still requires the owner/trusted flow.
+    const summary = operation === 'apply'
+      ? `Approval of ${toolId} recorded for ${targetField} ${targetId || 'not provided'}; apply was not executed because the selfmod service or the preview target was unavailable.`
+      : `Approval of ${toolId} recorded for ${targetField} ${targetId || 'not provided'}; rollback still runs through the existing owner/trusted flow.`;
 
     run.status = 'completed';
     run.summary = summary;
@@ -261,6 +389,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       selfModificationActionProposal: {
         ...proposal,
         approvedAt: now,
+        acknowledgedAt: now,
         approvalOnly: true,
         directExecution: false,
         applyServiceCalled: false,
@@ -271,7 +400,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       id: this.idFactory('agent-event'),
       runId: run.id,
       kind: 'approval',
-      title: 'Selfmod action approved without direct execution',
+      title: 'Selfmod action approval acknowledged',
       detail: summary,
       status: 'done',
       createdAt: now,

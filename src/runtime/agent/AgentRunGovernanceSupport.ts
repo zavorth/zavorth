@@ -143,9 +143,13 @@ export class AgentRunGovernanceSupport {
       return this.owner.buildFailureResult(run, error, 'swarm');
     }
 
-    const selfModificationActionResult = this.owner.acknowledgeApprovedSelfModificationActionProposalIfNeeded(run, request);
-    if (selfModificationActionResult) {
-      return selfModificationActionResult as UniversalAgentRunResult;
+    try {
+      const selfModificationActionResult = await this.owner.acknowledgeApprovedSelfModificationActionProposalIfNeeded(run, request);
+      if (selfModificationActionResult) {
+        return selfModificationActionResult as UniversalAgentRunResult;
+      }
+    } catch (error: unknown) {
+      return this.owner.buildFailureResult(run, error, 'selfmod');
     }
 
     try {

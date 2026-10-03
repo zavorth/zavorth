@@ -247,9 +247,16 @@ describe('AgentRunService selfmod escalation', () => {
     expect(result.replies[0].text).toContain('Alvo: changeId change-123');
   });
 
-  it('records approval for natural selfmod.apply without executing applyPreview', async () => {
+  it('executes applyPreview through the service once when the selfmod.apply approval is approved', async () => {
     const createGoalPreview = jest.fn();
-    const applyPreview = jest.fn();
+    const applyPreview = jest.fn().mockResolvedValue({
+      success: true,
+      mode: 'goal',
+      previewId: 'goal-preview-2',
+      changeId: 'change-2',
+      changeCount: 2,
+      summary: 'Preview aplicado com 2 mudancas.',
+    });
     const rollbackChangeSet = jest.fn();
     const gateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-27T11:15:00.000Z'),
@@ -264,16 +271,144 @@ describe('AgentRunService selfmod escalation', () => {
       text: 'aplique o preview goal-preview-2',
       requestedTools: ['selfmod.apply'],
     });
+
+    expect(pending.run.status).toBe('waiting_approval');
+    expect(applyPreview).not.toHaveBeenCalled();
+
     const approved = await gateway.approve(pending.run.approvals[0].id);
 
-    expect(applyPreview).not.toHaveBeenCalled();
+    expect(applyPreview).toHaveBeenCalledTimes(1);
+    expect(applyPreview).toHaveBeenCalledWith('goal-preview-2', 'operator');
+    expect(createGoalPreview).not.toHaveBeenCalled();
     expect(rollbackChangeSet).not.toHaveBeenCalled();
     expect(approved?.run.status).toBe('completed');
-    expect(approved?.run.summary).toContain('direct execution was not performed');
+    expect(approved?.run.summary).toContain('Preview aplicado com 2 mudancas.');
     expect(approved?.run.metadata.selfModificationActionProposal).toEqual(
       expect.objectContaining({
         operation: 'apply',
         targetId: 'goal-preview-2',
+        approvalOnly: false,
+        executedViaApproval: true,
+        directExecution: false,
+        applyServiceCalled: true,
+        rollbackServiceCalled: false,
+        applyResult: expect.objectContaining({
+          source: 'SelfModificationCommandService',
+          success: true,
+          previewId: 'goal-preview-2',
+          changeId: 'change-2',
+          changeCount: 2,
+        }),
+      }),
+    );
+    expect(approved?.run.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'tool',
+          title: 'Selfmod apply executed via approved approval',
+          status: 'done',
+          metadata: expect.objectContaining({
+            executedViaApproval: true,
+            directExecution: false,
+            applyServiceCalled: true,
+          }),
+        }),
+      ]),
+    );
+    expect(approved?.run.artifacts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'change-2',
+          kind: 'diff',
+          status: 'ready',
+        }),
+      ]),
+    );
+    expect(approved?.replies[0].text).toContain('Preview: goal-preview-2');
+    expect(approved?.replies[0].text).toContain('Changeset: change-2');
+  });
+
+  it('records the failed apply attempt and lets the durable queue reschedule the run', async () => {
+    const createGoalPreview = jest.fn();
+    const applyPreview = jest.fn().mockResolvedValue({
+      success: false,
+      mode: 'goal',
+      previewId: 'goal-preview-3',
+      summary: 'Preview not found. Generate a new one before applying.',
+    });
+    const rollbackChangeSet = jest.fn();
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-27T11:20:00.000Z'),
+      idFactory: createIdFactory(),
+      selfModificationService: asPartial({ createGoalPreview, applyPreview, rollbackChangeSet }),
+    });
+
+    const pending = await gateway.handle({
+      userId: 'operator',
+      channel: 'telegram',
+      sessionId: 'telegram:42',
+      text: 'aplique o preview goal-preview-3',
+      requestedTools: ['selfmod.apply'],
+    });
+    const approved = await gateway.approve(pending.run.approvals[0].id);
+
+    expect(applyPreview).toHaveBeenCalledTimes(1);
+    expect(applyPreview).toHaveBeenCalledWith('goal-preview-3', 'operator');
+    // The durable workflow layer reschedules the failed resume instead of duplicating the apply attempt.
+    expect(approved?.run.status).toBe('queued');
+    expect(approved?.run.summary).toContain('rescheduled');
+    expect(approved?.run.summary).toContain('Preview not found');
+    expect(String(approved?.workflowJob?.lastError)).toContain('Preview not found');
+    expect(approved?.run.metadata.selfModificationActionProposal).toEqual(
+      expect.objectContaining({
+        operation: 'apply',
+        executedViaApproval: true,
+        approvalOnly: false,
+        applyServiceCalled: true,
+        rollbackServiceCalled: false,
+        applyResult: expect.objectContaining({
+          success: false,
+          previewId: 'goal-preview-3',
+        }),
+      }),
+    );
+    expect(approved?.run.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'tool',
+          title: 'Selfmod apply executed via approved approval',
+          status: 'failed',
+        }),
+      ]),
+    );
+  });
+
+  it('keeps approved selfmod.rollback as an approval record without executing the rollback service', async () => {
+    const createGoalPreview = jest.fn();
+    const applyPreview = jest.fn();
+    const rollbackChangeSet = jest.fn();
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-27T11:25:00.000Z'),
+      idFactory: createIdFactory(),
+      selfModificationService: asPartial({ createGoalPreview, applyPreview, rollbackChangeSet }),
+    });
+
+    const pending = await gateway.handle({
+      userId: 'operator',
+      channel: 'telegram',
+      sessionId: 'telegram:42',
+      text: 'reverta o changeset change-321 com seguranca',
+      requestedTools: ['selfmod.rollback'],
+    });
+    const approved = await gateway.approve(pending.run.approvals[0].id);
+
+    expect(rollbackChangeSet).not.toHaveBeenCalled();
+    expect(applyPreview).not.toHaveBeenCalled();
+    expect(approved?.run.status).toBe('completed');
+    expect(approved?.run.metadata.selfModificationActionProposal).toEqual(
+      expect.objectContaining({
+        operation: 'rollback',
+        targetId: 'change-321',
         approvalOnly: true,
         directExecution: false,
         applyServiceCalled: false,

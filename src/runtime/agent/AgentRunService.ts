@@ -277,7 +277,7 @@ type SwarmHierarchyRuntime = Pick<DynamicHierarchySwarmService, 'launchHierarchy
   & Partial<Pick<DynamicHierarchySwarmService, 'launchHierarchyAndWait'>>;
 type SwarmScalePlaneRuntime = Pick<SwarmScalePlaneService, 'launch' | 'resume' | 'listRuns' | 'getRun'>;
 
-export type SelfModificationRuntime = Pick<SelfModificationCommandService, 'createGoalPreview'>;
+export type SelfModificationRuntime = Pick<SelfModificationCommandService, 'createGoalPreview' | 'applyPreview'>;
 export type WatchModeRuntime = Pick<ComputerUseWatchModeService, 'startRun'>;
 
 function defaultIdFactory(prefix: string): string {
@@ -336,7 +336,7 @@ export class AgentRunService {
   declare public buildUniversalPreviewReply: (run: UniversalAgentRun) => string;
   declare public buildCapabilityNegotiationReply: (snapshot: CapabilityNegotiationSnapshot, approvalId: string | null) => string;
   declare public buildToolRehearsalReply: (snapshot: ToolRehearsalSnapshot, approvalId: string | null) => string;
-  declare public acknowledgeApprovedSelfModificationActionProposalIfNeeded: (run: UniversalAgentRun, request: UniversalAgentRequest) => UniversalAgentRunResult | null;
+  declare public acknowledgeApprovedSelfModificationActionProposalIfNeeded: (run: UniversalAgentRun, request: UniversalAgentRequest) => Promise<UniversalAgentRunResult | null>;
   declare public createWatchModeVisualProposalIfNeeded: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
   declare public acknowledgeApprovedWatchModeVisualProposalIfNeeded: (...args: unknown[]) => unknown;
   declare public serializeWatchModeRun: (run: WatchModeRunSnapshot) => Record<string, unknown>;

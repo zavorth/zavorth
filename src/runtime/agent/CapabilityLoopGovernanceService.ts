@@ -705,8 +705,10 @@ export class CapabilityLoopGovernanceService {
       return recordOrNull(metadata.echoHands)?.executed === true;
     }
     if (catalog.capabilityId === 'selfmod.supervised') {
+      const proposal = recordOrNull(metadata.selfModificationActionProposal);
       return Boolean(recordOrNull(metadata.selfModificationPreview)?.success)
-        || Boolean(recordOrNull(metadata.selfModificationActionProposal)?.approvalOnly);
+        || Boolean(proposal?.approvalOnly)
+        || Boolean(proposal?.executedViaApproval);
     }
     if (catalog.capabilityId === 'watchmode.computer-use') {
       return Boolean(recordOrNull(metadata.watchModeVisualProposal)?.watchModeServiceCalled);

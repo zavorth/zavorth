@@ -56,6 +56,8 @@ import { ZavorthActionTool } from '../tools/ZavorthActionTool.js';
 import { AutoSkillCreatorTool } from '../tools/AutoSkillCreatorTool.js';
 import { UseLearnedSkillTool } from '../tools/UseLearnedSkillTool.js';
 import { wireSelfConfigToolRuntime } from './selfConfigWiring.js';
+import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
+import { registerSelfmodTools } from '../services/tools/SelfmodToolAdapter.js';
 import { ConversationRecallTool } from '../tools/ConversationRecallTool.js';
 import { KnowledgeRecallTool } from '../tools/KnowledgeRecallTool.js';
 import { RememberFactTool } from '../tools/RememberFactTool.js';
@@ -717,6 +719,20 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new SkillsListTool(), undefined);
   toolRegistry.register(new SkillsViewTool(), undefined);
   toolRegistry.register(new SkillsManageTool(), undefined);
+
+  // ── Selfmod native tools: preview-first, fail-closed policy context ──
+  // The command service is resolved lazily through the central ServiceRegistry
+  // so every surface shares one instance; the adapter never constructs a new
+  // service per call and never forwards tool-supplied trust flags.
+  if (!ServiceRegistry.has(ServiceTokens.SelfModificationCommandService)) {
+    ServiceRegistry.registerFactory(
+      ServiceTokens.SelfModificationCommandService,
+      () => new SelfModificationCommandService(),
+    );
+  }
+  registerSelfmodTools(toolRegistry, {
+    commandService: () => ServiceRegistry.get(ServiceTokens.SelfModificationCommandService),
+  });
 
   toolRegistry.assertNoFallbackSecurityDefinitions();
 
