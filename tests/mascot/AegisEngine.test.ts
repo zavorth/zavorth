@@ -3,6 +3,10 @@ import { Spring, SPRING_PRESETS } from '../../packages/mascot-engine/src/core/Sp
 import { BusyGate } from '../../packages/mascot-engine/src/core/BusyGate.js';
 import { AegisSwarmManager } from '../../packages/mascot-engine/src/aegis/AegisSwarm.js';
 import { CANONICAL_STATES } from '../../packages/mascot-engine/src/core/StateMachine.js';
+import {
+  computeSubagentSlots,
+  ZAVORTH_ORB_SKINS,
+} from '../../packages/mascot-engine/src/aegis/AegisOrbBot.js';
 
 describe('SpringKinematics', () => {
   it('converges to target value smoothly and settles', () => {
@@ -92,3 +96,41 @@ describe('Canonical States', () => {
     expect(states).toContain('streaming');
   });
 });
+
+describe('AegisOrbBot', () => {
+  it('computes subagent slots accurately across all density tiers', () => {
+    const slots1 = computeSubagentSlots(1, 150, 150, 100, false);
+    expect(slots1.length).toBe(1);
+    expect(slots1[0].side).toBe(1);
+
+    const slots2 = computeSubagentSlots(2, 150, 150, 100, true);
+    expect(slots2.length).toBe(2);
+
+    const slots6 = computeSubagentSlots(6, 150, 150, 100, false);
+    expect(slots6.length).toBe(6);
+
+    const slots16 = computeSubagentSlots(16, 150, 150, 100, false);
+    expect(slots16.length).toBe(16);
+
+    const slots32 = computeSubagentSlots(32, 150, 150, 100, false);
+    expect(slots32.length).toBe(32);
+  });
+
+  it('provides all 5 canonical skins with full palette contracts', () => {
+    const skins = Object.keys(ZAVORTH_ORB_SKINS);
+    expect(skins).toContain('emerald');
+    expect(skins).toContain('grok');
+    expect(skins).toContain('titanium');
+    expect(skins).toContain('obsidian');
+    expect(skins).toContain('chrome');
+
+    for (const skinKey of skins) {
+      const skin = ZAVORTH_ORB_SKINS[skinKey];
+      expect(skin.base.length).toBe(4);
+      expect(skin.glow).toBeDefined();
+      expect(skin.coreIris).toBeDefined();
+      expect(skin.slotBg).toBeDefined();
+    }
+  });
+});
+

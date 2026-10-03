@@ -108,6 +108,7 @@ export function createIslandWindowController({
           window.webContents.send('zavorth:island:hover', accepts);
 
           if (accepts) {
+            window.setIgnoreMouseEvents(false);
             if (collapseTimer) {
               clearTimeout(collapseTimer);
               collapseTimer = null;
@@ -116,6 +117,9 @@ export function createIslandWindowController({
               setMode('panel', true);
             }
           } else {
+            if (mode === 'strip') {
+              window.setIgnoreMouseEvents(true, { forward: true });
+            }
             // Auto-collapse after brief delay if opened via hover and not pinned
             if (mode === 'panel' && openedViaHover) {
               if (collapseTimer) clearTimeout(collapseTimer);

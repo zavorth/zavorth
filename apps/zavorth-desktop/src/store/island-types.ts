@@ -41,6 +41,11 @@ export type IslandControl =
   | { type: 'open-app' }
   | { type: 'file-drop'; filePaths: string[] }
   | {
+      type: 'chat-query';
+      query: string;
+      fileContext?: string;
+    }
+  | {
       type: 'approval-decision';
       sessionId: string | null;
       requestId?: string;
