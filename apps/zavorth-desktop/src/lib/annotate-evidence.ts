@@ -121,3 +121,49 @@ export function readAnnotateEvidenceLog(): AnnotateEvidence[] {
     return []
   }
 }
+
+/** Durable last-run receipt — mirrors the shape of LearnedKnowledgeDreamReceipt.
+ * This is the bounded, copyable snapshot the session store shows after a flush
+ * finishes; it never carries free-form annotation text. */
+export interface AnnotateEvidenceLastReceipt {
+  version: 'annotate-evidence/v1'
+  generatedAt: string
+  mode: 'preview'
+  candidateCount: number
+  durableMutation: false
+  annotationsHash: string
+}
+
+const ANNOTATE_EVIDENCE_RECEIPT_KEY = 'zavorth.annotate.evidence_receipt'
+
+/** Record the latest flush as a durable last-run receipt next to the full log. */
+export function writeAnnotateEvidenceReceipt(entry: AnnotateEvidence): void {
+  const receipt: AnnotateEvidenceLastReceipt = {
+    version: 'annotate-evidence/v1',
+    generatedAt: entry.createdAt,
+    mode: 'preview',
+    candidateCount: entry.pinCount,
+    durableMutation: false,
+    annotationsHash: entry.annotationsHash
+  }
+
+  try {
+    localStorage.setItem(ANNOTATE_EVIDENCE_RECEIPT_KEY, JSON.stringify(receipt))
+  } catch {
+    /* Non-fatal: receipt persistence must never break the flush. */
+  }
+}
+
+/** Read the durable last-run receipt, or null when absent. */
+export function readAnnotateEvidenceReceipt(): AnnotateEvidenceLastReceipt | null {
+  try {
+    const raw = localStorage.getItem(ANNOTATE_EVIDENCE_RECEIPT_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null
+
+    return typeof parsed === 'object' && parsed !== null
+      ? (parsed as AnnotateEvidenceLastReceipt)
+      : null
+  } catch {
+    return null
+  }
+}
