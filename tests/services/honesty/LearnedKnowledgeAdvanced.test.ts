@@ -5,6 +5,8 @@ import {
   buildLearnedKnowledgeAdvanced,
   writeDreamLastPreview,
   readDreamLastPreview,
+  readDreamingPhaseReceipts,
+  writeDreamingPhaseReceipt,
   scanVaultInventory,
 } from '../../../src/services/learned-knowledge/index.js';
 
@@ -120,5 +122,43 @@ describe('LearnedKnowledgeAdvanced', () => {
   it('mentions wiki absence in dream summary when missing', () => {
     const status = buildLearnedKnowledgeAdvanced({ projectRoot: tmp });
     expect(status.dreamCycle.summary).toMatch(/preview|wiki/i);
+  });
+
+  it('exposes dreaming phases with resolved defaults and no runs recorded', () => {
+    const status = buildLearnedKnowledgeAdvanced({ projectRoot: tmp });
+    expect(status.dreamingPhases.light).toMatchObject({
+      phase: 'light',
+      enabled: true,
+      minimumIntervalHours: 8,
+      lastRunAt: null,
+      status: null,
+      candidateCount: null,
+      quarantineCount: null,
+    });
+    expect(status.dreamingPhases.light.nextEligibleHint).toMatch(/eligible immediately/i);
+    expect(status.dreamingPhases.deep).toMatchObject({ phase: 'deep', minimumIntervalHours: 24 });
+    expect(status.dreamingPhases.rem).toMatchObject({ phase: 'rem', minimumIntervalHours: 48 });
+  });
+
+  it('surfaces dreaming phase receipts written by the scheduler', () => {
+    writeDreamingPhaseReceipt(tmp, {
+      phase: 'deep',
+      lastRunAt: '2026-09-30T00:00:00.000Z',
+      status: 'needs-review',
+      candidateCount: 4,
+      quarantineCount: 2,
+      actionCount: 7,
+    });
+    const receipts = readDreamingPhaseReceipts(tmp);
+    expect(receipts.phases.deep?.mode).toBe('preview');
+    expect(receipts.phases.light).toBeNull();
+
+    const status = buildLearnedKnowledgeAdvanced({ projectRoot: tmp });
+    expect(status.dreamingPhases.deep.lastRunAt).toBe('2026-09-30T00:00:00.000Z');
+    expect(status.dreamingPhases.deep.status).toBe('needs-review');
+    expect(status.dreamingPhases.deep.candidateCount).toBe(4);
+    expect(status.dreamingPhases.deep.quarantineCount).toBe(2);
+    expect(status.dreamingPhases.deep.nextEligibleHint).toMatch(/Cadence hint \(24h\)/);
+    expect(status.dreamingPhases.light.lastRunAt).toBeNull();
   });
 });

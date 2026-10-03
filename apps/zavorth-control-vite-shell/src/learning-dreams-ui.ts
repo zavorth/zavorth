@@ -32,10 +32,28 @@ type LearningCandidate = {
   };
 };
 
+type DreamingPhasePayload = {
+  phase?: 'light' | 'deep' | 'rem';
+  enabled?: boolean;
+  minimumIntervalHours?: number;
+  lastRunAt?: string | null;
+  status?: string | null;
+  candidateCount?: number | null;
+  quarantineCount?: number | null;
+  nextEligibleHint?: string;
+};
+
+type DreamingPhasesPayload = {
+  light?: DreamingPhasePayload;
+  deep?: DreamingPhasePayload;
+  rem?: DreamingPhasePayload;
+};
+
 type LearningPayload = {
   generatedAt?: string;
   summary?: LearningSummary;
   data?: LearningCandidate[];
+  dreamingPhases?: DreamingPhasesPayload;
   learning?: {
     candidates?: LearningCandidate[];
     summary?: LearningSummary;
@@ -141,6 +159,53 @@ function renderCandidates(candidates: LearningCandidate[]) {
     .join('');
 }
 
+const DREAMING_PHASE_ORDER: Array<'light' | 'deep' | 'rem'> = ['light', 'deep', 'rem'];
+
+function dreamingPhaseTitle(phase: 'light' | 'deep' | 'rem'): string {
+  if (phase === 'light') return 'Light phase';
+  if (phase === 'deep') return 'Deep phase';
+  return 'REM replay';
+}
+
+function renderDreamingPhaseCard(phase: 'light' | 'deep' | 'rem', payload: DreamingPhasePayload | undefined): string {
+  const enabled = payload?.enabled !== false;
+  const status = enabled ? String(payload?.status || 'not-run') : 'disabled';
+  const lastRun = payload?.lastRunAt
+    ? `${new Date(payload.lastRunAt).toISOString().slice(0, 16)}Z`
+    : 'never';
+  const candidates = numberLabel(payload?.candidateCount ?? 0);
+  const quarantine = numberLabel(payload?.quarantineCount ?? 0);
+  const intervalHours = Number(payload?.minimumIntervalHours || 0);
+  const cadence = payload?.nextEligibleHint
+    || (intervalHours > 0 ? `Runs about every ${intervalHours}h while idle.` : 'Cadence follows memory.dreaming config defaults.');
+  const title = dreamingPhaseTitle(phase);
+  const summary = `Last run: ${lastRun} · Candidates: ${candidates} · Quarantine: ${quarantine} · ${cadence}`;
+  return `
+      <div class="memory-dream-card" data-dreaming-phase="${phase}">
+        <span>${escapeHtml(status)}</span>
+        <strong>${escapeHtml(title)}</strong>
+        <p>${escapeHtml(summary)}</p>
+        <div>
+          <button type="button" data-prompt="Open the ${escapeHtml(title)} status. Show receipts, candidates, quarantine and the next safe action without saving anything new.">View details</button>
+        </div>
+      </div>
+    `;
+}
+
+function renderDreamingPhases(phases: DreamingPhasesPayload | undefined): string {
+  return `
+      <section class="daily-panel learning-dream-phases" aria-label="Memory dreaming phases">
+        <div class="daily-panel__head">
+          <div><span>Dreaming</span><h2>Memory phases</h2></div>
+          <small class="daily-muted">light · deep · REM</small>
+        </div>
+        <div class="memory-dream-grid" data-dreaming-phases-panel>
+          ${DREAMING_PHASE_ORDER.map((phase) => renderDreamingPhaseCard(phase, phases?.[phase])).join('')}
+        </div>
+      </section>
+    `;
+}
+
 function renderLearningScene(root: HTMLElement, learning: LearningPayload, memory?: MemoryStatusPayload) {
   const summary = learning.learning?.summary || learning.summary || {};
   const state = learningState(summary);
@@ -179,6 +244,8 @@ function renderLearningScene(root: HTMLElement, learning: LearningPayload, memor
           ${renderCandidates(candidates)}
         </div>
       </section>
+
+      ${renderDreamingPhases(learning.dreamingPhases)}
     </div>
   `;
 }

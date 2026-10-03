@@ -30,6 +30,7 @@ function printHelp(): void {
       '  zavorth knowledge status',
       '  zavorth knowledge story [--days N]        (cross-pillar week timeline)',
       '  zavorth knowledge advanced | file-index   (vault + dream preview surface)',
+      '  zavorth knowledge dreaming                (light/deep/REM dream phase status)',
       '  zavorth knowledge recall <query>          (conversation continuum)',
       '  zavorth knowledge recall chat <query>     (same)',
       '  zavorth knowledge facts <query>           (Mnemos wiki / project knowledge)',
@@ -222,6 +223,35 @@ export async function runKnowledgeCli(rawArgs: string[] = []): Promise<number> {
         ].join('\n'),
       );
     }
+    return 0;
+  }
+
+  if (cmd === 'dreaming' || cmd === 'dream-phases' || cmd === 'phases') {
+    const advanced = buildLearnedKnowledgeAdvanced({ projectRoot });
+    if (wantJson) {
+      console.log(JSON.stringify({ ok: true, dreamingPhases: advanced.dreamingPhases }, null, 2));
+      return 0;
+    }
+    console.log(
+      [
+        'Memory dreaming phases (light / deep / REM)',
+        'Config: memory.dreaming in zavorth.yml · receipts: data/runtime/learned-knowledge/dream-phases-last.json',
+        '',
+        ...(['light', 'deep', 'rem'] as const).map((phase) => {
+          const p = advanced.dreamingPhases[phase];
+          return [
+            `${p.phase.toUpperCase()} phase`,
+            `  enabled: ${p.enabled ? 'yes' : 'no'} · minimumInterval: ${p.minimumIntervalHours}h`,
+            `  lastRun: ${p.lastRunAt || 'never'}` + (p.status ? ` · status=${p.status}` : ''),
+            `  candidates: ${p.candidateCount ?? 'n/a'} · quarantine: ${p.quarantineCount ?? 'n/a'}`,
+            `  cadence: ${p.nextEligibleHint}`,
+          ].join('\n');
+        }),
+        '',
+        'Runs stay preview-only; promotion still requires explicit approval.',
+        'CLI: zavorth knowledge dreaming · zavorth knowledge advanced',
+      ].join('\n'),
+    );
     return 0;
   }
 

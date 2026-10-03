@@ -10,6 +10,14 @@ import {
   readDreamLastPreview,
 } from './LearnedKnowledgeDreamReceipt.js';
 import {
+  readDreamingPhaseReceipts,
+  type DreamingPhaseName,
+} from './DreamingPhaseReceipts.js';
+import {
+  resolveDreamingPhases,
+  type ResolvedDreamingPhases,
+} from '../memory/MemoryDreamingPhasesService.js';
+import {
   isPathInside,
   safeRealpath,
   toPublicPath,
@@ -70,14 +78,82 @@ export type LearnedKnowledgeDreamCycleStatus = {
   nextEligibleHint: string;
 };
 
+export type LearnedKnowledgeDreamingPhaseStatus = {
+  phase: DreamingPhaseName;
+  enabled: boolean;
+  minimumIntervalHours: number;
+  lastRunAt: string | null;
+  status: string | null;
+  candidateCount: number | null;
+  quarantineCount: number | null;
+  nextEligibleHint: string;
+};
+
+export type LearnedKnowledgeDreamingPhasesStatus = {
+  light: LearnedKnowledgeDreamingPhaseStatus;
+  deep: LearnedKnowledgeDreamingPhaseStatus;
+  rem: LearnedKnowledgeDreamingPhaseStatus;
+};
+
 export type LearnedKnowledgeAdvancedStatus = {
   fileIndex: LearnedKnowledgeFileIndexStatus;
   dreamCycle: LearnedKnowledgeDreamCycleStatus;
+  dreamingPhases: LearnedKnowledgeDreamingPhasesStatus;
   preferenceSpineNote: string;
 };
 
 const MAX_VAULT_ENTRIES = 400;
 const MAX_VAULT_DEPTH = 5;
+
+function resolveDreamingPhasesForStatus(projectRoot: string): ResolvedDreamingPhases {
+  try {
+    return resolveDreamingPhases(loadZavorthYaml(projectRoot).memory?.dreaming);
+  } catch (err: unknown) {
+    logger.debug(`Failed to resolve memory.dreaming config: ${asErrorLike(err).message}`);
+    return resolveDreamingPhases(undefined);
+  }
+}
+
+function buildDreamingPhaseStatus(
+  phase: DreamingPhaseName,
+  resolved: ResolvedDreamingPhases[DreamingPhaseName],
+  receipt: {
+    lastRunAt: string;
+    status: string;
+    candidateCount: number;
+    quarantineCount: number;
+    actionCount: number;
+    mode: 'preview';
+  } | null,
+): LearnedKnowledgeDreamingPhaseStatus {
+  let nextEligibleHint: string;
+  if (!resolved.enabled) {
+    nextEligibleHint = `Phase disabled in zavorth.yml (memory.dreaming.${phase}.enabled: false).`;
+  } else if (!receipt) {
+    nextEligibleHint = `No ${phase} run recorded yet — eligible immediately when idle (preview still allowed anytime).`;
+  } else {
+    const lastMs = Date.parse(receipt.lastRunAt);
+    if (!Number.isFinite(lastMs)) {
+      nextEligibleHint = 'Last run timestamp unreadable — treat the phase as eligible.';
+    } else {
+      const nextMs = lastMs + resolved.minimumIntervalHours * 60 * 60 * 1000;
+      const nextIso = new Date(nextMs).toISOString();
+      nextEligibleHint = Date.now() >= nextMs
+        ? `Cadence hint (${resolved.minimumIntervalHours}h): eligible again since ${nextIso.slice(0, 16)}Z`
+        : `Cadence hint (${resolved.minimumIntervalHours}h): next eligible around ${nextIso.slice(0, 16)}Z (preview still allowed anytime)`;
+    }
+  }
+  return {
+    phase,
+    enabled: resolved.enabled,
+    minimumIntervalHours: resolved.minimumIntervalHours,
+    lastRunAt: receipt?.lastRunAt || null,
+    status: receipt?.status || null,
+    candidateCount: receipt ? receipt.candidateCount : null,
+    quarantineCount: receipt ? receipt.quarantineCount : null,
+    nextEligibleHint,
+  };
+}
 
 function resolveVaultAbsPath(projectRoot: string): string | null {
   let yamlDir: string | null = null;
@@ -278,9 +354,18 @@ export function buildLearnedKnowledgeAdvanced(options: {
     nextEligibleHint,
   };
 
+  const dreamingReceipts = readDreamingPhaseReceipts(projectRoot);
+  const resolvedPhases = resolveDreamingPhasesForStatus(projectRoot);
+  const dreamingPhases: LearnedKnowledgeDreamingPhasesStatus = {
+    light: buildDreamingPhaseStatus('light', resolvedPhases.light, dreamingReceipts.phases.light),
+    deep: buildDreamingPhaseStatus('deep', resolvedPhases.deep, dreamingReceipts.phases.deep),
+    rem: buildDreamingPhaseStatus('rem', resolvedPhases.rem, dreamingReceipts.phases.rem),
+  };
+
   return {
     fileIndex,
     dreamCycle,
+    dreamingPhases,
     preferenceSpineNote:
       'Preference / spine learning stays separate from Workflows (experience-skill drafts). Advanced file index does not auto-promote skills.',
   };
@@ -293,3 +378,12 @@ export {
   writeDreamLastPreview,
   type DreamLastPreviewReceipt,
 } from './LearnedKnowledgeDreamReceipt.js';
+
+export {
+  dreamingPhaseReceiptsPath,
+  readDreamingPhaseReceipts,
+  writeDreamingPhaseReceipt,
+  type DreamingPhaseReceiptEntry,
+  type DreamingPhaseReceipts,
+  type DreamingPhaseName,
+} from './DreamingPhaseReceipts.js';

@@ -13,6 +13,32 @@ export const ProviderSettingsSchema = z.object({
 
 export type ProviderSettings = z.infer<typeof ProviderSettingsSchema>;
 
+/**
+ * Explicit Memory Dreaming phases (light / deep / REM) under `memory.dreaming`.
+ * Every field is optional — services resolve defaults per phase.
+ */
+export const MemoryDreamingPhaseSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    cron: z.string().optional(),
+    minimumIntervalHours: z.number().positive().optional(),
+    minimumSessions: z.number().int().min(0).optional(),
+    approval: z.enum(['preview', 'review']).optional(),
+    model: z.string().optional(),
+  })
+  .partial();
+
+export const MemoryDreamingConfigSchema = z
+  .object({
+    light: MemoryDreamingPhaseSchema.optional(),
+    deep: MemoryDreamingPhaseSchema.optional(),
+    rem: MemoryDreamingPhaseSchema.optional(),
+  })
+  .partial();
+
+export type MemoryDreamingPhaseYaml = z.infer<typeof MemoryDreamingPhaseSchema>;
+export type MemoryDreamingYamlConfig = z.infer<typeof MemoryDreamingConfigSchema>;
+
 export const ZavorthYamlSchema = z
   .object({
     version: z.number().default(1),
@@ -62,6 +88,7 @@ export const ZavorthYamlSchema = z
         recallScoring: z.enum(['live', 'flag', 'off']).optional(),
         windowSize: z.number().int().positive().optional(),
         vaultDir: z.string().optional(),
+        dreaming: MemoryDreamingConfigSchema.optional(),
       })
       .partial()
       .default({}),
