@@ -108,10 +108,24 @@ export class Island {
         window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
       },
       openTarget: () => {
-        window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
+        const task = State.focusTask;
+        if (!task) return;
+        const urls: Record<string, string> = {
+          integration_resend: 'https://resend.com/emails',
+          integration_vercel: 'https://vercel.com/dashboard',
+          integration_github: 'https://github.com',
+          integration_stripe: 'https://dashboard.stripe.com/payments',
+          integration_notion: 'https://notion.so',
+          integration_calcom: 'https://app.cal.com/bookings',
+        };
+        if (urls[task.id]) {
+          window.open(urls[task.id], '_blank');
+        } else {
+          window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
+        }
       },
-      openUrl: (_url) => {
-        window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
+      openUrl: (url) => {
+        if (url) window.open(url, '_blank');
       },
       decide: (d) => {
         const req = State.pendingApproval;
@@ -670,10 +684,24 @@ export class Island {
     const ctx = this.botCanvas.getContext('2d');
     if (!ctx) return;
 
+    this.engine.particleOverhang = BOT_OVERHANG;
+    this.engine.look.x = this.lookX();
+    this.engine.look.y = this.lookY();
     this.engine.update(dt);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, hCss);
     this.engine.draw(ctx, w, hCss);
+  }
+
+  /** Normalised gaze direction towards cursor */
+  private lookX(): number {
+    const rect = this.islandRect();
+    const botScreenX = rect.x + this.botCx.value;
+    return Math.tanh((State.mouse.x - botScreenX) / 260);
+  }
+
+  private lookY(): number {
+    return -Math.tanh((State.mouse.y - this.botCy.value) / 200);
   }
 
   private updateCountdown(nowMs: number): void {

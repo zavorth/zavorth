@@ -9,6 +9,7 @@ import { clear, dot, h, svg } from './dom';
 import { ICONS } from './icons';
 import { Ticker } from './ticker';
 import { buildChoose, buildUpload, buildUploading } from './upload';
+import { renderIntegrationCard, type IntegrationCardHooks } from './integrations';
 
 export interface ViewActions {
   setView(v: IslandViewName): void;
@@ -128,10 +129,10 @@ function buildOverview(actions: ViewActions): ViewHost {
   const ticker = new Ticker();
   const who = h('div', { class: 'who' });
   const tickerBody = h('div', { class: 'card-body' }, who, ticker.el);
-  const leftBody = h('div', { class: 'left-body' }, tickerBody);
+  const leftBody = h('div', { class: 'left-body' });
   const jump = h(
     'button',
-    { class: 'icon-btn jump', title: 'Open Main App', onclick: () => actions.openTarget() },
+    { class: 'icon-btn jump', title: 'Open', onclick: () => actions.openTarget() },
     svg(ICONS.arrowUpRight, 8),
   );
   const left = card(null, leftBody, jump);
@@ -146,22 +147,58 @@ function buildOverview(actions: ViewActions): ViewHost {
   );
 
   let pillIds = '';
+  let detailOpen = false;
+  let lastFocus: string | null = null;
+  let mode: 'ticker' | 'card' | null = null;
+  let cardKey = '';
+
+  const hooks: IntegrationCardHooks = {
+    get detailOpen() {
+      return detailOpen;
+    },
+    openDetail() {
+      detailOpen = true;
+      cardKey = '';
+      State.notify();
+    },
+    closeDetail() {
+      detailOpen = false;
+      cardKey = '';
+      State.notify();
+    },
+    openSettings: () => actions.openSettingsWindow(),
+  };
 
   return {
     el,
     tick(nowMs: number): void {
-      ticker.tick(nowMs);
+      if (mode === 'ticker') ticker.tick(nowMs);
     },
     sync(): void {
       const task = State.focusTask;
-      clear(who);
-      if (task) {
+      if (task?.id !== lastFocus) {
+        lastFocus = task?.id ?? null;
+        detailOpen = false;
+        cardKey = '';
+        mode = null;
+      }
+
+      const isMainSession = task?.id === 'session_main';
+
+      if (task && isMainSession) {
+        if (mode !== 'ticker') {
+          clear(leftBody);
+          leftBody.append(tickerBody);
+          mode = 'ticker';
+          cardKey = '';
+        }
+        clear(who);
         who.append(
           dot(task.color, 7),
           h('span', { class: 'name', text: task.name }),
           h('span', {
             class: 'tool',
-            text: task.source === 'zavorth' ? 'Zavorth Core' : 'Subagent Loop',
+            text: 'Active Session',
           }),
         );
         if (task.steps.length > 1) {
@@ -172,8 +209,28 @@ function buildOverview(actions: ViewActions): ViewHost {
             }),
           );
         }
+        ticker.sync(task);
+      } else if (task) {
+        const info = State.integrations[task.id];
+        const key = [
+          task.id,
+          detailOpen,
+          task.state,
+          task.steps.join('|'),
+          info?.loaded,
+          info?.error,
+          info?.configured,
+          JSON.stringify(info?.data ?? {}),
+        ].join('~');
+        if (key !== cardKey) {
+          cardKey = key;
+          mode = 'card';
+          clear(leftBody);
+          leftBody.append(renderIntegrationCard(task, hooks));
+        }
       }
-      ticker.sync(task);
+
+      jump.style.display = detailOpen ? 'none' : '';
 
       const others = State.otherTasks.slice(0, 4);
       const pillKey = others.map((t) => `${t.id}:${t.pillBadge ?? ''}`).join('|');

@@ -29,6 +29,8 @@ export function createMiniBot(task: AgentTask, bodySize: number): HTMLElement {
   slot.append(canvas);
 
   const engine = new AegisOrbBot(canvas);
+  engine.isMini = true;
+  engine.bodyColor = task.color;
   engine.setSkin('emerald');
   engine.setState(task.state);
   if (task.emote) engine.emote(task.emote);
@@ -52,6 +54,7 @@ export function syncMiniBotStates(tasks: AgentTask[]): void {
     const task = tasks.find((t) => t.id === mb.taskId);
     if (!task) continue;
     mb.engine.setState(task.state);
+    mb.engine.bodyColor = task.color;
   }
 }
 

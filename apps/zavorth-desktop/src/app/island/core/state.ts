@@ -75,6 +75,13 @@ export const DEFAULT_ZAVORTH_TASKS: AgentTask[] = [
   createTask('subagent_synth', 'Synthesizer', '#F472B6', 'subagent'),
 ];
 
+export interface IntegrationInfo {
+  data: Record<string, unknown>;
+  error: string | null;
+  loaded: boolean;
+  configured: boolean;
+}
+
 export interface Settings {
   soundEnabled: boolean;
   soundVolume: number;
@@ -124,6 +131,8 @@ class AppState {
   searchResult: SearchResult | null = null;
   chatHistory: ChatMessage[] = [];
   pendingApproval: ApprovalInfo | null = null;
+
+  integrations: Record<string, IntegrationInfo> = {};
 
   lastActivity = performance.now();
   settings: Settings = { ...DEFAULT_SETTINGS };

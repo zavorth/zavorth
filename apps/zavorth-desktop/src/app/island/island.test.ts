@@ -13,6 +13,8 @@ import { State } from './core/state';
 import { IslandStateMachine } from './island/fsm';
 import { UploadSeq, USC } from './upload/sequence';
 import { dot, h } from './views/dom';
+import { renderIntegrationCard, timeAgo } from './views/integrations';
+import type { AgentTask } from './core/state';
 
 describe('Zavorth Dynamic Island - Coucou Core Physics', () => {
   it('harmonic oscillator converges with sub-stepping', () => {
@@ -153,5 +155,45 @@ describe('Zavorth Dynamic Island - Upload Choreography', () => {
 
     UploadSeq.deactivate();
     expect(UploadSeq.isActive).toBe(false);
+  });
+});
+
+describe('Zavorth Dynamic Island - Integrations & Subagents', () => {
+  it('formats relative elapsed time accurately', () => {
+    expect(timeAgo(Date.now() - 10000)).toBe('just now');
+    expect(timeAgo(Date.now() - 120000)).toBe('2m');
+    expect(timeAgo(Date.now() - 7200000)).toBe('2h');
+  });
+
+  it('renders native subagent overview and detail cards', () => {
+    const task: AgentTask = {
+      id: 'subagent_research',
+      name: 'Researcher',
+      color: '#A78BFA',
+      state: 'working',
+      stepIndex: 0,
+      steps: ['Reading src/app/island.ts', 'Analyzing optics'],
+      source: 'subagent',
+      isIntegration: true,
+    };
+
+    let detailOpened = false;
+    const hooks = {
+      detailOpen: false,
+      openDetail: () => { detailOpened = true; },
+      closeDetail: () => {},
+      openSettings: () => {},
+    };
+
+    const card = renderIntegrationCard(task, hooks);
+    expect(card.classList.contains('int-card')).toBe(true);
+    expect(card.textContent).toContain('Researcher');
+    expect(card.textContent).toContain('Subagent');
+
+    // Test detail view
+    const detailCard = renderIntegrationCard(task, { ...hooks, detailOpen: true });
+    expect(detailCard.classList.contains('detail')).toBe(true);
+    expect(detailCard.textContent).toContain('Running');
+    expect(detailCard.textContent).toContain('Reading src/app/island.ts');
   });
 });

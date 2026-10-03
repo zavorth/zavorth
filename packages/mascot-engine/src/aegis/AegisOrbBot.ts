@@ -667,11 +667,15 @@ export class AegisOrbBot {
   lastAssimilation = performance.now();
   swarmAbsorbGlow = 0;
 
+  particleOverhang = 0;
+  isMini = false;
+  bodyColor: string | null = null;
   onDizzy?: () => void;
 
   get busy(): boolean {
     return this.tw.length > 0 || this.state !== 'idle' || this.parts.length > 0 || this.subagents.length > 0;
   }
+
 
   update(_dt?: number): void {
     this.tick();
@@ -1088,32 +1092,35 @@ export class AegisOrbBot {
     const P = this.palette;
     x.clearRect(0, 0, W, H);
 
-    const R = W * 0.33;
+    const R = W * 0.3;
     const cx = W / 2 + s.ox * R + this.dragOffset.x;
-    const cy = H / 2 + s.oy * R + R * 0.04 + this.dragOffset.y;
+    const cy = H / 2 + this.particleOverhang / 2 + s.oy * R + R * 0.04 + this.dragOffset.y;
     const col = this.col;
     const rollT = s.roll || 0;
 
-    // 1. Soft Ambient Drop Shadow
-    x.save();
-    const shadowDist = Math.max(0.1, 1 - (this.dragOffset.y < 0 ? -this.dragOffset.y / 85 : 0));
-    const shadowScale = Math.max(0.48, 1 - (s.oy || 0) * 1.1) * shadowDist;
-    const shadowX = cx - (this.parallaxLightEnabled ? (this.look.x || 0) * R * 0.14 : 0);
-    const shadowY = H / 2 + R * 0.94 + R * 0.04;
-    const gShadow = x.createRadialGradient(shadowX, shadowY, R * 0.06, shadowX, shadowY, R * 0.88 * shadowScale);
-    gShadow.addColorStop(0, 'rgba(0, 0, 0, ' + 0.42 * shadowDist + ')');
-    gShadow.addColorStop(0.5, 'rgba(0, 0, 0, ' + 0.16 * shadowDist + ')');
-    gShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    x.fillStyle = gShadow;
-    x.beginPath();
-    x.ellipse(shadowX, shadowY, R * 0.88 * shadowScale, R * 0.22 * shadowScale, 0, 0, Math.PI * 2);
-    x.fill();
-    x.restore();
+    // 1. Soft Ambient Drop Shadow (expanded mode only)
+    if (!this.isMini && R > 14) {
+      x.save();
+      const shadowDist = Math.max(0.1, 1 - (this.dragOffset.y < 0 ? -this.dragOffset.y / 85 : 0));
+      const shadowScale = Math.max(0.48, 1 - (s.oy || 0) * 1.1) * shadowDist;
+      const shadowX = cx - (this.parallaxLightEnabled ? (this.look.x || 0) * R * 0.14 : 0);
+      const shadowY = cy + R * 0.94;
+      const gShadow = x.createRadialGradient(shadowX, shadowY, R * 0.06, shadowX, shadowY, R * 0.88 * shadowScale);
+      gShadow.addColorStop(0, 'rgba(0, 0, 0, ' + 0.42 * shadowDist + ')');
+      gShadow.addColorStop(0.5, 'rgba(0, 0, 0, ' + 0.16 * shadowDist + ')');
+      gShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      x.fillStyle = gShadow;
+      x.beginPath();
+      x.ellipse(shadowX, shadowY, R * 0.88 * shadowScale, R * 0.22 * shadowScale, 0, 0, Math.PI * 2);
+      x.fill();
+      x.restore();
+    }
 
     // 2. Floating Hands
-    if (s.hands > 0.01) {
+    if (!this.isMini && R > 14 && s.hands > 0.01) {
       const now = performance.now();
       const isWaving = now >= this.waveStart && this.waveStart > 0 && now < this.waveUntil;
+
       const wt = isWaving ? (now - this.waveStart) / 1000 : 0;
       const bodyH = 2 * R;
       const hew = 0.28 * R * s.hands;
