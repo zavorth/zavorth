@@ -18,6 +18,7 @@ import {
   getDefaultDesignSelectionBridge,
 } from './DesignSelectionBridge.js';
 import { logger } from '../../logger.js';
+import { TokenCounter } from '../../monitoring/TokenCounter.js';
 
 export interface CreateDesignCommentInput {
   readonly sessionId: string;
@@ -265,8 +266,8 @@ export class DesignCommentService {
       modelName?.toLowerCase().includes('ollama') ||
       modelName?.toLowerCase().includes('vllm');
 
-    const promptTokens = Math.max(80, Math.ceil((originalElementHtml.length + instruction.length) / 4) + 150);
-    const completionTokens = Math.max(60, Math.ceil(originalElementHtml.length / 4) + 50);
+    const promptTokens = Math.max(80, TokenCounter.countTokens(originalElementHtml + instruction) + 150);
+    const completionTokens = Math.max(60, TokenCounter.countTokens(originalElementHtml) + 50);
     const totalTokens = promptTokens + completionTokens;
     const estimatedCostUsd = isLocal
       ? 0.0

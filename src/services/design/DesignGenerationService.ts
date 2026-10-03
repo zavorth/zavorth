@@ -13,6 +13,7 @@ import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/ILl
 import { CanvasSessionService } from '../CanvasSessionService.js';
 import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
 import { logger } from '../../logger.js';
+import { TokenCounter } from '../../monitoring/TokenCounter.js';
 
 export interface DesignGenerateInput {
   prompt: string;
@@ -88,7 +89,8 @@ export class DesignGenerationService {
   }
 
   public estimateCost(prompt: string, modelName?: string): CanvasAttemptUsage {
-    const estimatedPromptTokens = Math.max(120, Math.ceil(prompt.length / 4) + 600);
+    const promptTokens = TokenCounter.countTokens(prompt);
+    const estimatedPromptTokens = Math.max(120, promptTokens + 600);
     const estimatedCompletionTokens = 1800;
     const totalTokens = estimatedPromptTokens + estimatedCompletionTokens;
 
