@@ -22,13 +22,20 @@ export type CanvasPreviewServerOptions = {
 };
 
 export type CanvasHmrPatch = {
-  sessionId: string;
+  sessionId?: string;
   attemptId?: string;
   round?: number;
   tokens?: Record<string, string>;
   html?: string;
   reload?: boolean;
+  type?: string;
+  targetSelector?: string;
+  stableId?: string | null;
+  newText?: string;
+  styles?: Record<string, unknown>;
+  tokenMutations?: Record<string, string>;
   timestamp?: number;
+  [key: string]: unknown;
 };
 
 function escapeHtml(value: string): string {
@@ -84,6 +91,10 @@ export class CanvasPreviewServer {
   public getAttemptUrl(sessionId: string, attemptId: string | null): string | null {
     if (!this.baseUrl || !attemptId) return null;
     return `${this.baseUrl}/session/${encodeURIComponent(sessionId)}/attempt/${encodeURIComponent(attemptId)}/`;
+  }
+
+  public getPreviewUrl(sessionId: string, attemptId?: string | null): string | null {
+    return this.getAttemptUrl(sessionId, attemptId || null);
   }
 
   public getVariantUrl(sessionId: string, variantId: string): string | null {
@@ -158,6 +169,10 @@ export class CanvasPreviewServer {
     };
   }
 
+  public getBaseUrl(): string | null {
+    return this.baseUrl;
+  }
+
   private async ensureStarted(): Promise<void> {
     if (this.server && this.baseUrl) return;
     this.server = http.createServer((request, response) => this.handle(request, response));
@@ -202,6 +217,14 @@ export class CanvasPreviewServer {
       return;
     }
 
+    const shareMatch = /^\/(?:session\/([^/]+)\/)?share\/([^/]+)\/?(.*)$/.exec(url.pathname);
+    if (shareMatch) {
+      const token = decodeURIComponent(shareMatch[2]);
+      const assetPath = decodeURIComponent(shareMatch[3] || '');
+      this.handleShareAccess(token, assetPath, response);
+      return;
+    }
+
     const match = /^\/session\/([^/]+)\/attempt\/([^/]+)\/?(.*)$/.exec(url.pathname);
     if (!match) {
       this.respond(response, 404, 'text/plain; charset=utf-8', 'Z-Canvas preview route not found.');
@@ -219,6 +242,38 @@ export class CanvasPreviewServer {
     }
 
     this.serveAttempt(response, sessionId, attempt, assetPath);
+  }
+
+  private handleShareAccess(
+    token: string,
+    assetPath: string,
+    response: http.ServerResponse,
+  ): void {
+    const { getDefaultCanvasShareLinkService } = require('./design/CanvasShareLinkService.js');
+    const shareService = getDefaultCanvasShareLinkService();
+    const validation = shareService.validateAccess(token, 'view');
+    if (!validation.allowed || !validation.link) {
+      this.respond(response, 403, 'text/plain; charset=utf-8', `Access denied: ${validation.reason || 'Invalid share link.'}`);
+      return;
+    }
+
+    const link = validation.link;
+    const session = this.sessions.get(link.sessionId)?.session;
+    if (!session) {
+      this.respond(response, 404, 'text/plain; charset=utf-8', 'Canvas session for share link not found.');
+      return;
+    }
+
+    const attempt =
+      session.attempts.find((candidate) => candidate.metadata?.variantId === link.variantId || candidate.id === link.attemptId) ||
+      session.attempts[session.attempts.length - 1];
+
+    if (!attempt) {
+      this.respond(response, 404, 'text/plain; charset=utf-8', 'Canvas attempt for share link not found.');
+      return;
+    }
+
+    this.serveAttempt(response, link.sessionId, attempt, assetPath);
   }
 
   private serveAttempt(

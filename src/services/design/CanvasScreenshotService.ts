@@ -101,8 +101,8 @@ export class CanvasScreenshotService {
       : (visionSnapshot.redaction.applied ? 'allow_with_redaction' : 'allow_readonly');
 
     const artifactRef: ZavorthVisionArtifactRef = {
-      id: visionSnapshot.artifactRef?.id || `vision-art-${crypto.randomUUID().slice(0, 12)}`,
-      kind: 'screen',
+      id: visionSnapshot.artifacts[0]?.id || `vision-art-${crypto.randomUUID().slice(0, 12)}`,
+      kind: 'browser',
       mime: mimeType,
       displayName: `canvas-${attempt.id}-${viewport.name || 'desktop'}.png`,
       hash: crypto.createHash('sha256').update(base64Data).digest('hex'),

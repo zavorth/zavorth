@@ -149,16 +149,20 @@ export class DesignDirectEditService {
         `New text: "${sanitizedText}"`,
       ],
       status: 'ready',
-      round: newRound,
       usage: ZERO_USAGE,
     });
+
+    if (!updatedSession) {
+      throw new Error(`Failed to add attempt to canvas session "${session.sessionId}"`);
+    }
 
     const newAttempt = updatedSession.attempts[updatedSession.attempts.length - 1]!;
 
     this.previewServer.broadcastPatch(session.sessionId, {
+      sessionId: session.sessionId,
       type: 'text-update',
       targetSelector: selection.selector,
-      stableId: selection.stableId,
+      stableId: selection.stableId ?? undefined,
       newText: sanitizedText,
       round: newRound,
     });
@@ -254,17 +258,21 @@ export class DesignDirectEditService {
           `Styles: ${JSON.stringify(normalizedStyles)}`,
         ],
         status: 'ready',
-        round: newRound,
         usage: ZERO_USAGE,
       });
+
+      if (!updatedSession) {
+        throw new Error(`Failed to add attempt to canvas session "${session.sessionId}"`);
+      }
 
       committedAttemptId = updatedSession.attempts[updatedSession.attempts.length - 1]!.id;
     }
 
     this.previewServer.broadcastPatch(session.sessionId, {
+      sessionId: session.sessionId,
       type: 'geometry-update',
       targetSelector: selection.selector,
-      stableId: selection.stableId,
+      stableId: selection.stableId ?? undefined,
       styles: normalizedStyles,
       tokenMutations,
       round: newRound,
@@ -505,9 +513,12 @@ export class DesignDirectEditService {
         `Modified files: ${modifiedFiles.join(', ')}`,
       ],
       status: 'ready',
-      round: newRound,
       usage: ZERO_USAGE,
     });
+
+    if (!updatedSession) {
+      throw new Error(`Failed to add attempt to canvas session "${session.sessionId}"`);
+    }
 
     const newAttempt = updatedSession.attempts[updatedSession.attempts.length - 1]!;
 

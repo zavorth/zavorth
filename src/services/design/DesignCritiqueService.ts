@@ -314,12 +314,11 @@ export class DesignCritiqueService {
             `Deterministic a11y engine resolved ${fixedResult.diffs.length} issues without LLM tokens.`,
           ],
           status: 'ready',
-          round,
           usage: ZERO_USAGE,
         });
 
         autoFixApplied = true;
-        autoFixAttemptId = updatedSession.attempts[updatedSession.attempts.length - 1]!.id;
+        autoFixAttemptId = updatedSession?.attempts[updatedSession.attempts.length - 1]?.id || null;
       }
     }
 
