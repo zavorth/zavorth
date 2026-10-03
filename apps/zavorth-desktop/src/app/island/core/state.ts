@@ -15,6 +15,9 @@ export interface AgentTask {
   steps: string[];
   source: AgentSource;
   isIntegration: boolean;
+  role?: string;
+  statusText?: string;
+  details?: string;
   emote?: BotEmoteName | null;
   pillBadge?: PillBadge | null;
   sessionCwd?: string | null;
@@ -68,11 +71,7 @@ const createTask = (
 });
 
 export const DEFAULT_ZAVORTH_TASKS: AgentTask[] = [
-  createTask('session_main', 'Zavorth Core', '#10B981', 'zavorth'),
-  createTask('subagent_research', 'Researcher', '#A78BFA', 'subagent'),
-  createTask('subagent_exec', 'Executor', '#34D399', 'subagent'),
-  createTask('subagent_logic', 'Architect', '#60A5FA', 'subagent'),
-  createTask('subagent_synth', 'Synthesizer', '#F472B6', 'subagent'),
+  createTask('session_main', 'Zavorth', '#10B981', 'zavorth'),
 ];
 
 export interface IntegrationInfo {

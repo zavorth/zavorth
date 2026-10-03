@@ -1,9 +1,10 @@
-// Integration & Subagent cards shown in the overview's left card.
-// 100% faithful port of Coucou's integrations + native Zavorth Subagent ensemble support.
+// Agnostic Entity Cards for Zavorth Dynamic Island.
+// Precision designed according to /arquiteto principles: 100% decoupled from specific vendors.
+// Dynamically supports any Subagent, Background Task, MCP Tool, or Integration from the Zavorth harness.
 
-import { h, svg, clear, dot } from './dom';
+import { clear, dot, h, svg } from './dom';
 import { ICONS } from './icons';
-import { State, type AgentTask } from '../core/state';
+import type { AgentTask } from '../core/state';
 
 export function timeAgo(value: unknown): string {
   const date = typeof value === 'number' ? new Date(value) : new Date(String(value));
@@ -15,8 +16,8 @@ export function timeAgo(value: unknown): string {
   return `${Math.floor(diff / 86400)}d`;
 }
 
-function header(color: string, name: string, kind: string, extra?: Node): HTMLElement {
-  const row = h('div', { class: 'int-head' }, dot(color, 7), h('b', { text: name }), h('span', { text: kind }));
+function header(color: string, name: string, category: string, extra?: Node): HTMLElement {
+  const row = h('div', { class: 'int-head' }, dot(color, 7), h('b', { text: name }), h('span', { text: category }));
   if (extra) row.append(extra);
   return row;
 }
@@ -27,77 +28,28 @@ function listRow(accent: string, first: boolean, ...children: Node[]): HTMLEleme
   return row;
 }
 
-function get(id: string): Record<string, unknown> {
-  return (State.integrations[id]?.data ?? {}) as Record<string, unknown>;
+export interface IntegrationCardHooks {
+  detailOpen: boolean;
+  openDetail(): void;
+  closeDetail(): void;
+  openSettings(): void;
 }
 
-function arr(id: string, key: string): Record<string, unknown>[] {
-  const v = get(id)[key];
-  return Array.isArray(v) ? (v as Record<string, unknown>[]) : [];
-}
-
-const OPEN_URLS: Record<string, string> = {
-  integration_resend: 'https://resend.com/emails',
-  integration_vercel: 'https://vercel.com/dashboard',
-  integration_github: 'https://github.com',
-  integration_stripe: 'https://dashboard.stripe.com/payments',
-  integration_notion: 'https://notion.so',
-  integration_calcom: 'https://app.cal.com/bookings',
-};
-
-function idleCard(task: AgentTask, openSettings: () => void): HTMLElement {
-  const info = State.integrations[task.id];
-  const configured = info?.configured ?? false;
-  const error = info?.error ?? null;
-  const missing = task.id === 'integration_claude' ? 'Hooks not installed' : 'Key not configured';
-  const label = error ?? (configured ? 'Connected · ready' : missing);
-  const statusColor = error || !configured ? '#F4505E' : '#22C55E';
-
-  const actions = h('div', { class: 'int-actions' });
-  if (OPEN_URLS[task.id]) {
-    actions.append(
-      h('button', {
-        class: 'link-btn',
-        style: `color:${task.color}d9`,
-        text: `Open ${task.name}`,
-        onclick: () => window.open(OPEN_URLS[task.id], '_blank'),
-      }),
-    );
-  }
-  if (configured) {
-    actions.append(
-      h('button', {
-        class: 'link-btn',
-        style: `color:${task.color}d9`,
-        text: 'Refresh',
-        onclick: () => State.notify(),
-      }),
-    );
-  } else {
-    actions.append(
-      h('button', { class: 'link-btn', style: 'color:#8e939c', text: 'Settings…', onclick: openSettings }),
-    );
-  }
-
-  return h(
-    'div',
-    { class: 'int-card' },
-    header(task.color, task.name, 'Integration'),
-    h('div', { class: 'int-status' }, dot(statusColor, 5), h('span', { text: label })),
-    actions,
-  );
-}
-
-// ── Subagents (Native Zavorth Ensemble) ────────────────────────────────────────
-
-function subagentCard(task: AgentTask, onDetail: () => void): HTMLElement {
+/**
+ * Agnostic Entity Card: Renders any dynamic agent, subagent, task, or integration
+ * registered in the Zavorth harness without hardcoded vendor assumptions.
+ */
+function entityOverviewCard(task: AgentTask, onDetail: () => void): HTMLElement {
   const isWorking = task.state === 'working' || task.state === 'thinking';
   const isFinished = task.state === 'finished';
   const isError = task.state === 'error';
-  const accent = isError ? '#F4505E' : isFinished ? '#22C55E' : isWorking ? task.color : '#8E939C';
+  const statusColor = isError ? '#F4505E' : isFinished ? '#22C55E' : isWorking ? task.color : '#8E939C';
+
+  const category = task.role || (task.source === 'subagent' ? 'Subagent' : task.source === 'zavorth' ? 'Core' : 'Integration');
 
   const rows = h('div', { class: 'int-rows' });
-  if (task.steps.length > 0) {
+
+  if (task.steps && task.steps.length > 0) {
     const recent = task.steps.slice(-3).reverse();
     recent.forEach((step, idx) => {
       const stepName = h('span', { class: 'int-name', text: step });
@@ -107,36 +59,39 @@ function subagentCard(task: AgentTask, onDetail: () => void): HTMLElement {
           { class: 'int-more', title: 'Details', onclick: onDetail },
           svg(ICONS.ellipsis, 8),
         );
-        rows.append(listRow(accent, true, stepName, more));
+        rows.append(listRow(statusColor, true, stepName, more));
       } else {
-        rows.append(listRow(accent, false, stepName));
+        rows.append(listRow(statusColor, false, stepName));
       }
     });
   } else {
-    const statusText = isWorking ? 'Processing task instructions...' : 'Standby · waiting for subagent dispatch';
+    const statusText = task.statusText || (isWorking ? 'Processing task instructions...' : 'Standby · waiting for dispatch');
     rows.append(
-      h('div', { class: 'int-status' }, dot(accent, 5), h('span', { text: statusText })),
+      h('div', { class: 'int-status' }, dot(statusColor, 5), h('span', { text: statusText })),
     );
   }
 
-  return h(
+  const cardEl = h(
     'div',
     { class: 'int-card' },
-    header(task.color, task.name, 'Subagent'),
+    header(task.color, task.name, category),
     rows,
   );
+
+  return cardEl;
 }
 
-function subagentDetail(task: AgentTask, onBack: () => void): HTMLElement {
+/**
+ * Agnostic Drilldown Detail View: Full inspection log and telemetry for the entity.
+ */
+function entityDetailCard(task: AgentTask, onBack: () => void): HTMLElement {
   const isWorking = task.state === 'working' || task.state === 'thinking';
   const isFinished = task.state === 'finished';
   const isError = task.state === 'error';
   const accent = isError ? '#F4505E' : isFinished ? '#22C55E' : isWorking ? task.color : '#8E939C';
   const statusLabel = isError ? 'Failed' : isFinished ? 'Completed' : isWorking ? 'Running' : 'Standby';
 
-  const logText = task.steps.length > 0
-    ? task.steps.join('\n')
-    : 'No execution log steps recorded yet.';
+  const logText = task.details || (task.steps.length > 0 ? task.steps.join('\n') : 'No execution log steps recorded yet.');
 
   return h(
     'div',
@@ -144,7 +99,7 @@ function subagentDetail(task: AgentTask, onBack: () => void): HTMLElement {
     h(
       'div',
       { class: 'int-detail-head' },
-      h('button', { class: 'int-back', onclick: onBack }, svg(ICONS.chevronLeft, 10, { stroke: 2.4 })),
+      h('button', { class: 'int-back', title: 'Back', onclick: onBack }, svg(ICONS.chevronLeft, 10, { stroke: 2.4 })),
       dot(accent, 6),
       h('b', { text: task.name }),
       h('span', {
@@ -157,323 +112,10 @@ function subagentDetail(task: AgentTask, onBack: () => void): HTMLElement {
   );
 }
 
-// ── Vercel ────────────────────────────────────────────────────────────────────
-
-function vercelCard(onDetail: () => void): HTMLElement {
-  const deployments = arr('integration_vercel', 'deployments');
-  const rows = h('div', { class: 'int-rows' });
-  deployments.slice(0, 3).forEach((d, i) => {
-    const accent = d.state === 'READY' ? '#22C55E' : '#F4505E';
-    const name = h('span', { class: 'int-name', text: String(d.projectName ?? '') });
-    const ago = h('span', { class: 'int-ago', text: timeAgo(d.createdAt) });
-    if (i === 0) {
-      const more = h(
-        'button',
-        { class: 'int-more', title: 'Details', onclick: onDetail },
-        svg(ICONS.ellipsis, 8),
-      );
-      rows.append(listRow(accent, true, name, ago, more));
-    } else {
-      rows.append(listRow(accent, false, name, ago));
-    }
-  });
-  return h('div', { class: 'int-card' }, header('#7C5CFF', 'Vercel', 'Deployments'), rows);
-}
-
-function vercelDetail(onBack: () => void): HTMLElement {
-  const d = arr('integration_vercel', 'deployments')[0] ?? {};
-  const success = d.state === 'READY';
-  const accent = success ? '#22C55E' : '#F4505E';
-  const status = success ? 'Ready' : d.state === 'CANCELED' ? 'Canceled' : 'Error';
-  const body = h('div', { class: 'int-detail-body' });
-  if (d.commitMessage) body.append(h('div', { class: 'int-commit', text: String(d.commitMessage) }));
-  const meta = h('div', { class: 'int-meta' });
-  if (d.branch) meta.append(h('span', { text: String(d.branch) }));
-  meta.append(h('span', { text: `${timeAgo(d.createdAt)} ago` }));
-  body.append(meta);
-  if (d.url) {
-    body.append(
-      h('button', {
-        class: 'int-link',
-        text: String(d.url),
-        onclick: () => window.open(`https://${d.url}`, '_blank'),
-      }),
-    );
-  }
-  return h(
-    'div',
-    { class: 'int-card detail' },
-    h(
-      'div',
-      { class: 'int-detail-head' },
-      h('button', { class: 'int-back', onclick: onBack }, svg(ICONS.chevronLeft, 10, { stroke: 2.4 })),
-      dot(accent, 6),
-      h('b', { text: String(d.projectName ?? 'Deployment') }),
-      h('span', { class: 'int-badge', style: `color:${accent};background:${accent}24`, text: status }),
-    ),
-    body,
-  );
-}
-
-// ── Resend ────────────────────────────────────────────────────────────────────
-
-function resendCard(): HTMLElement {
-  const emails = arr('integration_resend', 'emails');
-  const total = get('integration_resend').total;
-  const extra =
-    total != null
-      ? h('span', { class: 'int-total' }, h('i', { class: 'pulse' }), h('span', { text: String(total) }))
-      : undefined;
-  const rows = h('div', { class: 'int-rows' });
-  emails.slice(0, 3).forEach((e, i) => {
-    const delivered = e.lastEvent === 'delivered';
-    const accent = delivered ? '#22C55E' : '#F4505E';
-    const to = Array.isArray(e.to) ? String(e.to[0] ?? '?') : '?';
-    const short = to.split('@')[0];
-    const cells: Node[] = [
-      h('span', { class: 'int-name', text: short }),
-      h('span', { class: 'int-ago', text: timeAgo(e.createdAt) }),
-    ];
-    if (i === 0 && e.subject) cells.push(h('span', { class: 'int-sub', text: String(e.subject) }));
-    rows.append(listRow(accent, i === 0, ...cells));
-  });
-  return h('div', { class: 'int-card' }, header('#22C55E', 'Resend', 'Emails', extra), rows);
-}
-
-// ── GitHub ────────────────────────────────────────────────────────────────────
-
-function statRow(icon: string, color: string, label: string, value: string): HTMLElement {
-  return h(
-    'div',
-    { class: 'int-stat' },
-    h('i', { class: 'int-stat-icon', style: `color:${color}` }, svg(icon, 10)),
-    h('span', { class: 'int-stat-label', text: label }),
-    h('span', { class: 'int-stat-value', text: value }),
-  );
-}
-
-function githubCard(): HTMLElement {
-  const d = get('integration_github');
-  const stars = Number(d.totalStars ?? 0);
-  const repos = Number(d.totalRepos ?? 0);
-  const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
-  return h(
-    'div',
-    { class: 'int-card' },
-    header('#F4505E', 'GitHub', 'Overview'),
-    h(
-      'div',
-      { class: 'int-stats' },
-      statRow(ICONS.star, '#F5A524', 'Total stars', fmt(stars)),
-      statRow(ICONS.stack, '#6B7079', 'Repositories', String(repos)),
-    ),
-  );
-}
-
-// ── Stripe ────────────────────────────────────────────────────────────────────
-
-function stripeCard(): HTMLElement {
-  const d = get('integration_stripe');
-  const balance = (Number(d.balance ?? 0) / 100).toFixed(2);
-  const currency = String(d.currency ?? 'eur').toUpperCase();
-  const rows = h('div', { class: 'int-rows tight' });
-  for (const p of arr('integration_stripe', 'payments')) {
-    const success = p.status === 'succeeded';
-    const accent = success ? '#22C55E' : '#F4505E';
-    rows.append(
-      h(
-        'div',
-        { class: 'int-row' },
-        dot(accent, 5),
-        h('span', { class: 'int-name', text: String(p.description ?? 'Payment') }),
-        h('span', {
-          class: 'int-amount',
-          style: 'color:#22c55e',
-          text: `+${(Number(p.amount ?? 0) / 100).toFixed(2)}`,
-        }),
-        h('span', { class: 'int-ago', text: timeAgo(p.createdAt) }),
-      ),
-    );
-  }
-  return h(
-    'div',
-    { class: 'int-card' },
-    header('#0570DE', 'Stripe', 'Payments'),
-    h('div', { class: 'int-balance' }, h('span', { text: balance }), h('i', { text: currency })),
-    rows,
-  );
-}
-
-// ── Notion ────────────────────────────────────────────────────────────────────
-
-function notionCard(): HTMLElement {
-  const rows = h('div', { class: 'int-rows tight' });
-  for (const p of arr('integration_notion', 'pages').slice(0, 3)) {
-    rows.append(
-      h(
-        'button',
-        {
-          class: 'int-page',
-          onclick: () => {
-            if (typeof p.url === 'string') window.open(p.url, '_blank');
-          },
-        },
-        p.emoji
-          ? h('span', { class: 'int-emoji', text: String(p.emoji) })
-          : h('i', { class: 'int-emoji' }, svg(ICONS.doc, 9)),
-        h('span', { class: 'int-name', text: String(p.title ?? 'Untitled') }),
-        h('span', { class: 'int-ago', text: timeAgo(p.lastEditedAt) }),
-      ),
-    );
-  }
-  return h('div', { class: 'int-card' }, header('#E8E8E8', 'Notion', 'Recent'), rows);
-}
-
-// ── Cal.com ───────────────────────────────────────────────────────────────────
-
-function calcomCard(): HTMLElement {
-  const bookings = arr('integration_calcom', 'bookings')
-    .slice()
-    .sort((a, b) => new Date(String(a.start)).getTime() - new Date(String(b.start)).getTime());
-  const rows = h('div', { class: 'int-rows tight' });
-  if (bookings.length === 0) {
-    rows.append(h('div', { class: 'int-empty', text: 'No calls scheduled' }));
-  }
-  for (const b of bookings.slice(0, 3)) {
-    const when = new Date(String(b.start));
-    const day = when.toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' });
-    const time = when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-    rows.append(
-      h(
-        'div',
-        { class: 'int-row' },
-        dot('#C9956A', 4),
-        h('span', { class: 'int-time', text: `${day} ${time}` }),
-        h('span', { class: 'int-name', text: String(b.title ?? 'Meeting') }),
-      ),
-    );
-  }
-  return h('div', { class: 'int-card' }, header('#C9956A', 'Cal.com', 'Schedule'), rows);
-}
-
-// ── n8n ───────────────────────────────────────────────────────────────────────
-
-function n8nCard(task: AgentTask, onDetail: () => void, openSettings: () => void): HTMLElement {
-  const hasActivity = task.steps.length > 0 && (task.state === 'finished' || task.state === 'error');
-  if (!hasActivity) return idleCard(task, openSettings);
-  const success = task.state === 'finished';
-  const accent = success ? '#22C55E' : '#F4505E';
-  return h(
-    'div',
-    { class: 'int-card' },
-    header('#F29B38', 'n8n', 'Workflow'),
-    h(
-      'div',
-      { class: 'int-actions' },
-      h(
-        'button',
-        {
-          class: 'int-pill',
-          style: `background:${accent}1a;border-color:${accent}38`,
-          onclick: onDetail,
-        },
-        dot(accent, 5),
-        h('span', { class: 'int-name', text: task.steps[0] ?? 'Workflow' }),
-        svg(ICONS.ellipsis, 8),
-      ),
-    ),
-  );
-}
-
-function n8nDetail(task: AgentTask, onBack: () => void): HTMLElement {
-  const success = task.state === 'finished';
-  const accent = success ? '#22C55E' : '#F4505E';
-  const detail = task.steps[1];
-  return h(
-    'div',
-    { class: 'int-card detail' },
-    h(
-      'div',
-      { class: 'int-detail-head' },
-      h('button', { class: 'int-back', onclick: onBack }, svg(ICONS.chevronLeft, 10, { stroke: 2.4 })),
-      dot(accent, 6),
-      h('b', { text: task.steps[0] ?? 'Workflow' }),
-      h('span', {
-        class: 'int-badge',
-        style: `color:${accent};background:${accent}24`,
-        text: success ? 'Success' : 'Failed',
-      }),
-    ),
-    detail
-      ? h('pre', { class: 'int-detail-text', text: detail })
-      : h('div', {
-          class: 'int-status',
-          text: success ? 'Completed successfully.' : 'No error details available.',
-        }),
-  );
-}
-
-// ── Dispatch ──────────────────────────────────────────────────────────────────
-
-export interface IntegrationCardHooks {
-  detailOpen: boolean;
-  openDetail(): void;
-  closeDetail(): void;
-  openSettings(): void;
-}
-
-export function hasIntegrationData(id: string): boolean {
-  const info = State.integrations[id];
-  if (!info || info.error) return false;
-  switch (id) {
-    case 'integration_vercel':
-      return arr(id, 'deployments').length > 0;
-    case 'integration_resend':
-      return arr(id, 'emails').length > 0;
-    case 'integration_github':
-      return get(id).totalRepos != null;
-    case 'integration_stripe':
-      return info.loaded;
-    case 'integration_notion':
-      return arr(id, 'pages').length > 0;
-    case 'integration_calcom':
-      return info.loaded;
-    default:
-      return false;
-  }
-}
-
 export function renderIntegrationCard(task: AgentTask, hooks: IntegrationCardHooks): HTMLElement {
-  // Zavorth Native Subagents
-  if (task.source === 'subagent' || task.id.startsWith('subagent_')) {
-    return hooks.detailOpen ? subagentDetail(task, hooks.closeDetail) : subagentCard(task, hooks.openDetail);
-  }
-
-  if (task.id === 'integration_n8n') {
-    const hasActivity = task.steps.length > 0 && (task.state === 'finished' || task.state === 'error');
-    return hooks.detailOpen && hasActivity
-      ? n8nDetail(task, hooks.closeDetail)
-      : n8nCard(task, hooks.openDetail, hooks.openSettings);
-  }
-  if (task.id === 'integration_vercel' && hasIntegrationData(task.id)) {
-    return hooks.detailOpen ? vercelDetail(hooks.closeDetail) : vercelCard(hooks.openDetail);
-  }
-  if (!hasIntegrationData(task.id)) return idleCard(task, hooks.openSettings);
-
-  switch (task.id) {
-    case 'integration_resend':
-      return resendCard();
-    case 'integration_github':
-      return githubCard();
-    case 'integration_stripe':
-      return stripeCard();
-    case 'integration_notion':
-      return notionCard();
-    case 'integration_calcom':
-      return calcomCard();
-    default:
-      return idleCard(task, hooks.openSettings);
-  }
+  return hooks.detailOpen
+    ? entityDetailCard(task, hooks.closeDetail)
+    : entityOverviewCard(task, hooks.openDetail);
 }
 
 export { clear };

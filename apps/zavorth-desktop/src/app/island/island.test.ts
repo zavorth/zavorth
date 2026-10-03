@@ -124,6 +124,16 @@ describe('Zavorth Dynamic Island - Native App State', () => {
     const mainTask = State.focusTask;
     expect(mainTask?.steps).toContain('Parsing project structure');
 
+    State.tasks.push({
+      id: 'subagent_research',
+      name: 'Researcher',
+      color: '#A78BFA',
+      state: 'working',
+      stepIndex: 0,
+      steps: [],
+      source: 'subagent',
+      isIntegration: true,
+    });
     State.setFocus('subagent_research');
     expect(State.focusId).toBe('subagent_research');
   });

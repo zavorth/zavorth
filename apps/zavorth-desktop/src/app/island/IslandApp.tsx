@@ -38,8 +38,14 @@ export function IslandApp() {
         State.isPinned = false;
       }
 
-      if (payload.subagents && payload.subagents.length > 0) {
-        for (const sub of payload.subagents) {
+      const SUBAGENT_PALETTE = ['#A78BFA', '#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#FB7185'];
+
+      if (payload.subagents) {
+        const subIds = new Set(payload.subagents.map((s) => s.id));
+        // Retain session_main and currently active subagents from the harness
+        State.tasks = State.tasks.filter((t) => t.id === 'session_main' || subIds.has(t.id));
+
+        payload.subagents.forEach((sub, idx) => {
           const existing = State.tasks.find((t) => t.id === sub.id);
           const botState =
             sub.status === 'running'
@@ -51,22 +57,25 @@ export function IslandApp() {
                   : 'idle';
           if (existing) {
             existing.state = botState;
-            if (sub.currentTool) {
+            existing.statusText = sub.currentTool ? `Running ${sub.currentTool}` : undefined;
+            if (sub.currentTool && existing.steps[existing.steps.length - 1] !== sub.currentTool) {
               State.appendStep(sub.id, sub.currentTool);
             }
           } else {
             State.tasks.push({
               id: sub.id,
-              name: sub.goal || 'Subagent',
-              color: '#A78BFA',
+              name: sub.goal || `Subagent ${idx + 1}`,
+              color: SUBAGENT_PALETTE[idx % SUBAGENT_PALETTE.length],
               state: botState,
               stepIndex: 0,
               steps: sub.currentTool ? [sub.currentTool] : [],
               source: 'subagent',
               isIntegration: true,
+              role: 'Subagent',
+              statusText: sub.currentTool ? `Running ${sub.currentTool}` : undefined,
             });
           }
-        }
+        });
       }
 
       const mainTask = State.tasks.find((t) => t.id === 'session_main');

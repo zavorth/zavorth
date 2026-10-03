@@ -195,11 +195,7 @@ function buildOverview(actions: ViewActions): ViewHost {
         clear(who);
         who.append(
           dot(task.color, 7),
-          h('span', { class: 'name', text: task.name }),
-          h('span', {
-            class: 'tool',
-            text: 'Active Session',
-          }),
+          h('span', { class: 'name', text: 'Zavorth' }),
         );
         if (task.steps.length > 1) {
           who.append(
