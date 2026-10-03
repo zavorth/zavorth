@@ -77,11 +77,13 @@ export function createIslandWindowController({
 
     if (mode === 'panel' || mode === 'pinned') {
       window.setIgnoreMouseEvents(false);
-      window.setFocusable(true);
+      window.setAlwaysOnTop(true, isMac ? 'floating' : 'screen-saver');
       window.moveTop();
+      window.show();
+      window.focus();
     } else {
       window.setIgnoreMouseEvents(true, { forward: true });
-      window.setFocusable(false);
+      window.setAlwaysOnTop(true, isMac ? 'floating' : 'screen-saver');
     }
 
     sendMode();
@@ -144,7 +146,7 @@ export function createIslandWindowController({
       ...initialBounds,
       alwaysOnTop: true,
       backgroundColor: '#00000000',
-      focusable: false,
+      focusable: true,
       frame: false,
       fullscreenable: false,
       hasShadow: false,
@@ -167,7 +169,7 @@ export function createIslandWindowController({
       },
     });
 
-    window.setAlwaysOnTop(true, isMac ? 'floating' : undefined);
+    window.setAlwaysOnTop(true, isMac ? 'floating' : 'screen-saver');
     window.setHiddenInMissionControl?.(isMac);
     window.setIgnoreMouseEvents(true, { forward: true });
 
@@ -189,6 +191,7 @@ export function createIslandWindowController({
     const reveal = () => {
       if (revealed || !window || window.isDestroyed()) return;
       revealed = true;
+      window.setAlwaysOnTop(true, isMac ? 'floating' : 'screen-saver');
       window.showInactive();
       window.moveTop();
       reposition();
@@ -202,7 +205,6 @@ export function createIslandWindowController({
       if (!window || window.isDestroyed()) return;
       if (mode === 'strip') {
         setMode('panel', false);
-        window.focus();
       } else {
         setMode('strip', false);
       }
@@ -213,6 +215,7 @@ export function createIslandWindowController({
       hotkey,
       'CommandOrControl+Shift+Space',
       'CommandOrControl+Alt+Space',
+      'CommandOrControl+Alt+I',
       'F8',
     ];
 
