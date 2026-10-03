@@ -21,6 +21,16 @@ export type CanvasPreviewServerOptions = {
   now?: () => number;
 };
 
+export type CanvasHmrPatch = {
+  sessionId: string;
+  attemptId?: string;
+  round?: number;
+  tokens?: Record<string, string>;
+  html?: string;
+  reload?: boolean;
+  timestamp?: number;
+};
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -46,6 +56,7 @@ export class CanvasPreviewServer {
   private server: http.Server | null = null;
   private baseUrl: string | null = null;
   private readonly sessions = new Map<string, PreviewRecord>();
+  private readonly sseClients = new Map<string, Set<http.ServerResponse>>();
   private readonly ttlMs: number;
   private readonly maxSessions: number;
   private readonly now: () => number;
@@ -75,7 +86,60 @@ export class CanvasPreviewServer {
     return `${this.baseUrl}/session/${encodeURIComponent(sessionId)}/attempt/${encodeURIComponent(attemptId)}/`;
   }
 
+  public getVariantUrl(sessionId: string, variantId: string): string | null {
+    if (!this.baseUrl) return null;
+    return `${this.baseUrl}/session/${encodeURIComponent(sessionId)}/variant/${encodeURIComponent(variantId)}/`;
+  }
+
+  public getEventsUrl(sessionId: string): string | null {
+    if (!this.baseUrl) return null;
+    return `${this.baseUrl}/session/${encodeURIComponent(sessionId)}/events`;
+  }
+
+  public broadcastPatch(sessionId: string, patch: CanvasHmrPatch): number {
+    const clients = this.sseClients.get(sessionId);
+    if (!clients || clients.size === 0) return 0;
+    const payload = JSON.stringify({ ...patch, timestamp: patch.timestamp ?? Date.now() });
+    const message = `event: canvas:patch\ndata: ${payload}\n\n`;
+    let delivered = 0;
+    for (const client of clients) {
+      try {
+        client.write(message);
+        delivered++;
+      } catch (_) {
+        clients.delete(client);
+      }
+    }
+    return delivered;
+  }
+
+  public broadcastTokens(sessionId: string, tokens: Record<string, string>): number {
+    const clients = this.sseClients.get(sessionId);
+    if (!clients || clients.size === 0) return 0;
+    const payload = JSON.stringify({ tokens, timestamp: Date.now() });
+    const message = `event: canvas:tokens\ndata: ${payload}\n\n`;
+    let delivered = 0;
+    for (const client of clients) {
+      try {
+        client.write(message);
+        delivered++;
+      } catch (_) {
+        clients.delete(client);
+      }
+    }
+    return delivered;
+  }
+
   public async stop(): Promise<void> {
+    for (const [, clients] of this.sseClients.entries()) {
+      for (const client of clients) {
+        try {
+          client.end();
+        } catch (_) {}
+      }
+    }
+    this.sseClients.clear();
+
     if (!this.server) return;
     const server = this.server;
     this.server = null;
@@ -109,6 +173,35 @@ export class CanvasPreviewServer {
     this.pruneExpired();
     const rawUrl = request.url || '/';
     const url = new URL(rawUrl, this.baseUrl || 'http://127.0.0.1');
+
+    const sseMatch = /^\/session\/([^/]+)\/events\/?$/.exec(url.pathname);
+    if (sseMatch) {
+      const sessionId = decodeURIComponent(sseMatch[1]);
+      this.handleSseConnection(sessionId, request, response);
+      return;
+    }
+
+    const variantMatch = /^\/session\/([^/]+)\/variant\/([^/]+)\/?(.*)$/.exec(url.pathname);
+    if (variantMatch) {
+      const sessionId = decodeURIComponent(variantMatch[1]);
+      const variantId = decodeURIComponent(variantMatch[2]);
+      const assetPath = decodeURIComponent(variantMatch[3] || '');
+      const session = this.sessions.get(sessionId)?.session;
+      if (!session) {
+        this.respond(response, 404, 'text/plain; charset=utf-8', 'Canvas session not found.');
+        return;
+      }
+      const attempt = session.attempts.find(
+        (candidate) => candidate.metadata?.variantId === variantId || candidate.id === variantId,
+      ) || session.attempts[session.attempts.length - 1];
+      if (!attempt) {
+        this.respond(response, 404, 'text/plain; charset=utf-8', 'Canvas variant attempt not found.');
+        return;
+      }
+      this.serveAttempt(response, sessionId, attempt, assetPath);
+      return;
+    }
+
     const match = /^\/session\/([^/]+)\/attempt\/([^/]+)\/?(.*)$/.exec(url.pathname);
     if (!match) {
       this.respond(response, 404, 'text/plain; charset=utf-8', 'Z-Canvas preview route not found.');
@@ -125,6 +218,15 @@ export class CanvasPreviewServer {
       return;
     }
 
+    this.serveAttempt(response, sessionId, attempt, assetPath);
+  }
+
+  private serveAttempt(
+    response: http.ServerResponse,
+    sessionId: string,
+    attempt: CanvasAttemptSnapshot,
+    assetPath: string,
+  ): void {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
@@ -155,6 +257,103 @@ export class CanvasPreviewServer {
     this.respond(response, 200, mimeFor(file.path), file.content);
   }
 
+  private handleSseConnection(sessionId: string, request: http.IncomingMessage, response: http.ServerResponse): void {
+    response.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'Access-Control-Allow-Origin': '*',
+    });
+
+    let clients = this.sseClients.get(sessionId);
+    if (!clients) {
+      clients = new Set();
+      this.sseClients.set(sessionId, clients);
+    }
+    clients.add(response);
+
+    response.write(`event: connected\ndata: ${JSON.stringify({ sessionId, connectedAt: new Date().toISOString() })}\n\n`);
+
+    const heartbeat = setInterval(() => {
+      try {
+        response.write(': ping\n\n');
+      } catch (_) {
+        clearInterval(heartbeat);
+      }
+    }, 15000);
+
+    request.on('close', () => {
+      clearInterval(heartbeat);
+      const currentClients = this.sseClients.get(sessionId);
+      if (currentClients) {
+        currentClients.delete(response);
+        if (currentClients.size === 0) {
+          this.sseClients.delete(sessionId);
+        }
+      }
+    });
+  }
+
+  public getHmrClientScript(sessionId: string): string {
+    return `(() => {
+  if (window.__zvHmrInitialized) return;
+  window.__zvHmrInitialized = true;
+  const currentSessionId = ${JSON.stringify(sessionId)};
+
+  function applyTokens(tokens) {
+    if (!tokens || typeof tokens !== 'object') return;
+    for (const [key, val] of Object.entries(tokens)) {
+      if (typeof val === 'string') {
+        const varName = key.startsWith('--') ? key : ('--zv-' + key.replace(/\\./g, '-'));
+        document.documentElement.style.setProperty(varName, val);
+      }
+    }
+  }
+
+  try {
+    const sseUrl = '/session/' + encodeURIComponent(currentSessionId) + '/events';
+    const evtSource = new EventSource(sseUrl);
+
+    evtSource.addEventListener('canvas:tokens', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.tokens) applyTokens(data.tokens);
+      } catch (_) {}
+    });
+
+    evtSource.addEventListener('canvas:patch', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.tokens) applyTokens(data.tokens);
+        if (data.reload) {
+          window.location.reload();
+          return;
+        }
+        if (data.html && typeof data.html === 'string') {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(data.html, 'text/html');
+          if (doc.body) {
+            document.body.innerHTML = doc.body.innerHTML;
+          }
+        }
+      } catch (_) {}
+    });
+  } catch (_) {}
+
+  window.addEventListener('message', (e) => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'zavorth:design:tweak-tokens') {
+      applyTokens(e.data.tokens);
+    }
+  });
+
+  window.__zvHmr = {
+    applyTokens,
+  };
+})();`;
+  }
+
   private findSafeFile(files: CanvasFileSnapshot[], requested: string): CanvasFileSnapshot | null {
     const normalized = requested.replace(/^\/+/, '').replace(/\\/g, '/');
     if (normalized.includes('..')) return null;
@@ -168,7 +367,8 @@ export class CanvasPreviewServer {
       attemptId: attempt.id,
       round: attempt.round,
     })}</script>`;
-    const injectedScripts = `${guard}\n${selectionBridge}`;
+    const hmrClient = `<script>${this.getHmrClientScript(sessionId)}</script>`;
+    const injectedScripts = `${guard}\n${selectionBridge}\n${hmrClient}`;
 
     const index = attempt.files.find((file) => /(^|\/)index\.html?$/i.test(file.path));
     if (index) {
@@ -215,6 +415,15 @@ export class CanvasPreviewServer {
     for (const [sessionId, record] of this.sessions.entries()) {
       if (record.updatedAt < threshold) {
         this.sessions.delete(sessionId);
+        const clients = this.sseClients.get(sessionId);
+        if (clients) {
+          for (const client of clients) {
+            try {
+              client.end();
+            } catch (_) {}
+          }
+          this.sseClients.delete(sessionId);
+        }
       }
     }
   }
@@ -225,6 +434,15 @@ export class CanvasPreviewServer {
       .sort((a, b) => a[1].updatedAt - b[1].updatedAt);
     for (const [sessionId] of oldest.slice(0, this.sessions.size - this.maxSessions)) {
       this.sessions.delete(sessionId);
+      const clients = this.sseClients.get(sessionId);
+      if (clients) {
+        for (const client of clients) {
+          try {
+            client.end();
+          } catch (_) {}
+        }
+        this.sseClients.delete(sessionId);
+      }
     }
   }
 }
