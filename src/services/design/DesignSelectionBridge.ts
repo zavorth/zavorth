@@ -360,6 +360,17 @@ export class DesignSelectionBridge {
   selectBadge.setAttribute('style', 'position:absolute;top:-22px;left:0;background:#07140f;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;font:11px monospace;padding:2px 6px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.4);');
   selectBox.appendChild(selectBadge);
 
+  const handlePositions = ['nw', 'ne', 'se', 'sw'];
+  for (const pos of handlePositions) {
+    const handle = document.createElement('div');
+    handle.className = 'zv-resize-handle zv-handle-' + pos;
+    const top = pos.includes('n') ? '-4px' : 'calc(100% - 4px)';
+    const left = pos.includes('w') ? '-4px' : 'calc(100% - 4px)';
+    const cursor = (pos === 'nw' || pos === 'se') ? 'nwse-resize' : 'nesw-resize';
+    handle.setAttribute('style', 'position:absolute;top:' + top + ';left:' + left + ';width:8px;height:8px;background:#38bdf8;border:1px solid #07140f;border-radius:2px;pointer-events:auto;cursor:' + cursor + ';');
+    selectBox.appendChild(handle);
+  }
+
   overlay.appendChild(hoverBox);
   overlay.appendChild(selectBox);
 
@@ -525,6 +536,64 @@ export class DesignSelectionBridge {
     updateHoverBox(target);
   }, { passive: true });
 
+  function startInlineTextEdit(el) {
+    if (!el || isIgnored(el)) return;
+    const originalText = (el.textContent || '').trim();
+    el.contentEditable = 'true';
+    el.focus();
+
+    function onKeyDown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        finishEdit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        el.textContent = originalText;
+        el.contentEditable = 'false';
+        cleanup();
+      }
+    }
+
+    function finishEdit() {
+      el.contentEditable = 'false';
+      cleanup();
+      const updatedText = (el.textContent || '').trim();
+      if (updatedText !== originalText) {
+        const payload = {
+          type: 'zavorth:design:text-edit',
+          sessionId: currentSessionId,
+          attemptId: currentAttemptId,
+          round: currentRound,
+          targetAnchor: el.getAttribute('data-zv-id') || buildSelector(el),
+          newText: updatedText,
+          previousText: originalText,
+        };
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, '*');
+        }
+        try {
+          window.dispatchEvent(new CustomEvent('zavorth:design:text-edit', { detail: payload }));
+        } catch (_) {}
+      }
+    }
+
+    function cleanup() {
+      el.removeEventListener('keydown', onKeyDown);
+      el.removeEventListener('blur', finishEdit);
+      if (selectedElement) updateSelectBox(selectedElement);
+    }
+
+    el.addEventListener('keydown', onKeyDown);
+    el.addEventListener('blur', finishEdit, { once: true });
+  }
+
+  document.addEventListener('dblclick', (e) => {
+    if (!inspectActive) return;
+    const target = e.target;
+    if (isIgnored(target)) return;
+    startInlineTextEdit(target);
+  }, true);
+
   document.addEventListener('click', (e) => {
     if (!inspectActive) return;
     const target = e.target;
@@ -557,11 +626,32 @@ export class DesignSelectionBridge {
       if (!inspectActive) {
         hoverBox.style.display = 'none';
       }
+    } else if (e.data.type === 'zavorth:design:apply-text-edit') {
+      const query = e.data.selector || (e.data.stableId ? '[data-zv-id="' + e.data.stableId + '"]' : null);
+      if (query && typeof e.data.newText === 'string') {
+        const el = document.querySelector(query);
+        if (el) {
+          el.textContent = e.data.newText;
+          if (selectedElement === el) updateSelectBox(el);
+        }
+      }
+    } else if (e.data.type === 'zavorth:design:set-geometry') {
+      const query = e.data.selector || (e.data.stableId ? '[data-zv-id="' + e.data.stableId + '"]' : null);
+      if (query && e.data.styles && typeof e.data.styles === 'object') {
+        const el = document.querySelector(query);
+        if (el) {
+          for (const [k, v] of Object.entries(e.data.styles)) {
+            el.style[k] = v;
+          }
+          if (selectedElement === el) updateSelectBox(el);
+        }
+      }
     }
   });
 
   window.__zvSelectionBridge = {
     captureSelection,
+    startInlineTextEdit,
     clearSelection: () => {
       selectedElement = null;
       selectBox.style.display = 'none';
