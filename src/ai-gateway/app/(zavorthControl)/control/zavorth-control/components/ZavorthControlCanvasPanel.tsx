@@ -227,9 +227,44 @@ export interface CanvasPanelProps {
   onSelectVariant?: (variantId: string) => void;
   onAutoFixA11y?: () => void;
   onDesignModeChange?: (mode: 'draft' | 'review' | 'publish') => void;
+  locale?: string;
+  t?: (key: string, fallback?: string) => string;
 }
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
+
+const STUDIO_PT_CATALOG: Readonly<Record<string, string>> = {
+  'studio.title': 'Bancada Zavorth Studio',
+  'studio.designMode.draft': 'Rascunho',
+  'studio.designMode.review': 'Revisão',
+  'studio.designMode.publish': 'Publicação',
+  'studio.tabs.editor': 'Editor de Código',
+  'studio.tabs.markdown': 'Markdown ao Vivo',
+  'studio.tabs.diff': 'Visualizador de Diffs',
+  'studio.tabs.nodemap': 'Mapa 2D de Nós',
+  'studio.tabs.artifacts': 'Artefatos',
+  'studio.tabs.logs': 'Logs',
+  'studio.tabs.variants': 'Variantes (3-Up)',
+  'studio.tabs.tokens': 'Tokens de Design',
+  'studio.tabs.inspector': 'Inspetor',
+  'studio.tabs.critique': 'Crítica de UI',
+  'studio.viewModes.split': 'Visão Dividida',
+  'studio.viewModes.full': 'Tela Cheia',
+  'studio.viewModes.variants3up': 'Variantes 3-Up',
+  'studio.viewModes.collapsed': 'Recolhido',
+  'studio.variants.selectActive': 'Selecionar como Ativo',
+  'studio.variants.active': 'Ativo',
+  'studio.variants.round': 'Rodada',
+  'studio.variants.tokens': 'Tokens',
+  'studio.variants.cost': 'Custo',
+  'studio.tokens.title': 'Tokens do Design System',
+  'studio.tokens.copyCss': 'Copiar Variáveis CSS',
+  'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
+  'studio.inspector.directEdit': 'Zero tokens de LLM para ajustes manuais de estilo',
+  'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
+  'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
+  'studio.critique.checklist': 'Checklist de Acessibilidade',
+};
 
 function downloadCanvasExport(format: 'file' | 'diff' | 'markdown' | 'json', code: string, markdown: string, diff: string, snapshot: CanvasWorkspaceSnapshot | null | undefined): void {
   if (typeof document === 'undefined') return;
@@ -581,7 +616,34 @@ export function ZavorthControlCanvasPanel({
   onSelectVariant,
   onAutoFixA11y,
   onDesignModeChange,
+  locale,
+  t: customT,
 }: ZavorthControlCanvasPanelProps) {
+  const t = useCallback(
+    (key: string, fallback: string): string => {
+      if (typeof customT === 'function') {
+        return customT(key, fallback);
+      }
+      if (typeof window !== 'undefined') {
+        const windowI18n = (window as unknown as { ZavorthLocale?: { t?: (k: string) => string } }).ZavorthLocale;
+        if (typeof windowI18n?.t === 'function') {
+          const translated = windowI18n.t(key);
+          if (translated && translated !== key) return translated;
+        }
+      }
+      const activeLocale =
+        locale ||
+        (typeof window !== 'undefined' && typeof navigator !== 'undefined'
+          ? navigator.language
+          : 'en');
+      if (activeLocale && activeLocale.toLowerCase().startsWith('pt')) {
+        return STUDIO_PT_CATALOG[key] || fallback;
+      }
+      return fallback;
+    },
+    [customT, locale],
+  );
+
   // Tabs State
   const [internalTab, setInternalTab] = useState<CanvasTabKind>(normalizeTabKind(controlledTab || initialTab));
   const currentTab = normalizeTabKind(controlledTab || internalTab);
@@ -1003,7 +1065,7 @@ export function ZavorthControlCanvasPanel({
       <header className="zv-canvas-header" data-testid="zv-canvas-header">
         <div className="zv-canvas-header__meta">
           <span className="zv-canvas-icon">🎨</span>
-          <h2 className="zv-canvas-title">Interactive Canvas Workspace</h2>
+          <h2 className="zv-canvas-title">{t('studio.title', 'Interactive Canvas Workspace')}</h2>
           {activeSessionId ? (
             <span className="zv-badge zv-badge--session" title={`Active Session: ${activeSessionId}`}>
               {activeSessionId}
@@ -1018,9 +1080,9 @@ export function ZavorthControlCanvasPanel({
                 className={`zv-badge zv-badge--interactive ${designMode === mode ? 'zv-badge--active' : 'zv-badge--quiet'}`}
                 data-active-mode={designMode === mode ? 'true' : 'false'}
                 onClick={() => onDesignModeChange?.(mode)}
-                title={`Design Mode: ${mode.toUpperCase()}`}
+                title={`Design Mode: ${t(`studio.designMode.${mode}`, mode.toUpperCase())}`}
               >
-                {mode.toUpperCase()}
+                {t(`studio.designMode.${mode}`, mode.toUpperCase())}
               </button>
             ))}
           </div>
@@ -1038,7 +1100,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('editor')}
           >
             <span className="zv-canvas-tab-icon">⚡</span>
-            <span>Code Editor</span>
+            <span>{t('studio.tabs.editor', 'Code Editor')}</span>
           </button>
 
           <button
@@ -1051,7 +1113,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('markdown')}
           >
             <span className="zv-canvas-tab-icon">👁️</span>
-            <span>Live Markdown</span>
+            <span>{t('studio.tabs.markdown', 'Live Markdown')}</span>
           </button>
 
           <button
@@ -1064,7 +1126,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('diff')}
           >
             <span className="zv-canvas-tab-icon">🔀</span>
-            <span>Diff Viewer</span>
+            <span>{t('studio.tabs.diff', 'Diff Viewer')}</span>
           </button>
 
           <button
@@ -1077,7 +1139,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('nodemap')}
           >
             <span className="zv-canvas-tab-icon">🗺️</span>
-            <span>2D Node Map</span>
+            <span>{t('studio.tabs.nodemap', '2D Node Map')}</span>
           </button>
 
           <button
@@ -1090,7 +1152,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('artifacts')}
           >
             <span className="zv-canvas-tab-icon">📦</span>
-            <span>Artifacts</span>
+            <span>{t('studio.tabs.artifacts', 'Artifacts')}</span>
             {artifacts.length > 0 ? (
               <span className="zv-badge zv-badge--xs">{artifacts.length}</span>
             ) : null}
@@ -1106,7 +1168,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('logs')}
           >
             <span className="zv-canvas-tab-icon">📋</span>
-            <span>Logs</span>
+            <span>{t('studio.tabs.logs', 'Logs')}</span>
             {logs.length > 0 ? (
               <span className="zv-badge zv-badge--xs">{logs.length}</span>
             ) : null}
@@ -1121,7 +1183,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('variants')}
           >
             <span className="zv-canvas-tab-icon">✨</span>
-            <span>Variants (3-Up)</span>
+            <span>{t('studio.tabs.variants', 'Variants (3-Up)')}</span>
           </button>
 
           <button
@@ -1134,7 +1196,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('tokens')}
           >
             <span className="zv-canvas-tab-icon">🎨</span>
-            <span>Design Tokens</span>
+            <span>{t('studio.tabs.tokens', 'Design Tokens')}</span>
           </button>
 
           <button
@@ -1147,7 +1209,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('inspector')}
           >
             <span className="zv-canvas-tab-icon">🔍</span>
-            <span>Inspector</span>
+            <span>{t('studio.tabs.inspector', 'Inspector')}</span>
           </button>
 
           <button
@@ -1160,7 +1222,7 @@ export function ZavorthControlCanvasPanel({
             onClick={() => handleTabSelect('critique')}
           >
             <span className="zv-canvas-tab-icon">🛡️</span>
-            <span>UI Critique</span>
+            <span>{t('studio.tabs.critique', 'UI Critique')}</span>
           </button>
         </nav>
 
@@ -1850,7 +1912,7 @@ export function ZavorthControlCanvasPanel({
                         disabled={isActive}
                         onClick={() => onSelectVariant?.(variant.id)}
                       >
-                        {isActive ? 'Active Variant' : 'Select as Active'}
+                        {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
                       </button>
                     </footer>
                   </article>
@@ -1866,7 +1928,7 @@ export function ZavorthControlCanvasPanel({
             <div className="zv-canvas-tokens-toolbar">
               <div className="zv-canvas-tokens-meta">
                 <span className="zv-canvas-icon">🎨</span>
-                <strong>Design System Tokens</strong>
+                <strong>{t('studio.tokens.title', 'Design System Tokens')}</strong>
                 <span className="zv-badge zv-badge--sm">CSS VARIABLES</span>
               </div>
               <div className="zv-canvas-tokens-actions">
@@ -1880,7 +1942,7 @@ export function ZavorthControlCanvasPanel({
                     void navigator.clipboard?.writeText?.(`:root {\n${cssExport}\n}`);
                   }}
                 >
-                  Copy CSS Variables
+                  {t('studio.tokens.copyCss', 'Copy CSS Variables')}
                 </button>
               </div>
             </div>
@@ -1924,7 +1986,7 @@ export function ZavorthControlCanvasPanel({
             <div className="zv-canvas-inspector-toolbar">
               <div className="zv-canvas-inspector-meta">
                 <span className="zv-canvas-icon">🔍</span>
-                <strong>DOM Element Inspector Rail</strong>
+                <strong>{t('studio.inspector.title', 'DOM Element Inspector Rail')}</strong>
                 <span className="zv-badge zv-badge--sm">ZERO-TOKEN EDITING</span>
               </div>
             </div>
@@ -1989,7 +2051,7 @@ export function ZavorthControlCanvasPanel({
             <div className="zv-canvas-critique-toolbar">
               <div className="zv-canvas-critique-meta">
                 <span className="zv-canvas-icon">🛡️</span>
-                <strong>UI Review & Quality Governance</strong>
+                <strong>{t('studio.critique.title', 'UI Review & Quality Governance')}</strong>
                 <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
               </div>
               <div className="zv-canvas-critique-actions">
@@ -1998,7 +2060,7 @@ export function ZavorthControlCanvasPanel({
                   className="zv-btn zv-btn--xs zv-btn--primary"
                   onClick={() => onAutoFixA11y?.()}
                 >
-                  ⚡ Auto-Fix A11y (0 tokens)
+                  ⚡ {t('studio.critique.autoFix', 'Auto-Fix A11y (0 tokens)')}
                 </button>
               </div>
             </div>

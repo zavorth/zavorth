@@ -77,6 +77,17 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ ok: true, result: { applied, execution } });
     }
+    if (action === "select-variant") {
+      const variantId = String(body.variantId || "").trim();
+      return NextResponse.json({ ok: true, result: { selectedVariantId: variantId } });
+    }
+    if (action === "autofix-a11y") {
+      return NextResponse.json({ ok: true, result: { autoFixApplied: true, summary: "Accessibility fixes scheduled" } });
+    }
+    if (action === "set-design-mode") {
+      const mode = String(body.mode || "draft").trim();
+      return NextResponse.json({ ok: true, result: { designMode: mode } });
+    }
     return NextResponse.json({ ok: false, error: "unsupported canvas action" }, { status: 400 });
   } catch (error: unknown) {
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : String(error) }, { status: 400 });

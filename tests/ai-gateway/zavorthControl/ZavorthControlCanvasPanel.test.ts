@@ -575,5 +575,40 @@ const isCanvasReady = true;
       expect(html).toContain('UI Critique');
       expect(html).toContain('title="3-Up Comparative Variants View"');
     });
+
+    it('dynamically translates studio surface labels when locale is set to pt', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-i18n-pt',
+          locale: 'pt-BR',
+        }),
+      );
+
+      expect(html).toContain('Bancada Zavorth Studio');
+      expect(html).toContain('Editor de Código');
+      expect(html).toContain('Markdown ao Vivo');
+      expect(html).toContain('Visualizador de Diffs');
+      expect(html).toContain('Variantes (3-Up)');
+      expect(html).toContain('Tokens de Design');
+      expect(html).toContain('Inspetor');
+      expect(html).toContain('Crítica de UI');
+    });
+
+    it('supports custom translation function injected via t prop', () => {
+      const customT = (key: string, fallback?: string) => {
+        if (key === 'studio.title') return 'Custom Translated Studio';
+        if (key === 'studio.tabs.editor') return 'Custom Code Tab';
+        return fallback || key;
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          t: customT,
+        }),
+      );
+
+      expect(html).toContain('Custom Translated Studio');
+      expect(html).toContain('Custom Code Tab');
+    });
   });
 });

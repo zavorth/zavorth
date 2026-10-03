@@ -357,7 +357,6 @@ export class DesignCommentService {
     instruction: string,
     selection: DesignSelection,
   ): string {
-    const lowerInstruction = instruction.toLowerCase();
     let refined = originalHtml;
 
     const applyColorClass = (colorClass: string) => {
@@ -370,33 +369,41 @@ export class DesignCommentService {
       }
     };
 
-    if (lowerInstruction.includes('emerald') || lowerInstruction.includes('green')) {
-      applyColorClass('bg-emerald-500');
-    } else if (lowerInstruction.includes('blue') || lowerInstruction.includes('sky')) {
-      applyColorClass('bg-sky-500');
-    } else if (lowerInstruction.includes('purple') || lowerInstruction.includes('violet')) {
-      applyColorClass('bg-violet-600');
-    } else if (lowerInstruction.includes('amber') || lowerInstruction.includes('yellow')) {
-      applyColorClass('bg-amber-500');
-    } else if (lowerInstruction.includes('red') || lowerInstruction.includes('rose')) {
-      applyColorClass('bg-rose-500');
+    const colorIntents: ReadonlyArray<{ terms: readonly string[]; targetClass: string }> = [
+      { terms: ['emerald', 'green', 'jade'], targetClass: 'bg-emerald-500' },
+      { terms: ['blue', 'sky', 'cyan', 'azure'], targetClass: 'bg-sky-500' },
+      { terms: ['purple', 'violet', 'indigo'], targetClass: 'bg-violet-600' },
+      { terms: ['amber', 'yellow', 'gold'], targetClass: 'bg-amber-500' },
+      { terms: ['red', 'rose', 'crimson', 'ruby'], targetClass: 'bg-rose-500' },
+    ];
+
+    const geometryIntents: ReadonlyArray<{ terms: readonly string[]; targetClass: string }> = [
+      { terms: ['rounded-full', 'pill', 'circular', 'capsule'], targetClass: 'rounded-full' },
+      { terms: ['sharp', 'square', 'rect', 'rounded-none'], targetClass: 'rounded-none' },
+    ];
+
+    const matchesIntent = (terms: readonly string[]): boolean => {
+      const escaped = terms.map((term) => term.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')).join('|');
+      return new RegExp(`\\b(?:${escaped})\\b`, 'i').test(instruction);
+    };
+
+    for (const intent of colorIntents) {
+      if (matchesIntent(intent.terms)) {
+        applyColorClass(intent.targetClass);
+        break;
+      }
     }
 
-    if (lowerInstruction.includes('rounded-full') || lowerInstruction.includes('pill')) {
-      if (/rounded(-[a-z0-9]+)?/.test(refined)) {
-        refined = refined.replace(/rounded(-[a-z0-9]+)?/g, 'rounded-full');
-      } else if (/class=["'][^"']*["']/.test(refined)) {
-        refined = refined.replace(/class=["']([^"']*)["']/, 'class="$1 rounded-full"');
-      } else {
-        refined = refined.replace(/<([a-zA-Z0-9_-]+)/, '$& class="rounded-full"');
-      }
-    } else if (lowerInstruction.includes('sharp') || lowerInstruction.includes('square')) {
-      if (/rounded(-[a-z0-9]+)?/.test(refined)) {
-        refined = refined.replace(/rounded(-[a-z0-9]+)?/g, 'rounded-none');
-      } else if (/class=["'][^"']*["']/.test(refined)) {
-        refined = refined.replace(/class=["']([^"']*)["']/, 'class="$1 rounded-none"');
-      } else {
-        refined = refined.replace(/<([a-zA-Z0-9_-]+)/, '$& class="rounded-none"');
+    for (const intent of geometryIntents) {
+      if (matchesIntent(intent.terms)) {
+        if (/rounded(-[a-z0-9]+)?/.test(refined)) {
+          refined = refined.replace(/rounded(-[a-z0-9]+)?/g, intent.targetClass);
+        } else if (/class=["'][^"']*["']/.test(refined)) {
+          refined = refined.replace(/class=["']([^"']*)["']/, `class="$1 ${intent.targetClass}"`);
+        } else {
+          refined = refined.replace(/<([a-zA-Z0-9_-]+)/, `$& class="${intent.targetClass}"`);
+        }
+        break;
       }
     }
 

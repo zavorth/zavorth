@@ -351,7 +351,7 @@ export class CanvasWorkspaceService {
     const plan = this.createCanvasPlan({
       entity,
       actionId: 'acquire-lock',
-      title: `Lock leve em ${entity.title}`,
+      title: `Lightweight lock on ${entity.title}`,
       summary: 'Lightweight collaborative lock for spatial canvas editing.',
       payload: { entityId, owner },
       requestedBy: owner,
@@ -373,7 +373,7 @@ export class CanvasWorkspaceService {
       actor: owner,
       entityId,
       event: 'canvas.lock-acquired',
-      summary: `Lock adquirido por ${owner}.`,
+      summary: `Lock acquired by ${owner}.`,
       mutationPlanId: plan.id,
     });
     this.writeDocument(document);
@@ -381,7 +381,7 @@ export class CanvasWorkspaceService {
       generatedAt: this.now().toISOString(),
       status: 'planned',
       ok: true,
-      summary: `Lock adquirido por ${owner}.`,
+      summary: `Lock acquired by ${owner}.`,
       mutationPlan: plan,
       entity,
       snapshot: await this.buildSnapshot(),
@@ -412,8 +412,8 @@ export class CanvasWorkspaceService {
     const plan = this.createCanvasPlan({
       entity,
       actionId: 'release-lock',
-      title: `enable lock em ${entity.title}`,
-      summary: 'enable lock colaboractive leve.',
+      title: `Release lock on ${entity.title}`,
+      summary: 'Release lightweight collaborative lock.',
       payload: { entityId, owner },
       requestedBy: owner,
       sourceSurface: 'workspace-canvas',
@@ -425,7 +425,7 @@ export class CanvasWorkspaceService {
       actor: owner,
       entityId,
       event: 'canvas.lock-released',
-      summary: `Lock liberado por ${owner}.`,
+      summary: `Lock released by ${owner}.`,
       mutationPlanId: plan.id,
     });
     this.writeDocument(document);
@@ -433,7 +433,7 @@ export class CanvasWorkspaceService {
       generatedAt: this.now().toISOString(),
       status: 'planned',
       ok: true,
-      summary: `Lock liberado por ${owner}.`,
+      summary: `Lock released by ${owner}.`,
       mutationPlan: plan,
       entity,
       snapshot: await this.buildSnapshot(),
@@ -465,8 +465,8 @@ export class CanvasWorkspaceService {
     const plan = this.createCanvasPlan({
       entity,
       actionId: 'attach-source',
-      title: `Anexar ${input.kind} a ${entity.title}`,
-      summary: 'Anexo sensitive de Watch Mode/artifact/replay fica pending de approval.',
+      title: `Attach ${input.kind} to ${entity.title}`,
+      summary: 'Sensitive attachment from Watch Mode/artifact/replay pending approval.',
       payload: {
         entityId,
         kind: input.kind,
@@ -494,7 +494,7 @@ export class CanvasWorkspaceService {
       actor: input.requestedBy || null,
       entityId,
       event: 'canvas.attach-source',
-      summary: `Anexo ${attachment.kind} pending de approval em ${entity.title}.`,
+      summary: `Attachment ${attachment.kind} pending approval on ${entity.title}.`,
       mutationPlanId: plan.id,
     });
     this.writeDocument(document);
@@ -502,7 +502,7 @@ export class CanvasWorkspaceService {
       generatedAt: this.now().toISOString(),
       status: 'planned',
       ok: true,
-      summary: 'Anexo created como pending de approval.',
+      summary: 'Attachment created pending approval.',
       mutationPlan: plan,
       entity,
       snapshot: await this.buildSnapshot(),
@@ -584,8 +584,8 @@ export class CanvasWorkspaceService {
       this.entity({
         id: 'canvas-chat',
         kind: 'chat',
-        title: 'Session e chat',
-        summary: 'Entrada conversacional preservada como fallback total do canvas.',
+        title: 'Session and chat',
+        summary: 'Conversational input preserved as full canvas fallback.',
         status: 'idle',
         sourceRef: this.sourceRef('gateway', 'chat', 'session', 'npm run chat:fast'),
         position: this.positionFor(0, 0, document),
@@ -608,7 +608,7 @@ export class CanvasWorkspaceService {
       this.entity({
         id: 'canvas-diffs',
         kind: 'diff',
-        title: 'Diffs e patches',
+        title: 'Diffs and patches',
         summary: 'Diffs point to the real Git workspace; nothing is duplicated in the canvas.',
         status: 'idle',
         sourceRef: this.sourceRef('git', 'working-tree', 'diff', 'git diff --stat'),
@@ -638,7 +638,7 @@ export class CanvasWorkspaceService {
         id: 'canvas-automations',
         kind: 'automation',
         title: 'Automations',
-        summary: `${Number(summary.activeTasks || 0)} ativa(s), ${Number(summary.pausedTasks || 0)} pausada(s), scheduler core ${summary.coreSchedulerDormant ? 'dormant' : 'available'}.`,
+        summary: `${Number(summary.activeTasks || 0)} active, ${Number(summary.pausedTasks || 0)} paused, scheduler core ${summary.coreSchedulerDormant ? 'dormant' : 'available'}.`,
         status: this.statusFromPosture(summary.posture),
         sourceRef: this.sourceRef('automation', null, 'control-plane', 'npm run ops:automations'),
         position: this.positionFor(0, 1, document),
@@ -735,7 +735,7 @@ export class CanvasWorkspaceService {
         id: `canvas-artifact-${this.normalizeEntityId(artifact.id || artifact.ref || String(index))}`,
         kind: 'artifact',
         title: String(artifact.title || artifact.kind || artifact.id || 'Artifact'),
-        summary: String(artifact.summary || artifact.ref || 'Artifact anexavel ao canvas.'),
+        summary: String(artifact.summary || artifact.ref || 'Artifact attachable to canvas.'),
         status: 'idle',
         sourceRef: this.sourceRef('watch-mode', stringOrNull(artifact.id || artifact.ref), 'artifact', 'npm run ops:watch-mode'),
         position: this.positionFor(index + 1, 3, document),
@@ -965,7 +965,7 @@ export class CanvasWorkspaceService {
       },
       {
         id: 'lock',
-        label: 'Lock leve',
+        label: 'Lightweight lock',
         command: `npm run ops:canvas -- --lock --entity ${entityId}`,
         mutationRequired: true,
       },
@@ -981,7 +981,7 @@ export class CanvasWorkspaceService {
     if (mutable) {
       actions.push({
         id: 'attach',
-        label: 'Anexar artifact/replay',
+        label: 'Attach artifact/replay',
         command: `npm run ops:canvas -- --attach --entity ${entityId} --kind artifact --ref <ref>`,
         mutationRequired: true,
       });
