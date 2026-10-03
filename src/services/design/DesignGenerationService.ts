@@ -1,0 +1,419 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  CanvasAttemptUsage,
+  CanvasFileSnapshot,
+  CanvasSessionSnapshot,
+} from '../../contracts/runtime/ExecutionEngineContract.js';
+import type {
+  DesignTokenSet,
+  DesignVariant,
+  DesignViewport,
+} from '../../contracts/design/DesignArtifactContract.js';
+import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/ILlmProvider.js';
+import { CanvasSessionService } from '../CanvasSessionService.js';
+import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
+import { logger } from '../../logger.js';
+
+export interface DesignGenerateInput {
+  prompt: string;
+  sessionId?: string | null;
+  title?: string;
+  viewport?: DesignViewport;
+  designMode?: 'draft' | 'review' | 'publish';
+  tokens?: Partial<DesignTokenSet>;
+  framework?: 'html-tailwind' | 'react' | 'svg';
+  model?: string;
+}
+
+export interface DesignGenerationResult {
+  sessionId: string;
+  attemptId: string;
+  round: number;
+  previewUrl: string | null;
+  files: CanvasFileSnapshot[];
+  summary: string;
+  tokens: DesignTokenSet;
+  variant: DesignVariant;
+  usage: CanvasAttemptUsage;
+}
+
+const DEFAULT_TOKENS: DesignTokenSet = {
+  id: 'token-default-dark',
+  name: 'Zavorth High-Contrast Dark',
+  color: {
+    bg: '#07140f',
+    surface: '#0d241b',
+    border: '#1b4d3a',
+    primary: '#00e88f',
+    text: '#effaf3',
+    muted: '#8ba697',
+    accent: '#38bdf8',
+  },
+  spacing: {
+    xs: '4px',
+    sm: '8px',
+    md: '16px',
+    lg: '24px',
+    xl: '32px',
+  },
+  typography: {
+    sans: 'Inter, system-ui, sans-serif',
+    mono: 'JetBrains Mono, monospace',
+    baseSize: '16px',
+    headingScale: '1.25',
+  },
+  radius: {
+    sm: '4px',
+    md: '8px',
+    lg: '16px',
+    full: '9999px',
+  },
+  shadow: {
+    sm: '0 1px 2px rgba(0, 0, 0, 0.25)',
+    md: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
+    lg: '0 10px 15px -3px rgba(0, 0, 0, 0.4)',
+  },
+};
+
+export class DesignGenerationService {
+  private readonly sessionService: CanvasSessionService;
+  private readonly llmProvider: ILlmProvider | null;
+
+  public constructor(options?: {
+    sessionService?: CanvasSessionService;
+    llmProvider?: ILlmProvider | null;
+  }) {
+    this.sessionService = options?.sessionService ?? getRuntimeEngineApiState().canvasSessions;
+    this.llmProvider = options?.llmProvider ?? null;
+  }
+
+  public estimateCost(prompt: string, modelName?: string): CanvasAttemptUsage {
+    const estimatedPromptTokens = Math.max(120, Math.ceil(prompt.length / 4) + 600);
+    const estimatedCompletionTokens = 1800;
+    const totalTokens = estimatedPromptTokens + estimatedCompletionTokens;
+
+    const isLocalModel = modelName?.toLowerCase().includes('ollama')
+      || modelName?.toLowerCase().includes('local')
+      || modelName?.toLowerCase().includes('vllm');
+
+    const estimatedCostUsd = isLocalModel
+      ? 0.0
+      : Number(((estimatedPromptTokens * 0.000003) + (estimatedCompletionTokens * 0.000015)).toFixed(6));
+
+    return {
+      promptTokens: estimatedPromptTokens,
+      completionTokens: estimatedCompletionTokens,
+      totalTokens,
+      estimatedCostUsd,
+    };
+  }
+
+  public async generate(input: DesignGenerateInput): Promise<DesignGenerationResult> {
+    const rawTokens: DesignTokenSet = {
+      ...DEFAULT_TOKENS,
+      ...(input.tokens || {}),
+      color: { ...DEFAULT_TOKENS.color, ...(input.tokens?.color || {}) },
+      spacing: { ...DEFAULT_TOKENS.spacing, ...(input.tokens?.spacing || {}) },
+      typography: { ...DEFAULT_TOKENS.typography, ...(input.tokens?.typography || {}) },
+      radius: { ...DEFAULT_TOKENS.radius, ...(input.tokens?.radius || {}) },
+      shadow: { ...DEFAULT_TOKENS.shadow, ...(input.tokens?.shadow || {}) },
+    };
+
+    const title = input.title?.trim() || 'Living Prototype';
+    const preflight = this.estimateCost(input.prompt, input.model);
+
+    let generatedHtml: string;
+    let actualUsage: CanvasAttemptUsage = preflight;
+
+    if (this.llmProvider) {
+      try {
+        const messages: ChatMessage[] = [
+          {
+            role: 'system',
+            content: this.buildSystemPrompt(rawTokens),
+          },
+          {
+            role: 'user',
+            content: `Design Brief: ${input.prompt}\nTitle: ${title}`,
+          },
+        ];
+
+        const response: LlmResponse = await this.llmProvider.chat(messages, undefined, {
+          modelName: input.model,
+          temperature: 0.2,
+          maxTokens: 4096,
+        });
+
+        if (response.tokens) {
+          const promptTokens = response.tokens.input;
+          const completionTokens = response.tokens.output;
+          const totalTokens = promptTokens + completionTokens;
+          const isLocal = input.model?.toLowerCase().includes('local') || input.model?.toLowerCase().includes('ollama');
+          actualUsage = {
+            promptTokens,
+            completionTokens,
+            totalTokens,
+            estimatedCostUsd: isLocal ? 0.0 : Number(((promptTokens * 0.000003) + (completionTokens * 0.000015)).toFixed(6)),
+          };
+        }
+
+        generatedHtml = this.extractHtmlFromResponse(response.content || '', title, rawTokens);
+      } catch (error) {
+        logger.warn('[DesignGenerationService] LLM invocation failed, generating deterministic fallback prototype', error);
+        generatedHtml = this.synthesizeInteractivePrototype(input.prompt, title, rawTokens);
+      }
+    } else {
+      generatedHtml = this.synthesizeInteractivePrototype(input.prompt, title, rawTokens);
+    }
+
+    const files: CanvasFileSnapshot[] = [
+      {
+        path: 'index.html',
+        content: this.ensureStableElementAnchors(generatedHtml),
+        mimeType: 'text/html',
+      },
+    ];
+
+    const variant: DesignVariant = {
+      id: `variant-${randomUUID().slice(0, 8)}`,
+      label: title,
+      rationale: `Generated from brief: "${input.prompt.slice(0, 100)}"`,
+      tokens: rawTokens,
+      files,
+    };
+
+    let session: CanvasSessionSnapshot;
+    let round: number;
+    let attemptId: string;
+
+    if (input.sessionId) {
+      const existing = await this.sessionService.getOrCreate(input.sessionId);
+      round = existing.attempts.length + 1;
+      const updated = await this.sessionService.addAttempt({
+        sessionId: existing.sessionId,
+        summary: `Iteration round ${round}: ${title}`,
+        files,
+        diffs: [`+ ${files[0]?.path ?? 'index.html'}`],
+        logs: [`Interactive prototype generated for round ${round}`],
+        status: 'ready',
+        usage: actualUsage,
+        metadata: {
+          variantId: variant.id,
+          framework: input.framework || 'html-tailwind',
+          title,
+        },
+      });
+      session = updated || existing;
+      attemptId = session.activeAttemptId || session.attempts[session.attempts.length - 1]?.id || `attempt:${randomUUID()}`;
+    } else {
+      round = 1;
+      session = await this.sessionService.create({
+        designMode: input.designMode || 'draft',
+        summary: title,
+        files,
+        diffs: [`+ ${files[0]?.path ?? 'index.html'}`],
+        logs: ['Initial interactive design created.'],
+        usage: actualUsage,
+        metadata: {
+          variantId: variant.id,
+          framework: input.framework || 'html-tailwind',
+          title,
+        },
+      });
+      attemptId = session.activeAttemptId || session.attempts[0]?.id || `attempt:${randomUUID()}`;
+    }
+
+    return {
+      sessionId: session.sessionId,
+      attemptId,
+      round,
+      previewUrl: session.previewUrl,
+      files,
+      summary: `Prototype "${title}" is ready in round ${round}.`,
+      tokens: rawTokens,
+      variant,
+      usage: actualUsage,
+    };
+  }
+
+  private buildSystemPrompt(tokens: DesignTokenSet): string {
+    return [
+      'You are the Zavorth Studio Universal Visual Engine.',
+      'Generate a complete, modern, interactive living HTML prototype that conforms to the following guidelines:',
+      '1. Return a single complete HTML5 document starting with <!doctype html>.',
+      '2. Include the Tailwind browser runtime (<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>).',
+      '3. Embed design tokens in :root CSS custom properties based on this specification:',
+      `   --zv-bg: ${tokens.color.bg};`,
+      `   --zv-surface: ${tokens.color.surface};`,
+      `   --zv-border: ${tokens.color.border};`,
+      `   --zv-primary: ${tokens.color.primary};`,
+      `   --zv-text: ${tokens.color.text};`,
+      `   --zv-muted: ${tokens.color.muted};`,
+      '4. Crucial: Every significant interactive, navigation, and content element MUST include a stable anchor attribute: data-zv-id="<unique-semantic-id>" (e.g. data-zv-id="nav-header", data-zv-id="main-action-btn", data-zv-id="card-item-1").',
+      '5. Include working interactive state management via vanilla JavaScript inside a <script> tag (e.g., reactive counter, tab switching, modal/drawer toggle, or filterable list).',
+      '6. Never output conversational pleasantries, explanations, or text outside the code block.',
+    ].join('\n');
+  }
+
+  private extractHtmlFromResponse(content: string, title: string, tokens: DesignTokenSet): string {
+    const trimmed = content.trim();
+    const htmlBlockRegex = /```(?:html)?\s*([\s\S]*?)```/i;
+    const match = trimmed.match(htmlBlockRegex);
+    const candidate = match ? match[1]?.trim() : trimmed;
+
+    if (candidate && candidate.toLowerCase().includes('<!doctype html>')) {
+      return candidate;
+    }
+    if (candidate && candidate.toLowerCase().includes('<html')) {
+      return `<!doctype html>\n${candidate}`;
+    }
+
+    return this.wrapFragmentIntoDocument(candidate || '<div>Generated Interface</div>', title, tokens);
+  }
+
+  private wrapFragmentIntoDocument(fragment: string, title: string, tokens: DesignTokenSet): string {
+    return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      --zv-bg: ${tokens.color.bg};
+      --zv-surface: ${tokens.color.surface};
+      --zv-border: ${tokens.color.border};
+      --zv-primary: ${tokens.color.primary};
+      --zv-text: ${tokens.color.text};
+      --zv-muted: ${tokens.color.muted};
+    }
+    body {
+      background-color: var(--zv-bg);
+      color: var(--zv-text);
+      font-family: ${tokens.typography.sans};
+    }
+  </style>
+</head>
+<body class="min-h-screen p-6 antialiased">
+  <main data-zv-id="main-content" class="max-w-4xl mx-auto">
+    ${fragment}
+  </main>
+</body>
+</html>`;
+  }
+
+  private synthesizeInteractivePrototype(prompt: string, title: string, tokens: DesignTokenSet): string {
+    const cleanPrompt = prompt.replace(/[<>"]/g, '');
+    return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      --zv-bg: ${tokens.color.bg};
+      --zv-surface: ${tokens.color.surface};
+      --zv-border: ${tokens.color.border};
+      --zv-primary: ${tokens.color.primary};
+      --zv-text: ${tokens.color.text};
+      --zv-muted: ${tokens.color.muted};
+      --zv-accent: ${tokens.color.accent};
+    }
+    body {
+      background-color: var(--zv-bg);
+      color: var(--zv-text);
+      font-family: ${tokens.typography.sans};
+    }
+  </style>
+</head>
+<body class="min-h-screen p-6 md:p-12 flex flex-col justify-between antialiased">
+  <header data-zv-id="header-bar" class="w-full max-w-5xl mx-auto flex items-center justify-between pb-6 border-b border-white/10">
+    <div data-zv-id="brand-logo" class="flex items-center space-x-3">
+      <div class="w-8 h-8 rounded-lg bg-[var(--zv-primary)] flex items-center justify-center font-bold text-black text-sm">Z</div>
+      <span class="font-semibold tracking-wide text-lg">${title}</span>
+    </div>
+    <nav data-zv-id="nav-controls" class="flex items-center gap-3">
+      <button data-zv-id="tab-overview" id="btn-tab-overview" class="px-3 py-1.5 text-xs font-medium rounded-md bg-white/10 text-white transition hover:bg-white/20">Overview</button>
+      <button data-zv-id="tab-metrics" id="btn-tab-metrics" class="px-3 py-1.5 text-xs font-medium rounded-md text-[var(--zv-muted)] hover:text-white transition">Metrics</button>
+    </nav>
+  </header>
+
+  <main data-zv-id="main-stage" class="w-full max-w-5xl mx-auto my-8">
+    <div data-zv-id="hero-banner" class="p-8 rounded-2xl bg-[var(--zv-surface)] border border-[var(--zv-border)] shadow-xl relative overflow-hidden">
+      <div class="relative z-10">
+        <span data-zv-id="tag-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--zv-primary)]/15 text-[var(--zv-primary)] border border-[var(--zv-primary)]/30 inline-block mb-3">Live Interactive State</span>
+        <h1 data-zv-id="hero-title" class="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">${title}</h1>
+        <p data-zv-id="hero-description" class="text-[var(--zv-muted)] text-base max-w-2xl mb-6">${cleanPrompt}</p>
+
+        <div data-zv-id="counter-widget" class="flex flex-wrap items-center gap-4 pt-2">
+          <div class="flex items-center rounded-xl bg-black/40 border border-white/10 p-1.5">
+            <button data-zv-id="counter-decrement" id="btn-dec" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white font-bold transition flex items-center justify-center">-</button>
+            <span data-zv-id="counter-display" id="counter-value" class="w-14 text-center font-mono font-semibold text-lg">1</span>
+            <button data-zv-id="counter-increment" id="btn-inc" class="w-9 h-9 rounded-lg bg-[var(--zv-primary)] hover:brightness-110 active:scale-95 text-black font-bold transition flex items-center justify-center">+</button>
+          </div>
+          <button data-zv-id="primary-action-btn" id="btn-action" class="px-5 py-2.5 rounded-xl bg-[var(--zv-primary)] text-black font-semibold text-sm hover:brightness-110 active:scale-95 transition shadow-lg shadow-[var(--zv-primary)]/20">
+            Confirm Configuration
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer data-zv-id="footer-status" class="w-full max-w-5xl mx-auto pt-6 border-t border-white/10 flex items-center justify-between text-xs text-[var(--zv-muted)]">
+    <span data-zv-id="footer-anchor-note">Zavorth Studio • Stable Anchors Active</span>
+    <span data-zv-id="footer-timestamp">Generated • Pure Front-First</span>
+  </footer>
+
+  <script>
+    (() => {
+      let count = 1;
+      const counterEl = document.getElementById('counter-value');
+      const incBtn = document.getElementById('btn-inc');
+      const decBtn = document.getElementById('btn-dec');
+      const actionBtn = document.getElementById('btn-action');
+
+      if (incBtn && counterEl) {
+        incBtn.addEventListener('click', () => {
+          count++;
+          counterEl.textContent = count;
+        });
+      }
+
+      if (decBtn && counterEl) {
+        decBtn.addEventListener('click', () => {
+          if (count > 0) count--;
+          counterEl.textContent = count;
+        });
+      }
+
+      if (actionBtn) {
+        actionBtn.addEventListener('click', () => {
+          actionBtn.textContent = 'Configuration Confirmed!';
+          actionBtn.classList.remove('bg-[var(--zv-primary)]');
+          actionBtn.classList.add('bg-emerald-400');
+          setTimeout(() => {
+            actionBtn.textContent = 'Confirm Configuration';
+            actionBtn.classList.add('bg-[var(--zv-primary)]');
+            actionBtn.classList.remove('bg-emerald-400');
+          }, 2000);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>`;
+  }
+
+  private ensureStableElementAnchors(html: string): string {
+    const targetTagPattern = /<(header|nav|main|footer|section|article|aside|button|a|input|select|h1|h2|h3)(?![^>]*\bdata-zv-id=)([^>]*)>/gi;
+    let anchorCounter = 1;
+
+    return html.replace(targetTagPattern, (fullTag, tagName, attributes) => {
+      const generatedId = `zv-${tagName.toLowerCase()}-${anchorCounter++}`;
+      return `<${tagName} data-zv-id="${generatedId}"${attributes}>`;
+    });
+  }
+}

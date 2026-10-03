@@ -1,0 +1,87 @@
+import { BaseTool } from './BaseTool.js';
+import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import {
+  DesignGenerationService,
+  type DesignGenerateInput,
+} from '../../../services/design/DesignGenerationService.js';
+
+export class DesignGenerateTool extends BaseTool {
+  public readonly name = 'zavorth_design_generate';
+
+  public readonly description =
+    'Generates an interactive, living visual UI prototype in Zavorth Studio from a natural language brief. Supports Tailwind styling, stateful vanilla JS interactions, stable DOM selection anchors, and token cost metering.';
+
+  public readonly parameters: ToolDefinition['parameters'] = {
+    type: 'object',
+    properties: {
+      prompt: {
+        type: 'string',
+        description: 'Detailed natural language design brief describing the layout, components, interactive controls, and visual aesthetics.',
+      },
+      session_id: {
+        type: 'string',
+        description: 'Optional existing canvas session ID to create an incremental design attempt round.',
+      },
+      title: {
+        type: 'string',
+        description: 'Optional display title for the design screen or prototype.',
+      },
+      design_mode: {
+        type: 'string',
+        enum: ['draft', 'review', 'publish'],
+        description: 'Workflow stage for the canvas session: draft (initial exploration), review (inspection and critique), or publish (production readiness).',
+      },
+      framework: {
+        type: 'string',
+        enum: ['html-tailwind', 'react', 'svg'],
+        description: 'Target rendering framework for the generated artifact.',
+      },
+    },
+    required: ['prompt'],
+  };
+
+  private readonly service: DesignGenerationService;
+
+  public constructor(options?: { service?: DesignGenerationService }) {
+    super();
+    this.service = options?.service || new DesignGenerationService();
+  }
+
+  public async execute(args: Record<string, unknown>): Promise<string> {
+    const prompt = typeof args.prompt === 'string' ? args.prompt.trim() : '';
+    if (!prompt) {
+      throw new Error('A non-empty prompt is required to generate a design prototype.');
+    }
+
+    const sessionId = typeof args.session_id === 'string' && args.session_id.trim() ? args.session_id.trim() : null;
+    const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : undefined;
+    const designMode = args.design_mode === 'review' || args.design_mode === 'publish' ? args.design_mode : 'draft';
+    const framework = args.framework === 'react' || args.framework === 'svg' ? args.framework : 'html-tailwind';
+
+    const input: DesignGenerateInput = {
+      prompt,
+      sessionId,
+      title,
+      designMode,
+      framework,
+    };
+
+    const result = await this.service.generate(input);
+
+    const costDisplay = result.usage.estimatedCostUsd !== undefined
+      ? `$${result.usage.estimatedCostUsd.toFixed(5)} USD`
+      : 'N/A';
+
+    return [
+      `### Zavorth Studio — Prototype Generated`,
+      `- **Session ID**: \`${result.sessionId}\``,
+      `- **Attempt Round**: \`${result.round}\``,
+      `- **Attempt ID**: \`${result.attemptId}\``,
+      `- **Preview URL**: ${result.previewUrl ? `[Open Preview](${result.previewUrl})` : '*(Preview server offline or pending registration)*'}`,
+      `- **Tokens**: ${result.usage.totalTokens ?? 'N/A'} (Prompt: ${result.usage.promptTokens ?? 'N/A'}, Completion: ${result.usage.completionTokens ?? 'N/A'})`,
+      `- **Estimated Cost**: ${costDisplay}`,
+      `- **Files Generated**: ${result.files.map((file) => `\`${file.path}\``).join(', ')}`,
+      `- **Summary**: ${result.summary}`,
+    ].join('\n');
+  }
+}
