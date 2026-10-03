@@ -172,6 +172,12 @@ export interface RollbackSelfmodParams {
   requestedBy?: string | null;
 }
 
+export interface ExecuteSurfaceCommandParams {
+  text: string;
+  sessionId?: string | null;
+  requestedBy?: string | null;
+}
+
 export interface AbortChatParams {
   sessionId: string;
   requestedBy?: string | null;
@@ -213,6 +219,11 @@ export type GatewayControlSocketDeps = {
   previewSelfmod: (input: PreviewSelfmodParams) => Promise<Record<string, unknown>>;
   applySelfmod: (input: ApplySelfmodParams) => Promise<Record<string, unknown>>;
   rollbackSelfmod: (input: RollbackSelfmodParams) => Promise<Record<string, unknown>>;
+  /**
+   * Generic slash-command bridge into the shared-surface boundary. Optional
+   * per composition; missing dep replies with a typed error, never crashes.
+   */
+  executeSurfaceCommand?: (input: ExecuteSurfaceCommandParams) => Promise<Record<string, unknown>>;
   abortChat: (input: AbortChatParams) => Promise<Record<string, unknown>>;
   readDesktopResources?: (input: {
     sessionId: string;

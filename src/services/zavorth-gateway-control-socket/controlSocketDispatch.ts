@@ -312,6 +312,25 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method === 'command.exec') {
+      const text = String(params.text || '').trim();
+      if (!text.startsWith('/')) {
+        input.sendError(requestId, 'invalid_params', 'command.exec requires text starting with a slash command.');
+        return;
+      }
+      if (typeof input.deps.executeSurfaceCommand !== 'function') {
+        input.sendError(requestId, 'command_unavailable', 'command.exec is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.executeSurfaceCommand({
+        text,
+        sessionId: targetSessionId,
+        requestedBy: input.deps.getUserId(),
+      });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
     if (method === 'selfmod.preview') {
       const mode = String(params.mode || '').trim().toLowerCase() === 'goal' ? 'goal' : 'file';
       const payload = await input.deps.previewSelfmod({

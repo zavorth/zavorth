@@ -565,6 +565,18 @@ export function createWebAppServiceComposition(
     operations: options.operations,
     runtimeServices: options.runtimeServices,
     getRuntime: options.getRuntime,
+    getSharedSurfaceCommandService: (() => {
+      let cached: ReturnType<WebAppSharedSurfaceFactoryService['build']> | null = null;
+      return () => {
+        if (!options.getRuntime()) {
+          return null;
+        }
+        if (!cached) {
+          cached = sharedSurfaceFactory.build(options.getSharedSurfaceFactorySource());
+        }
+        return cached;
+      };
+    })(),
     getRealtime: options.getRealtime,
     getConversationService: options.getConversationService,
     runtimeRoutes,

@@ -35,6 +35,10 @@ import type {
 } from '../../../../services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
 import type { WebAppRuntimeContextBridge } from './WebAppRuntimeContextBridge.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+import { createInternalSurfaceCommandApi } from '../../../../api/internal/InternalSurfaceApiCompat.js';
+import type { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceCommandService.js';
+
+type SharedSurfaceCommandServiceLike = Pick<SharedSurfaceCommandService, 'maybeHandle'>;
 import type { WebAppOperationsState, WebAppRuntimeServiceState } from './WebAppServiceState.js';
 
 // Surface deps are narrowed at the destination: the factory passes each
@@ -75,6 +79,7 @@ type WebAppRouteDepsFactoryOptions = {
   operations: WebAppOperationsState & Record<string, unknown>;
   runtimeServices: WebAppRuntimeServiceState & Record<string, unknown>;
   getRuntime: () => SharedSurfaceRuntime | null;
+  getSharedSurfaceCommandService: () => SharedSurfaceCommandServiceLike | null;
   getRealtime: () => WebRealtimeService | null;
   getConversationService: () => WebAppConversationService;
   runtimeRoutes: WebAppRuntimeRouteService;
@@ -528,6 +533,11 @@ export class WebAppRouteDepsFactoryService {
         changeId: string;
         requestedBy?: string | null;
       }) => this.options.gatewayControl.rollbackGatewaySelfmod(input, this.buildRuntimeRouteDeps()),
+      executeSurfaceCommand: async (input: {
+        text: string;
+        sessionId?: string | null;
+        requestedBy?: string | null;
+      }) => this.executeSharedSurfaceCommand(input),
       abortChat: async (input: {
         sessionId: string;
         requestedBy?: string | null;
@@ -551,6 +561,65 @@ export class WebAppRouteDepsFactoryService {
       spawnSession: async (body: RequestBody) =>
         this.options.runtimeRoutes.executeCanonicalSpawn(body, this.buildRuntimeRouteDeps()),
       heartbeatIntervalMs: 15_000,
+    };
+  }
+
+  /**
+   * Bridge for the generic `command.exec` socket method: runs the slash text
+   * through the shared-surface boundary, exactly like the Telegram gateway and
+   * the web console do. Replies are buffered and returned in the payload.
+   */
+  private async executeSharedSurfaceCommand(input: {
+    text: string;
+    sessionId?: string | null;
+    requestedBy?: string | null;
+  }): Promise<Record<string, unknown>> {
+    const runtime = this.options.getRuntime();
+    const surfaceApi = createInternalSurfaceCommandApi(this.options.getSharedSurfaceCommandService());
+    if (!surfaceApi) {
+      return { handled: false, ok: false, summary: 'Shared surface command service unavailable.' };
+    }
+
+    const sessionId = String(input.sessionId || '').trim() || this.options.runtimeContext.resolveSessionId(new URL('http://localhost/gateway-ws'));
+    const chatId = this.options.getRealtime()?.getChatId(sessionId) || `web:${sessionId}`;
+    const userId = input.requestedBy || runtime?.webUserId || null;
+    const replies: string[] = [];
+
+    const result = await surfaceApi.handleCommand({
+      context: {
+        platform: 'web',
+        userId: userId || 'web-user',
+        chatId,
+        isGroup: false,
+        rawText: input.text,
+        channelId: sessionId,
+        threadId: sessionId,
+        transport: 'slash_command',
+        locale: null,
+        composerPayload: null,
+        reply: async (text: string) => {
+          replies.push(String(text || ''));
+        },
+        editMessage: async (_messageId: string, text: string) => {
+          replies.push(String(text || ''));
+        },
+      },
+      request: {
+        surface: 'web',
+        requestedBy: userId ?? undefined,
+        chatId,
+        threadId: sessionId,
+        correlation: { sessionId },
+        metadata: { sessionId, transport: 'slash_command' },
+      },
+    });
+
+    return {
+      handled: result.handled,
+      ok: result.ok,
+      status: result.status,
+      summary: result.summary,
+      messages: result.messages?.length ? result.messages : replies,
     };
   }
 }
