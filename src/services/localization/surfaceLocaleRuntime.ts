@@ -51,6 +51,10 @@ let detectionBridge: ZavorthLlmTranslationBridge | null = null;
 let detectionBridgeUnavailable = false;
 
 function getDetectionBridge(): ZavorthLlmTranslationBridge | null {
+  // Hermetic tests: deterministic script detection only, no governed-runtime calls.
+  if (process.env.NODE_ENV === 'test') {
+    return null;
+  }
   if (detectionBridge || detectionBridgeUnavailable) {
     return detectionBridge;
   }

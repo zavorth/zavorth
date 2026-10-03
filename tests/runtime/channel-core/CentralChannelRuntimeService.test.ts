@@ -15,6 +15,7 @@ import {
   ActorCommandDispatcher,
   CouponService,
 } from '../../../src/application/actors/index.js';
+import { clearSessionLocale } from '../../../src/services/localization/session-locale.js';
 
 describe('CentralChannelRuntimeService', () => {
   function buildCanonicalEvent(text: string, chatId: string = 'chat-101'): CanonicalChannelEvent {
@@ -416,6 +417,54 @@ describe('CentralChannelRuntimeService', () => {
       expect(result.response?.rendered?.target).toBe('telegram');
       expect(result.response?.rendered?.native).toBeDefined();
       expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
+    });
+
+    it('binds surface locale centrally and localizes the intercepted /redeem reply', async () => {
+      const mockOrchestrator: CentralAgentOrchestratorPort = {
+        processMessage: jest.fn(),
+      };
+
+      const actor = registry.resolveOrCreateActor({
+        surface: 'telegram',
+        platformActorRef: 'tg-99',
+      });
+
+      const couponService = new CouponService(store, registry);
+      const commandDispatcher = new ActorCommandDispatcher(registry, couponService, store);
+
+      triggers.setSurfaceDefaultPolicy('telegram', {
+        mode: 'custom',
+        triggers: ['!z'],
+        position: 'prefix',
+        caseSensitive: false,
+        stripTrigger: true,
+        applyEveryMessage: true,
+      });
+
+      const runtime = new CentralChannelRuntimeService({
+        orchestrator: mockOrchestrator,
+        actorRegistry: registry,
+        actorAccessService: access,
+        triggerPolicyService: triggers,
+        actorCommandDispatcher: commandDispatcher,
+      });
+
+      const event: CanonicalChannelEvent = {
+        ...buildCanonicalEvent('!z /redeem', 'chat-redeem-pt'),
+        metadata: { locale: 'pt' },
+      };
+
+      try {
+        const result = await runtime.receiveCanonicalEvent(event);
+
+        expect(result.handled).toBe(true);
+        expect(result.status).toBe('success');
+        expect(result.response?.surfaceResponse?.title).toBe('Resgate de Cupom');
+        expect(result.response?.surfaceResponse?.summary).toContain('Código do cupom ausente');
+        expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
+      } finally {
+        clearSessionLocale(actor.actorId);
+      }
     });
   });
 
