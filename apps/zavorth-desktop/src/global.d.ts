@@ -114,6 +114,7 @@ declare global {
       island?: {
         getMode: () => Promise<IslandMode>
         setMode: (mode: IslandMode) => void
+        toggle: () => void
         updateRect: (rect: IslandRect) => void
         pushState: (payload: IslandStatePayload) => void
         sendControl: (payload: IslandControl) => void

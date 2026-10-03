@@ -19,6 +19,11 @@ export function registerIslandIpc({
     getIslandController().setMode(mode);
   });
 
+  ipcMain.on('zavorth:island:toggle', () => {
+    const ctrl = getIslandController();
+    ctrl.setMode(ctrl.getMode() === 'strip' ? 'panel' : 'strip');
+  });
+
   ipcMain.on('zavorth:island:update-rect', (_event, rect: IslandRect) => {
     getIslandController().updateIslandRect(rect);
   });

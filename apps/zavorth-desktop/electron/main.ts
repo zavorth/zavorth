@@ -15520,17 +15520,9 @@ async function handleSelectWorkspaceFolder() {
 }
 
 ipcMain.handle('zavorth:workspace:select-folder', handleSelectWorkspaceFolder)
-ipcMain.handle('zavorth:workspace:select-folder', handleSelectWorkspaceFolder)
 
 ipcMain.handle('zavorth:bootstrap:continue-local', async (_event, customPath?: string) => {
   rememberLog('[bootstrap] Zavorth local install selected by renderer; continuing first-launch bootstrap')
-  continueFirstRunLocalBootstrap(customPath)
-
-  return { ok: true }
-})
-
-ipcMain.handle('zavorth:bootstrap:continue-local', async (_event, customPath?: string) => {
-  rememberLog('[bootstrap] local install selected by renderer; continuing first-launch bootstrap')
   continueFirstRunLocalBootstrap(customPath)
 
   return { ok: true }

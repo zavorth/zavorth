@@ -16,7 +16,7 @@ export function IslandApp() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<AegisRenderer | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const surfaceRef = useRef<HTMLElement | null>(null);
 
   // 1. Initialize Aegis Canvas & 240Hz Kinematic Animation Loop
   useEffect(() => {
@@ -94,9 +94,28 @@ export function IslandApp() {
     };
   }, []);
 
-  // 3. Report Surface Geometry for Native Cursor Hit-Testing
+  // 3. Global Keyboard Shortcuts (Escape to collapse, Ctrl+Shift+Space / Ctrl+Alt+Space to toggle)
   useEffect(() => {
-    const el = containerRef.current;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        window.zavorthDesktop?.island?.setMode('strip');
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.code === 'Space' || e.key === ' ') &&
+        (e.shiftKey || e.altKey)
+      ) {
+        e.preventDefault();
+        window.zavorthDesktop?.island?.toggle();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // 4. Report Surface Geometry for Native Cursor Hit-Testing
+  useEffect(() => {
+    const el = surfaceRef.current;
     if (!el || !window.zavorthDesktop?.island) return;
 
     const rect = el.getBoundingClientRect();
@@ -108,7 +127,7 @@ export function IslandApp() {
     });
   }, [mode]);
 
-  // 4. Native Drag & Drop Ingestion
+  // 5. Native Drag & Drop Ingestion
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -142,7 +161,7 @@ export function IslandApp() {
     }
   };
 
-  // 5. Human-In-The-Loop Approval Handlers
+  // 6. Human-In-The-Loop Approval Handlers
   const handleApprove = () => {
     if (!liveState?.approvalRequest) return;
     rendererRef.current?.emote('proud');
@@ -160,7 +179,6 @@ export function IslandApp() {
   const handleDeny = () => {
     if (!liveState?.approvalRequest) return;
     rendererRef.current?.emote('annoyed');
-    rendererRef.current?.audio.play('annoyed');
 
     window.zavorthDesktop?.island?.sendControl({
       type: 'approval-decision',
@@ -175,17 +193,31 @@ export function IslandApp() {
     window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
   };
 
+  const handleToggle = () => {
+    window.zavorthDesktop?.island?.toggle();
+  };
+
   const approval = liveState?.approvalRequest;
 
   return (
-    <div className="island-container" ref={containerRef}>
+    <div className="island-container">
       <main
+        ref={surfaceRef}
         className="island-surface"
         data-mode={mode}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
+        {/* Resting Strip Capsule (visible when collapsed) */}
+        <div className="island-strip-bar" onClick={handleToggle}>
+          <div className="island-strip-left">
+            <span className="island-strip-dot" />
+            <span className="island-strip-title">Aegis Dynamic Island</span>
+          </div>
+          <span className="island-strip-shortcut">Ctrl+Shift+Space</span>
+        </div>
+
         <div className="island-content">
           {/* Left: Aegis Mascot Stage */}
           <div className="island-stage" onClick={handleOpenApp}>
@@ -200,9 +232,27 @@ export function IslandApp() {
                 <span className="island-brand-tag">Aegis Core</span>
                 <span className="island-title">Zavorth Island</span>
               </div>
-              <div className="island-status-pill">
-                <span className="island-status-dot" />
-                <span>{approval ? 'Pending Approval' : 'Active Supervision'}</span>
+              <div className="island-header-right">
+                <div className="island-status-pill">
+                  <span className="island-status-dot" />
+                  <span>{approval ? 'Pending Approval' : 'Active Supervision'}</span>
+                </div>
+                <button
+                  type="button"
+                  className="island-icon-btn"
+                  title="Open Zavorth App"
+                  onClick={handleOpenApp}
+                >
+                  ↗
+                </button>
+                <button
+                  type="button"
+                  className="island-icon-btn"
+                  title="Minimize (Esc)"
+                  onClick={() => window.zavorthDesktop?.island?.setMode('strip')}
+                >
+                  ✕
+                </button>
               </div>
             </div>
 
@@ -217,10 +267,10 @@ export function IslandApp() {
                   <pre className="island-hitl-diff">$ {approval.command}</pre>
                 )}
                 <div className="island-hitl-actions">
-                  <button className="island-btn island-btn-deny" onClick={handleDeny}>
+                  <button type="button" className="island-btn island-btn-deny" onClick={handleDeny}>
                     Deny
                   </button>
-                  <button className="island-btn island-btn-approve" onClick={handleApprove}>
+                  <button type="button" className="island-btn island-btn-approve" onClick={handleApprove}>
                     Approve Action
                   </button>
                 </div>

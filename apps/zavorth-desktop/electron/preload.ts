@@ -117,6 +117,7 @@ const desktopBridge = {
   island: {
     getMode: () => ipcRenderer.invoke('zavorth:island:get-mode'),
     setMode: mode => ipcRenderer.send('zavorth:island:set-mode', mode),
+    toggle: () => ipcRenderer.send('zavorth:island:toggle'),
     updateRect: rect => ipcRenderer.send('zavorth:island:update-rect', rect),
     pushState: payload => ipcRenderer.send('zavorth:island:state', payload),
     sendControl: payload => ipcRenderer.send('zavorth:island:control', payload),

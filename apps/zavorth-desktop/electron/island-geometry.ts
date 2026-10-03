@@ -5,9 +5,12 @@
 
 export const ISLAND_PANEL_WIDTH = 720;
 export const ISLAND_PANEL_HEIGHT = 320;
-export const ISLAND_STRIP_WIDTH = 240;
-export const ISLAND_STRIP_HEIGHT = 6;
-export const ISLAND_HIT_MARGIN = 14;
+export const ISLAND_STRIP_WIDTH = 300;
+export const ISLAND_STRIP_HEIGHT = 36;
+export const ISLAND_HIT_MARGIN = 16;
+
+export const ISLAND_WINDOW_WIDTH = 720;
+export const ISLAND_WINDOW_HEIGHT = 340;
 
 export type IslandMode = 'strip' | 'panel' | 'pinned';
 
@@ -35,6 +38,7 @@ export function selectIslandDisplay<T extends DisplayLike>(displays: T[], primar
 
 /**
  * Calculates window bounds centered at the top of the target display.
+ * Expanded flag is preserved for backward compatibility.
  */
 export function islandWindowBounds(display: DisplayLike, expanded: boolean = false) {
   const w = expanded ? ISLAND_PANEL_WIDTH : ISLAND_STRIP_WIDTH;
@@ -49,8 +53,20 @@ export function islandWindowBounds(display: DisplayLike, expanded: boolean = fal
 }
 
 /**
+ * Stable full-frame window bounds that eliminate resize stutter/flicker.
+ */
+export function islandStableWindowBounds(display: DisplayLike) {
+  return {
+    width: ISLAND_WINDOW_WIDTH,
+    height: ISLAND_WINDOW_HEIGHT,
+    x: Math.round(display.bounds.x + (display.bounds.width - ISLAND_WINDOW_WIDTH) / 2),
+    y: Math.round(display.bounds.y),
+  };
+}
+
+/**
  * Fast hit-test executed on cursor tick to determine if cursor is interacting with the island.
- * Evaluates whether cursor coordinates fall within the island shape + 14px safety margin.
+ * Evaluates whether cursor coordinates fall within the island shape + safety margin.
  */
 export function islandAcceptsCursor(
   rect: IslandRect,
@@ -62,8 +78,32 @@ export function islandAcceptsCursor(
 
   const minX = rect.x - margin;
   const maxX = rect.x + rect.w + margin;
-  const minY = rect.y;
+  const minY = 0;
   const maxY = rect.y + rect.h + margin;
 
   return cursorX >= minX && cursorX <= maxX && cursorY >= minY && cursorY <= maxY;
+}
+
+/**
+ * Deterministic spatial hit testing within stable window coordinates.
+ */
+export function islandHitTest(
+  mode: IslandMode,
+  windowWidth: number,
+  relX: number,
+  relY: number,
+  margin: number = ISLAND_HIT_MARGIN,
+): boolean {
+  if (relY < 0) return false;
+
+  if (mode === 'panel' || mode === 'pinned') {
+    return relX >= -margin && relX <= windowWidth + margin && relY <= ISLAND_PANEL_HEIGHT + margin;
+  }
+
+  // Strip mode: centered capsule
+  const stripLeft = (windowWidth - ISLAND_STRIP_WIDTH) / 2;
+  const stripRight = stripLeft + ISLAND_STRIP_WIDTH;
+  const stripBottom = ISLAND_STRIP_HEIGHT;
+
+  return relX >= stripLeft - margin && relX <= stripRight + margin && relY <= stripBottom + margin;
 }

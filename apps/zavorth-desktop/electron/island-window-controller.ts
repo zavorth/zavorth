@@ -1,9 +1,10 @@
 import { pathToFileURL } from 'node:url';
-import { BrowserWindow, screen, globalShortcut, type IpcMainEvent } from 'electron';
+import { BrowserWindow, screen, globalShortcut } from 'electron';
 import {
-  islandWindowBounds,
+  islandStableWindowBounds,
   selectIslandDisplay,
   islandAcceptsCursor,
+  islandHitTest,
   type IslandMode,
   type IslandRect,
 } from './island-geometry.js';
@@ -40,9 +41,12 @@ export function createIslandWindowController({
 }: IslandWindowControllerOptions) {
   let window: BrowserWindow | null = null;
   let mode: IslandMode = 'strip';
+  let openedViaHover = false;
   let cursorPollTimer: NodeJS.Timeout | null = null;
+  let collapseTimer: NodeJS.Timeout | null = null;
   let lastAcceptsCursor: boolean = false;
-  let currentIslandRect: IslandRect = { x: 0, y: 0, w: 240, h: 6 };
+  let currentIslandRect: IslandRect = { x: 210, y: 0, w: 300, h: 36 };
+  const registeredHotkeys: string[] = [];
 
   const url = () => {
     if (devServer) {
@@ -56,8 +60,7 @@ export function createIslandWindowController({
 
   const reposition = () => {
     if (!window || window.isDestroyed()) return;
-    const isExpanded = mode === 'panel' || mode === 'pinned';
-    window.setBounds(islandWindowBounds(selectedDisplay(), isExpanded));
+    window.setBounds(islandStableWindowBounds(selectedDisplay()));
   };
 
   const sendMode = () => {
@@ -65,10 +68,22 @@ export function createIslandWindowController({
     window.webContents.send('zavorth:island:mode', mode);
   };
 
-  const setMode = (nextMode: IslandMode) => {
+  const setMode = (nextMode: IslandMode, hover: boolean = false) => {
     if (mode === nextMode) return;
     mode = nextMode;
-    reposition();
+    openedViaHover = hover;
+
+    if (!window || window.isDestroyed()) return;
+
+    if (mode === 'panel' || mode === 'pinned') {
+      window.setIgnoreMouseEvents(false);
+      window.setFocusable(true);
+      window.moveTop();
+    } else {
+      window.setIgnoreMouseEvents(true, { forward: true });
+      window.setFocusable(false);
+    }
+
     sendMode();
   };
 
@@ -83,39 +98,47 @@ export function createIslandWindowController({
       const relX = cursor.x - bounds.x;
       const relY = cursor.y - bounds.y;
 
-      const accepts = islandAcceptsCursor(currentIslandRect, relX, relY);
+      const accepts = islandHitTest(mode, bounds.width, relX, relY);
 
       if (accepts !== lastAcceptsCursor) {
         lastAcceptsCursor = accepts;
         try {
-          window.setIgnoreMouseEvents(!accepts, { forward: true });
           window.webContents.send('zavorth:island:hover', accepts);
 
-          // Auto-expand on hover if not pinned
-          if (accepts && mode === 'strip') {
-            setMode('panel');
-          } else if (!accepts && mode === 'panel') {
-            // Collapse after brief delay when cursor leaves
-            setTimeout(() => {
-              if (!lastAcceptsCursor && mode === 'panel') {
-                setMode('strip');
-              }
-            }, 450);
+          if (accepts) {
+            if (collapseTimer) {
+              clearTimeout(collapseTimer);
+              collapseTimer = null;
+            }
+            if (mode === 'strip') {
+              setMode('panel', true);
+            }
+          } else {
+            // Auto-collapse after brief delay if opened via hover and not pinned
+            if (mode === 'panel' && openedViaHover) {
+              if (collapseTimer) clearTimeout(collapseTimer);
+              collapseTimer = setTimeout(() => {
+                if (!lastAcceptsCursor && mode === 'panel' && openedViaHover) {
+                  setMode('strip', false);
+                }
+              }, 400);
+            }
           }
         } catch {
           // Window may be transitioning
         }
       }
-    }, 16);
+    }, 20);
   };
 
   const spawn = () => {
     if (window && !window.isDestroyed()) {
       window.showInactive();
+      window.moveTop();
       return window;
     }
 
-    const initialBounds = islandWindowBounds(selectedDisplay(), false);
+    const initialBounds = islandStableWindowBounds(selectedDisplay());
 
     window = new BrowserWindow({
       ...initialBounds,
@@ -125,15 +148,15 @@ export function createIslandWindowController({
       frame: false,
       fullscreenable: false,
       hasShadow: false,
-      hiddenInMissionControl: true,
+      hiddenInMissionControl: isMac,
       maximizable: false,
       minimizable: false,
       movable: false,
       resizable: false,
       show: false,
-      skipTaskbar: true,
+      skipTaskbar: !isMac,
       transparent: true,
-      type: 'panel',
+      type: isMac ? 'panel' : undefined,
       webPreferences: {
         backgroundThrottling: false,
         contextIsolation: true,
@@ -144,8 +167,8 @@ export function createIslandWindowController({
       },
     });
 
-    window.setAlwaysOnTop(true, 'floating');
-    window.setHiddenInMissionControl?.(true);
+    window.setAlwaysOnTop(true, isMac ? 'floating' : undefined);
+    window.setHiddenInMissionControl?.(isMac);
     window.setIgnoreMouseEvents(true, { forward: true });
 
     try {
@@ -162,25 +185,48 @@ export function createIslandWindowController({
 
     loadWindowUrl(window, url(), 'island');
 
-    window.once('ready-to-show', () => {
-      if (!window || window.isDestroyed()) return;
+    let revealed = false;
+    const reveal = () => {
+      if (revealed || !window || window.isDestroyed()) return;
+      revealed = true;
       window.showInactive();
+      window.moveTop();
       reposition();
       startCursorPoll();
-    });
+    };
 
-    // Register global hotkey
-    try {
-      globalShortcut.register(hotkey, () => {
-        if (!window || window.isDestroyed()) return;
-        if (mode === 'strip') {
-          setMode('panel');
-        } else {
-          setMode('strip');
+    window.once('ready-to-show', reveal);
+    setTimeout(reveal, 500);
+
+    const toggle = () => {
+      if (!window || window.isDestroyed()) return;
+      if (mode === 'strip') {
+        setMode('panel', false);
+        window.focus();
+      } else {
+        setMode('strip', false);
+      }
+    };
+
+    // Register primary hotkey and fallbacks
+    const candidateHotkeys = [
+      hotkey,
+      'CommandOrControl+Shift+Space',
+      'CommandOrControl+Alt+Space',
+      'F8',
+    ];
+
+    const uniqueHotkeys = [...new Set(candidateHotkeys)];
+    for (const hk of uniqueHotkeys) {
+      try {
+        const ok = globalShortcut.register(hk, toggle);
+        if (ok) {
+          registeredHotkeys.push(hk);
         }
-      });
-    } catch (err) {
-      log(`Failed to register global island shortcut: ${String(err)}`);
+        log(`Island global shortcut '${hk}' registered: ${ok}`);
+      } catch (err) {
+        log(`Failed to register global island shortcut '${hk}': ${String(err)}`);
+      }
     }
 
     return window;
@@ -196,7 +242,7 @@ export function createIslandWindowController({
   };
 
   const requestHitlApproval = (request: HitlApprovalRequest) => {
-    setMode('pinned');
+    setMode('pinned', false);
     if (!window || window.isDestroyed()) return;
     window.webContents.send('zavorth:island:hitl-request', request);
   };
@@ -206,11 +252,19 @@ export function createIslandWindowController({
       clearInterval(cursorPollTimer);
       cursorPollTimer = null;
     }
-    try {
-      globalShortcut.unregister(hotkey);
-    } catch {
-      // Ignored
+    if (collapseTimer) {
+      clearTimeout(collapseTimer);
+      collapseTimer = null;
     }
+    for (const hk of registeredHotkeys) {
+      try {
+        globalShortcut.unregister(hk);
+      } catch {
+        // Ignored
+      }
+    }
+    registeredHotkeys.length = 0;
+
     if (window && !window.isDestroyed()) {
       window.destroy();
       window = null;

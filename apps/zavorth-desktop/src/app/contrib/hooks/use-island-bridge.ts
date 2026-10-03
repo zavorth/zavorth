@@ -186,10 +186,24 @@ export function useIslandBridge(): void {
       }
     });
 
+    // Keydown toggle handler for active main window
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.code === 'Space' || e.key === ' ') &&
+        (e.shiftKey || e.altKey)
+      ) {
+        e.preventDefault();
+        window.zavorthDesktop?.island?.toggle();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
     // Initial push
     pushState();
 
     return () => {
+      window.removeEventListener('keydown', handleKeyDown);
       for (const unsub of unsubs) {
         unsub();
       }
