@@ -3988,7 +3988,11 @@ export const zh = defineLocale({
       commentPlaceholder: '添加批注…',
       commentTitle: n => `批注 ${n}`,
       saveComment: '保存',
-      cancelComment: '取消批注'
+      cancelComment: '取消批注',
+      diffOfferTitle: '要查看更改吗?',
+      diffOfferBody: count =>
+        count === 1 ? '代理在处理您的批注时更改了 1 个文件。' : `代理在处理您的批注时更改了 ${count} 个文件。`,
+      diffOfferReview: '查看更改'
     }
   },
 

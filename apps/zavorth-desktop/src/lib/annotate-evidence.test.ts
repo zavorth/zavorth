@@ -5,7 +5,10 @@ import {
   appendAnnotateEvidence,
   buildAnnotateEvidence,
   hashAnnotateAnnotations,
-  readAnnotateEvidenceLog
+  readAnnotateEvidenceLog,
+  readAnnotateEvidenceReceipt,
+  recordAnnotateGitOffer,
+  writeAnnotateEvidenceReceipt
 } from './annotate-evidence'
 
 describe('annotate-evidence', () => {
@@ -81,5 +84,28 @@ describe('annotate-evidence', () => {
     expect(log).toHaveLength(1)
     expect(log[0].pinCount).toBe(1)
     expect(log[0].durability).toBe('renderer-store')
+  })
+
+  it('merges the diff-offer outcome into the matching receipt only', () => {
+    const pins = [
+      {
+        id: 'p3',
+        number: 1,
+        kind: 'area' as const,
+        rect: { x: 0, y: 0, width: 5, height: 5 },
+        note: 'note',
+        pageTitle: 'Test Page',
+        pageUrl: 'http://localhost:3000',
+        imageDataUrl: 'data:image/png;base64,AAA'
+      }
+    ]
+    const record = buildAnnotateEvidence(pins, null, null)!
+    writeAnnotateEvidenceReceipt(record)
+
+    recordAnnotateGitOffer(record.annotationsHash, { changedFiles: 3, state: 'offered' })
+    expect(readAnnotateEvidenceReceipt()?.gitOffer).toEqual({ changedFiles: 3, state: 'offered' })
+
+    recordAnnotateGitOffer('fnv1a-deadbeef', { changedFiles: 1, state: 'clean' })
+    expect(readAnnotateEvidenceReceipt()?.gitOffer).toEqual({ changedFiles: 3, state: 'offered' })
   })
 })

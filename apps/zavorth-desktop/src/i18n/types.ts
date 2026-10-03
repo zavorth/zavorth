@@ -3501,6 +3501,9 @@ export interface Translations {
       commentTitle: (n: number) => string
       saveComment: string
       cancelComment: string
+      diffOfferTitle: string
+      diffOfferBody: (count: number) => string
+      diffOfferReview: string
     }
   }
 

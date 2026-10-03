@@ -122,6 +122,14 @@ export function readAnnotateEvidenceLog(): AnnotateEvidence[] {
   }
 }
 
+/** Outcome of the post-turn diff offer that the settle edge records back onto
+ * the receipt: the probe was dry (read-only `git status`), so every state is
+ * safe to persist. */
+export interface AnnotateGitOfferReceipt {
+  state: 'clean' | 'offered' | 'unavailable'
+  changedFiles: number
+}
+
 /** Durable last-run receipt — mirrors the shape of LearnedKnowledgeDreamReceipt.
  * This is the bounded, copyable snapshot the session store shows after a flush
  * finishes; it never carries free-form annotation text. */
@@ -132,6 +140,7 @@ export interface AnnotateEvidenceLastReceipt {
   candidateCount: number
   durableMutation: false
   annotationsHash: string
+  gitOffer?: AnnotateGitOfferReceipt
 }
 
 const ANNOTATE_EVIDENCE_RECEIPT_KEY = 'zavorth.annotate.evidence_receipt'
@@ -165,5 +174,21 @@ export function readAnnotateEvidenceReceipt(): AnnotateEvidenceLastReceipt | nul
       : null
   } catch {
     return null
+  }
+}
+
+/** Merge the diff-offer outcome into the stored receipt. The hash guard keeps
+ * a late settle from stamping its outcome onto a NEWER flush's receipt. */
+export function recordAnnotateGitOffer(annotationsHash: string, offer: AnnotateGitOfferReceipt): void {
+  const receipt = readAnnotateEvidenceReceipt()
+
+  if (!receipt || receipt.annotationsHash !== annotationsHash) {
+    return
+  }
+
+  try {
+    localStorage.setItem(ANNOTATE_EVIDENCE_RECEIPT_KEY, JSON.stringify({ ...receipt, gitOffer: offer }))
+  } catch {
+    /* Non-fatal: the receipt merge must never break the settle path. */
   }
 }

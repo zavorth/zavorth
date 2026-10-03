@@ -3251,7 +3251,13 @@ export const ja = defineLocale({
       loadFailedConsole: (code, message) => `読み込みに失敗しました${code ? ` (${code})` : ''}: ${message}`,
       unreachableDescription: 'プレビューページに到達できませんでした。',
       openTarget: url => `${url} を開く`,
-      fallbackTitle: 'プレビュー'
+      fallbackTitle: 'プレビュー',
+      diffOfferTitle: '変更を確認しますか?',
+      diffOfferBody: count =>
+        count === 1
+          ? 'エージェントがコメントへの対応で 1 件のファイルを変更しました。'
+          : `エージェントがコメントへの対応で ${count} 件のファイルを変更しました。`,
+      diffOfferReview: '変更を確認'
     }
   },
 

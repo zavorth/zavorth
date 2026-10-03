@@ -3554,7 +3554,13 @@ export const ru = defineLocale({
       loadFailedConsole: (code, message) => `Не удалось загрузить${code ? ` (${code})` : ''}: ${message}`,
       unreachableDescription: 'Страница предпросмотра недоступна.',
       openTarget: url => `Открыть ${url}`,
-      fallbackTitle: 'Предпросмотр'
+      fallbackTitle: 'Предпросмотр',
+      diffOfferTitle: 'Показать изменения?',
+      diffOfferBody: count =>
+        count === 1
+          ? 'Агент изменил 1 файл, работая над вашими заметками.'
+          : `Агент изменил файлов: ${count} — работал над вашими заметками.`,
+      diffOfferReview: 'Показать изменения'
     }
   },
   zones: {

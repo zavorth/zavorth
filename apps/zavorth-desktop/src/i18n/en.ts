@@ -3971,7 +3971,13 @@ export const en: Translations = {
       commentPlaceholder: 'Add a comment...',
       commentTitle: n => `Comment ${n}`,
       saveComment: 'Save',
-      cancelComment: 'Cancel comment'
+      cancelComment: 'Cancel comment',
+      diffOfferTitle: 'Review the changes?',
+      diffOfferBody: count =>
+        count === 1
+          ? 'The agent changed 1 file while working on your comments.'
+          : `The agent changed ${count} files while working on your comments.`,
+      diffOfferReview: 'Review changes'
     }
   },
 

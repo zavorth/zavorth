@@ -3208,7 +3208,11 @@ export const zhHant = defineLocale({
       loadFailedConsole: (code, message) => `載入失敗${code ? ` (${code})` : ''}：${message}`,
       unreachableDescription: '無法連線至預覽頁面。',
       openTarget: url => `開啟 ${url}`,
-      fallbackTitle: '預覽'
+      fallbackTitle: '預覽',
+      diffOfferTitle: '要檢閱變更嗎?',
+      diffOfferBody: count =>
+        count === 1 ? '代理程式在處理您的附註時變更了 1 個檔案。' : `代理程式在處理您的附註時變更了 ${count} 個檔案。`,
+      diffOfferReview: '檢閱變更'
     }
   },
 

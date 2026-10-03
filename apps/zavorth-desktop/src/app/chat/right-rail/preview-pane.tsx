@@ -40,6 +40,7 @@ import {
   type PreviewTarget
 } from '@/store/preview'
 import { $selectedStoredSessionId } from '@/store/session'
+import { markAnnotateGitOfferPending } from '@/store/annotate-git-offer'
 import { canOpenBrowserWindow, isBrowserWindow } from '@/store/windows'
 
 import { placeAnnotateCard, PreviewAnnotateCard } from './preview-annotate-card'
@@ -525,6 +526,7 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
     if (evidence) {
       appendAnnotateEvidence(evidence)
       writeAnnotateEvidenceReceipt(evidence)
+      markAnnotateGitOfferPending(evidence)
     }
 
     await flushAnnotateStack(

@@ -2794,7 +2794,11 @@ export const ar = defineLocale({
       loadFailedConsole: (code, message) => `فشل التحميل${code ? ` (${code})` : ''}: ${message}`,
       unreachableDescription: 'تعذّر الوصول إلى صفحة المعاينة.',
       openTarget: url => `فتح ${url}`,
-      fallbackTitle: 'معاينة'
+      fallbackTitle: 'معاينة',
+      diffOfferTitle: 'هل تريد مراجعة التغييرات؟',
+      diffOfferBody: count =>
+        count === 1 ? 'غيّر الوكيل ملفًا واحدًا أثناء العمل على تعليقاتك.' : `غيّر الوكيل ${count} ملفات أثناء العمل على تعليقاتك.`,
+      diffOfferReview: 'مراجعة التغييرات'
     }
   },
   zones: {
