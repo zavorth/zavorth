@@ -8,6 +8,7 @@ import type {
   CanvasSessionSnapshot,
 } from '../contracts/ExecutionEngineContract';
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
+import { DesignSelectionBridge } from './design/DesignSelectionBridge';
 
 type PreviewRecord = {
   session: CanvasSessionSnapshot;
@@ -161,12 +162,19 @@ export class CanvasPreviewServer {
   }
 
   private renderAttemptHtml(sessionId: string, attempt: CanvasAttemptSnapshot): string {
+    const guard = `<script>${this.egressGuard.guardScript(sessionId)}</script>`;
+    const selectionBridge = `<script>${DesignSelectionBridge.getClientScript({
+      sessionId,
+      attemptId: attempt.id,
+      round: attempt.round,
+    })}</script>`;
+    const injectedScripts = `${guard}\n${selectionBridge}`;
+
     const index = attempt.files.find((file) => /(^|\/)index\.html?$/i.test(file.path));
     if (index) {
-      const guard = `<script>${this.egressGuard.guardScript(sessionId)}</script>`;
       return /<head(\s[^>]*)?>/i.test(index.content)
-        ? index.content.replace(/<head(\s[^>]*)?>/i, (match) => `${match}${guard}`)
-        : `${guard}${index.content}`;
+        ? index.content.replace(/<head(\s[^>]*)?>/i, (match) => `${match}${injectedScripts}`)
+        : `${injectedScripts}${index.content}`;
     }
 
     const fileList = attempt.files.map((file) => `<li><code>${escapeHtml(file.path)}</code></li>`).join('');
@@ -176,7 +184,7 @@ export class CanvasPreviewServer {
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width,initial-scale=1">
-          <script>${this.egressGuard.guardScript(sessionId)}</script>
+          ${injectedScripts}
           <style>
             body{margin:0;font:15px system-ui;background:#07140f;color:#eef8f2;padding:32px}
             code{color:#00e88f} .card{border:1px solid rgba(0,232,143,.18);border-radius:16px;padding:20px;background:rgba(255,255,255,.04)}

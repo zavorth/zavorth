@@ -1,0 +1,586 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  BoundingBoxRect,
+  DesignAnchorKind,
+  DesignSelection,
+  TextQuoteAnchor,
+} from '../../contracts/design/DesignSelectionContract.js';
+
+export interface ElementResolutionResult {
+  readonly found: boolean;
+  readonly outerHtml?: string;
+  readonly startOffset?: number;
+  readonly endOffset?: number;
+  readonly anchorKind: DesignAnchorKind;
+  readonly tagName?: string;
+}
+
+export interface ElementReplacementResult {
+  readonly success: boolean;
+  readonly updatedHtml: string;
+  readonly previousOuterHtml?: string;
+  readonly newOuterHtml?: string;
+}
+
+export interface ClientScriptOptions {
+  readonly sessionId?: string;
+  readonly attemptId?: string;
+  readonly round?: number;
+}
+
+const VOID_ELEMENTS = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]);
+
+function isVoidTag(tagName: string): boolean {
+  return VOID_ELEMENTS.has(tagName.toLowerCase());
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export class DesignSelectionBridge {
+  private readonly selections = new Map<string, DesignSelection>();
+
+  public registerSelection(selection: DesignSelection): void {
+    this.selections.set(selection.id, selection);
+  }
+
+  public getSelection(id: string): DesignSelection | null {
+    return this.selections.get(id) ?? null;
+  }
+
+  public listSelections(attemptId?: string): readonly DesignSelection[] {
+    const list = Array.from(this.selections.values());
+    if (!attemptId) return list;
+    return list.filter((selection) => selection.attemptId === attemptId);
+  }
+
+  public clearSelections(): void {
+    this.selections.clear();
+  }
+
+  public parseSelectionPayload(payload: unknown): DesignSelection {
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('Selection payload must be a non-null object.');
+    }
+
+    const raw = payload as Record<string, unknown>;
+
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `sel_${Date.now()}_${randomUUID().slice(0, 8)}`;
+    const attemptId = typeof raw.attemptId === 'string' ? raw.attemptId.trim() : '';
+    const round = typeof raw.round === 'number' && Number.isFinite(raw.round) ? raw.round : 1;
+
+    const validAnchors: DesignAnchorKind[] = ['stable-id', 'css-path', 'text-quote', 'geometry'];
+    const anchor = validAnchors.includes(raw.anchor as DesignAnchorKind)
+      ? (raw.anchor as DesignAnchorKind)
+      : 'geometry';
+
+    const selector = typeof raw.selector === 'string' ? raw.selector.trim() : '';
+    const stableId = typeof raw.stableId === 'string' && raw.stableId.trim() ? raw.stableId.trim() : null;
+
+    let textQuote: TextQuoteAnchor | null = null;
+    if (raw.textQuote && typeof raw.textQuote === 'object') {
+      const tq = raw.textQuote as Record<string, unknown>;
+      textQuote = {
+        before: typeof tq.before === 'string' ? tq.before : '',
+        match: typeof tq.match === 'string' ? tq.match : '',
+        after: typeof tq.after === 'string' ? tq.after : '',
+      };
+    }
+
+    const rawRect = raw.rect && typeof raw.rect === 'object' ? (raw.rect as Record<string, unknown>) : {};
+    const rect: BoundingBoxRect = {
+      x: typeof rawRect.x === 'number' ? rawRect.x : 0,
+      y: typeof rawRect.y === 'number' ? rawRect.y : 0,
+      width: typeof rawRect.width === 'number' ? rawRect.width : 0,
+      height: typeof rawRect.height === 'number' ? rawRect.height : 0,
+    };
+
+    const tagName = typeof raw.tagName === 'string' && raw.tagName.trim() ? raw.tagName.trim().toLowerCase() : 'div';
+    const computedStyles: Record<string, string> = {};
+    if (raw.computedStyles && typeof raw.computedStyles === 'object') {
+      for (const [key, value] of Object.entries(raw.computedStyles)) {
+        if (typeof value === 'string') {
+          computedStyles[key] = value;
+        }
+      }
+    }
+
+    const capturedAt = typeof raw.capturedAt === 'string' && raw.capturedAt ? raw.capturedAt : new Date().toISOString();
+
+    const selection: DesignSelection = {
+      id,
+      attemptId,
+      round,
+      anchor,
+      selector,
+      stableId,
+      textQuote,
+      rect,
+      tagName,
+      computedStyles,
+      capturedAt,
+    };
+
+    this.registerSelection(selection);
+    return selection;
+  }
+
+  public resolveElementInHtml(html: string, selection: DesignSelection): ElementResolutionResult {
+    if (!html) {
+      return { found: false, anchorKind: selection.anchor };
+    }
+
+    if (selection.stableId) {
+      const stablePattern = new RegExp(
+        `<([a-zA-Z0-9_-]+)\\b[^>]*\\bdata-zv-id=["']${escapeRegExp(selection.stableId)}["'][^>]*>`,
+        'i',
+      );
+      const match = stablePattern.exec(html);
+      if (match) {
+        const tagName = match[1]!.toLowerCase();
+        const startOffset = match.index;
+        const openEnd = match.index + match[0].length;
+
+        if (isVoidTag(tagName) || match[0].endsWith('/>')) {
+          return {
+            found: true,
+            outerHtml: html.slice(startOffset, openEnd),
+            startOffset,
+            endOffset: openEnd,
+            anchorKind: 'stable-id',
+            tagName,
+          };
+        }
+
+        const closeEnd = this.scanMatchingClosingTag(html, tagName, openEnd);
+        if (closeEnd !== -1) {
+          return {
+            found: true,
+            outerHtml: html.slice(startOffset, closeEnd),
+            startOffset,
+            endOffset: closeEnd,
+            anchorKind: 'stable-id',
+            tagName,
+          };
+        }
+      }
+    }
+
+    if (selection.selector) {
+      const idMatch = selection.selector.match(/#([a-zA-Z0-9_-]+)/);
+      if (idMatch && idMatch[1]) {
+        const idPattern = new RegExp(
+          `<([a-zA-Z0-9_-]+)\\b[^>]*\\bid=["']${escapeRegExp(idMatch[1])}["'][^>]*>`,
+          'i',
+        );
+        const match = idPattern.exec(html);
+        if (match) {
+          const tagName = match[1]!.toLowerCase();
+          const startOffset = match.index;
+          const openEnd = match.index + match[0].length;
+
+          if (isVoidTag(tagName) || match[0].endsWith('/>')) {
+            return {
+              found: true,
+              outerHtml: html.slice(startOffset, openEnd),
+              startOffset,
+              endOffset: openEnd,
+              anchorKind: 'css-path',
+              tagName,
+            };
+          }
+
+          const closeEnd = this.scanMatchingClosingTag(html, tagName, openEnd);
+          if (closeEnd !== -1) {
+            return {
+              found: true,
+              outerHtml: html.slice(startOffset, closeEnd),
+              startOffset,
+              endOffset: closeEnd,
+              anchorKind: 'css-path',
+              tagName,
+            };
+          }
+        }
+      }
+    }
+
+    if (selection.textQuote?.match) {
+      const quoteMatch = selection.textQuote.match.trim();
+      if (quoteMatch) {
+        const quoteIndex = html.indexOf(quoteMatch);
+        if (quoteIndex !== -1) {
+          const beforeHtml = html.slice(0, quoteIndex);
+          const tagOpenMatch = beforeHtml.match(/<([a-zA-Z0-9_-]+)\b[^>]*>$/);
+          const lastOpenIdx = beforeHtml.lastIndexOf('<');
+          if (lastOpenIdx !== -1) {
+            const candidateOpen = html.slice(lastOpenIdx);
+            const openTagMatch = candidateOpen.match(/^<([a-zA-Z0-9_-]+)\b[^>]*>/);
+            if (openTagMatch && openTagMatch[1]) {
+              const tagName = openTagMatch[1].toLowerCase();
+              const startOffset = lastOpenIdx;
+              const openEnd = lastOpenIdx + openTagMatch[0].length;
+
+              if (isVoidTag(tagName) || openTagMatch[0].endsWith('/>')) {
+                return {
+                  found: true,
+                  outerHtml: html.slice(startOffset, openEnd),
+                  startOffset,
+                  endOffset: openEnd,
+                  anchorKind: 'text-quote',
+                  tagName,
+                };
+              }
+
+              const closeEnd = this.scanMatchingClosingTag(html, tagName, openEnd);
+              if (closeEnd !== -1 && closeEnd >= quoteIndex + quoteMatch.length) {
+                return {
+                  found: true,
+                  outerHtml: html.slice(startOffset, closeEnd),
+                  startOffset,
+                  endOffset: closeEnd,
+                  anchorKind: 'text-quote',
+                  tagName,
+                };
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return { found: false, anchorKind: selection.anchor };
+  }
+
+  public replaceElementInHtml(
+    html: string,
+    selection: DesignSelection,
+    newOuterHtml: string,
+  ): ElementReplacementResult {
+    const resolution = this.resolveElementInHtml(html, selection);
+    if (!resolution.found || resolution.startOffset === undefined || resolution.endOffset === undefined) {
+      return {
+        success: false,
+        updatedHtml: html,
+      };
+    }
+
+    let replacement = newOuterHtml.trim();
+    if (selection.stableId && !newOuterHtml.includes(`data-zv-id="${selection.stableId}"`)) {
+      replacement = replacement.replace(/<([a-zA-Z0-9_-]+)/, (match) => {
+        return `${match} data-zv-id="${selection.stableId}"`;
+      });
+    }
+
+    const updatedHtml =
+      html.slice(0, resolution.startOffset) +
+      replacement +
+      html.slice(resolution.endOffset);
+
+    return {
+      success: true,
+      updatedHtml,
+      previousOuterHtml: resolution.outerHtml,
+      newOuterHtml: replacement,
+    };
+  }
+
+  private scanMatchingClosingTag(html: string, tagName: string, openEnd: number): number {
+    const escaped = escapeRegExp(tagName);
+    const tagRegex = new RegExp(`<\/?${escaped}(\\s[^>]*)?>`, 'gi');
+    tagRegex.lastIndex = openEnd;
+    let depth = 1;
+    let match: RegExpExecArray | null;
+
+    while ((match = tagRegex.exec(html)) !== null) {
+      const fullTag = match[0];
+      if (fullTag.startsWith('</')) {
+        depth--;
+        if (depth === 0) {
+          return match.index + fullTag.length;
+        }
+      } else if (!fullTag.endsWith('/>')) {
+        depth++;
+      }
+    }
+
+    return -1;
+  }
+
+  public static getClientScript(options?: ClientScriptOptions): string {
+    const sessionId = options?.sessionId ? JSON.stringify(options.sessionId) : '""';
+    const attemptId = options?.attemptId ? JSON.stringify(options.attemptId) : '""';
+    const round = options?.round ?? 1;
+
+    return `(() => {
+  if (window.__zvSelectionBridgeInitialized) return;
+  window.__zvSelectionBridgeInitialized = true;
+
+  const currentSessionId = ${sessionId};
+  const currentAttemptId = ${attemptId};
+  const currentRound = ${round};
+  let inspectActive = true;
+  let selectedElement = null;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'zv-selection-overlay';
+  overlay.setAttribute('style', 'position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647;overflow:hidden;margin:0;padding:0;');
+
+  const hoverBox = document.createElement('div');
+  hoverBox.id = 'zv-hover-box';
+  hoverBox.setAttribute('style', 'display:none;position:fixed;pointer-events:none;border:2px dashed #00e88f;background:rgba(0,232,143,0.08);box-sizing:border-box;transition:top 0.04s ease,left 0.04s ease,width 0.04s ease,height 0.04s ease;');
+
+  const hoverBadge = document.createElement('div');
+  hoverBadge.id = 'zv-hover-badge';
+  hoverBadge.setAttribute('style', 'position:absolute;top:-22px;left:0;background:#07140f;color:#00e88f;border:1px solid #00e88f;border-radius:4px;font:11px monospace;padding:2px 6px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.4);');
+  hoverBox.appendChild(hoverBadge);
+
+  const selectBox = document.createElement('div');
+  selectBox.id = 'zv-select-box';
+  selectBox.setAttribute('style', 'display:none;position:fixed;pointer-events:none;border:2px solid #38bdf8;background:rgba(56,189,248,0.12);box-sizing:border-box;');
+
+  const selectBadge = document.createElement('div');
+  selectBadge.id = 'zv-select-badge';
+  selectBadge.setAttribute('style', 'position:absolute;top:-22px;left:0;background:#07140f;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;font:11px monospace;padding:2px 6px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.4);');
+  selectBox.appendChild(selectBadge);
+
+  overlay.appendChild(hoverBox);
+  overlay.appendChild(selectBox);
+
+  function mountOverlay() {
+    if (!document.body) {
+      setTimeout(mountOverlay, 30);
+      return;
+    }
+    if (!document.getElementById('zv-selection-overlay')) {
+      document.body.appendChild(overlay);
+    }
+  }
+  mountOverlay();
+
+  function isIgnored(el) {
+    if (!el || el === document.body || el === document.documentElement) return true;
+    if (el.id === 'zv-selection-overlay' || el.closest('#zv-selection-overlay')) return true;
+    const tag = el.tagName ? el.tagName.toLowerCase() : '';
+    return tag === 'script' || tag === 'style' || tag === 'link' || tag === 'meta' || tag === 'head';
+  }
+
+  function getComputedStylesSubset(el) {
+    const computed = window.getComputedStyle(el);
+    return {
+      color: computed.color || '',
+      backgroundColor: computed.backgroundColor || '',
+      fontSize: computed.fontSize || '',
+      fontFamily: computed.fontFamily || '',
+      padding: computed.padding || '',
+      margin: computed.margin || '',
+      display: computed.display || '',
+      borderRadius: computed.borderRadius || '',
+      borderColor: computed.borderColor || '',
+      borderWidth: computed.borderWidth || ''
+    };
+  }
+
+  function buildSelector(el) {
+    const zvId = el.getAttribute('data-zv-id');
+    if (zvId) return '[data-zv-id="' + zvId + '"]';
+    if (el.id) return '#' + el.id;
+
+    const path = [];
+    let curr = el;
+    while (curr && curr.nodeType === 1 && curr !== document.body && curr !== document.documentElement) {
+      const tag = curr.tagName.toLowerCase();
+      const currentZvId = curr.getAttribute('data-zv-id');
+      if (currentZvId) {
+        path.unshift('[data-zv-id="' + currentZvId + '"]');
+        break;
+      }
+      let siblingIndex = 1;
+      let sibling = curr.previousElementSibling;
+      while (sibling) {
+        if (sibling.tagName.toLowerCase() === tag) siblingIndex++;
+        sibling = sibling.previousElementSibling;
+      }
+      path.unshift(tag + ':nth-of-type(' + siblingIndex + ')');
+      curr = curr.parentElement;
+    }
+    return path.join(' > ');
+  }
+
+  function getTextQuote(el) {
+    const text = (el.textContent || '').trim();
+    if (!text) return null;
+    const match = text.slice(0, 100);
+    const parentText = el.parentElement ? (el.parentElement.textContent || '') : '';
+    const idx = parentText.indexOf(match);
+    const before = idx > 0 ? parentText.slice(Math.max(0, idx - 40), idx).trim() : '';
+    const after = idx !== -1 ? parentText.slice(idx + match.length, idx + match.length + 40).trim() : '';
+    return { before, match, after };
+  }
+
+  function determineAnchorKind(el, stableId, textQuote) {
+    if (stableId) return 'stable-id';
+    if (el.id || el.getAttribute('class')) return 'css-path';
+    if (textQuote && textQuote.match) return 'text-quote';
+    return 'geometry';
+  }
+
+  function updateHoverBox(el) {
+    if (!el || isIgnored(el)) {
+      hoverBox.style.display = 'none';
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    hoverBox.style.display = 'block';
+    hoverBox.style.top = rect.top + 'px';
+    hoverBox.style.left = rect.left + 'px';
+    hoverBox.style.width = rect.width + 'px';
+    hoverBox.style.height = rect.height + 'px';
+
+    const zvId = el.getAttribute('data-zv-id');
+    const label = el.tagName.toLowerCase() + (zvId ? ' #' + zvId : '') + ' (' + Math.round(rect.width) + 'x' + Math.round(rect.height) + ')';
+    hoverBadge.textContent = label;
+  }
+
+  function updateSelectBox(el) {
+    if (!el || isIgnored(el)) {
+      selectBox.style.display = 'none';
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    selectBox.style.display = 'block';
+    selectBox.style.top = rect.top + 'px';
+    selectBox.style.left = rect.left + 'px';
+    selectBox.style.width = rect.width + 'px';
+    selectBox.style.height = rect.height + 'px';
+
+    const zvId = el.getAttribute('data-zv-id');
+    const label = 'Selected: ' + el.tagName.toLowerCase() + (zvId ? ' [' + zvId + ']' : '');
+    selectBadge.textContent = label;
+  }
+
+  function captureSelection(el) {
+    const rect = el.getBoundingClientRect();
+    const stableId = el.getAttribute('data-zv-id') || null;
+    const selector = buildSelector(el);
+    const textQuote = getTextQuote(el);
+    const anchor = determineAnchorKind(el, stableId, textQuote);
+
+    const selection = {
+      id: 'sel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+      attemptId: currentAttemptId,
+      round: currentRound,
+      anchor: anchor,
+      selector: selector,
+      stableId: stableId,
+      textQuote: textQuote,
+      rect: {
+        x: Math.round(rect.left),
+        y: Math.round(rect.top),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      },
+      tagName: el.tagName.toLowerCase(),
+      computedStyles: getComputedStylesSubset(el),
+      capturedAt: new Date().toISOString()
+    };
+
+    selectedElement = el;
+    updateSelectBox(el);
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'zavorth:design:selection',
+        sessionId: currentSessionId,
+        selection: selection
+      }, '*');
+    }
+
+    try {
+      window.dispatchEvent(new CustomEvent('zavorth:design:selection', { detail: selection }));
+    } catch (_) {}
+
+    return selection;
+  }
+
+  document.addEventListener('pointermove', (e) => {
+    if (!inspectActive) return;
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    updateHoverBox(target);
+  }, { passive: true });
+
+  document.addEventListener('click', (e) => {
+    if (!inspectActive) return;
+    const target = e.target;
+    if (isIgnored(target)) return;
+    captureSelection(target);
+  }, true);
+
+  window.addEventListener('scroll', () => {
+    if (selectedElement) updateSelectBox(selectedElement);
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    if (selectedElement) updateSelectBox(selectedElement);
+  }, { passive: true });
+
+  window.addEventListener('message', (e) => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'zavorth:design:select-element') {
+      const query = e.data.selector || (e.data.stableId ? '[data-zv-id="' + e.data.stableId + '"]' : null);
+      if (query) {
+        const el = document.querySelector(query);
+        if (el) captureSelection(el);
+      }
+    } else if (e.data.type === 'zavorth:design:clear-selection') {
+      selectedElement = null;
+      selectBox.style.display = 'none';
+      hoverBox.style.display = 'none';
+    } else if (e.data.type === 'zavorth:design:set-mode') {
+      inspectActive = Boolean(e.data.active);
+      if (!inspectActive) {
+        hoverBox.style.display = 'none';
+      }
+    }
+  });
+
+  window.__zvSelectionBridge = {
+    captureSelection,
+    clearSelection: () => {
+      selectedElement = null;
+      selectBox.style.display = 'none';
+      hoverBox.style.display = 'none';
+    },
+    setInspectActive: (active) => {
+      inspectActive = Boolean(active);
+      if (!inspectActive) hoverBox.style.display = 'none';
+    },
+  };
+})();`;
+  }
+}
+
+let defaultSelectionBridge: DesignSelectionBridge | null = null;
+
+export function getDefaultDesignSelectionBridge(): DesignSelectionBridge {
+  if (!defaultSelectionBridge) {
+    defaultSelectionBridge = new DesignSelectionBridge();
+  }
+  return defaultSelectionBridge;
+}
