@@ -1,6 +1,3 @@
-import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-
 /**
  * The declared capabilities of any connected MCP server, composed strictly
  * from whatever the server actually reports at handshake time. No detection by

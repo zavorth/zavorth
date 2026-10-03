@@ -14,6 +14,7 @@ import { shouldPersistZavorthArtifacts } from '../../../../contracts/ZavorthResp
 import type { RemoteMeshNotebookMcpApplyToolName } from '../../../../contracts/RemoteMeshNotebookMcpProxyContract.js';
 import { RemoteMeshNotebookMcpProxyService } from '../../../../services/RemoteMeshNotebookMcpProxyService.js';
 import { ZavorthMnemosQueryService } from '../../../../services/ZavorthMnemosQueryService.js';
+import { buildLearnedKnowledgeAdvanced } from '../../../../services/learned-knowledge/LearnedKnowledgeAdvanced.js';
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import { WebAppRuntimeDecisionRouteService } from './WebAppRuntimeDecisionRouteService.js';
 import { logger } from '../../../../logger';
@@ -515,9 +516,18 @@ export class WebAppRuntimeInteractionRouteService {
       highConfidence: candidates.filter((candidate) => Number(candidate.score || 0) >= 0.8).length,
       fromHooks: hookCandidates.length,
     };
+    let dreamingPhases: ReturnType<typeof buildLearnedKnowledgeAdvanced>['dreamingPhases'] | null = null;
+    try {
+      dreamingPhases = buildLearnedKnowledgeAdvanced({
+        projectRoot: config.projectRoot || process.cwd(),
+      }).dreamingPhases;
+    } catch (error: unknown) {
+      logger.warn('[Web App Runtime Interaction] dreaming phases status failed', error);
+    }
     deps.writeJson(res, {
       ok: true,
       generatedAt: new Date().toISOString(),
+      ...(dreamingPhases ? { dreamingPhases } : {}),
       learning: {
         generatedAt: new Date().toISOString(),
         summary,

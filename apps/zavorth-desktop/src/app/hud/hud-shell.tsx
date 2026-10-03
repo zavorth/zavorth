@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router'
 
 import { useViewedInterval } from '@/hooks/use-viewed-interval'
 import { chatMessageText } from '@/lib/chat-messages'
+import { loadHudAlwaysOnTop } from '@/store/hud-always-on-top'
+import { $hudRedactTranscript } from '@/store/hud-privacy'
 import { $activeSessionAwaitingInput } from '@/store/prompts'
 import { $busy, $messages } from '@/store/session'
 
@@ -15,6 +17,7 @@ import { useHudGameOverlay } from './game-overlay'
 import { useHudGlass } from './glass'
 import { useHudGoto, useReportHudSession } from './handoff'
 import { hudResizeDirections, useHudResizeHandle } from './resize-handle'
+import { HudQuickActionsCluster } from './quick-actions-row'
 import { useHudThreadFocus } from './thread-focus'
 import { useHudTranscriptBand } from './transcript-band'
 
@@ -201,6 +204,10 @@ export function HudShell() {
   // main's — the page cannot see other apps' windows.
   const gameUnder = useHudGameOverlay()
   const held = useHudHeld(gameUnder)
+  // Privacy mask: while ON the band's message text renders as bullets instead
+  // of words (see the [data-hud-redact] rules). Read here so the shell root
+  // carries the attribute the CSS keys off — the pane tree never knows.
+  const redact = useStore($hudRedactTranscript)
 
   // Clicking away to another APP is the most common way the HUD is let go of,
   // and it fires no focusout: the composer stays document.activeElement while
@@ -217,6 +224,13 @@ export function HudShell() {
   // hand the app window back whatever conversation ended up here.
   useReportHudSession()
   useHudGoto(useNavigate())
+
+  // Main owns the always-on-top pref (the window exists before this renderer
+  // does), so adopt its persisted answer once so the row's pin toggle paints
+  // the truth instead of the OFF default.
+  useEffect(() => {
+    void loadHudAlwaysOnTop()
+  }, [])
 
   // Which screen EDGE the window is parked against. Parked tight to the top,
   // the composer flips to the window's top edge and the thread grows DOWN
@@ -328,6 +342,7 @@ export function HudShell() {
       data-hud-held={held ? '' : undefined}
       data-hud-input={hudInput}
       data-hud-recent={recent || held ? '' : undefined}
+      data-hud-redact={redact ? '' : undefined}
       data-hud-shell
       // Letting go of the composer re-arms the hold, so the transcript steps
       // down to its glanceable opacity and lingers there instead of jumping
@@ -349,6 +364,11 @@ export function HudShell() {
       <div aria-hidden data-hud-glass />
 
       <WiredPane part="chatRoutes" />
+
+      {/* Quick actions + status strip. A shell child, not a pane one: the
+          controls must not re-render the chat tree, and they must own their
+          pointer even while the band behind them is a click-through ghost. */}
+      <HudQuickActionsCluster />
 
       {/* CanvasTTY-style resize frame. Windows/macOS/X11 get every edge and
           corner; native Wayland gets the right/bottom handles it can honour

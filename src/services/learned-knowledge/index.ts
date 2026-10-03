@@ -71,6 +71,8 @@ export {
   type LearnedKnowledgeAdvancedStatus,
   type LearnedKnowledgeFileIndexStatus,
   type LearnedKnowledgeDreamCycleStatus,
+  type LearnedKnowledgeDreamingPhaseStatus,
+  type LearnedKnowledgeDreamingPhasesStatus,
 } from './LearnedKnowledgeAdvanced.js';
 
 export {
@@ -79,6 +81,15 @@ export {
   writeDreamLastPreview,
   type DreamLastPreviewReceipt,
 } from './LearnedKnowledgeDreamReceipt.js';
+
+export {
+  dreamingPhaseReceiptsPath,
+  readDreamingPhaseReceipts,
+  writeDreamingPhaseReceipt,
+  type DreamingPhaseReceiptEntry,
+  type DreamingPhaseReceipts,
+  type DreamingPhaseName,
+} from './DreamingPhaseReceipts.js';
 
 export {
   isPathInside,

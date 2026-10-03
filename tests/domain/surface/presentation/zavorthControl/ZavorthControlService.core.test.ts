@@ -1042,14 +1042,29 @@ describe('ZavorthControlService', () => {
       expect.objectContaining({
         available: true,
         status: 'aligned',
-        headline: expect.stringContaining('Session shared session aligned in resume web-task.'),
+        headline: expect.stringContaining('Shared session aligned in resume web-task.'),
         canonicalTarget: expect.objectContaining({
           kind: 'task',
         }),
         handoffPrompt: expect.stringContaining('Deploy final'),
         checkpoints: expect.objectContaining({
           tasks: expect.any(Number),
+          linkedSurfaces: expect.any(Number),
         }),
+        surfaces: expect.arrayContaining([
+          expect.objectContaining({
+            source: 'telegram',
+            label: 'Telegram',
+            activity: 'telegram · completed',
+            linked: expect.any(Boolean),
+          }),
+          expect.objectContaining({
+            source: 'web',
+            label: 'Web',
+            activity: 'web-task · running',
+            linked: expect.any(Boolean),
+          }),
+        ]),
       }),
     );
     expect(capabilities).toEqual(

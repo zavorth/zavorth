@@ -8,9 +8,11 @@ describe('ZavorthSubagentSkillLiveCompletionService Runtime gateway', () => {
       skillLoader: {
         loadAll: () => [buildImportedSkill()],
       },
+      subagentRuntime: buildApprovedSubagentRuntime(),
+      naturalRouter: buildReadyNaturalRouter(),
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-6-subagent-skill-live-completion');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-6-subagent-skill-live-completion');
     expect(snapshot.status).toBe('passed');
     expect(snapshot.summary.subagentRuntimeLiveReady).toBe(true);
     expect(snapshot.summary.naturalInvocationReady).toBe(true);
@@ -19,7 +21,7 @@ describe('ZavorthSubagentSkillLiveCompletionService Runtime gateway', () => {
     expect(snapshot.summary.workspaceMutationPerformed).toBe(false);
     expect(snapshot.summary.externalIoPerformed).toBe(false);
     expect(snapshot.summary.rawSecretsSerialized).toBe(false);
-    expect(snapshot.liveCompletion.subagentsCanRunMockLiveWorkers).toBe(true);
+    expect(snapshot.liveCompletion.subagentsCanRunDryLiveWorkers).toBe(true);
     expect(snapshot.liveCompletion.skillLiveUseRequiresOwnerApproval).toBe(true);
     expect(snapshot.safety.noLiveSkillCodeExecutionByDefault).toBe(true);
     expect(snapshot.skills[0]).toMatchObject({
@@ -35,6 +37,8 @@ describe('ZavorthSubagentSkillLiveCompletionService Runtime gateway', () => {
       skillLoader: {
         loadAll: () => [],
       },
+      subagentRuntime: buildApprovedSubagentRuntime(),
+      naturalRouter: buildReadyNaturalRouter(),
     }).buildSnapshot();
 
     expect(snapshot.status).toBe('attention');
@@ -43,6 +47,25 @@ describe('ZavorthSubagentSkillLiveCompletionService Runtime gateway', () => {
     expect(snapshot.entries.find((entry) => entry.id === 'skills.live-use-gate')?.defaultRouteAllowed).toBe(false);
   });
 });
+
+function buildApprovedSubagentRuntime(): { execute: jest.Mock } {
+  return {
+    execute: jest.fn().mockResolvedValue({
+      status: 'completed',
+      summary: { liveRuns: 1 },
+    }),
+  };
+}
+
+function buildReadyNaturalRouter(): { plan: jest.Mock } {
+  return {
+    plan: jest.fn().mockImplementation(async (input: { dryLiveSubagents?: boolean }) =>
+      input.dryLiveSubagents
+        ? { status: 'ready', execution: { subagentRuntime: { summary: { liveRuns: 1 } } } }
+        : { status: 'planned', execution: { subagentRuntime: null } },
+    ),
+  };
+}
 
 function buildImportedSkill(): SkillMetadata {
   return {

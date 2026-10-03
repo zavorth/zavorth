@@ -5,12 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
-const require = createRequire(import.meta.url);
 
 // Prefer compiled dist if present; else tsx/ts-node is not assumed — use dynamic import of .js from dist
 // For monorepo smoke we instantiate via child_process node + tsx when available, else pure fs dry-run of CLI paths.

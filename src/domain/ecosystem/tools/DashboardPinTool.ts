@@ -2,7 +2,6 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   SurfaceWidgetStore,
-  type PinnedWidgetReceipt,
 } from '../../surface/widgets/SurfaceWidgetStore.js';
 import type { SurfaceBlock } from '../../surface/application/surface-response/SurfaceResponseContract.js';
 import { logger } from '../../../logger.js';

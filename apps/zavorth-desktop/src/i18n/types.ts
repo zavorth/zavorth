@@ -3936,6 +3936,44 @@ export interface Translations {
     openLogs: string
   }
 
+  /** HUD mode chrome: the quick-action row, its status strip, and the two
+   *  persistent toggles (transcript privacy mask, always-on-top opt-in). */
+  hud: {
+    /** aria-label for the whole cluster. */
+    quickActionsLabel: string
+    /** Toast title when a quick action's run() rejects. */
+    failed: string
+    actions: {
+      steer: string
+      approve: string
+      pause: string
+      rewind: string
+      mute: string
+      unmute: string
+    }
+    /** Honest "why not" shown on a disabled control (tooltip + aria-label). */
+    reasons: {
+      idleTurn: string
+      turnParked: string
+      nothingToApprove: string
+      rewindUnavailable: string
+    }
+    status: {
+      /** Live subagent count for the active session. */
+      subagents: (count: number) => string
+      /** Current reasoning effort, via reasoningEffortLabel. */
+      effort: (label: string) => string
+    }
+    /** Transcript privacy mask toggle. */
+    redact: string
+    /** Appended while the mask is ON, so the tooltip says what is masked. */
+    redactOn: string
+    /** Always-on-top opt-in toggle. */
+    pin: string
+    /** Appended while always-on-top is ON. */
+    pinned: string
+  }
+
   ui: {
     search: {
       clear: string

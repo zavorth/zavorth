@@ -3632,3 +3632,95 @@ html[data-hud-window] [data-slot='popover-content'] {
 [data-hud-shell] [data-slot='composer-bounds'] *::-webkit-scrollbar {
   display: none;
 }
+
+/* ── Quick actions + status strip ───────────────────────────────────────────
+   The HUD's own controls: steer / approve / pause / rewind / mute, the privacy
+   mask toggle, the always-on-top opt-in, and above them a compact status line
+   (live subagents for this session, current reasoning effort). A shell child,
+   never part of the pane tree, hanging off the composer bar's right edge.
+
+   It must take the pointer even while the band is a click-through ghost —
+   these are the HUD's controls, not transcript content. At rest it sits at the
+   same low glanceability the game treatment gives the whole dock; a recent
+   turn, focus inside, or the cursor over it restores full strength. */
+[data-hud-shell] [data-hud-actions] {
+  position: absolute;
+  z-index: 15;
+  top: calc(var(--hud-bar-height, var(--composer-fallback-height)) + 0.3rem);
+  right: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  pointer-events: auto;
+  color: var(--hud-overlay-ink, #fff);
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.9),
+    0 0 6px rgb(0 0 0 / 0.55);
+  opacity: 0.35;
+  transition: opacity var(--hud-fade) var(--hud-ease-exit);
+}
+
+[data-hud-shell][data-hud-recent] [data-hud-actions],
+[data-hud-shell] [data-hud-actions]:focus-within,
+[data-hud-shell] [data-hud-actions]:hover {
+  opacity: 1;
+  transition: opacity var(--hud-reveal) var(--hud-ease-enter);
+}
+
+[data-hud-shell] [data-hud-status] {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+[data-hud-shell] [data-hud-actions-row] {
+  display: flex;
+  gap: 0.25rem;
+}
+
+[data-hud-shell] [data-hud-actions] button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.3rem;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.35);
+  color: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+[data-hud-shell] [data-hud-actions] button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Toggle-on state — the pressed pill names itself with the accent border. */
+[data-hud-shell] [data-hud-actions] button[aria-pressed='true'] {
+  border-color: var(--dt-primary);
+}
+
+/* ── Privacy mask (redaction toggle) ────────────────────────────────────────
+   OPT-IN. While on, the band's message text renders as glyph bullets instead
+   of words. Chromium's -webkit-text-security masks every descendant's text,
+   inherited, without touching the DOM the streaming renderer owns — a DOM
+   level text swap would fight ~30 flushes/s and lose. user-select keeps the
+   real words out of a careless drag-copy.
+
+   The mask covers the message roots — both voices — and deliberately NOT the
+   actionable prompt widgets (clarify choices, approval cards, vault prompts):
+   the band is held while one is up, and masking the only surface that can
+   answer it would park the turn behind an unreadable blur. The composer input
+   is likewise untouched — the user's own typing stays legible to its owner. */
+[data-hud-shell][data-hud-redact] [data-slot='aui_user-message-root'],
+[data-hud-shell][data-hud-redact] [data-slot='aui_assistant-message-root'] {
+  -webkit-text-security: disc;
+  user-select: none;
+}

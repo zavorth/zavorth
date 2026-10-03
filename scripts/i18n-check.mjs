@@ -9,6 +9,9 @@
  * - Registry locales beyond the curated pair are best-effort (AI-generated on
  *   demand, machine-cached): key absence is tolerated and intentionally NOT
  *   gated here; resolution falls back to English per key.
+ * - Catalog integrity: no object literal under catalogs/ may declare the same
+ *   key twice (the typecheck reports this as TS1117); enforced across every
+ *   catalog source file by the duplicate-key guard below.
  *
  * Sources:
  * - Legacy TS catalogs: src/services/localization/catalogs/legacy/ (the YAML
@@ -28,6 +31,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -35,6 +39,7 @@ const ROOT = path.resolve(__dirname, '..');
 const REQUIRED_LOCALES = ['en', 'pt'];
 const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
 const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
+const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
 
 /** Required keys that must exist under en trust-loop (flattened). */
 const REQUIRED_TRUST_LOOP_KEYS = [
@@ -178,6 +183,51 @@ function checkGatewaySurface() {
   return result;
 }
 
+function walkCatalogFiles(dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...walkCatalogFiles(full));
+    else if (entry.isFile() && entry.name.endsWith('.ts')) files.push(full);
+  }
+  return files.sort();
+}
+
+/**
+ * Duplicate object-key guard over every catalog source file. Parsed with the
+ * TypeScript API so keys are scoped per object literal (TS1117 semantics);
+ * each repeated string-literal key is reported with file:line.
+ */
+function collectCatalogDuplicateKeys() {
+  const duplicates = [];
+  for (const filePath of walkCatalogFiles(CATALOGS_DIR)) {
+    const sourceFile = ts.createSourceFile(
+      filePath,
+      fs.readFileSync(filePath, 'utf8'),
+      ts.ScriptTarget.Latest,
+      false,
+    );
+    const relative = path.relative(ROOT, filePath).split(path.sep).join('/');
+    const visit = (node) => {
+      if (ts.isObjectLiteralExpression(node)) {
+        const seen = new Set();
+        for (const prop of node.properties) {
+          if (!ts.isPropertyAssignment(prop) || !ts.isStringLiteral(prop.name)) continue;
+          if (seen.has(prop.name.text)) {
+            const { line } = sourceFile.getLineAndCharacterOfPosition(prop.name.getStart(sourceFile));
+            duplicates.push(`${relative}:${line + 1}: duplicate key "${prop.name.text}"`);
+          } else {
+            seen.add(prop.name.text);
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+  }
+  return duplicates;
+}
+
 function main() {
   const namespaces = {};
   const missingInPt = [];
@@ -194,6 +244,8 @@ function main() {
 
   const gateway = checkGatewaySurface();
   loadErrors.push(...gateway.loadErrors);
+
+  const duplicateCatalogKeys = collectCatalogDuplicateKeys();
 
   for (const ns of REQUIRED_NAMESPACES) {
     const enSection = en.data?.[ns];
@@ -236,7 +288,8 @@ function main() {
     || missingInPt.length > 0
     || missingTrustLoop.length > 0
     || gateway.missingInPt.length > 0
-    || gateway.orphanedInPt.length > 0;
+    || gateway.orphanedInPt.length > 0
+    || duplicateCatalogKeys.length > 0;
 
   const summary = {
     ok: !failed,
@@ -249,9 +302,11 @@ function main() {
     missingInPtCount: missingInPt.length,
     missingTrustLoopCount: missingTrustLoop.length,
     loadErrorsCount: loadErrors.length,
+    duplicateCatalogKeyCount: duplicateCatalogKeys.length,
     missingInPt: missingInPt.slice(0, 200),
     missingTrustLoop,
     loadErrors,
+    duplicateCatalogKeys: duplicateCatalogKeys.slice(0, 200),
     byNamespace: namespaces,
     gatewaySurface: {
       policy: 'curated locales (en/pt) strict structural parity; other registry locales best-effort (absence tolerated)',
@@ -276,6 +331,7 @@ function main() {
     console.log(`  missing in pt: ${missingInPt.length}`);
     console.log(`  missing required trust-loop (en): ${missingTrustLoop.length}`);
     console.log(`  load errors: ${loadErrors.length}`);
+    console.log(`  duplicate catalog keys: ${duplicateCatalogKeys.length}`);
 
     if (loadErrors.length) {
       console.log('\nLoad errors:');
@@ -290,6 +346,13 @@ function main() {
       for (const k of missingInPt.slice(0, 50)) console.log(`  - ${k}`);
       if (missingInPt.length > 50) {
         console.log(`  - and ${missingInPt.length - 50} more`);
+      }
+    }
+    if (duplicateCatalogKeys.length) {
+      console.log('\nDuplicate object keys in catalog files:');
+      for (const k of duplicateCatalogKeys.slice(0, 50)) console.log(`  - ${k}`);
+      if (duplicateCatalogKeys.length > 50) {
+        console.log(`  - and ${duplicateCatalogKeys.length - 50} more`);
       }
     }
 

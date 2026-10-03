@@ -10,7 +10,6 @@ import {
   getGlobalUserCredentialVault,
   CredentialKind,
   ExternalAgentSecretRef,
-  StoreCredentialItemInput,
 } from '../../../vault/UserCredentialVaultService.js';
 import { logger } from '../../../logger.js';
 

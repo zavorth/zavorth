@@ -253,6 +253,7 @@
     "i18n:check": "node scripts/i18n-english-bleed-check.mjs",
     "i18n:icu": "node scripts/i18n-icu-check.mjs",
     "i18n:coverage": "node scripts/i18n-coverage-diff.mjs",
+    "i18n:dup-keys": "node scripts/i18n-check.mjs",
     "security:supply-chain": "npx tsx scripts/supply-chain-check.ts",
     "devtools:setup-demo": "npx tsx devtools/cli/zavorth-setup-demo.ts",
     "devtools:setup-demo:json": "npx tsx devtools/cli/zavorth-setup-demo.ts --json",

@@ -1,9 +1,7 @@
 import { logger } from '../../../logger.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { EventEmitter } from 'events';
-import { buildMcpChildEnv } from './McpClientManager.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { McpTransportFactory, type McpServerSpec } from './McpTransportFactory.js';
 import { readNegotiatedSupport, type McpCapabilitySupport, type McpCapabilityMatrix } from './CapabilityNegotiation.js';

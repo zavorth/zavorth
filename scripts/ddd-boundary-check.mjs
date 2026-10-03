@@ -217,7 +217,7 @@ function collectPublicSurface() {
 
     const exportedSymbols = new Set();
 
-    function visit(node) {
+    const visit = function visit(node) {
       if (ts.isExportDeclaration(node)) {
         if (node.exportClause && ts.isNamedExports(node.exportClause)) {
           for (const el of node.exportClause.elements) {
@@ -246,7 +246,7 @@ function collectPublicSurface() {
         }
       }
       ts.forEachChild(node, visit);
-    }
+    };
 
     visit(sourceFile);
     if (exportedSymbols.size > 0) {

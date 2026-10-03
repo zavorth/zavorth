@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { UniversalVisionDistillerEngine } from '../../providers/application/services/UniversalVisionDistillerEngine.js';

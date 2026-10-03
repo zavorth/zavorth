@@ -104,7 +104,7 @@ export class PluginSandbox {
     if (command !== path.basename(command)) {
       throw new Error(`[Sandbox] Absolute/relative command paths are not allowed: ${command}`);
     }
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       execFile(
         command,
         argv,

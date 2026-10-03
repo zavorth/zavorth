@@ -4613,6 +4613,33 @@ export const en: Translations = {
     openLogs: 'Open logs'
   },
 
+  hud: {
+    quickActionsLabel: 'Quick actions',
+    failed: 'Quick action failed',
+    actions: {
+      steer: 'Steer the running turn',
+      approve: 'Approve the pending request',
+      pause: 'Interrupt the running turn',
+      rewind: 'Rewind',
+      mute: 'Mute spoken replies',
+      unmute: 'Read replies aloud'
+    },
+    reasons: {
+      idleTurn: 'No turn is running right now',
+      turnParked: 'The turn is waiting on a prompt typing cannot answer',
+      nothingToApprove: 'No approval is pending',
+      rewindUnavailable: 'Rewind picks a message — use restore or regenerate on a transcript bubble'
+    },
+    status: {
+      subagents: count => `${count} ${count === 1 ? 'agent' : 'agents'} working`,
+      effort: label => `Reasoning: ${label}`
+    },
+    redact: 'Mask the transcript',
+    redactOn: 'transcript is masked',
+    pin: 'Keep the HUD on top',
+    pinned: 'HUD stays on top'
+  },
+
   ui: {
     search: {
       clear: 'Clear search'

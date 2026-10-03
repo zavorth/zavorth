@@ -48,7 +48,7 @@ describe('ZavorthPlatformActionService', () => {
           readiness: 'ready',
           trust: selectedId ? 'trusted' : 'review',
           installState: 'installed',
-          summary: 'Gateway remoto pronto.',
+          summary: 'Remote gateway ready.',
           actionHint: '/integrations openrouter',
           tags: ['remote'],
           capabilities: ['chat'],
@@ -67,7 +67,7 @@ describe('ZavorthPlatformActionService', () => {
         readiness: 'ready',
         trust: selectedId ? 'trusted' : 'review',
         installState: 'installed',
-        summary: 'Gateway remoto pronto.',
+        summary: 'Remote gateway ready.',
         actionHint: '/integrations openrouter',
         tags: ['remote'],
         capabilities: ['chat'],
@@ -81,7 +81,7 @@ describe('ZavorthPlatformActionService', () => {
       query: null,
       narrative: {
         headline: 'Platform plane',
-        operatorSummary: 'Resumo',
+        operatorSummary: 'Summary',
       },
     }));
 
@@ -153,16 +153,16 @@ describe('ZavorthPlatformActionService', () => {
             readiness: 'ready',
             trust: 'trusted',
             installState: 'installed',
-            summary: 'Skill instalada.',
+            summary: 'Skill installed.',
             actionHint: 'skill-library/zavorthBridge/SKILL.md',
             tags: ['skill'],
             capabilities: ['prompt-workflow'],
-            details: ['Arquivo principal: skill-library/zavorthBridge/SKILL.md'],
+            details: ['Main file: skill-library/zavorthBridge/SKILL.md'],
             searchText: 'skill Zavorth Bridge',
             actions: [
               {
                 id: 'skill:zavorthBridge:open',
-                label: 'Abrir arquivo',
+                label: 'Open file',
                 kind: 'open',
                 command: 'skill-library/zavorthBridge/SKILL.md',
               },
@@ -172,7 +172,7 @@ describe('ZavorthPlatformActionService', () => {
           query: null,
           narrative: {
             headline: 'Platform plane',
-            operatorSummary: 'Resumo',
+            operatorSummary: 'Summary',
           },
         })),
       }),
@@ -187,11 +187,11 @@ describe('ZavorthPlatformActionService', () => {
     });
 
     expect(result.status).toBe('manual');
-    expect(result.summary).toContain('proximo passo pronto');
+    expect(result.summary).toContain('next step ready');
     expect(result.details).toEqual(
       expect.arrayContaining([
-        'Atalho recomendado: skill-library/zavorthBridge/SKILL.md',
-        'Skill instalada.',
+        'Recommended shortcut: skill-library/zavorthBridge/SKILL.md',
+        'Skill installed.',
       ]),
     );
     expect(result.delegated).toBeNull();
@@ -227,7 +227,7 @@ describe('ZavorthPlatformActionService', () => {
             featuredIds: [],
             narrative: {
               headline: 'Plugin plane',
-              operatorSummary: 'Resumo',
+              operatorSummary: 'Summary',
             },
           }),
         }),
@@ -241,8 +241,8 @@ describe('ZavorthPlatformActionService', () => {
               readiness: 'planned',
               trust: 'planned',
               installState: 'available',
-              summary: 'MCP sugerido para browser automation.',
-              actionHint: 'Revisar manifesto MCP para playwright',
+              summary: 'Suggested MCP for browser automation.',
+              actionHint: 'Review the MCP manifest for playwright',
               tags: ['browser'],
               capabilities: ['browser'],
               details: ['Pack: ui-debug'],
@@ -273,7 +273,7 @@ describe('ZavorthPlatformActionService', () => {
       });
 
       expect(result.status).toBe('applied');
-      expect(result.summary).toContain('registrado no platform plane');
+      expect(result.summary).toContain('registered in the platform plane');
       expect(result.selected).toEqual(
         expect.objectContaining({
           id: 'mcp:playwright',
@@ -320,7 +320,7 @@ describe('ZavorthPlatformActionService', () => {
             featuredIds: [],
             narrative: {
               headline: 'Plugin plane',
-              operatorSummary: 'Resumo',
+              operatorSummary: 'Summary',
             },
           }),
         }),
@@ -331,7 +331,7 @@ describe('ZavorthPlatformActionService', () => {
           loadAll: () => [
             {
               name: 'zavorthBridge',
-              description: 'Skill instalada.',
+              description: 'Skill installed.',
               dirPath: 'C:/skills/zavorthBridge',
               skillFilePath: 'C:/skills/zavorthBridge/SKILL.md',
               supportFilePaths: [],
@@ -414,14 +414,14 @@ describe('ZavorthPlatformActionService', () => {
             query: null,
             entries: [
               {
-                id: 'plugin:external_executor',
+                id: 'external_executor',
                 kind: 'plugin',
                 source: 'integration-hub',
                 label: 'ExternalExecutor',
                 version: 'native',
                 readiness: 'configure',
                 trust: 'review',
-                summary: 'Gateway remoto em onboarding.',
+                summary: 'Remote gateway in onboarding.',
                 actionHint: '/integrations external_executor',
                 installState: 'available',
                 registrySource: 'registry:local-catalog',
@@ -432,7 +432,7 @@ describe('ZavorthPlatformActionService', () => {
                 actions: [
                   {
                     id: 'plugin:external_executor:install',
-                    label: 'Instalar',
+                    label: 'Install',
                     command: '/plugins install external_executor',
                     kind: 'install',
                   },
@@ -444,7 +444,7 @@ describe('ZavorthPlatformActionService', () => {
             featuredIds: ['external_executor'],
             narrative: {
               headline: 'Plugin plane',
-              operatorSummary: 'Resumo',
+              operatorSummary: 'Summary',
             },
           }),
         }),
@@ -458,8 +458,8 @@ describe('ZavorthPlatformActionService', () => {
               readiness: 'planned',
               trust: 'planned',
               installState: 'available',
-              summary: 'MCP sugerido para browser automation.',
-              actionHint: 'Revisar manifesto MCP para playwright',
+              summary: 'Suggested MCP for browser automation.',
+              actionHint: 'Review the MCP manifest for playwright',
               tags: ['browser'],
               capabilities: ['browser'],
               details: ['Pack: agent-federation'],
@@ -472,7 +472,7 @@ describe('ZavorthPlatformActionService', () => {
               id: 'collection:agent-federation',
               label: 'Agent Federation',
               source: 'registry:local-catalog',
-              summary: 'Colecao para gateways remotos e browser workers.',
+              summary: 'Collection for remote gateways and browser workers.',
               actionHint: '/platform collection:agent-federation',
               tags: ['agents'],
               capabilities: ['code', 'browser'],
@@ -496,8 +496,8 @@ describe('ZavorthPlatformActionService', () => {
         actionId: 'install',
         status: 'applied',
         ok: true,
-        summary: 'ExternalExecutor registrado no plugin plane.',
-        details: ['Binding local pronto para continuar o onboarding.'],
+              summary: 'ExternalExecutor registered in the plugin plane.',
+          details: ['Local binding ready to continue onboarding.'],
         selected: null,
         snapshot: {},
       }));
@@ -544,8 +544,8 @@ describe('ZavorthPlatformActionService', () => {
       );
       expect(result.details).toEqual(
         expect.arrayContaining([
-          expect.stringContaining('ExternalExecutor registrado no plugin plane.'),
-          expect.stringContaining('playwright registrado no platform plane.'),
+          expect.stringContaining('ExternalExecutor registered in the plugin plane.'),
+          expect.stringContaining('playwright registered in the platform plane.'),
         ]),
       );
     } finally {
@@ -582,7 +582,7 @@ describe('ZavorthPlatformActionService', () => {
             featuredIds: [],
             narrative: {
               headline: 'Plugin plane',
-              operatorSummary: 'Resumo',
+              operatorSummary: 'Summary',
             },
           }),
         }),
@@ -596,8 +596,8 @@ describe('ZavorthPlatformActionService', () => {
               readiness: 'planned',
               trust: 'planned',
               installState: 'available',
-              summary: 'MCP sugerido para browser automation.',
-              actionHint: 'Revisar manifesto MCP para playwright',
+              summary: 'Suggested MCP for browser automation.',
+              actionHint: 'Review the MCP manifest for playwright',
               tags: ['browser'],
               capabilities: ['browser'],
               details: ['Pack: ui-debug'],
@@ -610,7 +610,7 @@ describe('ZavorthPlatformActionService', () => {
               id: 'collection:ui-debug',
               label: 'UI Debug',
               source: 'registry:local-catalog',
-              summary: 'Colecao para browser automation.',
+              summary: 'Collection for browser automation.',
               actionHint: '/platform collection:ui-debug',
               tags: ['browser'],
               capabilities: ['browser'],
@@ -629,7 +629,7 @@ describe('ZavorthPlatformActionService', () => {
               actionHint: '/platform recipe:ui-debug-onboarding',
               tags: ['browser'],
               details: ['Pack: ui-debug'],
-              steps: ['Adote a colecao UI Debug.'],
+              steps: ['Adopt the UI Debug collection.'],
               targetIds: ['collection:ui-debug'],
               featured: true,
               searchText: 'recipe ui debug onboarding',
@@ -651,7 +651,7 @@ describe('ZavorthPlatformActionService', () => {
             cacheFile: 'C:/tmp/platform-cache.json',
             statusFile: 'C:/tmp/platform-status.json',
             command: 'zavorth platform sync',
-            summary: 'Registry remoto pronto.',
+            summary: 'Registry ready.',
           }),
         }),
         skillLoader: asPartial({
@@ -726,7 +726,7 @@ describe('ZavorthPlatformActionService', () => {
             featuredIds: [],
             narrative: {
               headline: 'Plugin plane',
-              operatorSummary: 'Resumo',
+              operatorSummary: 'Summary',
             },
           }),
         }),
@@ -740,7 +740,7 @@ describe('ZavorthPlatformActionService', () => {
               readiness: 'planned',
               trust: 'review',
               installState: 'available',
-              summary: 'Skill remota descoberta via registry.',
+              summary: 'Remote skill discovered via registry.',
               actionHint: 'Abrir catalogo remoto',
               tags: ['remote'],
               capabilities: ['prompt-workflow'],
@@ -770,7 +770,7 @@ describe('ZavorthPlatformActionService', () => {
             cacheFile: 'C:/tmp/platform-cache.json',
             statusFile: 'C:/tmp/platform-status.json',
             command: 'zavorth platform sync',
-            summary: 'Registry remoto pronto.',
+            summary: 'Registry ready.',
           }),
         }),
         skillLoader: asPartial({
@@ -816,7 +816,7 @@ describe('ZavorthPlatformActionService', () => {
       actionId,
       status: 'applied',
       ok: true,
-      summary: 'Candidate promovido para trusted local.',
+      summary: 'Candidate promoted to local trusted.',
       details: ['Gate explicito aplicado.'],
       snapshot: {
         generatedAt: '2026-04-09T16:20:00.000Z',
@@ -833,7 +833,7 @@ describe('ZavorthPlatformActionService', () => {
         candidates: [],
         narrative: {
           headline: 'Learning atualizado.',
-          operatorSummary: '1 promovido.',
+          operatorSummary: '1 promoted.',
         },
       },
     }));
@@ -880,7 +880,7 @@ describe('ZavorthPlatformActionService', () => {
           query: null,
           narrative: {
             headline: 'Platform plane',
-            operatorSummary: 'Resumo',
+            operatorSummary: 'Summary',
           },
         })),
       }),
@@ -923,7 +923,7 @@ describe('ZavorthPlatformActionService', () => {
       actionId,
       status: 'applied',
       ok: true,
-      summary: 'Candidate foi colocado em quarentena.',
+      summary: 'Candidate was quarantined.',
       details: ['Candidato aprendido voltou para quarantine/review.'],
       snapshot: {
         generatedAt: '2026-04-09T16:25:00.000Z',
@@ -940,7 +940,7 @@ describe('ZavorthPlatformActionService', () => {
         candidates: [],
         narrative: {
           headline: 'Learning atualizado.',
-          operatorSummary: '1 em quarentena.',
+          operatorSummary: '1 in quarantine.',
         },
       },
     }));
@@ -986,7 +986,7 @@ describe('ZavorthPlatformActionService', () => {
           query: null,
           narrative: {
             headline: 'Platform plane',
-            operatorSummary: 'Resumo',
+            operatorSummary: 'Summary',
           },
         })),
       }),

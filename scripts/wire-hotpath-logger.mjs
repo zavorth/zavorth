@@ -131,7 +131,9 @@ for (const dir of HOT_DIRS) {
     // Skip test-only helpers accidentally under these trees
     if (/\.test\.|\.spec\./.test(file)) continue;
 
-    let { source, hits } = transform(original);
+    const transformed = transform(original);
+    let source = transformed.source;
+    const hits = transformed.hits;
     if (hits === 0 || source === original) continue;
 
     source = ensureLoggerImport(source, file);

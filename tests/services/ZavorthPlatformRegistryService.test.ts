@@ -748,8 +748,8 @@ describe('ZavorthPlatformRegistryService', () => {
     );
     expect(snapshot.selected?.details).toEqual(
       expect.arrayContaining([
-        'Enabled: nao',
-        'Manifesto MCP cadastrado localmente; falta habilitar execucao apos revisao.',
+        'Enabled: no',
+        'MCP manifest registered locally; execution needs to be enabled after review.',
       ]),
     );
   });

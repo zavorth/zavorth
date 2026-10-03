@@ -31,6 +31,19 @@ export function applyHudElectronOverlay(win: HudElectronOverlayWindow, platform:
   }
 }
 
+/** Undo {@link applyHudElectronOverlay} — the always-on-top toggle's opt-out
+ *  path. The workspace APIs are window-manager capabilities, so failures are
+ *  swallowed exactly like the promote side does. */
+export function clearHudElectronOverlay(win: HudElectronOverlayWindow): void {
+  win.setAlwaysOnTop(false)
+
+  try {
+    win.setVisibleOnAllWorkspaces?.(false, { visibleOnFullScreen: false, skipTransformProcessType: true })
+  } catch {
+    // Not supported everywhere — best effort.
+  }
+}
+
 /**
  * Ask the running compositor to treat the HUD as an overlay. Hyprland is the
  * first adapter (float + pin). Sway/niri hang off this same function later.
