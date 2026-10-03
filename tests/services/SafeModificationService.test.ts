@@ -51,4 +51,51 @@ describe('SafeModificationService', () => {
     expect(powerShellValidator).toHaveBeenCalled();
     expect(result).toEqual({ passes: true, output: '' });
   });
+
+  it('validates .ts candidates read-only: real file untouched, no temp residue', () => {
+    const projectRoot = path.join(__dirname, 'tmp', 'safe-mod-root-readonly');
+    const targetFile = path.join(projectRoot, 'src', 'sample.ts');
+    fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+    fs.writeFileSync(targetFile, 'export const value = 1;\n', 'utf8');
+    const before = fs.statSync(targetFile);
+
+    const service = new SafeModificationService(projectRoot);
+
+    const invalid = service.validateCandidate('src/sample.ts', 'export const value = ;\n');
+    expect(invalid.passes).toBe(false);
+    expect(invalid.output).toMatch(/error TS/);
+
+    const valid = service.validateCandidate('src/sample.ts', 'export const value = 2;\n');
+    expect(valid.passes).toBe(true);
+
+    const after = fs.statSync(targetFile);
+    expect(fs.readFileSync(targetFile, 'utf8')).toBe('export const value = 1;\n');
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+
+    // The old implementation staged `${targetFile}.tmp.ts` next to the real
+    // file and rewrote the real path; both must never happen anymore.
+    expect(fs.existsSync(`${targetFile}.tmp.ts`)).toBe(false);
+    expect(fs.existsSync(path.join(projectRoot, 'tmp'))).toBe(false);
+  });
+
+  it('validates .json candidates in memory without writing anything to disk', () => {
+    const projectRoot = path.join(__dirname, 'tmp', 'safe-mod-root-json');
+    const targetFile = path.join(projectRoot, 'config', 'app.json');
+    fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+    fs.writeFileSync(targetFile, '{"a":1}', 'utf8');
+    const before = fs.statSync(targetFile);
+
+    const service = new SafeModificationService(projectRoot);
+
+    const invalid = service.validateCandidate('config/app.json', '{"a":');
+    expect(invalid.passes).toBe(false);
+    expect(invalid.output).toMatch(/JSON invalid/);
+
+    const valid = service.validateCandidate('config/app.json', '{"a":2}');
+    expect(valid.passes).toBe(true);
+
+    const after = fs.statSync(targetFile);
+    expect(fs.readFileSync(targetFile, 'utf8')).toBe('{"a":1}');
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+  });
 });

@@ -20,6 +20,15 @@ import type {
 } from './SelfModificationCommandTypes.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import type { SelfmodPathCheckContext } from './SelfModificationPathPolicyService.js';
+import {
+  SelfModificationValidationSandbox,
+  type SandboxValidationChange,
+} from './SelfModificationValidationSandbox.js';
+
+export type SelfmodValidationSandboxLike = Pick<
+  SelfModificationValidationSandbox,
+  'validateChanges' | 'validateTypeScriptSyntaxInProcess' | 'validatePowerShellScriptSync'
+>;
 
 type SelfModificationPreviewSupportOptions = {
   engine: Pick<SelfModificationService, 'previewModification'>;
@@ -39,14 +48,32 @@ type SelfModificationPreviewSupportOptions = {
   hashContent: (content: string) => string;
   tryGenerateDiff: (oldContent: string, newContent: string, fileName: string) => string | undefined;
   defaultValidationPlan: (relativePaths: string[]) => string[];
+  /**
+   * Legacy deep-validation hook. Since the read-only preview rework it
+   * reports nothing: preview deep validation is exclusively the sandbox
+   * typecheck executed internally over sandbox copies.
+   */
   runDeepValidation: (relativePaths: string[], stagedChanges: StagedValidationChange[]) => SelfmodValidationReport[];
   formatResourceImpact: (resourceImpact: SelfmodResourceImpact) => string;
-  /** When true, skip project:build deep validation (standard-tier skill/plugin packs). */
+  /** When true, skip the sandbox deep typecheck (standard-tier skill/plugin packs). */
   shouldSkipDeepBuild?: (relativePaths: string[]) => boolean;
+  /** Injectable validation sandbox (tests); defaults to a real sandbox over the workspace. */
+  validationSandbox?: SelfmodValidationSandboxLike;
 };
 
 export class SelfModificationPreviewSupport {
+  private validationSandbox?: SelfmodValidationSandboxLike;
+
   constructor(private readonly options: SelfModificationPreviewSupportOptions) {}
+
+  private getValidationSandbox(): SelfmodValidationSandboxLike {
+    this.validationSandbox ??=
+      this.options.validationSandbox ??
+      new SelfModificationValidationSandbox({
+        projectRoot: this.options.projectRoot,
+      });
+    return this.validationSandbox;
+  }
 
   public async createPreview(
     rawFilePath: string,
@@ -100,9 +127,11 @@ export class SelfModificationPreviewSupport {
           originalExists: fs.existsSync(preview.absolutePath),
         },
       ];
-      const deepValidations = this.options.shouldSkipDeepBuild?.([relativePath])
-        ? []
-        : this.options.runDeepValidation([relativePath], staged);
+      const deepValidations = await this.resolveDeepValidations(
+        [relativePath],
+        [{ relativePath, content: preview.proposedContent }],
+        staged,
+      );
       const failedDeepValidation = deepValidations.find((entry) => !entry.passes);
       if (failedDeepValidation) {
         return {
@@ -243,9 +272,11 @@ export class SelfModificationPreviewSupport {
         nextContent: change.generatedContent,
         originalExists: change.originalExists,
       }));
-      const deepValidations = this.options.shouldSkipDeepBuild?.(relativePaths)
-        ? []
-        : this.options.runDeepValidation(relativePaths, staged);
+      const deepValidations = await this.resolveDeepValidations(
+        relativePaths,
+        changes.map((change) => ({ relativePath: change.relativePath, content: change.generatedContent })),
+        staged,
+      );
       validations.push(...deepValidations);
       const failedDeepValidation = deepValidations.find((entry) => !entry.passes);
       if (failedDeepValidation) {
@@ -409,9 +440,11 @@ export class SelfModificationPreviewSupport {
         nextContent: c.generatedContent,
         originalExists: c.originalExists,
       }));
-      const deepValidations = this.options.shouldSkipDeepBuild?.(relativePaths)
-        ? []
-        : this.options.runDeepValidation(relativePaths, staged);
+      const deepValidations = await this.resolveDeepValidations(
+        relativePaths,
+        changes.map((c) => ({ relativePath: c.relativePath, content: c.generatedContent })),
+        staged,
+      );
       validations.push(...deepValidations);
       const failedDeep = deepValidations.find((e) => !e.passes);
       if (failedDeep) {
@@ -524,5 +557,39 @@ export class SelfModificationPreviewSupport {
         summary: `Could not build multi-file preview.\n\nReason: ${err.message || error}`,
       };
     }
+  }
+
+  /**
+   * Deep validation for previews is exclusively the sandbox validation
+   * (syntax + types): proposed contents are typechecked over sandbox copies
+   * inside a throwaway directory, and the real workspace is never written.
+   * The legacy staged-build hook stays wired for compatibility and reports
+   * nothing (the build gate returns as an apply-time gate in a later phase).
+   */
+  private async resolveDeepValidations(
+    relativePaths: string[],
+    changes: SandboxValidationChange[],
+    stagedChanges: StagedValidationChange[],
+  ): Promise<SelfmodValidationReport[]> {
+    if (this.options.shouldSkipDeepBuild?.(relativePaths)) {
+      return [];
+    }
+
+    const sandboxReports = await this.runSandboxValidation(changes);
+    const legacyReports = this.options.runDeepValidation(relativePaths, stagedChanges);
+    return [...sandboxReports, ...legacyReports];
+  }
+
+  private async runSandboxValidation(
+    changes: SandboxValidationChange[],
+  ): Promise<SelfmodValidationReport[]> {
+    const report = await this.getValidationSandbox().validateChanges(
+      changes.map((change) => ({ relativePath: change.relativePath, content: change.content })),
+    );
+    return report.results.map((result) => ({
+      filePath: result.name,
+      passes: result.passes,
+      output: result.detail ?? (result.passes ? 'Sandbox validation passed.' : 'Sandbox validation failed.'),
+    }));
   }
 }

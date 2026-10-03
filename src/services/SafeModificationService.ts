@@ -2,17 +2,22 @@
  * SafeModificationService - Guarded Self-Modification
  *
  * Provides a safe pipeline for Zavorth to modify its own source code:
- * 1. Write changes to a temp file
- * 2. Run `tsc --noEmit` to validate syntax
- * 3. Signal the Host to create backups
- * 4. Apply the change only if validation passes
+ * 1. Validate the candidate read-only — the proposed content is checked in
+ *    process (syntax/JSON) or over a sandbox copy (PowerShell), so the real
+ *    file is never written during validation
+ * 2. Signal the Host to create backups
+ * 3. Apply the change only if validation passes
+ *
+ * Full type-level validation of proposed changes happens in the preview flow
+ * through SelfModificationValidationSandbox, which typechecks sandbox copies
+ * in an isolated child process.
  */
 
 import { logger } from '../logger.js';
 import fs from 'fs';
 import path from 'path';
-import { execCommandSync } from '../core/CommandSpawn.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { asErrorLike } from '../utils/errorLike.js';
+import { SelfModificationValidationSandbox } from './selfmod-command/SelfModificationValidationSandbox.js';
 
 export interface ModificationResult {
   success: boolean;
@@ -22,9 +27,11 @@ export interface ModificationResult {
 
 export class SafeModificationService {
   private projectRoot: string;
+  private readonly validationSandbox: SelfModificationValidationSandbox;
 
   constructor(projectRoot?: string) {
     this.projectRoot = projectRoot || this.findProjectRoot();
+    this.validationSandbox = new SelfModificationValidationSandbox({ projectRoot: this.projectRoot });
   }
 
   /**
@@ -71,7 +78,8 @@ export class SafeModificationService {
 
   /**
    * Public wrapper used by higher-level self-modification services to validate a candidate
-   * without persisting the write.
+   * without persisting the write. Synchronous by contract: the engine, apply and
+   * autorepair callers depend on the immediate `{ passes, output }` result shape.
    */
   public validateCandidate(filePath: string, newContent: string): { passes: boolean; output: string } {
     const absolutePath = path.isAbsolute(filePath) ? filePath : path.resolve(this.projectRoot, filePath);
@@ -112,125 +120,30 @@ export class SafeModificationService {
   }
 
   /**
-   * Validate TypeScript syntax by writing to a temp file and running tsc --noEmit.
+   * Validate TypeScript/JavaScript syntax in process, over the proposed content.
+   * Read-only: nothing is ever written next to the real file. The previous
+   * implementation staged the proposal on the real path, ran the compiler
+   * against the whole project, and restored the file in a finally block — a
+   * crash mid-run could leave the workspace mutated. The full typecheck now
+   * runs in the preview deep-validation step over sandbox copies.
    */
   private validateSyntax(originalPath: string, newContent: string): { passes: boolean; output: string } {
-    const tmpPath = `${originalPath}.tmp.ts`;
-    try {
-      fs.writeFileSync(tmpPath, newContent, 'utf-8');
-
-      const tsconfigPath = path.join(this.projectRoot, 'tsconfig.json');
-      const npxCommand = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-      const tscArgs = fs.existsSync(tsconfigPath)
-        ? ['tsc', '--noEmit', '--project', tsconfigPath]
-        : ['tsc', '--noEmit', tmpPath];
-
-      let originalContent: string | null = null;
-      if (fs.existsSync(originalPath)) {
-        originalContent = fs.readFileSync(originalPath, 'utf-8');
-        fs.writeFileSync(originalPath, newContent, 'utf-8');
-      }
-
-      let output = '';
-      let passes = false;
-      try {
-        output = String(
-          execCommandSync(npxCommand, tscArgs, {
-            cwd: this.projectRoot,
-            encoding: 'utf-8',
-            timeout: 30_000,
-            stdio: 'pipe',
-          }),
-        );
-        passes = true;
-      } catch (error: unknown) { const err = asErrorLike(error); output = (error as any)?.stdout || (error as any)?.stderr || err.message || ''; // eslint-disable-line @typescript-eslint/no-explicit-any
-        const basename = path.basename(originalPath);
-        const relevantErrors = output
-          .split('\n')
-          .filter((line: string) => line.includes(basename) && line.includes('error TS'));
-        passes = relevantErrors.length === 0;
-      } finally {
-        if (originalContent !== null) {
-          fs.writeFileSync(originalPath, originalContent, 'utf-8');
-        }
-      }
-
-      return { passes, output };
-    } finally {
-      try {
-        fs.unlinkSync(tmpPath);
-      } catch (error: unknown) {// ignore cleanup failures
-      logger.warn('[Safe Modification] file cleanup failed', error);
-    }
-    }
+    const outcome = this.validationSandbox.validateTypeScriptSyntaxInProcess(
+      path.basename(originalPath),
+      newContent,
+    );
+    return { passes: outcome.passes, output: outcome.detail ?? '' };
   }
 
+  /**
+   * Validate PowerShell scripts by running the PowerShell Parser (plus
+   * PSScriptAnalyzer when installed) over a sandbox copy — never over the real
+   * workspace path.
+   */
   private validatePowerShellSyntax(originalPath: string, newContent: string): { passes: boolean; output: string } {
-    const tmpPath = `${originalPath}.tmp.ps1`;
-    try {
-      fs.writeFileSync(tmpPath, newContent, 'utf-8');
-
-      const executable = this.resolvePowerShellExecutable();
-      if (!executable) {
-        return {
-          passes: false,
-          output: 'Could not find PowerShell available to validate .ps1 scripts safely.',
-        };
-      }
-
-      const command = [
-        '$tokens = $null',
-        '$errors = $null',
-        '[void][System.Management.Automation.Language.Parser]::ParseFile($env:ZAVORTH_VALIDATE_PS1_PATH, [ref]$tokens, [ref]$errors)',
-        'if ($errors -and $errors.Count -gt 0) {',
-        '  $errors | ForEach-Object {',
-        '    $line = if ($_.Extent) { $_.Extent.StartLineNumber } else { 0 }',
-        '    "{0}:{1}: {2}" -f $env:ZAVORTH_VALIDATE_PS1_PATH, $line, $_.Message',
-        '  }',
-        '  exit 1',
-        '}',
-        'if (Get-Module -ListAvailable -Name PSScriptAnalyzer) {',
-        '  $issues = Invoke-ScriptAnalyzer -Path $env:ZAVORTH_VALIDATE_PS1_PATH -Severity Error',
-        '  if ($issues) {',
-        '    $issues | ForEach-Object {',
-        '      "{0}:{1}: {2}" -f $_.RuleName, $_.Line, $_.Message',
-        '    }',
-        '    exit 1',
-        '  }',
-        '}',
-      ].join('; ');
-
-      try {
-        const output = String(
-          execCommandSync(executable, ['-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], {
-            cwd: this.projectRoot,
-            encoding: 'utf-8',
-            timeout: 30_000,
-            stdio: 'pipe',
-            env: {
-              ...process.env,
-              ZAVORTH_VALIDATE_PS1_PATH: tmpPath,
-            },
-          }),
-        );
-
-        return {
-          passes: true,
-          output: output.trim(),
-        };
-      } catch (error: unknown) {logger.warn('[Safe Modification] validation failed', error);
-    return {
-          passes: false,
-          output: String(asErrorLike(error).stdout || asErrorLike(error).stderr || errorMessage(error, '')).trim() || 'Unknown failure while validating the PowerShell script.',
-        };
-  }
-    } finally {
-      try {
-        fs.unlinkSync(tmpPath);
-      } catch (error: unknown) {// ignore cleanup failures
-      logger.warn('[Safe Modification] file cleanup failed', error);
-    }
-    }
+    const relativePath = path.relative(this.projectRoot, originalPath).replace(/\\/g, '/');
+    const outcome = this.validationSandbox.validatePowerShellScriptSync(relativePath, newContent);
+    return { passes: outcome.passes, output: outcome.detail ?? '' };
   }
 
   /**
@@ -278,33 +191,5 @@ export class SafeModificationService {
   private isInsideProjectRoot(targetPath: string): boolean {
     const relative = path.relative(this.projectRoot, targetPath);
     return targetPath === this.projectRoot || (relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative));
-  }
-
-  private resolvePowerShellExecutable(): string | null {
-    const candidates =
-      process.platform === 'win32'
-        ? [
-            path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-            'powershell.exe',
-            'pwsh.exe',
-          ]
-        : ['pwsh', 'powershell'];
-
-    for (const candidate of candidates) {
-      if (!candidate) {
-        continue;
-      }
-
-      if (candidate.includes(path.sep)) {
-        if (fs.existsSync(candidate)) {
-          return candidate;
-        }
-        continue;
-      }
-
-      return candidate;
-    }
-
-    return null;
   }
 }

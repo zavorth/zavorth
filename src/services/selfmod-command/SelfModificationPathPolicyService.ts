@@ -2,10 +2,14 @@
  * Path policy for self-modification.
  * Loads config/selfmod-path-policy.json — skills/plugins/docs/config standard;
  * src/** requires BUILD + owner/trusted.
+ * Targets must stay inside the real project root (realpath containment blocks
+ * junction/symlink escapes, fail-closed on resolution errors).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+
+import { logger } from '../../logger.js';
 
 export type SelfmodPathTier = 'standard' | 'core' | 'blocked';
 
@@ -83,6 +87,8 @@ export class SelfModificationPathPolicyService {
   private readonly projectRoot: string;
   private readonly policyPath: string;
   private cache: SelfmodPathPolicyFile | null = null;
+  private realProjectRoot: string | null | undefined;
+  private realProjectRootError: string | null = null;
 
   constructor(options: { projectRoot?: string; policyPath?: string } = {}) {
     this.projectRoot = path.resolve(options.projectRoot || process.cwd());
@@ -96,8 +102,12 @@ export class SelfModificationPathPolicyService {
         this.cache = JSON.parse(fs.readFileSync(this.policyPath, 'utf8')) as SelfmodPathPolicyFile;
         return this.cache;
       }
-    } catch {
-      /* soft fallback */
+    } catch (error: unknown) {
+      logger.warn('[Self Modification Path Policy] policy file is invalid; using built-in fallback rules', {
+        policyFile: this.policyPath,
+        projectRoot: this.projectRoot,
+        reason: describeError(error),
+      });
     }
     this.cache = {
       schemaVersion: 'zavorth.selfmod-path-policy.v1',
@@ -149,6 +159,11 @@ export class SelfModificationPathPolicyService {
     const relativePath = input.replace(/\\/g, '/').replace(/^\.\//, '');
     if (relativePath.includes('..') || relativePath.startsWith('/')) {
       return fail('Path traversal blocked.', 'blocked', null, relativePath);
+    }
+
+    const containmentFailure = this.verifyRealPathContainment(relativePath);
+    if (containmentFailure) {
+      return containmentFailure;
     }
 
     const policy = this.load();
@@ -224,6 +239,68 @@ export class SelfModificationPathPolicyService {
       relativePath,
     };
   }
+
+  /**
+   * Real path of the project root, resolved once per instance.
+   * Null when resolution failed; containment then blocks targets safely.
+   */
+  private getRealProjectRoot(): string | null {
+    if (this.realProjectRoot !== undefined) return this.realProjectRoot;
+    try {
+      this.realProjectRoot = fs.realpathSync.native(this.projectRoot);
+    } catch (error: unknown) {
+      this.realProjectRoot = null;
+      this.realProjectRootError = describeError(error);
+      logger.warn('[Self Modification Path Policy] project root real path is unavailable; blocking targets safely', {
+        projectRoot: this.projectRoot,
+        reason: this.realProjectRootError,
+      });
+    }
+    return this.realProjectRoot;
+  }
+
+  /**
+   * Realpath containment: blocks targets whose nearest existing ancestor resolves
+   * outside the real project root (junction/symlink escape). Fail-closed on errors.
+   * Returns null when the target is contained and policy evaluation may proceed.
+   */
+  private verifyRealPathContainment(relativePath: string): SelfmodPathCheckResult | null {
+    const realRoot = this.getRealProjectRoot();
+    if (!realRoot) {
+      return fail(
+        `Path blocked: project root real path is unavailable (${this.realProjectRootError ?? 'unknown error'}).`,
+        'blocked',
+        null,
+        relativePath,
+      );
+    }
+
+    const absoluteTarget = path.resolve(this.projectRoot, relativePath);
+    const anchor = nearestExistingAncestor(absoluteTarget);
+    let realAnchor: string;
+    try {
+      realAnchor = fs.realpathSync.native(anchor);
+    } catch (error: unknown) {
+      const reason = describeError(error);
+      logger.warn('[Self Modification Path Policy] target real path is unresolvable; blocking safely', {
+        target: absoluteTarget,
+        anchor,
+        projectRoot: this.projectRoot,
+        reason,
+      });
+      return fail(
+        `Path blocked: unable to resolve the real path of ${relativePath} (${reason}).`,
+        'blocked',
+        null,
+        relativePath,
+      );
+    }
+
+    if (!isInsideRealRoot(realAnchor, realRoot)) {
+      return fail(`Path escapes project root through a link/junction: ${relativePath}`, 'blocked', null, relativePath);
+    }
+    return null;
+  }
 }
 
 function fail(
@@ -243,6 +320,33 @@ function fail(
     requiresOwnerOrTrusted,
     relativePath,
   };
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Nearest existing ancestor of `targetPath`; the project root bounds the climb. */
+function nearestExistingAncestor(targetPath: string): string {
+  let current = targetPath;
+  while (!fs.existsSync(current)) {
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return current;
+}
+
+/** Platform-normalized containment compare: unified separators, case-insensitive on Windows. */
+function isInsideRealRoot(candidate: string, realRoot: string): boolean {
+  const normalize = (value: string): string => {
+    const unified = value.replace(/[/\\]+/g, '/');
+    return process.platform === 'win32' ? unified.toLowerCase() : unified;
+  };
+  const normalizedCandidate = normalize(candidate);
+  const normalizedRoot = normalize(realRoot);
+  const prefix = normalizedRoot.endsWith('/') ? normalizedRoot : `${normalizedRoot}/`;
+  return normalizedCandidate === normalizedRoot || normalizedCandidate.startsWith(prefix);
 }
 
 /**

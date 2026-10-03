@@ -1,9 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { logger } from '../../logger.js';
 import {
-LAUNCHER_TOUCH_PATTERNS,
+  LAUNCHER_TOUCH_PATTERNS,
   type SelfmodValidationReport,
   type StagedValidationChange,
 } from './SelfModificationCommandTypes.js';
@@ -18,86 +17,61 @@ export class SelfModificationValidationSupport {
   public defaultValidationPlan(relativePaths: string[]): string[] {
     const plan = [
       'validate syntax for each changed file.',
-      'Executar build completo do projeto.',
+      'Typecheck the proposed changeset inside the validation sandbox — the real workspace is never written during preview.',
     ];
     if (this.shouldDryRunLauncher(relativePaths)) {
-      plan.push('Executar dry-run do launcher supervised para validate a trilha de boot.');
+      plan.push('Apply gate (planned phase): supervised launcher dry-run before apply.');
     }
     return plan;
   }
 
+  /**
+   * Preview deep-validation hook.
+   *
+   * Read-only preview rework: preview deep validation is now exclusively the
+   * sandbox typecheck (syntax + types), executed by
+   * SelfModificationPreviewSupport through SelfModificationValidationSandbox —
+   * proposed contents are validated over sandbox copies and the real
+   * workspace is never written.
+   *
+   * The staged `npm run build` step that used to live here was removed: it
+   * wrote every proposed content to the REAL workspace paths and restored them
+   * in a finally block, which could leave the workspace mutated after a crash
+   * mid-run. The build gate returns as an apply-time gate in a later phase.
+   *
+   * The method itself stays because SelfModificationCommandService wires it
+   * into the preview support options; it now reports nothing.
+   */
   public runDeepValidation(
-    relativePaths: string[],
-    stagedChanges: StagedValidationChange[],
+    _relativePaths: string[],
+    _stagedChanges: StagedValidationChange[],
   ): SelfmodValidationReport[] {
-    const reports: SelfmodValidationReport[] = [];
-    reports.push(this.runBuildValidation(stagedChanges));
-    if (this.shouldDryRunLauncher(relativePaths)) {
-      reports.push(this.runLauncherDryRunValidation());
-    }
-    return reports;
+    return [];
   }
 
-  public runBuildValidation(stagedChanges: StagedValidationChange[]): SelfmodValidationReport {
-    const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    const touchedParents = new Set<string>();
-
-    try {
-      for (const change of stagedChanges) {
-        fs.mkdirSync(path.dirname(change.absolutePath), { recursive: true });
-        touchedParents.add(path.dirname(change.absolutePath));
-        fs.writeFileSync(change.absolutePath, change.nextContent, 'utf8');
-      }
-
-      const result = spawnSync(
-        npmCommand,
-        ['run', 'build'],
-        {
-          cwd: this.projectRoot,
-          encoding: 'utf8',
-          windowsHide: true,
-        },
-      );
-      const output =
-        `${String(result.stdout || '')}\n${String(result.stderr || '')}`.trim() ||
-        'build executado without output adicional.';
-      return {
-        filePath: 'project:build',
-        passes: result.status === 0,
-        output,
-      };
-    } finally {
-      for (const change of [...stagedChanges].reverse()) {
-        if (!change.originalExists) {
-          try {
-            if (fs.existsSync(change.absolutePath)) {
-              fs.rmSync(change.absolutePath, { force: true });
-            }
-          } catch (error: unknown) {// Cleanup failures must not mask the build result.
-      logger.warn('[Self Modification Validation] filesystem operation failed', error);
-    }
-          continue;
-        }
-
-        try {
-          fs.writeFileSync(change.absolutePath, change.previousContent, 'utf8');
-        } catch (error: unknown) {// Cleanup failures must not mask the build result.
-      logger.warn('[Self Modification Validation] filesystem operation failed', error);
-    }
-      }
-
-      for (const parentDir of touchedParents) {
-        try {
-          if (fs.existsSync(parentDir) && fs.readdirSync(parentDir).length === 0) {
-            fs.rmdirSync(parentDir);
-          }
-        } catch (error: unknown) {// Ignore non-empty directories or cleanup races.
-      logger.warn('[Self Modification Validation] filesystem operation failed', error);
-    }
-      }
-    }
+  /**
+   * @deprecated Removed from preview validation with the read-only preview
+   * rework: staging proposed contents on real paths to run `npm run build` is
+   * forbidden. The build gate returns as an apply-time gate in a later phase.
+   * Retained (and loud — it can never pass) only because
+   * SelfModificationCommandService still references this method.
+   */
+  public runBuildValidation(_stagedChanges: StagedValidationChange[]): SelfmodValidationReport {
+    return {
+      filePath: 'project:build',
+      passes: false,
+      output:
+        'Staged npm build validation is disabled: previews are read-only over the real workspace. ' +
+        'The build gate will run at apply time in a later phase.',
+    };
   }
 
+  /**
+   * Read-only supervised-launcher dry run (it never writes the workspace).
+   * Removed from preview deep validation with the read-only preview rework —
+   * running it against the current launcher would not test the proposed
+   * change — kept for the planned apply-time gate.
+   */
   public runLauncherDryRunValidation(): SelfmodValidationReport {
     const launcherScript = path.resolve(
       this.projectRoot,

@@ -23,7 +23,10 @@ import { SelfModificationApplySupport } from './selfmod-command/SelfModification
 
 import { SelfModificationArtifactStore } from './selfmod-command/SelfModificationArtifactStore.js';
 import { SelfModificationGoalPlanner } from './selfmod-command/SelfModificationGoalPlanner.js';
-import { SelfModificationPreviewSupport } from './selfmod-command/SelfModificationPreviewSupport.js';
+import {
+  SelfModificationPreviewSupport,
+  type SelfmodValidationSandboxLike,
+} from './selfmod-command/SelfModificationPreviewSupport.js';
 import { SelfModificationValidationSupport } from './selfmod-command/SelfModificationValidationSupport.js';
 import {
   SelfModificationPathPolicyService,
@@ -80,6 +83,7 @@ export class SelfModificationCommandService {
     selfmodRuntimeGuard?: SelfmodRuntimeGuard;
     canonicalExecutionPipeline?: CanonicalExecutionPipelineService;
     pathPolicy?: SelfModificationPathPolicyService;
+    validationSandbox?: SelfmodValidationSandboxLike;
   }) {
     this.projectRoot = options?.projectRoot || findSelfModificationProjectRoot();
     const previewDir = options?.previewDir || config.selfmodPreviewDir;
@@ -143,6 +147,7 @@ export class SelfModificationCommandService {
       runDeepValidation: (relativePaths, stagedChanges) => this.runDeepValidation(relativePaths, stagedChanges),
       formatResourceImpact: (resourceImpact) => this.formatResourceImpact(resourceImpact),
       shouldSkipDeepBuild: (relativePaths) => this.shouldSkipDeepBuild(relativePaths),
+      validationSandbox: options?.validationSandbox,
     });
     this.applySupport = new SelfModificationApplySupport({
       projectRoot: this.projectRoot,
@@ -361,17 +366,5 @@ export class SelfModificationCommandService {
     stagedChanges: StagedValidationChange[],
   ): SelfmodValidationReport[] {
     return this.validationSupport.runDeepValidation(relativePaths, stagedChanges);
-  }
-
-  private runBuildValidation(stagedChanges: StagedValidationChange[]): SelfmodValidationReport {
-    return this.validationSupport.runBuildValidation(stagedChanges);
-  }
-
-  private runLauncherDryRunValidation(): SelfmodValidationReport {
-    return this.validationSupport.runLauncherDryRunValidation();
-  }
-
-  private shouldDryRunLauncher(relativePaths: string[]): boolean {
-    return this.validationSupport.shouldDryRunLauncher(relativePaths);
   }
 }

@@ -140,11 +140,21 @@ describe('SelfModificationCommandService', () => {
         };
       }),
     });
+    const validationSandbox = asPartial({
+      validateChanges: jest.fn().mockResolvedValue({ passes: true, results: [] }),
+      validateTypeScriptSyntaxInProcess: jest
+        .fn()
+        .mockReturnValue({ name: 'syntax', passes: true, durationMs: 0 }),
+      validatePowerShellScriptSync: jest
+        .fn()
+        .mockReturnValue({ name: 'powershell', passes: true, durationMs: 0 }),
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
       engine,
       safeModificationService,
+      validationSandbox,
     });
     jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
@@ -203,11 +213,21 @@ describe('SelfModificationCommandService', () => {
       validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
       safeApply: jest.fn(),
     });
+    const validationSandbox = asPartial({
+      validateChanges: jest.fn().mockResolvedValue({ passes: true, results: [] }),
+      validateTypeScriptSyntaxInProcess: jest
+        .fn()
+        .mockReturnValue({ name: 'syntax', passes: true, durationMs: 0 }),
+      validatePowerShellScriptSync: jest
+        .fn()
+        .mockReturnValue({ name: 'powershell', passes: true, durationMs: 0 }),
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
       engine,
       safeModificationService,
+      validationSandbox,
     });
     jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
@@ -309,6 +329,15 @@ describe('SelfModificationCommandService', () => {
       }),
     });
 
+    const validationSandbox = asPartial({
+      validateChanges: jest.fn().mockResolvedValue({ passes: true, results: [] }),
+      validateTypeScriptSyntaxInProcess: jest
+        .fn()
+        .mockReturnValue({ name: 'syntax', passes: true, durationMs: 0 }),
+      validatePowerShellScriptSync: jest
+        .fn()
+        .mockReturnValue({ name: 'powershell', passes: true, durationMs: 0 }),
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
@@ -319,6 +348,7 @@ describe('SelfModificationCommandService', () => {
       engine,
       safeModificationService,
       provider,
+      validationSandbox,
     });
     jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
