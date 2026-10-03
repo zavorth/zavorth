@@ -1214,23 +1214,25 @@ export class AegisOrbBot {
       x.fill(spherePath);
     }
 
-    // 7. Top-Left Rim Crest
-    x.save();
-    x.lineWidth = 1.6;
-    x.strokeStyle = P.rimLight || 'rgba(255, 255, 255, 0.95)';
-    x.beginPath();
-    x.arc(0, 0, R - 0.8, Math.PI * 1.1, Math.PI * 1.85);
-    x.stroke();
-    x.restore();
+    // 7. Top-Left Rim Crest & Bottom Bounce Light
+    if (R > 0.8) {
+      x.save();
+      x.lineWidth = 1.6;
+      x.strokeStyle = P.rimLight || 'rgba(255, 255, 255, 0.95)';
+      x.beginPath();
+      x.arc(0, 0, Math.max(0.1, R - 0.8), Math.PI * 1.1, Math.PI * 1.85);
+      x.stroke();
+      x.restore();
 
-    // 8. Bottom Rim Bounce Light
-    x.save();
-    x.lineWidth = 1.2;
-    x.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    x.beginPath();
-    x.arc(0, 0, R - 0.8, Math.PI * 0.2, Math.PI * 0.8);
-    x.stroke();
-    x.restore();
+      x.save();
+      x.lineWidth = 1.2;
+      x.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      x.beginPath();
+      x.arc(0, 0, Math.max(0.1, R - 0.8), Math.PI * 0.2, Math.PI * 0.8);
+      x.stroke();
+      x.restore();
+    }
+
 
     // 9. Rosy Cheeks
     const bl = Math.max(s.blush, s.tint * 0.35);
@@ -1464,12 +1466,13 @@ export class AegisOrbBot {
       }
     }
 
-    // Default: GROK BOT CNC STADIUM CUTOUT
+    // Canonical CNC stadium slot
     const effH = Math.max(w * 0.3, h * open);
     const rad = w / 2;
+    const cornerR = Math.max(0.1, Math.min(rad, effH / 2));
 
     x.fillStyle = P.slotBg;
-    roundRectPath(x, -w / 2, -effH / 2, w, effH, rad);
+    roundRectPath(x, -w / 2, -effH / 2, w, effH, cornerR);
     x.fill();
 
     const gInner = x.createLinearGradient(-w / 2, -effH / 2, w / 2, effH / 2);
@@ -1477,25 +1480,30 @@ export class AegisOrbBot {
     gInner.addColorStop(0.55, 'rgba(0, 0, 0, 0.18)');
     gInner.addColorStop(1, 'rgba(0, 0, 0, 0)');
     x.fillStyle = gInner;
-    roundRectPath(x, -w / 2, -effH / 2, w, effH, rad);
+    roundRectPath(x, -w / 2, -effH / 2, w, effH, cornerR);
     x.fill();
 
-    x.save();
-    x.lineWidth = 1.0;
-    x.strokeStyle = P.innerRim;
-    x.beginPath();
-    x.arc(0, effH / 2 - rad, rad - 0.6, 0, Math.PI * 0.65);
-    x.stroke();
-    x.restore();
+    if (rad > 0.6) {
+      x.save();
+      x.lineWidth = 1.0;
+      x.strokeStyle = P.innerRim;
+      x.beginPath();
+      x.arc(0, effH / 2 - rad, Math.max(0.1, rad - 0.6), 0, Math.PI * 0.65);
+      x.stroke();
+      x.restore();
+    }
 
     // Sapphire Specular Sheen
-    x.save();
-    x.lineWidth = Math.max(0.8, w * 0.08);
-    x.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-    x.beginPath();
-    x.arc(0, -effH / 2 + rad, rad - 0.9, Math.PI * 1.1, Math.PI * 1.9);
-    x.stroke();
-    x.restore();
+    if (rad > 0.9) {
+      x.save();
+      x.lineWidth = Math.max(0.8, w * 0.08);
+      x.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      x.beginPath();
+      x.arc(0, -effH / 2 + rad, Math.max(0.1, rad - 0.9), Math.PI * 1.1, Math.PI * 1.9);
+      x.stroke();
+      x.restore();
+    }
+
 
     // Luminous Cyber-Iris
     if (this.coreGlowEnabled && open > 0.25) {
@@ -1634,11 +1642,14 @@ export class AegisOrbBot {
     x.fillStyle = gWhite;
     x.fill(spherePath);
 
-    x.lineWidth = Math.max(0.8, radius * 0.08);
-    x.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-    x.beginPath();
-    x.arc(0, 0, radius - 0.5, Math.PI * 1.1, Math.PI * 1.85);
-    x.stroke();
+    if (radius > 0.5) {
+      x.lineWidth = Math.max(0.8, radius * 0.08);
+      x.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      x.beginPath();
+      x.arc(0, 0, Math.max(0.1, radius - 0.5), Math.PI * 1.1, Math.PI * 1.85);
+      x.stroke();
+    }
+
 
     const gAura = x.createRadialGradient(0, 0, radius * 0.88, 0, 0, radius * 1.55);
     gAura.addColorStop(0, 'rgba(255, 255, 255, 0)');

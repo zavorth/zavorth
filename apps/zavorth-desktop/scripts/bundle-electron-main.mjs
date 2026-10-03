@@ -22,7 +22,8 @@ mkdirSync(distDir, { recursive: true })
 const mainEntry = resolve(root, 'electron/main.ts')
 const mainOut = resolve(distDir, 'electron-main.mjs')
 const preloadEntry = resolve(root, 'electron/preload.ts')
-const preloadOut = resolve(distDir, 'electron-preload.js')
+const preloadOutCjs = resolve(distDir, 'electron-preload.cjs')
+const preloadOutJs = resolve(distDir, 'electron-preload.js')
 
 const external = ['electron', 'node-pty', 'get-windows', 'fs']
 // Electron sets app.isPackaged dynamically; do not force packaged mode in bundle.
@@ -46,16 +47,28 @@ await build({
 })
 console.log(`bundled ${mainOut}${isDev ? ' (dev)' : ''}`)
 
-// Bundle preload.ts → dist/electron-preload.js
+// Bundle preload.ts → dist/electron-preload.cjs (and duplicate to .js for compatibility)
 await build({
   entryPoints: [preloadEntry],
   bundle: true,
   platform: 'node',
   format: 'cjs',
   target: 'node20',
-  outfile: preloadOut,
+  outfile: preloadOutCjs,
   external,
   define,
   logLevel: 'info',
 })
-console.log(`bundled ${preloadOut}${isDev ? ' (dev)' : ''}`)
+await build({
+  entryPoints: [preloadEntry],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node20',
+  outfile: preloadOutJs,
+  external,
+  define,
+  logLevel: 'silent',
+})
+console.log(`bundled ${preloadOutCjs}${isDev ? ' (dev)' : ''}`)
+

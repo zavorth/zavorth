@@ -528,7 +528,10 @@ let f12Blocked = false
 // Preload must be plain JS — Electron's sandbox can't run .ts, and tsx's
 // ESM loader is broken on Electron 40's Node (ERR_INVALID_RETURN_PROPERTY_VALUE).
 // Dev (`npm run dev`) and prod both load the esbuild output from dist/.
-const PRELOAD_PATH = path.join(APP_ROOT, 'dist', 'electron-preload.js')
+const PRELOAD_PATH = fs.existsSync(path.join(APP_ROOT, 'dist', 'electron-preload.cjs'))
+  ? path.join(APP_ROOT, 'dist', 'electron-preload.cjs')
+  : path.join(APP_ROOT, 'dist', 'electron-preload.js')
+
 
 // Remote displays (SSH X11 forwarding, VNC, RDP) make Chromium's GPU
 // compositor flicker — accelerated layers can't be presented cleanly over the
