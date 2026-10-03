@@ -31,7 +31,7 @@ export class CanvasEgressGuardService {
   }
 
     const hostname = parsed.hostname.toLowerCase();
-    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]';
     if (policy.allowLocalhost !== false && isLocalhost) {
       return { allowed: true, reason: 'Localhost preview asset.', event: null };
     }
@@ -60,7 +60,7 @@ export class CanvasEgressGuardService {
         const canvasMeta = ${payload};
         const notify = (url, reason) => {
           window.parent?.postMessage({ type: 'zavorth.canvas.egress_blocked', sessionId: canvasMeta.sessionId, url, reason }, '*');
-          logger.warn('[Z-Canvas] blocked external request:', url, reason);
+          console.warn('[Z-Canvas] blocked external request:', url, reason);
         };
         const shouldBlock = (value) => {
           try {
@@ -68,8 +68,11 @@ export class CanvasEgressGuardService {
             if (!url || url.startsWith('/') || url.startsWith('./') || url.startsWith('../') || url.startsWith('#')) return false;
             if (/^(data|blob|about):/i.test(url)) return false;
             const parsed = new URL(url, window.location.href);
-            return !['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
-          } catch (error: unknown) {logger.warn('[Canvas Egress Guard] parsing failed', error); return false; }
+            return !['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname);
+          } catch (error) {
+            console.warn('[Canvas Egress Guard] parsing failed', error);
+            return false;
+          }
         };
         const originalFetch = window.fetch?.bind(window);
         if (originalFetch) {
@@ -110,7 +113,7 @@ export class CanvasEgressGuardService {
             return new OriginalEventSource(url, config);
           };
         }
-        const originalBeacon = navigator.sendBeacon?.bind(navigator);
+        const originalBeacon = typeof navigator !== 'undefined' ? navigator.sendBeacon?.bind(navigator) : null;
         if (originalBeacon) {
           navigator.sendBeacon = (url, data) => {
             if (shouldBlock(String(url))) {

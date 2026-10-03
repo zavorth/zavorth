@@ -125,4 +125,49 @@ describe('SandboxServeTool Suite (Wave 9 / P8 / G3)', () => {
     const checkParsed = JSON.parse(checkRaw);
     expect(checkParsed.found).toBe(false);
   });
+
+  it('rejects start when approvalValidator denies launch even if user_approved is true', async () => {
+    const gatedTool = new SandboxServeTool({
+      runtime,
+      approvalValidator: async () => false,
+    });
+
+    const rawResult = await gatedTool.execute({
+      action: 'start',
+      session_id: 'sess-tool-gate-deny',
+      command: 'npm run dev',
+      port: 49450,
+      user_approved: true,
+    });
+
+    const parsed = JSON.parse(rawResult);
+    expect(parsed.ok).toBe(false);
+    expect(parsed.error).toContain('Explicit user approval verification failed');
+  });
+
+  it('allows start when approvalValidator confirms operator verification', async () => {
+    let validatorCalled = false;
+    const verifiedTool = new SandboxServeTool({
+      runtime,
+      approvalValidator: async (ctx) => {
+        validatorCalled = true;
+        expect(ctx.sessionId).toBe('sess-tool-gate-allow');
+        expect(ctx.port).toBe(49460);
+        return true;
+      },
+    });
+
+    const rawResult = await verifiedTool.execute({
+      action: 'start',
+      session_id: 'sess-tool-gate-allow',
+      command: 'npm run dev',
+      port: 49460,
+      user_approved: true,
+    });
+
+    const parsed = JSON.parse(rawResult);
+    expect(parsed.ok).toBe(true);
+    expect(validatorCalled).toBe(true);
+    expect(parsed.process.sessionId).toBe('sess-tool-gate-allow');
+  });
 });

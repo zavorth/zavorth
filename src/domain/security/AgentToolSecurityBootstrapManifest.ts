@@ -194,4 +194,12 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'SkillsListTool', toolName: 'skills_list' },
   { className: 'SkillsViewTool', toolName: 'skills_view' },
   { className: 'SkillsManageTool', toolName: 'skills_manage' },
+  { className: 'DesignGenerateTool', toolName: 'zavorth_design_generate' },
+  { className: 'DesignCommentTool', toolName: 'zavorth_design_comment' },
+  { className: 'DesignTweakTool', toolName: 'zavorth_design_tweak' },
+  { className: 'DesignDirectEditTool', toolName: 'zavorth_design_direct_edit' },
+  { className: 'DesignCritiqueTool', toolName: 'zavorth_design_critique' },
+  { className: 'DesignShareTool', toolName: 'zavorth_design_share' },
+  { className: 'DesignTokenTool', toolName: 'zavorth_design_tokens' },
+  { className: 'SandboxServeTool', toolName: 'zavorth_sandbox_serve' },
 ] as const;

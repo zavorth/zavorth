@@ -54,6 +54,21 @@ describe('bootstrapToolRuntime & ToolRegistry integration', () => {
       expect(runtime.toolRegistry.getToolSecurityDefinition(commandToolName)?.source).toBe('explicit');
     }
 
+    const studioToolNames = [
+      'zavorth_design_generate',
+      'zavorth_design_comment',
+      'zavorth_design_tweak',
+      'zavorth_design_direct_edit',
+      'zavorth_design_critique',
+      'zavorth_design_share',
+      'zavorth_design_tokens',
+      'zavorth_sandbox_serve',
+    ];
+    for (const studioToolName of studioToolNames) {
+      expect(registeredToolNames).toContain(studioToolName);
+      expect(runtime.toolRegistry.getToolSecurityDefinition(studioToolName)?.source).toBe('explicit');
+    }
+
     if (typeof runtime.dispose === 'function') {
       runtime.dispose();
     }

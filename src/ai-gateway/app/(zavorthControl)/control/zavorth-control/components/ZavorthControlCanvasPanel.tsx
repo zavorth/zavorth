@@ -249,7 +249,7 @@ function CanvasSafeCodePreview({
   }
   const normalizedLanguage = language.toLowerCase();
   if (normalizedLanguage === 'html' || normalizedLanguage === 'htm') {
-    return <iframe className="zv-canvas-code-preview" title="HTML preview" sandbox="allow-scripts allow-same-origin" srcDoc={code} />;
+    return <iframe className="zv-canvas-code-preview" title="HTML preview" sandbox="allow-scripts" srcDoc={code} />;
   }
   if (normalizedLanguage === 'css') {
     return <iframe className="zv-canvas-code-preview" title="CSS preview" sandbox="" srcDoc={`<!doctype html><html><head><style>${code}</style></head><body><main><h1>CSS preview</h1><p>Styles are rendered in an isolated document.</p><button>Example button</button></main></body></html>`} />;
@@ -1795,7 +1795,7 @@ export function ZavorthControlCanvasPanel({
                         <iframe
                           className="zv-canvas-variant-iframe"
                           title={`Preview ${variant.label || variant.name || variant.id}`}
-                          sandbox="allow-scripts allow-same-origin"
+                          sandbox="allow-scripts"
                           srcDoc={localCode}
                         />
                       )}

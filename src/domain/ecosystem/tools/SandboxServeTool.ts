@@ -11,6 +11,14 @@ export function getDefaultSandboxProcessRuntime(): SandboxProcessRuntime {
   return defaultRuntimeInstance;
 }
 
+export type SandboxApprovalValidator = (context: {
+  sessionId: string;
+  command: string;
+  port: number;
+  args?: string[];
+  userApproved?: boolean;
+}) => boolean | Promise<boolean>;
+
 export class SandboxServeTool extends BaseTool {
   public readonly name = 'zavorth_sandbox_serve';
 
@@ -48,7 +56,7 @@ export class SandboxServeTool extends BaseTool {
       },
       user_approved: {
         type: 'boolean',
-        description: 'Explicit user approval flag. Must be true to escalate beyond StaticHtmlRuntime to SandboxProcessRuntime.',
+        description: 'Explicit operator approval verification flag. Must be true and confirmed through governed policy/approval gate to escalate beyond StaticHtmlRuntime to SandboxProcessRuntime.',
       },
       ttl_minutes: {
         type: 'number',
@@ -59,10 +67,15 @@ export class SandboxServeTool extends BaseTool {
   };
 
   private readonly runtime: SandboxProcessRuntime;
+  private readonly approvalValidator?: SandboxApprovalValidator;
 
-  public constructor(options?: { runtime?: SandboxProcessRuntime }) {
+  public constructor(options?: {
+    runtime?: SandboxProcessRuntime;
+    approvalValidator?: SandboxApprovalValidator;
+  }) {
     super();
     this.runtime = options?.runtime || getDefaultSandboxProcessRuntime();
+    this.approvalValidator = options?.approvalValidator;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -83,6 +96,29 @@ export class SandboxServeTool extends BaseTool {
           return JSON.stringify({ ok: false, error: 'A valid port number is required for action "start".' });
         }
         const userApproved = args.user_approved === true;
+        if (!userApproved) {
+          return JSON.stringify({
+            ok: false,
+            error: 'Explicit user approval is required to escalate beyond StaticHtmlRuntime to SandboxProcessRuntime.',
+          });
+        }
+
+        if (this.approvalValidator) {
+          const isGateApproved = await this.approvalValidator({
+            sessionId,
+            command,
+            port,
+            args: Array.isArray(args.args) ? (args.args as string[]) : undefined,
+            userApproved,
+          });
+          if (!isGateApproved) {
+            return JSON.stringify({
+              ok: false,
+              error: 'Explicit user approval verification failed: approval gate rejected process launch.',
+            });
+          }
+        }
+
         const ttlMinutes = typeof args.ttl_minutes === 'number' ? args.ttl_minutes : 30;
         const ttlMs = ttlMinutes * 60 * 1000;
         const workspaceDir = typeof args.workspace_dir === 'string' ? args.workspace_dir : process.cwd();

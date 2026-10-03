@@ -548,6 +548,18 @@ const isCanvasReady = true;
       expect(html).toContain('sandbox="allow-scripts allow-same-origin"');
     });
 
+    it('enforces hardened sandbox="allow-scripts" without allow-same-origin on inline srcDoc previews', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          codeContent: '<h1>Inline Document</h1>',
+          codeLanguage: 'html',
+        }),
+      );
+
+      expect(html).toContain('sandbox="allow-scripts"');
+      expect(html).not.toContain('sandbox="allow-scripts allow-same-origin"');
+    });
+
     it('exposes all 10 tabs and 3-Up view toggle in header', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
