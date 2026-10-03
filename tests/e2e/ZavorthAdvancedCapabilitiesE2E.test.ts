@@ -117,8 +117,11 @@ describe('Zavorth Advanced Capabilities E2E Integration Suite', () => {
       }
     }
 
-    // Close HTTP test server
+    // Close HTTP test server (force-close long-lived sockets so close() can resolve)
     if (testServer) {
+      const unpaused = testServer as unknown as { closeAllConnections?: () => void; closeIdleConnections?: () => void };
+      unpaused.closeIdleConnections?.();
+      unpaused.closeAllConnections?.();
       await new Promise<void>((resolve) => testServer?.close(() => resolve()));
     }
 
@@ -785,12 +788,17 @@ describe('Zavorth Advanced Capabilities E2E Integration Suite', () => {
 
       killswitch.registerProcess(childPid, 'supervised-worker-proc');
 
+      let terminationPromise: Promise<void> | null = null;
+
       // Supervisor wired to process killswitch on termination
       const supervisor = new ZavorthSubagentLifecycleSupervisor({
         watchdogIntervalMs: 20,
         autoStartWatchdog: false,
         onTermination: async (_subagentId, _reason) => {
-          await killswitch.terminateProcessTree(childPid, { gracefulTimeoutMs: 50 });
+          terminationPromise = killswitch
+            .terminateProcessTree(childPid, { gracefulTimeoutMs: 50 })
+            .then(() => undefined);
+          await terminationPromise;
         },
       });
 
@@ -811,8 +819,11 @@ describe('Zavorth Advanced Capabilities E2E Integration Suite', () => {
       expect(liveness.timedOut).toContain('subagent-proc-coupled');
       expect(supervisor.getStatus('subagent-proc-coupled')).toBe('TIMED_OUT');
 
-      // Allow async onTermination hook to execute
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      // Await the onTermination hook through completion: the killswitch marks
+      // the process TERMINATED only after the kill confirmation loop finishes,
+      // so a fixed wall-clock sleep races with the hardened confirm path.
+      expect(terminationPromise).not.toBeNull();
+      await terminationPromise;
 
       const tracked = killswitch.getTrackedProcesses();
       const procRecord = tracked.find((p) => p.pid === childPid);
