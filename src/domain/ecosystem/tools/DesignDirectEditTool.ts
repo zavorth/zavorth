@@ -73,6 +73,14 @@ export class DesignDirectEditTool extends BaseTool {
         type: 'boolean',
         description: 'Whether global apply should produce a governed mutation plan requiring operator approval.',
       },
+      user_approved: {
+        type: 'boolean',
+        description: 'Explicit user approval signal for governed global apply mutation plans.',
+      },
+      mutation_plan_id: {
+        type: 'string',
+        description: 'Optional pre-approved mutation plan ID to execute against the canvas session.',
+      },
       summary: {
         type: 'string',
         description: 'Optional change summary recorded in session audit.',
@@ -189,6 +197,8 @@ export class DesignDirectEditTool extends BaseTool {
       const classTransform = args.class_transform as { remove?: string[]; add?: string[] } | undefined;
       const styleTransform = args.style_transform as Record<string, string> | undefined;
       const requireApproval = Boolean(args.require_approval);
+      const userApproved = typeof args.user_approved === 'boolean' ? args.user_approved : undefined;
+      const mutationPlanId = typeof args.mutation_plan_id === 'string' ? args.mutation_plan_id.trim() : undefined;
 
       const result = await this.service.applyGlobal({
         sessionId,
@@ -198,6 +208,8 @@ export class DesignDirectEditTool extends BaseTool {
         classTransform,
         styleTransform,
         requireApproval,
+        userApproved,
+        mutationPlanId,
         summary: typeof args.summary === 'string' ? args.summary : undefined,
       });
 

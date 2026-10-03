@@ -471,61 +471,84 @@ export class DesignDirectEditService {
     }
 
     let mutationPlanId: string | null = null;
-    let isApproved = true;
+    let isApproved = !input.requireApproval;
+    const author = input.author?.trim() || 'user';
 
     if (input.requireApproval && this.mutationPlane) {
       try {
-        const plan = this.mutationPlane.createPlan({
-          domain: 'workspace-canvas',
-          actionId: 'studio.global_apply',
-          title: `Global Apply: ${input.summary || 'Transform artifact elements'}`,
-          summary: `Global transform affecting ${matchedElementsCount} element(s) across ${modifiedFiles.join(', ')}`,
-          riskLevel: 'high',
-          approvalRequired: true,
-          approvalReason: 'Global apply alters multiple elements across the artifact.',
-          payload: {
-            sessionId: session.sessionId,
-            targetSelector: input.targetSelector,
-            tokenKey: input.tokenKey,
-            modifiedFiles,
-          },
-        });
-        mutationPlanId = plan.id;
-        isApproved = plan.status === 'approved' || !plan.approval.required;
-      } catch (err) {
-        logger.warn('[DesignDirectEditService] Failed to register mutation plan', err);
+        if (input.mutationPlanId) {
+          const existingPlan = this.mutationPlane.readPlan(input.mutationPlanId);
+          if (existingPlan) {
+            mutationPlanId = existingPlan.id;
+            isApproved = existingPlan.status === 'approved' || !existingPlan.approval.required;
+          }
+        }
+
+        if (!mutationPlanId) {
+          const plan = this.mutationPlane.createPlan({
+            domain: 'workspace-canvas',
+            actionId: 'studio.global_apply',
+            title: `Global Apply: ${input.summary || 'Transform artifact elements'}`,
+            summary: `Global transform affecting ${matchedElementsCount} element(s) across ${modifiedFiles.join(', ')}`,
+            riskLevel: 'high',
+            approvalRequired: true,
+            approvalReason: 'Global apply alters multiple elements across the artifact.',
+            payload: {
+              sessionId: session.sessionId,
+              targetSelector: input.targetSelector,
+              tokenKey: input.tokenKey,
+              modifiedFiles,
+            },
+          });
+          mutationPlanId = plan.id;
+          if (input.userApproved === true) {
+            const approvedPlan = this.mutationPlane.approvePlan(plan.id, { approvedBy: author });
+            isApproved = approvedPlan.status === 'approved';
+          } else {
+            isApproved = plan.status === 'approved' || !plan.approval.required;
+          }
+        }
+      } catch (err: unknown) {
+        logger.warn('[DesignDirectEditService] Failed to evaluate mutation plan lifecycle', err);
       }
+    } else if (input.requireApproval && !this.mutationPlane) {
+      isApproved = input.userApproved === true;
     }
 
-    const newRound = activeAttempt.round + 1;
-    const author = input.author?.trim() || 'user';
-    const summary =
+    let newRound = activeAttempt.round;
+    let newAttemptId = activeAttempt.id;
+    let summary =
       input.summary?.trim() ||
       `Global apply executed: ${matchedElementsCount} element(s) updated across ${modifiedFiles.length} file(s)`;
 
-    const updatedSession = await this.sessionService.addAttempt({
-      sessionId: session.sessionId,
-      summary,
-      files: updatedFiles,
-      diffs: diffs.length > 0 ? diffs : [`~ modified ${modifiedFiles.join(', ')}`],
-      logs: [
-        `Global apply executed by ${author}. Matched: ${matchedElementsCount}. Zero LLM tokens.`,
-        `Modified files: ${modifiedFiles.join(', ')}`,
-      ],
-      status: 'ready',
-      usage: ZERO_USAGE,
-    });
+    if (isApproved) {
+      newRound = activeAttempt.round + 1;
+      const updatedSession = await this.sessionService.addAttempt({
+        sessionId: session.sessionId,
+        summary,
+        files: updatedFiles,
+        diffs: diffs.length > 0 ? diffs : [`~ modified ${modifiedFiles.join(', ')}`],
+        logs: [
+          `Global apply executed by ${author}. Matched: ${matchedElementsCount}. Zero LLM tokens.`,
+          `Modified files: ${modifiedFiles.join(', ')}`,
+        ],
+        status: 'ready',
+        usage: ZERO_USAGE,
+      });
 
-    if (!updatedSession) {
-      throw new Error(`Failed to add attempt to canvas session "${session.sessionId}"`);
+      if (!updatedSession) {
+        throw new Error(`Failed to add attempt to canvas session "${session.sessionId}"`);
+      }
+
+      newAttemptId = updatedSession.attempts[updatedSession.attempts.length - 1]!.id;
+    } else {
+      summary = `Global apply registered under mutation plan "${mutationPlanId}"; pending user approval before applying changes to canvas.`;
     }
-
-    const newAttempt = updatedSession.attempts[updatedSession.attempts.length - 1]!;
 
     return {
       sessionId: session.sessionId,
       previousAttemptId: activeAttempt.id,
-      newAttemptId: newAttempt.id,
+      newAttemptId,
       round: newRound,
       matchedElementsCount,
       modifiedFiles,

@@ -27,6 +27,8 @@ export type NaturalCapabilityDiscoveryIntentCategory =
   | 'multi-model-consensus'
   | 'channel-or-node'
   | 'policy-or-session'
+  | 'design-studio'
+  | 'sandbox-execution'
   | 'unknown'
   | (string & NonNullable<unknown>);
 
@@ -602,6 +604,12 @@ export class NaturalCapabilityDiscoveryService {
     if (normalized.includes('selfmod')) {
       return 'selfmod';
     }
+    if (normalized.includes('design') || normalized.includes('canvas')) {
+      return 'design';
+    }
+    if (normalized.includes('sandbox')) {
+      return 'sandbox';
+    }
     return 'general';
   }
 
@@ -613,6 +621,8 @@ export class NaturalCapabilityDiscoveryService {
     if (toolIds.some((id) => id.includes('selfmod'))) return 'selfmod-preview';
     if (toolIds.some((id) => id.includes('swarm'))) return 'swarm-escalation';
     if (toolIds.some((id) => id.includes('consensus'))) return 'multi-model-consensus';
+    if (toolIds.some((id) => id.includes('design') || id.includes('canvas'))) return 'design-studio';
+    if (toolIds.some((id) => id.includes('sandbox'))) return 'sandbox-execution';
     if (toolIds.some((id) => id.includes('shell') || id.includes('exec') || id === 'remote_shell')) return 'shell-execution';
     if (toolIds.some((id) => id.includes('write') || id.includes('edit') || id.includes('patch'))) return 'workspace-mutation';
     if (toolIds.some((id) => id.includes('web') || id.includes('network') || id.includes('search'))) return 'web-research';

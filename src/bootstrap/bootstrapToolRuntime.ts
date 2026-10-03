@@ -13,6 +13,7 @@ import { logger } from '../logger.js';
 import { DynamicModelCatalogService } from '../services/providers/catalog/DynamicModelCatalogService.js';
 import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js';
 import { UserModelMnemosProceduralBridgeService } from '../services/user-model/UserModelMnemosProceduralBridgeService.js';
+import type { ILlmProvider } from '../providers/ILlmProvider.js';
 
 import { ToolRegistry } from '../tools/ToolRegistry.js';
 import { ToolExecutor } from '../execution/ToolExecutor.js';
@@ -511,8 +512,22 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new ZavorthTerminalBackendsTool());
   toolRegistry.register(new AgentManagerTool());
   toolRegistry.register(new CapabilityDiscoveryTool());
-  toolRegistry.register(new DesignGenerateTool());
-  toolRegistry.register(new DesignCommentTool());
+
+  const studioLlmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
+  const studioLlmProvider: ILlmProvider = {
+    name: 'zavorth-studio-llm-runtime',
+    chat: (messages, tools, options) => {
+      return studioLlmRuntime.chat(messages, tools, {
+        modelName: options?.modelName,
+        temperature: options?.temperature,
+        maxTokens: options?.maxTokens,
+        signal: options?.signal,
+      });
+    },
+  };
+
+  toolRegistry.register(new DesignGenerateTool({ llmProvider: studioLlmProvider }));
+  toolRegistry.register(new DesignCommentTool({ llmProvider: studioLlmProvider }));
   toolRegistry.register(new DesignTweakTool());
   toolRegistry.register(new DesignDirectEditTool());
   toolRegistry.register(new DesignCritiqueTool());

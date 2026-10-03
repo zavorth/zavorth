@@ -235,10 +235,12 @@ describe('DesignDirectEditService (Wave 5 - P7 Text & P8 Geometry / Global Apply
         add: ['bg-emerald-500', 'rounded-xl'],
       },
       requireApproval: true,
+      userApproved: true,
       summary: 'Migrate button styling from blue/sharp to emerald/rounded',
     });
 
     expect(globalResult.round).toBe(2);
+    expect(globalResult.isApproved).toBe(true);
     expect(globalResult.matchedElementsCount).toBeGreaterThan(0);
     expect(globalResult.mutationPlanId).toBeDefined();
     expect(globalResult.usage.totalTokens).toBe(0);
@@ -251,5 +253,32 @@ describe('DesignDirectEditService (Wave 5 - P7 Text & P8 Geometry / Global Apply
     expect(updatedHtml).toContain('class="px-4 py-2 bg-emerald-500 rounded-xl"');
     expect(updatedHtml).not.toContain('bg-blue-500');
     expect(updatedHtml).not.toContain('rounded-sm');
+  });
+
+  it('P8: holds global apply in pending state when requireApproval is true without approval', async () => {
+    const { sessionService, directEditService } = createTestContext(tempDir);
+
+    const initialHtml = `<!doctype html>
+<html><body><button class="bg-blue-500">Submit</button></body></html>`;
+
+    const session = await sessionService.create({
+      summary: 'Initial attempt',
+      files: [{ path: 'index.html', content: initialHtml }],
+    });
+
+    const pendingResult = await directEditService.applyGlobal({
+      sessionId: session.sessionId,
+      classTransform: { remove: ['bg-blue-500'], add: ['bg-emerald-500'] },
+      requireApproval: true,
+      userApproved: false,
+    });
+
+    expect(pendingResult.isApproved).toBe(false);
+    expect(pendingResult.round).toBe(1);
+    expect(pendingResult.newAttemptId).toBe(session.activeAttemptId);
+    expect(pendingResult.mutationPlanId).toBeDefined();
+
+    const sessionAfter = await sessionService.getOrCreate(session.sessionId);
+    expect(sessionAfter?.attempts.length).toBe(1);
   });
 });

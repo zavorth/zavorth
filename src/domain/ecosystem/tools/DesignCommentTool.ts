@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition, ILlmProvider } from '../../../providers/ILlmProvider.js';
 import {
   DesignCommentService,
   getDefaultDesignCommentService,
@@ -57,10 +57,18 @@ export class DesignCommentTool extends BaseTool {
   public constructor(options?: {
     commentService?: DesignCommentService;
     selectionBridge?: DesignSelectionBridge;
+    llmProvider?: ILlmProvider | null;
   }) {
     super();
-    this.commentService = options?.commentService || getDefaultDesignCommentService();
     this.selectionBridge = options?.selectionBridge || getDefaultDesignSelectionBridge();
+    this.commentService =
+      options?.commentService ||
+      (options?.llmProvider
+        ? new DesignCommentService({
+            selectionBridge: this.selectionBridge,
+            llmProvider: options.llmProvider,
+          })
+        : getDefaultDesignCommentService());
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {

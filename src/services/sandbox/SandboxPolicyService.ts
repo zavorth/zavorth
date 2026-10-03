@@ -22,8 +22,8 @@ const PYTHON_COMMAND_PATTERNS = [
 ];
 
 /**
- * Padroes de code que indicam risk medio (container/gVisor).
- * Operactions de rede, installation de pacotes, manipulaction de sistema.
+ * Code patterns indicating medium risk (container/gVisor).
+ * Network operations, package installation, system manipulation.
  */
 const SENSITIVE_CODE_PATTERNS = [
   /\brm\s+-rf\b/i,
@@ -40,11 +40,11 @@ const SENSITIVE_CODE_PATTERNS = [
 ];
 
 /**
- * Code patterns that indicate CRITICAL risk (microvm/Firecracker).
- * access a kernel, manipulaction de processs, rede raw, exploit-like.
+ * Code patterns indicating CRITICAL risk (microvm/Firecracker).
+ * Kernel access, process manipulation, raw network, exploit-like.
  */
 const HIGH_RISK_CODE_PATTERNS = [
-  // access direct a dispositivos e kernel
+  // Direct access to devices and kernel
   /\/dev\/(mem|kmem|sda|vda|null|zero|random)/i,
   /\bmodprobe\b/i,
   /\binsmod\b/i,
@@ -55,7 +55,7 @@ const HIGH_RISK_CODE_PATTERNS = [
   /\bnsenter\b/i,
   /\bunshare\b/i,
 
-  // Rede raw e sniffing
+  // Raw network and sniffing
   /\btcpdump\b/i,
   /\bnmap\b/i,
   /\bnetcat\b/i,
@@ -88,7 +88,7 @@ const HIGH_RISK_CODE_PATTERNS = [
   /\bchmod\s+\+x\b/i,
   /\.\/[a-z]/i,
 
-  // Fork bombs e denial of service
+  // Fork bombs and denial of service
   /:\(\)\s*\{/,
   /\bfork\b/i,
   /\bwhile\s+true\b/i,
@@ -139,11 +139,11 @@ export class SandboxPolicyService {
   /**
    * Resolve a sandbox policy with 3 security levels:
    *
-   *   1. local-jail   - Experimentos leves, code trusted, without rede
-   *   2. container    - code sensitive rodando em Docker + gVisor
+   *   1. local-jail   - Lightweight experiments, trusted code, no network
+   *   2. container    - Sensitive code running in Docker + gVisor
    *   3. microvm      - High-risk or untrusted code in a Firecracker MicroVM
    *
-   * O parametro preferredLevel pode forcar qualquer nivel, mas nunca rebaixa
+   * The preferredLevel parameter can enforce any level, but never downgrades
    * security when code is detected as dangerous.
    */
   public resolveCodeExecutionPolicy(
@@ -156,7 +156,7 @@ export class SandboxPolicyService {
     if (preferredLevel === 'microvm') {
       return {
         securityLevel: 'microvm',
-        reason: 'MicroVM Firecracker solicitada explicitmente',
+        reason: 'MicroVM Firecracker explicitly requested',
       };
     }
 
@@ -166,7 +166,7 @@ export class SandboxPolicyService {
     if (highRiskMatch) {
       return {
         securityLevel: 'microvm',
-        reason: `code com default de alto risk detectado (${highRiskMatch.source}). Isolamento maximo via MicroVM.`,
+        reason: `Code with high-risk pattern detected (${highRiskMatch.source}). Maximum isolation via MicroVM.`,
       };
     }
 
@@ -221,7 +221,7 @@ export class SandboxPolicyService {
   }
 
   /**
-   * Determina se uma ExecutionRequest requer container ou MicroVM.
+   * Determines whether an ExecutionRequest requires a container or MicroVM.
    */
   public requiresContainerForExecution(request: ExecutionRequest): boolean {
     if (request.metadata?.sandboxRequired === true) {
@@ -272,7 +272,7 @@ export class SandboxPolicyService {
       return true;
     }
 
-    // Permite ls/dir/cd/where/which only com argumentos simples e seguros
+    // Permits ls/dir/cd/where/which only with simple, safe arguments
     if (/^(ls|dir|cd|where|which)(?:\s+[^;&|><`$]+)?$/i.test(normalized)) {
       if (/[$-]/.test(normalized) && !/^ls\s+-[a-zA-Z]+$/i.test(normalized) && !/^dir\s+\/[a-zA-Z]+$/i.test(normalized)) {
         if (!/^(ls\s+-[a-zA-Z]+|dir\s+\/[a-zA-Z]+|cd\s+[a-zA-Z0-9_\-./\\]+)$/i.test(normalized)) {
@@ -312,7 +312,7 @@ export class SandboxPolicyService {
   }
 
   /**
-   * Infere a linguagem de sandbox a partir do comando.
+   * Infers the sandbox language from the command.
    */
   public inferExecutionSandboxLanguage(command: string): SandboxLanguage {
     if (JAVASCRIPT_COMMAND_PATTERNS.some((pattern) => pattern.test(command))) {

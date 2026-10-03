@@ -30,6 +30,14 @@ const CANONICAL_TECHNICAL_TOOL_IDS = [
   'selfmod.rollback',
   'zavorth_action',
   'zavorth_delegate',
+  'zavorth_design_generate',
+  'zavorth_design_comment',
+  'zavorth_design_tweak',
+  'zavorth_design_direct_edit',
+  'zavorth_design_critique',
+  'zavorth_design_share',
+  'zavorth_design_tokens',
+  'zavorth_sandbox_serve',
 ] as const;
 
 export function inferUniversalAgentRequestedTools(input: UniversalAgentToolInferenceInput): string[] {

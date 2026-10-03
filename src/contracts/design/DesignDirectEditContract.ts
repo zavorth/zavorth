@@ -99,6 +99,8 @@ export interface DesignGlobalApplyRequest {
   };
   readonly styleTransform?: Readonly<Record<string, string>>;
   readonly requireApproval?: boolean;
+  readonly userApproved?: boolean;
+  readonly mutationPlanId?: string;
   readonly summary?: string;
   readonly author?: string;
 }

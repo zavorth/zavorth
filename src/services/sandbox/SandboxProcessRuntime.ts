@@ -53,14 +53,103 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
 
   public async execute(request: SandboxRequest): Promise<SandboxResult> {
     const startedAt = this.now();
-    return {
-      stdout: `[SandboxProcessRuntime] Process executed for ${request.language}.`,
-      stderr: '',
-      exitCode: 0,
-      executionTimeMs: this.now() - startedAt,
-      securityLevel: this.securityLevel,
-      runtime: 'SandboxProcessRuntime',
-    };
+    let binary = 'node';
+    let args: string[] = ['-e', request.code];
+
+    if (request.language === 'python') {
+      binary = process.platform === 'win32' ? 'python' : 'python3';
+      args = ['-c', request.code];
+    } else if (request.language === 'shell') {
+      if (process.platform === 'win32') {
+        binary = 'powershell.exe';
+        args = ['-NoProfile', '-NonInteractive', '-Command', request.code];
+      } else {
+        binary = 'sh';
+        args = ['-c', request.code];
+      }
+    } else if (request.language === 'wasm') {
+      binary = 'node';
+      const b64 = Buffer.from(request.code).toString('base64');
+      args = ['-e', `WebAssembly.compile(Buffer.from("${b64}", "base64")).then(() => console.log("wasm validated")).catch((err) => { console.error(err); process.exit(1); })`];
+    }
+
+    return new Promise<SandboxResult>((resolve) => {
+      let resolved = false;
+      let stdout = '';
+      let stderr = '';
+
+      let child: ChildProcess;
+      try {
+        child = this.spawnRunner(binary, args, {
+          env: {
+            ...process.env,
+            ...(request.env || {}),
+          },
+        });
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        resolve({
+          stdout: '',
+          stderr: errorMsg,
+          exitCode: 1,
+          executionTimeMs: this.now() - startedAt,
+          securityLevel: this.securityLevel,
+          runtime: 'SandboxProcessRuntime',
+        });
+        return;
+      }
+
+      const done = (code: number | null) => {
+        if (resolved) return;
+        resolved = true;
+        if (timer) clearTimeout(timer);
+        resolve({
+          stdout: stdout || `[SandboxProcessRuntime] Process executed for ${request.language}.`,
+          stderr,
+          exitCode: code ?? 0,
+          executionTimeMs: this.now() - startedAt,
+          securityLevel: this.securityLevel,
+          runtime: 'SandboxProcessRuntime',
+        });
+      };
+
+      const timeoutMs = request.timeoutMs ?? 15000;
+      const timer = setTimeout(() => {
+        try {
+          child.kill('SIGTERM');
+        } catch {
+          // Ignore kill error
+        }
+        stderr += '\nProcess execution timed out.';
+        done(124);
+      }, timeoutMs);
+
+      if (child.stdout) {
+        child.stdout.on('data', (chunk: Buffer | string) => {
+          stdout += chunk.toString();
+        });
+      }
+
+      if (child.stderr) {
+        child.stderr.on('data', (chunk: Buffer | string) => {
+          stderr += chunk.toString();
+        });
+      }
+
+      if (!child.stdout && !child.stderr) {
+        process.nextTick(() => {
+          done(0);
+        });
+      }
+
+      child.on('exit', (code) => done(code));
+      child.on('close', (code) => done(code));
+      child.on('error', (err: unknown) => {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        stderr += `\n${errorMsg}`;
+        done(1);
+      });
+    });
   }
 
   /**

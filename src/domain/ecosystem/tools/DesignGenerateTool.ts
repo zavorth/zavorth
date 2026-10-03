@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition, ILlmProvider } from '../../../providers/ILlmProvider.js';
 import {
   DesignGenerationService,
   type DesignGenerateInput,
@@ -42,9 +42,9 @@ export class DesignGenerateTool extends BaseTool {
 
   private readonly service: DesignGenerationService;
 
-  public constructor(options?: { service?: DesignGenerationService }) {
+  public constructor(options?: { service?: DesignGenerationService; llmProvider?: ILlmProvider | null }) {
     super();
-    this.service = options?.service || new DesignGenerationService();
+    this.service = options?.service || new DesignGenerationService({ llmProvider: options?.llmProvider });
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {

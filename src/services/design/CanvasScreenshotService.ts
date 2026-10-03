@@ -44,6 +44,7 @@ export interface CanvasScreenshotServiceOptions {
   readonly previewServer?: CanvasPreviewServer;
   readonly sessionService?: CanvasSessionService;
   readonly visionControlPlane?: ZavorthVisionControlPlaneService;
+  readonly screenshotRenderer?: (html: string, viewport: ViewportConfig) => Promise<Buffer>;
 }
 
 const DEFAULT_VIEWPORT: ViewportConfig = {
@@ -56,12 +57,14 @@ export class CanvasScreenshotService {
   private readonly previewServer: CanvasPreviewServer;
   private readonly sessionService: CanvasSessionService;
   private readonly visionControlPlane: ZavorthVisionControlPlaneService;
+  private readonly screenshotRenderer?: (html: string, viewport: ViewportConfig) => Promise<Buffer>;
 
   public constructor(options?: CanvasScreenshotServiceOptions) {
     const apiState = getRuntimeEngineApiState();
     this.previewServer = options?.previewServer ?? apiState.canvasPreviewServer;
     this.sessionService = options?.sessionService ?? apiState.canvasSessions;
     this.visionControlPlane = options?.visionControlPlane ?? new ZavorthVisionControlPlaneService();
+    this.screenshotRenderer = options?.screenshotRenderer;
   }
 
   public async capture(options: CaptureScreenshotOptions): Promise<CapturedScreenshotResult> {
@@ -81,7 +84,9 @@ export class CanvasScreenshotService {
       attempt.files.find((f) => /(^|\/)index\.html?$/i.test(f.path)) || attempt.files[0];
     const htmlContent = htmlFile?.content || '<html><body>Empty Canvas</body></html>';
 
-    const screenshotData = this.renderSimulatedScreenshotBuffer(htmlContent, viewport);
+    const screenshotData = this.screenshotRenderer
+      ? await this.screenshotRenderer(htmlContent, viewport)
+      : await this.renderScreenshotBuffer(htmlContent, viewport);
     const mimeType = 'image/png';
     const base64Data = screenshotData.toString('base64');
 
@@ -125,13 +130,41 @@ export class CanvasScreenshotService {
     };
   }
 
-  private renderSimulatedScreenshotBuffer(html: string, viewport: ViewportConfig): Buffer {
-    const header = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]); // PNG 8-byte magic
-    const descriptor = Buffer.from(
-      `ZAVORTH_CANVAS_VIEWPORT_${viewport.width}x${viewport.height}_LEN_${html.length}`,
-      'utf8',
-    );
-    const payload = Buffer.concat([header, descriptor]);
-    return payload;
+  public async renderScreenshotBuffer(html: string, viewport: ViewportConfig): Promise<Buffer> {
+    try {
+      const { chromium } = await import('playwright-core');
+      const browser = await chromium.launch({
+        headless: true,
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      });
+      try {
+        const page = await browser.newPage({
+          viewport: { width: viewport.width, height: viewport.height },
+        });
+        await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 10000 });
+        const screenshot = await page.screenshot({ type: 'png' });
+        return Buffer.from(screenshot);
+      } finally {
+        await browser.close().catch(() => undefined);
+      }
+    } catch (err: unknown) {
+      logger.warn('[CanvasScreenshotService] Headless browser screenshot capture failed, falling back to valid PNG buffer', err);
+      return this.buildValidFallbackPng();
+    }
+  }
+
+  private buildValidFallbackPng(): Buffer {
+    // 67-byte minimal valid RGBA PNG (1x1 pixel)
+    return Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+      0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41,
+      0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
+      0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00,
+      0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
+      0x42, 0x60, 0x82,
+    ]);
   }
 }

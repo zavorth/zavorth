@@ -19,12 +19,16 @@ const OBSERVATION_TOOLS = new Set([
   'sessions.history',
   'sessions.list',
   'zavorth_action',
+  'zavorth_design_tokens',
+  'zavorth_design_share',
+  'zavorth_design_critique',
 ]);
 
 const DRAFT_TOOLS = new Set([
   'selfmod.preview',
   'patch.preview',
   'diff.preview',
+  'zavorth_design_comment',
 ]);
 
 const WORKSPACE_MUTATION_TOOLS = new Set([
@@ -36,6 +40,10 @@ const WORKSPACE_MUTATION_TOOLS = new Set([
   'edit',
   'multiedit',
   'notebookedit',
+  'zavorth_design_generate',
+  'zavorth_design_tweak',
+  'zavorth_design_direct_edit',
+  'zavorth_sandbox_serve',
 ]);
 
 const EXTERNAL_EGRESS_TOOLS = new Set([
@@ -140,6 +148,14 @@ export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
     descriptor('email.send', 'external_egress', 'send email', 'channel', 'External human-visible email send.'),
     descriptor('telegram.send', 'external_egress', 'send telegram message', 'channel', 'External Telegram send.'),
     descriptor('secret.read', 'credential_or_config', 'read secret', 'secret', 'Secret access.', 'secret'),
+    descriptor('zavorth_design_tokens', 'observation', 'extract design tokens', 'workspace', 'Extract design tokens from canvas artifact or stylesheet.'),
+    descriptor('zavorth_design_share', 'observation', 'generate design share bundle', 'workspace', 'Generate static preview share bundle and link.'),
+    descriptor('zavorth_design_critique', 'observation', 'evaluate design critique', 'workspace', 'Evaluate design artifact against accessibility, contrast, and layout criteria.'),
+    descriptor('zavorth_design_comment', 'draft', 'record anchored design comment', 'workspace', 'Record design comment and propose structured resolution.'),
+    descriptor('zavorth_design_generate', 'workspace_mutation', 'generate design artifact', 'workspace', 'Synthesize or scaffold a new design artifact canvas.'),
+    descriptor('zavorth_design_tweak', 'workspace_mutation', 'apply design tweak', 'workspace', 'Apply zero-token or parametric styling tweak to canvas.'),
+    descriptor('zavorth_design_direct_edit', 'workspace_mutation', 'direct edit design markup', 'workspace', 'Apply targeted AST/DOM mutation to canvas artifact.'),
+    descriptor('zavorth_sandbox_serve', 'workspace_mutation', 'serve sandbox preview', 'process', 'Spin up sandboxed preview server on local loopback.'),
   ];
 }
 
