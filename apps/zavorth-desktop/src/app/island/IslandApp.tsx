@@ -66,8 +66,8 @@ export function IslandApp() {
 
       if (payload.approvalRequest) {
         renderer.setState('approval');
-        renderer.emote('alert');
-        renderer.audio.play('chime');
+        renderer.emote('surprised');
+        renderer.audio.play('spark');
       } else if (payload.isBusy) {
         if (payload.activeSubagentsCount > 0) {
           renderer.setState('working');

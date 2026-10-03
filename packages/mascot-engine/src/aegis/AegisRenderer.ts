@@ -325,4 +325,8 @@ export class AegisRenderer {
     // 5. DRAW FOREGROUND SUBAGENTS (Strict Z-Order: In front / sides of Mascot)
     this.swarm.drawForeground(ctx, cy);
   }
+
+  public destroy(): void {
+    this.audio.setEnabled(false);
+  }
 }
