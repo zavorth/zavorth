@@ -161,6 +161,10 @@ declare global {
         setWorkspaceTransfer?: (transferring: boolean) => void
         setBounds: (bounds: { x: number; y: number; width: number; height: number }) => void
         resetLayout: () => Promise<{ ok: boolean }>
+        /** Opt-in overlay z-order (default OFF). Main persists the pref; the
+         *  replies carry the authoritative value for the renderer to adopt. */
+        getAlwaysOnTop?: () => Promise<{ on: boolean }>
+        setAlwaysOnTop?: (on: boolean) => Promise<{ on: boolean }>
         setFrost: (showing: boolean) => Promise<{ ok: boolean }>
         setSession: (sessionId: null | string) => void
         onGoto: (callback: (sessionId: string) => void) => () => void

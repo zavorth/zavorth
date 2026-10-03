@@ -135,6 +135,11 @@ const desktopBridge = {
     setWorkspaceTransfer: transferring => ipcRenderer.send('zavorth:hud:workspace-transfer', transferring),
     setBounds: bounds => ipcRenderer.send('zavorth:hud:set-bounds', bounds),
     resetLayout: () => ipcRenderer.invoke('zavorth:hud:reset-layout'),
+    // Opt-in overlay z-order (default OFF). Main persists it so a fresh spawn
+    // honours the choice without the renderer's help; the replies are
+    // authoritative so the HUD's toggle adopts main's answer.
+    getAlwaysOnTop: () => ipcRenderer.invoke('zavorth:hud:always-on-top:get'),
+    setAlwaysOnTop: (on: boolean) => ipcRenderer.invoke('zavorth:hud:set-always-on-top', on),
     // Whether the band covers the window below the bar. Main pairs it with the
     // user's translucency setting to decide the native frost (macOS vibrancy /
     // Windows 11 DWM backdrop) — see hudFrostFor.

@@ -18,6 +18,11 @@ export interface HudIpcDeps {
   /** Main's authoritative translucency state (Settings → Appearance). */
   getTranslucencyState: () => TranslucencyState
   getHudWindow: () => BrowserWindow | null
+  /** Main's persisted always-on-top pref (default OFF — spawn reads it). */
+  getHudAlwaysOnTop: () => boolean
+  /** Flip the pref, persist it, and apply it to the live window. Returns the
+   *  authoritative value so the renderer adopts main's answer. */
+  setHudAlwaysOnTop: (on: boolean) => boolean
   openHudWindow: (sessionId: null | string, profile: null | string) => void
   closeHudWindow: () => void
   resetHudLayout: () => boolean
@@ -28,6 +33,8 @@ export function registerHudIpc({
   isMac,
   getTranslucencyState,
   getHudWindow,
+  getHudAlwaysOnTop,
+  setHudAlwaysOnTop,
   openHudWindow,
   closeHudWindow,
   resetHudLayout,
@@ -149,6 +156,13 @@ export function registerHudIpc({
 
     return { ok: true }
   })
+
+  // Always-on-top is OPT-IN (default OFF). Main owns the value because the
+  // window exists before any renderer does; the HUD quick-actions row is the
+  // visible toggle, reading it here and writing through set-always-on-top.
+  ipcMain.handle('zavorth:hud:always-on-top:get', () => ({ on: getHudAlwaysOnTop() }))
+
+  ipcMain.handle('zavorth:hud:set-always-on-top', (_event, on) => ({ on: setHudAlwaysOnTop(Boolean(on)) }))
 
   // Let clicks fall through the HUD wherever it isn't really there. An
   // always-on-top window eats every click inside its rectangle, and most of that
