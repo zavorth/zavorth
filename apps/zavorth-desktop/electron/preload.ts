@@ -114,6 +114,37 @@ const desktopBridge = {
       return () => ipcRenderer.removeListener('zavorth:pet-overlay:control', listener)
     }
   },
+  island: {
+    getMode: () => ipcRenderer.invoke('zavorth:island:get-mode'),
+    setMode: mode => ipcRenderer.send('zavorth:island:set-mode', mode),
+    updateRect: rect => ipcRenderer.send('zavorth:island:update-rect', rect),
+    pushState: payload => ipcRenderer.send('zavorth:island:state', payload),
+    sendControl: payload => ipcRenderer.send('zavorth:island:control', payload),
+    onMode: callback => {
+      const listener = (_event, mode) => callback(mode)
+      ipcRenderer.on('zavorth:island:mode', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:island:mode', listener)
+    },
+    onHover: callback => {
+      const listener = (_event, hovered) => callback(hovered)
+      ipcRenderer.on('zavorth:island:hover', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:island:hover', listener)
+    },
+    onState: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('zavorth:island:state', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:island:state', listener)
+    },
+    onControl: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('zavorth:island:control', listener)
+
+      return () => ipcRenderer.removeListener('zavorth:island:control', listener)
+    }
+  },
   // HUD mode: the chrome-free floating chat. A full app renderer (own gateway)
   // sized as a floating bar, so it mounts the real composer. Main owns the
   // window; `onChanged` keeps every window's toggle truthful.

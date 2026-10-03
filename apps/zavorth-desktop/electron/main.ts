@@ -434,6 +434,8 @@ import {
 } from './venv-blocker-scan'
 import { isZavorthOwnedVenvDaemon } from './venv-holder-select'
 import { fetchMarketplaceThemes, searchMarketplaceThemes } from './vscode-marketplace'
+import { createIslandWindowController } from './island-window-controller'
+import { registerIslandIpc } from './island-ipc'
 import { createWakeIndicatorWindowController } from './wake-indicator-window'
 import { enumerateWindowsFrontToBack, enumerationFailed, readWindowBelow } from './window-below'
 import {
@@ -13779,6 +13781,16 @@ const wakeIndicatorController = createWakeIndicatorWindowController({
   wireWindow: window => wireCommonWindowHandlers(window, zoomWiringForWindowKind('wakeIndicator'))
 })
 
+const islandWindowController = createIslandWindowController({
+  devServer: DEV_SERVER,
+  isMac: IS_MAC,
+  loadWindowUrl,
+  log: rememberLog,
+  preloadPath: PRELOAD_PATH,
+  rendererIndex: resolveRendererIndex,
+  wireWindow: window => wireCommonWindowHandlers(window, zoomWiringForWindowKind('wakeIndicator'))
+})
+
 const introRevealController = createIntroRevealWindowController({
   devServer: DEV_SERVER,
   enabled: GUEST_ONBOARDING,
@@ -14878,6 +14890,7 @@ function createWindow() {
   mainWindow.on('closed', () => {
     closePetOverlay()
     wakeIndicatorController.close()
+    islandWindowController.destroy()
     introRevealController.destroy()
 
     if (mainWindow === createdMainWindow) {
@@ -15349,6 +15362,12 @@ registerPetOverlayIpc({
   getPetOverlayWindow: () => petOverlayWindow,
   openPetOverlay,
   closePetOverlay
+})
+
+// --- Zavorth Dynamic Island — see island-ipc.ts. ---------------------------
+registerIslandIpc({
+  getMainWindow: () => mainWindow,
+  getIslandController: () => islandWindowController
 })
 
 // --- HUD mode (chrome-free floating chat) — see hud-ipc.ts. ---------------
@@ -18409,6 +18428,12 @@ app.whenReady().then(() => {
   // captured by the original transaction before removing the journal entry.
   void resumeManagedSshRecoveries()
   createWindow()
+  islandWindowController.spawn()
+
+  const repositionIsland = () => islandWindowController.reposition()
+  screen.on('display-added', repositionIsland)
+  screen.on('display-metrics-changed', repositionIsland)
+  screen.on('display-removed', repositionIsland)
 
   // Win/Linux cold start: the launching deep-link URL is in our own argv.
   const _coldStartLink = _extractDeepLink(process.argv)

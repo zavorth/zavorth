@@ -9,11 +9,6 @@ export const AEGIS_CLI_ASCII_ART = [
   'Local-first governed agent OS',
 ] as const;
 
-/**
- * @deprecated Legacy alias to ensure zero breakages across consumers. Use AEGIS_CLI_ASCII_ART.
- */
-export const ZAVORTH_CLI_FOX_MASCOT = AEGIS_CLI_ASCII_ART;
-
 export const ZAVORTH_CLI_MASCOT_WIDTH = 38;
 
 export function formatZavorthMascotLine(

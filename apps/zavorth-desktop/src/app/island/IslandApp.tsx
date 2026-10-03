@@ -1,32 +1,28 @@
 import './island.css';
 
 import { useEffect, useRef, useState } from 'react';
-import { AegisRenderer, type AegisStateId } from '../../../../../packages/mascot-engine/src/index.js';
-
-export interface HitlCardData {
-  id: string;
-  title: string;
-  diffSnippet?: string;
-  command?: string;
-  dangerLevel: 'low' | 'medium' | 'high';
-}
+import { AegisRenderer } from '../../../../../packages/mascot-engine/src/index.js';
+import type {
+  IslandControl,
+  IslandMode,
+  IslandStatePayload,
+} from '@/store/island-types';
 
 export function IslandApp() {
-  const [mode, setMode] = useState<'strip' | 'panel' | 'pinned'>('strip');
+  const [mode, setMode] = useState<IslandMode>('strip');
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [swarmCount, setSwarmCount] = useState(0);
-  const [hitlData, setHitlData] = useState<HitlCardData | null>(null);
+  const [liveState, setLiveState] = useState<IslandStatePayload | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<AegisRenderer | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  // 1. Initialize Aegis Canvas & Animation Loop
+  // 1. Initialize Aegis Canvas & 240Hz Kinematic Animation Loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Retina 2x sizing
     const dpr = window.devicePixelRatio || 1;
     canvas.width = 320 * dpr;
     canvas.height = 320 * dpr;
@@ -51,34 +47,68 @@ export function IslandApp() {
 
     return () => {
       cancelAnimationFrame(animId);
+      renderer.destroy();
     };
   }, []);
 
-  // 2. Sync IPC from Electron Main Process
+  // 2. Synchronize Live State and Mode via Desktop IPC
   useEffect(() => {
-    const electron = (window as unknown as { electron?: { ipcRenderer: { on: (ch: string, fn: (...args: unknown[]) => void) => void } } }).electron;
+    const island = window.zavorthDesktop?.island;
+    if (!island) return;
 
-    // Listen for mode changes
-    electron?.ipcRenderer.on('zavorth:island:mode', (_e, nextMode) => {
-      setMode(nextMode as 'strip' | 'panel' | 'pinned');
+    const offState = island.onState((payload: IslandStatePayload) => {
+      setLiveState(payload);
+      const renderer = rendererRef.current;
+      if (!renderer) return;
+
+      setSwarmCount(payload.activeSubagentsCount);
+      renderer.swarm.setSubagentCount(payload.activeSubagentsCount);
+
+      if (payload.approvalRequest) {
+        renderer.setState('approval');
+        renderer.emote('alert');
+        renderer.audio.play('chime');
+      } else if (payload.isBusy) {
+        if (payload.activeSubagentsCount > 0) {
+          renderer.setState('working');
+        } else if (payload.isAwaiting) {
+          renderer.setState('thinking');
+        } else {
+          renderer.setState('working');
+        }
+      } else {
+        renderer.setState('idle');
+      }
     });
 
-    // Listen for swarm count updates
-    electron?.ipcRenderer.on('zavorth:island:swarm-count', (_e, count) => {
-      const c = Number(count) || 0;
-      setSwarmCount(c);
-      rendererRef.current?.swarm.setSubagentCount(c);
+    const offMode = island.onMode((nextMode: IslandMode) => {
+      setMode(nextMode);
     });
 
-    // Listen for HITL approval requests
-    electron?.ipcRenderer.on('zavorth:island:hitl-request', (_e, req) => {
-      setHitlData(req as HitlCardData);
-      setMode('pinned');
-      rendererRef.current?.setState('approval');
-    });
+    // Notify main renderer that the Island surface is ready to receive state
+    island.sendControl({ type: 'ready' });
+
+    return () => {
+      offState();
+      offMode();
+    };
   }, []);
 
-  // 3. Drag & Drop File Ingestion
+  // 3. Report Surface Geometry for Native Cursor Hit-Testing
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !window.zavorthDesktop?.island) return;
+
+    const rect = el.getBoundingClientRect();
+    window.zavorthDesktop.island.updateRect({
+      x: Math.round(rect.left),
+      y: Math.round(rect.top),
+      w: Math.round(rect.width),
+      h: Math.round(rect.height),
+    });
+  }, [mode]);
+
+  // 4. Native Drag & Drop Ingestion
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -101,34 +131,51 @@ export function IslandApp() {
       rendererRef.current?.emote('happy');
       rendererRef.current?.audio.play('pop');
 
-      // Forward dropped file paths to agent runtime via IPC
-      const filePaths = files.map((f) => (f as unknown as { path?: string }).path || f.name);
-      const electron = (window as unknown as { electron?: { ipcRenderer: { send: (ch: string, data: unknown) => void } } }).electron;
-      electron?.ipcRenderer.send('zavorth:island:file-drop', filePaths);
+      const filePaths = files
+        .map((f) => (f as unknown as { path?: string }).path || f.name)
+        .filter(Boolean);
+
+      window.zavorthDesktop?.island?.sendControl({
+        type: 'file-drop',
+        filePaths,
+      });
     }
   };
 
+  // 5. Human-In-The-Loop Approval Handlers
   const handleApprove = () => {
-    if (!hitlData) return;
+    if (!liveState?.approvalRequest) return;
     rendererRef.current?.emote('proud');
     rendererRef.current?.audio.play('wink');
-    const electron = (window as unknown as { electron?: { ipcRenderer: { send: (ch: string, data: unknown) => void } } }).electron;
-    electron?.ipcRenderer.send('zavorth:island:hitl-decision', { id: hitlData.id, decision: 'approved' });
-    setHitlData(null);
-    setMode('strip');
-    rendererRef.current?.setState('idle');
+
+    window.zavorthDesktop?.island?.sendControl({
+      type: 'approval-decision',
+      sessionId: liveState.approvalRequest.sessionId,
+      requestId: liveState.approvalRequest.requestId,
+      serverRequestId: liveState.approvalRequest.serverRequestId,
+      choice: 'once',
+    });
   };
 
   const handleDeny = () => {
-    if (!hitlData) return;
+    if (!liveState?.approvalRequest) return;
     rendererRef.current?.emote('annoyed');
     rendererRef.current?.audio.play('annoyed');
-    const electron = (window as unknown as { electron?: { ipcRenderer: { send: (ch: string, data: unknown) => void } } }).electron;
-    electron?.ipcRenderer.send('zavorth:island:hitl-decision', { id: hitlData.id, decision: 'denied' });
-    setHitlData(null);
-    setMode('strip');
-    rendererRef.current?.setState('idle');
+
+    window.zavorthDesktop?.island?.sendControl({
+      type: 'approval-decision',
+      sessionId: liveState.approvalRequest.sessionId,
+      requestId: liveState.approvalRequest.requestId,
+      serverRequestId: liveState.approvalRequest.serverRequestId,
+      choice: 'deny',
+    });
   };
+
+  const handleOpenApp = () => {
+    window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
+  };
+
+  const approval = liveState?.approvalRequest;
 
   return (
     <div className="island-container" ref={containerRef}>
@@ -141,7 +188,7 @@ export function IslandApp() {
       >
         <div className="island-content">
           {/* Left: Aegis Mascot Stage */}
-          <div className="island-stage">
+          <div className="island-stage" onClick={handleOpenApp}>
             <canvas ref={canvasRef} className="island-canvas" />
           </div>
 
@@ -149,35 +196,32 @@ export function IslandApp() {
           <div className="island-cockpit">
             {/* Header */}
             <div className="island-header">
-              <div className="island-brand">
+              <div className="island-brand" onClick={handleOpenApp}>
                 <span className="island-brand-tag">Aegis Core</span>
                 <span className="island-title">Zavorth Island</span>
               </div>
               <div className="island-status-pill">
                 <span className="island-status-dot" />
-                <span>{hitlData ? 'Aprovação Pendente' : 'Supervisão Ativa'}</span>
+                <span>{approval ? 'Pending Approval' : 'Active Supervision'}</span>
               </div>
             </div>
 
-            {/* Middle: Either HITL Card or Drag & Drop Zone */}
-            {hitlData ? (
+            {/* Middle: Either Live Approval Card or Drag & Drop Attachment Zone */}
+            {approval ? (
               <div className="island-hitl-card">
                 <div className="island-hitl-title">
                   <span>🛡️</span>
-                  <span>{hitlData.title}</span>
+                  <span>{approval.description}</span>
                 </div>
-                {hitlData.diffSnippet && (
-                  <pre className="island-hitl-diff">{hitlData.diffSnippet}</pre>
-                )}
-                {hitlData.command && (
-                  <pre className="island-hitl-diff">$ {hitlData.command}</pre>
+                {approval.command && (
+                  <pre className="island-hitl-diff">$ {approval.command}</pre>
                 )}
                 <div className="island-hitl-actions">
                   <button className="island-btn island-btn-deny" onClick={handleDeny}>
-                    Recusar
+                    Deny
                   </button>
                   <button className="island-btn island-btn-approve" onClick={handleApprove}>
-                    Aprovar Ação
+                    Approve Action
                   </button>
                 </div>
               </div>
@@ -189,14 +233,14 @@ export function IslandApp() {
                 onDrop={handleDrop}
               >
                 <span className="island-drop-icon">📥</span>
-                <span>Arraste arquivos aqui para entregar ao agente</span>
+                <span>Drop files here to deliver to active session</span>
               </div>
             )}
 
             {/* Footer Bar */}
             <div className="island-swarm-bar">
-              <span>Enxame: {swarmCount} subagentes</span>
-              <span>Atalho: Ctrl+Shift+Space</span>
+              <span>Swarm: {swarmCount} active subagent{swarmCount === 1 ? '' : 's'}</span>
+              <span>Shortcut: Ctrl+Shift+Space</span>
             </div>
           </div>
         </div>

@@ -11,6 +11,7 @@ import type {
   PetOverlayOpenRequest,
   PetOverlayStatePayload
 } from './store/pet-overlay'
+import type { IslandControl, IslandMode, IslandRect, IslandStatePayload } from './store/island-types'
 import type { QuickEntryStatePush, QuickEntryStatus, QuickEntrySubmitPayload } from './store/quick-entry'
 import type { ScreenshotApi } from '../electron/command-screenshot-types'
 
@@ -109,6 +110,17 @@ declare global {
         control: (payload: PetOverlayControl) => void
         onState: (callback: (payload: PetOverlayStatePayload) => void) => () => void
         onControl: (callback: (payload: PetOverlayControl) => void) => () => void
+      }
+      island?: {
+        getMode: () => Promise<IslandMode>
+        setMode: (mode: IslandMode) => void
+        updateRect: (rect: IslandRect) => void
+        pushState: (payload: IslandStatePayload) => void
+        sendControl: (payload: IslandControl) => void
+        onMode: (callback: (mode: IslandMode) => void) => () => void
+        onHover: (callback: (hovered: boolean) => void) => () => void
+        onState: (callback: (payload: IslandStatePayload) => void) => () => void
+        onControl: (callback: (payload: IslandControl) => void) => () => void
       }
       // Intro reveal: the full-screen first-run brand sequence. The main
       // renderer owns the phase; the overlay window (`?win=intro`) owns
