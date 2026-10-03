@@ -3181,5 +3181,64 @@
     "savedCalls": "Chamadas API Poupadas",
     "totalProcessed": "Total Processado",
     "peakCached": "Pico em cache"
+  },
+  "studio": {
+    "title": "Bancada Zavorth Studio",
+    "designMode": {
+      "draft": "Rascunho",
+      "review": "Revisão",
+      "publish": "Publicação"
+    },
+    "tabs": {
+      "editor": "Editor de Código",
+      "markdown": "Markdown ao Vivo",
+      "diff": "Visualizador de Diffs",
+      "nodemap": "Mapa 2D de Nós",
+      "artifacts": "Artefatos",
+      "logs": "Logs",
+      "variants": "Variantes (3-Up)",
+      "tokens": "Tokens de Design",
+      "inspector": "Inspetor",
+      "critique": "Crítica de UI e Acessibilidade"
+    },
+    "viewModes": {
+      "split": "Visão Dividida",
+      "full": "Tela Cheia",
+      "variants3up": "Variantes 3-Up",
+      "collapsed": "Recolhido"
+    },
+    "variants": {
+      "selectActive": "Selecionar como Ativo",
+      "active": "Ativo",
+      "round": "Rodada",
+      "tokens": "Tokens",
+      "cost": "Custo"
+    },
+    "tokens": {
+      "title": "Tokens do Design System",
+      "copyCss": "Copiar Variáveis CSS",
+      "colors": "Cores",
+      "typography": "Tipografia",
+      "spacing": "Escala de Espaçamento",
+      "radii": "Raios de Borda",
+      "shadows": "Sombras de Elevação"
+    },
+    "inspector": {
+      "title": "Inspetor de Elementos DOM",
+      "activeElement": "Elemento Ativo",
+      "selector": "Seletor",
+      "stableId": "Âncora Estável",
+      "geometry": "Geometria",
+      "directEdit": "Zero tokens de LLM para ajustes manuais de estilo"
+    },
+    "critique": {
+      "title": "Crítica de UI e Governança de Qualidade",
+      "score": "Pontuação A11y",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Auto-Corrigir A11y (0 tokens)",
+      "autoFixSuccess": "Correções matemáticas determinísticas aplicadas sem gastar tokens",
+      "issues": "Problemas Detectados",
+      "checklist": "Checklist de Acessibilidade"
+    }
   }
 }

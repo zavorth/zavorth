@@ -3181,5 +3181,64 @@
     "deduplicatedRequests": "Deduplicated Requests",
     "savedCalls": "Saved API Calls",
     "totalProcessed": "Total Requests Processed"
+  },
+  "studio": {
+    "title": "Zavorth Studio Workspace",
+    "designMode": {
+      "draft": "Draft",
+      "review": "Review",
+      "publish": "Publish"
+    },
+    "tabs": {
+      "editor": "Code Editor",
+      "markdown": "Live Markdown",
+      "diff": "Diff Viewer",
+      "nodemap": "2D Node Map",
+      "artifacts": "Artifacts",
+      "logs": "Logs",
+      "variants": "Variants (3-Up)",
+      "tokens": "Design Tokens",
+      "inspector": "Inspector",
+      "critique": "UI Critique & A11y"
+    },
+    "viewModes": {
+      "split": "Split View",
+      "full": "Full Screen",
+      "variants3up": "3-Up Variants",
+      "collapsed": "Collapsed"
+    },
+    "variants": {
+      "selectActive": "Select as Active",
+      "active": "Active",
+      "round": "Round",
+      "tokens": "Tokens",
+      "cost": "Cost"
+    },
+    "tokens": {
+      "title": "Design System Tokens",
+      "copyCss": "Copy CSS Variables",
+      "colors": "Colors",
+      "typography": "Typography",
+      "spacing": "Spacing Scale",
+      "radii": "Border Radii",
+      "shadows": "Elevation Shadows"
+    },
+    "inspector": {
+      "title": "DOM Element Inspector",
+      "activeElement": "Active Element",
+      "selector": "Selector",
+      "stableId": "Stable Anchor",
+      "geometry": "Geometry",
+      "directEdit": "Zero LLM tokens used for manual styling"
+    },
+    "critique": {
+      "title": "UI Critique & Quality Governance",
+      "score": "A11y Score",
+      "wcag": "WCAG 2.2 AA",
+      "autoFix": "Auto-Fix A11y (0 tokens)",
+      "autoFixSuccess": "Deterministic mathematical repairs applied without LLM tokens",
+      "issues": "Detected Issues",
+      "checklist": "Accessibility Checklist"
+    }
   }
 }

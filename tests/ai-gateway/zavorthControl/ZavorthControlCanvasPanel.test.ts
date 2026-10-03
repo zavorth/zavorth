@@ -5,6 +5,9 @@ import {
   type CanvasActiveDocument,
   type CanvasLogItem,
   type CanvasWorkspaceSnapshot,
+  type CanvasVariantItem,
+  type CanvasCritiqueReport,
+  type CanvasInspectedElement,
 } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
 import { CanvasSurface } from '../../../src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.js';
 import { useZavorthControlOperatorWorkbench } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/useZavorthControlOperatorWorkbench.js';
@@ -398,6 +401,165 @@ const isCanvasReady = true;
       const result = useZavorthControlOperatorWorkbench(customViewModel);
       expect(result.canonicalPath).toBe('/custom/route');
       expect(result.status).toBe('ready');
+    });
+  });
+  describe('Wave 8: Studio Surface Consolidation, 3-Up Variants, Tokens, Inspector & Critique', () => {
+    it('renders designMode selector with DRAFT, REVIEW, and PUBLISH states', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-wave8-mode',
+          designMode: 'review',
+        }),
+      );
+
+      expect(html).toContain('DRAFT');
+      expect(html).toContain('REVIEW');
+      expect(html).toContain('PUBLISH');
+      expect(html).toContain('zv-badge--active');
+    });
+
+    it('renders Tab 7: 3-Up Comparative Variants Panel with default variants A, B, C', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          activeSessionId: 'sess-wave8-var',
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-variants-panel');
+      expect(html).toContain('zv-canvas-variants-grid');
+      expect(html).toContain('Variant A — Core Layout');
+      expect(html).toContain('Variant B — Bold Modern');
+      expect(html).toContain('Variant C — Minimalist Editorial');
+      expect(html).toContain('ACTIVE');
+      expect(html).toContain('Select as Active');
+      expect(html).toContain('Round 1');
+    });
+
+    it('renders custom variants when supplied via variants prop', () => {
+      const customVariants: CanvasVariantItem[] = [
+        {
+          id: 'v-custom-1',
+          name: 'Hero Minimalist',
+          round: 4,
+          promptTokens: 1200,
+          completionTokens: 850,
+          estimatedCostUsd: 0.0035,
+          status: 'ready',
+          summary: 'Clean Scandinavian styling with zero borders',
+        },
+      ];
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          variants: customVariants,
+          activeVariantId: 'v-custom-1',
+        }),
+      );
+
+      expect(html).toContain('Hero Minimalist');
+      expect(html).toContain('Round 4');
+      expect(html).toContain('Clean Scandinavian styling with zero borders');
+      expect(html).toContain('1200 tokens');
+    });
+
+    it('renders Tab 8: Design System Tokens Panel with color swatches and scales', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'tokens',
+          activeSessionId: 'sess-wave8-tokens',
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-tokens-panel');
+      expect(html).toContain('Brand Color Palette');
+      expect(html).toContain('Scale &amp; Metrics');
+      expect(html).toContain('zv-canvas-swatch-card');
+      expect(html).toContain('Copy CSS Variables');
+    });
+
+    it('renders Tab 9: DOM Element Inspector Rail with zero-token styling details', () => {
+      const customElement: CanvasInspectedElement = {
+        selector: 'button.zv-cta-primary',
+        stableId: 'cta-btn-main',
+        tag: 'BUTTON',
+        dimensions: { width: 148, height: 42 },
+        styles: {
+          '--zv-primary': '#4f46e5',
+          '--zv-radius': '10px',
+        },
+        text: 'Deploy Now',
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'inspector',
+          inspectedElement: customElement,
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-inspector-panel');
+      expect(html).toContain('button.zv-cta-primary');
+      expect(html).toContain('cta-btn-main');
+      expect(html).toContain('148px × 42px');
+      expect(html).toContain('Zero-token instant physics');
+    });
+
+    it('renders Tab 10: WCAG 2.2 AA Critique and Auto-Fix Panel', () => {
+      const customCritique: CanvasCritiqueReport = {
+        score: 98,
+        complianceLevel: 'AA',
+        issues: [
+          {
+            id: 'wcag-contrast-1',
+            label: 'Insufficient contrast ratio on secondary button text (3.8:1 < 4.5:1)',
+            severity: 'high',
+            category: 'contrast',
+            fixAvailable: true,
+          },
+        ],
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'critique',
+          critique: customCritique,
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-critique-panel');
+      expect(html).toContain('98');
+      expect(html).toContain('Compliance: AA (Verified)');
+      expect(html).toContain('Insufficient contrast ratio on secondary button text');
+      expect(html).toContain('Auto-Fix A11y (0 tokens)');
+      expect(html).toContain('Heuristic Quality Checks');
+    });
+
+    it('uses previewUrl with allow-scripts allow-same-origin sandbox for live engine preview', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          previewUrl: 'http://127.0.0.1:49200/preview/sess-alpha',
+          codeContent: '<h1>Living Studio</h1>',
+        }),
+      );
+
+      expect(html).toContain('src="http://127.0.0.1:49200/preview/sess-alpha"');
+      expect(html).toContain('sandbox="allow-scripts allow-same-origin"');
+    });
+
+    it('exposes all 10 tabs and 3-Up view toggle in header', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-wave8-tabs',
+        }),
+      );
+
+      expect(html).toContain('Variants (3-Up)');
+      expect(html).toContain('Design Tokens');
+      expect(html).toContain('Inspector');
+      expect(html).toContain('UI Critique');
+      expect(html).toContain('title="3-Up Comparative Variants View"');
     });
   });
 });

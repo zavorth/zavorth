@@ -810,6 +810,10 @@ function renderCanvas(session: CanvasSession) {
     </button>
   `).join('');
   root.innerHTML = `
+    <div class="z-canvas-studio-notice" role="note" style="padding: 6px 12px; background: rgba(59, 130, 246, 0.1); border-bottom: 1px solid rgba(59, 130, 246, 0.25); font-size: 12px; display: flex; align-items: center; justify-content: space-between;">
+      <span><strong>${escapeHtml(t('Zavorth Studio Unified Surface'))}:</strong> ${escapeHtml(t('Full 3-Up variants, live tokens, DOM inspector, and WCAG critique are active on the primary Studio panel.'))}</span>
+      <span class="badge" style="font-size: 11px; opacity: 0.85;">Session ${escapeHtml(session.sessionId)}</span>
+    </div>
     <div class="z-canvas-topbar">
       <div>
         <span>${escapeHtml(t('Z-Canvas'))}</span>
