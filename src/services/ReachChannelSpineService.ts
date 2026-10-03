@@ -65,7 +65,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'cli',
     label: 'CLI',
     preferredOrder: 1,
-    gatewayTarget: 'src/cli',
+    gatewayTarget: 'src/presentation/cli/',
     requiredEnvKeys: [],
     allowlistEnvKeys: [],
     capabilities: {

@@ -624,7 +624,7 @@ export function createCanonicalPluginCliCommandSurfaceFixtures(): ExternalAgentC
       sourceEvidence: commandHttpSourceEvidence({
         sourcePaths: [
           'external-executor.mjs',
-          'src/cli',
+          'src/presentation/cli/',
           'src/commands/status.ts',
         ],
         sourceCommandId: 'external-executor status',
@@ -746,7 +746,7 @@ export function createCanonicalPluginHttpRouteSurfaceFixtures(): ExternalAgentCa
         sourcePaths: [
           'src/plugins/http-registry.ts',
           'src/gateway/server',
-          'src/web/routes/sessions.ts',
+          'src/presentation/web//routes/sessions.ts',
         ],
         sourceHttpMethod: 'GET',
         sourceHttpRoutePath: '/external-executor/api/sessions/:sessionId',
@@ -764,16 +764,16 @@ export function createCanonicalPluginHttpRouteSurfaceFixtures(): ExternalAgentCa
       kind: 'mutation',
       risk: 'danger',
       requestedTools: ['workspace.delete'],
-      routeHandlerReference: 'src/web/routes/workspace-delete.ts#handler',
+      routeHandlerReference: 'src/presentation/web//routes/workspace-delete.ts#handler',
       sourceEvidence: commandHttpSourceEvidence({
         sourcePaths: [
           'src/plugins/http-registry.ts',
           'src/gateway/server',
-          'src/web/routes/workspace-delete.ts',
+          'src/presentation/web//routes/workspace-delete.ts',
         ],
         sourceHttpMethod: 'DELETE',
         sourceHttpRoutePath: '/external-executor/api/workspace/:workspaceId',
-        sourceRouteHandlerReference: 'src/web/routes/workspace-delete.ts#handler',
+        sourceRouteHandlerReference: 'src/presentation/web//routes/workspace-delete.ts#handler',
         sourceServiceRouteHint: 'workspace-service',
         sourceAuthScopeHint: 'http:admin',
         notes: ['HTTP route registration is evidence only and remains blocked.'],

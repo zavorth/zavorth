@@ -77,7 +77,7 @@ const TRUST_LOOP_MODULES = [
 const FEATURE_PRESERVATION = [
   {
     feature: 'chat',
-    paths: ['src/cli', 'docs/product/interfaces/cli.md'],
+    paths: ['src/presentation/cli/', 'docs/product/interfaces/cli.md'],
   },
   {
     feature: 'approvals',
@@ -88,7 +88,7 @@ const FEATURE_PRESERVATION = [
   },
   {
     feature: 'receipts',
-    paths: ['src/services/proof/ProofLedgerService.ts', 'src/cli/ProofLedgerCli.ts'],
+    paths: ['src/services/proof/ProofLedgerService.ts', 'src/presentation/cli//ProofLedgerCli.ts'],
   },
   {
     feature: 'absorb',
@@ -101,7 +101,7 @@ const FEATURE_PRESERVATION = [
     feature: 'import',
     paths: [
       'docs/product/migration-workspace.md',
-      'src/cli/MigrationCli.ts',
+      'src/presentation/cli//MigrationCli.ts',
     ],
   },
   {

@@ -15,7 +15,7 @@ const bannedRoots = [
   'src/runtime',
   'src/api',
   'src/config',
-  'src/zavorth-control',
+  'src/presentation/zavorth-control/',
   'src/domain/ecosystem/tools/',
   'src/host',
   'src/providers',

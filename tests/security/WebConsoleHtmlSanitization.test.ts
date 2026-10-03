@@ -4,7 +4,7 @@ import path from 'path';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const WEB_CONSOLE_SCRIPT_ROOTS = [
-  'src/services/web-console-runtime-shell-script',
+  'src/domain/surface/infrastructure/adapters/web-console-runtime-shell-script/',
   'src/domain/surface/presentation/web-console/web-console-runtime-shell-script',
 ];
 

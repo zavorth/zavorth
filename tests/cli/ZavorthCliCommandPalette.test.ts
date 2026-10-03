@@ -37,8 +37,8 @@ describe('Zavorth CLI workspace tree fuzzy filter', () => {
   const nodes = [
     { name: 'README.md', relativePath: 'README.md', directory: false, badge: ' ' as const, depth: 0, children: [] },
     { name: 'index.ts', relativePath: 'src/index.ts', directory: false, badge: 'M' as const, depth: 1, children: [] },
-    { name: 'cli', relativePath: 'src/cli', directory: true, badge: ' ' as const, depth: 1, children: [] },
-    { name: 'theme.ts', relativePath: 'src/cli/theme.ts', directory: false, badge: ' ' as const, depth: 2, children: [] },
+    { name: 'cli', relativePath: 'src/presentation/cli/', directory: true, badge: ' ' as const, depth: 1, children: [] },
+    { name: 'theme.ts', relativePath: 'src/presentation/cli//theme.ts', directory: false, badge: ' ' as const, depth: 2, children: [] },
   ];
 
   it('returns all nodes for an empty query', () => {
@@ -49,13 +49,13 @@ describe('Zavorth CLI workspace tree fuzzy filter', () => {
   it('matches by substring in name or path', () => {
     const result = filterWorkspaceTreeByQuery(nodes, 'theme');
     expect(result).toHaveLength(1);
-    expect(result[0].relativePath).toBe('src/cli/theme.ts');
+    expect(result[0].relativePath).toBe('src/presentation/cli//theme.ts');
     expect(filterWorkspaceTreeByQuery(nodes, 'src/')).toHaveLength(3);
   });
 
   it('matches fuzzy sub-sequences across the path', () => {
     const result = filterWorkspaceTreeByQuery(nodes, 'scthm');
-    expect(result.map((node) => node.relativePath)).toContain('src/cli/theme.ts');
+    expect(result.map((node) => node.relativePath)).toContain('src/presentation/cli//theme.ts');
   });
 
   it('returns empty when nothing matches', () => {

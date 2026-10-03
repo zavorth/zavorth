@@ -8,7 +8,7 @@ const sensitiveRoots = [
   'src/services',
   'src/execution',
   'src/telegram',
-  'src/cli',
+  'src/presentation/cli/',
   'src/domain/gateway',
   'src/domain/surface',
 ];
