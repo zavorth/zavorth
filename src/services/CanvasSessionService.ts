@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type {
   CanvasAttemptSnapshot,
+  CanvasAttemptUsage,
   CanvasEgressEvent,
   CanvasFileSnapshot,
   CanvasPreviewDiagnostics,
@@ -20,11 +21,14 @@ ZavorthSpeculativeAttempt,
 
 export type CanvasSessionCreateInput = {
   engineId?: ExecutionEngineId;
+  designMode?: 'draft' | 'review' | 'publish';
   sandboxRunId?: string | null;
   files?: CanvasFileSnapshot[];
   diffs?: string[];
   logs?: string[];
   summary?: string;
+  usage?: CanvasAttemptUsage;
+  metadata?: Record<string, unknown>;
 };
 
 export type CanvasAttemptCreateInput = {
@@ -35,6 +39,13 @@ export type CanvasAttemptCreateInput = {
   logs?: string[];
   summary?: string;
   status?: CanvasAttemptSnapshot['status'];
+  usage?: CanvasAttemptUsage;
+  metadata?: Record<string, unknown>;
+};
+
+export type CanvasSessionServiceOptions = {
+  storageDir?: string;
+  enablePersistence?: boolean;
 };
 
 function defaultFiles(): CanvasFileSnapshot[] {
@@ -84,11 +95,22 @@ function statusFromSpeculative(status: ZavorthSpeculativeAttempt['status']): Can
 
 export class CanvasSessionService {
   private readonly sessions = new Map<string, CanvasSessionSnapshot>();
+  private readonly storageDir: string;
+  private readonly enablePersistence: boolean;
 
   public constructor(
     private readonly previewServer: CanvasPreviewServer,
     private readonly trace: GlassBoxTraceService,
-  ) {}
+    options?: CanvasSessionServiceOptions,
+  ) {
+    this.storageDir = options?.storageDir
+      ? path.resolve(options.storageDir)
+      : path.resolve(process.cwd(), 'data', 'runtime', 'canvas-sessions');
+    this.enablePersistence = options?.enablePersistence ?? true;
+    if (this.enablePersistence) {
+      this.loadSessionsFromDisk();
+    }
+  }
 
   public list(): CanvasSessionSnapshot[] {
     return Array.from(this.sessions.values());
@@ -115,11 +137,14 @@ export class CanvasSessionService {
       logs: input.logs ?? ['Canvas session created.'],
       summary: input.summary ?? 'Initial sandbox preview',
       status: 'ready',
+      usage: input.usage,
+      metadata: input.metadata,
     });
 
     const snapshot: CanvasSessionSnapshot = {
       sessionId,
       engineId: input.engineId ?? 'lite',
+      designMode: input.designMode ?? 'draft',
       sandboxRunId: input.sandboxRunId ?? null,
       attempts: [attempt],
       activeAttemptId: attempt.id,
@@ -133,6 +158,7 @@ export class CanvasSessionService {
     };
     this.sessions.set(sessionId, snapshot);
     await this.refreshPreview(snapshot);
+    this.persistSession(snapshot);
     this.trace.append({
       kind: 'canvas',
       title: 'Canvas session created',
@@ -199,6 +225,7 @@ export class CanvasSessionService {
     };
     this.sessions.set(sessionId, snapshot);
     await this.refreshPreview(snapshot);
+    this.persistSession(snapshot);
     this.trace.append({
       kind: 'canvas',
       title: 'Speculative sandbox synced to Canvas',
@@ -226,12 +253,15 @@ export class CanvasSessionService {
       logs: input.logs ?? ['Sandbox attempt recorded.'],
       summary: input.summary ?? `Sandbox attempt ${session.attempts.length + 1}`,
       status: input.status ?? 'ready',
+      usage: input.usage,
+      metadata: input.metadata,
     });
     session.attempts.push(attempt);
     session.activeAttemptId = attempt.id;
     session.sandboxRunId = input.sandboxRunId ?? session.sandboxRunId;
     session.updatedAt = new Date().toISOString();
     await this.refreshPreview(session);
+    this.persistSession(session);
     return session;
   }
 
@@ -243,6 +273,7 @@ export class CanvasSessionService {
     session.activeAttemptId = attempt.id;
     session.updatedAt = new Date().toISOString();
     await this.refreshPreview(session);
+    this.persistSession(session);
     this.trace.append({
       kind: 'canvas',
       title: 'Canvas attempt selected',
@@ -259,6 +290,7 @@ export class CanvasSessionService {
     if (!session) return null;
     session.egressEvents.unshift(event);
     session.updatedAt = new Date().toISOString();
+    this.persistSession(session);
     this.trace.append({
       kind: 'egress-blocked',
       title: 'Canvas egress blocked',
@@ -268,6 +300,21 @@ export class CanvasSessionService {
       metadata: { sessionId, url: event.url },
     });
     return session;
+  }
+
+  public delete(sessionId: string): boolean {
+    const deleted = this.sessions.delete(sessionId);
+    if (this.enablePersistence) {
+      try {
+        const filePath = this.filePathForSession(sessionId);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      } catch (error) {
+        logger.warn(`[Canvas Session] Failed to delete session file for ${sessionId}`, error);
+      }
+    }
+    return deleted;
   }
 
   public diagnostics(): {
@@ -280,6 +327,51 @@ export class CanvasSessionService {
     };
   }
 
+  private loadSessionsFromDisk(): void {
+    try {
+      if (!fs.existsSync(this.storageDir)) {
+        fs.mkdirSync(this.storageDir, { recursive: true });
+        return;
+      }
+      const fileNames = fs.readdirSync(this.storageDir);
+      for (const fileName of fileNames) {
+        if (!fileName.endsWith('.json')) continue;
+        const filePath = path.join(this.storageDir, fileName);
+        try {
+          const content = fs.readFileSync(filePath, 'utf8');
+          const parsed = JSON.parse(content) as CanvasSessionSnapshot;
+          if (parsed && typeof parsed.sessionId === 'string' && Array.isArray(parsed.attempts)) {
+            this.sessions.set(parsed.sessionId, parsed);
+          }
+        } catch (fileError) {
+          logger.warn(`[Canvas Session] Failed to load session from ${fileName}`, fileError);
+        }
+      }
+    } catch (error) {
+      logger.warn('[Canvas Session] Failed to initialize storage directory', error);
+    }
+  }
+
+  private filePathForSession(sessionId: string): string {
+    const safeName = sessionId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    return path.join(this.storageDir, `${safeName}.json`);
+  }
+
+  private persistSession(session: CanvasSessionSnapshot): void {
+    if (!this.enablePersistence) return;
+    try {
+      if (!fs.existsSync(this.storageDir)) {
+        fs.mkdirSync(this.storageDir, { recursive: true });
+      }
+      const filePath = this.filePathForSession(session.sessionId);
+      const tempPath = `${filePath}.${randomUUID().slice(0, 8)}.tmp`;
+      fs.writeFileSync(tempPath, JSON.stringify(session, null, 2), 'utf8');
+      fs.renameSync(tempPath, filePath);
+    } catch (error) {
+      logger.warn(`[Canvas Session] Failed to persist session ${session.sessionId} to disk`, error);
+    }
+  }
+
   private createAttemptSnapshot(input: {
     id?: string;
     round: number;
@@ -290,6 +382,8 @@ export class CanvasSessionService {
     logs: string[];
     summary: string;
     status: CanvasAttemptSnapshot['status'];
+    usage?: CanvasAttemptUsage;
+    metadata?: Record<string, unknown>;
   }): CanvasAttemptSnapshot {
     return {
       id: input.id ?? `attempt:${randomUUID()}`,
@@ -301,6 +395,8 @@ export class CanvasSessionService {
       diffs: input.diffs,
       logs: input.logs,
       previewUrl: null,
+      usage: input.usage,
+      metadata: input.metadata,
       createdAt: new Date().toISOString(),
     };
   }

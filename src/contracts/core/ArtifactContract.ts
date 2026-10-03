@@ -1,10 +1,12 @@
+import type { DesignArtifactKind } from '../design/DesignArtifactContract.js';
+
 export type ArtifactDeliveryChannel = 'photo' | 'document' | 'link' | 'none';
 
 export interface ArtifactRecord {
   id: string;
   key: string;
   type: string;
-  kind: string;
+  kind: DesignArtifactKind | (string & {});
   name: string;
   source: string;
   path: string | null;

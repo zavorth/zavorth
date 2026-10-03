@@ -146,6 +146,13 @@ export type CanvasFileSnapshot = {
   mimeType: string;
 };
 
+export type CanvasAttemptUsage = {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  estimatedCostUsd?: number;
+};
+
 export type CanvasAttemptSnapshot = {
   id: string;
   round: number;
@@ -156,6 +163,8 @@ export type CanvasAttemptSnapshot = {
   diffs: string[];
   logs: string[];
   previewUrl: string | null;
+  usage?: CanvasAttemptUsage;
+  metadata?: Record<string, unknown>;
   createdAt: string;
 };
 
@@ -169,6 +178,7 @@ export type CanvasEgressEvent = {
 export type CanvasSessionSnapshot = {
   sessionId: string;
   engineId: ExecutionEngineId;
+  designMode?: 'draft' | 'review' | 'publish';
   sandboxRunId: string | null;
   attempts: CanvasAttemptSnapshot[];
   activeAttemptId: string | null;
