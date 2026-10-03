@@ -1,4 +1,9 @@
 export { hasAnsi, sanitizeAnsiForRender, stripAnsi } from './ansi'
+export {
+  ANNOTATE_EVIDENCE_CONTRACT_VERSION,
+  type AnnotateEvidence,
+  type AnnotateEvidenceItem
+} from './annotate-evidence'
 export { backendScopeKey, backendScopePrefix, LOCAL_CONNECTION_ID, registryBackendScopeKey } from './backend-scope'
 export {
   BILLING_REFUSAL_POLICY,

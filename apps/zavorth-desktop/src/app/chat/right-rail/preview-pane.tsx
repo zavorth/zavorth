@@ -6,6 +6,7 @@ import { useStore } from '@nanostores/react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { appendAnnotateEvidence, buildAnnotateEvidence } from '@/lib/annotate-evidence'
 import { requestComposerAttachImages, requestComposerFocus, requestComposerInsert } from '@/app/chat/composer/focus'
 import { openGuestContextMenu } from '@/app/context-menu/store'
 import { PanelEmpty } from '@/app/overlays/panel'
@@ -516,6 +517,14 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
     }
 
     const guest = annotateGuest()
+
+    // Record the annotations that fed this send so review surfaces can answer
+    // "which comments fed this turn?" without trusting the agent's prose.
+    // Best-effort: evidence write must never break the flush.
+    const evidence = buildAnnotateEvidence(pins, selectedStoredSessionId, currentUrl)
+    if (evidence) {
+      appendAnnotateEvidence(evidence)
+    }
 
     await flushAnnotateStack(
       pins,
