@@ -1,7 +1,6 @@
 import type { AnnotateEvidence } from '@zavorth/shared'
 
 import { translateNow } from '@/i18n'
-import { recordAnnotateGitOffer } from '@/lib/annotate-evidence'
 import { isExcludedPath } from '@/lib/excluded-paths'
 
 import { refreshRepoStatus, repoStatusForCwd } from './coding-status'
@@ -11,14 +10,14 @@ import { $busy, $currentCwd, $selectedStoredSessionId } from './session'
 
 // Post-turn diff offer: a flush pins comments into the composer, the turn runs,
 // and when it settles we offer the review pane (diff + ship bar) over the SAME
-// session context. The probe is dry — it rides the shared repo-status cache
-// (read-only `git status`, coalesced with every other rail), so no bridge or
-// non-repo cwd degrades to a recorded "unavailable" instead of a broken toast.
+// session context. Pure presentation: no durable state of its own (the durable
+// evidence receipt belongs to the runtime proof ledger), and the probe is dry —
+// it rides the shared repo-status cache, so no bridge or non-repo cwd simply
+// means "no offer".
 
 const OFFER_TTL_MS = 30 * 60 * 1000
 
 interface PendingAnnotateDiffOffer {
-  annotationsHash: string
   expiresAt: number
   sessionId: null | string
 }
@@ -35,7 +34,6 @@ function disarmAnnotateGitOffer(): void {
 
 export function markAnnotateGitOfferPending(evidence: AnnotateEvidence): void {
   pending = {
-    annotationsHash: evidence.annotationsHash,
     expiresAt: Date.now() + OFFER_TTL_MS,
     sessionId: evidence.sessionId
   }
@@ -80,20 +78,15 @@ async function settleAnnotateGitOffer(marker: PendingAnnotateDiffOffer): Promise
     const status = cwd ? repoStatusForCwd(cwd).get() : null
 
     if (!status) {
-      recordAnnotateGitOffer(marker.annotationsHash, { changedFiles: 0, state: 'unavailable' })
-
       return
     }
 
     const changedFiles = status.files.filter(file => !isExcludedPath(file.path)).length
 
     if (changedFiles === 0) {
-      recordAnnotateGitOffer(marker.annotationsHash, { changedFiles: 0, state: 'clean' })
-
       return
     }
 
-    recordAnnotateGitOffer(marker.annotationsHash, { changedFiles, state: 'offered' })
     notify({
       action: {
         label: translateNow('preview.web.diffOfferReview'),

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ZavorthRepoStatus } from '@/global'
-import { buildAnnotateEvidence, readAnnotateEvidenceReceipt, writeAnnotateEvidenceReceipt } from '@/lib/annotate-evidence'
+import { buildAnnotateEvidence } from '@/lib/annotate-evidence'
 
 import { _resetAnnotateGitOfferForTests, markAnnotateGitOfferPending } from './annotate-git-offer'
-import { _resetCodingStatusForTests } from './coding-status'
+import { $repoStatusByCwd, _resetCodingStatusForTests } from './coding-status'
 import { $notifications, clearNotifications } from './notifications'
 import { $reviewOpen } from './review'
 import { $busy, $currentCwd, $selectedStoredSessionId } from './session'
@@ -52,18 +52,22 @@ function flushEvidence(sessionId: null | string, note = 'note') {
     'http://localhost:3000'
   )!
 
-  writeAnnotateEvidenceReceipt(evidence)
   markAnnotateGitOfferPending(evidence)
 
   return evidence
 }
 
-async function settleTurn() {
+async function settleTurn(until: () => boolean) {
   $busy.set(true)
   $busy.set(false)
-  await vi.waitFor(() => {
-    expect(readAnnotateEvidenceReceipt()?.gitOffer).toBeDefined()
-  })
+  await vi.waitFor(() => expect(until()).toBe(true), { timeout: 2000 })
+}
+
+async function settleBusyOnly() {
+  $busy.set(true)
+  $busy.set(false)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  await new Promise(resolve => setTimeout(resolve, 0))
 }
 
 beforeEach(() => {
@@ -91,10 +95,7 @@ describe('annotate git offer', () => {
     stubProbe(async () => dirtyStatus)
     flushEvidence('session-a')
 
-    await settleTurn()
-
-    const receipt = readAnnotateEvidenceReceipt()
-    expect(receipt?.gitOffer).toEqual({ changedFiles: 2, state: 'offered' })
+    await settleTurn(() => $notifications.get().length > 0)
 
     const toast = $notifications.get()[0]
     expect(toast).toBeDefined()
@@ -105,35 +106,36 @@ describe('annotate git offer', () => {
     expect($reviewOpen.get()).toBe(true)
   })
 
-  it('stays quiet and records clean when the tree is untouched', async () => {
-    stubProbe(async () => cleanStatus)
+  it('stays quiet when the tree is untouched', async () => {
+    const probe = vi.fn(async () => cleanStatus)
+    stubProbe(probe)
     flushEvidence('session-a')
 
-    await settleTurn()
+    await settleTurn(() => probe.mock.calls.length > 0 && $repoStatusByCwd.get()['/repo'] !== undefined)
 
     expect($notifications.get()).toEqual([])
-    expect(readAnnotateEvidenceReceipt()?.gitOffer).toEqual({ changedFiles: 0, state: 'clean' })
+    expect($repoStatusByCwd.get()['/repo']).toEqual(cleanStatus)
   })
 
-  it('degrades to unavailable without a git bridge (never offers)', async () => {
+  it('degrades without a git bridge (never offers)', async () => {
+    $repoStatusByCwd.set({ '/repo': dirtyStatus })
     flushEvidence('session-a')
 
-    await settleTurn()
+    await settleTurn(() => $repoStatusByCwd.get()['/repo'] === undefined)
 
     expect($notifications.get()).toEqual([])
-    expect(readAnnotateEvidenceReceipt()?.gitOffer).toEqual({ changedFiles: 0, state: 'unavailable' })
   })
 
   it('ignores a settle that belongs to another conversation', async () => {
-    stubProbe(async () => dirtyStatus)
+    const probe = vi.fn(async () => dirtyStatus)
+    stubProbe(probe)
     flushEvidence('session-a')
     $selectedStoredSessionId.set('session-b')
 
-    $busy.set(true)
-    $busy.set(false)
+    await settleBusyOnly()
 
+    expect(probe).not.toHaveBeenCalled()
     expect($notifications.get()).toEqual([])
-    expect(readAnnotateEvidenceReceipt()?.gitOffer).toBeUndefined()
   })
 
   it('drops an expired pending marker without probing git', async () => {
@@ -150,7 +152,6 @@ describe('annotate git offer', () => {
 
       expect(probe).not.toHaveBeenCalled()
       expect($notifications.get()).toEqual([])
-      expect(readAnnotateEvidenceReceipt()?.gitOffer).toBeUndefined()
     } finally {
       vi.useRealTimers()
     }
@@ -162,11 +163,8 @@ describe('annotate git offer', () => {
     const newer = flushEvidence('session-a', 'newer note')
     expect(older.annotationsHash).not.toBe(newer.annotationsHash)
 
-    await settleTurn()
+    await settleTurn(() => $notifications.get().length > 0)
 
     expect($notifications.get()).toHaveLength(1)
-    const receipt = readAnnotateEvidenceReceipt()
-    expect(receipt?.annotationsHash).toBe(newer.annotationsHash)
-    expect(receipt?.gitOffer).toEqual({ changedFiles: 2, state: 'offered' })
   })
 })

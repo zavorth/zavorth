@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  ANNOTATE_EVIDENCE_STORAGE_KEY,
-  appendAnnotateEvidence,
-  buildAnnotateEvidence,
-  hashAnnotateAnnotations,
-  readAnnotateEvidenceLog,
-  readAnnotateEvidenceReceipt,
-  recordAnnotateGitOffer,
-  writeAnnotateEvidenceReceipt
-} from './annotate-evidence'
+import { buildAnnotateEvidence, hashAnnotateAnnotations, toAnnotateEvidenceWire } from './annotate-evidence'
 
 describe('annotate-evidence', () => {
   it('returns null for an empty stack', () => {
@@ -47,6 +38,7 @@ describe('annotate-evidence', () => {
     expect(evidence?.items[0].kind).toBe('element')
     expect(evidence?.annotationsHash).toMatch(/^fnv1a-[0-9a-f]{8}$/)
     expect(evidence?.prompt).toContain('Make the title larger')
+    expect(evidence?.durability).toBe('runtime-proof-ledger')
   })
 
   it('recomputes a stable hash for identical prompts', () => {
@@ -57,13 +49,7 @@ describe('annotate-evidence', () => {
     expect(a).not.toBe(hashAnnotateAnnotations(['foo', 'baz']))
   })
 
-  it('persists the log in renderer storage with bounded capacity', () => {
-    localStorage.removeItem(ANNOTATE_EVIDENCE_STORAGE_KEY)
-    expect(readAnnotateEvidenceLog()).toEqual([])
-
-    const entry = buildAnnotateEvidence([], 's', null)
-    expect(entry).toBeNull()
-
+  it('projects the submit wire without the packed prompt or durability stamp', () => {
     const pins = [
       {
         id: 'p2',
@@ -76,36 +62,15 @@ describe('annotate-evidence', () => {
         imageDataUrl: 'data:image/png;base64,AAA'
       }
     ]
-    const record = buildAnnotateEvidence(pins, null, null)
-    expect(record).not.toBeNull()
-    appendAnnotateEvidence(record!)
+    const evidence = buildAnnotateEvidence(pins, 'session-1', 'http://localhost:3000')!
 
-    const log = readAnnotateEvidenceLog()
-    expect(log).toHaveLength(1)
-    expect(log[0].pinCount).toBe(1)
-    expect(log[0].durability).toBe('renderer-store')
-  })
+    const wire = toAnnotateEvidenceWire(evidence)
 
-  it('merges the diff-offer outcome into the matching receipt only', () => {
-    const pins = [
-      {
-        id: 'p3',
-        number: 1,
-        kind: 'area' as const,
-        rect: { x: 0, y: 0, width: 5, height: 5 },
-        note: 'note',
-        pageTitle: 'Test Page',
-        pageUrl: 'http://localhost:3000',
-        imageDataUrl: 'data:image/png;base64,AAA'
-      }
-    ]
-    const record = buildAnnotateEvidence(pins, null, null)!
-    writeAnnotateEvidenceReceipt(record)
-
-    recordAnnotateGitOffer(record.annotationsHash, { changedFiles: 3, state: 'offered' })
-    expect(readAnnotateEvidenceReceipt()?.gitOffer).toEqual({ changedFiles: 3, state: 'offered' })
-
-    recordAnnotateGitOffer('fnv1a-deadbeef', { changedFiles: 1, state: 'clean' })
-    expect(readAnnotateEvidenceReceipt()?.gitOffer).toEqual({ changedFiles: 3, state: 'offered' })
+    expect(wire.version).toBe(evidence.version)
+    expect(wire.evidenceId).toBe(evidence.evidenceId)
+    expect(wire.annotationsHash).toBe(evidence.annotationsHash)
+    expect(wire.items).toEqual(evidence.items)
+    expect(wire).not.toHaveProperty('prompt')
+    expect(wire).not.toHaveProperty('durability')
   })
 })

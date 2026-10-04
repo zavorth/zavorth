@@ -18,6 +18,7 @@ import {
   mainComposerScope,
   terminalContextBlocksFromDraft
 } from '@/store/composer'
+import { clearAnnotateEvidenceForSubmit, peekAnnotateEvidenceForSubmit } from '@/store/annotate-evidence-submit'
 import { $hudMode } from '@/store/hud'
 import { clearNotifications, notify, notifyError } from '@/store/notifications'
 import { consumePendingCredentialWarning, requestDesktopOnboarding } from '@/store/onboarding'
@@ -754,10 +755,17 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         rewriteOptimistic(liveSessionId)
         const text = buildContextText(syncedAttachments)
 
+        // Evidence queued by the last annotate flush rides THIS send when it
+        // belongs to the same stored session; the runtime records it.
+        const annotateEvidencePending = peekAnnotateEvidenceForSubmit(
+          targetStoredSessionId ?? selectedStoredSessionIdRef.current
+        )
+
         const submitParams = (targetId: string) => ({
           session_id: targetId,
           text,
           ...(interrupted && { interrupted }),
+          ...(annotateEvidencePending && { annotate_evidence: annotateEvidencePending.wire }),
           // Off-screen widget intent: the gateway types the persisted user
           // row display_kind=hidden so no client renders it as a bubble.
           ...(options?.displayKind === 'hidden' && { display_kind: 'hidden' }),
@@ -833,6 +841,12 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
         if (submitErr !== null) {
           throw submitErr
+        }
+
+        // The evidence that fed this send landed runtime-side; release its
+        // pending slot so the same comments cannot ride a later, unrelated turn.
+        if (annotateEvidencePending) {
+          clearAnnotateEvidenceForSubmit(annotateEvidencePending.token)
         }
 
         if (usingComposerAttachments) {

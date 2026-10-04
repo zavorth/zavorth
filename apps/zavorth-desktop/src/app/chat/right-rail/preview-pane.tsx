@@ -6,7 +6,7 @@ import { useStore } from '@nanostores/react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { appendAnnotateEvidence, buildAnnotateEvidence, writeAnnotateEvidenceReceipt } from '@/lib/annotate-evidence'
+import { buildAnnotateEvidence } from '@/lib/annotate-evidence'
 import { requestComposerAttachImages, requestComposerFocus, requestComposerInsert } from '@/app/chat/composer/focus'
 import { openGuestContextMenu } from '@/app/context-menu/store'
 import { PanelEmpty } from '@/app/overlays/panel'
@@ -40,6 +40,7 @@ import {
   type PreviewTarget
 } from '@/store/preview'
 import { $selectedStoredSessionId } from '@/store/session'
+import { queueAnnotateEvidenceForSubmit } from '@/store/annotate-evidence-submit'
 import { markAnnotateGitOfferPending } from '@/store/annotate-git-offer'
 import { canOpenBrowserWindow, isBrowserWindow } from '@/store/windows'
 
@@ -524,8 +525,7 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
     // Best-effort: evidence write must never break the flush.
     const evidence = buildAnnotateEvidence(pins, selectedStoredSessionId, currentUrl)
     if (evidence) {
-      appendAnnotateEvidence(evidence)
-      writeAnnotateEvidenceReceipt(evidence)
+      queueAnnotateEvidenceForSubmit(evidence)
       markAnnotateGitOfferPending(evidence)
     }
 
