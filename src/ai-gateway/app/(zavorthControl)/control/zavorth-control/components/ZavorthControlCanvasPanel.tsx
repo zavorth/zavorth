@@ -627,6 +627,47 @@ function FitScreenIcon() {
   );
 }
 
+function SplitIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <line x1="12" y1="3" x2="12" y2="21" />
+    </svg>
+  );
+}
+
+function ExpandIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </svg>
+  );
+}
+
+function MinimizeIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7" />
+    </svg>
+  );
+}
+
+function PointerCursorIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 3l7 18 3-7 7-3L3 3z" />
+    </svg>
+  );
+}
+
+function HandPanIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v7M10 10.5V6a2 2 0 0 0-4 0v8c0 4.42 3.58 8 8 8h1a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0" />
+    </svg>
+  );
+}
+
 function SubmitArrowIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1039,6 +1080,7 @@ export function ZavorthControlCanvasPanel({
     onArtboardLayoutChange?.(layout);
   }, [onArtboardLayoutChange]);
 
+  const [canvasTool, setCanvasTool] = useState<'select' | 'pan'>('select');
   const [composerInput, setComposerInput] = useState('');
   const [isSubmittingPrompt, setIsSubmittingPrompt] = useState(false);
 
@@ -1584,7 +1626,7 @@ export function ZavorthControlCanvasPanel({
             <span className="zv-verifier-dot" aria-hidden="true" />
             <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
           </button>
-          <span className="zv-badge zv-badge--neutral">{currentViewMode.toUpperCase()}</span>
+          <span className="zv-sr-only" data-testid="zv-view-mode-badge">{currentViewMode.toUpperCase()}</span>
           <div className="zv-canvas-design-mode-picker" data-testid="zv-canvas-design-mode">
             {(['draft', 'review', 'publish'] as const).map((mode) => (
               <button
@@ -1789,14 +1831,15 @@ export function ZavorthControlCanvasPanel({
           </div>
 
           {/* View Mode Switchers */}
-          <div className="zv-canvas-view-toggle zv-canvas-viewmode-picker">
+          <div className="zv-canvas-view-toggle zv-canvas-viewmode-picker" role="group" aria-label="Canvas View Modes">
             <button
               type="button"
               className={`zv-btn zv-btn--xs ${currentViewMode === 'split' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('split')}
               title="Split View"
             >
-              Split
+              <SplitIcon />
+              <span>Split</span>
             </button>
             <button
               type="button"
@@ -1804,7 +1847,8 @@ export function ZavorthControlCanvasPanel({
               onClick={() => handleToggleViewMode('full')}
               title="Full Screen View"
             >
-              Full
+              <ExpandIcon />
+              <span>Full</span>
             </button>
             <button
               type="button"
@@ -1812,7 +1856,8 @@ export function ZavorthControlCanvasPanel({
               onClick={() => handleToggleViewMode('variants-3up')}
               title="3-Up Comparative Variants View"
             >
-              3-Up
+              <Layout3UpIcon />
+              <span>3-Up</span>
             </button>
             <button
               type="button"
@@ -1820,7 +1865,8 @@ export function ZavorthControlCanvasPanel({
               onClick={() => handleToggleViewMode('collapsed')}
               title="Collapse Canvas"
             >
-              Collapse
+              <MinimizeIcon />
+              <span>Collapse</span>
             </button>
           </div>
 
@@ -2534,6 +2580,28 @@ export function ZavorthControlCanvasPanel({
                   })}
                 </div>
               )}
+
+              {/* Floating Canvas Navigation Tools (Pointer & Pan) */}
+              <div className="zv-canvas-floating-nav-tools" role="toolbar" aria-label="Canvas Interactive Tools">
+                <button
+                  type="button"
+                  className={`zv-canvas-tool-btn ${canvasTool === 'select' ? 'zv-canvas-tool-btn--active' : ''}`}
+                  onClick={() => setCanvasTool('select')}
+                  aria-label="Selection Pointer"
+                  title="Selection Pointer (V)"
+                >
+                  <PointerCursorIcon />
+                </button>
+                <button
+                  type="button"
+                  className={`zv-canvas-tool-btn ${canvasTool === 'pan' ? 'zv-canvas-tool-btn--active' : ''}`}
+                  onClick={() => setCanvasTool('pan')}
+                  aria-label="Pan Canvas Tool"
+                  title="Pan Hand Tool (H)"
+                >
+                  <HandPanIcon />
+                </button>
+              </div>
 
               <div className="zv-canvas-zoom-toolbar" role="toolbar" aria-label="Canvas Zoom Controls">
                 <button
