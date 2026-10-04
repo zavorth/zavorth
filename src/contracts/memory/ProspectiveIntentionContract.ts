@@ -1,6 +1,6 @@
 /**
  * Public contracts for the Mnemos Prospective Memory & Intentions Store.
- * Phase 21 (F21.3) — Prospective memory for intentions triggered by time, events, or context.
+ * Prospective memory for intentions triggered by time, events, or context.
  */
 
 export type IntentionTriggerType = 'time' | 'event' | 'context';

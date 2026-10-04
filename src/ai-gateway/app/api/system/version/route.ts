@@ -280,7 +280,6 @@ export async function POST(req: NextRequest) {
       };
 
       try {
-        // Step 1: Install
         send({ step: "install", status: "running", message: `Installing ZavorthGateway@${latest}...` });
         await execFileAsync(
           "npm",
@@ -291,7 +290,6 @@ export async function POST(req: NextRequest) {
         );
         send({ step: "install", status: "done", message: `Installed ZavorthGateway@${latest}` });
 
-        // Step 2: Rebuild native modules (critical for better-sqlite3)
         send({
           step: "rebuild",
           status: "running",
@@ -307,7 +305,6 @@ export async function POST(req: NextRequest) {
         });
         send({ step: "rebuild", status: "done", message: "Native modules rebuilt" });
 
-        // Step 3: Restart PM2
         send({ step: "restart", status: "running", message: "Restarting service via PM2..." });
         try {
           await execFileAsync("pm2", ["restart", "ZavorthGateway", "--update-env"], { timeout: 30000 });

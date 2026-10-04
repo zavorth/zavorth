@@ -3,7 +3,7 @@ import { logger } from '@/shared/utils/logger';export const kiro = {
   config: KIRO_CONFIG,
   flowType: "device_code",
   requestDeviceCode: async (config) => {
-    // Step 1: Register client with AWS SSO OIDC
+    // Register client with AWS SSO OIDC
     const registerRes = await fetch(config.registerClientUrl, {
       method: "POST",
       headers: {
@@ -26,7 +26,7 @@ import { logger } from '@/shared/utils/logger';export const kiro = {
 
     const clientInfo = await registerRes.json();
 
-    // Step 2: Request device authorization
+    // Request device authorization
     const deviceRes = await fetch(config.deviceAuthUrl, {
       method: "POST",
       headers: {

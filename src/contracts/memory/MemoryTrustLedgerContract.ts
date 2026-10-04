@@ -1,6 +1,6 @@
 /**
  * Public contracts for the persistent Mnemos Memory Trust Ledger.
- * Phase 19 (F19.2) — Usage-based trust learning, grounding reinforcement, and query diversity.
+ * Usage-based trust learning, grounding reinforcement, and query diversity.
  */
 
 export type MemoryFeedbackType =

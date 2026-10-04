@@ -46,7 +46,7 @@ interface StoredPixExecution {
 }
 
 /**
- * Agnostic PIX Instant Payment Connector (BACEN / BaaS) (F16.3).
+ * Agnostic PIX Instant Payment Connector (BACEN / BaaS).
  * Implements Brazilian Central Bank PIX payment rails with dynamic EMV QR Code payload,
  * txid tracking, single-roundtrip reconciliation, and zero vendor lock-in.
  */

@@ -1123,7 +1123,7 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
   /**
    * Reaps lingering orphan processes holding onto the process's allocated ports.
    *
-   * SAFETY (C1): the raw port scan (netstat/lsof) is only used to FIND the
+   * SAFETY: the raw port scan (netstat/lsof) is only used to FIND the
    * current port owner; the decision to kill ("safeToProceed") is derived
    * exclusively from the tracked process set:
    * - the owner must be inside `ownedPids` (the tracked root, its known tree
@@ -1280,7 +1280,7 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
   /**
    * Validates whether a file/directory path is strictly safe to purge automatically.
    *
-   * ALLOWLIST GUARD (C2): a path is purgeable if and only if it resolves to a
+   * ALLOWLIST GUARD: a path is purgeable if and only if it resolves to a
    * location STRICTLY INSIDE one of the configured scratch roots:
    *
    * 1. the default scratch root `<os.tmpdir()>/zavorth-scratch`;

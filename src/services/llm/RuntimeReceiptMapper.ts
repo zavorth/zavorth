@@ -1,10 +1,9 @@
 /**
- * Canonical receipt emission for runtime executions (Phase 2 of the runtime
- * unification plan).
+ * Canonical receipt emission for runtime executions.
  *
  * Owns the single route receipt produced by each canonical model call: it
  * bridges the legacy `LlmRuntimeService` receipt into the canonical
- * `RuntimeRouteReceipt` contract (reusing the Phase 1 mapper as the sole
+ * `RuntimeRouteReceipt` contract (reusing the mapper as the sole
  * mapping source) and validates every emitted receipt against the contract
  * schema, so a malformed or secret-bearing receipt fails visibly at the
  * source instead of reaching logs or persistence.

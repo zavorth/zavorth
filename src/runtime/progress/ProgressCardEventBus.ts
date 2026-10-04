@@ -1,5 +1,5 @@
 /**
- * In-process progress card event bus (Fase 11.5).
+ * In-process progress card event bus.
  *
  * The SSE stream subscribes here to fan durable progress card events out to
  * connected surfaces. The bus is delivery-only: the SQLite store is the

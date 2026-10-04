@@ -1,5 +1,5 @@
 /**
- * Discord Surface Reaction Adapter (F1 Affordance Loop).
+ * Discord Surface Reaction Adapter.
  *
  * Implements SurfaceReactionPort for Discord using message.react API.
  * Keeps outgoing payload Discord API-safe while delegating reactions to the port.

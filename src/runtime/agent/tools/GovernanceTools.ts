@@ -1,5 +1,5 @@
 /**
- * Agent-facing tools for audit and capability lifecycle (F26 restos, Connection 3).
+ * Agent-facing tools for audit and capability lifecycle.
  *
  * These tools let the LLM query receipts and manage capability updates in
  * conversation — the user asks "what did you do yesterday?", the agent calls

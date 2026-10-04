@@ -1,14 +1,11 @@
 /**
- * Canonical model runtime contract (Phase 1 of the runtime unification plan).
+ * Canonical model runtime contract.
  *
  * `CanonicalModelRuntime` is the one interface every surface, loop and
  * gateway consumes for model execution. It is deliberately narrow: chat,
  * optional streaming, route resolution, capability lookup. No provider
  * concrete names, no vendor SDKs, no second competing interface —
  * extensions must remain compatible with this contract.
- *
- * `LlmRuntimeService` becomes its canonical implementation in Phase 2;
- * this phase only defines the contract.
  */
 import type { ChatMessage, ToolDefinition } from '../../../providers/ILlmProvider.js';
 import type { ModelCapabilities } from './ModelCapabilities.js';

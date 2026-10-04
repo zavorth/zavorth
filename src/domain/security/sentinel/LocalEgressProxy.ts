@@ -30,7 +30,7 @@ export class LocalEgressViolationError extends Error {
 }
 
 /**
- * Local Egress Gateway Proxy (F13.3 & F13.4).
+ * Local Egress Gateway Proxy.
  * Intercepts all agent outbound HTTP traffic to enforce:
  * 1. Strict per-persona domain whitelisting (allowedDomains)
  * 2. Edge credential swap of surrogate tokens (zavorth-surrogate:...) for real API keys/OAuth

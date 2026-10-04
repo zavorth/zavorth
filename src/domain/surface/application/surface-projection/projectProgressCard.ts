@@ -1,5 +1,5 @@
 /**
- * Durable progress card projection (Fase 11.5).
+ * Durable progress card projection.
  *
  * Projects the durable progress card through the same affordance-driven
  * semantic card engine that renders inquiries (rule 18: zero hardcoded

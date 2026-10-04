@@ -1,5 +1,5 @@
 /**
- * Inquiry action payload (Fase 31, F31.1).
+ * Inquiry action payload.
  *
  * Binds an inquiry option to the tool, command or governance action it
  * represents, including the risk level and a suggested lease duration.

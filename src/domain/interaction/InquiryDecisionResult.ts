@@ -1,5 +1,5 @@
 /**
- * Inquiry decision result (Fase 31, F31.1).
+ * Inquiry decision result.
  *
  * The typed answer the operator gives to an inquiry prompt. Carries the
  * selected option ids per question, any custom write-in text, whether

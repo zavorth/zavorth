@@ -1,5 +1,5 @@
 /**
- * GET /api/progress — durable progress card rehydration snapshot (Fase 11.5).
+ * GET /api/progress — durable progress card rehydration snapshot.
  *
  * The web console rehydrates background task cards from this endpoint after
  * a page reload, tab close, or device switch. The SSE stream uses it as the

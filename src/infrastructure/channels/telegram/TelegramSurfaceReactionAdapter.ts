@@ -1,5 +1,5 @@
 /**
- * Telegram Surface Reaction Adapter (F1 Affordance Loop).
+ * Telegram Surface Reaction Adapter.
  *
  * Implements SurfaceReactionPort for Telegram using Grammy Bot API setMessageReaction.
  * Decoupled from direct channel framework via executor hook.

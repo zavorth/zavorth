@@ -63,7 +63,6 @@ export class ExternalAgentDiscoveryCoordinator {
     let weightedPoints = 0;
     const maxPoints = 100;
 
-    // Step 1: Probe ACP
     const acpAdapter = this.registry.get('acp');
     if (acpAdapter) {
       const acpProbe = await acpAdapter.probe({ command: target.command, cwd: target.cwd });
@@ -74,7 +73,6 @@ export class ExternalAgentDiscoveryCoordinator {
       }
     }
 
-    // Step 2: Probe MCP
     const mcpAdapter = this.registry.get('mcp');
     if (mcpAdapter) {
       const mcpProbe = await mcpAdapter.probe({ command: target.command, cwd: target.cwd });
@@ -85,7 +83,6 @@ export class ExternalAgentDiscoveryCoordinator {
       }
     }
 
-    // Step 3: Probe CLI
     const cliAdapter = this.registry.get('cli');
     if (cliAdapter) {
       const cliProbe = await cliAdapter.probe({ command: target.command, cwd: target.cwd });

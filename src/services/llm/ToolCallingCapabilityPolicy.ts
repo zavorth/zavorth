@@ -1,5 +1,5 @@
 /**
- * Tool-calling capability policy (Phase 3 of the runtime unification plan).
+ * Tool-calling capability policy.
  *
  * The single owner of the "how will tool calling work on this route?"
  * decision, keyed by provider + model + protocol:

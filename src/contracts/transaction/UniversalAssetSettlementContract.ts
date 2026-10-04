@@ -1,5 +1,5 @@
 /**
- * Universal Asset, Multi-Currency & Settlement Contracts (F18.2).
+ * Universal Asset, Multi-Currency & Settlement Contracts.
  *
  * Defines contracts for universal multi-currency asset movements,
  * N-card issuance with custom declarative rule policies,

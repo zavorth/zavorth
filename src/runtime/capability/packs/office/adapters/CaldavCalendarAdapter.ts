@@ -12,7 +12,7 @@ export interface CaldavConfig {
 }
 
 /**
- * Universal CalDAV Calendar Adapter (F13.5).
+ * Universal CalDAV Calendar Adapter.
  * Connects to open CalDAV and iCalendar servers (Nextcloud, Radicale, Fastmail, Apple CalDAV).
  */
 export class CaldavCalendarAdapter implements UniversalCalendarAdapter {

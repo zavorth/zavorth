@@ -135,8 +135,8 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.personaRunner = options.personaRunner || null;
     this.pipelineExecutor = options.pipelineExecutor || null;
     this.harness = options.harness || null;
-    // Sentinel harness is composed on this runtime spine (F13.8): it owns the daemon
-    // and IPC lifecycle; the wake service shares its on-demand-resume contract (F14.2).
+    // Sentinel harness is composed on this runtime spine: it owns the daemon
+    // and IPC lifecycle; the wake service shares its on-demand-resume contract.
     this.sentinelHarness = getSentinelHarness();
     this.wakeService = new ChannelWakeOnDemandService();
     this.attachPersonaRoutineSandbox();
@@ -390,7 +390,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         };
       }
 
-      // Ingress persona mention and pipeline routing (C4)
+      // Ingress persona mention and pipeline routing
       if (this.personaRegistry && trimmedText) {
         const validPersonaIds = new Set(this.personaRegistry.listPersonas().map((p) => p.id.toLowerCase()));
         const pipelineStages = parsePipelineChainWithPrompts(trimmedText, validPersonaIds);
@@ -1382,7 +1382,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   }
 
   /**
-   * Recovers pending/in-flight channel sync entries on boot without duplicating deliveries (F17.4).
+   * Recovers pending/in-flight channel sync entries on boot without duplicating deliveries.
    * Delivery ledger acts as arbitrator: deduplicates previously sent/settled entries across process restarts.
    */
   public async recoverSyncOnBoot(): Promise<{ recoveredCount: number; deduplicatedCount: number }> {

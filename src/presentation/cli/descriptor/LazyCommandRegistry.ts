@@ -146,7 +146,6 @@ export class LazyCommandRegistry {
   }
 
   private registerBuiltins(): void {
-    // 1. commands catalog
     this.register({
       id: 'commands',
       aliases: ['help-catalog', 'command-list'],
@@ -185,7 +184,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // 2. help for specific command
     this.register({
       id: 'help',
       aliases: ['h', '--help', '-h'],
@@ -207,7 +205,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // 3. version
     this.register({
       id: 'version',
       aliases: ['-v', '--version'],
@@ -245,7 +242,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // 4. cards & asset settlement (F18.2)
     this.register({
       id: 'cards',
       aliases: ['card-list', 'virtual-cards'],
@@ -283,7 +279,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // 5. memory-graph (F18.3)
     this.register({
       id: 'memory-graph',
       aliases: ['graph-memory', 'mnemos-graph'],
@@ -321,7 +316,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // 6. swarm (F18.4)
     this.register({
       id: 'swarm',
       aliases: ['agents-swarm', 'a2a-mesh'],
@@ -356,7 +350,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // 7. mcts-plan (F18.5)
     this.register({
       id: 'mcts-plan',
       aliases: ['plan-mcts', 'mcts'],
@@ -395,7 +388,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // 8. evolve (F18.6)
     this.register({
       id: 'evolve',
       aliases: ['self-refine', 'auto-evolve'],

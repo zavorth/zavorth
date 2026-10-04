@@ -1,5 +1,5 @@
 /**
- * Self-Refining Execution Loop & Continuous Evolution Contracts (F18.6).
+ * Self-Refining Execution Loop & Continuous Evolution Contracts.
  *
  * Defines data structures and interfaces for automated recurring failure detection,
  * ephemeral sandbox mutations, test-driven validation, and operator approval proposals.

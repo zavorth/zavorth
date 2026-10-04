@@ -1,5 +1,5 @@
 /**
- * Runtime composition root (Phase 6 of the runtime unification plan).
+ * Runtime composition root.
  *
  * ONE canonical LLM runtime per process, shared by every surface: CLI, web
  * app, ACP, channels, bootstrap composition, agents and the compatibility

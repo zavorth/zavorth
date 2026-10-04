@@ -1,5 +1,5 @@
 /**
- * Canonical model runtime contract barrel (Phase 1 of the runtime unification plan).
+ * Canonical model runtime contract barrel.
  *
  * Public surface of the canonical LLM runtime contracts: protocol, route,
  * capabilities, normalized request/response, failure taxonomy, receipts,

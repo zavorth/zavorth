@@ -170,7 +170,6 @@ export class ComputerUseAgent extends EventEmitter {
         this.iteration++;
         this.emit('agent:iteration', { iteration: this.iteration });
 
-        // Step 1: screenshot the target window.
         const screenshotResult = await this.executeDesktopAction({
           action: 'screenshot',
           windowTitle: this.targetWindow,
@@ -185,7 +184,6 @@ export class ComputerUseAgent extends EventEmitter {
           });
         }
 
-        // Step 2: load screenshot as base64 for the LLM.
         let base64Image = '';
         if (screenshotPath && fs.existsSync(screenshotPath)) {
           base64Image = fs.readFileSync(screenshotPath).toString('base64');
@@ -195,7 +193,6 @@ export class ComputerUseAgent extends EventEmitter {
           throw new Error('Screenshot unavailable; stopping Computer Use to avoid blind visual action.');
         }
 
-        // Step 3: ask the LLM what to do next.
         let nextAction = await this.askLlmForNextAction(base64Image);
         if (taskConfig.hooks?.onActionPlanned) {
           nextAction = await taskConfig.hooks.onActionPlanned({
@@ -212,7 +209,6 @@ export class ComputerUseAgent extends EventEmitter {
           break;
         }
 
-        // Step 4: execute the action.
         const actionResult = await this.executeDesktopAction({
           action: nextAction.action,
           windowTitle: nextAction.windowTitle || this.targetWindow,
@@ -230,7 +226,7 @@ export class ComputerUseAgent extends EventEmitter {
         }
         this.emit('agent:action', { iteration: this.iteration, action: nextAction, result: actionResult });
 
-        // Step 5: small delay between actions for UI stability.
+        // Small delay between actions for UI stability.
         const delay = this.config.delayMs ?? taskConfig.delayBetweenActionsMs ?? 1500;
         await this.sleep(delay);
       }

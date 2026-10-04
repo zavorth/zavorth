@@ -670,7 +670,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
   }
 
   /**
-   * Canonical execution path (Phase 2): routes late, reuses the preserved
+   * Canonical execution path: routes late, reuses the preserved
    * provider-chain loop, and returns a normalized response with the single
    * canonical route receipt. Errors surface as classified failures.
    */
@@ -776,7 +776,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     };
   }
 
-  /** Canonical streaming (Phase 2): the same loop, projected through contract stream events. */
+  /** Canonical streaming: the same loop, projected through contract stream events. */
   public async *streamChat(
     messages: ChatMessage[],
     tools?: ToolDefinition[],

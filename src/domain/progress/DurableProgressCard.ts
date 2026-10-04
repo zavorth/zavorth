@@ -1,5 +1,5 @@
 /**
- * Durable progress card (Fase 11.5).
+ * Durable progress card.
  *
  * The durable progress card mirrors a background task or subagent so the
  * operator sees live progress on any surface. The card is persisted in

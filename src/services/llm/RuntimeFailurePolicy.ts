@@ -1,5 +1,5 @@
 /**
- * Canonical failure policy (Phase 2 of the runtime unification plan).
+ * Canonical failure policy.
  *
  * The single decision point that turns a classified `RuntimeModelFailure` into
  * hot-path actions: whether a model attempt may be retried on the next model,
@@ -69,7 +69,7 @@ export class RuntimeFailurePolicy {
   }
 
   /**
-   * Bounded retry delay for a retryable failure (plan Phase 9).
+   * Bounded retry delay for a retryable failure.
    * `Retry-After` from the provider wins when present (capped); otherwise
    * exponential backoff with a hard ceiling. Non-retryable classes never wait.
    * `attempt` is 1-based (1 = first retry).

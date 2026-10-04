@@ -1,5 +1,5 @@
 /**
- * Capability update service (F26 restos, item 1).
+ * Capability update service.
  *
  * Backup-first update flow for installed capabilities/plugins. The pattern
  * follows SkillRollback: snapshot the installed directory before mutating,

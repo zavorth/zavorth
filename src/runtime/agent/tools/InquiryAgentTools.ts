@@ -1,5 +1,5 @@
 /**
- * Inquiry agent tools as BaseTool implementations (Fase 31, final wiring).
+ * Inquiry agent tools as BaseTool implementations.
  *
  * These are the concrete tools the agent runtime registers via ToolRegistry.
  * ask_user suspends the turn until the human responds; receipt_audit and

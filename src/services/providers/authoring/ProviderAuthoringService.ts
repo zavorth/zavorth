@@ -1,5 +1,5 @@
 /**
- * Provider authoring service (Fase 3, Porta 3 — the agent authors the adapter).
+ * Provider authoring service — the agent authors the adapter.
  *
  * Loop: build the LLM brief (docs + example + typed machine feedback) -> the
  * LLM authors a self-contained provider plugin -> strict TypeScript gate ->

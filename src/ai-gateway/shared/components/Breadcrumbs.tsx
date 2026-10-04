@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Breadcrumbs — FASE-07 UX
+ * Breadcrumbs
  *
  * ZavorthControl breadcrumb navigation component. Automatically generates
  * breadcrumbs from the current path with friendly labels.

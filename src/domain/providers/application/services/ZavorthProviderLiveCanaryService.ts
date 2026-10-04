@@ -207,7 +207,7 @@ export class ZavorthProviderLiveCanaryService {
     }
   }
 
-  /** Canonical route (plan Phase 7) for the certified provider/model; null when unresolvable. */
+  /** Canonical route for the certified provider/model; null when unresolvable. */
   private resolveCanonicalRoute(providerName: string, modelName: string | null) {
     try {
       return this.llmRuntime.resolveRoute({

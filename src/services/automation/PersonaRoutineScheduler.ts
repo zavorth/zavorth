@@ -35,7 +35,7 @@ export function matchesCron(cron: string, date: Date): boolean {
 }
 
 /**
- * Persona Routine Scheduler (C2).
+ * Persona Routine Scheduler.
  * Bridges persona scheduled routines to cron execution and AutomationBlueprintService.
  * When routines trigger:
  * 1. Invokes the persona runner or pipeline executor

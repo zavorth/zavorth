@@ -1,5 +1,5 @@
 /**
- * Normalized tool call mapper (Phase 3 of the runtime unification plan).
+ * Normalized tool call mapper.
  *
  * Maps a provider response — native tool calls or decorator-emulated ones —
  * into the canonical `NormalizedModelResponse`, running every call through the

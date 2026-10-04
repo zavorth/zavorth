@@ -10,7 +10,7 @@ import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { TelemetryLedgerService } from '../../../../../services/telemetry/TelemetryLedgerService.js';
 
-// Desktop compatibility bridge for Phase 23 (scheduled for retirement upon full native migration)
+// Desktop compatibility bridge (scheduled for retirement upon full native migration)
 
 export type DesktopMessageStartEvent = {
   readonly type: 'message.start';

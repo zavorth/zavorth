@@ -1,5 +1,5 @@
 /**
- * GET /api/progress/stream — durable progress card SSE stream (Fase 11.5).
+ * GET /api/progress/stream — durable progress card SSE stream.
  *
  * Opens a Server-Sent Events channel: the first message rehydrates the
  * current cards for the session, then every live progress event flows as

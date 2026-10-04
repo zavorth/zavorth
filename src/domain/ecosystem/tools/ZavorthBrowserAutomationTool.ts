@@ -629,7 +629,6 @@ const { chromium } = require('playwright');
     const maxSize = args.max_size ? Number(args.max_size) : Infinity;
     const onlyTypes = this.parseOnlyTypes(String(args.only_types || ''));
 
-    // Step 1: Use Playwright to navigate and extract links
     const extractScript = `
 const { chromium } = require('playwright');
 (async () => {
@@ -664,7 +663,6 @@ const { chromium } = require('playwright');
       return `Failed to parse extracted links from page.`;
     }
 
-    // Step 2: Resolve URLs and build download queue with deduplication
     const seen = new Map<string, boolean>();
     const downloadQueue: Array<{ url: string; fileName: string }> = [];
 

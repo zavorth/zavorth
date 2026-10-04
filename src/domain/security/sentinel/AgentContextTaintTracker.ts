@@ -50,7 +50,7 @@ const DEFAULT_BLOCKED_ACTIONS_WHEN_TAINTED = new Set([
 ]);
 
 /**
- * Whole-Agent Context Taint Tracker (F13.2).
+ * Whole-Agent Context Taint Tracker.
  * Tracks tainted execution states across external ingestion points
  * (web browsers, emails, third-party messages, external files) and enforces
  * strict fail-closed interception against downstream mutating tool execution.

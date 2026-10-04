@@ -4,8 +4,7 @@
  * invocation fell back to a simpler one — or ran out of transports entirely.
  *
  * The `classification` field carries the canonical runtime failure class so
- * transport failures speak the same vocabulary as model failures (plan
- * Phase 7: unified receipts + reused failure policy).
+ * transport failures speak the same vocabulary as model failures.
  */
 
 import type { TransportKind } from './TransportKind.js';

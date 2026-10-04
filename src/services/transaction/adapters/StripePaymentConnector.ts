@@ -47,7 +47,7 @@ interface StoredExecution {
 }
 
 /**
- * Agnostic Stripe Payment Connector (F16.3).
+ * Agnostic Stripe Payment Connector.
  * Operates as a pluggable adapter under ZavorthPaymentConnector.
  * Preserves zero lock-in: Stripe is just one interchangeable rail among others.
  */

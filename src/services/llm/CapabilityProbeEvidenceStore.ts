@@ -1,5 +1,5 @@
 /**
- * Persisted store for `probe` capability evidence (Phase 12, limitation #2).
+ * Persisted store for `probe` capability evidence.
  *
  * Live probes (provider canaries) are the only evidence source that proves a
  * capability against the real upstream. When one passes, the observed fact is

@@ -44,7 +44,7 @@ export interface ZavorthResidentDaemonOptions {
 }
 
 /**
- * Real 24/7 Sovereign Resident Daemon Supervisor (F16.4).
+ * Real 24/7 Sovereign Resident Daemon Supervisor.
  * Runs as a persistent, un-detached background process orchestrating:
  * - Continuous 30s heartbeat written to resident.heartbeat
  * - Persistent daemon PID tracking in daemon.json

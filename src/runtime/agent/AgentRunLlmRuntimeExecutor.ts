@@ -673,7 +673,7 @@ export class AgentRunLlmRuntimeExecutor {
   }
 
   /**
-   * Canonical runtime consumption (plan Phase 4): when the injected runtime is
+   * Canonical runtime consumption: when the injected runtime is
    * the canonical `LlmRuntimeService`, surface its contract version and the
    * resolved canonical route for the provider/model that actually served the
    * turn. The route is serializable and credential-free by contract.

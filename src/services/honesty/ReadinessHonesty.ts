@@ -1,5 +1,5 @@
 /**
- * Shared readiness honesty classifier (P11).
+ * Shared readiness honesty classifier.
  *
  * Rules (strict — catalog ≠ live):
  * 1. blocked → blocked

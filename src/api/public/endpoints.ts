@@ -538,7 +538,7 @@ export function configureCanonicalPublicApi(
     }));
   });
 
-  // Payment Webhook Multiplexer (F16.3)
+  // Payment Webhook Multiplexer
   router.register(
     'POST',
     /^\/api\/webhooks\/payments\/([^/]+)$/,
@@ -565,7 +565,7 @@ export function configureCanonicalPublicApi(
     { access: 'public' },
   );
 
-  // --- Desktop 100% Zavorth Native Compatibility Routes (Phase 23) ---
+  // --- Desktop 100% Zavorth Native Compatibility Routes ---
   // 1. Config & Environment
   router.register('GET', /^\/api\/config$/, async (req, res) => {
     const url = resolveUrl(req);

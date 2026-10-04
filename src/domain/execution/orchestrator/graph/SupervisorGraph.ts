@@ -43,7 +43,7 @@ export type SupervisorGraphResult = {
   status: SupervisorGraphStatus;
   iterations: number;
   error: string | null;
-  /** Parent/child receipt for every model call (plan Phase 8). */
+  /** Parent/child receipt for every model call. */
   modelCalls?: SupervisorModelCallReceipt[];
   /** Canonical engine diagnostics when the injected runtime is the canonical one. */
   engine?: { contractVersion: string; instanceId: string } | null;

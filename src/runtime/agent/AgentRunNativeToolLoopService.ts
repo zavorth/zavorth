@@ -147,7 +147,7 @@ export type AgentRoundReceipt = {
   calls: AgentRoundReceiptCall[];
 };
 
-/** Normalized end-of-turn state for the official agent loop (plan Phase 4). */
+/** Normalized end-of-turn state for the official agent loop. */
 export type AgentTurnState = {
   contractVersion: 'agent-turn-state/v1';
   rounds: number;
@@ -921,7 +921,7 @@ export class AgentRunNativeToolLoopService {
     };
   }
 
-  /** Normalized end-of-turn state (plan Phase 4): one shape for every surface. */
+  /** Normalized end-of-turn state: one shape for every surface. */
   private buildTurnState(stats: NativeToolLoopStats, aborted: boolean): AgentTurnState {
     return {
       contractVersion: 'agent-turn-state/v1',

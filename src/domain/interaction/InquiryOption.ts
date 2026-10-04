@@ -1,5 +1,5 @@
 /**
- * Inquiry option (Fase 31, F31.1).
+ * Inquiry option.
  *
  * A single selectable answer inside an inquiry question. Options are
  * LLM-authored — the count, labels, descriptions and recommendations are

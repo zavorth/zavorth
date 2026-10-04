@@ -1,10 +1,10 @@
 /**
- * Zavorth Providers CLI Command (Phase 8).
+ * Zavorth Providers CLI Command.
  *
  * Implements:
  * - zavorth providers doctor <id> [--resume <token>]
  * - zavorth provider add <id> --base-url <url> [--key <key>] [--model <model>] [--diff-form]
- * - zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> (agent-authored plugin, Porta 3)
+ * - zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> (agent-authored plugin)
  * - zavorth providers list
  *
  * Provides interactive diagnostic interview on the terminal with cohesive styling,

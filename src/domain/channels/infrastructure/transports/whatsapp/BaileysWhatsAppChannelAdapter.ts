@@ -43,7 +43,7 @@ export interface WhatsAppMetrics {
 }
 
 /**
- * Production-Grade Native in-process WhatsApp Channel Adapter powered by Baileys protocol (F16.2).
+ * Production-Grade Native in-process WhatsApp Channel Adapter powered by Baileys protocol.
  * Operates without third-party cloud brokers or paid APIs.
  * Features persistent multi-file auth credentials, exponential backoff, atomic credential
  * purging upon 401 loggedOut, comprehensive inbound message decoding (text, media captions,

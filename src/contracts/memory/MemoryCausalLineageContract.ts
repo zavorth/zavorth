@@ -1,6 +1,6 @@
 /**
  * Public contracts for Mnemos Dialectic Memory Debate & Causal Recall Lineage.
- * Phase 21 (F21.5 & F21.5b) — Adversarial candidate debate and explainable recall lineage.
+ * Adversarial candidate debate and explainable recall lineage.
  */
 
 export type MemoryDialecticOutcome = 'adopt' | 'reject' | 'refine';

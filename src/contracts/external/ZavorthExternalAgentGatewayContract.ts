@@ -166,7 +166,7 @@ export type ZavorthExternalAgentGatewayReceipt = {
     reason: string;
   } | null;
   /**
-   * Visible degradation trail (plan Phase 7): probe-level and invocation-time
+   * Visible degradation trail: probe-level and invocation-time
    * transport losses with the canonical failure classification for each.
    */
   transportNotices?: TransportDegradationNotice[];

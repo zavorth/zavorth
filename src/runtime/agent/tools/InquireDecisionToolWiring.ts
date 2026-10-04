@@ -1,5 +1,5 @@
 /**
- * Inquiry decision tool wiring (Fase 31, Connections 1+2+3).
+ * Inquiry decision tool wiring.
  *
  * Single composition point that wires ask_user, receipt_audit, and
  * capability_update into any agent runtime. Consumed by the native tool

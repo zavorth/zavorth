@@ -18,7 +18,7 @@ export type FailureReason =
   | 'unknown';
 
 /**
- * Canonical failure taxonomy (Phase 1) → this chain's cooldown reason.
+ * Canonical failure taxonomy → this chain's cooldown reason.
  * Single mapping source so chain cooldowns speak the same vocabulary as the
  * canonical runtime failure policy. `billing` has no canonical class (quota
  * classifies as rate_limited) — legacy-only reason.

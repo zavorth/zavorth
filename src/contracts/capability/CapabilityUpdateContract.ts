@@ -1,5 +1,5 @@
 /**
- * Capability update contract (F26 restos, item 1).
+ * Capability update contract.
  *
  * Pin, update, and rollback for installed capabilities/plugins. Every
  * mutation creates a backup first and emits a receipt. Rollback restores

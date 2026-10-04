@@ -1,9 +1,9 @@
 /**
- * Inquiry lease bridge (Fase 31, F31.2 — revised 2026-09-27).
+ * Inquiry lease bridge.
  *
  * Converts the operator's inquiry decision into a real approval lease in
- * the canonical SQLite vault (Fase 30) with a cryptographic receipt in the
- * unified harness (Fase 29). When the option carries a
+ * the canonical SQLite vault with a cryptographic receipt in the
+ * unified harness. When the option carries a
  * `suggestedDurationMinutes`, the bridge uses it. When the operator writes
  * a custom answer in the write-in field, the bridge records a one-shot
  * grant and returns the raw text — the LLM interprets it (any language,

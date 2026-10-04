@@ -1,5 +1,5 @@
 /**
- * Inquiry prompt entity (Fase 31, F31.1).
+ * Inquiry prompt entity.
  *
  * The root contract for an interactive inquiry: one or more questions,
  * a purpose tag, a timeout, an optional default option and an optional

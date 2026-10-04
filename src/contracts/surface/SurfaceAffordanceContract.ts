@@ -1,5 +1,5 @@
 /**
- * Surface affordance catalog contract (F1).
+ * Surface affordance catalog contract.
  * Surfaces declare capabilities via presets with optional overrides.
  * Does not replace SurfaceResponse — profiles describe what a surface can render.
  */

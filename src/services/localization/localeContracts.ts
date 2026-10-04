@@ -128,7 +128,7 @@ export const LOCALE_ALIASES: Record<string, SupportedLocale> = {
 };
 
 /**
- * Colloquial language names accepted as locale input (Phase 8). Values are
+ * Colloquial language names accepted as locale input. Values are
  * canonical registry tags only — regional forms (pt-BR, pt-PT, en-US) resolve
  * onto the canonical pair through LOCALE_ALIASES, so every natural name maps
  * to exactly one registry locale and can never be ambiguous.
@@ -209,7 +209,7 @@ export const LOCALE_ENDONYMS: Record<SupportedLocale, string> = Object.fromEntri
 ) as Record<SupportedLocale, string>;
 
 /**
- * Reverse endonym index (Phase 8): every registry locale resolves by its
+ * Reverse endonym index: every registry locale resolves by its
  * native name ("français" → fr, "日本語" → ja, "简体中文" → zh), derived from
  * LOCALE_ENDONYMS so the registry stays the single source of truth. Matching
  * is case-insensitive and accent-insensitive (NFD fold), so "francais" and
@@ -627,7 +627,7 @@ export interface LocalizationCatalog {
   pluginTips?: PluginTipsSection;
   /** Channel approval prompt/receipt copy resolved through the localization facade. */
   approval?: ChannelApprovalSection;
-  /** Migrated AI-gateway HTTP surface catalogs from src/services/localization/catalogs/gateway/messages (moved under the canonical catalog in Phase 6). */
+  /** Migrated AI-gateway HTTP surface catalogs from src/services/localization/catalogs/gateway/messages (moved under the canonical catalog). */
   gateway?: GatewayCatalogSection;
   /** Autonomous living bot/persona interactions and pipeline command copy. */
   bot?: BotTranslations;

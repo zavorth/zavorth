@@ -1,5 +1,5 @@
 /**
- * Canonical model capabilities contract (Phase 1 of the runtime unification plan).
+ * Canonical model capabilities contract.
  *
  * `ModelCapabilities` describes what a resolved route can do. Values must be
  * backed by evidence: catalog metadata, adapter declarations, live probes or

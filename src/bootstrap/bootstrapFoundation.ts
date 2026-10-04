@@ -364,13 +364,13 @@ export async function initializeBootstrapFoundation(
     taskPlane: sharedTaskPlane,
   });
 
-  // FASE 0.1: natural-language schedules are interpreted exclusively by this
+  // Natural-language schedules are interpreted exclusively by this
   // LLM resolver (registered before any daemon or tool can resolve text).
   registerLlmScheduleResolver(new LlmScheduleResolverService({
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
   }));
 
-  // FASE 0.5: the single production tick loop — idempotent, unref'd timer;
+  // The single production tick loop — idempotent, unref'd timer;
   // stopped again by stopRuntimeMaintenance().
   void ZavorthSchedulerTool.getEngine().start().catch((error: unknown) => {
     logRepo.log('warn', 'Bootstrap', `Scheduler engine failed to start: ${errorMessage(error)}`);
@@ -400,7 +400,7 @@ export async function initializeBootstrapFoundation(
       },
       stateDbPath: config.dbPath,
     });
-    // FASE 0.4: materialized autonomy routine tasks run through the same
+    // Materialized autonomy routine tasks run through the same
     // agent gateway, gated by risk level inside the worker.
     const autonomyRoutineWorker = new AutonomyRoutineWorkerService({
       taskPlane,

@@ -1,5 +1,5 @@
 /**
- * Rate Limiter — FASE-02 Security Hardening
+ * Rate Limiter
  *
  * In-memory sliding-window rate limiter for authentication routes.
  * No external dependencies (Redis not required).

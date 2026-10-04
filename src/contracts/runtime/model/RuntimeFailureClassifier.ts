@@ -1,6 +1,5 @@
 /**
- * Failure classification for the canonical runtime failure taxonomy
- * (Phase 1 of the runtime unification plan).
+ * Failure classification for the canonical runtime failure taxonomy.
  *
  * Classifies raw provider errors into `RuntimeFailureClass` values. This is
  * the only place error strings are inspected; retry/fallback policies consume

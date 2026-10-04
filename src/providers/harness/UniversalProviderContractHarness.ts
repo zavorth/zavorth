@@ -1,5 +1,5 @@
 /**
- * Universal Provider Contract Harness (Door 3 of Universal Provider Engine).
+ * Universal Provider Contract Harness.
  *
  * A rigorous, agnostic test suite that any provider (built-in, disk plugin,
  * or agent-authored) must pass to verify full contract conformance:

@@ -453,7 +453,7 @@ function checkChannelPlatforms(env: Record<string, string>): ZavorthDoctorPremiu
       evidence: readiness.evidence || [`status=${readiness.status}`],
     });
 
-    // Certify readiness per served profile (F17.1)
+    // Certify readiness per served profile
     if (profiles.length > 1) {
       for (const profile of profiles) {
         if (profile.id === 'default') {

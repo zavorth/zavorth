@@ -1,6 +1,5 @@
 /**
- * Transport negotiation policy for external agents (Phase 7 of the runtime
- * unification plan).
+ * Transport negotiation policy for external agents.
  *
  * The decision layer on top of `TransportNegotiationService` (which owns
  * probing/chain building — no duplication here). The policy:
@@ -10,7 +9,7 @@
  *     degraded/unavailable or failed during invocation and a simpler one took
  *     over — degradation must never be silent;
  *  3. classifies transport failures into the canonical runtime failure
- *     taxonomy (reusing the Phase 1 classifier), so transport failures and
+ *     taxonomy, so transport failures and
  *     model failures speak the same vocabulary across receipts and policies.
  */
 
@@ -144,7 +143,7 @@ export class TransportNegotiationPolicy {
 
   /**
    * Classifies a transport failure into the canonical runtime failure
-   * taxonomy (Phase 1), keyed by the external-agent route id.
+   * taxonomy, keyed by the external-agent route id.
    */
   public classifyTransportFailure(input: {
     agentId: string;

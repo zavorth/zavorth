@@ -1,5 +1,5 @@
 /**
- * Canonical surface-string seeds (Phase 6): surface-authorial text moved
+ * Canonical surface-string seeds: surface-authorial text moved
  * under the canonical catalog by
  * scripts/migrate-surface-strings-to-catalog.mjs.
  */

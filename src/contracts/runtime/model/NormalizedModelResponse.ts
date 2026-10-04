@@ -1,5 +1,5 @@
 /**
- * Canonical normalized model response contract (Phase 1 of the runtime unification plan).
+ * Canonical normalized model response contract.
  *
  * `NormalizedModelResponse` is the single internal result shape for model
  * calls. Native tool calls and emulated tool calls must both normalize to

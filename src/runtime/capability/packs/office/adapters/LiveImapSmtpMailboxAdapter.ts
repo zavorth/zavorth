@@ -45,7 +45,7 @@ export interface MailboxMetrics {
 }
 
 /**
- * Production-Grade Live Physical IMAP/SMTP Mailbox Adapter (F16.2).
+ * Production-Grade Live Physical IMAP/SMTP Mailbox Adapter.
  * Establishes real TLS/STARTTLS network connections for mailbox synchronization,
  * RFC 2045/5322 MIME parsing, multi-recipient SMTP delivery, dot-stuffing,
  * and persistent IMAP IDLE push listeners with automatic reconnection.

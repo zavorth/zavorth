@@ -5,7 +5,7 @@
  * Resolution order per request locale:
  * 1. Fast path — the curated canonical gateway messages
  *    (src/services/localization/catalogs/gateway/messages/<locale>.json,
- *    moved under the canonical catalog in Phase 6) served as-is.
+ *    moved under the canonical catalog) served as-is.
  * 2. Machine-local materialized caches (~/.zavorth/locales/gateway-messages/)
  *    from earlier on-demand resolutions — never written into the repository.
  * 3. Webpack-bundled catalog import as a fallback when the source tree is
@@ -28,7 +28,7 @@ import type { Locale } from "./config";
 type GatewayMessages = Record<string, unknown>;
 
 export interface GatewayMessageSourceOptions {
-  /** Directory holding the curated canonical gateway messages. Defaults to the Phase 6 location. */
+  /** Directory holding the curated canonical gateway messages. */
   messagesDir?: string;
   /** Machine-local cache dir for materialized on-demand catalogs. Defaults to ~/.zavorth/locales/gateway-messages. */
   cacheDir?: string;

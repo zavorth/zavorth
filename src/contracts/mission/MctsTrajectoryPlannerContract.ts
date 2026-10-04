@@ -1,5 +1,5 @@
 /**
- * Adaptive MCTS & Dynamic Mission Planning Contracts (F18.5).
+ * Adaptive MCTS & Dynamic Mission Planning Contracts.
  *
  * Defines the contracts for Monte Carlo Tree Search mental simulations,
  * trajectory evaluation, risk-weighted reward calculation, and adaptive topology shifts.

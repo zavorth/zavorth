@@ -62,7 +62,7 @@ const HOOK_EVENT_SET = new Set<string>(ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS);
 
 /**
  * Maps contract permission kinds onto SDK permissions that have call-site
- * enforcement (F6). Kinds without a guard (secret/artifact/channel/…) stay
+ * enforcement. Kinds without a guard (secret/artifact/channel/…) stay
  * install-time gated via PluginSandboxPolicyService only.
  */
 const CONTRACT_TO_SDK_PERMISSION: Readonly<Partial<Record<ZavorthPluginPermissionKind, PluginPermission>>> = {

@@ -1,5 +1,5 @@
 /**
- * Inquiry question (Fase 31, F31.1).
+ * Inquiry question.
  *
  * A single question within an inquiry prompt. Supports single-select
  * (isMultiSelect=false, a radio), multi-select (checkboxes), a recommended

@@ -1,5 +1,5 @@
 /**
- * Canonical normalized model request contract (Phase 1 of the runtime unification plan).
+ * Canonical normalized model request contract.
  *
  * `NormalizedModelRequest` is the only request shape the canonical runtime and
  * the agent loop produce. Provider adapters translate it into their wire

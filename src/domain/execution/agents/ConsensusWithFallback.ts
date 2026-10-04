@@ -338,7 +338,7 @@ Requirements:
 
   private classifyError(message: string): FailureReason {
     // Billing is a reviewer-domain concept without a canonical failure class;
-    // everything else routes through the canonical taxonomy (Phase 9).
+    // everything else routes through the canonical taxonomy.
     if (message.toLowerCase().includes('billing')) {
       return 'billing';
     }

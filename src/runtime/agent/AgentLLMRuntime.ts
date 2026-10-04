@@ -1,6 +1,5 @@
 /**
- * Agent LLM Runtime — compatibility facade over the canonical model runtime
- * (Phase 5 of the runtime unification plan).
+ * Agent LLM Runtime — compatibility facade over the canonical model runtime.
  *
  * Default execution path: the canonical `LlmRuntimeService` (late-bound route
  * resolution, governed provider fallback, failure taxonomy, single route
@@ -127,7 +126,7 @@ export class AgentLLMRuntime {
   }
 
   /**
-   * Legacy-path visibility (plan Phase 5): the old adapter cascade must never
+   * Legacy-path visibility: the old adapter cascade must never
    * run silently — every legacy call is counted and timestamped here.
    */
   public getUsageMetrics(): AgentLLMRuntimeUsageMetrics {
@@ -135,7 +134,7 @@ export class AgentLLMRuntime {
   }
 
   /**
-   * Runtime diagnostics (plan Phase 6): which engine instance backs this
+   * Runtime diagnostics: which engine instance backs this
    * facade, so composition roots can prove instance identity end to end.
    */
   public describeEngine(): {

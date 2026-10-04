@@ -1,5 +1,5 @@
 /**
- * Durable progress card service (Fase 11.5).
+ * Durable progress card service.
  *
  * Single façade for recording, rehydrating, and streaming background task
  * progress. Every write persists to SQLite first, then broadcasts through

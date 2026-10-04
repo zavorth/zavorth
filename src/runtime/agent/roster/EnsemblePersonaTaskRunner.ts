@@ -262,7 +262,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     prompt: string,
     notifyStep: StepHeartbeatNotifier,
   ): Promise<PersonaTaskRunnerResult> {
-    // 1. Resolve domain egress policy if persona restricts domains (C5)
+    // Resolve domain egress policy if persona restricts domains
     notifyStep('resolving egress policy, provider and governed tools');
     if (Array.isArray(input.persona.allowedDomains) && input.persona.allowedDomains.length > 0) {
       const allowedHosts = input.persona.allowedDomains.map((d) => d.toLowerCase().trim()).filter(Boolean);
@@ -282,7 +282,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
       }
     }
 
-    // 2. Resolve model / provider preference via Phase 2 Precedence Ladder (never silent fallback) (C5)
+    // Resolve model / provider preference (never silent fallback)
     let providerName = input.providerName || undefined;
     let modelName = input.modelName || undefined;
     const personaModelPref = input.persona.modelPreference?.trim();
@@ -338,7 +338,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
       }
     }
 
-    // 3. Materialize allowedTools via ToolRegistry and createGovernedToolProxy gate (C5)
+    // Materialize allowedTools via ToolRegistry and createGovernedToolProxy gate
     let tools: ToolDefinition[] = [];
     const sessionId = input.sessionId ?? '';
     if (Array.isArray(input.persona.allowedTools) && input.persona.allowedTools.length > 0) {

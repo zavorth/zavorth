@@ -36,7 +36,7 @@ export interface PersonaPipelineInput {
 }
 
 /**
- * Executes a sequential multi-persona pipeline chain (C1).
+ * Executes a sequential multi-persona pipeline chain.
  * Calls the existing PersonaTaskRunner for each stage, feeding the output
  * of stage N into the prompt of stage N+1 and emitting chained PersonaRunReceipts.
  * Fails closed immediately if any stage fails.

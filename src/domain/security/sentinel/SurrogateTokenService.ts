@@ -9,7 +9,7 @@ export interface SurrogateLeaseGrant {
 }
 
 /**
- * Surrogate Token Service (F13.4).
+ * Surrogate Token Service.
  * Creates synthetic placeholder tokens (`zavorth-surrogate:...`) to shield
  * real OAuth and API secrets from agent reasoning contexts, prompts, and logs.
  * Real credentials are swapped strictly at the egress edge upon valid lease presentation.

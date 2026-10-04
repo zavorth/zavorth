@@ -7,7 +7,7 @@
  * Counters are cumulative and persist across restarts, so coverage regressions
  * stay visible over the lifetime of an installation.
  *
- * Threshold enforcement (plan §5 Fase 5 task 4): the `evaluate` snapshots are
+ * Threshold enforcement: the `evaluate` snapshots are
  * compared against configurable minimum curated+TM percentages. Curated locales
  * are expected to be served from curated catalogs (their threshold guards
  * against wiring regressions, e.g. a curated locale suddenly resolving

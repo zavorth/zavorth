@@ -228,10 +228,10 @@ export class DesignCritiqueService {
       attempt.files.find((f) => /(^|\/)index\.html?$/i.test(f.path)) || attempt.files[0];
     const htmlContent = htmlFile?.content || '';
 
-    // Step 1: Run deterministic mathematical audit (0 tokens)
+    // Run deterministic mathematical audit (0 tokens)
     const a11yAudit = this.auditA11y(htmlContent);
 
-    // Step 2: Capture screenshot through Vision Control Plane (P9)
+    // Capture screenshot through Vision Control Plane
     let visionRef = null;
     let promptInjectionDetected = false;
     let policyDecision = undefined;
@@ -254,7 +254,6 @@ export class DesignCritiqueService {
       }
     }
 
-    // Step 3: Compile structured critiques
     const critiques: DesignCritique[] = [];
 
     if (promptInjectionDetected) {
@@ -297,7 +296,6 @@ export class DesignCritiqueService {
       });
     }
 
-    // Step 4: Deterministic Auto-Fix if requested (P10)
     let autoFixApplied = false;
     let autoFixAttemptId: string | null = null;
     let round = attempt.round;
