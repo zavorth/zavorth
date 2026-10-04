@@ -3,6 +3,7 @@ import { atom } from 'nanostores'
 import { persistString, storedString } from '@/lib/storage'
 
 import { notifyError } from './notifications'
+import { governReasoningEffort, notifyReasoningEffortAdjusted } from './reasoning-effort-policy'
 import { setCurrentFastMode, setCurrentReasoningEffort } from './session'
 import { sessionTileDelegate } from './session-states'
 
@@ -64,9 +65,18 @@ export async function applyModelPreset(
   { effort, fast }: ModelPreset,
   ctx: { failMessage: string; primary?: boolean; request: RequestGateway; sessionId: null | string }
 ): Promise<void> {
+  // The cap governs preset restores exactly like manual picks, and receipts
+  // record what the session got — never what the preset hoped for.
+  const decision = effort === undefined ? undefined : governReasoningEffort(effort)
+  const appliedEffort = decision?.applied
+
+  if (decision) {
+    notifyReasoningEffortAdjusted(decision)
+  }
+
   if (ctx.primary ?? true) {
-    if (effort !== undefined) {
-      setCurrentReasoningEffort(effort)
+    if (appliedEffort !== undefined) {
+      setCurrentReasoningEffort(appliedEffort)
     }
 
     if (fast !== undefined) {
@@ -75,7 +85,7 @@ export async function applyModelPreset(
   } else if (ctx.sessionId) {
     sessionTileDelegate()?.updateSession(ctx.sessionId, state => ({
       ...state,
-      ...(effort !== undefined ? { reasoningEffort: effort } : {}),
+      ...(appliedEffort !== undefined ? { reasoningEffort: appliedEffort } : {}),
       ...(fast !== undefined ? { fast } : {})
     }))
   }
@@ -85,8 +95,8 @@ export async function applyModelPreset(
   }
 
   try {
-    if (effort !== undefined) {
-      await ctx.request('config.set', { key: 'reasoning', session_id: ctx.sessionId, value: effort })
+    if (appliedEffort !== undefined) {
+      await ctx.request('config.set', { key: 'reasoning', session_id: ctx.sessionId, value: appliedEffort })
     }
 
     if (fast !== undefined) {

@@ -3716,6 +3716,11 @@ export const zh = defineLocale({
       xhigh: '极高',
       max: '最高',
       ultra: '超高',
+      effortCapLabel: '强度上限',
+      effortCapOff: '不设上限',
+      effortAdjusted: '已调整推理强度',
+      effortCappedTo: level => `已按您的强度上限调整为${level}。`,
+      effortResetTo: level => `无法识别的强度级别 — 已改用${level}。`,
       updateFailed: '模型选项更新失败',
       fastFailed: '快速模式更新失败'
     },

@@ -1,7 +1,7 @@
 import { DEFAULT_REASONING_EFFORT, REASONING_EFFORT_VALUES } from '@zavorth/shared'
 import { describe, expect, it } from 'vitest'
 
-import { isThinkingEnabled, reasoningEffortLabel, resolveReasoningEffort } from './reasoning-effort'
+import { decideReasoningEffort, isThinkingEnabled, reasoningEffortLabel, reasoningEffortRank, resolveReasoningEffort } from './reasoning-effort'
 
 describe('reasoning-effort', () => {
   it('labels every level it claims to support', () => {
@@ -29,5 +29,48 @@ describe('reasoning-effort', () => {
     // Off selects nothing on the scale.
     expect(resolveReasoningEffort('none')).toBe('')
     expect(resolveReasoningEffort('bogus')).toBe(DEFAULT_REASONING_EFFORT)
+  })
+
+  it('ranks levels ascending by cost and flags unknown values', () => {
+    expect(reasoningEffortRank('none')).toBe(0)
+    expect(reasoningEffortRank('minimal')).toBeLessThan(reasoningEffortRank('medium'))
+    expect(reasoningEffortRank('medium')).toBeLessThan(reasoningEffortRank('ultra'))
+    expect(reasoningEffortRank('bogus')).toBe(-1)
+  })
+
+  it('governs a pick: as-requested, capped down, or fallback to the default', () => {
+    expect(decideReasoningEffort('high', { cap: '' })).toEqual({
+      applied: 'high',
+      cap: '',
+      reason: 'as-requested',
+      requested: 'high'
+    })
+
+    expect(decideReasoningEffort('ultra', { cap: 'medium' })).toEqual({
+      applied: 'medium',
+      cap: 'medium',
+      reason: 'capped',
+      requested: 'ultra'
+    })
+
+    expect(decideReasoningEffort('bogus', { cap: '', defaultEffort: 'low' })).toEqual({
+      applied: 'low',
+      cap: '',
+      reason: 'fallback',
+      requested: 'bogus'
+    })
+
+    // Thinking off is the cheapest option there is — a cap never forces it on.
+    expect(decideReasoningEffort('none', { cap: 'minimal' }).reason).toBe('as-requested')
+    // Empty means inherit the default, not a cap violation.
+    expect(decideReasoningEffort('', { cap: 'high', defaultEffort: 'minimal' })).toMatchObject({
+      applied: 'minimal',
+      reason: 'as-requested'
+    })
+    // An unrecognized cap is not a cap at all.
+    expect(decideReasoningEffort('ultra', { cap: 'bogus' })).toMatchObject({
+      applied: 'ultra',
+      reason: 'as-requested'
+    })
   })
 })

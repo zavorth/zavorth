@@ -3697,6 +3697,11 @@ export const en: Translations = {
       xhigh: 'Extra High',
       max: 'Max',
       ultra: 'Ultra',
+      effortCapLabel: 'Effort cap',
+      effortCapOff: 'No cap',
+      effortAdjusted: 'Reasoning effort adjusted',
+      effortCappedTo: level => `Capped at ${level} by your effort cap.`,
+      effortResetTo: level => `Unrecognized level — using ${level} instead.`,
       updateFailed: 'Model option update failed',
       fastFailed: 'Fast mode update failed'
     },

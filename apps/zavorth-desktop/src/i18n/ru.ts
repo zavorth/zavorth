@@ -3304,6 +3304,11 @@ export const ru = defineLocale({
       xhigh: 'Очень высокое',
       max: 'Максимум',
       ultra: 'Ультра',
+      effortCapLabel: 'Предел интенсивности',
+      effortCapOff: 'Без ограничения',
+      effortAdjusted: 'Интенсивность рассуждений изменена',
+      effortCappedTo: level => `Ограничено уровнем «${level}» вашим пределом.`,
+      effortResetTo: level => `Неизвестный уровень — используется «${level}».`,
       updateFailed: 'Не удалось обновить опцию модели',
       fastFailed: 'Не удалось обновить быстрый режим'
     },

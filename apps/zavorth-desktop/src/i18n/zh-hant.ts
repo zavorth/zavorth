@@ -2965,6 +2965,11 @@ export const zhHant = defineLocale({
       xhigh: '極高',
       max: '最高',
       ultra: '超高',
+      effortCapLabel: '強度上限',
+      effortCapOff: '不設上限',
+      effortAdjusted: '已調整推理強度',
+      effortCappedTo: level => `已按您的強度上限調整為${level}。`,
+      effortResetTo: level => `無法辨識的強度級別 — 已改用${level}。`,
       updateFailed: '模型選項更新失敗',
       fastFailed: '快速模式更新失敗'
     },

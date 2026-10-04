@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
-import { isThinkingEnabled, resolveReasoningEffort } from '@/lib/reasoning-effort'
+import { isThinkingEnabled, reasoningEffortRank, resolveReasoningEffort } from '@/lib/reasoning-effort'
 
 // Zavorth' real reasoning levels live in lib/reasoning-effort; `none` is owned
 // by the Thinking toggle, not the radio.
@@ -68,6 +68,9 @@ interface ModelEditSubmenuProps {
   /** The profile's configured default effort — what an unset row inherits.
    *  Passed in (not read from a store) so this submenu stays pure. */
   defaultEffort: string
+  /** Global effort cap ('' = none). Levels above it render disabled; absent on
+   *  detached surfaces, which never touch a session-scoped control. */
+  effortCap?: string
   /** This row's effective reasoning effort (live for the active model, else its
    *  preset) — the submenu shows and edits from this, never the raw session. */
   effort: string
@@ -79,6 +82,8 @@ interface ModelEditSubmenuProps {
   model: string
   /** Switch to a specific model id (used to swap base ⇄ -fast variant). */
   onSelectModel: (model: string) => Promise<boolean | void> | void
+  /** Commit the global effort cap ('' clears it). */
+  onSetEffortCap?: (cap: string) => void
   /** Report an option change. This submenu is PURE: it never writes to a
    *  session, a preset store, or the gateway itself — the owning surface's
    *  controller decides what an edit means. That's what lets the same submenu
@@ -109,9 +114,11 @@ export function ModelOptionsContent({
   canDisableReasoning,
   defaultEffort,
   effort,
+  effortCap,
   fastControl,
   isActive,
   onSelectModel,
+  onSetEffortCap,
   onSetOptions,
   reasoning
 }: ModelEditSubmenuProps) {
@@ -121,6 +128,7 @@ export function ModelOptionsContent({
   const effortValue = resolveReasoningEffort(effort, defaultEffort)
   const thinkingOn = isThinkingEnabled(effort, defaultEffort)
   const showThinkingToggle = reasoning && canDisableReasoning !== false
+  const capRank = reasoningEffortRank(effortCap ?? '')
 
   const setFast = (enabled: boolean) => {
     if (fastControl.kind === 'variant') {
@@ -174,6 +182,7 @@ export function ModelOptionsContent({
             {REASONING_EFFORTS.map(value => (
               <DropdownMenuRadioItem
                 className={dropdownMenuRow}
+                disabled={capRank >= 0 && reasoningEffortRank(value) > capRank}
                 key={value}
                 onSelect={event => event.preventDefault()}
                 value={value}
@@ -182,6 +191,30 @@ export function ModelOptionsContent({
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+          {onSetEffortCap ? (
+            <>
+              <DropdownMenuSeparator className="mx-0" />
+              <DropdownMenuLabel className={dropdownMenuSectionLabel}>{copy.effortCapLabel}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                onValueChange={value => onSetEffortCap(value === 'off' ? '' : value)}
+                value={effortCap || 'off'}
+              >
+                <DropdownMenuRadioItem className={dropdownMenuRow} onSelect={event => event.preventDefault()} value="off">
+                  {copy.effortCapOff}
+                </DropdownMenuRadioItem>
+                {REASONING_EFFORTS.map(value => (
+                  <DropdownMenuRadioItem
+                    className={dropdownMenuRow}
+                    key={value}
+                    onSelect={event => event.preventDefault()}
+                    value={value}
+                  >
+                    {copy[value]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </>
+          ) : null}
         </>
       ) : null}
     </>

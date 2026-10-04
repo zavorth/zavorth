@@ -42,6 +42,7 @@ export function ReasoningMenuPanel(props: ModelMenuHostProps) {
       canDisableReasoning={caps?.can_disable_reasoning ?? undefined}
       defaultEffort={defaultEffort}
       effort={controller.current.effort}
+      effortCap={controller.effortCap ?? ''}
       fastControl={resolveFastControl(
         currentModel || model,
         providerModels,
@@ -51,6 +52,7 @@ export function ReasoningMenuPanel(props: ModelMenuHostProps) {
       isActive
       model={model}
       onSelectModel={nextModel => controller.select(nextModel, provider)}
+      onSetEffortCap={controller.setEffortCap}
       onSetOptions={patch => controller.setOptions(patch, row)}
       provider={provider}
       reasoning={caps?.reasoning ?? true}

@@ -25,7 +25,7 @@ import type {
   MoaModelSlot,
   StaleAuxAssignment
 } from '@/zavorth'
-import { useI18n } from '@/i18n'
+import { useI18n, type Translations } from '@/i18n'
 import { isCodeSkewRestartRequired } from '@/lib/code-skew-error'
 import { AlertTriangle, Cpu, Loader2 } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
@@ -38,6 +38,14 @@ import { zavorthConfigCacheWriter, invalidateZavorthConfig, useZavorthConfigReco
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
 
 import { CONTROL_TEXT } from './constants'
+
+/** Translate an effort level id through modelOptions; function-typed keys in
+ *  the namespace (cap toasts) are not labels, so unknown ids pass through. */
+function effortLevelCopy(modelOptions: Translations['shell']['modelOptions'], effort: string): string {
+  const entry = modelOptions[effort as keyof Translations['shell']['modelOptions']]
+
+  return typeof entry === 'string' ? entry : effort
+}
 import { getNested, setNested } from './helpers'
 import { ListRow, Pill, SectionHeading } from './primitives'
 import { useDeepLinkHighlight } from './use-deep-link-highlight'
@@ -1104,7 +1112,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
                               <SelectItem value="__inherit__">{m.inheritMainEffort}</SelectItem>
                               {REASONING_EFFORT_VALUES.map(value => (
                                 <SelectItem key={value} value={value}>
-                                  {value === 'none' ? m.reasoningOff : t.shell.modelOptions[value]}
+                                  {value === 'none' ? m.reasoningOff : effortLevelCopy(t.shell.modelOptions, value)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -1136,8 +1144,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
                           {' · '}
                           {current.reasoning_effort === 'none'
                             ? `${m.reasoning} ${m.reasoningOff}`
-                            : (t.shell.modelOptions[current.reasoning_effort as keyof typeof t.shell.modelOptions] ??
-                              current.reasoning_effort)}
+                            : effortLevelCopy(t.shell.modelOptions, current.reasoning_effort)}
                         </span>
                       )}
                     </span>

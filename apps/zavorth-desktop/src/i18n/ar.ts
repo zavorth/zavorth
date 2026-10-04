@@ -2600,6 +2600,11 @@ export const ar = defineLocale({
       medium: 'متوسط',
       high: 'عالٍ',
       max: 'أقصى',
+      effortCapLabel: 'حد الجهد',
+      effortCapOff: 'بلا حد',
+      effortAdjusted: 'تم تعديل جهد التفكير',
+      effortCappedTo: level => `تم تحديده عند «${level}» وفقًا لحد الجهد لديك.`,
+      effortResetTo: level => `مستوى غير معروف — سيُستخدم «${level}» بدلًا منه.`,
       updateFailed: 'فشل تحديث خيار النموذج',
       fastFailed: 'فشل تحديث الوضع السريع'
     },

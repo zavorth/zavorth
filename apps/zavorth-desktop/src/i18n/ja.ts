@@ -3005,6 +3005,11 @@ export const ja = defineLocale({
       xhigh: '特高',
       max: '最大',
       ultra: 'ウルトラ',
+      effortCapLabel: '推論強度の上限',
+      effortCapOff: '上限なし',
+      effortAdjusted: '推論強度を調整しました',
+      effortCappedTo: level => `上限設定により ${level} に制限しました。`,
+      effortResetTo: level => `不明なレベルのため ${level} を使用します。`,
       updateFailed: 'モデルオプションの更新に失敗しました',
       fastFailed: '高速モードの更新に失敗しました'
     },

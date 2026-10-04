@@ -77,7 +77,13 @@ export interface ModelMenuController {
    *  need to batch it. Values are already capability-gated by the menu. */
   applyPreset: (preset: { effort?: string; fast?: boolean }, row: { model: string; provider: string }) => void
   current: ModelChoice
+  /** Global reasoning-effort cap ('' = none). Session-bound surfaces expose it;
+   *  detached pickers (per-task overrides) omit the pair and the cap section
+   *  never renders. */
+  effortCap?: string
   presetFor: (provider: string, model: string) => { effort?: string; fast?: boolean }
+  /** Edit the global reasoning-effort cap. */
+  setEffortCap?: (cap: string) => void
   /** Commit a model row. Return false to abort (a failed session switch). */
   select: (model: string, provider: string) => Promise<boolean | void> | void
   /** Edit ONE option on a row. `isActive` says whether it's the current model. */
@@ -576,10 +582,12 @@ export function ModelCatalogMenu({
                           canDisableReasoning={caps?.can_disable_reasoning ?? undefined}
                           defaultEffort={defaultEffort}
                           effort={effEffort}
+                          effortCap={controller.effortCap ?? ''}
                           fastControl={fastControl}
                           isActive={isCurrent}
                           model={family.id}
                           onSelectModel={nextModel => controller.select(nextModel, group.provider.slug)}
+                          onSetEffortCap={controller.setEffortCap}
                           onSetOptions={patch =>
                             controller.setOptions(patch, {
                               isActive: isCurrent,

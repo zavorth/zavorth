@@ -3230,6 +3230,11 @@ export interface Translations {
       xhigh: string
       max: string
       ultra: string
+      effortCapLabel: string
+      effortCapOff: string
+      effortAdjusted: string
+      effortCappedTo: (level: string) => string
+      effortResetTo: (level: string) => string
       updateFailed: string
       fastFailed: string
     }

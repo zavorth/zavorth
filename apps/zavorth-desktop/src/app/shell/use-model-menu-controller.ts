@@ -10,6 +10,12 @@ import { currentPickerSelection } from '@/lib/model-status-label'
 import { $modelPresets, applyModelPreset, modelPresetKey, setModelPreset } from '@/store/model-presets'
 import { notifyError } from '@/store/notifications'
 import {
+  $reasoningEffortCap,
+  governReasoningEffort,
+  notifyReasoningEffortAdjusted,
+  setReasoningEffortCap
+} from '@/store/reasoning-effort-policy'
+import {
   $defaultReasoningEffort,
   markComposerSelectionManual,
   setCurrentFastMode,
@@ -59,6 +65,7 @@ export function useModelMenuController({
   const currentProvider = useStore(view.$provider)
   const currentReasoningEffort = useStore(view.$reasoningEffort)
   const modelPresets = useStore($modelPresets)
+  const effortCap = useStore($reasoningEffortCap)
   const defaultEffort = useStore($defaultReasoningEffort) || DEFAULT_REASONING_EFFORT
   const touchesPrimary = view.kind === 'primary'
 
@@ -78,8 +85,16 @@ export function useModelMenuController({
     modelOptions.data
   )
 
-  // Push a reasoning change onto the session that owns it, with rollback.
-  const patchReasoning = async (next: string, previous: string, provider: string, model: string) => {
+  // Push a reasoning change onto the session that owns it, with rollback. The
+  // pick is governed first (cap clamp / fallback) and the SESSION receives the
+  // applied level — never the raw request.
+  const patchReasoning = async (requested: string, previous: string, provider: string, model: string) => {
+    const decision = governReasoningEffort(requested, defaultEffort)
+
+    notifyReasoningEffortAdjusted(decision)
+
+    const next = decision.applied
+
     if (touchesPrimary) {
       markComposerSelectionManual()
       setCurrentReasoningEffort(next)
@@ -159,7 +174,11 @@ export function useModelMenuController({
       provider: optionsProvider
     },
 
+    effortCap,
+
     presetFor: (provider, model) => modelPresets[modelPresetKey(provider, model)] ?? {},
+
+    setEffortCap: setReasoningEffortCap,
 
     // The composer picker never persists the profile default. With a session it
     // scopes the switch to that session; with none it's UI state shipped on the
