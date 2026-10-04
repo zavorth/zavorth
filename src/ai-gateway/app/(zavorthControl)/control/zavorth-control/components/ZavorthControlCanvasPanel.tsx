@@ -25,6 +25,7 @@ export type CanvasViewMode = 'split' | 'full' | 'collapsed' | 'variants-3up' | '
 export interface CanvasVariantItem {
   id: string;
   label: string;
+  name?: string;
   previewUrl?: string | null;
   round?: number;
   promptTokens?: number;
@@ -2890,15 +2891,17 @@ export function ZavorthControlCanvasPanel({
               <span className="zv-drawer-icon"><SlidersIcon /></span>
               <h3 className="zv-drawer-title">{t('studio.inspector.title', 'DOM Element Inspector Rail')}</h3>
             </div>
-            <button
-              type="button"
-              className="zv-drawer-close-btn"
-              onClick={toggleInspectorDrawer}
-              aria-label={t('studio.drawers.close', 'Close Drawer')}
-              data-testid="zv-drawer-inspector-close"
-            >
-              <CloseIcon />
-            </button>
+            <div className="zv-drawer-header-actions">
+              <button
+                type="button"
+                className="zv-drawer-close-btn"
+                onClick={toggleInspectorDrawer}
+                aria-label={t('studio.drawers.close', 'Close Drawer')}
+                data-testid="zv-drawer-inspector-close"
+              >
+                <CloseIcon />
+              </button>
+            </div>
           </header>
 
           <div className="zv-drawer-body">
@@ -2981,17 +2984,19 @@ export function ZavorthControlCanvasPanel({
             <div className="zv-drawer-header-meta">
               <span className="zv-drawer-icon"><CritiqueIcon /></span>
               <h3 className="zv-drawer-title">{t('studio.critique.title', 'UI Review & Quality Governance')}</h3>
-              <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
             </div>
-            <button
-              type="button"
-              className="zv-drawer-close-btn"
-              onClick={toggleCritiqueDrawer}
-              aria-label={t('studio.drawers.close', 'Close Drawer')}
-              data-testid="zv-drawer-critique-close"
-            >
-              <CloseIcon />
-            </button>
+            <div className="zv-drawer-header-actions">
+              <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
+              <button
+                type="button"
+                className="zv-drawer-close-btn"
+                onClick={toggleCritiqueDrawer}
+                aria-label={t('studio.drawers.close', 'Close Drawer')}
+                data-testid="zv-drawer-critique-close"
+              >
+                <CloseIcon />
+              </button>
+            </div>
           </header>
 
           <div className="zv-drawer-body">
