@@ -1,4 +1,4 @@
-import { AegisOrbBot } from '../../../../../../../packages/mascot-engine/src/index.js';
+import { AegisOrbBot } from '../../../../../../../packages/mascot-engine/src/index';
 import {
   computeDockDimensions,
   computeSentinelPlacement,
@@ -296,6 +296,10 @@ export class ZavorthDockController {
     this.stateMachine.forceCompact();
   }
 
+  expand(): void {
+    this.stateMachine.forceExpanded();
+  }
+
   private syncPhysicalDimensions(instantSnap: boolean): void {
     const mode = this.resolveModeFromPresence(this.stateMachine.state);
     const targetDims = computeDockDimensions(mode, DockStore.activeView, DockStore.chatHistory.length);
@@ -393,7 +397,20 @@ export class ZavorthDockController {
     this.sentinelCanvas.style.left = `${botX - w / 2}px`;
     this.sentinelCanvas.style.top = `${botY - BOT_OVERHANG / 2 - hCss / 2}px`;
 
-    const mood: SentinelMood = DockStore.moodOverride ?? (DockStore.focusTask?.isActive() ? 'working' : 'idle');
+    let mood: SentinelMood = DockStore.moodOverride ?? 'idle';
+    if (!DockStore.moodOverride) {
+      if (DockStore.activeView === 'approval') {
+        mood = 'approval';
+      } else if (DockStore.activeView === 'question') {
+        mood = 'question';
+      } else if (DockStore.activeView === 'error') {
+        mood = 'error';
+      } else if (DockStore.activeView === 'searching') {
+        mood = 'searching';
+      } else if (DockStore.focusTask?.isActive()) {
+        mood = 'working';
+      }
+    }
     this.sentinelEngine.isMini = mode === 'compact';
     this.sentinelEngine.particleOverhang = BOT_OVERHANG;
     this.sentinelEngine.setState(mood);
@@ -455,10 +472,12 @@ export class ZavorthDockController {
     this.reportBoundsToElectron(currentWidth, currentHeight);
 
     const shouldKeepAnimating =
+      mode !== 'hidden' ||
       this.widthScalar.isAnimating ||
       this.heightScalar.isAnimating ||
       !this.sentinelCenterX.isSettled ||
       !this.sentinelCenterY.isSettled ||
+      !this.sentinelDiameter.isSettled ||
       this.isIngestionActive ||
       activeHost?.updateAnimation !== undefined;
 

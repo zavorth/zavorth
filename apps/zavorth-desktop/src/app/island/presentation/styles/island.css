@@ -308,7 +308,8 @@ body {
   align-items: center;
   gap: 8px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 /* ── Ticker & Step Streamer ────────────────────────────────────────────── */
@@ -317,7 +318,11 @@ body {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 10px 12px 4px 108px;
+  padding: 10px 36px 4px 108px;
+}
+
+.z-dock-card-stack .z-dock-who {
+  padding: 4px 0 2px 0;
 }
 
 .z-dock-entity-title {
@@ -326,9 +331,14 @@ body {
 }
 
 .z-dock-step-count {
-  font: 500 11px var(--z-dock-mono);
+  font: 500 10.5px var(--z-dock-mono);
   color: var(--z-dock-dim);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 2px 7px;
+  border-radius: 999px;
   margin-left: auto;
+  line-height: 1.2;
 }
 
 .z-dock-ticker {
@@ -381,7 +391,7 @@ body {
 /* ── Agnostic Entity & Subagent Cards ──────────────────────────────────── */
 
 .z-card {
-  padding: 10px 12px 8px 108px;
+  padding: 10px 36px 8px 108px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -400,14 +410,22 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 110px;
 }
 
 .z-card-role {
-  font: 500 10px var(--z-dock-font);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 10.5px var(--z-dock-font);
   color: var(--z-dock-dim);
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.2;
 }
 
 .z-card-pulse {
@@ -571,7 +589,7 @@ body {
 /* ── Interactive Chat Prompt ───────────────────────────────────────────── */
 
 .z-dock-card--chat {
-  padding: 40px 14px 10px 14px;
+  padding: 40px 16px 14px 88px;
 }
 
 .z-dock-chat-body {
@@ -760,17 +778,19 @@ body {
 /* ── Ingestion Progress Bar ────────────────────────────────────────────── */
 
 .z-dock-card--upload {
-  padding: 24px 24px 0 98px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  position: relative;
+  height: 124px;
+  padding: 0;
 }
 
 .z-dock-up-row {
+  position: absolute;
+  left: 26px;
+  top: 32px;
+  width: 526px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
 }
 
 .z-dock-up-name {
@@ -788,10 +808,13 @@ body {
 }
 
 .z-dock-up-track {
-  position: relative;
-  height: 4px;
+  position: absolute;
+  left: 26px;
+  top: 58px;
+  width: 526px;
+  height: 6px;
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
+  border-radius: 3px;
   overflow: visible;
 }
 
@@ -813,31 +836,78 @@ body {
   pointer-events: none;
 }
 
+/* ── Ingestion Action Chooser ───────────────────────────────────────────── */
+
+.z-dock-card--choose {
+  position: relative;
+  overflow: hidden;
+}
+
+.z-dock-choose-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 20px 0 118px;
+}
+
+.z-dock-choose-title {
+  font: 600 15px var(--z-dock-font);
+  color: var(--z-dock-ink);
+  letter-spacing: -0.01em;
+}
+
+.z-dock-choose-sub {
+  font: 400 13px var(--z-dock-font);
+  color: var(--z-dock-dim);
+}
+
+.z-dock-choose-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 /* ── Generic Buttons, Code & Badges ────────────────────────────────────── */
 
 .z-dock-btn {
   border: 0;
-  border-radius: 7px;
-  padding: 6px 12px;
-  font: 500 11.5px var(--z-dock-font);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font: 500 12.5px var(--z-dock-font);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: default;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition: transform 0.08s ease-out, background 0.14s ease-out, box-shadow 0.14s ease-out;
+}
+
+.z-dock-btn:active {
+  transform: scale(0.95);
 }
 
 .z-dock-btn--primary {
   background: var(--z-dock-accent);
-  color: #000;
+  color: #04130A;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
 }
 
 .z-dock-btn--primary:hover {
   background: var(--z-dock-accent-hover);
+  box-shadow: 0 3px 14px rgba(16, 185, 129, 0.5);
 }
 
 .z-dock-btn--secondary {
   background: rgba(255, 255, 255, 0.08);
+  color: var(--z-dock-ink-muted);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.z-dock-btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
   color: var(--z-dock-ink);
 }
 

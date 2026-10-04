@@ -536,8 +536,12 @@ export function buildDockSettingsView(
     createElement(
       'div',
       { class: 'z-dock-settings-row' },
-      createSvgIcon(DOCK_ICON_PATHS.timer, 12),
-      autoCloseLabel,
+      createElement(
+        'div',
+        { style: 'display:inline-flex;align-items:center;gap:6px;' },
+        createSvgIcon(DOCK_ICON_PATHS.timer, 12),
+        autoCloseLabel,
+      ),
       createElement('div', { class: 'z-dock-seg-group' }, ...delayButtons),
     ),
     createElement(
@@ -563,7 +567,7 @@ export function buildDockSettingsView(
     { class: 'z-dock-view' },
     createStyledCardContainer(
       undefined,
-      createElement('div', { class: 'z-dock-card-stack', style: 'padding:14px 16px 14px 84px;' }, rows),
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:14px 18px 14px 108px;' }, rows),
     ),
   );
 

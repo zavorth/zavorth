@@ -57,16 +57,16 @@ const CATEGORY_LAYOUTS: Record<DockSurfaceCategory, CategoryLayoutDescriptor> = 
   },
   ingestion_drop: {
     nominalHeight: 176,
-    anchorX: 140,
+    anchorX: 72,
     anchorY: 104,
-    orbDiameter: 62,
+    orbDiameter: 58,
     subagentMode: 'column',
   },
   ingestion_progress: {
     nominalHeight: 176,
-    anchorX: 46,
+    anchorX: 36,
     anchorY: 103,
-    orbDiameter: 20,
+    orbDiameter: 22,
     subagentMode: 'none',
   },
   ingestion_choice: {
@@ -149,6 +149,16 @@ export function resolveViewGeometry(view: DockViewType): ViewGeometrySpec {
       sentinelX: 70,
       sentinelY: null,
       sentinelDiameter: 62,
+      subagentMode: 'none',
+    };
+  }
+
+  if (view === 'approval') {
+    return {
+      height: 184,
+      sentinelX: 68,
+      sentinelY: null,
+      sentinelDiameter: 58,
       subagentMode: 'none',
     };
   }

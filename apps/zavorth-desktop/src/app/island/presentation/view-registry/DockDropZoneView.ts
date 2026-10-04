@@ -39,7 +39,12 @@ export function buildDockDropZoneView(): DockDropZoneViewHost {
     { class: 'z-dock-drop-tags' },
     ...['Code', 'Docs', 'AST', 'Config'].map((tag) => createElement('span', { text: tag })),
   );
-  const dropBody = createElement('div', { class: 'z-dock-drop-body' }, promptTitle, formatTags);
+  const dropBody = createElement(
+    'div',
+    { class: 'z-dock-drop-body', style: 'padding-left: 118px;' },
+    promptTitle,
+    formatTags,
+  );
   const dropCard = createElement('div', { class: 'z-dock-card z-dock-card--drop' }, borderFrame, dropBody);
   const viewRoot = createElement('div', { class: 'z-dock-view' }, dropCard);
 
@@ -95,14 +100,14 @@ export function buildDockChooseActionView(
   onAnalyzeFile: () => void,
   onDismiss: () => void,
 ): DockChooseActionViewHost {
-  const titleElement = createElement('div', { class: 'z-dock-card-title' });
+  const titleElement = createElement('div', { class: 'z-dock-choose-title' });
   const subtitleElement = createElement('div', {
-    class: 'z-dock-card-sub',
-    text: 'What do you want Aegis to do with this payload?',
+    class: 'z-dock-choose-sub',
+    text: 'What do you want to do with this payload?',
   });
   const actionsRow = createElement(
     'div',
-    { class: 'z-dock-card-actions' },
+    { class: 'z-dock-choose-actions' },
     createElement('button', {
       class: 'z-dock-btn z-dock-btn--primary',
       text: 'Analyze file',
@@ -117,12 +122,12 @@ export function buildDockChooseActionView(
 
   const containerStack = createElement(
     'div',
-    { class: 'z-dock-card-stack', style: 'padding: 0 18px 0 98px' },
+    { class: 'z-dock-choose-stack' },
     titleElement,
     subtitleElement,
     actionsRow,
   );
-  const card = createElement('div', { class: 'z-dock-card' }, containerStack);
+  const card = createElement('div', { class: 'z-dock-card z-dock-card--choose' }, containerStack);
   const viewRoot = createElement('div', { class: 'z-dock-view' }, card);
 
   return {

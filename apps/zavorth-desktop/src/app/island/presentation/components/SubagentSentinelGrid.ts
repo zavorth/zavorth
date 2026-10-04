@@ -1,4 +1,4 @@
-import { AegisOrbBot } from '../../../../../../../packages/mascot-engine/src/index.js';
+import { AegisOrbBot } from '../../../../../../../packages/mascot-engine/src/index';
 import type { AgentExecutionTask } from '../../domain/AgentExecutionTask';
 
 interface ActiveMiniSentinel {

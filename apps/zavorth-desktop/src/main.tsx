@@ -81,7 +81,9 @@ if (winParam === 'overlay') {
 } else if (winParam === 'intro') {
   void import('./components/intro-reveal/intro-root').then(({ mountIntroReveal }) => mountIntroReveal())
 } else if (winParam === 'island') {
-  void import('./app/island/island-root').then(({ mountIsland }) => mountIsland())
+  void import('./app/island/island-root')
+    .then(({ mountIsland }) => mountIsland())
+    .catch((err) => console.error('[FATAL] Failed to mount island:', err))
 } else {
   // CSS animations do not inherit Chromium's JS-loop pause policy. Mirror the
   // main window's visibility state to :root so decorative infinite

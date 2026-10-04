@@ -1084,7 +1084,8 @@ export class AegisOrbBot {
   }
 
   draw(targetCtx?: CanvasRenderingContext2D, width?: number, height?: number): void {
-    const x = targetCtx || this.x;
+    if (targetCtx) this.x = targetCtx;
+    const x = this.x;
     const W = width || this.c.width || 320;
     const H = height || this.c.height || 320;
     const s = this.s;
@@ -1314,10 +1315,10 @@ export class AegisOrbBot {
     // 12. Adaptive Multi-Agent Swarm
     this.drawAdaptiveSwarm(cx, cy, R);
 
-    // 13. Status Badges
+    // 13. Status Badges (Monotonic Race-Guarded)
     if (this.badge && s.badgeS > 0.01) {
-      const bx = cx - R * 0.46 * s.sx;
-      const by = cy - R * 0.46 * s.sy;
+      const bx = cx - R * 0.52 * s.sx;
+      const by = cy - R * 0.88 * s.sy;
       x.save();
       x.translate(bx, by);
       x.scale(s.badgeS, s.badgeS);
@@ -1478,6 +1479,10 @@ export class AegisOrbBot {
     const rad = w / 2;
     const cornerR = Math.max(0.1, Math.min(rad, effH / 2));
 
+    x.save();
+    roundRectPath(x, -w / 2, -effH / 2, w, effH, cornerR);
+    x.clip();
+
     x.fillStyle = P.slotBg;
     roundRectPath(x, -w / 2, -effH / 2, w, effH, cornerR);
     x.fill();
@@ -1511,12 +1516,11 @@ export class AegisOrbBot {
       x.restore();
     }
 
-
-    // Luminous Cyber-Iris
+    // Luminous Cyber-Iris (Proportionally scaled to cavity dimensions)
     if (this.coreGlowEnabled && open > 0.25) {
       x.save();
-      let slitW = Math.max(2.4, w * 0.31);
-      const slitH = effH * 0.7;
+      let slitW = Math.max(0.6, Math.min(w * 0.34, w - 0.4));
+      let slitH = Math.max(1.2, effH * 0.7);
       let irisAlpha = 0.95;
 
       const now = performance.now();
@@ -1525,30 +1529,34 @@ export class AegisOrbBot {
 
       if (this.cfg.streams) {
         irisAlpha = 0.55 + 0.45 * Math.abs(Math.sin(now * 0.016));
-        slitW = Math.max(2.4, w * (0.31 + 0.07 * Math.sin(now * 0.016)));
+        slitW = Math.max(0.6, Math.min(w * (0.34 + 0.06 * Math.sin(now * 0.016)), w - 0.3));
       }
 
-      const gBloom = x.createRadialGradient(0, 0, slitW * 0.2, 0, 0, slitW * 2.4);
-      gBloom.addColorStop(0, `rgba(56, 189, 248, ${0.45 * irisAlpha})`);
-      gBloom.addColorStop(0.5, `rgba(56, 189, 248, ${0.16 * irisAlpha})`);
-      gBloom.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      // Soft contained glow
+      const gBloom = x.createRadialGradient(0, 0, slitW * 0.2, 0, 0, Math.min(w, slitW * 2.0));
+      const glowBase = P.glow || '#10B981';
+      gBloom.addColorStop(0, glowBase);
+      gBloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
       x.fillStyle = gBloom;
       x.beginPath();
-      x.ellipse(0, 0, slitW * 2.2, slitH * 0.65, 0, 0, Math.PI * 2);
+      x.ellipse(0, 0, Math.min(w * 0.9, slitW * 1.8), slitH * 0.75, 0, 0, Math.PI * 2);
       x.fill();
 
+      // Iris Slit Body
       x.fillStyle = P.coreIris;
       roundRectPath(x, -slitW / 2, -slitH / 2, slitW, slitH, slitW / 2);
       x.fill();
 
-      const coreW = Math.max(1.0, slitW * 0.34);
-      const coreH = Math.max(2.0, slitH * 0.72);
+      // Core Specular Filament
+      const coreW = Math.max(0.3, slitW * 0.35);
+      const coreH = Math.max(0.8, slitH * 0.72);
       x.fillStyle = `rgba(255, 255, 255, ${0.92 * irisAlpha})`;
       roundRectPath(x, -coreW / 2, -coreH / 2, coreW, coreH, coreW / 2);
       x.fill();
 
       x.restore();
     }
+    x.restore();
   }
 
   drawAdaptiveSwarm(cx: number, cy: number, R: number): void {
