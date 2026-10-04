@@ -2676,6 +2676,7 @@ export const en: Translations = {
     last: 'Last:',
     next: 'Next:',
     noRuns: 'No runs yet',
+    runRunning: 'Running',
     manage: 'Manage',
     showRuns: 'Show runs',
     hideRuns: 'Hide runs',

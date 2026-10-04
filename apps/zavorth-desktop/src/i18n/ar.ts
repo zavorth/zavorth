@@ -1832,6 +1832,7 @@ export const ar = defineLocale({
     last: 'آخر تشغيل',
     next: 'التالي',
     noRuns: 'لا توجد تشغيلات',
+    runRunning: 'قيد التشغيل',
     manage: 'إدارة',
     showRuns: 'إظهار التشغيلات',
     hideRuns: 'إخفاء التشغيلات',

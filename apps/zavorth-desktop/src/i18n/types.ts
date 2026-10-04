@@ -2312,6 +2312,7 @@ export interface Translations {
     last: string
     next: string
     noRuns: string
+    runRunning: string
     manage: string
     showRuns: string
     hideRuns: string

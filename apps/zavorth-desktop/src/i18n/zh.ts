@@ -2756,6 +2756,7 @@ export const zh = defineLocale({
     last: '上次：',
     next: '下次：',
     noRuns: '尚无运行',
+    runRunning: '运行中',
     manage: '管理',
     showRuns: '显示运行记录',
     hideRuns: '隐藏运行记录',
