@@ -46,8 +46,8 @@ describe('Zavorth Dynamic Island - Domain & Motion Physics', () => {
   });
 
   it('tracked scalar transitions between spring physics and cubic-bezier collapse curve', () => {
-    const tracked = new TrackedScalar(DOCK_GEOMETRY.NOTCH_WIDTH);
-    expect(tracked.value).toBe(DOCK_GEOMETRY.NOTCH_WIDTH);
+    const tracked = new TrackedScalar(DOCK_GEOMETRY.COLLAPSED_SLOT_WIDTH);
+    expect(tracked.value).toBe(DOCK_GEOMETRY.COLLAPSED_SLOT_WIDTH);
 
     tracked.animateSpring(640);
     expect(tracked.isAnimating).toBe(true);
@@ -74,16 +74,16 @@ describe('Zavorth Dynamic Island - Domain & Motion Physics', () => {
 
 describe('Zavorth Dynamic Island - Domain Geometry & Placement', () => {
   it('computes exact dock dimensions across hidden, compact, and expanded modes', () => {
-    expect(DOCK_GEOMETRY.PANEL_WIDTH).toBe(720);
-    expect(DOCK_GEOMETRY.PANEL_HEIGHT).toBe(320);
+    expect(DOCK_GEOMETRY.DESKTOP_BOUNDS_WIDTH).toBe(720);
+    expect(DOCK_GEOMETRY.DESKTOP_BOUNDS_HEIGHT).toBe(320);
 
     const hidden = computeDockDimensions('hidden', 'overview');
-    expect(hidden.width).toBe(DOCK_GEOMETRY.NOTCH_WIDTH);
+    expect(hidden.width).toBe(DOCK_GEOMETRY.COLLAPSED_SLOT_WIDTH);
     expect(hidden.height).toBe(0);
 
     const compact = computeDockDimensions('compact', 'overview');
     expect(compact.width).toBe(288);
-    expect(compact.height).toBe(DOCK_GEOMETRY.NOTCH_HEIGHT);
+    expect(compact.height).toBe(DOCK_GEOMETRY.COLLAPSED_SLOT_HEIGHT);
 
     const expanded = computeDockDimensions('expanded', 'overview');
     expect(expanded.width).toBe(640);

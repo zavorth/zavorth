@@ -16,12 +16,12 @@ export interface SentinelPlacementSpec {
 }
 
 export const DOCK_GEOMETRY = {
-  PANEL_WIDTH: 720,
-  PANEL_HEIGHT: 320,
-  NOTCH_WIDTH: 184,
-  NOTCH_HEIGHT: 32,
-  COMPACT_WIDTH: 288,
-  EXPANDED_WIDTH: 640,
+  DESKTOP_BOUNDS_WIDTH: 720,
+  DESKTOP_BOUNDS_HEIGHT: 320,
+  COLLAPSED_SLOT_WIDTH: 184,
+  COLLAPSED_SLOT_HEIGHT: 32,
+  COMPACT_STAGE_WIDTH: 288,
+  EXPANDED_STAGE_WIDTH: 640,
   CORNER_RADIUS_COLLAPSED: 14,
   CORNER_RADIUS_EXPANDED: 22,
   WAKE_SENSOR_WIDTH: 240,
@@ -60,16 +60,16 @@ export function computeDockDimensions(
   chatTurnCount = 0,
 ): { width: number; height: number } {
   if (mode === 'hidden') {
-    return { width: DOCK_GEOMETRY.NOTCH_WIDTH, height: 0 };
+    return { width: DOCK_GEOMETRY.COLLAPSED_SLOT_WIDTH, height: 0 };
   }
   if (mode === 'compact') {
-    return { width: DOCK_GEOMETRY.COMPACT_WIDTH, height: DOCK_GEOMETRY.NOTCH_HEIGHT };
+    return { width: DOCK_GEOMETRY.COMPACT_STAGE_WIDTH, height: DOCK_GEOMETRY.COLLAPSED_SLOT_HEIGHT };
   }
   const height =
     activeView === 'prompt'
       ? calculatePromptHeight(chatTurnCount)
       : DOCK_VIEW_SPECS[activeView].height;
-  return { width: DOCK_GEOMETRY.EXPANDED_WIDTH, height };
+  return { width: DOCK_GEOMETRY.EXPANDED_STAGE_WIDTH, height };
 }
 
 export function computeSentinelPlacement(

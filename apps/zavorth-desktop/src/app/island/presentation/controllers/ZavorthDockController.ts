@@ -45,7 +45,7 @@ export class ZavorthDockController {
   private particleRenderer!: ParticleCanvasRenderer;
   private sentinelEngine!: AegisOrbBot;
 
-  private widthScalar = new TrackedScalar(DOCK_GEOMETRY.NOTCH_WIDTH);
+  private widthScalar = new TrackedScalar(DOCK_GEOMETRY.COLLAPSED_SLOT_WIDTH);
   private heightScalar = new TrackedScalar(0);
   private cornerRadiusScalar = new TrackedScalar(DOCK_GEOMETRY.CORNER_RADIUS_COLLAPSED);
 
@@ -250,7 +250,7 @@ export class ZavorthDockController {
     this.isIngestionActive = true;
     this.ingestionTimelineSeconds = 1.6;
     DockAudioFeedback.playCue('gulp');
-    this.particleRenderer.spawnAuraBurst(DOCK_GEOMETRY.EXPANDED_WIDTH / 2, 80, 24);
+    this.particleRenderer.spawnAuraBurst(DOCK_GEOMETRY.EXPANDED_STAGE_WIDTH / 2, 80, 24);
   }
 
   private handleStateTransition(previous: DockPresenceState, next: DockPresenceState): void {
