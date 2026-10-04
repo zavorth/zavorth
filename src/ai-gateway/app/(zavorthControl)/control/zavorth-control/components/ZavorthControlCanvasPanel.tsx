@@ -310,6 +310,14 @@ const STUDIO_PT_CATALOG: Readonly<Record<string, string>> = {
   'studio.critique.checkSecurity': 'Proteção Dupla de Egress e CSP',
   'studio.critique.compliance': 'Conformidade',
   'studio.critique.verified': 'Verificado',
+  'studio.viewport.desktop': 'Desktop (1440px)',
+  'studio.viewport.tablet': 'Tablet (768px)',
+  'studio.viewport.mobile': 'Mobile (375px)',
+  'studio.liveEditor.palette': 'Paleta Rápida de Cores (Zero-Token)',
+  'studio.liveEditor.typography': 'Tipografia Dinâmica',
+  'studio.liveEditor.fontSize': 'Tamanho da Fonte',
+  'studio.liveEditor.radius': 'Raio de Borda',
+  'studio.liveEditor.directText': 'Edição Direta de Texto',
 };
 
 function downloadCanvasExport(format: 'file' | 'diff' | 'markdown' | 'json', code: string, markdown: string, diff: string, snapshot: CanvasWorkspaceSnapshot | null | undefined): void {
@@ -467,6 +475,34 @@ function InspectorIcon() {
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="8" />
       <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+  );
+}
+
+function DesktopIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  );
+}
+
+function TabletIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="2" width="16" height="20" rx="2" />
+      <line x1="12" y1="18" x2="12.01" y2="18" />
+    </svg>
+  );
+}
+
+function MobileIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="5" y="2" width="14" height="20" rx="2" />
+      <line x1="12" y1="18" x2="12.01" y2="18" />
     </svg>
   );
 }
@@ -1181,11 +1217,32 @@ export function ZavorthControlCanvasPanel({
     return () => window.removeEventListener('message', handleWindowMessage);
   }, [onToggleInspectorDrawer]);
 
+  const [viewportDevice, setViewportDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+
+  const handleCanvasMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--zv-mouse-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--zv-mouse-y', `${e.clientY - rect.top}px`);
+    e.currentTarget.style.setProperty('--zv-mouse-active', '1');
+  }, []);
+
+  const handleCanvasMouseLeave = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty('--zv-mouse-active', '0');
+  }, []);
+
   const handleTweakToken = (tokenName: string, value: string) => {
     setTokenOverrides((prev) => {
       const next = { ...prev, [tokenName]: value };
       if (typeof window !== 'undefined') {
         window.postMessage({ type: 'zavorth:design:tweak-tokens', tokens: { [tokenName]: value } }, '*');
+        const iframes = document.querySelectorAll('iframe');
+        iframes.forEach((ifr) => {
+          try {
+            ifr.contentWindow?.postMessage({ type: 'zavorth:design:tweak-tokens', tokens: { [tokenName]: value } }, '*');
+          } catch {
+            // cross-origin safe
+          }
+        });
       }
       return next;
     });
@@ -1200,15 +1257,15 @@ export function ZavorthControlCanvasPanel({
 
   const resolvedTokens: Record<string, string> = useMemo(() => {
     const base = tokens && Object.keys(tokens).length > 0 ? tokens : {
-      '--zv-color-bg': '#07140f',
-      '--zv-color-surface': '#0e241b',
-      '--zv-color-primary': '#00e88f',
-      '--zv-color-secondary': '#10b981',
-      '--zv-color-accent': '#38bdf8',
-      '--zv-color-text': '#effaf3',
+      '--zv-color-bg': '#0b0c10',
+      '--zv-color-surface': '#14161f',
+      '--zv-color-primary': '#6366f1',
+      '--zv-color-secondary': '#38bdf8',
+      '--zv-color-accent': '#a855f7',
+      '--zv-color-text': '#f8fafc',
       '--zv-color-muted': '#94a3b8',
-      '--zv-color-border': '#1e3a2f',
-      '--zv-font-sans': 'system-ui, sans-serif',
+      '--zv-color-border': '#252936',
+      '--zv-font-sans': 'Inter, system-ui, sans-serif',
       '--zv-font-mono': 'JetBrains Mono, monospace',
       '--zv-spacing-xs': '4px',
       '--zv-spacing-sm': '8px',
@@ -2484,9 +2541,50 @@ export function ZavorthControlCanvasPanel({
               </div>
             </div>
 
-            <div className="zv-canvas-artboard-viewport" role="region" aria-label="Artboard Workspace">
+            <div
+              className="zv-canvas-artboard-viewport"
+              role="region"
+              aria-label="Artboard Workspace"
+              onMouseMove={handleCanvasMouseMove}
+              onMouseLeave={handleCanvasMouseLeave}
+            >
+              {effectiveArtboardLayout === '1-up' && (
+                <div className="zv-canvas-viewport-device-bar" role="toolbar" aria-label="Device Viewport Switcher">
+                  <button
+                    type="button"
+                    className={`zv-viewport-btn ${viewportDevice === 'desktop' ? 'zv-viewport-btn--active' : ''}`}
+                    onClick={() => setViewportDevice('desktop')}
+                    aria-label={t('studio.viewport.desktop', 'Desktop 1440px')}
+                    title={t('studio.viewport.desktop', 'Desktop 1440px')}
+                  >
+                    <DesktopIcon />
+                    <span>Desktop (1440px)</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`zv-viewport-btn ${viewportDevice === 'tablet' ? 'zv-viewport-btn--active' : ''}`}
+                    onClick={() => setViewportDevice('tablet')}
+                    aria-label={t('studio.viewport.tablet', 'Tablet 768px')}
+                    title={t('studio.viewport.tablet', 'Tablet 768px')}
+                  >
+                    <TabletIcon />
+                    <span>Tablet (768px)</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`zv-viewport-btn ${viewportDevice === 'mobile' ? 'zv-viewport-btn--active' : ''}`}
+                    onClick={() => setViewportDevice('mobile')}
+                    aria-label={t('studio.viewport.mobile', 'Mobile 375px')}
+                    title={t('studio.viewport.mobile', 'Mobile 375px')}
+                  >
+                    <MobileIcon />
+                    <span>Mobile (375px)</span>
+                  </button>
+                </div>
+              )}
+
               <div
-                className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout}`}
+                className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
                 role="region"
                 aria-label="3-Up Variants"
                 style={{
@@ -2717,6 +2815,94 @@ export function ZavorthControlCanvasPanel({
             </div>
 
             <div className="zv-canvas-inspector-content">
+              {/* Live Visual Styling Section (Claude Design Standard) */}
+              <div className="zv-canvas-live-tweak-section" data-testid="zv-canvas-live-tweaks">
+                <div className="zv-live-tweak-group">
+                  <span className="zv-live-tweak-label">{t('studio.liveEditor.palette', 'Theme Palette & Accents')}</span>
+                  <div className="zv-palette-swatches-row" role="radiogroup" aria-label="Color Palette Swatches">
+                    {[
+                      { name: 'Indigo Horizon', hex: '#6366f1' },
+                      { name: 'Electric Sky', hex: '#38bdf8' },
+                      { name: 'Emerald Clean', hex: '#10b981' },
+                      { name: 'Amber Solar', hex: '#f59e0b' },
+                      { name: 'Rose Luxe', hex: '#f43f5e' },
+                      { name: 'Violet Iris', hex: '#a855f7' },
+                    ].map((swatch) => (
+                      <button
+                        key={swatch.hex}
+                        type="button"
+                        className="zv-palette-swatch-dot"
+                        style={{ backgroundColor: swatch.hex }}
+                        title={swatch.name}
+                        aria-label={swatch.name}
+                        onClick={() => {
+                          handleTweakToken('--zv-color-primary', swatch.hex);
+                          handleTweakToken('color', swatch.hex);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="zv-live-tweak-group">
+                  <span className="zv-live-tweak-label">{t('studio.liveEditor.typography', 'Typography Engine')}</span>
+                  <div className="zv-typography-pills-row" role="radiogroup" aria-label="Typography Family">
+                    {[
+                      { name: 'Inter', font: 'Inter, system-ui, sans-serif' },
+                      { name: 'Playfair', font: 'Playfair Display, serif' },
+                      { name: 'JetBrains', font: 'JetBrains Mono, monospace' },
+                      { name: 'Syne', font: 'Syne, sans-serif' },
+                    ].map((fontItem) => (
+                      <button
+                        key={fontItem.name}
+                        type="button"
+                        className="zv-typography-pill"
+                        title={fontItem.name}
+                        aria-label={`Font ${fontItem.name}`}
+                        onClick={() => {
+                          handleTweakToken('--zv-font-sans', fontItem.font);
+                          handleTweakToken('font-family', fontItem.font);
+                        }}
+                      >
+                        {fontItem.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="zv-live-tweak-group">
+                  <div className="zv-live-slider-row">
+                    <span className="zv-live-tweak-label">{t('studio.liveEditor.fontSize', 'Font Size')}</span>
+                    <input
+                      type="range"
+                      min="16"
+                      max="56"
+                      defaultValue="32"
+                      className="zv-live-range-slider"
+                      aria-label="Font Size Slider"
+                      onChange={(e) => {
+                        handleTweakToken('font-size', `${e.target.value}px`);
+                      }}
+                    />
+                  </div>
+                  <div className="zv-live-slider-row">
+                    <span className="zv-live-tweak-label">{t('studio.liveEditor.radius', 'Border Radius')}</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="24"
+                      defaultValue="8"
+                      className="zv-live-range-slider"
+                      aria-label="Border Radius Slider"
+                      onChange={(e) => {
+                        handleTweakToken('border-radius', `${e.target.value}px`);
+                        handleTweakToken('--zv-radius-md', `${e.target.value}px`);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="zv-canvas-inspector-card">
                 <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Active Target Selector')}</span>
                 <code className="zv-canvas-inspector-selector">
@@ -2974,6 +3160,94 @@ export function ZavorthControlCanvasPanel({
 
           <div className="zv-drawer-body">
             <div className="zv-canvas-inspector-content">
+              {/* Live Visual Styling Section (Claude Design Standard) */}
+              <div className="zv-canvas-live-tweak-section" data-testid="zv-canvas-drawer-live-tweaks">
+                <div className="zv-live-tweak-group">
+                  <span className="zv-live-tweak-label">{t('studio.liveEditor.palette', 'Theme Palette & Accents')}</span>
+                  <div className="zv-palette-swatches-row" role="radiogroup" aria-label="Color Palette Swatches">
+                    {[
+                      { name: 'Indigo Horizon', hex: '#6366f1' },
+                      { name: 'Electric Sky', hex: '#38bdf8' },
+                      { name: 'Emerald Clean', hex: '#10b981' },
+                      { name: 'Amber Solar', hex: '#f59e0b' },
+                      { name: 'Rose Luxe', hex: '#f43f5e' },
+                      { name: 'Violet Iris', hex: '#a855f7' },
+                    ].map((swatch) => (
+                      <button
+                        key={swatch.hex}
+                        type="button"
+                        className="zv-palette-swatch-dot"
+                        style={{ backgroundColor: swatch.hex }}
+                        title={swatch.name}
+                        aria-label={swatch.name}
+                        onClick={() => {
+                          handleTweakToken('--zv-color-primary', swatch.hex);
+                          handleTweakToken('color', swatch.hex);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="zv-live-tweak-group">
+                  <span className="zv-live-tweak-label">{t('studio.liveEditor.typography', 'Typography Engine')}</span>
+                  <div className="zv-typography-pills-row" role="radiogroup" aria-label="Typography Family">
+                    {[
+                      { name: 'Inter', font: 'Inter, system-ui, sans-serif' },
+                      { name: 'Playfair', font: 'Playfair Display, serif' },
+                      { name: 'JetBrains', font: 'JetBrains Mono, monospace' },
+                      { name: 'Syne', font: 'Syne, sans-serif' },
+                    ].map((fontItem) => (
+                      <button
+                        key={fontItem.name}
+                        type="button"
+                        className="zv-typography-pill"
+                        title={fontItem.name}
+                        aria-label={`Font ${fontItem.name}`}
+                        onClick={() => {
+                          handleTweakToken('--zv-font-sans', fontItem.font);
+                          handleTweakToken('font-family', fontItem.font);
+                        }}
+                      >
+                        {fontItem.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="zv-live-tweak-group">
+                  <div className="zv-live-slider-row">
+                    <span className="zv-live-tweak-label">{t('studio.liveEditor.fontSize', 'Font Size')}</span>
+                    <input
+                      type="range"
+                      min="16"
+                      max="56"
+                      defaultValue="32"
+                      className="zv-live-range-slider"
+                      aria-label="Font Size Slider"
+                      onChange={(e) => {
+                        handleTweakToken('font-size', `${e.target.value}px`);
+                      }}
+                    />
+                  </div>
+                  <div className="zv-live-slider-row">
+                    <span className="zv-live-tweak-label">{t('studio.liveEditor.radius', 'Border Radius')}</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="24"
+                      defaultValue="8"
+                      className="zv-live-range-slider"
+                      aria-label="Border Radius Slider"
+                      onChange={(e) => {
+                        handleTweakToken('border-radius', `${e.target.value}px`);
+                        handleTweakToken('--zv-radius-md', `${e.target.value}px`);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="zv-canvas-inspector-card">
                 <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Active Target Selector')}</span>
                 <code className="zv-canvas-inspector-selector">
