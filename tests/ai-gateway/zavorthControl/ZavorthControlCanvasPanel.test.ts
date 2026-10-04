@@ -881,6 +881,112 @@ const isCanvasReady = true;
       expect(html).toContain('aria-label="Enviar Comando"');
     });
   });
+
+  describe('Phase 4: Floating Drawers (Inspector Rail & WCAG Review) Suite', () => {
+    it('renders drawer toggle buttons in header actions toolbar', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p4-toggles',
+        }),
+      );
+
+      expect(html).toContain('data-testid="zv-toggle-inspector-drawer"');
+      expect(html).toContain('data-testid="zv-toggle-critique-drawer"');
+      expect(html).toContain('Inspect');
+      expect(html).toContain('Review');
+    });
+
+    it('renders Floating Inspector Drawer when isInspectorDrawerOpen is true', () => {
+      const customElement: CanvasInspectedElement = {
+        selector: 'nav.primary-nav > a.active',
+        stableId: 'anchor-nav-active',
+        tag: 'a',
+        dimensions: { width: 120, height: 36 },
+        styles: {
+          'color': '#00e88f',
+          'font-weight': '600',
+        },
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p4-inspector-open',
+          isInspectorDrawerOpen: true,
+          inspectedElement: customElement,
+        }),
+      );
+
+      expect(html).toContain('data-testid="zv-drawer-inspector"');
+      expect(html).toContain('data-testid="zv-drawer-inspector-close"');
+      expect(html).toContain('zv-canvas-drawer--inspector');
+      expect(html).toContain('nav.primary-nav &gt; a.active');
+      expect(html).toContain('anchor-nav-active');
+      expect(html).toContain('120px × 36px');
+      expect(html).toContain('Rule color');
+      expect(html).toContain('value="#00e88f"');
+    });
+
+    it('renders Floating Critique Drawer when isCritiqueDrawerOpen is true', () => {
+      const customCritique: CanvasCritiqueReport = {
+        score: 96,
+        complianceLevel: 'AA',
+        issues: [
+          {
+            id: 'issue-crit-1',
+            label: 'Border contrast on inactive tab pill is 3.2:1',
+            severity: 'low',
+            category: 'contrast',
+          },
+        ],
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p4-critique-open',
+          isCritiqueDrawerOpen: true,
+          critique: customCritique,
+        }),
+      );
+
+      expect(html).toContain('data-testid="zv-drawer-critique"');
+      expect(html).toContain('data-testid="zv-drawer-critique-close"');
+      expect(html).toContain('data-testid="zv-drawer-autofix-btn"');
+      expect(html).toContain('zv-canvas-drawer--critique');
+      expect(html).toContain('96');
+      expect(html).toContain('Border contrast on inactive tab pill is 3.2:1');
+    });
+
+    it('renders both Floating Drawers concurrently without breaking canvas hierarchy', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p4-both-drawers',
+          isInspectorDrawerOpen: true,
+          isCritiqueDrawerOpen: true,
+        }),
+      );
+
+      expect(html).toContain('data-testid="zv-drawer-inspector"');
+      expect(html).toContain('data-testid="zv-drawer-critique"');
+      expect(html).toContain('data-testid="zv-canvas-composer"');
+    });
+
+    it('translates drawer toggles and close buttons when locale is pt-BR', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p4-i18n',
+          locale: 'pt-BR',
+          isInspectorDrawerOpen: true,
+          isCritiqueDrawerOpen: true,
+        }),
+      );
+
+      expect(html).toContain('Inspecionar');
+      expect(html).toContain('Revisão');
+      expect(html).toContain('aria-label="Fechar Gaveta"');
+      expect(html).toContain('aria-label="Alternar Gaveta do Inspetor de Elementos"');
+    });
+  });
 });
+
 
 
