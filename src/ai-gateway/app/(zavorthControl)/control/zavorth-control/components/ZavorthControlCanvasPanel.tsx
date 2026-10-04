@@ -343,6 +343,181 @@ function CanvasMermaid({ source, id }: { source: string; id: string }) {
   );
 }
 
+function StudioBrandIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2L2 7l10 5 10-5-10-5z" />
+      <path d="M2 17l10 5 10-5" />
+      <path d="M2 12l10 5 10-5" />
+    </svg>
+  );
+}
+
+function CodeIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="16 18 22 12 16 6" />
+      <polyline points="8 6 2 12 8 18" />
+    </svg>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function DiffIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="6" y1="3" x2="6" y2="15" />
+      <circle cx="18" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M18 9a9 9 0 0 1-9 9" />
+    </svg>
+  );
+}
+
+function NodeMapIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+    </svg>
+  );
+}
+
+function ArtifactsIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+    </svg>
+  );
+}
+
+function LogsIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="14" y2="18" />
+    </svg>
+  );
+}
+
+function VariantsIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="5" height="18" rx="1" />
+      <rect x="10" y="3" width="5" height="18" rx="1" />
+      <rect x="17" y="3" width="5" height="18" rx="1" />
+    </svg>
+  );
+}
+
+function TokensIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a7 7 0 0 0 0 14 3.5 3.5 0 0 0 3.5 3.5c.9 0 1.5-.7 1.5-1.5 0-4.5 4.5-4 4.5-8A9 9 0 0 0 12 2z" />
+    </svg>
+  );
+}
+
+function InspectorIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+  );
+}
+
+function CritiqueIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  );
+}
+
+function ZapIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+function AlertIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  );
+}
+
+function FileIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
+
+function CopyIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+function TerminalIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="4 17 10 11 4 5" />
+      <line x1="12" y1="19" x2="20" y2="19" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
 /**
  * Normalizes tab names including aliases ('code' -> 'editor', 'preview' -> 'markdown', 'spatial' -> 'nodemap').
  */
@@ -1135,12 +1310,17 @@ export function ZavorthControlCanvasPanel({
       {/* Canvas Top Bar */}
       <header className="zv-canvas-header" data-testid="zv-canvas-header">
         <div className="zv-canvas-header__meta">
-          <span className="zv-canvas-icon">🎨</span>
-          <h2 className="zv-canvas-title">{t('studio.title', 'Interactive Canvas Workspace')}</h2>
+          <div className="zv-canvas-brand-mark">
+            <StudioBrandIcon />
+            <h2 className="zv-canvas-title">{t('studio.title', 'Interactive Canvas Workspace')}</h2>
+          </div>
           {activeSessionId ? (
-            <span className="zv-badge zv-badge--session" title={`Active Session: ${activeSessionId}`}>
-              {activeSessionId}
-            </span>
+            <>
+              <span className="zv-canvas-crumb-sep">/</span>
+              <span className="zv-canvas-session-crumb" title={`Active Session: ${activeSessionId}`}>
+                {activeSessionId}
+              </span>
+            </>
           ) : null}
           <span className="zv-badge zv-badge--neutral">{currentViewMode.toUpperCase()}</span>
           <div className="zv-canvas-design-mode-picker" data-testid="zv-canvas-design-mode">
@@ -1173,7 +1353,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'editor' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('editor')}
           >
-            <span className="zv-canvas-tab-icon">⚡</span>
+            <span className="zv-canvas-tab-icon"><CodeIcon /></span>
             <span>{t('studio.tabs.editor', 'Code Editor')}</span>
           </button>
 
@@ -1186,7 +1366,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'markdown' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('markdown')}
           >
-            <span className="zv-canvas-tab-icon">👁️</span>
+            <span className="zv-canvas-tab-icon"><EyeIcon /></span>
             <span>{t('studio.tabs.markdown', 'Live Markdown')}</span>
           </button>
 
@@ -1199,7 +1379,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'diff' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('diff')}
           >
-            <span className="zv-canvas-tab-icon">🔀</span>
+            <span className="zv-canvas-tab-icon"><DiffIcon /></span>
             <span>{t('studio.tabs.diff', 'Diff Viewer')}</span>
           </button>
 
@@ -1212,7 +1392,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'nodemap' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('nodemap')}
           >
-            <span className="zv-canvas-tab-icon">🗺️</span>
+            <span className="zv-canvas-tab-icon"><NodeMapIcon /></span>
             <span>{t('studio.tabs.nodemap', '2D Node Map')}</span>
           </button>
 
@@ -1225,7 +1405,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'artifacts' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('artifacts')}
           >
-            <span className="zv-canvas-tab-icon">📦</span>
+            <span className="zv-canvas-tab-icon"><ArtifactsIcon /></span>
             <span>{t('studio.tabs.artifacts', 'Artifacts')}</span>
             {artifacts.length > 0 ? (
               <span className="zv-badge zv-badge--xs">{artifacts.length}</span>
@@ -1241,12 +1421,13 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'logs' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('logs')}
           >
-            <span className="zv-canvas-tab-icon">📋</span>
+            <span className="zv-canvas-tab-icon"><LogsIcon /></span>
             <span>{t('studio.tabs.logs', 'Logs')}</span>
             {logs.length > 0 ? (
               <span className="zv-badge zv-badge--xs">{logs.length}</span>
             ) : null}
           </button>
+
           <button
             type="button"
             role="tab"
@@ -1256,7 +1437,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'variants' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('variants')}
           >
-            <span className="zv-canvas-tab-icon">✨</span>
+            <span className="zv-canvas-tab-icon"><VariantsIcon /></span>
             <span>{t('studio.tabs.variants', 'Variants (3-Up)')}</span>
           </button>
 
@@ -1269,7 +1450,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'tokens' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('tokens')}
           >
-            <span className="zv-canvas-tab-icon">🎨</span>
+            <span className="zv-canvas-tab-icon"><TokensIcon /></span>
             <span>{t('studio.tabs.tokens', 'Design Tokens')}</span>
           </button>
 
@@ -1282,7 +1463,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'inspector' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('inspector')}
           >
-            <span className="zv-canvas-tab-icon">🔍</span>
+            <span className="zv-canvas-tab-icon"><InspectorIcon /></span>
             <span>{t('studio.tabs.inspector', 'Inspector')}</span>
           </button>
 
@@ -1295,7 +1476,7 @@ export function ZavorthControlCanvasPanel({
             className={`zv-canvas-tab-btn ${currentTab === 'critique' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('critique')}
           >
-            <span className="zv-canvas-tab-icon">🛡️</span>
+            <span className="zv-canvas-tab-icon"><CritiqueIcon /></span>
             <span>{t('studio.tabs.critique', 'UI Critique')}</span>
           </button>
         </nav>
@@ -1306,11 +1487,11 @@ export function ZavorthControlCanvasPanel({
           <div className="zv-canvas-export-group">
             <button
               type="button"
-              className="zv-btn zv-btn--xs zv-btn--ghost"
-               onClick={() => {
-                 onExport?.('file');
-                 if (!onExport) downloadCanvasExport('file', localCode, localMarkdown, diffText || patchText || '', snapshot);
-               }}
+              className="zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet"
+              onClick={() => {
+                onExport?.('file');
+                if (!onExport) downloadCanvasExport('file', localCode, localMarkdown, diffText || patchText || '', snapshot);
+              }}
               title="Export File"
             >
               Export
@@ -1318,38 +1499,38 @@ export function ZavorthControlCanvasPanel({
           </div>
 
           {/* View Mode Switchers */}
-          <div className="zv-canvas-view-toggle">
+          <div className="zv-canvas-view-toggle zv-canvas-viewmode-picker">
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'split' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+              className={`zv-btn zv-btn--xs ${currentViewMode === 'split' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('split')}
               title="Split View"
             >
-              ◫ Split
+              Split
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'full' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+              className={`zv-btn zv-btn--xs ${currentViewMode === 'full' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('full')}
               title="Full Screen View"
             >
-              ⛶ Full
+              Full
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'variants-3up' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+              className={`zv-btn zv-btn--xs ${currentViewMode === 'variants-3up' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('variants-3up')}
               title="3-Up Comparative Variants View"
             >
-              ◫ 3-Up
+              3-Up
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'collapsed' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+              className={`zv-btn zv-btn--xs ${currentViewMode === 'collapsed' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('collapsed')}
               title="Collapse Canvas"
             >
-              _ Collapse
+              Collapse
             </button>
           </div>
 
@@ -1362,7 +1543,7 @@ export function ZavorthControlCanvasPanel({
               aria-label="Close Canvas Panel"
               title="Close Canvas Panel"
             >
-              ✕
+              <CloseIcon />
             </button>
           ) : null}
         </div>
@@ -1381,7 +1562,7 @@ export function ZavorthControlCanvasPanel({
                 className={`zv-canvas-doc-tab ${isSelected ? 'zv-canvas-doc-tab--active' : ''}`}
                 onClick={() => handleSelectDocument(doc.id)}
               >
-                <span className="zv-canvas-doc-icon">📄</span>
+                <span className="zv-canvas-doc-icon"><FileIcon /></span>
                 <span className="zv-canvas-doc-title" title={doc.filePath || doc.title}>
                   {doc.title || doc.filename || 'untitled'}
                 </span>
@@ -1393,7 +1574,7 @@ export function ZavorthControlCanvasPanel({
                     onClick={(e) => handleCloseDoc(doc.id, e)}
                     aria-label={`Close ${doc.title}`}
                   >
-                    ✕
+                    <CloseIcon />
                   </button>
                 ) : null}
               </div>
@@ -1435,7 +1616,7 @@ export function ZavorthControlCanvasPanel({
                             }
                           }}
                         >
-                          📋 Copy
+                          <span className="zv-btn-icon"><CopyIcon /></span> Copy
                         </button>
                         <button
                           type="button"
@@ -1452,7 +1633,7 @@ export function ZavorthControlCanvasPanel({
                            aria-busy={executionStatus === 'running'}
                           disabled={executionStatus === 'running'}
                         >
-                          {executionStatus === 'running' ? '⏳ Running...' : '▶ Run in Terminal'}
+                          {executionStatus === 'running' ? 'Running...' : 'Run in Terminal'}
                         </button>
                       </div>
                     </div>
@@ -1528,7 +1709,7 @@ export function ZavorthControlCanvasPanel({
                           </pre>
                         ) : (
                           <div className="zv-canvas-runner-placeholder">
-                            <span>💻</span>
+                            <span className="zv-canvas-runner-icon"><TerminalIcon /></span>
                             <p>Terminal output will appear here after clicking &quot;Run in Terminal&quot;.</p>
                           </div>
                         )}
@@ -1562,7 +1743,7 @@ export function ZavorthControlCanvasPanel({
                       className="zv-btn zv-btn--xs zv-btn--primary"
                       onClick={handleExecute}
                     >
-                      ▶ Run in Terminal
+                      Run in Terminal
                     </button>
                   </div>
                 </div>
@@ -1633,7 +1814,7 @@ export function ZavorthControlCanvasPanel({
                     }
                   }}
                 >
-                  📋 Copy Markdown
+                  <span className="zv-btn-icon"><CopyIcon /></span> Copy Markdown
                 </button>
               </div>
             </div>
@@ -1687,7 +1868,7 @@ export function ZavorthControlCanvasPanel({
           <div id="zv-canvas-diff-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-diff-view" data-testid="zv-canvas-diff-view">
             <div className="zv-canvas-diff-toolbar">
               <div className="zv-canvas-diff-meta">
-                <span className="zv-diff-icon">📄</span>
+                <span className="zv-diff-icon"><FileIcon /></span>
                 <strong>{diffFilename || activeDoc?.filename || 'workspace.diff'}</strong>
               </div>
               <button
@@ -1764,7 +1945,7 @@ export function ZavorthControlCanvasPanel({
 
                     {entityLock ? (
                       <div className="zv-canvas-node-card__lock-badge">
-                        🔒 Locked by <strong>{entityLock.owner}</strong>
+                        <span className="zv-canvas-lock-icon"><LockIcon /></span> Locked by <strong>{entityLock.owner}</strong>
                       </div>
                     ) : null}
 
@@ -1888,7 +2069,7 @@ export function ZavorthControlCanvasPanel({
             <div className="zv-canvas-logs-body">
               {filteredLogs.length === 0 ? (
                 <div className="zv-canvas-logs-empty">
-                  <span>📋</span>
+                  <span><LogsIcon /></span>
                   <p>No log records matching filter.</p>
                 </div>
               ) : (
@@ -1924,7 +2105,7 @@ export function ZavorthControlCanvasPanel({
           <div id="zv-canvas-variants-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-variants-view" data-testid="zv-canvas-variants-view">
             <div className="zv-canvas-variants-toolbar">
               <div className="zv-canvas-variants-meta">
-                <span className="zv-canvas-icon">✨</span>
+                <span className="zv-canvas-icon"><VariantsIcon /></span>
                 <strong>Comparative 3-Up Studio Generation</strong>
                 <span className="zv-badge zv-badge--sm">3 VARIANTS</span>
               </div>
@@ -2007,7 +2188,7 @@ export function ZavorthControlCanvasPanel({
           <div id="zv-canvas-tokens-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-tokens-view" data-testid="zv-canvas-tokens-view">
             <div className="zv-canvas-tokens-toolbar">
               <div className="zv-canvas-tokens-meta">
-                <span className="zv-canvas-icon">🎨</span>
+                <span className="zv-canvas-icon"><TokensIcon /></span>
                 <strong>{t('studio.tokens.title', 'Design System Tokens')}</strong>
                 <span className="zv-badge zv-badge--sm">CSS VARIABLES</span>
               </div>
@@ -2065,7 +2246,7 @@ export function ZavorthControlCanvasPanel({
           <div id="zv-canvas-inspector-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-inspector-view" data-testid="zv-canvas-inspector-view">
             <div className="zv-canvas-inspector-toolbar">
               <div className="zv-canvas-inspector-meta">
-                <span className="zv-canvas-icon">🔍</span>
+                <span className="zv-canvas-icon"><InspectorIcon /></span>
                 <strong>{t('studio.inspector.title', 'DOM Element Inspector Rail')}</strong>
                 <span className="zv-badge zv-badge--sm">ZERO-TOKEN EDITING</span>
               </div>
@@ -2130,7 +2311,8 @@ export function ZavorthControlCanvasPanel({
               </section>
 
               <div className="zv-canvas-zero-token-notice">
-                <span>⚡ {t('studio.inspector.zeroTokenNotice', 'Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.')}</span>
+                <span className="zv-canvas-icon"><ZapIcon /></span>
+                <span>{t('studio.inspector.zeroTokenNotice', 'Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.')}</span>
               </div>
             </div>
           </div>
@@ -2141,7 +2323,7 @@ export function ZavorthControlCanvasPanel({
           <div id="zv-canvas-critique-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-critique-view" data-testid="zv-canvas-critique-view">
             <div className="zv-canvas-critique-toolbar">
               <div className="zv-canvas-critique-meta">
-                <span className="zv-canvas-icon">🛡️</span>
+                <span className="zv-canvas-icon"><CritiqueIcon /></span>
                 <strong>{t('studio.critique.title', 'UI Review & Quality Governance')}</strong>
                 <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
               </div>
@@ -2154,7 +2336,8 @@ export function ZavorthControlCanvasPanel({
                     onAutoFixA11y?.();
                   }}
                 >
-                  ⚡ {t('studio.critique.autoFix', 'Auto-Fix A11y (0 tokens)')}
+                  <span className="zv-btn-icon"><ZapIcon /></span>
+                  {t('studio.critique.autoFix', 'Auto-Fix A11y (0 tokens)')}
                 </button>
               </div>
             </div>
@@ -2182,7 +2365,7 @@ export function ZavorthControlCanvasPanel({
                 <h4>Heuristic Quality Checks</h4>
                 <div className="zv-canvas-checklist-items">
                   <div className={`zv-canvas-check-row ${hasContrastIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                    <span>{hasContrastIssue ? '⚠' : '✓'}</span>
+                    <span className="zv-canvas-status-icon">{hasContrastIssue ? <AlertIcon /> : <CheckIcon />}</span>
                     <div>
                       <strong>Text Contrast Ratio</strong>
                       <small>
@@ -2193,7 +2376,7 @@ export function ZavorthControlCanvasPanel({
                     </div>
                   </div>
                   <div className={`zv-canvas-check-row ${hasTapTargetIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                    <span>{hasTapTargetIssue ? '⚠' : '✓'}</span>
+                    <span className="zv-canvas-status-icon">{hasTapTargetIssue ? <AlertIcon /> : <CheckIcon />}</span>
                     <div>
                       <strong>Touch Target Dimensions</strong>
                       <small>
@@ -2204,7 +2387,7 @@ export function ZavorthControlCanvasPanel({
                     </div>
                   </div>
                   <div className={`zv-canvas-check-row ${hasSemanticIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                    <span>{hasSemanticIssue ? '⚠' : '✓'}</span>
+                    <span className="zv-canvas-status-icon">{hasSemanticIssue ? <AlertIcon /> : <CheckIcon />}</span>
                     <div>
                       <strong>Heading Monotonicity</strong>
                       <small>
@@ -2215,7 +2398,7 @@ export function ZavorthControlCanvasPanel({
                     </div>
                   </div>
                   <div className={`zv-canvas-check-row ${hasSecurityIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                    <span>{hasSecurityIssue ? '⚠' : '✓'}</span>
+                    <span className="zv-canvas-status-icon">{hasSecurityIssue ? <AlertIcon /> : <CheckIcon />}</span>
                     <div>
                       <strong>Dual Egress & CSP Guard</strong>
                       <small>
