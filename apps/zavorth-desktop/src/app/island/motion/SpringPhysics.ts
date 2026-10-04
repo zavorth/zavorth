@@ -35,16 +35,25 @@ export class SpringSimulation {
   }
 
   step(deltaSeconds: number): void {
-    const subSteps = Math.max(1, Math.ceil(deltaSeconds / (1 / 240)));
-    const stepDuration = deltaSeconds / subSteps;
+    if (deltaSeconds <= 0) return;
 
-    for (let stepIndex = 0; stepIndex < subSteps; stepIndex++) {
-      const acceleration =
-        this.naturalFrequency * this.naturalFrequency * (this.target - this.value) -
-        2 * this.dampingRatio * this.naturalFrequency * this.velocity;
-      this.velocity += acceleration * stepDuration;
-      this.value += this.velocity * stepDuration;
-    }
+    // Runge-Kutta 4th Order (RK4) numerical integration for damped harmonic oscillation
+    const evaluate = (x: number, v: number): { dx: number; dv: number } => {
+      const dx = v;
+      const dv =
+        this.naturalFrequency * this.naturalFrequency * (this.target - x) -
+        2 * this.dampingRatio * this.naturalFrequency * v;
+      return { dx, dv };
+    };
+
+    const dt = deltaSeconds;
+    const k1 = evaluate(this.value, this.velocity);
+    const k2 = evaluate(this.value + 0.5 * dt * k1.dx, this.velocity + 0.5 * dt * k1.dv);
+    const k3 = evaluate(this.value + 0.5 * dt * k2.dx, this.velocity + 0.5 * dt * k2.dv);
+    const k4 = evaluate(this.value + dt * k3.dx, this.velocity + dt * k3.dv);
+
+    this.value += (dt / 6) * (k1.dx + 2 * k2.dx + 2 * k3.dx + k4.dx);
+    this.velocity += (dt / 6) * (k1.dv + 2 * k2.dv + 2 * k3.dv + k4.dv);
   }
 }
 

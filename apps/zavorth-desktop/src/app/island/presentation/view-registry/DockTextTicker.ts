@@ -1,8 +1,8 @@
 import type { AgentExecutionTask } from '../../domain/AgentExecutionTask';
 import {
   clampScalar,
-  createCubicBezierSolver,
   lerpScalar,
+  MotionCurves,
 } from '../../motion/Interpolation';
 import {
   createElement,
@@ -13,8 +13,7 @@ import { DOCK_ICON_PATHS } from '../components/DockIcons';
 const ROW_HEIGHT_PX = 22;
 const TRANSITION_DURATION_MS = 380;
 const MAX_QUEUE_DEPTH = 4;
-const COMPLETED_SCALE_FACTOR = 11.5 / 13;
-const TICKER_EASING = createCubicBezierSolver(0.4, 0, 0.2, 1);
+const COMPLETED_SCALE_FACTOR = 0.88;
 
 interface TickerRowElement {
   container: HTMLElement;
@@ -147,7 +146,7 @@ export class DockTextTicker {
     }
 
     const elapsed = clampScalar((nowTimestampMs - this.animationStartMs) / TRANSITION_DURATION_MS, 0, 1);
-    const eased = TICKER_EASING(elapsed);
+    const eased = MotionCurves.quinticSmootherstep(elapsed);
 
     positionTickerRow(
       this.rowPrevious,

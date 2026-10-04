@@ -30,25 +30,149 @@ export const DOCK_GEOMETRY = {
   HIT_TEST_MARGIN: 14,
 } as const;
 
-export const DOCK_VIEW_SPECS: Record<DockViewType, ViewGeometrySpec> = {
-  overview: { height: 160, sentinelX: 68, sentinelY: null, sentinelDiameter: 58, subagentMode: 'pills' },
-  empty: { height: 160, sentinelX: 70, sentinelY: null, sentinelDiameter: 62, subagentMode: 'none' },
-  approval: { height: 160, sentinelX: 62, sentinelY: null, sentinelDiameter: 56, subagentMode: 'column' },
-  question: { height: 160, sentinelX: 62, sentinelY: null, sentinelDiameter: 56, subagentMode: 'column' },
-  error: { height: 160, sentinelX: 62, sentinelY: null, sentinelDiameter: 58, subagentMode: 'column' },
-  finished: { height: 160, sentinelX: 62, sentinelY: null, sentinelDiameter: 58, subagentMode: 'column' },
-  confused: { height: 160, sentinelX: 76, sentinelY: null, sentinelDiameter: 66, subagentMode: 'column' },
-  upload: { height: 176, sentinelX: 140, sentinelY: 104, sentinelDiameter: 62, subagentMode: 'column' },
-  uploading: { height: 176, sentinelX: 46, sentinelY: 103, sentinelDiameter: 20, subagentMode: 'none' },
-  choose: { height: 176, sentinelX: 60, sentinelY: 101, sentinelDiameter: 52, subagentMode: 'column' },
-  mail: { height: 240, sentinelX: 56, sentinelY: null, sentinelDiameter: 46, subagentMode: 'column' },
-  prompt: { height: 160, sentinelX: 52, sentinelY: null, sentinelDiameter: 44, subagentMode: 'column' },
-  searching: { height: 160, sentinelX: 52, sentinelY: null, sentinelDiameter: 44, subagentMode: 'column' },
-  result: { height: 160, sentinelX: 52, sentinelY: null, sentinelDiameter: 44, subagentMode: 'column' },
-  note: { height: 160, sentinelX: 60, sentinelY: null, sentinelDiameter: 50, subagentMode: 'column' },
-  settings: { height: 160, sentinelX: 54, sentinelY: null, sentinelDiameter: 46, subagentMode: 'none' },
-  greeting: { height: 150, sentinelX: 320, sentinelY: 90, sentinelDiameter: 0, subagentMode: 'none' },
+export type DockSurfaceCategory =
+  | 'standard_card'
+  | 'ingestion_drop'
+  | 'ingestion_progress'
+  | 'ingestion_choice'
+  | 'prompt_dialog'
+  | 'system_dialog'
+  | 'greeting_stage';
+
+interface CategoryLayoutDescriptor {
+  nominalHeight: number;
+  anchorX: number;
+  anchorY: number | null;
+  orbDiameter: number;
+  subagentMode: SubagentLayoutMode;
+}
+
+const CATEGORY_LAYOUTS: Record<DockSurfaceCategory, CategoryLayoutDescriptor> = {
+  standard_card: {
+    nominalHeight: 160,
+    anchorX: 64,
+    anchorY: null,
+    orbDiameter: 58,
+    subagentMode: 'column',
+  },
+  ingestion_drop: {
+    nominalHeight: 176,
+    anchorX: 140,
+    anchorY: 104,
+    orbDiameter: 62,
+    subagentMode: 'column',
+  },
+  ingestion_progress: {
+    nominalHeight: 176,
+    anchorX: 46,
+    anchorY: 103,
+    orbDiameter: 20,
+    subagentMode: 'none',
+  },
+  ingestion_choice: {
+    nominalHeight: 176,
+    anchorX: 60,
+    anchorY: 101,
+    orbDiameter: 52,
+    subagentMode: 'column',
+  },
+  prompt_dialog: {
+    nominalHeight: 160,
+    anchorX: 52,
+    anchorY: null,
+    orbDiameter: 44,
+    subagentMode: 'column',
+  },
+  system_dialog: {
+    nominalHeight: 240,
+    anchorX: 56,
+    anchorY: null,
+    orbDiameter: 46,
+    subagentMode: 'column',
+  },
+  greeting_stage: {
+    nominalHeight: 150,
+    anchorX: 320,
+    anchorY: 90,
+    orbDiameter: 0,
+    subagentMode: 'none',
+  },
 };
+
+function resolveViewCategory(view: DockViewType): DockSurfaceCategory {
+  switch (view) {
+    case 'upload':
+      return 'ingestion_drop';
+    case 'uploading':
+      return 'ingestion_progress';
+    case 'choose':
+      return 'ingestion_choice';
+    case 'prompt':
+    case 'searching':
+    case 'result':
+      return 'prompt_dialog';
+    case 'mail':
+      return 'system_dialog';
+    case 'greeting':
+      return 'greeting_stage';
+    case 'overview':
+    case 'empty':
+    case 'approval':
+    case 'question':
+    case 'error':
+    case 'finished':
+    case 'confused':
+    case 'note':
+    case 'settings':
+    default:
+      return 'standard_card';
+  }
+}
+
+export function resolveViewGeometry(view: DockViewType): ViewGeometrySpec {
+  const category = resolveViewCategory(view);
+  const layout = CATEGORY_LAYOUTS[category];
+
+  if (view === 'overview') {
+    return {
+      height: layout.nominalHeight,
+      sentinelX: 68,
+      sentinelY: null,
+      sentinelDiameter: 58,
+      subagentMode: 'pills',
+    };
+  }
+
+  if (view === 'empty') {
+    return {
+      height: layout.nominalHeight,
+      sentinelX: 70,
+      sentinelY: null,
+      sentinelDiameter: 62,
+      subagentMode: 'none',
+    };
+  }
+
+  return {
+    height: layout.nominalHeight,
+    sentinelX: layout.anchorX,
+    sentinelY: layout.anchorY,
+    sentinelDiameter: layout.orbDiameter,
+    subagentMode: layout.subagentMode,
+  };
+}
+
+export const DOCK_VIEW_SPECS: Record<DockViewType, ViewGeometrySpec> = new Proxy(
+  {} as Record<DockViewType, ViewGeometrySpec>,
+  {
+    get(_target, prop: string | symbol) {
+      if (typeof prop === 'string') {
+        return resolveViewGeometry(prop as DockViewType);
+      }
+      return undefined;
+    },
+  },
+);
 
 export function calculatePromptHeight(itemCount: number): number {
   return Math.min(300, 240 + itemCount * 40);
@@ -65,11 +189,19 @@ export function computeDockDimensions(
   if (mode === 'compact') {
     return { width: DOCK_GEOMETRY.COMPACT_STAGE_WIDTH, height: DOCK_GEOMETRY.COLLAPSED_SLOT_HEIGHT };
   }
-  const height =
-    activeView === 'prompt'
-      ? calculatePromptHeight(chatTurnCount)
-      : DOCK_VIEW_SPECS[activeView].height;
-  return { width: DOCK_GEOMETRY.EXPANDED_STAGE_WIDTH, height };
+
+  if (activeView === 'prompt') {
+    return {
+      width: DOCK_GEOMETRY.EXPANDED_STAGE_WIDTH,
+      height: calculatePromptHeight(chatTurnCount),
+    };
+  }
+
+  const spec = resolveViewGeometry(activeView);
+  return {
+    width: DOCK_GEOMETRY.EXPANDED_STAGE_WIDTH,
+    height: spec.height,
+  };
 }
 
 export function computeSentinelPlacement(
@@ -85,7 +217,8 @@ export function computeSentinelPlacement(
     return { centerX: 40, centerY: 16, diameter: 20, opacity: 1 };
   }
 
-  const spec = DOCK_VIEW_SPECS[activeView];
+  const spec = resolveViewGeometry(activeView);
+
   if (activeView === 'uploading') {
     return {
       centerX: 36 + ingestionProgress * 526,
@@ -106,7 +239,11 @@ export function computeSentinelPlacement(
 
   const headerBottomOffset = 42;
   const standardCardHeight = 84;
-  const centerY = headerBottomOffset + (dockHeight - headerBottomOffset - standardCardHeight) / 2 + standardCardHeight / 2;
+  const centerY =
+    headerBottomOffset +
+    (dockHeight - headerBottomOffset - standardCardHeight) / 2 +
+    standardCardHeight / 2;
+
   return {
     centerX: spec.sentinelX,
     centerY,
@@ -118,7 +255,7 @@ export function computeSentinelPlacement(
 export function resolveSentinelGlowColor(mood: SentinelMood): string {
   switch (mood) {
     case 'working':
-      return '#10B981'; // Zavorth Emerald
+      return '#10B981';
     case 'thinking':
       return '#A78BFA';
     case 'searching':

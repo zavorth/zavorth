@@ -32,7 +32,7 @@ import {
 } from './presentation/view-registry/AgnosticEntityCard';
 
 describe('Zavorth Dynamic Island - Domain & Motion Physics', () => {
-  it('spring simulation converges accurately with 240Hz sub-stepping', () => {
+  it('spring simulation converges accurately with RK4 numerical integration', () => {
     const spring = new SpringSimulation(0, 0.5, 0.72);
     spring.target = 100;
 
@@ -62,9 +62,11 @@ describe('Zavorth Dynamic Island - Domain & Motion Physics', () => {
     expect(tracked.value).toBeCloseTo(184, 0);
   });
 
-  it('evaluates interpolation, clamping, and bezier curves within strict bounds', () => {
+  it('evaluates interpolation, clamping, and curves within strict bounds', () => {
     expect(MotionCurves.easeOutCubic(0)).toBe(0);
     expect(MotionCurves.easeOutCubic(1)).toBe(1);
+    expect(MotionCurves.quinticSmootherstep(0)).toBe(0);
+    expect(MotionCurves.quinticSmootherstep(1)).toBe(1);
     expect(clampScalar(150, 0, 100)).toBe(100);
     expect(lerpScalar(10, 20, 0.5)).toBe(15);
     expect(SmoothCollapseCurve(0)).toBeCloseTo(0, 5);

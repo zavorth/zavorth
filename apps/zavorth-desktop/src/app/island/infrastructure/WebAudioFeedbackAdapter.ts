@@ -31,6 +31,16 @@ export const DOCK_AUDIO_CUES = [
 
 export type DockAudioCue = (typeof DOCK_AUDIO_CUES)[number];
 
+export type ZavorthTelemetrySonicEvent =
+  | 'telemetry_open'
+  | 'telemetry_close'
+  | 'agent_tick'
+  | 'prompt_dispatched'
+  | 'decision_approved'
+  | 'execution_complete'
+  | 'execution_failed'
+  | 'focus_hover';
+
 export class WebAudioFeedbackAdapter {
   private isEnabled = true;
   private masterGainLevel = 0.12;
@@ -115,17 +125,8 @@ export class WebAudioFeedbackAdapter {
         oscillator.stop(now + 0.06);
         break;
       }
+      case 'open':
       case 'peek': {
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(320, now);
-        oscillator.frequency.exponentialRampToValueAtTime(540, now + 0.08);
-        envelope.gain.setValueAtTime(0.4, now);
-        envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        oscillator.start(now);
-        oscillator.stop(now + 0.1);
-        break;
-      }
-      case 'open': {
         oscillator.type = 'triangle';
         oscillator.frequency.setValueAtTime(240, now);
         oscillator.frequency.exponentialRampToValueAtTime(480, now + 0.14);
@@ -155,16 +156,6 @@ export class WebAudioFeedbackAdapter {
         oscillator.stop(now + 0.05);
         break;
       }
-      case 'slap': {
-        oscillator.type = 'sawtooth';
-        oscillator.frequency.setValueAtTime(160, now);
-        oscillator.frequency.exponentialRampToValueAtTime(40, now + 0.1);
-        envelope.gain.setValueAtTime(0.8, now);
-        envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        oscillator.start(now);
-        oscillator.stop(now + 0.11);
-        break;
-      }
       case 'approve':
       case 'finish': {
         oscillator.type = 'sine';
@@ -178,7 +169,8 @@ export class WebAudioFeedbackAdapter {
         break;
       }
       case 'error':
-      case 'annoyed': {
+      case 'annoyed':
+      case 'slap': {
         oscillator.type = 'sawtooth';
         oscillator.frequency.setValueAtTime(260, now);
         oscillator.frequency.setValueAtTime(220, now + 0.08);
@@ -186,16 +178,6 @@ export class WebAudioFeedbackAdapter {
         envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         oscillator.start(now);
         oscillator.stop(now + 0.23);
-        break;
-      }
-      case 'gulp': {
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(380, now);
-        oscillator.frequency.exponentialRampToValueAtTime(150, now + 0.12);
-        envelope.gain.setValueAtTime(0.6, now);
-        envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-        oscillator.start(now);
-        oscillator.stop(now + 0.15);
         break;
       }
       case 'tick': {
@@ -216,17 +198,6 @@ export class WebAudioFeedbackAdapter {
         envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
         oscillator.start(now);
         oscillator.stop(now + 0.15);
-        break;
-      }
-      case 'love': {
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(523.25, now);
-        oscillator.frequency.exponentialRampToValueAtTime(659.25, now + 0.1);
-        oscillator.frequency.exponentialRampToValueAtTime(783.99, now + 0.2);
-        envelope.gain.setValueAtTime(0.3, now);
-        envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        oscillator.start(now);
-        oscillator.stop(now + 0.36);
         break;
       }
       default: {

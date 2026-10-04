@@ -10,6 +10,14 @@ export const MotionCurves = {
   },
   linear: (t: number): number => t,
   easeInCubic: (t: number): number => t * t * t,
+  quinticSmootherstep: (t: number): number => {
+    const c = Math.max(0, Math.min(1, t));
+    return c * c * c * (c * (c * 6 - 15) + 10);
+  },
+  dampedDecay: (t: number, lambda = 4.8): number => {
+    const c = Math.max(0, Math.min(1, t));
+    return 1 - Math.exp(-lambda * c) * (1 + lambda * c);
+  },
 };
 
 export function lerpScalar(start: number, end: number, t: number): number {
@@ -21,6 +29,7 @@ export function clampScalar(value: number, min: number, max: number): number {
 }
 
 export function normalizedSegment(value: number, segmentStart: number, segmentEnd: number): number {
+  if (segmentEnd <= segmentStart) return 0;
   return clampScalar((value - segmentStart) / (segmentEnd - segmentStart), 0, 1);
 }
 
@@ -36,6 +45,9 @@ export function createCubicBezierSolver(
     (1 - t) ** 2 * 3 * t * p1y + 3 * (1 - t) * t * t * p2y + t ** 3;
 
   return (targetX: number): number => {
+    if (targetX <= 0) return 0;
+    if (targetX >= 1) return 1;
+
     let lower = 0;
     let upper = 1;
     let t = targetX;
@@ -52,4 +64,4 @@ export function createCubicBezierSolver(
   };
 }
 
-export const SmoothCollapseCurve = createCubicBezierSolver(0.45, 0, 0.2, 1);
+export const SmoothCollapseCurve: EasingFunction = createCubicBezierSolver(0.45, 0, 0.2, 1);
