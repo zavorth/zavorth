@@ -702,5 +702,82 @@ const isCanvasReady = true;
       expect(critiqueHtml).toContain('Auto-Corrigir A11y (0 tokens)');
     });
   });
+
+  describe('Phase 2: Multi-Artboard Canvas & Gallery Layout Suite', () => {
+    it('renders artboard layout selector with 1-Up, 3-Up, and Grid layout options', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          activeSessionId: 'sess-p2-artboard',
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-artboard-layout-picker');
+      expect(html).toContain('1-Up');
+      expect(html).toContain('3-Up');
+      expect(html).toContain('Grid');
+      expect(html).toContain('zv-canvas-artboard-viewport');
+      expect(html).toContain('zv-canvas-variants-grid--3-up');
+    });
+
+    it('renders 1-Up focus mode showing only the active variant and switcher nav pills', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          artboardLayout: '1-up',
+          activeVariantId: 'var-beta',
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-variants-grid--1-up');
+      expect(html).toContain('data-variant-id="var-beta"');
+      expect(html).not.toContain('data-variant-id="var-alpha"');
+      expect(html).toContain('zv-canvas-variant-nav-pills');
+      expect(html).toContain('zv-variant-nav-pill--active');
+    });
+
+    it('renders Grid gallery mode with zv-canvas-variants-grid--grid class', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          artboardLayout: 'grid',
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-variants-grid--grid');
+      expect(html).toContain('Variant A — Core Layout');
+      expect(html).toContain('Variant B — Bold Modern');
+      expect(html).toContain('Variant C — Minimalist Editorial');
+    });
+
+    it('renders floating zoom toolbar with level percentage, zoom-in, zoom-out, and fit buttons', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          zoom: 1.25,
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-zoom-toolbar');
+      expect(html).toContain('125%');
+      expect(html).toContain('scale(1.25)');
+      expect(html).toContain('zv-canvas-zoom-btn--fit');
+    });
+
+    it('translates artboard layout and zoom controls when locale is pt-BR', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          locale: 'pt-BR',
+        }),
+      );
+
+      expect(html).toContain('title="Foco 1-Up"');
+      expect(html).toContain('title="Comparativo 3-Up"');
+      expect(html).toContain('title="Grade Galeria"');
+      expect(html).toContain('title="Aumentar Zoom"');
+      expect(html).toContain('title="Diminuir Zoom"');
+    });
+  });
 });
 

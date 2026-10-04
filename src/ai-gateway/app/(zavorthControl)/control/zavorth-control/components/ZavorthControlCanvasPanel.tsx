@@ -221,6 +221,10 @@ export interface CanvasPanelProps {
   designMode?: 'draft' | 'review' | 'publish';
   variants?: CanvasVariantItem[];
   activeVariantId?: string | null;
+  artboardLayout?: '1-up' | '3-up' | 'grid';
+  onArtboardLayoutChange?: (layout: '1-up' | '3-up' | 'grid') => void;
+  zoom?: number;
+  onZoomChange?: (zoom: number) => void;
   tokens?: Record<string, string>;
   critique?: CanvasCritiqueReport | null;
   inspectedElement?: CanvasInspectedElement | null;
@@ -248,6 +252,12 @@ const STUDIO_PT_CATALOG: Readonly<Record<string, string>> = {
   'studio.tabs.tokens': 'Tokens de Design',
   'studio.tabs.inspector': 'Inspetor',
   'studio.tabs.critique': 'Crítica de UI',
+  'studio.artboard.layout1up': 'Foco 1-Up',
+  'studio.artboard.layout3up': 'Comparativo 3-Up',
+  'studio.artboard.layoutGrid': 'Grade Galeria',
+  'studio.artboard.zoomIn': 'Aumentar Zoom',
+  'studio.artboard.zoomOut': 'Diminuir Zoom',
+  'studio.artboard.zoomReset': 'Redefinir Zoom (100%)',
   'studio.viewModes.split': 'Visão Dividida',
   'studio.viewModes.full': 'Tela Cheia',
   'studio.viewModes.variants3up': 'Variantes 3-Up',
@@ -518,6 +528,67 @@ function LockIcon() {
   );
 }
 
+function Layout1UpIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+    </svg>
+  );
+}
+
+function Layout3UpIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="4" width="5" height="16" rx="1" />
+      <rect x="9.5" y="4" width="5" height="16" rx="1" />
+      <rect x="17" y="4" width="5" height="16" rx="1" />
+    </svg>
+  );
+}
+
+function LayoutGridIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+    </svg>
+  );
+}
+
+function ZoomInIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      <line x1="11" y1="8" x2="11" y2="14" />
+      <line x1="8" y1="11" x2="14" y2="11" />
+    </svg>
+  );
+}
+
+function ZoomOutIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      <line x1="8" y1="11" x2="14" y2="11" />
+    </svg>
+  );
+}
+
+function FitScreenIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="15 3 21 3 21 9" />
+      <polyline points="9 21 3 21 3 15" />
+      <polyline points="21 15 21 21 15 21" />
+      <polyline points="3 9 3 3 9 3" />
+    </svg>
+  );
+}
+
 /**
  * Normalizes tab names including aliases ('code' -> 'editor', 'preview' -> 'markdown', 'spatial' -> 'nodemap').
  */
@@ -533,7 +604,7 @@ function normalizeTabKind(tab?: CanvasTabKind | CanvasTabId): CanvasTabKind {
  * Normalizes split ratio prop to a standard 0.2 - 0.8 fraction.
  */
 function normalizeSplitRatio(ratio?: number): number {
-  if (ratio === undefined || ratio === null || Number.isNaN(ratio)) return 0.5;
+  if (ratio === undefined || ratio === null || Number.isNaN(ratio)) return 0.35;
   const val = ratio > 1 ? ratio / 100 : ratio;
   return Math.min(0.8, Math.max(0.2, val));
 }
@@ -799,6 +870,10 @@ export function ZavorthControlCanvasPanel({
   designMode = 'draft',
   variants = [],
   activeVariantId,
+  artboardLayout: controlledArtboardLayout,
+  onArtboardLayoutChange,
+  zoom: controlledZoom,
+  onZoomChange,
   tokens = {},
   critique,
   inspectedElement,
@@ -879,6 +954,34 @@ export function ZavorthControlCanvasPanel({
   // Dynamic local fallbacks for bidirectional studio actions
   const [localActiveVariantId, setLocalActiveVariantId] = useState<string | null>(null);
   const effectiveActiveVariantId = activeVariantId ?? localActiveVariantId ?? resolvedVariants[0]?.id;
+
+  const [internalArtboardLayout, setInternalArtboardLayout] = useState<'1-up' | '3-up' | 'grid'>('3-up');
+  const effectiveArtboardLayout = controlledArtboardLayout || internalArtboardLayout;
+
+  const [internalZoom, setInternalZoom] = useState<number>(1.0);
+  const effectiveZoom = controlledZoom !== undefined ? controlledZoom : internalZoom;
+
+  const handleZoomIn = useCallback(() => {
+    const next = Math.min(2.0, Math.round((effectiveZoom + 0.1) * 10) / 10);
+    setInternalZoom(next);
+    onZoomChange?.(next);
+  }, [effectiveZoom, onZoomChange]);
+
+  const handleZoomOut = useCallback(() => {
+    const next = Math.max(0.5, Math.round((effectiveZoom - 0.1) * 10) / 10);
+    setInternalZoom(next);
+    onZoomChange?.(next);
+  }, [effectiveZoom, onZoomChange]);
+
+  const handleZoomReset = useCallback(() => {
+    setInternalZoom(1.0);
+    onZoomChange?.(1.0);
+  }, [onZoomChange]);
+
+  const handleArtboardLayoutChange = useCallback((layout: '1-up' | '3-up' | 'grid') => {
+    setInternalArtboardLayout(layout);
+    onArtboardLayoutChange?.(layout);
+  }, [onArtboardLayoutChange]);
 
   const [localDesignMode, setLocalDesignMode] = useState<'draft' | 'review' | 'publish' | null>(null);
   const effectiveDesignMode = localDesignMode ?? designMode ?? 'draft';
@@ -2110,75 +2213,181 @@ export function ZavorthControlCanvasPanel({
                 <span className="zv-badge zv-badge--sm">3 VARIANTS</span>
               </div>
               <div className="zv-canvas-variants-actions">
+                <div className="zv-canvas-artboard-layout-picker" role="toolbar" aria-label="Artboard Layout Modes">
+                  <button
+                    type="button"
+                    className={`zv-artboard-layout-btn ${effectiveArtboardLayout === '1-up' ? 'zv-artboard-layout-btn--active' : ''}`}
+                    onClick={() => handleArtboardLayoutChange('1-up')}
+                    aria-label={t('studio.artboard.layout1up', 'Focus 1-Up')}
+                    title={t('studio.artboard.layout1up', 'Focus 1-Up')}
+                  >
+                    <Layout1UpIcon />
+                    <span>1-Up</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`zv-artboard-layout-btn ${effectiveArtboardLayout === '3-up' ? 'zv-artboard-layout-btn--active' : ''}`}
+                    onClick={() => handleArtboardLayoutChange('3-up')}
+                    aria-label={t('studio.artboard.layout3up', 'Comparative 3-Up')}
+                    title={t('studio.artboard.layout3up', 'Comparative 3-Up')}
+                  >
+                    <Layout3UpIcon />
+                    <span>3-Up</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`zv-artboard-layout-btn ${effectiveArtboardLayout === 'grid' ? 'zv-artboard-layout-btn--active' : ''}`}
+                    onClick={() => handleArtboardLayoutChange('grid')}
+                    aria-label={t('studio.artboard.layoutGrid', 'Gallery Grid')}
+                    title={t('studio.artboard.layoutGrid', 'Gallery Grid')}
+                  >
+                    <LayoutGridIcon />
+                    <span>Grid</span>
+                  </button>
+                </div>
                 <span className="zv-canvas-cost-chip">
                   Estimated cost: ~${((activeVariant?.estimatedCostUsd || 0.015)).toFixed(3)}
                 </span>
               </div>
             </div>
 
-            <div className="zv-canvas-variants-grid" role="region" aria-label="3-Up Variants">
-              {resolvedVariants.map((variant, index) => {
-                const isActive = variant.id === effectiveActiveVariantId;
-                return (
-                  <article
-                    key={variant.id}
-                    className={`zv-canvas-variant-card ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
-                    data-variant-id={variant.id}
-                  >
-                    <header className="zv-canvas-variant-header">
-                      <div className="zv-canvas-variant-title-wrap">
-                        <span className="zv-canvas-variant-badge">
-                          {String.fromCharCode(65 + index)}
-                        </span>
-                        <h3 className="zv-canvas-variant-title">{variant.label || variant.name || variant.id}</h3>
-                      </div>
-                      {isActive ? (
-                        <span className="zv-badge zv-badge--success zv-badge--xs">ACTIVE</span>
-                      ) : null}
-                    </header>
+            <div className="zv-canvas-artboard-viewport" role="region" aria-label="Artboard Workspace">
+              <div
+                className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout}`}
+                role="region"
+                aria-label="3-Up Variants"
+                style={{
+                  transform: `scale(${effectiveZoom})`,
+                  transformOrigin: 'top center',
+                }}
+              >
+                {resolvedVariants
+                  .filter((variant) => effectiveArtboardLayout !== '1-up' || variant.id === effectiveActiveVariantId)
+                  .map((variant, index) => {
+                    const isActive = variant.id === effectiveActiveVariantId;
+                    return (
+                      <article
+                        key={variant.id}
+                        className={`zv-canvas-variant-card ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
+                        data-variant-id={variant.id}
+                      >
+                        <header className="zv-canvas-variant-header">
+                          <div className="zv-canvas-variant-title-wrap">
+                            <span className="zv-canvas-variant-badge">
+                              {String.fromCharCode(65 + index)}
+                            </span>
+                            <h3 className="zv-canvas-variant-title">{variant.label || variant.name || variant.id}</h3>
+                          </div>
+                          {isActive ? (
+                            <span className="zv-badge zv-badge--success zv-badge--xs">ACTIVE</span>
+                          ) : null}
+                        </header>
 
-                    <div className="zv-canvas-variant-preview-wrapper">
-                      {variant.previewUrl || previewUrl ? (
-                        <iframe
-                          className="zv-canvas-variant-iframe"
-                          title={`Preview ${variant.label || variant.name || variant.id}`}
-                          sandbox="allow-scripts allow-same-origin"
-                          src={variant.previewUrl || previewUrl || undefined}
-                        />
-                      ) : (
-                        <iframe
-                          className="zv-canvas-variant-iframe"
-                          title={`Preview ${variant.label || variant.name || variant.id}`}
-                          sandbox="allow-scripts"
-                          srcDoc={localCode}
-                        />
-                      )}
-                    </div>
+                        <div className="zv-canvas-variant-preview-wrapper">
+                          {variant.previewUrl || previewUrl ? (
+                            <iframe
+                              className="zv-canvas-variant-iframe"
+                              title={`Preview ${variant.label || variant.name || variant.id}`}
+                              sandbox="allow-scripts allow-same-origin"
+                              src={variant.previewUrl || previewUrl || undefined}
+                            />
+                          ) : (
+                            <iframe
+                              className="zv-canvas-variant-iframe"
+                              title={`Preview ${variant.label || variant.name || variant.id}`}
+                              sandbox="allow-scripts"
+                              srcDoc={localCode}
+                            />
+                          )}
+                        </div>
 
-                    <footer className="zv-canvas-variant-footer">
-                      <div className="zv-canvas-variant-stats">
-                        <span>Round {variant.round || 1}</span>
-                        <span>{variant.promptTokens ? `${variant.promptTokens} tokens` : 'Zero-cost'}</span>
-                        {variant.summary ? <small className="zv-canvas-variant-summary">{variant.summary}</small> : null}
-                      </div>
+                        <footer className="zv-canvas-variant-footer">
+                          <div className="zv-canvas-variant-stats">
+                            <span>Round {variant.round || 1}</span>
+                            <span>{variant.promptTokens ? `${variant.promptTokens} tokens` : 'Zero-cost'}</span>
+                            {variant.summary ? <small className="zv-canvas-variant-summary">{variant.summary}</small> : null}
+                          </div>
+                          <button
+                            type="button"
+                            className={`zv-btn zv-btn--xs ${isActive ? 'zv-btn--ghost' : 'zv-btn--primary'}`}
+                            disabled={isActive}
+                            onClick={() => {
+                              setLocalActiveVariantId(variant.id);
+                              onSelectVariant?.(variant.id);
+                              if (typeof window !== 'undefined') {
+                                window.postMessage({ type: 'zavorth:design:select-variant', variantId: variant.id }, '*');
+                              }
+                            }}
+                          >
+                            {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
+                          </button>
+                        </footer>
+                      </article>
+                    );
+                  })}
+              </div>
+
+              {effectiveArtboardLayout === '1-up' && (
+                <div className="zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
+                  {resolvedVariants.map((variant, index) => {
+                    const isSelected = variant.id === effectiveActiveVariantId;
+                    return (
                       <button
+                        key={variant.id}
                         type="button"
-                        className={`zv-btn zv-btn--xs ${isActive ? 'zv-btn--ghost' : 'zv-btn--primary'}`}
-                        disabled={isActive}
+                        className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
                         onClick={() => {
                           setLocalActiveVariantId(variant.id);
                           onSelectVariant?.(variant.id);
-                          if (typeof window !== 'undefined') {
-                            window.postMessage({ type: 'zavorth:design:select-variant', variantId: variant.id }, '*');
-                          }
                         }}
                       >
-                        {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
+                        {String.fromCharCode(65 + index)}: {variant.label || variant.name || variant.id}
                       </button>
-                    </footer>
-                  </article>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="zv-canvas-zoom-toolbar" role="toolbar" aria-label="Canvas Zoom Controls">
+                <button
+                  type="button"
+                  className="zv-canvas-zoom-btn"
+                  onClick={handleZoomOut}
+                  aria-label={t('studio.artboard.zoomOut', 'Zoom Out')}
+                  title={t('studio.artboard.zoomOut', 'Zoom Out')}
+                  disabled={effectiveZoom <= 0.5}
+                >
+                  <ZoomOutIcon />
+                </button>
+                <button
+                  type="button"
+                  className="zv-canvas-zoom-level"
+                  onClick={handleZoomReset}
+                  aria-label={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+                  title={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+                >
+                  {Math.round(effectiveZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  className="zv-canvas-zoom-btn"
+                  onClick={handleZoomIn}
+                  aria-label={t('studio.artboard.zoomIn', 'Zoom In')}
+                  title={t('studio.artboard.zoomIn', 'Zoom In')}
+                  disabled={effectiveZoom >= 2.0}
+                >
+                  <ZoomInIcon />
+                </button>
+                <button
+                  type="button"
+                  className="zv-canvas-zoom-btn zv-canvas-zoom-btn--fit"
+                  onClick={handleZoomReset}
+                  aria-label={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+                  title={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+                >
+                  <FitScreenIcon />
+                </button>
+              </div>
             </div>
           </div>
         )}
