@@ -180,16 +180,71 @@ export type MultiFilePreviewInput = {
 };
 
 export type SelfModificationRollbackResult = {
- success: boolean;
- traceId?: string | null;
- runId?: string | null;
- sessionId?: string | null;
- approvalId?: string | null;
- artifactId?: string | null;
- execution_lifecycle?: ExecutionLifecycleRecord[];
- changeId: string;
- summary: string;
- restoredFiles: number;
+  success: boolean;
+  traceId?: string | null;
+  runId?: string | null;
+  sessionId?: string | null;
+  approvalId?: string | null;
+  artifactId?: string | null;
+  execution_lifecycle?: ExecutionLifecycleRecord[];
+  changeId: string;
+  summary: string;
+  restoredFiles: number;
+  /** Files intentionally skipped because they changed after the apply (specular rollback safety). */
+  skippedConflicts?: SelfModificationRollbackConflict[];
+  /** Absolute path of the rollback receipt written for this operation (null when unavailable). */
+  rollbackReceiptPath?: string | null;
+};
+
+/** Options accepted by the rollback operation. */
+export type SelfModificationRollbackOptions = {
+  /**
+   * Restore even when the current file content drifted from the content written
+   * by the apply receipt. Internal service-level option only: no public CLI or
+   * Telegram flag exposes it.
+   */
+  force?: boolean;
+};
+
+/**
+ * A file intentionally skipped by the specular rollback because its current
+ * content no longer matches the content written by the apply receipt.
+ */
+export type SelfModificationRollbackConflict = {
+  relativePath: string;
+  absolutePath: string;
+  reason: 'content drifted since apply';
+  /** Set when the file is absent on disk while the apply receipt expects applied content. */
+  missingOnDisk?: boolean;
+};
+
+/** Per-file outcome recorded in the rollback receipt. */
+export type SelfModificationRollbackReceiptChange = {
+  relativePath: string;
+  absolutePath: string;
+  action: 'restored' | 'deleted' | 'skipped-drift';
+  reason?: string;
+};
+
+/**
+ * Receipt for a rollback operation over an applied changeset, stored in the
+ * same history directory as the apply receipts.
+ */
+export type SelfModificationRollbackReceipt = {
+  kind: 'rollback';
+  /** References the original applied changeId being rolled back. */
+  changeId: string;
+  rollbackId: string;
+  requestedBy: string;
+  createdAt: string;
+  success: boolean;
+  restoredFiles: number;
+  skippedConflicts: SelfModificationRollbackConflict[];
+  changes: SelfModificationRollbackReceiptChange[];
+  summary: string;
+  traceId?: string | null;
+  runId?: string | null;
+  sessionId?: string | null;
 };
 
 export const PREVIEW_TTL_MS = 60 * 60 * 1000;

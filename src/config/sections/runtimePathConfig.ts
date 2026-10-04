@@ -537,6 +537,9 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     selfmodPatternMemoryFile:
       process.env.ZAVORTH_SELFMOD_PATTERN_MEMORY_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'selfmod-pattern-memory.json'),
+    selfmodJournalDir:
+      process.env.ZAVORTH_SELFMOD_JOURNAL_DIR ||
+      path.resolve(projectRoot, 'data', 'runtime', 'selfmod-journal'),
     supervisedLauncherScriptPath: path.resolve(projectRoot, 'scripts', 'launch-zavorth-supervised.ps1'),
     supervisedReloadRequestScriptPath: path.resolve(projectRoot, 'scripts', 'request-supervised-reload.ps1'),
     supervisedAutoRepairRequestScriptPath: path.resolve(projectRoot, 'scripts', 'request-supervised-autorepair.ps1'),

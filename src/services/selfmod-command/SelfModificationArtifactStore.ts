@@ -89,4 +89,9 @@ export class SelfModificationArtifactStore {
   public getHistoryArtifactPath(changeId: string): string {
     return path.join(this.historyDir, `${changeId}.json`);
   }
+
+  /** Rollback receipts live in the same history dir, namespaced to never collide with apply receipts. */
+  public getRollbackArtifactPath(changeId: string): string {
+    return path.join(this.historyDir, `rollback-${changeId}.json`);
+  }
 }

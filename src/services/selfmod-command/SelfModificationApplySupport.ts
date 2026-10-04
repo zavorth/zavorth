@@ -14,6 +14,9 @@ import {
   type FilePreviewArtifact,
   type PreviewArtifact,
   type SelfModificationApplyResult,
+  type SelfModificationRollbackConflict,
+  type SelfModificationRollbackOptions,
+  type SelfModificationRollbackReceiptChange,
   type SelfModificationRollbackResult,
   type SelfmodValidationReport,
 } from './SelfModificationCommandTypes.js';
@@ -33,6 +36,18 @@ type SelfModificationApplySupportOptions = {
   policyValidationCommands?: () => string[];
   requirePolicyValidationOnApply?: () => boolean;
   promoteHintEnabled?: () => boolean;
+};
+
+/**
+ * Internal operation payload consumed by SelfModificationCommandService to write
+ * the rollback receipt after lifecycle enrichment (traces) is applied.
+ */
+export type SelfModificationRollbackOperation = {
+  result: SelfModificationRollbackResult;
+  /** True when an apply receipt was loaded and the changeset was actually processed. */
+  historyRecordProcessed: boolean;
+  /** Per-file outcomes for the rollback receipt. */
+  changes: SelfModificationRollbackReceiptChange[];
 };
 
 export class SelfModificationApplySupport {
@@ -89,14 +104,37 @@ export class SelfModificationApplySupport {
     }
   }
 
-  public async rollbackChangeSet(changeId: string, requestedBy: string): Promise<SelfModificationRollbackResult> {
+  public async rollbackChangeSet(
+    changeId: string,
+    requestedBy: string,
+    options: SelfModificationRollbackOptions = {},
+  ): Promise<SelfModificationRollbackResult> {
+    const operation = await this.rollbackChangeSetOperation(changeId, requestedBy, options);
+    return operation.result;
+  }
+
+  /**
+   * Specular rollback: a file is reverted only while it still mirrors the apply
+   * receipt exactly (current content hash equals the applied nextContent hash).
+   * Files edited after the apply are preserved and reported as conflicts
+   * unless the caller explicitly passes force.
+   */
+  public async rollbackChangeSetOperation(
+    changeId: string,
+    requestedBy: string,
+    options: SelfModificationRollbackOptions = {},
+  ): Promise<SelfModificationRollbackOperation> {
     const historyPath = this.options.getHistoryArtifactPath(changeId);
     if (!fs.existsSync(historyPath)) {
       return {
-        success: false,
-        changeId,
-        restoredFiles: 0,
-        summary: tService('selfmod.apply.change_id_not_found'),
+        result: {
+          success: false,
+          changeId,
+          restoredFiles: 0,
+          summary: tService('selfmod.apply.change_id_not_found'),
+        },
+        historyRecordProcessed: false,
+        changes: [],
       };
     }
 
@@ -104,20 +142,52 @@ export class SelfModificationApplySupport {
       const record = JSON.parse(fs.readFileSync(historyPath, 'utf8')) as AppliedChangeSetRecord;
       if (record.requestedBy && record.requestedBy !== requestedBy) {
         return {
-          success: false,
-          changeId,
-          restoredFiles: 0,
-          summary: tService('selfmod.apply.change_id_other_user'),
+          result: {
+            success: false,
+            changeId,
+            restoredFiles: 0,
+            summary: tService('selfmod.apply.change_id_other_user'),
+          },
+          historyRecordProcessed: false,
+          changes: [],
         };
       }
 
+      const force = options.force === true;
       let restoredFiles = 0;
+      const skippedConflicts: SelfModificationRollbackConflict[] = [];
+      const receiptChanges: SelfModificationRollbackReceiptChange[] = [];
+
       for (const change of [...record.changes].reverse()) {
+        const drift = this.resolveRollbackDrift(change);
+        if (drift.drifted && !force) {
+          const conflict: SelfModificationRollbackConflict = {
+            relativePath: change.relativePath,
+            absolutePath: change.absolutePath,
+            reason: 'content drifted since apply',
+            ...(drift.missingOnDisk ? { missingOnDisk: true } : {}),
+          };
+          skippedConflicts.push(conflict);
+          receiptChanges.push({
+            relativePath: change.relativePath,
+            absolutePath: change.absolutePath,
+            action: 'skipped-drift',
+            reason: conflict.reason,
+          });
+          continue;
+        }
+
         if (!change.originalExists) {
+          // File created by the apply and still untouched: remove it again.
           if (fs.existsSync(change.absolutePath)) {
             fs.rmSync(change.absolutePath, { force: true });
           }
           restoredFiles += 1;
+          receiptChanges.push({
+            relativePath: change.relativePath,
+            absolutePath: change.absolutePath,
+            action: 'deleted',
+          });
           continue;
         }
 
@@ -127,17 +197,28 @@ export class SelfModificationApplySupport {
         );
         if (!restoreResult.success) {
           return {
-            success: false,
-            changeId,
-            restoredFiles,
-            summary: tService('selfmod.apply.rollback_interrupted', {
-              path: change.relativePath,
-              reason: restoreResult.reason,
-            }),
+            result: {
+              success: false,
+              changeId,
+              restoredFiles,
+              skippedConflicts,
+              summary: tService('selfmod.apply.rollback_interrupted', {
+                path: change.relativePath,
+                reason: restoreResult.reason,
+              }),
+            },
+            historyRecordProcessed: true,
+            changes: receiptChanges,
           };
         }
         restoredFiles += 1;
+        receiptChanges.push({
+          relativePath: change.relativePath,
+          absolutePath: change.absolutePath,
+          action: 'restored',
+        });
       }
+
       this.options.selfmodPatternMemory.rememberRollback({
         goal: record.goal,
         relativePaths: record.changes.map((change) => change.relativePath),
@@ -145,21 +226,56 @@ export class SelfModificationApplySupport {
       });
 
       return {
-        success: true,
-        changeId,
-        restoredFiles,
-        summary: tService('selfmod.apply.rollback_completed', { count: String(restoredFiles) }),
+        result: {
+          success: true,
+          changeId,
+          restoredFiles,
+          skippedConflicts,
+          summary: this.buildRollbackSummary(restoredFiles, skippedConflicts),
+        },
+        historyRecordProcessed: true,
+        changes: receiptChanges,
       };
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Self Modification Apply] array operation failed', error);
       return {
-        success: false,
-        changeId,
-        restoredFiles: 0,
-        summary: `Could not complete the rollback.\n\nReason: ${err.message || error}`,
+        result: {
+          success: false,
+          changeId,
+          restoredFiles: 0,
+          summary: `Could not complete the rollback.\n\nReason: ${err.message || error}`,
+        },
+        historyRecordProcessed: true,
+        changes: [],
       };
     }
+  }
+
+  private resolveRollbackDrift(change: AppliedChangeRecord): { drifted: boolean; missingOnDisk: boolean } {
+    if (!fs.existsSync(change.absolutePath)) {
+      return { drifted: true, missingOnDisk: true };
+    }
+    const currentContent = fs.readFileSync(change.absolutePath, 'utf8');
+    const drifted = this.options.hashContent(currentContent) !== this.options.hashContent(change.nextContent);
+    return { drifted, missingOnDisk: false };
+  }
+
+  private buildRollbackSummary(
+    restoredFiles: number,
+    skippedConflicts: SelfModificationRollbackConflict[],
+  ): string {
+    const base = tService('selfmod.apply.rollback_completed', { count: String(restoredFiles) });
+    if (!skippedConflicts.length) {
+      return base;
+    }
+    return [
+      base,
+      `${skippedConflicts.length} file(s) kept because content drifted since apply:`,
+      ...skippedConflicts.map(
+        (conflict) => `- ${conflict.relativePath}${conflict.missingOnDisk ? ' (missing on disk)' : ''}`,
+      ),
+    ].join('\n');
   }
 
   private async applyFilePreview(
