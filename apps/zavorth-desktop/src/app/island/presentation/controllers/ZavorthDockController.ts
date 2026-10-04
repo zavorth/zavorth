@@ -39,6 +39,8 @@ export class ZavorthDockController {
   private sentinelCanvas!: HTMLCanvasElement;
   private sentinelGlow!: HTMLElement;
   private wakeSensorStrip!: HTMLElement;
+  private compactStrip!: HTMLElement;
+  private compactStatusText!: HTMLElement;
 
   private headerHost!: DockViewHost;
   private viewHosts!: Map<DockViewType, DockViewHost>;
@@ -173,11 +175,20 @@ export class ZavorthDockController {
       this.viewsContainer.append(host.element);
     }
 
+    this.compactStatusText = createElement('span', { class: 'z-dock-compact-status', text: 'Standby' });
+    this.compactStrip = createElement(
+      'div',
+      { class: 'z-dock-compact-strip' },
+      createElement('span', { class: 'z-dock-compact-label', text: 'Zavorth' }),
+      this.compactStatusText,
+    );
+
     this.dockContent = createElement('div', { class: 'z-dock-content' }, this.headerHost.element, this.viewsContainer);
     this.dockClip = createElement(
       'div',
       { class: 'z-dock-clip' },
       this.dockContent,
+      this.compactStrip,
       uploadCanvas,
       this.sentinelCanvas,
     );
@@ -352,6 +363,15 @@ export class ZavorthDockController {
     this.dockShell.style.transform = `translateX(-50%)`;
     this.dockShell.style.borderRadius = `0 0 ${currentRadius}px ${currentRadius}px`;
 
+    const mode = this.resolveModeFromPresence(this.stateMachine.state);
+    this.dockShell.classList.toggle('is-compact', mode === 'compact');
+    this.dockShell.classList.toggle('is-expanded', mode === 'expanded');
+    this.dockShell.classList.toggle('is-hidden', mode === 'hidden');
+    this.dockContent.style.opacity = mode === 'expanded' ? '1' : '0';
+    this.dockContent.style.pointerEvents = mode === 'expanded' ? 'auto' : 'none';
+    this.dockShell.style.opacity = mode === 'hidden' ? '0' : '1';
+    this.dockShell.style.pointerEvents = mode === 'hidden' ? 'none' : 'auto';
+
     // Sentinel Mascot Positioning
     const botX = this.sentinelCenterX.value;
     const botY = this.sentinelCenterY.value;
@@ -446,5 +466,12 @@ export class ZavorthDockController {
       w: Math.round(width),
       h: Math.round(height),
     });
+  }
+
+  destroy(): void {
+    this.isRunning = false;
+    this.stateMachine.clearAllTimers();
+    this.wakeSensorStrip.remove();
+    this.dockShell.remove();
   }
 }

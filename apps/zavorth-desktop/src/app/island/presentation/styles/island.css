@@ -106,6 +106,44 @@ body {
   z-index: 5;
 }
 
+/* ── Compact Notch Strip ───────────────────────────────────────────────── */
+
+.z-dock-compact-strip {
+  position: absolute;
+  top: 0;
+  left: 60px;
+  right: 18px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-family: var(--z-dock-font);
+  color: var(--z-dock-dim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 8;
+}
+
+.z-dock-shell.is-compact .z-dock-compact-strip {
+  opacity: 1;
+}
+
+.z-dock-compact-label {
+  font-weight: 600;
+  color: var(--z-dock-ink);
+  letter-spacing: 0.02em;
+}
+
+.z-dock-compact-status {
+  font-size: 10px;
+  color: var(--z-dock-accent);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 /* ── Header & Navigation ───────────────────────────────────────────────── */
 
 .z-dock-header {

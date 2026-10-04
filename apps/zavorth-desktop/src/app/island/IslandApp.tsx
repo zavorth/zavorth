@@ -16,8 +16,14 @@ export function IslandApp() {
     const mountContainer = mountRef.current;
     if (!mountContainer) return;
 
+    controllerRef.current?.destroy();
+    mountContainer.innerHTML = '';
+
     const controller = new ZavorthDockController(mountContainer);
     controllerRef.current = controller;
+    if (typeof window !== 'undefined') {
+      (window as unknown as { __islandController?: ZavorthDockController }).__islandController = controller;
+    }
     controller.stateMachine.triggerLaunch();
 
     const desktopBridge = window.zavorthDesktop?.island;
@@ -123,6 +129,11 @@ export function IslandApp() {
       offMode?.();
       offHover?.();
       window.removeEventListener('keydown', handleKeyDown);
+      controller.destroy();
+      mountContainer.innerHTML = '';
+      if (typeof window !== 'undefined') {
+        delete (window as unknown as { __islandController?: ZavorthDockController }).__islandController;
+      }
     };
   }, []);
 
