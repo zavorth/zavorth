@@ -17,7 +17,7 @@ export class SelfModificationValidationSupport {
   public defaultValidationPlan(relativePaths: string[]): string[] {
     const plan = [
       'validate syntax for each changed file.',
-      'Typecheck the proposed changeset inside the validation sandbox — the real workspace is never written during preview.',
+      'Typecheck code changes inside the validation sandbox — the real workspace is never written during preview; markdown and YAML files get lightweight structural checks in the same sandbox pass.',
     ];
     if (this.shouldDryRunLauncher(relativePaths)) {
       plan.push('Apply gate (planned phase): supervised launcher dry-run before apply.');

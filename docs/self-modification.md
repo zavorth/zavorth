@@ -10,10 +10,12 @@ Preview first. Apply only after policy and approval.
 ## Safe Flow
 
 1. The user asks for a change.
-2. Zavorth prepares a preview or diff.
+2. Zavorth prepares a preview or diff. The preview itself never writes the
+   real workspace (see [Preview is read-only](#preview-is-read-only)).
 3. Policy checks path, file type, risk and workspace scope.
 4. The user approves the exact change.
-5. Zavorth applies and records a receipt.
+5. Zavorth applies, records an apply receipt in the history directory, and can
+   roll back from that receipt.
 
 ## What Should Be Blocked
 
@@ -34,13 +36,67 @@ preview and mutation.
 ## Commands
 
 - `preview` is the default mode and never writes to the file:
- `/selfmod <relative_file> -- <instruction>`
+  `/selfmod <relative_file> -- <instruction>`
 - `goal` specifies a self-modification goal to perform:
- `/selfmod goal -- <goal>`
+  `/selfmod goal -- <goal>`
 - `apply` is explicit and only applies a proposal previously reviewed by `preview_id`:
- `/selfmod apply <preview_id>`
+  `/selfmod apply <preview_id>`
 - `rollback` reverts a change by `change_id`:
- `/selfmod rollback <change_id>`
+  `/selfmod rollback <change_id>`
+
+`/selfmodify` is an alias of `/selfmod` and resolves to the same command pack on
+every chat surface.
+
+## Surfaces
+
+All surfaces route to the same `SelfModificationCommandService`, so policy,
+journal and receipts behave identically everywhere:
+
+- **Chat (Telegram and shared surfaces):** structured `/selfmod` commands (and
+  the `/selfmodify` alias). Free-text chat never applies anything.
+- **Gateway control socket:** the `command.exec` method runs the same slash
+  commands (`/selfmod ...`) through the shared-surface workflow governance.
+- **CLI (`zavorth selfmod`):**
+  `zavorth selfmod preview --file <relativePath> --instruction "<text>"`,
+  `zavorth selfmod preview --goal "<objective>"`,
+  `zavorth selfmod apply <previewId> [--yes]`,
+  `zavorth selfmod rollback <changeId> [--yes]` and
+  `zavorth selfmod history [--last <n>]`. Non-interactive apply/rollback requires
+  `--yes`, and the command exits non-zero when the operation fails. Core
+  `src/**` previews are fail-closed from the CLI — use an approved surface for
+  core changes.
+- **LLM tools:** `selfmod.preview`, `selfmod.apply` and `selfmod.rollback`.
+  Apply and rollback are exposed as dangerous, approval-driven tools: the
+  natural agent loop only creates a proposal, and the supervised runtime
+  executes the mutation after the operator approves it.
+
+## Preview is read-only
+
+Previews never write the real workspace:
+
+- Proposed contents are validated inside the `SelfModificationValidationSandbox`.
+  Staged copies live under `tmp/selfmod-validation/<runId>/` and are always
+  removed at the end — even when validation fails. JSON, Markdown and YAML
+  candidates are checked in memory and never touch the disk.
+- Reviewable shadow copies are written under `tmp/selfmod-shadow-workspaces/`,
+  never over the real files.
+- Preview artifacts are stored under `tmp/selfmod-previews/` and
+  `tmp/selfmod-goal-previews/`.
+
+## Supported file types
+
+| Extension | Preview and apply validation |
+| --------- | ------------------------------------------- |
+| `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` | Sandbox typecheck (syntax + types) |
+| `.json` | In-memory JSON parse |
+| `.ps1` | PowerShell Parser (plus PSScriptAnalyzer when installed) over a sandbox copy |
+| `.md` | Non-empty UTF-8 text check |
+| `.yml`, `.yaml` | In-memory YAML parse |
+
+The docs tier (`.md`, `.yml`, `.yaml`) works end to end: previews validate the
+content, apply re-validates it, and rollback restores it from the receipt.
+Anything outside this list is denied by the path policy before a preview is
+created.
 
 ## Multi-file preview
 
@@ -54,8 +110,8 @@ await selfmod.createMultiFilePreview({
  requestedBy: 'operator',
  summary: 'Add skill pack files via selfmod',
  files: [
- { relativePath: 'skills/my-pack/SKILL.md', content: '...' },
- { relativePath: 'skills/my-pack/manifest.json', content: '...' },
+  { relativePath: 'skills/my-pack/SKILL.md', content: '...' },
+  { relativePath: 'skills/my-pack/manifest.json', content: '...' },
  ],
  // optional apply gate:
  validationCommands: ['npm run test -- --testPathPattern=Skill'],
@@ -84,8 +140,12 @@ Config: `config/selfmod-path-policy.json`
 | `src/**` | core | Requires **BUILD** mode + **owner/trusted** |
 | `node_modules/**`, `.env*`, `data/secrets/**`, `dist/**` | blocked | Always denied |
 
-Standard-tier previews skip the full project `npm run build` deep validation so
-skill/plugin packs stay fast; core `src/` still runs deep validation when previewed.
+The policy is fail-closed: a path or extension that is not explicitly allowed
+is denied before any preview is created.
+
+Standard-tier previews skip the deep changeset validation pass so
+skill/plugin/docs packs stay fast; core `src/**` changesets still run the
+sandbox typecheck when previewed.
 
 ## Validation gate on apply
 
@@ -99,17 +159,27 @@ Optional `validationCommands[]` on the multi-file preview (or policy
 ## Policy & Security
 
 - `apply` and `rollback` are restricted to `owner` or `trusted` users.
-- Self-modification requires a private chat and requires `BUILD` mode.
+- Chat-surface mutation of core paths requires a private chat and requires `BUILD` mode. Fail-closed applies: without the right mode and role, core previews are denied instead of relaxed, and the requester must be owner or trusted.
 - Free-text chat does **not** apply; only structured `/selfmod apply <preview_id>`.
+- Rollback is specular: a file is reverted only while it still mirrors the
+  applied receipt exactly. Files edited after the apply are preserved and
+  reported as `skippedConflicts` instead of being overwritten.
 
-## Receipts
+## Receipts, journal and history semantics
 
-Every successful apply writes a history receipt:
-
-`data/runtime/selfmod-history/<change_id>.json`
-
-Fields include `previewId`, `changes[]` (previous/next content hashes), and enough
-data for `/selfmod rollback <change_id>`.
+- Every apply writes a receipt:
+  `data/runtime/selfmod-history/<change_id>.json` — fields include `previewId`,
+  `changes[]` (previous/next content and hashes), and everything
+  `/selfmod rollback <change_id>` needs.
+- Every rollback writes its own receipt:
+  `data/runtime/selfmod-history/rollback-<change_id>.json` with
+  `kind: "rollback"`, referencing the applied change id, the per-file outcome,
+  the skipped conflicts and the lifecycle traces. The original apply receipt is
+  never modified.
+- Every operation — preview, apply and rollback, including blocked attempts —
+  appends an entry to the append-only daily journal:
+  `data/runtime/selfmod-journal/journal-YYYY-MM-DD.jsonl`. Override the
+  directory with `ZAVORTH_SELFMOD_JOURNAL_DIR`.
 
 ## Related
 

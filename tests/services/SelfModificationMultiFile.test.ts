@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService.js';
+import { SafeModificationService } from '../../src/services/SafeModificationService.js';
 import { SelfModificationPathPolicyService } from '../../src/services/selfmod-command/SelfModificationPathPolicyService.js';
 
 type AnyAsPartial = {
@@ -169,5 +170,66 @@ describe('SelfModification multi-file', () => {
     expect(applied.summary).toMatch(/validation gate/i);
     // file unchanged
     expect(fs.readFileSync(path.join(root, 'skills', 'pack-a', 'SKILL.md'), 'utf8')).not.toMatch(/fail gate/);
+  });
+
+  it('previews, applies and rolls back docs-tier files (markdown and yaml) with the real safe modification service', async () => {
+    const service = new SelfModificationCommandService({
+      projectRoot: root,
+      previewDir: path.join(root, 'tmp', 'selfmod-previews'),
+      goalPreviewDir: path.join(root, 'tmp', 'selfmod-goal-previews'),
+      historyDir: path.join(root, 'data', 'runtime', 'selfmod-history'),
+      shadowWorkspaceDir: path.join(root, 'tmp', 'selfmod-shadow-workspaces'),
+      pathPolicy: new SelfModificationPathPolicyService({ projectRoot: root }),
+      safeModificationService: new SafeModificationService(root),
+      engine: asPartial({
+        previewModification: async () => ({ success: false, reason: 'unused' }),
+      }),
+      selfmodPatternMemory: asPartial({
+        rememberPreview: () => undefined,
+        rememberApply: () => undefined,
+        rememberRollback: () => undefined,
+      }),
+      selfmodImpactAnalyzer: asPartial({
+        analyzeGoalPreview: () => null,
+      }),
+    });
+
+    const skillContent = '---\nname: pack-a\n---\n# Pack A\n\nDocs tier body.\n';
+    const packYaml = 'name: pack-a\nversion: 0.2.0\n';
+
+    const preview = await service.createMultiFilePreview({
+      requestedBy: 'tester',
+      summary: 'Docs tier pack',
+      files: [
+        {
+          relativePath: 'skills/pack-a/SKILL.md',
+          content: skillContent,
+          instruction: 'update skill body',
+        },
+        {
+          relativePath: 'skills/pack-a/pack.yml',
+          content: packYaml,
+          instruction: 'add pack metadata',
+        },
+      ],
+    });
+    expect(preview.success).toBe(true);
+    expect(preview.changeCount).toBe(2);
+
+    const applied = await service.applyPreview(String(preview.previewId), 'tester');
+    expect(applied.success).toBe(true);
+    expect(applied.changeCount).toBe(2);
+    expect(applied.changeId).toBeTruthy();
+    expect(fs.readFileSync(path.join(root, 'skills', 'pack-a', 'SKILL.md'), 'utf8')).toBe(skillContent);
+    expect(fs.readFileSync(path.join(root, 'skills', 'pack-a', 'pack.yml'), 'utf8')).toBe(packYaml);
+
+    const rolled = await service.rollbackChangeSet(String(applied.changeId), 'tester');
+    expect(rolled.success).toBe(true);
+    expect(rolled.restoredFiles).toBe(2);
+    expect(fs.readFileSync(path.join(root, 'skills', 'pack-a', 'SKILL.md'), 'utf8')).toBe(
+      '---\nname: pack-a\n---\n# Pack A\n',
+    );
+    // pack.yml was created by the apply and is removed again by the rollback.
+    expect(fs.existsSync(path.join(root, 'skills', 'pack-a', 'pack.yml'))).toBe(false);
   });
 });

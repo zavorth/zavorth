@@ -98,4 +98,50 @@ describe('SafeModificationService', () => {
     expect(fs.readFileSync(targetFile, 'utf8')).toBe('{"a":1}');
     expect(after.mtimeMs).toBe(before.mtimeMs);
   });
+
+  it('validates .md docs candidates in memory: valid passes, empty fails, real file untouched', () => {
+    const projectRoot = path.join(__dirname, 'tmp', 'safe-mod-root-md');
+    const targetFile = path.join(projectRoot, 'docs', 'guide.md');
+    fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+    fs.writeFileSync(targetFile, '# Original\n', 'utf8');
+    const before = fs.statSync(targetFile);
+
+    const service = new SafeModificationService(projectRoot);
+
+    const valid = service.validateCandidate('docs/guide.md', '# Updated guide\n\nDocs tier works.\n');
+    expect(valid.passes).toBe(true);
+
+    const empty = service.validateCandidate('docs/guide.md', '   ');
+    expect(empty.passes).toBe(false);
+    expect(empty.output).toMatch(/Markdown content is empty/);
+
+    const after = fs.statSync(targetFile);
+    expect(fs.readFileSync(targetFile, 'utf8')).toBe('# Original\n');
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+  });
+
+  it('validates .yml and .yaml docs candidates in memory: valid passes, broken fails', () => {
+    const projectRoot = path.join(__dirname, 'tmp', 'safe-mod-root-yaml');
+    const service = new SafeModificationService(projectRoot);
+
+    const validYml = service.validateCandidate('config/pack.yml', 'name: pack-a\nversion: 0.2.0\n');
+    expect(validYml.passes).toBe(true);
+
+    const validYaml = service.validateCandidate('config/pack.yaml', 'name: pack-a\n');
+    expect(validYaml.passes).toBe(true);
+
+    const broken = service.validateCandidate('config/pack.yaml', 'name: "unclosed quote\n');
+    expect(broken.passes).toBe(false);
+    expect(broken.output).toMatch(/YAML invalid/);
+  });
+
+  it('still fails closed for extensions without any validator', () => {
+    const projectRoot = path.join(__dirname, 'tmp', 'safe-mod-root-unknown');
+    const service = new SafeModificationService(projectRoot);
+
+    const result = service.validateCandidate('assets/logo.png', 'binary-ish');
+
+    expect(result.passes).toBe(false);
+    expect(result.output).toMatch(/no safe validator/);
+  });
 });

@@ -109,6 +109,16 @@ export class SafeModificationService {
       return this.validatePowerShellSyntax(absolutePath, newContent);
     }
 
+    if (extension === '.md') {
+      const outcome = this.validationSandbox.validateMarkdownContent(absolutePath, newContent);
+      return { passes: outcome.passes, output: outcome.detail ?? '' };
+    }
+
+    if (extension === '.yml' || extension === '.yaml') {
+      const outcome = this.validationSandbox.validateYamlContent(absolutePath, newContent);
+      return { passes: outcome.passes, output: outcome.detail ?? '' };
+    }
+
     if (!['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'].includes(extension)) {
       return {
         passes: false,

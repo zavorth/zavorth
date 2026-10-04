@@ -197,4 +197,61 @@ describe('SelfModificationValidationSandbox', () => {
     expect(report.results[0]?.passes).toBe(false);
     expect(report.results[0]?.detail ?? '').toMatch(/escapes the project root/);
   });
+
+  it('validates markdown docs-tier candidates in memory: valid passes, empty fails', async () => {
+    const report = await createSandboxInstance(projectRoot).validateChanges([
+      { relativePath: 'docs/guide.md', content: '# Guide\n\nDocs tier content.\n' },
+    ]);
+
+    expect(report.passes).toBe(true);
+    expect(report.results[0]).toEqual(
+      expect.objectContaining({ name: 'docs/guide.md', passes: true }),
+    );
+
+    const empty = await createSandboxInstance(projectRoot).validateChanges([
+      { relativePath: 'docs/empty.md', content: '   \n' },
+    ]);
+
+    expect(empty.passes).toBe(false);
+    expect(empty.results[0]?.name).toBe('docs/empty.md');
+    expect(empty.results[0]?.detail ?? '').toMatch(/Markdown content is empty/);
+
+    // Markdown candidates are checked in memory: no sandbox copy is ever created.
+    expect(fs.existsSync(sandboxRootDir)).toBe(false);
+  });
+
+  it('validates yaml docs-tier candidates in memory: valid passes, broken yaml fails', async () => {
+    const valid = await createSandboxInstance(projectRoot).validateChanges([
+      { relativePath: 'config/pack.yml', content: 'name: pack-a\nversion: 0.2.0\n' },
+    ]);
+
+    expect(valid.passes).toBe(true);
+    expect(valid.results[0]).toEqual(
+      expect.objectContaining({ name: 'config/pack.yml', passes: true }),
+    );
+
+    const broken = await createSandboxInstance(projectRoot).validateChanges([
+      { relativePath: 'config/pack.yaml', content: 'name: "unclosed quote\n' },
+    ]);
+
+    expect(broken.passes).toBe(false);
+    expect(broken.results[0]?.name).toBe('config/pack.yaml');
+    expect(broken.results[0]?.detail ?? '').toMatch(/YAML invalid/);
+
+    // YAML candidates are parsed in memory: no sandbox copy is ever created.
+    expect(fs.existsSync(sandboxRootDir)).toBe(false);
+  });
+
+  it('reports per-file docs-tier outcomes inside a mixed changeset', async () => {
+    const report = await createSandboxInstance(projectRoot).validateChanges([
+      { relativePath: 'docs/guide.md', content: '# Guide\n' },
+      { relativePath: 'config/pack.yml', content: 'name: "unclosed quote\n' },
+    ]);
+
+    expect(report.passes).toBe(false);
+    expect(report.results).toEqual([
+      expect.objectContaining({ name: 'docs/guide.md', passes: true }),
+      expect.objectContaining({ name: 'config/pack.yml', passes: false }),
+    ]);
+  });
 });

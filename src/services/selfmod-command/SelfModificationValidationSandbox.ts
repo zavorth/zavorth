@@ -13,6 +13,9 @@
  *   inputs. Without a project tsconfig, an honest isolated file check runs over
  *   the sandbox copies instead.
  * - JSON candidates are parsed in memory (no disk writes at all).
+ * - Markdown candidates get a trivial docs-tier check: non-empty UTF-8 text.
+ * - YAML candidates are parsed in memory with the js-yaml dependency already
+ *   shipped by the workspace.
  * - PowerShell candidates are checked by the PowerShell Parser (plus
  *   PSScriptAnalyzer when installed) over a sandbox copy.
  * - A fast in-process syntax check is exposed for synchronous callers:
@@ -29,11 +32,16 @@ import fs from 'fs';
 import path from 'path';
 import { spawn, type ChildProcess } from 'child_process';
 import ts from 'typescript';
+import yaml from 'js-yaml';
 import { logger } from '../../logger.js';
 import { execCommandSync, killChildProcess } from '../../core/CommandSpawn.js';
 import { asErrorLike, errorMessage } from '../../utils/errorLike.js';
 
 export const SANDBOX_TYPECHECK_EXTENSIONS: readonly string[] = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
+/** Docs-tier extensions validated by the trivial markdown check. */
+export const SANDBOX_MARKDOWN_EXTENSIONS: readonly string[] = ['.md'];
+/** Docs-tier extensions validated by the in-memory YAML parse. */
+export const SANDBOX_YAML_EXTENSIONS: readonly string[] = ['.yml', '.yaml'];
 
 const JAVASCRIPT_EXTENSIONS = new Set(['.js', '.jsx', '.mjs', '.cjs']);
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -214,6 +222,14 @@ export class SelfModificationValidationSandbox {
         results.push(this.validateJsonContent(relativePath, change.content));
         continue;
       }
+      if (SANDBOX_MARKDOWN_EXTENSIONS.includes(extension)) {
+        results.push(this.validateMarkdownContent(relativePath, change.content));
+        continue;
+      }
+      if (SANDBOX_YAML_EXTENSIONS.includes(extension)) {
+        results.push(this.validateYamlContent(relativePath, change.content));
+        continue;
+      }
       if (extension === '.ps1') {
         powerShellChanges.push({ relativePath, content: change.content });
         continue;
@@ -255,6 +271,53 @@ export class SelfModificationValidationSandbox {
     } catch (error: unknown) {
       logger.warn('[Self Modification Validation Sandbox] JSON parse failed', error);
       return makeOutcome(name, false, `JSON invalid: ${errorMessage(error)}`, Date.now() - startedAt);
+    }
+  }
+
+  /**
+   * Trivial, safe markdown check for the docs tier: the candidate must be
+   * non-empty UTF-8 text. Runs fully in memory — no disk access, no sandbox
+   * copies — and never throws.
+   */
+  public validateMarkdownContent(name: string, content: string): SandboxValidationOutcome {
+    const startedAt = Date.now();
+    try {
+      const text = String(content ?? '');
+      if (!text.trim()) {
+        return makeOutcome(name, false, 'Markdown content is empty.', Date.now() - startedAt);
+      }
+      if (Buffer.from(text, 'utf8').toString('utf8') !== text) {
+        return makeOutcome(name, false, 'Markdown content is not valid UTF-8 text.', Date.now() - startedAt);
+      }
+      return makeOutcome(name, true, 'Markdown check passed (non-empty UTF-8 text).', Date.now() - startedAt);
+    } catch (error: unknown) {
+      logger.warn('[Self Modification Validation Sandbox] markdown validation failed', error);
+      return makeOutcome(
+        name,
+        false,
+        `Markdown validation could not run: ${errorMessage(error)}`,
+        Date.now() - startedAt,
+      );
+    }
+  }
+
+  /**
+   * YAML structural check for the docs/config tier: parses the candidate in
+   * memory with js-yaml. A broken document fails with the parser detail;
+   * empty content fails as an honest guard. Never throws.
+   */
+  public validateYamlContent(name: string, content: string): SandboxValidationOutcome {
+    const startedAt = Date.now();
+    try {
+      const text = String(content ?? '');
+      if (!text.trim()) {
+        return makeOutcome(name, false, 'YAML content is empty.', Date.now() - startedAt);
+      }
+      yaml.load(text);
+      return makeOutcome(name, true, 'YAML parse passed.', Date.now() - startedAt);
+    } catch (error: unknown) {
+      logger.warn('[Self Modification Validation Sandbox] YAML parse failed', error);
+      return makeOutcome(name, false, `YAML invalid: ${errorMessage(error)}`, Date.now() - startedAt);
     }
   }
 
