@@ -84,7 +84,7 @@ body {
 .z-dock-canvas-greeting {
   position: absolute;
   pointer-events: none;
-  z-index: 10;
+  z-index: 30;
 }
 
 .z-dock-upload-layer {
@@ -103,7 +103,7 @@ body {
   pointer-events: none;
   filter: blur(14px);
   will-change: transform, opacity;
-  z-index: 5;
+  z-index: 25;
 }
 
 /* ── Compact Notch Strip ───────────────────────────────────────────────── */
@@ -147,11 +147,9 @@ body {
 /* ── Header & Navigation ───────────────────────────────────────────────── */
 
 .z-dock-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 38px;
+  height: 34px;
+  flex: 0 0 34px;
+  margin: 0 -10px;
   padding: 0 14px;
   display: flex;
   align-items: center;
@@ -219,16 +217,17 @@ body {
 
 .z-dock-content {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
   z-index: 15;
 }
 
 .z-dock-views {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .z-dock-view {
@@ -245,7 +244,6 @@ body {
   display: none;
   grid-template-columns: 312px 1fr;
   gap: 8px;
-  padding: 42px 10px 10px 10px;
   height: 100%;
 }
 

@@ -190,7 +190,6 @@ export class ZavorthDockController {
       this.dockContent,
       this.compactStrip,
       uploadCanvas,
-      this.sentinelCanvas,
     );
 
     this.dockShell = createElement(
@@ -198,6 +197,7 @@ export class ZavorthDockController {
       { class: 'z-dock-shell' },
       this.dockClip,
       this.sentinelGlow,
+      this.sentinelCanvas,
     );
 
     this.rootContainer.append(this.wakeSensorStrip, this.dockShell);
@@ -322,14 +322,16 @@ export class ZavorthDockController {
       DockStore.uploadProgress,
     );
 
+    const targetDiameter = sentinelPlacement.diameter / 0.6;
+
     if (instantSnap) {
       this.sentinelCenterX.snapTo(sentinelPlacement.centerX);
       this.sentinelCenterY.snapTo(sentinelPlacement.centerY);
-      this.sentinelDiameter.snapTo(sentinelPlacement.diameter);
+      this.sentinelDiameter.snapTo(targetDiameter);
     } else {
       this.sentinelCenterX.target = sentinelPlacement.centerX;
       this.sentinelCenterY.target = sentinelPlacement.centerY;
-      this.sentinelDiameter.target = sentinelPlacement.diameter;
+      this.sentinelDiameter.target = targetDiameter;
     }
 
     this.ensureAnimationLoop();
@@ -373,40 +375,50 @@ export class ZavorthDockController {
     this.dockShell.style.pointerEvents = mode === 'hidden' ? 'none' : 'auto';
 
     // Sentinel Mascot Positioning
+    const BOT_OVERHANG = 40;
     const botX = this.sentinelCenterX.value;
     const botY = this.sentinelCenterY.value;
-    const botSize = Math.max(6, this.sentinelDiameter.value);
-
-    this.sentinelCanvas.style.left = `${botX - botSize / 2}px`;
-    this.sentinelCanvas.style.top = `${botY - botSize / 2}px`;
-    this.sentinelCanvas.style.width = `${botSize}px`;
-    this.sentinelCanvas.style.height = `${botSize}px`;
-
-    const mood: SentinelMood = DockStore.moodOverride ?? (DockStore.focusTask?.isActive() ? 'working' : 'idle');
-    this.sentinelEngine.setState(mood);
-    this.sentinelEngine.update(deltaSeconds);
+    const botDiameter = Math.max(6, this.sentinelDiameter.value);
+    const w = Math.max(1, Math.round(botDiameter));
+    const hCss = w + BOT_OVERHANG;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const canvasPx = Math.round(botSize * dpr);
-    if (this.sentinelCanvas.width !== canvasPx) {
-      this.sentinelCanvas.width = canvasPx;
-      this.sentinelCanvas.height = canvasPx;
+    if (this.sentinelCanvas.width !== Math.round(w * dpr) || this.sentinelCanvas.height !== Math.round(hCss * dpr)) {
+      this.sentinelCanvas.width = Math.round(w * dpr);
+      this.sentinelCanvas.height = Math.round(hCss * dpr);
+      this.sentinelCanvas.style.width = `${w}px`;
+      this.sentinelCanvas.style.height = `${hCss}px`;
     }
+
+    this.sentinelCanvas.style.left = `${botX - w / 2}px`;
+    this.sentinelCanvas.style.top = `${botY - BOT_OVERHANG / 2 - hCss / 2}px`;
+
+    const mood: SentinelMood = DockStore.moodOverride ?? (DockStore.focusTask?.isActive() ? 'working' : 'idle');
+    this.sentinelEngine.isMini = mode === 'compact';
+    this.sentinelEngine.particleOverhang = BOT_OVERHANG;
+    this.sentinelEngine.setState(mood);
+    this.sentinelEngine.update(deltaSeconds);
 
     const ctx = this.sentinelCanvas.getContext('2d');
     if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, botSize, botSize);
-      this.sentinelEngine.draw(ctx, botSize, botSize);
+      ctx.clearRect(0, 0, w, hCss);
+      this.sentinelEngine.draw(ctx, w, hCss);
     }
 
     // Aura Glow
-    this.sentinelGlow.style.left = `${botX - 20}px`;
-    this.sentinelGlow.style.top = `${botY - 20}px`;
-    this.sentinelGlow.style.width = `40px`;
-    this.sentinelGlow.style.height = `40px`;
-    this.sentinelGlow.style.background = resolveSentinelGlowColor(mood);
-    this.sentinelGlow.style.opacity = String(resolveSentinelGlowOpacity(mood));
+    if (mode === 'expanded' && DockStore.activeView !== 'uploading') {
+      const d = botDiameter * 0.6;
+      this.sentinelGlow.style.display = 'block';
+      this.sentinelGlow.style.width = `${d * 2.2}px`;
+      this.sentinelGlow.style.height = `${d * 2.2}px`;
+      this.sentinelGlow.style.left = `${botX - d * 1.1}px`;
+      this.sentinelGlow.style.top = `${botY - d * 1.1}px`;
+      this.sentinelGlow.style.background = `radial-gradient(circle, ${resolveSentinelGlowColor(mood)} 0%, transparent 62%)`;
+      this.sentinelGlow.style.opacity = String(resolveSentinelGlowOpacity(mood));
+    } else {
+      this.sentinelGlow.style.display = 'none';
+    }
 
     // Subagent mini avatars
     syncMiniSentinelStates(DockStore.tasks);
