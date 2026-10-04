@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { logger } from '../../../../../logger.js';
 import type {
@@ -220,7 +220,7 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
     try {
       const isWin = process.platform === 'win32';
       const cmd = isWin ? 'where.exe' : 'which';
-      const out = require('node:child_process').execFileSync(cmd, ['ffmpeg'], {
+      const out = execFileSync(cmd, ['ffmpeg'], {
         encoding: 'utf-8',
         timeout: 5000,
         stdio: ['pipe', 'pipe', 'ignore'],

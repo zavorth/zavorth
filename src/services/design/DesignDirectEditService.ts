@@ -61,7 +61,7 @@ export class DesignDirectEditService {
 
   public sanitizePlainText(raw: string): string {
     if (!raw) return '';
-    let cleaned = raw
+    const cleaned = raw
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
       .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
       .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')

@@ -90,7 +90,7 @@ function getOrCreateLivingEntity(
   if (!persona) {
     return null;
   }
-  const storageDir = (registry as { storageDir?: string }).storageDir;
+  const storageDir = (registry as unknown as { storageDir?: string }).storageDir;
   const memoryProvider = new PersonaDiskMemoryProvider(storageDir);
   entity = new LivingPersonaEntity(
     {

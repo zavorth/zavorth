@@ -15,7 +15,7 @@ export type CapabilityCompensationKind =
   | 'structured_output'
   | 'context_budget'
   | 'vision_polyfill'
-  | (string & {});
+  | (string & Record<never, never>);
 
 export interface CapabilityCompensationReceipt {
   readonly kind: CapabilityCompensationKind;

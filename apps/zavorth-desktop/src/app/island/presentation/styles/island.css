@@ -1,0 +1,941 @@
+:root {
+  color-scheme: dark;
+
+  --z-dock-font: system-ui, "Segoe UI Variable Text", "Segoe UI", "Segoe UI Emoji", sans-serif;
+  --z-dock-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  --z-dock-ink: #f5f6f8;
+  --z-dock-ink-muted: #c5c8cd;
+  --z-dock-dim: #9398a1;
+  --z-dock-dim-subtle: #6b7079;
+  --z-dock-border: rgba(255, 255, 255, 0.06);
+  --z-dock-card-bg: #141518;
+  --z-dock-card-flat: #0e0f11;
+  --z-dock-tab-active: #1d1f23;
+
+  --z-dock-accent: #10b981;
+  --z-dock-accent-hover: #34d399;
+  --z-dock-amber: #f5a524;
+  --z-dock-red: #f4505e;
+  --z-dock-cyan: #22d3ee;
+  --z-dock-purple: #a78bfa;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+  font-family: var(--z-dock-font);
+  color: var(--z-dock-ink);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+  background: transparent !important;
+  overflow: hidden;
+}
+
+/* ── Wake Sensor Strip ─────────────────────────────────────────────────── */
+
+.z-dock-wake-sensor {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  height: 6px;
+  background: transparent;
+  z-index: 9999;
+}
+
+/* ── Dock Shell & Cliping ──────────────────────────────────────────────── */
+
+.z-dock-shell {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  background: #000;
+  border-radius: 0 0 14px 14px;
+  overflow: visible;
+  will-change: width, height, transform;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85), 0 0 0 1px var(--z-dock-border);
+}
+
+.z-dock-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.z-dock-canvas-bot,
+.z-dock-canvas-greeting {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.z-dock-upload-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.z-dock-bot-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(14px);
+  will-change: transform, opacity;
+  z-index: 5;
+}
+
+/* ── Header & Navigation ───────────────────────────────────────────────── */
+
+.z-dock-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 38px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 20;
+}
+
+.z-dock-tabs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.z-dock-tab {
+  width: 32px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  color: var(--z-dock-dim);
+  display: grid;
+  place-items: center;
+  cursor: default;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.z-dock-tab:hover {
+  color: var(--z-dock-ink);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.z-dock-tab.is-active {
+  color: var(--z-dock-ink);
+  background: var(--z-dock-tab-active);
+}
+
+.z-dock-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.z-dock-header-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--z-dock-dim);
+  display: grid;
+  place-items: center;
+  cursor: default;
+  transition: color 0.15s ease;
+}
+
+.z-dock-header-btn:hover {
+  color: var(--z-dock-ink);
+}
+
+.z-dock-header-btn.is-active {
+  color: var(--z-dock-accent);
+}
+
+/* ── Content Views & Layout ────────────────────────────────────────────── */
+
+.z-dock-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+}
+
+.z-dock-views {
+  position: absolute;
+  inset: 0;
+}
+
+.z-dock-view {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+.z-dock-view.is-visible {
+  display: block;
+}
+
+.z-dock-view--overview {
+  display: none;
+  grid-template-columns: 312px 1fr;
+  gap: 8px;
+  padding: 42px 10px 10px 10px;
+  height: 100%;
+}
+
+.z-dock-view--overview.is-visible {
+  display: grid;
+}
+
+.z-dock-overview-left,
+.z-dock-overview-right {
+  height: 100%;
+  min-width: 0;
+}
+
+.z-dock-overview-left-body {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+
+/* ── Card Containers & Wash Effects ────────────────────────────────────── */
+
+.z-dock-card {
+  position: relative;
+  height: 100%;
+  background: var(--z-dock-card-bg);
+  border: 1px solid var(--z-dock-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.z-dock-card--wash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 10% 20%, var(--z-card-wash, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.z-dock-card-stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.z-dock-card-title {
+  font: 600 13px var(--z-dock-font);
+  color: var(--z-dock-ink);
+  line-height: 1.4;
+}
+
+.z-dock-card-sub {
+  font: 400 11.5px var(--z-dock-font);
+  color: var(--z-dock-dim);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.z-dock-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* ── Ticker & Step Streamer ────────────────────────────────────────────── */
+
+.z-dock-who {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px 4px 108px;
+}
+
+.z-dock-entity-title {
+  font: 600 12px var(--z-dock-font);
+  color: var(--z-dock-ink);
+}
+
+.z-dock-step-count {
+  font: 500 11px var(--z-dock-mono);
+  color: var(--z-dock-dim);
+  margin-left: auto;
+}
+
+.z-dock-ticker {
+  position: relative;
+  height: 48px;
+  margin-left: 108px;
+  overflow: hidden;
+}
+
+.z-dock-ticker-row {
+  position: absolute;
+  left: 0;
+  right: 12px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  will-change: transform, opacity;
+}
+
+.z-dock-tick-icon {
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.z-dock-tick-text {
+  font: 400 11px var(--z-dock-font);
+  color: var(--z-dock-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.z-dock-tick-shimmer {
+  background: linear-gradient(90deg, #f5f6f8 0%, #10b981 50%, #f5f6f8 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: z-dock-shimmer 2.4s linear infinite;
+}
+
+@keyframes z-dock-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Agnostic Entity & Subagent Cards ──────────────────────────────────── */
+
+.z-card {
+  padding: 10px 12px 8px 108px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.z-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.z-card-head b {
+  font: 600 12px var(--z-dock-font);
+  color: var(--z-dock-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.z-card-role {
+  font: 500 10px var(--z-dock-font);
+  color: var(--z-dock-dim);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.z-card-pulse {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  animation: z-dock-pulse 1.8s ease-in-out infinite;
+  margin-left: 2px;
+}
+
+@keyframes z-dock-pulse {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+
+.z-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 5px;
+}
+
+.z-card-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  min-width: 0;
+}
+
+.z-card-step-text {
+  font: 400 11px var(--z-dock-font);
+  color: var(--z-dock-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.z-card-status {
+  font: 400 11px var(--z-dock-font);
+  color: var(--z-dock-dim-subtle);
+  padding-top: 4px;
+}
+
+.z-card-actions {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.z-card-detail-btn {
+  border: 0;
+  background: transparent;
+  color: var(--z-dock-dim);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  border-radius: 4px;
+}
+
+.z-card-detail-btn:hover {
+  color: var(--z-dock-ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.z-card--detail {
+  padding: 8px 12px 8px 14px;
+}
+
+.z-card-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.z-card-detail-head b {
+  font: 600 11px var(--z-dock-font);
+  color: var(--z-dock-ink);
+}
+
+.z-card-back-btn {
+  border: 0;
+  background: transparent;
+  color: var(--z-dock-dim);
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  border-radius: 4px;
+}
+
+.z-card-back-btn:hover {
+  color: var(--z-dock-ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.z-card-badge {
+  font: 500 10px var(--z-dock-font);
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-left: auto;
+}
+
+.z-card-detail-terminal {
+  font: 400 10.5px/1.5 var(--z-dock-mono);
+  color: var(--z-dock-ink-muted);
+  margin-top: 8px;
+  max-height: 84px;
+  overflow: auto;
+  white-space: pre-wrap;
+  user-select: text;
+  background: var(--z-dock-card-flat);
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--z-dock-border);
+}
+
+/* ── Subagent Carousel Pills ───────────────────────────────────────────── */
+
+.z-dock-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.z-dock-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: default;
+  transition: all 0.15s ease;
+}
+
+.z-dock-pill-label {
+  font: 500 11px var(--z-dock-font);
+  color: var(--z-dock-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.z-subagent-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+/* ── Interactive Chat Prompt ───────────────────────────────────────────── */
+
+.z-dock-card--chat {
+  padding: 40px 14px 10px 14px;
+}
+
+.z-dock-chat-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.z-dock-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+
+.z-dock-context-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font: 500 10.5px var(--z-dock-font);
+  color: var(--z-dock-accent);
+}
+
+.z-dock-chip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--z-dock-accent);
+}
+
+.z-dock-chat-log {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.z-dock-chat-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.z-dock-chat-row--user {
+  justify-content: flex-end;
+}
+
+.z-dock-bubble-user {
+  max-width: 80%;
+  padding: 6px 10px;
+  border-radius: 10px 10px 2px 10px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  font: 400 12px var(--z-dock-font);
+  color: var(--z-dock-ink);
+}
+
+.z-dock-bubble-assistant {
+  max-width: 80%;
+  padding: 6px 10px;
+  border-radius: 10px 10px 10px 2px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--z-dock-border);
+  font: 400 12px var(--z-dock-font);
+  color: var(--z-dock-ink-muted);
+}
+
+.z-dock-typing {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px;
+}
+
+.z-dock-typing i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--z-dock-dim);
+  animation: z-dock-typing 1.2s infinite ease-in-out;
+}
+
+.z-dock-typing i:nth-child(2) { animation-delay: 0.2s; }
+.z-dock-typing i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes z-dock-typing {
+  0%, 100% { opacity: 0.2; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+
+.z-dock-chat-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--z-dock-border);
+  border-radius: 8px;
+  padding: 4px 6px;
+  margin-top: 4px;
+}
+
+.z-dock-chat-input {
+  flex: 1 1 auto;
+  border: 0;
+  background: transparent;
+  color: var(--z-dock-ink);
+  font: 400 12px var(--z-dock-font);
+  outline: none;
+}
+
+.z-dock-send-btn {
+  border: 0;
+  background: var(--z-dock-accent);
+  color: #000;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  transition: opacity 0.15s ease;
+}
+
+.z-dock-send-btn:hover {
+  opacity: 0.85;
+}
+
+/* ── File Ingestion Drop Zone ──────────────────────────────────────────── */
+
+.z-dock-card--drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+}
+
+.z-dock-card--drop.is-over {
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.z-dock-drop-frame {
+  position: absolute;
+  inset: 10px;
+  width: calc(100% - 20px);
+  height: calc(100% - 20px);
+  stroke: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.z-dock-card--drop.is-over .z-dock-drop-frame {
+  stroke: var(--z-dock-accent);
+}
+
+.z-dock-drop-body {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 0 20px;
+}
+
+.z-dock-drop-title {
+  font: 500 12.5px var(--z-dock-font);
+  color: var(--z-dock-ink);
+}
+
+.z-dock-drop-tags {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.z-dock-drop-tags span {
+  font: 400 10.5px var(--z-dock-font);
+  color: var(--z-dock-dim);
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ── Ingestion Progress Bar ────────────────────────────────────────────── */
+
+.z-dock-card--upload {
+  padding: 24px 24px 0 98px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.z-dock-up-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.z-dock-up-name {
+  font: 500 12px var(--z-dock-font);
+  color: var(--z-dock-ink);
+}
+
+.z-dock-up-name.is-complete {
+  color: var(--z-dock-accent);
+}
+
+.z-dock-up-pct {
+  font: 500 11px var(--z-dock-mono);
+  color: var(--z-dock-dim);
+}
+
+.z-dock-up-track {
+  position: relative;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: visible;
+}
+
+.z-dock-up-fill {
+  height: 100%;
+  background: var(--z-dock-accent);
+  border-radius: inherit;
+  transition: width 0.1s linear;
+}
+
+.z-dock-up-glow {
+  position: absolute;
+  top: -4px;
+  width: 24px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--z-dock-accent);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* ── Generic Buttons, Code & Badges ────────────────────────────────────── */
+
+.z-dock-btn {
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 12px;
+  font: 500 11.5px var(--z-dock-font);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.z-dock-btn--primary {
+  background: var(--z-dock-accent);
+  color: #000;
+}
+
+.z-dock-btn--primary:hover {
+  background: var(--z-dock-accent-hover);
+}
+
+.z-dock-btn--secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--z-dock-ink);
+}
+
+.z-dock-btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.z-dock-kbd {
+  font: 500 9px var(--z-dock-mono);
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.3);
+  color: currentColor;
+}
+
+.z-dock-code {
+  font: 400 11px var(--z-dock-mono);
+  color: var(--z-dock-ink-muted);
+  background: var(--z-dock-card-flat);
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--z-dock-border);
+  margin: 6px 0;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.z-dock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 11px var(--z-dock-font);
+  color: var(--z-dock-dim);
+}
+
+.z-dock-icon-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 5px;
+  color: var(--z-dock-dim);
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
+
+.z-dock-icon-btn:hover {
+  color: var(--z-dock-ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.z-dock-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--z-dock-dim);
+  font: 400 11.5px var(--z-dock-font);
+  cursor: default;
+}
+
+.z-dock-link-btn:hover {
+  color: var(--z-dock-ink);
+}
+
+/* ── Settings View Form Controls ───────────────────────────────────────── */
+
+.z-dock-settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.z-dock-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 11.5px var(--z-dock-font);
+  color: var(--z-dock-ink);
+}
+
+.z-dock-switch {
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  position: relative;
+  cursor: default;
+  transition: background 0.2s ease;
+}
+
+.z-dock-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.z-dock-switch.is-on {
+  background: var(--z-dock-accent);
+}
+
+.z-dock-switch.is-on::after {
+  transform: translateX(12px);
+  background: #000;
+}
+
+.z-dock-seg-group {
+  display: flex;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 2px;
+  margin-left: auto;
+}
+
+.z-dock-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--z-dock-dim);
+  font: 500 10.5px var(--z-dock-font);
+  padding: 2px 7px;
+  border-radius: 4px;
+  cursor: default;
+}
+
+.z-dock-seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--z-dock-ink);
+}

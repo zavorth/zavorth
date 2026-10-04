@@ -6,7 +6,7 @@ export interface ArtifactRecord {
   id: string;
   key: string;
   type: string;
-  kind: DesignArtifactKind | (string & {});
+  kind: DesignArtifactKind | (string & Record<never, never>);
   name: string;
   source: string;
   path: string | null;

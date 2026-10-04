@@ -14,7 +14,7 @@ export type VoiceSttProviderId =
   | 'azure'
   | 'whisper.cpp'
   | 'local'
-  | (string & {});
+  | (string & Record<never, never>);
 
 export type VoiceTtsProviderId =
   | 'none'
@@ -25,7 +25,7 @@ export type VoiceTtsProviderId =
   | 'elevenlabs'
   | 'deepgram'
   | 'mlx'
-  | (string & {});
+  | (string & Record<never, never>);
 
 /**
  * Speech-to-speech: one audio turn in, one audio reply out, skipping the

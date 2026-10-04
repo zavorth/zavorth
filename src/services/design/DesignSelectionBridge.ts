@@ -303,7 +303,7 @@ export class DesignSelectionBridge {
 
   private scanMatchingClosingTag(html: string, tagName: string, openEnd: number): number {
     const escaped = escapeRegExp(tagName);
-    const tagRegex = new RegExp(`<\/?${escaped}(\\s[^>]*)?>`, 'gi');
+    const tagRegex = new RegExp(`</?${escaped}(\\s[^>]*)?>`, 'gi');
     tagRegex.lastIndex = openEnd;
     let depth = 1;
     let match: RegExpExecArray | null;

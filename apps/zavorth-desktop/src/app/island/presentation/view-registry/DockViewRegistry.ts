@@ -1,0 +1,643 @@
+import type { AgentExecutionTask } from '../../domain/AgentExecutionTask';
+import type { DockViewType } from '../../domain/types';
+import {
+  clearChildren,
+  createElement,
+  createIndicatorDot,
+  createSvgIcon,
+} from '../components/ElementBuilder';
+import { DOCK_ICON_PATHS } from '../components/DockIcons';
+import {
+  createMiniSentinelAvatar,
+  pruneDisconnectedSentinels,
+} from '../components/SubagentSentinelGrid';
+import {
+  renderAgnosticEntityCard,
+  type AgnosticCardActionHooks,
+} from './AgnosticEntityCard';
+import { DockTextTicker } from './DockTextTicker';
+import {
+  buildDockPromptView,
+  type DockPromptViewHost,
+} from './DockPromptView';
+import {
+  buildDockChooseActionView,
+  buildDockDropZoneView,
+  buildDockIngestingView,
+  type DockChooseActionViewHost,
+  type DockDropZoneViewHost,
+  type DockIngestingViewHost,
+} from './DockDropZoneView';
+
+export interface DockViewActionDelegates {
+  switchView(targetView: DockViewType): void;
+  collapseDock(): void;
+  focusTaskId(taskId: string): void;
+  openPrimaryTerminal(): void;
+  openTargetWorkspace(): void;
+  openExternalUrl(url: string): void;
+  decideHitlApproval(decision: 'allow' | 'deny'): void;
+  toggleAudioEnabled(): void;
+  setAudioVolume(volume: number): void;
+  setAutoCollapseSeconds(seconds: number): void;
+  openSettingsWindow(): void;
+  playFeedbackChime(): void;
+  submitPrompt(query: string, fileContext?: string): Promise<void> | void;
+}
+
+export interface DockViewHost {
+  element: HTMLElement;
+  sync(): void;
+  focus?(): void;
+  updateAnimation?(nowMs: number): void;
+}
+
+export interface DockPresenterStateSource {
+  activeView: DockViewType;
+  focusedTask: AgentExecutionTask | null;
+  secondaryTasks: readonly AgentExecutionTask[];
+  isSoundActive: boolean;
+  audioGain: number;
+  autoCollapseSeconds: number;
+  isDragOver: boolean;
+  uploadedFileName?: string;
+  uploadProgressFraction: number;
+  pendingApprovalCommand?: string;
+  systemNotificationMessage?: string;
+  chatMessages: readonly { id: number; role: 'user' | 'assistant'; content: string }[];
+  isAgentThinking: boolean;
+}
+
+function createStyledCardContainer(
+  washColor?: string,
+  ...children: (Node | string)[]
+): HTMLElement {
+  const container = createElement('div', { class: washColor ? 'z-dock-card z-dock-card--wash' : 'z-dock-card' }, ...children);
+  if (washColor) {
+    container.style.setProperty('--z-card-wash', washColor);
+  }
+  return container;
+}
+
+function createActionButton(
+  label: string,
+  variant: 'primary' | 'secondary',
+  clickHandler: () => void,
+  shortcutKey?: string,
+): HTMLElement {
+  return createElement(
+    'button',
+    { class: `z-dock-btn z-dock-btn--${variant}`, onclick: clickHandler },
+    createElement('span', { text: label }),
+    shortcutKey ? createElement('span', { class: 'z-dock-kbd', text: shortcutKey }) : null,
+  );
+}
+
+export function buildDockHeader(
+  actions: DockViewActionDelegates,
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const tabHome = createElement(
+    'button',
+    { class: 'z-dock-tab', title: 'Session Overview', onclick: () => navigate('overview') },
+    createSvgIcon(DOCK_ICON_PATHS.home, 13),
+  );
+  const tabChat = createElement(
+    'button',
+    { class: 'z-dock-tab', title: 'Ask Zavorth', onclick: () => navigate('prompt') },
+    createSvgIcon(DOCK_ICON_PATHS.chatBubble, 13),
+  );
+  const tabDrop = createElement(
+    'button',
+    { class: 'z-dock-tab', title: 'Ingest Workspace File', onclick: () => navigate('upload') },
+    createSvgIcon(DOCK_ICON_PATHS.plus, 13),
+  );
+
+  const gearButton = createElement(
+    'button',
+    { class: 'z-dock-header-btn', title: 'Dock Settings', onclick: () => navigate('settings') },
+    createSvgIcon(DOCK_ICON_PATHS.gear, 14),
+  );
+  const audioButton = createElement(
+    'button',
+    { class: 'z-dock-header-btn', title: 'Audio Feedback', onclick: () => actions.toggleAudioEnabled() },
+    createSvgIcon(DOCK_ICON_PATHS.audioActive, 14),
+  );
+
+  function navigate(view: DockViewType): void {
+    actions.playFeedbackChime();
+    actions.switchView(view);
+  }
+
+  const headerRoot = createElement(
+    'div',
+    { class: 'z-dock-header' },
+    createElement('div', { class: 'z-dock-tabs' }, tabHome, tabChat, tabDrop),
+    createElement('div', { class: 'z-dock-header-actions' }, gearButton, audioButton),
+  );
+
+  return {
+    element: headerRoot,
+    sync(): void {
+      const current = state().activeView;
+      tabHome.classList.toggle('is-active', current === 'overview' || current === 'empty');
+      tabChat.classList.toggle('is-active', current === 'prompt');
+      tabDrop.classList.toggle('is-active', current === 'upload');
+      gearButton.classList.toggle('is-active', current === 'settings');
+
+      clearChildren(gearButton);
+      gearButton.append(
+        createSvgIcon(current === 'settings' ? DOCK_ICON_PATHS.gearFill : DOCK_ICON_PATHS.gear, 14),
+      );
+
+      clearChildren(audioButton);
+      audioButton.append(
+        createSvgIcon(state().isSoundActive ? DOCK_ICON_PATHS.audioActive : DOCK_ICON_PATHS.audioMuted, 14),
+      );
+
+      headerRoot.style.opacity = current === 'confused' ? '0' : '1';
+    },
+  };
+}
+
+export function buildOverviewView(
+  actions: DockViewActionDelegates,
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const textTicker = new DockTextTicker();
+  const titleContainer = createElement('div', { class: 'z-dock-who' });
+  const tickerBody = createElement('div', { class: 'z-dock-card-body' }, titleContainer, textTicker.element);
+  const leftBody = createElement('div', { class: 'z-dock-overview-left-body' });
+
+  const jumpButton = createElement(
+    'button',
+    {
+      class: 'z-dock-icon-btn z-dock-jump',
+      title: 'Reveal Workspace',
+      onclick: () => actions.openTargetWorkspace(),
+    },
+    createSvgIcon(DOCK_ICON_PATHS.arrowUpRight, 8),
+  );
+
+  const leftCard = createStyledCardContainer(undefined, leftBody, jumpButton);
+  const subagentPillsSlot = createElement('div', { class: 'z-dock-pills' });
+  const rightCard = createStyledCardContainer(undefined, subagentPillsSlot);
+
+  const rootElement = createElement(
+    'div',
+    { class: 'z-dock-view z-dock-view--overview' },
+    createElement('div', { class: 'z-dock-overview-left' }, leftCard),
+    createElement('div', { class: 'z-dock-overview-right' }, rightCard),
+  );
+
+  let isDetailDrilldownOpen = false;
+  let activeFocusTaskId: string | null = null;
+  let cachedPillsKey = '';
+
+  const cardHooks: AgnosticCardActionHooks = {
+    get isDetailOpen() {
+      return isDetailDrilldownOpen;
+    },
+    openDetailView() {
+      isDetailDrilldownOpen = true;
+      actions.playFeedbackChime();
+    },
+    closeDetailView() {
+      isDetailDrilldownOpen = false;
+      actions.playFeedbackChime();
+    },
+    openSettingsView: () => actions.openSettingsWindow(),
+  };
+
+  return {
+    element: rootElement,
+    updateAnimation(nowMs: number): void {
+      textTicker.updateFrame(nowMs);
+    },
+    sync(): void {
+      const current = state();
+      const task = current.focusedTask;
+
+      if (task?.id !== activeFocusTaskId) {
+        activeFocusTaskId = task?.id ?? null;
+        isDetailDrilldownOpen = false;
+      }
+
+      const isMainSession = !task || task.id === 'session_main';
+
+      if (isMainSession) {
+        clearChildren(leftBody);
+        leftBody.append(tickerBody);
+
+        clearChildren(titleContainer);
+        titleContainer.append(
+          createIndicatorDot(task?.color ?? '#10B981', 7),
+          createElement('span', { class: 'z-dock-entity-title', text: 'Zavorth' }),
+        );
+        if (task && task.steps.length > 1) {
+          titleContainer.append(
+            createElement('span', {
+              class: 'z-dock-step-count',
+              text: `${task.steps.length}`,
+            }),
+          );
+        }
+        textTicker.syncTaskSteps(task);
+      } else if (task) {
+        clearChildren(leftBody);
+        leftBody.append(renderAgnosticEntityCard(task, cardHooks));
+      }
+
+      jumpButton.style.display = isDetailDrilldownOpen ? 'none' : '';
+
+      const secondaryList = current.secondaryTasks.slice(0, 4);
+      const pillsKey = secondaryList.map((t) => `${t.id}:${t.state}:${t.steps.length}`).join('|');
+      if (pillsKey !== cachedPillsKey) {
+        cachedPillsKey = pillsKey;
+        clearChildren(subagentPillsSlot);
+        for (const sub of secondaryList) {
+          subagentPillsSlot.append(buildSubagentPill(sub, actions));
+        }
+        pruneDisconnectedSentinels();
+      }
+    },
+  };
+}
+
+function buildSubagentPill(
+  task: AgentExecutionTask,
+  actions: DockViewActionDelegates,
+): HTMLElement {
+  const avatar = createMiniSentinelAvatar(task, 24);
+  const pill = createElement(
+    'div',
+    {
+      class: 'z-dock-pill',
+      onclick: () => actions.focusTaskId(task.id),
+    },
+    avatar,
+    createElement('span', { class: 'z-dock-pill-label', text: task.name }),
+  );
+
+  pill.style.borderColor = `${task.color}24`;
+  pill.addEventListener('mouseenter', () => {
+    pill.style.background = `${task.color}2e`;
+    pill.style.borderColor = `${task.color}8c`;
+    pill.style.boxShadow = `0 2px 10px ${task.color}59`;
+  });
+  pill.addEventListener('mouseleave', () => {
+    pill.style.background = '';
+    pill.style.borderColor = `${task.color}24`;
+    pill.style.boxShadow = '';
+  });
+
+  return pill;
+}
+
+export function buildEmptyStandbyView(
+  actions: DockViewActionDelegates,
+): DockViewHost {
+  const body = createElement(
+    'div',
+    {
+      class: 'z-dock-card-stack',
+      style: 'padding:0 18px 0 118px;flex-direction:row;align-items:center;gap:16px;',
+    },
+    createElement(
+      'div',
+      { style: 'display:flex;flex-direction:column;gap:5px;' },
+      createElement('div', { class: 'z-dock-card-title', text: 'All subagents in standby.' }),
+      createElement('div', {
+        class: 'z-dock-card-sub',
+        text: 'Drop workspace files or query the ensemble.',
+      }),
+    ),
+    createElement('div', { style: 'flex:1 1 auto;' }),
+    createActionButton('Ask Zavorth', 'primary', () => actions.switchView('prompt')),
+  );
+
+  return {
+    element: createElement('div', { class: 'z-dock-view' }, createStyledCardContainer(undefined, body)),
+    sync(): void {},
+  };
+}
+
+export function buildHitlApprovalView(
+  actions: DockViewActionDelegates,
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const titleBox = createElement('div');
+  const codeBox = createElement('div', { class: 'z-dock-code' });
+  const actionsRow = createElement('div', { class: 'z-dock-card-actions' });
+  const viewRoot = createElement(
+    'div',
+    { class: 'z-dock-view' },
+    createStyledCardContainer(
+      'rgba(245, 165, 36, 0.45)',
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' }, titleBox, codeBox, actionsRow),
+    ),
+  );
+
+  actionsRow.append(
+    createActionButton('Deny', 'secondary', () => actions.decideHitlApproval('deny'), 'N'),
+    createActionButton('Approve Action', 'primary', () => actions.decideHitlApproval('allow'), 'Y'),
+  );
+
+  return {
+    element: viewRoot,
+    sync(): void {
+      const s = state();
+      clearChildren(titleBox);
+      titleBox.append(
+        createElement(
+          'div',
+          { class: 'z-dock-who' },
+          createIndicatorDot(s.focusedTask?.color ?? '#F5A524', 8),
+          createElement('span', { class: 'z-dock-entity-title', text: s.focusedTask?.name ?? 'Zavorth' }),
+          createElement('span', { text: 'requires human approval' }),
+        ),
+      );
+      codeBox.textContent = s.pendingApprovalCommand || 'Awaiting command approval...';
+    },
+  };
+}
+
+export function buildQuestionPromptView(
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const titleBox = createElement('div');
+  const promptTextBox = createElement('div', { class: 'z-dock-card-title' });
+  const instructionRow = createElement('div', {
+    class: 'z-dock-card-sub',
+    text: 'Answer in chat prompt or interactive terminal.',
+  });
+
+  const viewRoot = createElement(
+    'div',
+    { class: 'z-dock-view' },
+    createStyledCardContainer(
+      'rgba(34, 211, 238, 0.45)',
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' }, titleBox, promptTextBox, instructionRow),
+    ),
+  );
+
+  return {
+    element: viewRoot,
+    sync(): void {
+      const s = state();
+      clearChildren(titleBox);
+      titleBox.append(
+        createElement(
+          'div',
+          { class: 'z-dock-who' },
+          createIndicatorDot(s.focusedTask?.color ?? '#22D3EE', 8),
+          createElement('span', { class: 'z-dock-entity-title', text: s.focusedTask?.name ?? 'Zavorth' }),
+          createElement('span', { text: 'is requesting clarification' }),
+        ),
+      );
+      promptTextBox.textContent = s.focusedTask?.steps.at(-1) ?? 'Agent needs clarification.';
+    },
+  };
+}
+
+export function buildErrorNotificationView(
+  actions: DockViewActionDelegates,
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const titleBox = createElement('div');
+  const errorTitle = createElement('div', { class: 'z-dock-card-title', text: 'Execution stopped on error.' });
+  const detailBox = createElement('div', { class: 'z-dock-card-sub' });
+  const actionsRow = createElement(
+    'div',
+    { class: 'z-dock-card-actions' },
+    createActionButton('Retry', 'primary', () => actions.switchView('overview')),
+    createActionButton('Open App', 'secondary', () => actions.openTargetWorkspace()),
+  );
+
+  const viewRoot = createElement(
+    'div',
+    { class: 'z-dock-view' },
+    createStyledCardContainer(
+      'rgba(244, 80, 94, 0.45)',
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' }, titleBox, errorTitle, detailBox, actionsRow),
+    ),
+  );
+
+  return {
+    element: viewRoot,
+    sync(): void {
+      const s = state();
+      clearChildren(titleBox);
+      titleBox.append(
+        createElement(
+          'div',
+          { class: 'z-dock-who' },
+          createIndicatorDot('#F4505E', 8),
+          createElement('span', { class: 'z-dock-entity-title', text: s.focusedTask?.name ?? 'Zavorth' }),
+          createElement('span', { text: 'Task failed' }),
+        ),
+      );
+      detailBox.textContent = s.focusedTask?.steps.at(-1) ?? 'No exception details available.';
+    },
+  };
+}
+
+export function buildFinishedNotificationView(
+  actions: DockViewActionDelegates,
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const titleBox = createElement('div');
+  const headline = createElement('div', { class: 'z-dock-card-title' });
+  const actionsRow = createElement(
+    'div',
+    { class: 'z-dock-card-actions' },
+    createActionButton('Open Session', 'primary', () => actions.openPrimaryTerminal()),
+    createActionButton('OK', 'secondary', () => actions.collapseDock()),
+  );
+
+  const viewRoot = createElement(
+    'div',
+    { class: 'z-dock-view' },
+    createStyledCardContainer(
+      'rgba(16, 185, 129, 0.45)',
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' }, titleBox, headline, actionsRow),
+    ),
+  );
+
+  return {
+    element: viewRoot,
+    sync(): void {
+      const s = state();
+      clearChildren(titleBox);
+      titleBox.append(
+        createElement(
+          'div',
+          { class: 'z-dock-who' },
+          createIndicatorDot('#10B981', 8),
+          createElement('span', { class: 'z-dock-entity-title', text: s.focusedTask?.name ?? 'Zavorth' }),
+          createElement('span', { text: 'Finished cleanly' }),
+        ),
+      );
+      headline.textContent = s.focusedTask?.steps.at(-1) ?? 'Task finished successfully.';
+    },
+  };
+}
+
+export function buildSystemNoteView(
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const messageBox = createElement('div', { class: 'z-dock-card-title' });
+  const viewRoot = createElement(
+    'div',
+    { class: 'z-dock-view' },
+    createStyledCardContainer(
+      undefined,
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:0 18px 0 98px;' }, messageBox),
+    ),
+  );
+
+  return {
+    element: viewRoot,
+    sync(): void {
+      messageBox.textContent = state().systemNotificationMessage ?? '';
+    },
+  };
+}
+
+export function buildDockSettingsView(
+  actions: DockViewActionDelegates,
+  state: () => DockPresenterStateSource,
+): DockViewHost {
+  const soundSwitch = createElement('button', {
+    class: 'z-dock-switch',
+    onclick: () => actions.toggleAudioEnabled(),
+  });
+  const volumeSlider = createElement('input', {
+    type: 'range',
+    min: '0',
+    max: '0.2',
+    step: '0.005',
+    oninput: (e: Event) => actions.setAudioVolume(Number((e.target as HTMLInputElement).value)),
+  }) as HTMLInputElement;
+
+  const autoCloseLabel = createElement('span');
+  const delayButtons = [10, 15, 30].map((seconds) =>
+    createElement('button', {
+      class: 'z-dock-seg-btn',
+      onclick: () => actions.setAutoCollapseSeconds(seconds),
+      text: `${seconds}s`,
+    }),
+  );
+
+  const rows = createElement(
+    'div',
+    { class: 'z-dock-settings-rows' },
+    createElement('div', { class: 'z-dock-settings-row' }, soundSwitch, createElement('span', { text: 'Audio Sensory Cues' }), volumeSlider),
+    createElement(
+      'div',
+      { class: 'z-dock-settings-row' },
+      createSvgIcon(DOCK_ICON_PATHS.timer, 12),
+      autoCloseLabel,
+      createElement('div', { class: 'z-dock-seg-group' }, ...delayButtons),
+    ),
+    createElement(
+      'div',
+      { class: 'z-dock-settings-row', style: 'gap:14px;' },
+      createElement(
+        'span',
+        { class: 'z-dock-badge' },
+        createIndicatorDot('#10B981', 6),
+        createElement('span', { text: 'Aegis Sentinel' }),
+      ),
+      createElement('div', { style: 'flex:1 1 auto;' }),
+      createElement('button', {
+        class: 'z-dock-link-btn',
+        text: 'Open Zavorth Workspace…',
+        onclick: () => actions.openTargetWorkspace(),
+      }),
+    ),
+  );
+
+  const viewRoot = createElement(
+    'div',
+    { class: 'z-dock-view' },
+    createStyledCardContainer(
+      undefined,
+      createElement('div', { class: 'z-dock-card-stack', style: 'padding:14px 16px 14px 84px;' }, rows),
+    ),
+  );
+
+  return {
+    element: viewRoot,
+    sync(): void {
+      const s = state();
+      soundSwitch.classList.toggle('is-on', s.isSoundActive);
+      volumeSlider.value = String(s.audioGain);
+      volumeSlider.style.opacity = s.isSoundActive ? '1' : '0.4';
+      autoCloseLabel.textContent = `Auto-close · ${Math.round(s.autoCollapseSeconds)}s`;
+      delayButtons.forEach((btn, index) => {
+        btn.classList.toggle('is-active', s.autoCollapseSeconds === [10, 15, 30][index]);
+      });
+    },
+  };
+}
+
+export function buildCompleteViewRegistry(
+  actions: DockViewActionDelegates,
+  state: () => DockPresenterStateSource,
+  onChatHeightChange: () => void,
+): Map<DockViewType, DockViewHost> {
+  const map = new Map<DockViewType, DockViewHost>();
+
+  map.set('overview', buildOverviewView(actions, state));
+  map.set('empty', buildEmptyStandbyView(actions));
+  map.set('approval', buildHitlApprovalView(actions, state));
+  map.set('question', buildQuestionPromptView(state));
+  map.set('error', buildErrorNotificationView(actions, state));
+  map.set('finished', buildFinishedNotificationView(actions, state));
+  map.set('note', buildSystemNoteView(state));
+  map.set('settings', buildDockSettingsView(actions, state));
+
+  const promptHost = buildDockPromptView({
+    onHeightChanged: onChatHeightChange,
+    onSubmitPrompt: (q, f) => actions.submitPrompt(q, f),
+  });
+  map.set('prompt', {
+    element: promptHost.element,
+    sync(): void {
+      const s = state();
+      promptHost.sync(s.chatMessages, s.isAgentThinking, s.uploadedFileName);
+    },
+    focus: () => promptHost.focus(),
+  });
+
+  const dropZoneHost = buildDockDropZoneView();
+  map.set('upload', {
+    element: dropZoneHost.element,
+    sync(): void {
+      dropZoneHost.sync(state().isDragOver);
+    },
+  });
+
+  const ingestingHost = buildDockIngestingView();
+  map.set('uploading', {
+    element: ingestingHost.element,
+    sync(): void {
+      const s = state();
+      ingestingHost.sync(s.uploadedFileName ?? 'file', s.uploadProgressFraction);
+    },
+  });
+
+  const chooseHost = buildDockChooseActionView(
+    () => actions.switchView('prompt'),
+    () => actions.switchView('overview'),
+  );
+  map.set('choose', {
+    element: chooseHost.element,
+    sync(): void {
+      chooseHost.sync(state().uploadedFileName ?? 'file');
+    },
+  });
+
+  return map;
+}

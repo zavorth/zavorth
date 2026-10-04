@@ -2,28 +2,30 @@ import './island.css';
 
 import { useEffect, useRef } from 'react';
 import type { IslandMode as DesktopIslandMode, IslandStatePayload } from '@/store/island-types';
-import { State } from './core/state';
-import { Island } from './island/island';
+import { AgentExecutionTask } from './domain/AgentExecutionTask';
+import { DockStore } from './domain/DockStateStore';
+import { ZavorthDockController } from './presentation/controllers/ZavorthDockController';
+
+const SUBAGENT_PALETTE = ['#A78BFA', '#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#FB7185'];
 
 export function IslandApp() {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const islandRef = useRef<Island | null>(null);
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const controllerRef = useRef<ZavorthDockController | null>(null);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const mountContainer = mountRef.current;
+    if (!mountContainer) return;
 
-    State.loadTasks();
+    const controller = new ZavorthDockController(mountContainer);
+    controllerRef.current = controller;
+    controller.stateMachine.triggerLaunch();
 
-    const island = new Island(container);
-    islandRef.current = island;
-    island.launch();
+    const desktopBridge = window.zavorthDesktop?.island;
 
-    const desktopIsland = window.zavorthDesktop?.island;
-
-    const offState = desktopIsland?.onState?.((payload: IslandStatePayload) => {
+    const offState = desktopBridge?.onState?.((payload: IslandStatePayload) => {
+      // 1. Process HITL Approval Request
       if (payload.approvalRequest) {
-        State.pendingApproval = {
+        DockStore.pendingApproval = {
           requestId: payload.approvalRequest.requestId || payload.approvalRequest.id,
           sessionId: payload.approvalRequest.sessionId || '',
           tool: 'execute_command',
@@ -31,107 +33,90 @@ export function IslandApp() {
           description: payload.approvalRequest.description,
           serverRequestId: payload.approvalRequest.serverRequestId,
         };
-        State.isPinned = true;
-        island.alert('approval');
+        DockStore.isPinned = true;
+        controller.stateMachine.isPinned = true;
+        controller.switchView('approval');
       } else {
-        State.pendingApproval = null;
-        State.isPinned = false;
+        DockStore.pendingApproval = null;
+        DockStore.isPinned = false;
+        controller.stateMachine.isPinned = false;
       }
 
-      const SUBAGENT_PALETTE = ['#A78BFA', '#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#FB7185'];
-
+      // 2. Map Dynamic Subagent Ensembles
       if (payload.subagents) {
-        const subIds = new Set(payload.subagents.map((s) => s.id));
-        // Retain session_main and currently active subagents from the harness
-        State.tasks = State.tasks.filter((t) => t.id === 'session_main' || subIds.has(t.id));
-
-        payload.subagents.forEach((sub, idx) => {
-          const existing = State.tasks.find((t) => t.id === sub.id);
-          const botState =
+        const subagentTasks: AgentExecutionTask[] = payload.subagents.map((sub, idx) => {
+          const taskState =
             sub.status === 'running'
-              ? 'working'
+              ? 'running'
               : sub.status === 'completed'
                 ? 'finished'
                 : sub.status === 'failed'
                   ? 'error'
                   : 'idle';
-          if (existing) {
-            existing.state = botState;
-            existing.statusText = sub.currentTool ? `Running ${sub.currentTool}` : undefined;
-            if (sub.currentTool && existing.steps[existing.steps.length - 1] !== sub.currentTool) {
-              State.appendStep(sub.id, sub.currentTool);
-            }
-          } else {
-            State.tasks.push({
-              id: sub.id,
-              name: sub.goal || `Subagent ${idx + 1}`,
-              color: SUBAGENT_PALETTE[idx % SUBAGENT_PALETTE.length],
-              state: botState,
-              stepIndex: 0,
-              steps: sub.currentTool ? [sub.currentTool] : [],
-              source: 'subagent',
-              isIntegration: true,
-              role: 'Subagent',
-              statusText: sub.currentTool ? `Running ${sub.currentTool}` : undefined,
-            });
-          }
+
+          return new AgentExecutionTask({
+            id: sub.id,
+            name: sub.goal || `Subagent ${idx + 1}`,
+            color: SUBAGENT_PALETTE[idx % SUBAGENT_PALETTE.length],
+            state: taskState,
+            steps: sub.currentTool ? [sub.currentTool] : [],
+            source: 'subagent',
+            role: 'Subagent',
+            statusText: sub.currentTool ? `Running ${sub.currentTool}` : undefined,
+          });
         });
+
+        DockStore.setSubagentTasks(subagentTasks);
       }
 
-      const mainTask = State.tasks.find((t) => t.id === 'session_main');
-      if (mainTask) {
-        if (payload.approvalRequest) {
-          mainTask.state = 'approval';
-          State.appendStep('session_main', payload.approvalRequest.command);
-        } else if (payload.isBusy) {
-          mainTask.state = 'working';
-          if (mainTask.steps.length === 0) {
-            State.appendStep('session_main', 'Synthesizing solution...');
-          }
-        } else if (payload.isAwaiting) {
-          mainTask.state = 'thinking';
-        } else {
-          mainTask.state = 'idle';
-        }
+      // 3. Update Primary Orchestrator (Zavorth)
+      if (payload.approvalRequest) {
+        DockStore.updateTaskState('session_main', 'running', 'Awaiting operator approval');
+        DockStore.appendTaskStep('session_main', payload.approvalRequest.command);
+      } else if (payload.isBusy) {
+        DockStore.updateTaskState('session_main', 'running', 'Synthesizing solution...');
+      } else if (payload.isAwaiting) {
+        DockStore.updateTaskState('session_main', 'running', 'Reasoning next turn...');
+      } else {
+        DockStore.updateTaskState('session_main', 'idle', 'Standby / Ready');
       }
 
-      State.notify();
+      DockStore.notify();
     });
 
-    const offMode = desktopIsland?.onMode?.((nextMode: DesktopIslandMode) => {
+    const offMode = desktopBridge?.onMode?.((nextMode: DesktopIslandMode) => {
       if (nextMode === 'panel' || nextMode === 'pinned') {
-        island.expand(State.defaultView());
+        controller.stateMachine.forceExpanded();
       } else if (nextMode === 'strip') {
-        island.setMode('compact');
+        controller.stateMachine.forceCompact();
       }
     });
 
-    const offHover = desktopIsland?.onHover?.((hovered: boolean) => {
-      if (hovered && State.mode === 'hidden') {
-        island.reveal();
+    const offHover = desktopBridge?.onHover?.((hovered: boolean) => {
+      if (hovered && controller.stateMachine.state === 'hidden') {
+        controller.stateMachine.reveal();
       }
     });
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        island.collapse();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        controller.collapse();
       } else if (
-        (e.ctrlKey || e.metaKey) &&
-        (e.code === 'Space' || e.key === ' ') &&
-        (e.shiftKey || e.altKey)
+        (event.ctrlKey || event.metaKey) &&
+        (event.code === 'Space' || event.key === ' ') &&
+        (event.shiftKey || event.altKey)
       ) {
-        e.preventDefault();
-        if (State.mode === 'expanded') {
-          island.collapse();
+        event.preventDefault();
+        if (controller.stateMachine.state === 'expanded') {
+          controller.collapse();
         } else {
-          island.expand(State.defaultView());
+          controller.stateMachine.forceExpanded();
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-
-    desktopIsland?.sendControl?.({ type: 'ready' });
+    desktopBridge?.sendControl?.({ type: 'ready' });
 
     return () => {
       offState?.();
@@ -141,5 +126,5 @@ export function IslandApp() {
     };
   }, []);
 
-  return <div ref={containerRef} id="island-mount" style={{ width: '100%', height: '100%' }} />;
+  return <div ref={mountRef} id="island-mount" style={{ width: '100%', height: '100%' }} />;
 }
