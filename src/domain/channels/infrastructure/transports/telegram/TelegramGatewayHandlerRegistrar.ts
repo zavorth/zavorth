@@ -8,7 +8,7 @@ import { DndService } from '../../../../../services/DndService.js';
 import { HostIdentityService } from '../../../../../services/HostIdentityService.js';
 
 interface TelegramPayloadWithMarkup {
-  reply_markup?: InlineKeyboardMarkup;
+  reply_markup?: InlineKeyboardMarkup | InlineKeyboard;
 }
 
 interface TelegramMessageLike {

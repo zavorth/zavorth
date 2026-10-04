@@ -172,11 +172,15 @@ export async function collectInteractiveAnswers(projectRoot: string): Promise<Se
     throw new SetupStudioCancelled();
   }
 
-  const providerId = await selectSetupProvider(p, modeDefaults.providerId);
-  if (p.isCancel(providerId)) {
+  const providerIdRaw = await selectSetupProvider(p, modeDefaults.providerId);
+  if (p.isCancel(providerIdRaw)) {
     p.cancel('First Light cancelled. Nothing was changed.');
     throw new SetupStudioCancelled();
   }
+  if (typeof providerIdRaw !== 'string') {
+    throw new SetupStudioCancelled();
+  }
+  const providerId = providerIdRaw;
   const provider = resolveSetupStudioProvider(providerId);
   const modelChoice = await p.select({
     message: 'Default model',
