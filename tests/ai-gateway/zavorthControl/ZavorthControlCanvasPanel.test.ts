@@ -779,5 +779,108 @@ const isCanvasReady = true;
       expect(html).toContain('title="Diminuir Zoom"');
     });
   });
+
+  describe('Phase 3: Floating Prompt Composer & Quiet Verifier Pill Suite', () => {
+    it('renders Quiet Verifier Pill with default ready status in header chrome', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p3-verifier',
+        }),
+      );
+
+      expect(html).toContain('data-testid="zv-verifier-pill"');
+      expect(html).toContain('zv-verifier-pill');
+      expect(html).toContain('zv-verifier-dot');
+      expect(html).toContain('zv-verifier-label');
+      expect(html).toContain('Ready');
+    });
+
+    it('renders Quiet Verifier Pill in mutating state during active generation', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p3-mutating',
+          isGenerating: true,
+          activeRound: 2,
+        }),
+      );
+
+      expect(html).toContain('zv-verifier-pill--mutating');
+      expect(html).toContain('Mutating (Round 2)');
+    });
+
+    it('renders Quiet Verifier Pill in evaluating state when verifierStatus is evaluating', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p3-eval',
+          verifierStatus: 'evaluating',
+        }),
+      );
+
+      expect(html).toContain('zv-verifier-pill--evaluating');
+      expect(html).toContain('Evaluating...');
+    });
+
+    it('renders Quiet Verifier Pill in attention state when verifierStatus is attention', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p3-attn',
+          verifierStatus: 'attention',
+        }),
+      );
+
+      expect(html).toContain('zv-verifier-pill--attention');
+      expect(html).toContain('Needs Review');
+    });
+
+    it('renders Quiet Verifier Pill in verified state when critique passes', () => {
+      const passingCritique: CanvasCritiqueReport = {
+        score: 95,
+        complianceLevel: 'AA',
+        issues: [],
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p3-pass',
+          critique: passingCritique,
+        }),
+      );
+
+      expect(html).toContain('zv-verifier-pill--verified');
+      expect(html).toContain('Verified (AA)');
+    });
+
+    it('renders Floating Prompt Composer with quick command chips and input row', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p3-composer',
+        }),
+      );
+
+      expect(html).toContain('data-testid="zv-canvas-composer"');
+      expect(html).toContain('zv-canvas-composer-card');
+      expect(html).toContain('zv-composer-chips');
+      expect(html).toContain('/variant');
+      expect(html).toContain('/tweak');
+      expect(html).toContain('/critique');
+      expect(html).toContain('data-testid="zv-composer-input"');
+      expect(html).toContain('data-testid="zv-composer-submit"');
+      expect(html).toContain('placeholder="Ask Zavorth to generate variants, tweak styles, or run critique..."');
+    });
+
+    it('translates Quiet Verifier Pill and Composer placeholder when locale is pt-BR', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          activeSessionId: 'sess-p3-i18n',
+          locale: 'pt-BR',
+        }),
+      );
+
+      expect(html).toContain('Pronto');
+      expect(html).toContain('placeholder="Peça ao Zavorth para gerar variantes, ajustar estilos ou criticar UI..."');
+      expect(html).toContain('aria-label="Enviar Comando"');
+    });
+  });
 });
+
 

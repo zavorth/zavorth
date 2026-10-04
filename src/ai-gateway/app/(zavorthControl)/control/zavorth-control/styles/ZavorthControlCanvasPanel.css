@@ -27,6 +27,7 @@
 }
 
 .zv-canvas-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -866,3 +867,201 @@
   padding: 4px 8px;
   font-size: 11px;
 }
+
+/* Quiet Verifier Pill */
+.zv-verifier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  border: 1px solid var(--zv-canvas-stroke-hairline);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--zv-canvas-text-secondary);
+  transition: all 0.2s ease;
+}
+
+.zv-verifier-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zv-canvas-text-muted);
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.zv-verifier-label {
+  white-space: nowrap;
+  user-select: none;
+}
+
+.zv-verifier-pill--verified {
+  border-color: rgba(16, 185, 129, 0.25);
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--zv-canvas-accent-primary);
+}
+
+.zv-verifier-pill--verified .zv-verifier-dot {
+  background: var(--zv-canvas-accent-primary);
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+}
+
+.zv-verifier-pill--evaluating {
+  border-color: rgba(56, 189, 248, 0.25);
+  background: rgba(56, 189, 248, 0.08);
+  color: var(--zv-canvas-accent-cyan);
+}
+
+.zv-verifier-pill--evaluating .zv-verifier-dot {
+  background: var(--zv-canvas-accent-cyan);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+  animation: zv-pulse 1.6s infinite ease-in-out;
+}
+
+.zv-verifier-pill--mutating {
+  border-color: rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--zv-canvas-accent-amber);
+}
+
+.zv-verifier-pill--mutating .zv-verifier-dot {
+  background: var(--zv-canvas-accent-amber);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+  animation: zv-pulse 1.2s infinite ease-in-out;
+}
+
+.zv-verifier-pill--attention {
+  border-color: rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--zv-canvas-accent-red);
+}
+
+.zv-verifier-pill--attention .zv-verifier-dot {
+  background: var(--zv-canvas-accent-red);
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
+}
+
+.zv-verifier-pill--idle {
+  border-color: var(--zv-canvas-stroke-hairline);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--zv-canvas-text-muted);
+}
+
+/* Floating Prompt Composer */
+.zv-canvas-composer-wrapper {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100% - 48px));
+  z-index: 40;
+  pointer-events: none;
+}
+
+.zv-canvas-composer-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(20, 28, 24, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--zv-canvas-stroke-subtle);
+  border-radius: var(--zv-canvas-radius-lg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(16, 185, 129, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.zv-canvas-composer-card:focus-within {
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 16px rgba(16, 185, 129, 0.12);
+}
+
+.zv-composer-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zv-composer-chip {
+  font-family: var(--zv-canvas-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--zv-canvas-text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--zv-canvas-stroke-hairline);
+  border-radius: 9999px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zv-composer-chip:hover {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--zv-canvas-accent-primary);
+}
+
+.zv-composer-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zv-composer-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--zv-canvas-text-primary);
+  font-family: inherit;
+}
+
+.zv-composer-input::placeholder {
+  color: var(--zv-canvas-text-muted);
+  opacity: 0.7;
+}
+
+.zv-composer-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--zv-canvas-radius-md);
+  border: none;
+  background: var(--zv-canvas-accent-primary);
+  color: #07140f;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.zv-composer-submit-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--zv-canvas-text-muted);
+}
+
+.zv-composer-submit-btn:not(:disabled):hover {
+  background: #12cf93;
+  transform: translateY(-1px);
+}
+
+@keyframes zv-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+

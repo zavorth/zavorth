@@ -231,6 +231,11 @@ export interface CanvasPanelProps {
   onSelectVariant?: (variantId: string) => void;
   onAutoFixA11y?: () => void;
   onDesignModeChange?: (mode: 'draft' | 'review' | 'publish') => void;
+  onPromptSubmit?: (prompt: string) => Promise<void> | void;
+  verifierStatus?: 'verified' | 'evaluating' | 'mutating' | 'attention' | 'idle';
+  verifierLabel?: string;
+  activeRound?: number;
+  isGenerating?: boolean;
   locale?: string;
   t?: (key: string, fallback?: string) => string;
 }
@@ -258,6 +263,13 @@ const STUDIO_PT_CATALOG: Readonly<Record<string, string>> = {
   'studio.artboard.zoomIn': 'Aumentar Zoom',
   'studio.artboard.zoomOut': 'Diminuir Zoom',
   'studio.artboard.zoomReset': 'Redefinir Zoom (100%)',
+  'studio.verifier.verified': 'Verificado',
+  'studio.verifier.evaluating': 'Avaliando...',
+  'studio.verifier.mutating': 'Mutando',
+  'studio.verifier.attention': 'Revisão Necessária',
+  'studio.verifier.ready': 'Pronto',
+  'studio.composer.placeholder': 'Peça ao Zavorth para gerar variantes, ajustar estilos ou criticar UI...',
+  'studio.composer.send': 'Enviar Comando',
   'studio.viewModes.split': 'Visão Dividida',
   'studio.viewModes.full': 'Tela Cheia',
   'studio.viewModes.variants3up': 'Variantes 3-Up',
@@ -589,6 +601,15 @@ function FitScreenIcon() {
   );
 }
 
+function SubmitArrowIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="12" y1="19" x2="12" y2="5" />
+      <polyline points="5 12 12 5 19 12" />
+    </svg>
+  );
+}
+
 /**
  * Normalizes tab names including aliases ('code' -> 'editor', 'preview' -> 'markdown', 'spatial' -> 'nodemap').
  */
@@ -880,6 +901,11 @@ export function ZavorthControlCanvasPanel({
   onSelectVariant,
   onAutoFixA11y,
   onDesignModeChange,
+  onPromptSubmit,
+  verifierStatus,
+  verifierLabel,
+  activeRound,
+  isGenerating = false,
   locale,
   t: customT,
 }: ZavorthControlCanvasPanelProps) {
@@ -982,6 +1008,32 @@ export function ZavorthControlCanvasPanel({
     setInternalArtboardLayout(layout);
     onArtboardLayoutChange?.(layout);
   }, [onArtboardLayoutChange]);
+
+  const [composerInput, setComposerInput] = useState('');
+  const [isSubmittingPrompt, setIsSubmittingPrompt] = useState(false);
+
+  const handleComposerSubmit = useCallback(async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const text = composerInput.trim();
+    if (!text || isSubmittingPrompt) return;
+    setIsSubmittingPrompt(true);
+    try {
+      if (typeof window !== 'undefined') {
+        window.postMessage({ type: 'zavorth:design:prompt', prompt: text }, '*');
+      }
+      await onPromptSubmit?.(text);
+      setComposerInput('');
+    } finally {
+      setIsSubmittingPrompt(false);
+    }
+  }, [composerInput, isSubmittingPrompt, onPromptSubmit]);
+
+  const handleInsertCommand = useCallback((cmd: string) => {
+    setComposerInput((prev) => {
+      const trimmed = prev.trim();
+      return trimmed ? `${cmd} ${trimmed}` : `${cmd} `;
+    });
+  }, []);
 
   const [localDesignMode, setLocalDesignMode] = useState<'draft' | 'review' | 'publish' | null>(null);
   const effectiveDesignMode = localDesignMode ?? designMode ?? 'draft';
@@ -1107,6 +1159,33 @@ export function ZavorthControlCanvasPanel({
       (critique?.issues?.some((i) => i.severity === 'high' && /egress|csp|security/i.test(i.label)) ?? false),
     [critique?.complianceLevel, critique?.issues],
   );
+
+  const effectiveVerifierStatus =
+    verifierStatus ||
+    (isGenerating || isSubmittingPrompt
+      ? 'mutating'
+      : critique
+      ? (hasSecurityIssue || critique.complianceLevel === 'FAIL'
+        ? 'attention'
+        : 'verified')
+      : 'idle');
+
+  const effectiveVerifierLabel = useMemo(() => {
+    if (verifierLabel) return verifierLabel;
+    if (isGenerating || isSubmittingPrompt) {
+      return t('studio.verifier.mutating', `Mutating (Round ${activeRound ?? 1})`);
+    }
+    if (effectiveVerifierStatus === 'verified') {
+      return t('studio.verifier.verified', `Verified (${critique?.complianceLevel ?? 'AA'})`);
+    }
+    if (effectiveVerifierStatus === 'attention') {
+      return t('studio.verifier.attention', 'Needs Review');
+    }
+    if (effectiveVerifierStatus === 'evaluating') {
+      return t('studio.verifier.evaluating', 'Evaluating...');
+    }
+    return t('studio.verifier.ready', 'Ready');
+  }, [verifierLabel, isGenerating, isSubmittingPrompt, activeRound, effectiveVerifierStatus, critique?.complianceLevel, t]);
 
   // View Mode & Split State
   const [internalViewMode, setInternalViewMode] = useState<CanvasViewMode>(isFullScreen ? 'full' : controlledViewMode);
@@ -1425,6 +1504,14 @@ export function ZavorthControlCanvasPanel({
               </span>
             </>
           ) : null}
+          <div
+            className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus}`}
+            data-testid="zv-verifier-pill"
+            title={`Studio Verifier: ${effectiveVerifierLabel}`}
+          >
+            <span className="zv-verifier-dot" aria-hidden="true" />
+            <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
+          </div>
           <span className="zv-badge zv-badge--neutral">{currentViewMode.toUpperCase()}</span>
           <div className="zv-canvas-design-mode-picker" data-testid="zv-canvas-design-mode">
             {(['draft', 'review', 'publish'] as const).map((mode) => (
@@ -2639,6 +2726,56 @@ export function ZavorthControlCanvasPanel({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Floating Composer */}
+      <div className="zv-canvas-composer-wrapper" data-testid="zv-canvas-composer">
+        <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer">
+          <div className="zv-composer-chips" role="toolbar" aria-label="Quick Commands">
+            <button
+              type="button"
+              className="zv-composer-chip"
+              onClick={() => handleInsertCommand('/variant')}
+            >
+              /variant
+            </button>
+            <button
+              type="button"
+              className="zv-composer-chip"
+              onClick={() => handleInsertCommand('/tweak')}
+            >
+              /tweak
+            </button>
+            <button
+              type="button"
+              className="zv-composer-chip"
+              onClick={() => handleInsertCommand('/critique')}
+            >
+              /critique
+            </button>
+          </div>
+          <form className="zv-composer-input-row" onSubmit={handleComposerSubmit}>
+            <input
+              type="text"
+              className="zv-composer-input"
+              placeholder={t('studio.composer.placeholder', 'Ask Zavorth to generate variants, tweak styles, or run critique...')}
+              value={composerInput}
+              onChange={(e) => setComposerInput(e.target.value)}
+              disabled={isSubmittingPrompt || isGenerating}
+              aria-label="Prompt Composer Input"
+              data-testid="zv-composer-input"
+            />
+            <button
+              type="submit"
+              className="zv-composer-submit-btn"
+              disabled={!composerInput.trim() || isSubmittingPrompt || isGenerating}
+              aria-label={t('studio.composer.send', 'Send Command')}
+              data-testid="zv-composer-submit"
+            >
+              <SubmitArrowIcon />
+            </button>
+          </form>
+        </div>
       </div>
     </section>
   );
