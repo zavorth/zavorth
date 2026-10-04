@@ -126,6 +126,29 @@ export class SelfModificationPathPolicyService {
     this.cache = null;
   }
 
+  /**
+   * Consultative enumeration support for planners: top-level workspace
+   * directories derived from the policy rules. Exposes names only - never the
+   * rules themselves - and callers must still gate every concrete candidate
+   * through `check`, which remains the single allow/deny + tier authority.
+   */
+  public listCandidateRoots(): string[] {
+    const policy = this.load();
+    const rules = policy.rules?.length ? policy.rules : FALLBACK_RULES;
+    const roots = new Set<string>();
+    for (const rule of rules) {
+      const firstSegment = String(rule.pattern || '')
+        .replace(/\\/g, '/')
+        .split('/')[0];
+      // Skip glob-shaped or empty segments: only literal directory names count.
+      if (!firstSegment || /[*?[\]]/.test(firstSegment)) {
+        continue;
+      }
+      roots.add(firstSegment);
+    }
+    return [...roots].sort();
+  }
+
   public getValidationCommands(): string[] {
     const policy = this.load();
     return Array.isArray(policy.validationCommands) ? policy.validationCommands.map(String).filter(Boolean) : [];

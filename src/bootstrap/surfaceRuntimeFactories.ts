@@ -132,7 +132,9 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       }),
     }));
   registerOnce(ServiceTokens.SelfModificationCommandService, () =>
-    new SelfModificationCommandService());
+    new SelfModificationCommandService({
+      permissionService: resolveSharedPermissionService(botGateway),
+    }));
   registerOnce(ServiceTokens.SharedSurfaceCommandService, (resolver) =>
     new SharedSurfaceCommandService(
       sharedSurfaceCommandDeps(resolver, deps),

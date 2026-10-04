@@ -271,7 +271,15 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
     const requestedBy = normalizeText(request.userId, run.userId);
 
     if (operation === 'apply' && targetId && this.selfModificationService) {
-      const execution = await this.selfModificationService.applyPreview(targetId, requestedBy);
+      // The agent approval decision already happened on this surface: the
+      // central approval request is resolved to approved right before the
+      // supervised runtime executes the mutation.
+      const execution = await this.selfModificationService.applyPreview(
+        targetId,
+        requestedBy,
+        { surface: 'agent' },
+        { approvedBy: requestedBy },
+      );
       const executionSummary = normalizeText(
         execution.summary,
         execution.success
@@ -375,11 +383,117 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       });
     }
 
-    // Rollback (and apply without a resolvable target/service) stays acknowledgment-only:
-    // the approval is recorded for audit and the mutation still requires the owner/trusted flow.
+    if (operation === 'rollback' && targetId && this.selfModificationService) {
+      // The approved rollback now executes through the same supervised path as
+      // apply: the agent approval decision resolves the central request and
+      // the real rollback result — including drifted-file conflicts — comes
+      // back to the run.
+      const execution = await this.selfModificationService.rollbackChangeSet(
+        targetId,
+        requestedBy,
+        {},
+        { surface: 'agent' },
+        { approvedBy: requestedBy },
+      );
+      const conflicts = Array.isArray(execution.skippedConflicts) ? execution.skippedConflicts : [];
+      const executionSummary = normalizeText(
+        execution.summary,
+        execution.success
+          ? `Rollback of change ${targetId} executed by the supervised runtime through the approved approval.`
+          : `Rollback of change ${targetId} did not complete in the supervised runtime.`,
+      );
+
+      run.status = execution.success ? 'completed' : 'failed';
+      run.summary = executionSummary;
+      run.updatedAt = now;
+      run.metadata = {
+        ...run.metadata,
+        selfModificationActionProposal: {
+          ...proposal,
+          approvedAt: now,
+          executedAt: now,
+          executedViaApproval: true,
+          approvalOnly: false,
+          directExecution: false,
+          applyServiceCalled: false,
+          rollbackServiceCalled: true,
+          rollbackResult: {
+            source: 'SelfModificationCommandService',
+            operation: 'rollback',
+            success: execution.success === true,
+            changeId: execution.changeId || targetId,
+            restoredFiles: execution.restoredFiles || 0,
+            skippedConflicts: conflicts,
+            summary: executionSummary,
+          },
+        },
+      };
+      run.events.push({
+        id: this.idFactory('agent-event'),
+        runId: run.id,
+        kind: 'approval',
+        title: 'Selfmod action approval acknowledged',
+        detail: `Approval of ${toolId} approved for ${targetField} ${targetId}; the approval gate released the supervised execution.`,
+        status: 'done',
+        createdAt: now,
+        metadata: {
+          approvalId: approval.id,
+          target: 'selfmod',
+          operation,
+          toolId,
+          targetId: targetId || null,
+          targetField,
+          approvalOnly: false,
+          directExecution: false,
+          executedViaApproval: true,
+        },
+      });
+      run.events.push({
+        id: this.idFactory('agent-event'),
+        runId: run.id,
+        kind: 'tool',
+        title: 'Selfmod rollback executed via approved approval',
+        detail: executionSummary,
+        status: execution.success ? 'done' : 'failed',
+        createdAt: now,
+        metadata: {
+          source: 'SelfModificationCommandService',
+          operation: 'rollback',
+          toolId,
+          approvalId: approval.id,
+          executedViaApproval: true,
+          directExecution: false,
+          changeId: execution.changeId || targetId,
+          restoredFiles: execution.restoredFiles || 0,
+          skippedConflicts: conflicts,
+          requestedBy,
+          applyServiceCalled: false,
+          rollbackServiceCalled: true,
+        },
+      });
+
+      this.applyCapabilityLoopGovernance(run, request);
+      return this.replyPipeline.buildResult({
+        run,
+        text: [
+          executionSummary,
+          `Change: ${targetId}`,
+          `Restored files: ${execution.restoredFiles || 0}`,
+          ...conflicts.map((conflict) => `Preserved (content drifted since apply): ${conflict.relativePath}`),
+          execution.rollbackReceiptPath ? `Rollback receipt: ${execution.rollbackReceiptPath}` : '',
+          execution.success
+            ? 'Execution ran through the approved approval inside the supervised runtime.'
+            : 'Rollback did not complete; review the result before requesting it again.',
+        ].filter(Boolean).join('\n'),
+      });
+    }
+
+    // Without a resolvable target or service the approval stays
+    // acknowledgment-only: recorded for audit, the mutation still requires the
+    // owner/trusted flow.
     const summary = operation === 'apply'
       ? `Approval of ${toolId} recorded for ${targetField} ${targetId || 'not provided'}; apply was not executed because the selfmod service or the preview target was unavailable.`
-      : `Approval of ${toolId} recorded for ${targetField} ${targetId || 'not provided'}; rollback still runs through the existing owner/trusted flow.`;
+      : `Approval of ${toolId} recorded for ${targetField} ${targetId || 'not provided'}; rollback was not executed because the selfmod service or the change target was unavailable.`;
 
     run.status = 'completed';
     run.summary = summary;

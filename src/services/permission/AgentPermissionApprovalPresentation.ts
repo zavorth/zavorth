@@ -131,7 +131,7 @@ export function buildAgentPermissionActions(
 }
 
 /**
- * Semantic card for agent permission approval (F2).
+ * Semantic card for agent permission approval.
  * choice_group with once / session / always / deny — same callbacks as legacy actions.
  */
 export function buildAgentPermissionSemanticCard(

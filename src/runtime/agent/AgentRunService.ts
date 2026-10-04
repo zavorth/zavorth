@@ -277,7 +277,7 @@ type SwarmHierarchyRuntime = Pick<DynamicHierarchySwarmService, 'launchHierarchy
   & Partial<Pick<DynamicHierarchySwarmService, 'launchHierarchyAndWait'>>;
 type SwarmScalePlaneRuntime = Pick<SwarmScalePlaneService, 'launch' | 'resume' | 'listRuns' | 'getRun'>;
 
-export type SelfModificationRuntime = Pick<SelfModificationCommandService, 'createGoalPreview' | 'applyPreview'>;
+export type SelfModificationRuntime = Pick<SelfModificationCommandService, 'createGoalPreview' | 'applyPreview' | 'rollbackChangeSet'>;
 export type WatchModeRuntime = Pick<ComputerUseWatchModeService, 'startRun'>;
 
 function defaultIdFactory(prefix: string): string {

@@ -78,6 +78,62 @@ export type {
 } from './selfmod-command/SelfModificationJournal.js';
 export { SelfModificationJournal } from './selfmod-command/SelfModificationJournal.js';
 
+/**
+ * Mirror of the central permission request fields consumed by the selfmod
+ * gate. Kept structural so the real PermissionService satisfies it without a
+ * hard class dependency.
+ */
+export type SelfmodCentralPermissionRequest = {
+  permission_id: string;
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  executor: string;
+  kind: string;
+  requested_value: string | null;
+  requested_by: string | null;
+  reason: string;
+};
+
+/** Structural port over the central PermissionService used by selfmod. */
+export type SelfmodCentralApprovalPort = {
+  /** Idempotent pending-request creation: an existing pending match is reused. */
+  createRequest(input: {
+    executor: string;
+    kind: string;
+    requested_value?: string | null;
+    reason: string;
+    requested_by?: string | null;
+  }): Promise<SelfmodCentralPermissionRequest>;
+  getRequest(permissionId: string): Promise<SelfmodCentralPermissionRequest | undefined>;
+  /**
+   * Latest decision for the same target (executor + kind + requested_value),
+   * including already approved/rejected ones. Pending creation alone cannot
+   * see an approved request, so the gate needs this to honour `/approve` that
+   * happened on another surface.
+   */
+  findLatestRequest?(input: {
+    executor: string;
+    kind: string;
+    requested_value?: string | null;
+  }): Promise<SelfmodCentralPermissionRequest | undefined>;
+  approveRequest(
+    permissionId: string,
+    decidedBy: string | null,
+    patch?: { decision_note?: string | null },
+  ): Promise<SelfmodCentralPermissionRequest>;
+};
+
+/** Execution authorization options for apply/rollback through the central approval registry. */
+export type SelfModificationExecutionOptions = {
+  /** Central permission id that authorizes the mutation. */
+  approvalId?: string | null;
+  /**
+   * Operator identity that already collected the approve decision on the
+   * calling surface (for example the agent approval flow). When provided,
+   * the central request is resolved to approved before the mutation executes.
+   */
+  approvedBy?: string | null;
+};
+
 export class SelfModificationCommandService {
   private readonly projectRoot: string;
   private readonly engine: SelfModificationService;
@@ -92,6 +148,7 @@ export class SelfModificationCommandService {
   private readonly pathPolicy: SelfModificationPathPolicyService;
   private readonly canonicalExecution: CanonicalExecutionPipelineService;
   private readonly journal: SelfModificationJournal;
+  private readonly permissionService: SelfmodCentralApprovalPort | null;
   private provider?: ILlmProvider;
 
   constructor(options?: {
@@ -113,6 +170,13 @@ export class SelfModificationCommandService {
     canonicalExecutionPipeline?: CanonicalExecutionPipelineService;
     pathPolicy?: SelfModificationPathPolicyService;
     validationSandbox?: SelfmodValidationSandboxLike;
+    /**
+     * Central approval registry. When null (the default) the service keeps the
+     * legacy behavior: previews never create requests and mutations execute
+     * directly, which keeps registry-less compositions (tests, local CLI)
+     * working unchanged.
+     */
+    permissionService?: SelfmodCentralApprovalPort | null;
   }) {
     this.projectRoot = options?.projectRoot || findSelfModificationProjectRoot();
     const previewDir = options?.previewDir || config.selfmodPreviewDir;
@@ -203,6 +267,7 @@ export class SelfModificationCommandService {
         ? path.resolve(this.projectRoot, 'data', 'runtime', 'selfmod-journal')
         : config.selfmodJournalDir);
     this.journal = new SelfModificationJournal({ journalDir });
+    this.permissionService = options?.permissionService || null;
 
     this.artifactStore.ensureDirectories([shadowWorkspaceDir]);
   }
@@ -215,8 +280,9 @@ export class SelfModificationCommandService {
     operationContext?: SelfmodOperationContext,
   ): Promise<SelfModificationPreviewResult> {
     const result = await this.previewSupport.createPreview(rawFilePath, instruction, requestedBy, policyContext);
+    const centralApprovalId = await this.createCentralApplyApprovalRequest(result, requestedBy);
     return this.withSelfModificationLifecycle(
-      result,
+      { ...result, approvalId: centralApprovalId },
       {
         operation: 'preview',
         requestedBy,
@@ -235,8 +301,9 @@ export class SelfModificationCommandService {
     operationContext?: SelfmodOperationContext,
   ): Promise<SelfModificationPreviewResult> {
     const result = await this.previewSupport.createGoalPreview(goal, requestedBy, policyContext);
+    const centralApprovalId = await this.createCentralApplyApprovalRequest(result, requestedBy);
     return this.withSelfModificationLifecycle(
-      result,
+      { ...result, approvalId: centralApprovalId },
       {
         operation: 'preview',
         requestedBy,
@@ -257,8 +324,9 @@ export class SelfModificationCommandService {
     operationContext?: SelfmodOperationContext,
   ): Promise<SelfModificationPreviewResult> {
     const result = await this.previewSupport.createMultiFilePreview(input);
+    const centralApprovalId = await this.createCentralApplyApprovalRequest(result, input.requestedBy);
     return this.withSelfModificationLifecycle(
-      result,
+      { ...result, approvalId: centralApprovalId },
       {
         operation: 'preview',
         requestedBy: input.requestedBy,
@@ -278,7 +346,37 @@ export class SelfModificationCommandService {
     previewId: string,
     requestedBy: string,
     operationContext?: SelfmodOperationContext,
+    executionOptions?: SelfModificationExecutionOptions,
   ): Promise<SelfModificationApplyResult> {
+    const gate = await this.resolveSelfmodExecutionGate({
+      kind: 'apply',
+      requestedValue: previewId,
+      requestedBy,
+      reason: `Apply selfmod preview ${previewId} after review.`,
+      operationContext,
+      executionOptions,
+    });
+    if (!gate.allowed) {
+      const blocked: SelfModificationApplyResult = {
+        success: false,
+        mode: 'file',
+        previewId,
+        summary: gate.summary,
+        approvalId: gate.approvalId,
+      };
+      return this.withSelfModificationLifecycle(
+        blocked,
+        {
+          operation: 'apply',
+          requestedBy,
+          objective: `Apply selfmod preview ${previewId}.`,
+          id: previewId,
+          artifactId: previewId,
+        },
+        this.mergeCentralApprovalId(operationContext, gate.approvalId),
+      );
+    }
+
     const result = await this.applySupport.applyPreview(previewId, requestedBy);
     return this.withSelfModificationLifecycle(
       result,
@@ -289,7 +387,7 @@ export class SelfModificationCommandService {
         id: result.changeId || previewId,
         artifactId: result.changeId || previewId,
       },
-      operationContext,
+      this.mergeCentralApprovalId(operationContext, gate.approvalId),
     );
   }
 
@@ -298,7 +396,38 @@ export class SelfModificationCommandService {
     requestedBy: string,
     options: SelfModificationRollbackOptions = {},
     operationContext?: SelfmodOperationContext,
+    executionOptions?: SelfModificationExecutionOptions,
   ): Promise<SelfModificationRollbackResult> {
+    const gate = await this.resolveSelfmodExecutionGate({
+      kind: 'rollback',
+      requestedValue: changeId,
+      requestedBy,
+      reason: `Rollback selfmod change ${changeId} after review.`,
+      operationContext,
+      executionOptions,
+    });
+    if (!gate.allowed) {
+      const blocked: SelfModificationRollbackResult = {
+        success: false,
+        changeId,
+        restoredFiles: 0,
+        skippedConflicts: [],
+        summary: gate.summary,
+        approvalId: gate.approvalId,
+      };
+      return this.withSelfModificationLifecycle(
+        blocked,
+        {
+          operation: 'rollback',
+          requestedBy,
+          objective: `Rollback selfmod change ${changeId}.`,
+          id: changeId,
+          artifactId: changeId,
+        },
+        this.mergeCentralApprovalId(operationContext, gate.approvalId),
+      );
+    }
+
     const operation = await this.applySupport.rollbackChangeSetOperation(changeId, requestedBy, options);
     const result = this.withSelfModificationLifecycle(
       operation.result,
@@ -312,7 +441,7 @@ export class SelfModificationCommandService {
           ? { relativePaths: operation.changes.map((change) => change.relativePath) }
           : undefined,
       },
-      operationContext,
+      this.mergeCentralApprovalId(operationContext, gate.approvalId),
     );
     if (!operation.historyRecordProcessed) {
       return result;
@@ -320,6 +449,111 @@ export class SelfModificationCommandService {
 
     const receiptPath = this.tryWriteRollbackReceipt(changeId, requestedBy, result, operation.changes);
     return { ...result, rollbackReceiptPath: receiptPath };
+  }
+
+  /**
+   * Creates (or reuses) the central pending approval request for a successful
+   * preview so the operator can release the mutation with /approve. Returns
+   * null when no registry is wired or the preview did not succeed.
+   */
+  private async createCentralApplyApprovalRequest(
+    result: { success: boolean; previewId?: string },
+    requestedBy: string,
+  ): Promise<string | null> {
+    if (!this.permissionService || !result.success || !result.previewId) {
+      return null;
+    }
+    try {
+      const request = await this.permissionService.createRequest({
+        executor: 'selfmod',
+        kind: 'apply',
+        requested_value: result.previewId,
+        requested_by: requestedBy,
+        reason: `Apply selfmod preview ${result.previewId} after review.`,
+      });
+      return request.permission_id;
+    } catch (error: unknown) {
+      // Registry failure never blocks the read-only preview; the apply gate
+      // will fail-closed later when it cannot confirm an approval.
+      logger.warn('[Self Modification Command Service] central approval request creation failed', error);
+      return null;
+    }
+  }
+
+  /**
+   * Fail-closed central approval gate for selfmod mutations. Without a wired
+   * registry the legacy behavior is preserved; with one, the mutation only
+   * executes under an approved central request. A blocked attempt reuses the
+   * pending request (idempotent) and reports its permission id so any surface
+   * can relay the /approve instruction.
+   */
+  private async resolveSelfmodExecutionGate(input: {
+    kind: 'apply' | 'rollback';
+    requestedValue: string;
+    requestedBy: string;
+    reason: string;
+    operationContext?: SelfmodOperationContext;
+    executionOptions?: SelfModificationExecutionOptions;
+  }): Promise<{ allowed: boolean; approvalId: string | null; summary: string }> {
+    const permissionService = this.permissionService;
+    if (!permissionService) {
+      return { allowed: true, approvalId: null, summary: '' };
+    }
+
+    try {
+      const createInput = {
+        executor: 'selfmod',
+        kind: input.kind,
+        requested_value: input.requestedValue,
+        requested_by: input.requestedBy,
+        reason: input.reason,
+      };
+      const explicitId = input.executionOptions?.approvalId || null;
+      const explicitRequest = explicitId ? await permissionService.getRequest(explicitId) : undefined;
+      // A decision collected on another surface (`/approve` elsewhere) is not
+      // visible to pending-only creation, so the latest existing decision for
+      // the same target is consulted before a new request is opened.
+      const decidedRequest = explicitRequest
+        ? undefined
+        : await permissionService.findLatestRequest?.({
+            executor: 'selfmod',
+            kind: input.kind,
+            requested_value: input.requestedValue,
+          });
+      const request = explicitRequest ?? decidedRequest ?? (await permissionService.createRequest(createInput));
+
+      const approvedBy = input.executionOptions?.approvedBy || null;
+      if (request.status !== 'approved' && approvedBy) {
+        const approved = await permissionService.approveRequest(request.permission_id, approvedBy);
+        return { allowed: approved.status === 'approved', approvalId: approved.permission_id, summary: '' };
+      }
+      if (request.status === 'approved') {
+        return { allowed: true, approvalId: request.permission_id, summary: '' };
+      }
+      return {
+        allowed: false,
+        approvalId: request.permission_id,
+        summary: `requires central approval — run /approve ${request.permission_id} to release this selfmod ${input.kind}`,
+      };
+    } catch (error: unknown) {
+      // Fail-closed: a broken registry never widens into execution.
+      logger.warn('[Self Modification Command Service] central approval gate failed', error);
+      return {
+        allowed: false,
+        approvalId: input.executionOptions?.approvalId || null,
+        summary: `requires central approval — the permission registry could not confirm it (${asErrorLike(error).message})`,
+      };
+    }
+  }
+
+  private mergeCentralApprovalId(
+    operationContext: SelfmodOperationContext | undefined,
+    approvalId: string | null,
+  ): SelfmodOperationContext {
+    return {
+      ...(operationContext || {}),
+      approvalId: operationContext?.approvalId || approvalId || null,
+    };
   }
 
   /**

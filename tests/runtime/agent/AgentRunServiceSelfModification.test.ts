@@ -278,7 +278,12 @@ describe('AgentRunService selfmod escalation', () => {
     const approved = await gateway.approve(pending.run.approvals[0].id);
 
     expect(applyPreview).toHaveBeenCalledTimes(1);
-    expect(applyPreview).toHaveBeenCalledWith('goal-preview-2', 'operator');
+    expect(applyPreview).toHaveBeenCalledWith(
+      'goal-preview-2',
+      'operator',
+      { surface: 'agent' },
+      { approvedBy: 'operator' },
+    );
     expect(createGoalPreview).not.toHaveBeenCalled();
     expect(rollbackChangeSet).not.toHaveBeenCalled();
     expect(approved?.run.status).toBe('completed');
@@ -353,7 +358,12 @@ describe('AgentRunService selfmod escalation', () => {
     const approved = await gateway.approve(pending.run.approvals[0].id);
 
     expect(applyPreview).toHaveBeenCalledTimes(1);
-    expect(applyPreview).toHaveBeenCalledWith('goal-preview-3', 'operator');
+    expect(applyPreview).toHaveBeenCalledWith(
+      'goal-preview-3',
+      'operator',
+      { surface: 'agent' },
+      { approvedBy: 'operator' },
+    );
     // The durable workflow layer reschedules the failed resume instead of duplicating the apply attempt.
     expect(approved?.run.status).toBe('queued');
     expect(approved?.run.summary).toContain('rescheduled');
@@ -383,10 +393,17 @@ describe('AgentRunService selfmod escalation', () => {
     );
   });
 
-  it('keeps approved selfmod.rollback as an approval record without executing the rollback service', async () => {
+  it('executes rollbackChangeSet through the service once when the selfmod.rollback approval is approved', async () => {
     const createGoalPreview = jest.fn();
     const applyPreview = jest.fn();
-    const rollbackChangeSet = jest.fn();
+    const rollbackChangeSet = jest.fn().mockResolvedValue({
+      success: true,
+      changeId: 'change-321',
+      restoredFiles: 2,
+      skippedConflicts: [],
+      summary: 'Rollback completed for change-321.',
+      rollbackReceiptPath: 'data/runtime/selfmod-history/rollback-change-321.json',
+    });
     const gateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-27T11:25:00.000Z'),
       idFactory: createIdFactory(),
@@ -402,19 +419,90 @@ describe('AgentRunService selfmod escalation', () => {
     });
     const approved = await gateway.approve(pending.run.approvals[0].id);
 
-    expect(rollbackChangeSet).not.toHaveBeenCalled();
+    expect(rollbackChangeSet).toHaveBeenCalledTimes(1);
+    expect(rollbackChangeSet).toHaveBeenCalledWith(
+      'change-321',
+      'operator',
+      {},
+      { surface: 'agent' },
+      { approvedBy: 'operator' },
+    );
     expect(applyPreview).not.toHaveBeenCalled();
     expect(approved?.run.status).toBe('completed');
+    expect(approved?.run.summary).toBe('Rollback completed for change-321.');
     expect(approved?.run.metadata.selfModificationActionProposal).toEqual(
       expect.objectContaining({
         operation: 'rollback',
-        targetId: 'change-321',
-        approvalOnly: true,
+        executedViaApproval: true,
+        approvalOnly: false,
         directExecution: false,
         applyServiceCalled: false,
-        rollbackServiceCalled: false,
+        rollbackServiceCalled: true,
+        rollbackResult: expect.objectContaining({
+          success: true,
+          changeId: 'change-321',
+          restoredFiles: 2,
+        }),
       }),
     );
-    expect(approved?.replies[0].text).toContain('Use the existing owner/trusted flow');
+    expect(approved?.run.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'tool',
+          title: 'Selfmod rollback executed via approved approval',
+          status: 'done',
+          metadata: expect.objectContaining({
+            executedViaApproval: true,
+            rollbackServiceCalled: true,
+          }),
+        }),
+      ]),
+    );
+    expect(approved?.replies[0].text).toContain('Files restaurados: 2');
+    expect(approved?.replies[0].text).toContain('Rollback receipt: data/runtime/selfmod-history/rollback-change-321.json');
+  });
+
+  it('reports drifted-file conflicts from an approved rollback in the run reply', async () => {
+    const applyPreview = jest.fn();
+    const rollbackChangeSet = jest.fn().mockResolvedValue({
+      success: true,
+      changeId: 'change-77',
+      restoredFiles: 1,
+      skippedConflicts: [
+        {
+          relativePath: 'skills/pack-a/SKILL.md',
+          absolutePath: 'C:/workspace/skills/pack-a/SKILL.md',
+          reason: 'content drifted since apply',
+        },
+      ],
+      summary: 'Rollback kept 1 drifted file.',
+    });
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-27T11:30:00.000Z'),
+      idFactory: createIdFactory(),
+      selfModificationService: asPartial({ createGoalPreview: jest.fn(), applyPreview, rollbackChangeSet }),
+    });
+
+    const pending = await gateway.handle({
+      userId: 'operator',
+      channel: 'telegram',
+      sessionId: 'telegram:42',
+      text: 'reverta o changeset change-77 com seguranca',
+      requestedTools: ['selfmod.rollback'],
+    });
+    const approved = await gateway.approve(pending.run.approvals[0].id);
+
+    expect(approved?.run.status).toBe('completed');
+    expect(approved?.run.summary).toBe('Rollback kept 1 drifted file.');
+    expect(approved?.replies[0].text).toContain('Preserved (content drifted since apply): skills/pack-a/SKILL.md');
+    expect(approved?.run.metadata.selfModificationActionProposal).toEqual(
+      expect.objectContaining({
+        rollbackResult: expect.objectContaining({
+          skippedConflicts: [
+            expect.objectContaining({ relativePath: 'skills/pack-a/SKILL.md' }),
+          ],
+        }),
+      }),
+    );
   });
 });
