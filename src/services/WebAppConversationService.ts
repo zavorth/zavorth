@@ -46,6 +46,12 @@ import {
 } from './WebAppConversationInlineData.js';
 
 import { ZavorthFirstBootDetectionService } from './ZavorthFirstBootDetectionService.js';
+import {
+  parseAnnotateEvidenceSubmission,
+  recordAnnotateEvidence,
+} from './proof/AnnotateEvidenceProof.js';
+import { resolveProofLedgerOnce } from './proof/ProofLedgerComposition.js';
+import type { ProofLedgerService } from './proof/ProofLedgerService.js';
 import { ZavorthConversationalSetupService } from './ZavorthConversationalSetupService.js';
 import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from './ZavorthContextualTipsService.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
@@ -75,6 +81,8 @@ type WebAppConversationDeps = {
   agentGateway?: ZavorthAgentGateway | null;
   surfaceOperationalIntentService?: Pick<SurfaceOperationalIntentService, 'decideResponse'> | null;
   executionEngineRouter?: Pick<ExecutionEngineRouterService, 'decide'> | null;
+  /** Central proof ledger for turn receipts; defaults to the container singleton. */
+  proofLedger?: Pick<ProofLedgerService, 'append'> | null;
 };
 
 export class WebAppConversationService {
@@ -165,6 +173,14 @@ private readonly audioTranscription = new AudioTranscriptionService({
     this.deps.realtime.ensureSession(sessionId);
     const resourceImpact = await this.planResourceImpact(message);
     this.deps.realtime.recordUserMessage(sessionId, message, null, normalizedComposerPayload.mentions);
+
+    // The turn is accepted: if it was fed by pinned annotations, the runtime
+    // records the durable receipt — every surface's evidence lands in the same
+    // central ledger, and a malformed or failing write never blocks the send.
+    const annotateEvidence = parseAnnotateEvidenceSubmission(body.annotate_evidence);
+    if (annotateEvidence) {
+      recordAnnotateEvidence(this.deps.proofLedger ?? resolveProofLedgerOnce(), annotateEvidence, sessionId);
+    }
 
     // Deterministic shared-surface commands must remain available during first run.
     // Onboarding is a conversational fallback, not an authorization boundary, and

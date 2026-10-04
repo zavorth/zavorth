@@ -2131,6 +2131,25 @@ export interface PromptSubmitParams {
   confirm_truncate?: boolean | null
   confirm_empty_truncate?: boolean | null
   rebind_survivor_row_ids?: number[] | null
+  /** Structured annotation evidence riding the turn it fed; the runtime records the receipt in the central proof ledger. */
+  annotate_evidence?: AnnotateEvidenceProofSubmission | null
+}
+/** Wire shape of annotation evidence on prompt.submit — mirrors the shared AnnotateEvidence contract minus the packed prompt. */
+export interface AnnotateEvidenceProofSubmission {
+  version: 'annotate-evidence/v1'
+  evidenceId: string
+  sessionId: string | null
+  pageUrl: string | null
+  createdAt: string
+  pinCount: number
+  items: AnnotateEvidenceProofItem[]
+  annotationsHash: string
+}
+export interface AnnotateEvidenceProofItem {
+  number: number
+  kind: 'area' | 'element'
+  identity: string
+  note: string
 }
 /** ``status`` is absent only on the typed-stop-phrase reply (``voice_stopped``). After a truncation the survivor row ids let the client rebind its cached ``rowId``s (``None`` map entries: drop the cached id). ``turn_isolation`` marks a compute-host dispatch. */
 export interface PromptSubmitResult {

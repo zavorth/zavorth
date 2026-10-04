@@ -1154,3 +1154,117 @@ function createImpact() {
     warnings: [],
   };
 }
+
+describe('WebAppConversationService annotate evidence receipts', () => {
+  let personalizationSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    personalizationSpy = jest.spyOn(FirstRunPersonalizationService.prototype, 'getStatus').mockReturnValue({
+      pending: false,
+      reasons: [],
+      files: {
+        identity: '',
+        soul: '',
+        user: '',
+        bootstrap: '',
+        domain: '',
+        learningStyle: '',
+        errorHandling: '',
+        outputFormat: '',
+        timeAutomation: '',
+      },
+      bootstrapExists: false,
+      missingUserFields: [],
+      identityName: 'Zavorth',
+    });
+  });
+
+  afterEach(() => {
+    personalizationSpy.mockRestore();
+  });
+
+  function createEvidenceLedger() {
+    const appended: unknown[] = [];
+
+    return {
+      appended,
+      ledger: {
+        append: jest.fn((event: unknown) => {
+          appended.push(event);
+          return event;
+        }),
+      },
+    };
+  }
+
+  function sampleEvidenceBody() {
+    return {
+      version: 'annotate-evidence/v1',
+      evidenceId: 'annotate-run-1',
+      sessionId: 'session-web-annotate',
+      pageUrl: 'http://127.0.0.1:4173/',
+      createdAt: '2026-10-03T11:59:00.000Z',
+      pinCount: 1,
+      items: [{ identity: 'header h1', kind: 'element', note: 'Larger title', number: 1 }],
+      annotationsHash: 'fnv1a-0123abcd',
+    };
+  }
+
+  function createService(ledger: unknown, realtime = createRealtimeMock()) {
+    const sharedSurface = { maybeHandle: jest.fn(async () => true) };
+
+    return {
+      realtime,
+      service: new WebAppConversationService({
+        runtime: asPartial(createRuntime()),
+        realtime: asPartial(realtime),
+        getGatewaySessionTools: () => asPartial({ sendToSession: jest.fn() }),
+        getSharedSurfaceCommandService: () => asPartial(sharedSurface),
+        proofLedger: asPartial(ledger),
+      }),
+    };
+  }
+
+  it('records the evidence receipt on the central ledger when the send carries it', async () => {
+    const { appended, ledger } = createEvidenceLedger();
+    const { service } = createService(ledger);
+
+    await service.processChatSend({
+      sessionId: 'session-web-annotate',
+      message: 'Fix the header per my comments',
+      annotate_evidence: sampleEvidenceBody(),
+    });
+
+    expect(appended).toHaveLength(1);
+    const event = appended[0] as { kind?: string; runId?: string; source?: string };
+    expect(event.kind).toBe('evidence');
+    expect(event.runId).toBe('session-web-annotate');
+    expect(event.source).toBe('annotate-evidence');
+  });
+
+  it('never touches the ledger when the send carries no evidence', async () => {
+    const { appended, ledger } = createEvidenceLedger();
+    const { service } = createService(ledger);
+
+    await service.processChatSend({
+      sessionId: 'session-web-plain',
+      message: 'Just a normal message',
+    });
+
+    expect(appended).toHaveLength(0);
+  });
+
+  it('drops a malformed evidence payload instead of blocking the send', async () => {
+    const { appended, ledger } = createEvidenceLedger();
+    const { service, realtime } = createService(ledger);
+
+    await service.processChatSend({
+      sessionId: 'session-web-bad',
+      message: 'Comments attached but broken',
+      annotate_evidence: { version: 'bogus/v1' },
+    });
+
+    expect(appended).toHaveLength(0);
+    expect(realtime.recordUserMessage).toHaveBeenCalled();
+  });
+});
