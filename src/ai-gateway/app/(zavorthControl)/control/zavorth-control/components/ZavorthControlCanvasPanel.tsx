@@ -945,6 +945,179 @@ function renderInlineMarkdown(text: string): React.ReactNode {
  * ZavorthControlCanvasPanel Component
  * Interactive split-screen canvas workspace with 6 tab modes.
  */
+
+function buildMeditationAppHtml(
+  themeKey: 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' = 'stone',
+  headingScale = 100,
+  bodyScale = 100,
+  fontFamily: 'inter' | 'playfair' | 'jetbrains' | 'syne' = 'inter',
+  isDark = false,
+): string {
+  const themes = {
+    stone: { bg: isDark ? '#141518' : '#f4f1eb', text: isDark ? '#f3f4f6' : '#18191b', card: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)', accent: '#c85d3e' },
+    moss: { bg: isDark ? '#131913' : '#eef2eb', text: isDark ? '#f3f4f6' : '#192018', card: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)', accent: '#5b7553' },
+    mist: { bg: isDark ? '#14181d' : '#edf1f5', text: isDark ? '#f3f4f6' : '#1c2128', card: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)', accent: '#7b8794' },
+    clay: { bg: isDark ? '#1c1611' : '#faf6f0', text: isDark ? '#f3f4f6' : '#231d16', card: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)', accent: '#c99a6b' },
+    dusk: { bg: isDark ? '#151620' : '#1c1d26', text: '#f3f4f6', card: 'rgba(255,255,255,0.08)', accent: '#8b8fb3' },
+    sakura: { bg: isDark ? '#1c1414' : '#faf2f2', text: isDark ? '#f3f4f6' : '#241a1a', card: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)', accent: '#d4a5a5' },
+    ink: { bg: '#121316', text: '#f9fafb', card: '#1a1c22', accent: '#e5e7eb' },
+  };
+  const t = themes[themeKey] || themes.stone;
+  const fonts = {
+    inter: "'Inter', -apple-system, sans-serif",
+    playfair: "'Playfair Display', Georgia, serif",
+    jetbrains: "'JetBrains Mono', monospace",
+    syne: "'Syne', sans-serif",
+  };
+  const font = fonts[fontFamily] || fonts.inter;
+  const hScale = headingScale / 100;
+  const bScale = bodyScale / 100;
+
+  return '<!doctype html><html><head><meta charset="utf-8"><style>' +
+'body{margin:0;padding:24px 20px 80px 20px;background:' + t.bg + ';color:' + t.text + ';font-family:' + font + ';-webkit-font-smoothing:antialiased;box-sizing:border-box}' +
+'.greeting{font-size:' + (11 * bScale) + 'px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;opacity:0.6}' +
+'.name{font-size:' + (28 * hScale) + 'px;font-weight:750;margin:4px 0 20px 0;letter-spacing:-0.02em}' +
+'.intention-card{background:' + t.card + ';backdrop-filter:blur(12px);border-radius:18px;padding:18px;margin-bottom:22px;border:1px solid rgba(0,0,0,0.06)}' +
+'.intention-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;opacity:0.6;margin-bottom:6px}' +
+'.intention-quote{font-size:' + (13.5 * bScale) + 'px;font-style:italic;line-height:1.45;opacity:0.85}' +
+'.section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;opacity:0.6;margin-bottom:12px}' +
+'.player-card{background:' + t.card + ';border-radius:20px;padding:20px;border:1px solid rgba(0,0,0,0.06);position:relative}' +
+'.player-tag{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:' + t.accent + '}' +
+'.player-title{font-size:' + (19 * hScale) + 'px;font-weight:700;margin:6px 0 14px 0}' +
+'.player-progress{width:100%;height:4px;background:rgba(0,0,0,0.1);border-radius:2px;overflow:hidden;margin-bottom:12px}' +
+'.player-bar{width:45%;height:100%;background:' + t.accent + ';border-radius:2px}' +
+'.player-meta{display:flex;justify-content:space-between;font-size:11px;opacity:0.6}' +
+'.explore-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px}' +
+'.explore-chip{background:' + t.card + ';border-radius:14px;padding:14px 8px;text-align:center;font-size:11.5px;font-weight:600;border:1px solid rgba(0,0,0,0.05)}' +
+'.tab-bar{position:fixed;bottom:12px;left:20px;right:20px;height:50px;background:' + t.card + ';backdrop-filter:blur(20px);border-radius:25px;border:1px solid rgba(0,0,0,0.08);display:flex;align-items:center;justify-content:space-around;font-size:11px;font-weight:600}' +
+'</style></head><body>' +
+'<div class="greeting">GOOD MORNING</div>' +
+'<div class="name">Jared</div>' +
+'<div class="intention-card">' +
+'  <div class="intention-tag">DAILY INTENTION</div>' +
+'  <div class="intention-quote">&ldquo;Let each breath return you to what is already whole.&rdquo;</div>' +
+'</div>' +
+'<div class="section-title">Continue</div>' +
+'<div class="player-card">' +
+'  <div class="player-tag">&#x25C7; AMBIENT SOUNDSCAPE</div>' +
+'  <div class="player-title">Forest Rain</div>' +
+'  <div class="player-progress"><div class="player-bar"></div></div>' +
+'  <div class="player-meta"><span>12:44</span><span>17:16 remaining</span></div>' +
+'</div>' +
+'<div class="explore-grid">' +
+'  <div class="explore-chip">&#x2600;<br>Breathwork</div>' +
+'  <div class="explore-chip">&#x266B;<br>Soundscapes</div>' +
+'  <div class="explore-chip">&#x263E;<br>Sleep</div>' +
+'</div>' +
+'<div class="tab-bar">' +
+'  <span>&#x2302; Home</span>' +
+'  <span>&#x25CE; Meditate</span>' +
+'  <span>&#x263A; Profile</span>' +
+'</div>' +
+'</body></html>';
+}
+
+function buildPackFeedHtml(
+  themeKey: 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' = 'stone',
+  headingScale = 100,
+  bodyScale = 100,
+  fontFamily: 'inter' | 'playfair' | 'jetbrains' | 'syne' = 'inter',
+  isDark = false,
+): string {
+  const themes = {
+    stone: { bg: isDark ? '#141518' : '#faf8f5', text: isDark ? '#f3f4f6' : '#18191b', card: isDark ? '#1c1e24' : '#ffffff', accent: '#c85d3e' },
+    moss: { bg: isDark ? '#131913' : '#f4f7f2', text: isDark ? '#f3f4f6' : '#192018', card: isDark ? '#1a221b' : '#ffffff', accent: '#5b7553' },
+    mist: { bg: isDark ? '#14181d' : '#f2f5f8', text: isDark ? '#f3f4f6' : '#1c2128', card: isDark ? '#1c222b' : '#ffffff', accent: '#7b8794' },
+    clay: { bg: isDark ? '#1c1611' : '#fdf9f4', text: isDark ? '#f3f4f6' : '#231d16', card: isDark ? '#261f18' : '#ffffff', accent: '#c99a6b' },
+    dusk: { bg: '#1c1d26', text: '#f3f4f6', card: '#252733', accent: '#8b8fb3' },
+    sakura: { bg: isDark ? '#1c1414' : '#fdf5f5', text: isDark ? '#f3f4f6' : '#241a1a', card: isDark ? '#251b1b' : '#ffffff', accent: '#d4a5a5' },
+    ink: { bg: '#121316', text: '#f9fafb', card: '#1a1c22', accent: '#e5e7eb' },
+  };
+  const t = themes[themeKey] || themes.stone;
+  const fonts = {
+    inter: "'Inter', -apple-system, sans-serif",
+    playfair: "'Playfair Display', Georgia, serif",
+    jetbrains: "'JetBrains Mono', monospace",
+    syne: "'Syne', sans-serif",
+  };
+  const font = fonts[fontFamily] || fonts.inter;
+  const hScale = headingScale / 100;
+  const bScale = bodyScale / 100;
+
+  return '<!doctype html><html><head><meta charset="utf-8"><style>' +
+'body{margin:0;background:' + t.bg + ';color:' + t.text + ';font-family:' + font + ';display:flex;height:100vh;overflow:hidden}' +
+'.nav{width:200px;border-right:1px solid rgba(0,0,0,0.08);padding:24px 18px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}' +
+'.nav-brand{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:20px}' +
+'.nav-item{padding:8px 12px;border-radius:10px;font-size:13px;font-weight:550;color:#6b7280;text-decoration:none}' +
+'.nav-item--active{background:rgba(0,0,0,0.06);color:' + t.text + ';font-weight:700}' +
+'.main{flex:1;overflow-y:auto;padding:30px 36px;display:flex;flex-direction:column;gap:20px}' +
+'.feed-header{display:flex;justify-content:space-between;align-items:flex-start}' +
+'.date{font-size:12px;color:#6b7280;font-weight:500}' +
+'.title{font-size:' + (26 * hScale) + 'px;font-weight:750;margin:4px 0 6px 0}' +
+'.subtitle{font-size:' + (13.5 * bScale) + 'px;color:#6b7280}' +
+'.btn-new{background:#111827;color:#fff;padding:8px 16px;border-radius:10px;font-size:12.5px;font-weight:600;border:none;cursor:pointer}' +
+'.composer{background:' + t.card + ';border:1px solid rgba(0,0,0,0.08);border-radius:14px;padding:16px;display:flex;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,0.03)}' +
+'.avatar{width:36px;height:36px;border-radius:50%;background:#d97706;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}' +
+'.input{flex:1;border:none;outline:none;font-size:13.5px;font-family:inherit;background:transparent}' +
+'.post-card{background:' + t.card + ';border:1px solid rgba(0,0,0,0.08);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,0.03)}' +
+'.post-author{display:flex;align-items:center;gap:10px}' +
+'.post-text{font-size:' + (13.5 * bScale) + 'px;line-height:1.5;color:#4b5563}' +
+'.post-media-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:200px}' +
+'.post-media{border-radius:10px;background:repeating-linear-gradient(45deg,#e5e7eb,#e5e7eb 10px,#f3f4f6 10px,#f3f4f6 20px);display:flex;align-items:flex-end;padding:10px;font-size:11px;font-family:monospace;color:#6b7280}' +
+'.sidebar{width:260px;border-left:1px solid rgba(0,0,0,0.08);padding:24px 18px;display:flex;flex-direction:column;gap:18px;flex-shrink:0}' +
+'.side-card{background:' + t.card + ';border:1px solid rgba(0,0,0,0.08);border-radius:14px;padding:14px}' +
+'.side-title{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#6b7280;margin-bottom:10px}' +
+'</style></head><body>' +
+'<div class="nav">' +
+'  <div class="nav-brand">&#x25C9; Pack</div>' +
+'  <div class="nav-item nav-item--active">Feed</div>' +
+'  <div class="nav-item">Nearby</div>' +
+'  <div class="nav-item">Parks</div>' +
+'  <div class="nav-item">Playdates</div>' +
+'  <div class="nav-item">Bulletin <span style="color:#ef4444">&#x25CF;</span></div>' +
+'  <div class="nav-item">Messages</div>' +
+'</div>' +
+'<div class="main">' +
+'  <div class="feed-header">' +
+'    <div>' +
+'      <div class="date">Today &middot; Fri, Apr 17</div>' +
+'      <div class="title">Good morning, Biscuit.</div>' +
+'      <div class="subtitle">7 in your pack posted &middot; 32 dogs nearby &middot; 52&deg;F cloudy, good sniffing weather</div>' +
+'    </div>' +
+'    <button class="btn-new">+ New post</button>' +
+'  </div>' +
+'  <div class="composer">' +
+'    <div class="avatar">B</div>' +
+'    <input class="input" placeholder="What\'s Biscuit up to?">' +
+'  </div>' +
+'  <div class="post-card">' +
+'    <div class="post-author">' +
+'      <div class="avatar" style="background:#1f2937">O</div>' +
+'      <div><strong>Olive</strong> <small style="color:#9ca3af">Border Collie &middot; 14m</small></div>' +
+'    </div>' +
+'    <div class="post-text">Olive found a stick roughly the size of a canoe. She is not letting go. Please send help, snacks, a smaller stick.</div>' +
+'    <div class="post-media-grid">' +
+'      <div class="post-media"><span>olive + giant stick</span></div>' +
+'      <div class="post-media"><span>victory lap</span></div>' +
+'    </div>' +
+'  </div>' +
+'</div>' +
+'<div class="sidebar">' +
+'  <div class="side-card">' +
+'    <div class="side-title">Who\'s out right now &middot; <span style="color:#10b981">Live</span></div>' +
+'    <p style="font-size:13px;margin:0 0 4px 0"><strong>Prospect Park &mdash; Long Meadow</strong></p>' +
+'    <small style="color:#9ca3af">0.4 mi &middot; big dogs, off-leash hrs &middot; 9 dogs</small>' +
+'  </div>' +
+'  <div class="side-card">' +
+'    <div class="side-title">Local alerts</div>' +
+'    <div style="background:rgba(239,68,68,0.1);color:#dc2626;padding:8px;border-radius:8px;font-size:12px">' +
+'      <strong>alert</strong> Lost: senior beagle named Rufus' +
+'    </div>' +
+'  </div>' +
+'</div>' +
+'</body></html>';
+}
+
 export function ZavorthControlCanvasPanel({
   initialTab = 'editor',
   activeTab: controlledTab,
@@ -1189,6 +1362,28 @@ export function ZavorthControlCanvasPanel({
   const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
 
   const [tokenOverrides, setTokenOverrides] = useState<Record<string, string>>({});
+  // Claude Design Living Canvas States
+  const [isTweaksOpen, setIsTweaksOpen] = useState(true);
+  const [isCommentCardOpen, setIsCommentCardOpen] = useState(false);
+  const [commentCardText, setCommentCardText] = useState('Add a dark mode toggle');
+  const [activeThemeKey, setActiveThemeKey] = useState<'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink'>('stone');
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [headingSizePercent, setHeadingSizePercent] = useState(100);
+  const [bodySizePercent, setBodySizePercent] = useState(100);
+  const [activeFontKey, setActiveFontKey] = useState<'inter' | 'playfair' | 'jetbrains' | 'syne'>('inter');
+  const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
+  const [leftRailTab, setLeftRailTab] = useState<'chat' | 'comments' | 'dev'>('chat');
+
+  const handleShareLink = useCallback(() => {
+    const token = 'zvsh_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    const url = 'http://127.0.0.1:4040/session/' + (activeSessionId || 'sess-active') + '/share/' + token;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    setShareLinkToast(url);
+    setTimeout(() => setShareLinkToast(null), 4000);
+  }, [activeSessionId]);
+
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2535,6 +2730,36 @@ export function ZavorthControlCanvasPanel({
                     <span>Grid</span>
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className={`zv-btn zv-btn--xs ${isTweaksOpen ? 'zv-btn--active-tweaks' : 'zv-btn--ghost'}`}
+                  onClick={() => setIsTweaksOpen((prev) => !prev)}
+                  title="Toggle Tweaks Panel"
+                  aria-label="Toggle Tweaks Panel"
+                >
+                  <span className="zv-btn-icon"><SlidersIcon /></span>
+                  <span>Tweaks</span>
+                </button>
+                <button
+                  type="button"
+                  className={`zv-btn zv-btn--xs ${isCommentCardOpen ? 'zv-btn--active-comment' : 'zv-btn--ghost'}`}
+                  onClick={() => setIsCommentCardOpen((prev) => !prev)}
+                  title="Toggle In-Canvas Comment"
+                  aria-label="Toggle In-Canvas Comment"
+                >
+                  <span className="zv-btn-icon"><CritiqueIcon /></span>
+                  <span>Comment</span>
+                </button>
+                <button
+                  type="button"
+                  className="zv-btn zv-btn--xs zv-btn--claude-share"
+                  onClick={handleShareLink}
+                  title="Share Prototype Link"
+                  aria-label="Share Prototype Link"
+                >
+                  <span className="zv-btn-icon">🔗</span>
+                  <span>Share Link</span>
+                </button>
                 <span className="zv-canvas-cost-chip">
                   Estimated cost: ~${((activeVariant?.estimatedCostUsd || 0.015)).toFixed(3)}
                 </span>
@@ -2615,20 +2840,54 @@ export function ZavorthControlCanvasPanel({
                         </header>
 
                         <div className="zv-canvas-variant-preview-wrapper">
-                          {variant.previewUrl || previewUrl ? (
-                            <iframe
-                              className="zv-canvas-variant-iframe"
-                              title={`Preview ${variant.label || variant.name || variant.id}`}
-                              sandbox="allow-scripts allow-same-origin"
-                              src={variant.previewUrl || previewUrl || undefined}
-                            />
+                          {effectiveArtboardLayout === '1-up' && viewportDevice === 'mobile' ? (
+                            <div className="zv-device-frame zv-device-frame--mobile">
+                              <div className="zv-iphone-header">
+                                <span className="zv-iphone-time">9:41</span>
+                                <div className="zv-iphone-dynamic-island" />
+                                <div className="zv-iphone-status-icons">
+                                  <span>●●●●</span>
+                                  <span>☵</span>
+                                  <span>■■</span>
+                                </div>
+                              </div>
+                              <div className="zv-iphone-body">
+                                <iframe
+                                  className="zv-canvas-variant-iframe zv-claude-prototype-iframe"
+                                  title={`Preview ${variant.label || variant.name || variant.id}`}
+                                  sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
+                                  src={variant.previewUrl || previewUrl || undefined}
+                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode)) : undefined}
+                                />
+                              </div>
+                              <div className="zv-iphone-home-indicator" />
+                            </div>
+                          ) : effectiveArtboardLayout === '1-up' ? (
+                            <div className="zv-device-frame zv-device-frame--desktop">
+                              <iframe
+                                className="zv-canvas-variant-iframe zv-claude-prototype-iframe"
+                                title={`Preview ${variant.label || variant.name || variant.id}`}
+                                sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
+                                src={variant.previewUrl || previewUrl || undefined}
+                                srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildPackFeedHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode)) : undefined}
+                              />
+                            </div>
                           ) : (
-                            <iframe
-                              className="zv-canvas-variant-iframe"
-                              title={`Preview ${variant.label || variant.name || variant.id}`}
-                              sandbox="allow-scripts"
-                              srcDoc={localCode}
-                            />
+                            variant.previewUrl || previewUrl ? (
+                              <iframe
+                                className="zv-canvas-variant-iframe"
+                                title={`Preview ${variant.label || variant.name || variant.id}`}
+                                sandbox="allow-scripts allow-same-origin"
+                                src={variant.previewUrl || previewUrl || undefined}
+                              />
+                            ) : (
+                              <iframe
+                                className="zv-canvas-variant-iframe"
+                                title={`Preview ${variant.label || variant.name || variant.id}`}
+                                sandbox="allow-scripts"
+                                srcDoc={controlledCodeContent || (index === 1 ? buildPackFeedHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode) : buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode))}
+                              />
+                            )
                           )}
                         </div>
 
@@ -2657,6 +2916,191 @@ export function ZavorthControlCanvasPanel({
                     );
                   })}
               </div>
+
+              {/* Floating Tweaks Panel (Claude Design Standard) */}
+              {isTweaksOpen && (
+                <div className="zv-floating-tweaks-card" role="region" aria-label="Living Tweaks Panel">
+                  <header className="zv-tweaks-header">
+                    <div className="zv-tweaks-title-row">
+                      <span className="zv-tweaks-icon"><SlidersIcon /></span>
+                      <strong>Tweaks</strong>
+                    </div>
+                    <div className="zv-tweaks-header-actions">
+                      <button
+                        type="button"
+                        className={`zv-tweaks-theme-toggle ${isDarkMode ? 'zv-tweaks-theme-toggle--dark' : ''}`}
+                        onClick={() => setIsDarkMode((prev) => !prev)}
+                        title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+                        aria-label="Toggle Light/Dark Theme"
+                      >
+                        {isDarkMode ? '🌙 Dark' : '☀️ Light'}
+                      </button>
+                      <button
+                        type="button"
+                        className="zv-tweaks-close-btn"
+                        onClick={() => setIsTweaksOpen(false)}
+                        aria-label="Close Tweaks Panel"
+                      >
+                        <CloseIcon />
+                      </button>
+                    </div>
+                  </header>
+
+                  <div className="zv-tweaks-body">
+                    {/* 7 Authentic Claude Design Swatches */}
+                    <div className="zv-tweaks-section">
+                      <span className="zv-tweaks-label">Theme Palette</span>
+                      <div className="zv-tweaks-swatches" role="radiogroup" aria-label="Theme Swatches">
+                        {(
+                          [
+                            { id: 'stone', label: 'Stone', hex: '#c85d3e' },
+                            { id: 'moss', label: 'Moss', hex: '#5b7553' },
+                            { id: 'mist', label: 'Mist', hex: '#7b8794' },
+                            { id: 'clay', label: 'Clay', hex: '#c99a6b' },
+                            { id: 'dusk', label: 'Dusk', hex: '#8b8fb3' },
+                            { id: 'sakura', label: 'Sakura', hex: '#d4a5a5' },
+                            { id: 'ink', label: 'Ink', hex: '#121316' },
+                          ] as const
+                        ).map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            className={`zv-tweak-swatch-dot ${activeThemeKey === s.id ? 'zv-tweak-swatch-dot--active' : ''}`}
+                            style={{ backgroundColor: s.hex }}
+                            onClick={() => setActiveThemeKey(s.id)}
+                            title={s.label}
+                            aria-label={`Theme ${s.label}`}
+                          >
+                            <span className="zv-swatch-tooltip">{s.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Typography Family Pills */}
+                    <div className="zv-tweaks-section">
+                      <span className="zv-tweaks-label">Typography Family</span>
+                      <div className="zv-tweaks-fonts-row" role="radiogroup" aria-label="Font Selection">
+                        {(
+                          [
+                            { id: 'inter', label: 'Inter' },
+                            { id: 'playfair', label: 'Playfair' },
+                            { id: 'jetbrains', label: 'JetBrains' },
+                            { id: 'syne', label: 'Syne' },
+                          ] as const
+                        ).map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            className={`zv-tweak-font-pill ${activeFontKey === f.id ? 'zv-tweak-font-pill--active' : ''}`}
+                            onClick={() => setActiveFontKey(f.id)}
+                            aria-label={`Select ${f.label} Font`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Sliders: Heading & Body */}
+                    <div className="zv-tweaks-section">
+                      <div className="zv-tweaks-slider-row">
+                        <div className="zv-tweaks-slider-meta">
+                          <span className="zv-tweaks-label">Heading Size</span>
+                          <span className="zv-tweaks-val">{headingSizePercent}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="70"
+                          max="150"
+                          value={headingSizePercent}
+                          onChange={(e) => setHeadingSizePercent(Number(e.target.value))}
+                          className="zv-tweak-range"
+                          aria-label="Heading Size Slider"
+                        />
+                      </div>
+
+                      <div className="zv-tweaks-slider-row">
+                        <div className="zv-tweaks-slider-meta">
+                          <span className="zv-tweaks-label">Body Size</span>
+                          <span className="zv-tweaks-val">{bodySizePercent}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="70"
+                          max="150"
+                          value={bodySizePercent}
+                          onChange={(e) => setBodySizePercent(Number(e.target.value))}
+                          className="zv-tweak-range"
+                          aria-label="Body Size Slider"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="zv-tweaks-footer-badge">
+                      <span>⚡ Instant Zero-Token Updates</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* In-Canvas Comment Card (Claude Design Standard) */}
+              {isCommentCardOpen && (
+                <div className="zv-in-canvas-comment-card" role="dialog" aria-label="Add Canvas Comment">
+                  <header className="zv-comment-card-header">
+                    <span className="zv-comment-card-tag">💬 Comment on Canvas</span>
+                    <button
+                      type="button"
+                      className="zv-comment-card-close"
+                      onClick={() => setIsCommentCardOpen(false)}
+                      aria-label="Close Comment Card"
+                    >
+                      <CloseIcon />
+                    </button>
+                  </header>
+                  <textarea
+                    className="zv-comment-card-textarea"
+                    value={commentCardText}
+                    onChange={(e) => setCommentCardText(e.target.value)}
+                    placeholder="Add design feedback or note on this element..."
+                    rows={3}
+                  />
+                  <footer className="zv-comment-card-actions">
+                    <button
+                      type="button"
+                      className="zv-btn zv-btn--xs zv-btn--ghost"
+                      onClick={() => setIsCommentCardOpen(false)}
+                    >
+                      Discard
+                    </button>
+                    <button
+                      type="button"
+                      className="zv-btn zv-btn--xs zv-btn--secondary"
+                      onClick={() => setIsCommentCardOpen(false)}
+                    >
+                      Queue
+                    </button>
+                    <button
+                      type="button"
+                      className="zv-btn zv-btn--xs zv-btn--claude-send"
+                      onClick={() => {
+                        handleComposerSubmit();
+                        setIsCommentCardOpen(false);
+                      }}
+                    >
+                      Send
+                    </button>
+                  </footer>
+                </div>
+              )}
+
+              {shareLinkToast && (
+                <div className="zv-claude-toast" role="status" aria-live="polite">
+                  <span className="zv-toast-icon">✓</span>
+                  <span>Share link copied to clipboard:</span>
+                  <code>{shareLinkToast}</code>
+                </div>
+              )}
 
               {effectiveArtboardLayout === '1-up' && (
                 <div className="zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">

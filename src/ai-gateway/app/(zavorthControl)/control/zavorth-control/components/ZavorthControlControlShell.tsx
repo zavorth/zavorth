@@ -24,6 +24,7 @@ import { ZavorthControlOverviewSector } from './ZavorthControlOverviewSector';
 
 import { useZavorthControlOperatorWorkbench } from './useZavorthControlOperatorWorkbench';
 import { useZavorthControlSalesPackBusinessMode } from './useZavorthControlSalesPackBusinessMode';
+import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { logger } from '@/shared/utils/logger';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
 
@@ -105,6 +106,7 @@ export function ZavorthControlDock({
 }) {
   const sectors = [
     { id: 'chat', label: 'Chat' },
+    { id: 'studio', label: 'Studio' },
     { id: 'memory', label: 'Memoria' },
     { id: 'skills', label: 'Skills' },
     { id: 'config', label: 'Setup' },
@@ -153,6 +155,9 @@ export function renderZavorthControlFocusedSector({
   const effortControl = viewModel.effortControl;
   const visibleAgentTeamRoles = agentTeamCompiler?.roles?.slice(0, 4) || [];
   switch (activeSectorId) {
+    case "studio":
+    case "canvas":
+      return <CanvasWorkspaceClient panelProps={{ currentUser: model.operator?.userId || 'operator' }} />;
     case "workspace":
       return <ZavorthControlDeveloperWorkspace model={model} />;
     case "gateway":

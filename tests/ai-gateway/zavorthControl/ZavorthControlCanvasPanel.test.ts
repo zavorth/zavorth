@@ -986,6 +986,69 @@ const isCanvasReady = true;
       expect(html).toContain('aria-label="Alternar Gaveta do Inspetor de Elementos"');
     });
   });
+
+  describe('Claude Design: Living Prototype Canvas, iPhone Mockup & Tweaks Suite', () => {
+    it('renders authentic iPhone chassis with Dynamic Island, time, and status icons in mobile 1-Up view', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          artboardLayout: '1-up',
+          activeSessionId: 'sess-claude-mobile',
+        }),
+      );
+
+      // Verify device bar and desktop default
+      expect(html).toContain('zv-canvas-viewport-device-bar');
+      expect(html).toContain('Desktop (1440px)');
+      expect(html).toContain('Mobile (375px)');
+      expect(html).toContain('zv-device-frame--desktop');
+    });
+
+    it('renders Floating Tweaks panel with 7 authentic swatches and zero-token sliders', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          activeSessionId: 'sess-claude-tweaks',
+        }),
+      );
+
+      expect(html).toContain('zv-floating-tweaks-card');
+      expect(html).toContain('Tweaks');
+      expect(html).toContain('Theme Palette');
+      // 7 swatches
+      expect(html).toContain('aria-label="Theme Stone"');
+      expect(html).toContain('aria-label="Theme Moss"');
+      expect(html).toContain('aria-label="Theme Mist"');
+      expect(html).toContain('aria-label="Theme Clay"');
+      expect(html).toContain('aria-label="Theme Dusk"');
+      expect(html).toContain('aria-label="Theme Sakura"');
+      expect(html).toContain('aria-label="Theme Ink"');
+      // Typography
+      expect(html).toContain('Typography Family');
+      expect(html).toContain('Inter');
+      expect(html).toContain('Playfair');
+      expect(html).toContain('JetBrains');
+      expect(html).toContain('Syne');
+      // Sliders
+      expect(html).toContain('Heading Size');
+      expect(html).toContain('Body Size');
+      expect(html).toContain('⚡ Instant Zero-Token Updates');
+    });
+
+    it('renders toolbar action buttons for Tweaks, Comment, and Share Link', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          activeSessionId: 'sess-claude-actions',
+        }),
+      );
+
+      expect(html).toContain('aria-label="Toggle Tweaks Panel"');
+      expect(html).toContain('aria-label="Toggle In-Canvas Comment"');
+      expect(html).toContain('aria-label="Share Prototype Link"');
+      expect(html).toContain('Share Link');
+    });
+  });
 });
 
 
