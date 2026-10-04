@@ -1616,6 +1616,27 @@ export interface LegacyServicesTranslations {
     transport: string;
     zavorth_node_mesh: string;
   };
+  selfmod: {
+    apply: {
+      apply_failed_rollback: string;
+      change_id_not_found: string;
+      change_id_other_user: string;
+      changeset_applied: string;
+      changeset_failed: string;
+      file_changed: string;
+      rollback_completed: string;
+      rollback_interrupted: string;
+      validation_failed_again: string;
+    };
+    preview: {
+      build_failed: string;
+      change_blocked: string;
+      changeset_validation_failed: string;
+      deep_validation_blocked: string;
+      inform_goal: string;
+      no_safe_files: string;
+    };
+  };
   slash: {
     active: string;
     apply: string;

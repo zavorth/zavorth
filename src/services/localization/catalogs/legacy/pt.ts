@@ -851,6 +851,27 @@ export const legacy_pt: LegacyCatalogSection = {
       transport: 'Transporte',
       zavorth_node_mesh: 'Zavorth Node Mesh',
     },
+    selfmod: {
+      apply: {
+        apply_failed_rollback: 'Não foi possível aplicar a mudança em {path}. Os arquivos já escritos foram restaurados ao conteúdo anterior.',
+        change_id_not_found: 'Change id não encontrado. Nada foi revertido.',
+        change_id_other_user: 'Essa mudança foi criada por outro usuário autorizado e não pode ser revertida aqui.',
+        changeset_applied: 'Changeset aplicado em {count} arquivo(s).',
+        changeset_failed: 'Não foi possível concluir a aplicação do changeset.',
+        file_changed: 'O arquivo {path} mudou desde a geração do preview. Gere um novo preview para não aplicar uma alteração desatualizada.',
+        rollback_completed: 'Rollback concluído: {count} arquivo(s) restaurado(s).',
+        rollback_interrupted: 'Rollback interrompido em {path}: {reason}. Os arquivos já processados permanecem restaurados.',
+        validation_failed_again: 'A validação falhou novamente para {path}. A mudança não foi aplicada.',
+      },
+      preview: {
+        build_failed: 'A validação profunda de build falhou: {reason}',
+        change_blocked: 'Mudança bloqueada para {path}: {reason}',
+        changeset_validation_failed: 'A validação falhou para {path}; o preview não foi gerado.',
+        deep_validation_blocked: 'A validação profunda bloqueou a mudança em {path}.',
+        inform_goal: 'Descreva o objetivo que você quer que o selfmod realize.',
+        no_safe_files: 'Nenhum arquivo seguro para modificar foi encontrado para este objetivo.',
+      },
+    },
     slash: {
       active: 'Ativo',
       apply: 'Aplicar',
