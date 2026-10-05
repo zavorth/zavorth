@@ -552,6 +552,23 @@ export const legacy_pt: LegacyCatalogSection = {
       rejected: 'Rejeitado por {user}.',
       requested: 'Aprovação solicitada para: {action}',
     },
+    cards: {
+      title: 'Aprovação necessária: {subject}',
+      item: 'Item nº {ordinal} · {subject}',
+      ref: 'Referência: {shortId}',
+      useButtons: 'Use os botões abaixo ou responda com {approve} · {reject}.',
+      noButtons: 'Esta superfície não tem botões clicáveis. Responda com:',
+      listPending: '/perm — listar aprovações pendentes',
+      actions: {
+        approve: {
+          once: '✓ Aprovar',
+          session: '✓ Aprovar para esta sessão',
+          workspace: '✓ Aprovar para este workspace',
+          persistent: '✓ Aprovar permanentemente',
+        },
+        reject: '✗ Rejeitar',
+      },
+    },
     codex_remote: {
       active: 'Ativo',
       active_profile: 'Perfil ativo',
