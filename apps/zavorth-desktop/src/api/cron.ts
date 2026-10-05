@@ -1,5 +1,6 @@
 import type {
   AutomationBlueprint,
+  CronBudgetOverview,
   CronDeliveryTarget,
   CronJob,
   CronJobCreatePayload,
@@ -60,6 +61,17 @@ export async function getCronDeliveryTargets(): Promise<CronDeliveryTarget[]> {
   })
 
   return targets ?? []
+}
+
+// Daily automation allowance the unified engine's budget gate spends from.
+// Optional surface: absent on backends predating the unified engine.
+export async function getCronBudget(): Promise<CronBudgetOverview> {
+  return zavorthClient<CronBudgetOverview>({
+    ...profileScoped(),
+    ...connectionScoped(),
+    path: '/api/cron/budget',
+    timeoutMs: STARTUP_REQUEST_TIMEOUT_MS
+  })
 }
 
 export function createCronJob(body: CronJobCreatePayload): Promise<CronJob> {

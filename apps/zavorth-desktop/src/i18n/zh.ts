@@ -2757,6 +2757,25 @@ export const zh = defineLocale({
     next: '下次：',
     noRuns: '尚无运行',
     runRunning: '运行中',
+    runSucceeded: '成功',
+    runFailed: '失败',
+    runTimedOut: '超时',
+    runCancelled: '已取消',
+    deadLetterLabel: count => `${count} 个失败运行待处理`,
+    allowanceTitle: '每日配额',
+    allowanceUsed: (used, limit) => `${used} / ${limit}`,
+    allowanceFrozen: '已冻结',
+    allowanceDimensions: {
+      diskMutations: '磁盘变更',
+      shellCommands: 'Shell 命令',
+      networkSends: '网络请求',
+      modelCostUnits: '模型成本单位'
+    },
+    allowanceModes: {
+      observer: '观察者',
+      operator: '操作者',
+      autopilot: '自动驾驶'
+    },
     manage: '管理',
     showRuns: '显示运行记录',
     hideRuns: '隐藏运行记录',
