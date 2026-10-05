@@ -824,3 +824,10 @@ export interface LegacyServicesTranslations {
     tts_generating: string;
   };
 }
+
+/**
+ * Builtin catalog copy for the unified `services` namespace. Structurally a
+ * subset of the migrated legacy services section, so generator-translated
+ * leaves stay interchangeable with the legacy data they supersede.
+ */
+export type ServicesTranslations = Pick<LegacyServicesTranslations, 'cards' | 'selfmod'>;

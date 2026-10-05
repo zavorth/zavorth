@@ -1,4 +1,4 @@
-import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+﻿import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
 import { ComputerUseAgent } from '../../../../agents/ComputerUseAgent.js';
@@ -20,6 +20,7 @@ import { RuntimeRemoteAccessService } from '../../../../runtime/access/RuntimeRe
 import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/core/NodeMeshContract.js';
 import type { ZavorthControlAuthService } from '../../../../services/ZavorthControlAuthService.js';
 import { ZavorthGatewayControlSocketService } from '../../../../services/ZavorthGatewayControlSocketService.js';
+import { resolveSchedulerEngineOnce } from '../../../../services/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
 import { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
 import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTunnelService.js';
@@ -505,6 +506,12 @@ export function createWebAppServiceComposition(
   const zavorthEnsemble = new ZavorthEnsembleService();
   const sessionV2Sockets = new PtyWebSocketServer();
   const gatewayControlSockets = new ZavorthGatewayControlSocketService();
+  // Wire the engine's change signal to the gateway broadcast: every task
+  // mutation (create, update, pause, resume, remove, trigger) pushes a
+  // cron.changed JSON-RPC notification to every connected desktop window.
+  resolveSchedulerEngineOnce().registerChangeListener(() => {
+    gatewayControlSockets.broadcastGatewayEvent({ type: 'cron.changed' });
+  });
   const surfaceRoutes = new WebAppSurfaceRouteService();
   const nodeRoutes = new WebAppNodeRouteService();
   const channelInstall = new ChannelInstallScaffoldService();

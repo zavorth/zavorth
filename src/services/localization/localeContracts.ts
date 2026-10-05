@@ -32,6 +32,7 @@ import type {
   GatewayCatalogSection,
   ChannelApprovalSection,
 } from './contracts/localeCoreContracts.js';
+import type { ServicesTranslations } from './contracts/localeServicesContracts.js';
 
 /**
  * The single locale registry for every surface (CLI, channels, desktop,
@@ -346,4 +347,6 @@ export interface LocalizationCatalog {
   bot?: BotTranslations;
   /** Builtin command copy (slash/typed/natural-language command families). */
   commands?: CommandsTranslations;
+  /** Unified service-layer copy (approval cards, self-modification receipts). */
+  services?: ServicesTranslations;
 }

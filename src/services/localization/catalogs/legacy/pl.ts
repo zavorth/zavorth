@@ -3,7 +3,7 @@
 import type { LegacyCatalogSection, LocalizationCatalog, PluginTipsSection } from '../../localeContracts.js';
 import { en } from '../en.js';
 
-const coreEnglishCatalog = (({ legacy: _legacy, pluginTips: _tips, ...coreSections }) => coreSections)(en);
+const coreEnglishCatalog = (({ legacy: _legacy, pluginTips: _tips, services: _services, ...coreSections }) => coreSections)(en);
 
 export const legacy_pl: LegacyCatalogSection = {
   cli: {

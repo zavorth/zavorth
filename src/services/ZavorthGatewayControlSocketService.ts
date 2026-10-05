@@ -78,6 +78,29 @@ export class ZavorthGatewayControlSocketService {
     this.wss = null;
   }
 
+  /**
+   * Broadcasts a gateway event to every connected client as a JSON-RPC
+   * notification (`{method: 'event', params: GatewayEvent}`) — the wire the
+   * desktop's JsonRpcGatewayClient parses and dispatches to its event hub.
+   * Session-less signals (cron.changed, sessions.changed, …) reach all open
+   * sockets so every window refetches the instant state moves.
+   */
+  public broadcastGatewayEvent(event: { type: string; payload?: unknown }): void {
+    if (!this.wss) {
+      return;
+    }
+    const frame = JSON.stringify({ method: 'event', params: event });
+    for (const client of this.wss.clients) {
+      if (client.readyState === client.OPEN) {
+        try {
+          client.send(frame);
+        } catch (error: unknown) {
+          logger.warn('[ZavorthGatewayControlSocket] broadcast failed', error);
+        }
+      }
+    }
+  }
+
   private ensureNoServerInstance(): void {
     if (this.wss) {
       return;
