@@ -16,10 +16,14 @@ export type ResolvableAgentProfile = {
   args: string[];
   endpoint: string | null;
   promptMode: 'stdin' | 'arg' | 'json';
+  acp?: { serverId?: string | null } | null;
 };
 
-function entryHasResources(entry: TransportChainEntry): boolean {
-  if (entry.kind === 'cli' || entry.kind === 'acp' || entry.kind === 'pty') {
+function entryHasResources(entry: TransportChainEntry, profile: ResolvableAgentProfile): boolean {
+  if (entry.kind === 'acp') {
+    return Boolean(entry.command?.trim() || profile.acp?.serverId?.trim());
+  }
+  if (entry.kind === 'cli' || entry.kind === 'pty') {
     return Boolean(entry.command?.trim());
   }
   return Boolean(entry.endpoint?.trim());
@@ -39,7 +43,7 @@ export function resolveInvocationChain(profile: ResolvableAgentProfile): Transpo
   const candidates = stored.length > 0 ? stored : [legacyFallback];
 
   return candidates
-    .filter(entryHasResources)
+    .filter((entry) => entryHasResources(entry, profile))
     .sort((a, b) => compareTransportKinds(a.kind, b.kind));
 }
 
