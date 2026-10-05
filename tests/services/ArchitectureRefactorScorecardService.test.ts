@@ -61,6 +61,7 @@ describe('ArchitectureRefactorScorecardService', () => {
         summary: {
           posture: 'healthy',
           modulesTracked: 4,
+          crossDomainPairs: 0,
           crossDomainEdges: 0,
           crossDomainViolations: 0,
           entrypointsTracked: 2,
@@ -165,6 +166,7 @@ describe('ArchitectureRefactorScorecardService', () => {
         summary: {
           posture: 'healthy',
           modulesTracked: 2,
+          crossDomainPairs: 0,
           crossDomainEdges: 0,
           crossDomainViolations: 0,
           entrypointsTracked: 1,
@@ -229,6 +231,7 @@ describe('ArchitectureRefactorScorecardService', () => {
         summary: {
           posture: 'critical',
           modulesTracked: 2,
+          crossDomainPairs: 1,
           crossDomainEdges: 1,
           crossDomainViolations: 1,
           entrypointsTracked: 1,
