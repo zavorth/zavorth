@@ -257,3 +257,8 @@ stash_diff.txt
 test_output.txt
 .tmp*
 i18n-coverage-report.html
+
+# BEGIN oh-my-opencode-slim worktrees
+.slim/worktrees/
+.slim/worktrees.json
+# END oh-my-opencode-slim worktrees
