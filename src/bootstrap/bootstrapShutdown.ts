@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { Database } from '../storage/Database.js';
@@ -9,11 +8,9 @@ import type {
   BootstrapSupervisor,
   BootstrapSurfaceRuntime,
 } from './bootstrapTypes.js';
+import { ServiceRegistry } from './ServiceRegistry.js';
+import { ServiceTokens } from './ServiceTokens.js';
 import { logger } from '../logger.js';
-import {
-  CronDrainService,
-  formatCronDrainForLog,
-} from '../services/CronDrainService.js';
 import { drainAllMemoryWrites } from '../services/memory/MemoryWriteWorker.js';
 
 export function registerShutdownHandlers(
@@ -35,7 +32,9 @@ export function registerShutdownHandlers(
       /* ignore */
     }
 
-    // Cron drain visibility before tearing down runtimes
+    // Scheduler drain visibility before tearing down runtimes: the engine
+    // holds new dispatches, waits bounded for in-flight runs, and reports
+    // what the next boot will pick up.
     try {
       const drainTimeoutMs = Math.max(
         0,
@@ -48,24 +47,23 @@ export function registerShutdownHandlers(
           5_000,
         ),
       );
-      const cronDrain = new CronDrainService({
-        runtimeDir: path.join(process.cwd(), 'data', 'runtime'),
-      });
-      const before = cronDrain.buildSnapshot();
-      foundation.logRepo.log('info', 'CronDrain', formatCronDrainForLog(before));
-      if (before.processDueInFlight > 0 || before.dueCount > 0) {
-        const result = await cronDrain.drainForShutdown({ timeoutMs: drainTimeoutMs });
+      if (ServiceRegistry.has(ServiceTokens.SchedulerEngine)) {
+        const engine = ServiceRegistry.get(ServiceTokens.SchedulerEngine);
+        const drained = await engine.drain({ timeoutMs: drainTimeoutMs });
         foundation.logRepo.log(
-          result.timedOut ? 'warn' : 'info',
-          'CronDrain',
-          result.summary,
+          drained.timedOut ? 'warn' : 'info',
+          'SchedulerDrain',
+          `inFlight=${drained.inFlight} due=${drained.dueTasks.length} waitedMs=${drained.waitedMs}` +
+            (drained.dueTasks.length > 0
+              ? ` dueList=[${drained.dueTasks.slice(0, 8).map(task => `${task.id}:${task.name}`).join(', ')}]`
+              : ''),
         );
       }
     } catch (error: unknown) {
       foundation.logRepo.log(
         'warn',
-        'CronDrain',
-        `Cron drain skipped: ${error instanceof Error ? error.message : String(error)}`,
+        'SchedulerDrain',
+        `Scheduler drain skipped: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
 
@@ -132,7 +130,6 @@ export function registerShutdownHandlers(
     await foundation.mcpRuntime.stop();
 
     try {
-      const { ServiceRegistry } = await import('./ServiceRegistry.js');
       ServiceRegistry.disposeAll();
     } catch (error: unknown) {
       foundation.logRepo.log(

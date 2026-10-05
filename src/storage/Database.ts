@@ -402,6 +402,8 @@ export class Database {
     this.ensureColumn('scheduled_tasks', 'paused_reason', 'TEXT');
     this.ensureColumn('scheduled_tasks', 'last_failure_at', 'TEXT');
     this.ensureColumn('scheduled_tasks', 'consecutive_failures', 'INTEGER DEFAULT 0');
+    this.ensureColumn('scheduled_tasks', 'risk_level', 'TEXT');
+    this.ensureColumn('scheduled_tasks', 'scope_tags', 'TEXT');
 
     this.run(`
       CREATE TABLE IF NOT EXISTS scheduled_task_runs (
@@ -419,6 +421,16 @@ export class Database {
       )
     `);
     this.run(`CREATE INDEX IF NOT EXISTS idx_scheduled_task_runs_task ON scheduled_task_runs(task_id, started_at DESC)`);
+
+    this.run(`
+      CREATE TABLE IF NOT EXISTS scheduler_guardrails (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        kill_switch_active INTEGER NOT NULL DEFAULT 0,
+        kill_switch_reason TEXT,
+        frozen_scopes TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT
+      )
+    `);
 
     this.run(`
       CREATE TABLE IF NOT EXISTS snippets (

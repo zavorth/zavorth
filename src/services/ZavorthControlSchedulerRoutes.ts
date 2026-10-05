@@ -1,6 +1,8 @@
 import * as http from 'http';
 import { AutomationBlueprintService } from './automation/AutomationBlueprintService.js';
+import { globalResourceBudgetCoordinator } from '../application/resources/ResourceBudgetCoordinatorService.js';
 import { resolveSchedulerEngineOnce } from './SchedulerEngineComposition.js';
+import { createDefaultScheduledRunReplayService } from './ScheduledRunReplayService.js';
 import { Database } from '../storage/Database.js';
 import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
 import type { ScheduledTask } from '../storage/SchedulerRepository.js';
@@ -34,7 +36,21 @@ type SchedulerEnginePort = Pick<
   | 'describeSchedule'
 >;
 
-type SchedulerRunRepositoryPort = Pick<SchedulerRunRepository, 'listRuns'>;
+type SchedulerRunRepositoryPort = Pick<SchedulerRunRepository, 'listRuns' | 'listDeadLetterRuns'> & {
+  getRunById?: (runId: string) => ZavorthScheduledTaskRunRecord | null;
+};
+
+type ReplayServicePort = {
+  replayRun: (runId: string, input: { requestedBy?: string | null; mode?: 'replay' | 'requeue' }) => Promise<{
+    ok: boolean;
+    message: string;
+    seededFromRunId: string;
+    taskId: string | null;
+    leaseId: string | null;
+    runId: string | null;
+    sessionId: string | null;
+  }>;
+};
 
 type BlueprintCatalogPort = {
   listBlueprints: () => Array<{
@@ -44,6 +60,16 @@ type BlueprintCatalogPort = {
     category: string;
     prompt: string;
     defaultCron: string;
+    fields: Array<{
+      name: string;
+      type: 'enum' | 'text' | 'time' | 'weekdays';
+      label: string;
+      default: string | null;
+      options: string[];
+      optional: boolean;
+      strict: boolean;
+      help: string;
+    }>;
   }>;
   getBlueprint: (id: string) => {
     id: string;
@@ -52,7 +78,18 @@ type BlueprintCatalogPort = {
     category: string;
     prompt: string;
     defaultCron: string;
+    fields: Array<{
+      name: string;
+      type: 'enum' | 'text' | 'time' | 'weekdays';
+      label: string;
+      default: string | null;
+      options: string[];
+      optional: boolean;
+      strict: boolean;
+      help: string;
+    }>;
   } | null;
+  renderPrompt: (blueprint: { prompt: string; fields: Array<{ name: string; default: string | null }> }, values: Record<string, string>) => string;
 };
 
 type CronDeliveryTargetRow = {
@@ -62,22 +99,37 @@ type CronDeliveryTargetRow = {
   home_env_var: string | null;
 };
 
+type CronBudgetOverviewRow = {
+  mode: string;
+  frozen: boolean;
+  dayKey: string;
+  counters: Record<string, number>;
+  limits: Record<string, number>;
+  activeLeasesCount: number;
+};
+
 type SchedulerRouteContext = {
   engine: SchedulerEnginePort;
   runRepository: SchedulerRunRepositoryPort;
   blueprintService: BlueprintCatalogPort;
   listDeliveryTargets: () => CronDeliveryTargetRow[];
+  budgetOverview: () => CronBudgetOverviewRow;
+  replayService: ReplayServicePort;
 };
 
 const CRON_JOB_PATH_PATTERN = /^\/api\/cron\/jobs\/([^/]+)$/;
 const CRON_JOB_ACTION_PATTERN = /^\/api\/cron\/jobs\/([^/]+)\/(pause|resume|trigger|runs)$/;
+const CRON_RUN_REPLAY_PATTERN = /^\/api\/cron\/jobs\/([^/]+)\/runs\/([^/]+)\/replay$/;
 const CRON_BLUEPRINTS_INSTANTIATE_PATH = '/api/cron/blueprints/instantiate';
 
 /**
  * Serves the retired desktop cron REST contract from the unified scheduler
  * engine. The desktop keeps its client code byte-for-byte: same paths, same
  * snake_case job rows, same response envelopes — now backed by the governed
- * engine with real run records.
+ * engine with real run records. Rows also carry the additive fields the
+ * engine knows (run status, duration, delivery, dead-letter count, budget
+ * overview) so newer clients color the timeline and meter the allowance
+ * without a second surface.
  */
 export class ZavorthControlSchedulerRoutes {
   private readonly context: SchedulerRouteContext;
@@ -86,8 +138,10 @@ export class ZavorthControlSchedulerRoutes {
     this.context = {
       engine: context.engine || resolveSchedulerEngineOnce(),
       runRepository: context.runRepository || new SchedulerRunRepository(Database.getInstanceSync()),
-      blueprintService: context.blueprintService || AutomationBlueprintService,
+      blueprintService: context.blueprintService || adaptAutomationBlueprintService(),
       listDeliveryTargets: context.listDeliveryTargets || defaultDeliveryTargets,
+      budgetOverview: context.budgetOverview || defaultBudgetOverview,
+      replayService: context.replayService || createDefaultScheduledRunReplayService(),
     };
   }
 
@@ -137,6 +191,11 @@ export class ZavorthControlSchedulerRoutes {
       return true;
     }
 
+    if (pathname === '/api/cron/budget' && req.method === 'GET') {
+      deps.writeJson(res, this.context.budgetOverview(), 200);
+      return true;
+    }
+
     if (pathname === '/api/cron/blueprints' && req.method === 'GET') {
       deps.writeJson(res, {
         blueprints: this.context.blueprintService.listBlueprints().map((blueprint) => ({
@@ -145,7 +204,7 @@ export class ZavorthControlSchedulerRoutes {
           description: blueprint.description,
           category: blueprint.category,
           tags: [],
-          fields: [],
+          fields: blueprint.fields,
           default_cron: blueprint.defaultCron,
         })),
       }, 200);
@@ -159,13 +218,37 @@ export class ZavorthControlSchedulerRoutes {
         deps.writeJson(res, { ok: false, error: 'Unknown automation blueprint.' }, 404);
         return true;
       }
+      const values = (body.values && typeof body.values === 'object' ? body.values : {}) as Record<string, string>;
+      const prompt = this.context.blueprintService.renderPrompt(blueprint, values);
       const task = await this.context.engine.scheduleTaskAsync(
-        blueprint.prompt,
+        prompt,
         blueprint.defaultCron,
         'operator:cron-rest',
         { intentText: blueprint.name },
       );
       deps.writeJson(res, this.toCronJobRow(task), 201);
+      return true;
+    }
+
+    const replayMatch = CRON_RUN_REPLAY_PATTERN.exec(pathname);
+    if (replayMatch && req.method === 'POST') {
+      const [, requestedJobId, requestedRunId] = replayMatch;
+      const run = this.context.runRepository.getRunById?.(decodeURIComponent(requestedRunId)) ?? null;
+      if (!run || run.taskId !== decodeURIComponent(requestedJobId)) {
+        deps.writeJson(res, { ok: false, error: `Run '${requestedRunId}' was not found.` }, 404);
+        return true;
+      }
+      const replayed = await this.context.replayService.replayRun(run.id, {
+        requestedBy: 'operator:cron-rest',
+      });
+      deps.writeJson(res, {
+        ok: replayed.ok,
+        message: replayed.message,
+        seeded_from_run_id: replayed.seededFromRunId,
+        run_id: replayed.runId,
+        session_id: replayed.sessionId,
+        lease_id: replayed.leaseId,
+      }, replayed.ok ? 201 : 409);
       return true;
     }
 
@@ -291,6 +374,7 @@ export class ZavorthControlSchedulerRoutes {
   private toCronJobRow(task: ScheduledTask): Record<string, unknown> {
     const parsed = this.context.engine.parseSchedule(task.schedule);
     const lastError = String(task.last_error || '').trim();
+    const deadLetterCount = this.context.runRepository.listDeadLetterRuns(task.id, 500).length;
 
     return {
       id: task.id,
@@ -313,6 +397,7 @@ export class ZavorthControlSchedulerRoutes {
       model: null,
       provider: null,
       no_agent: false,
+      dead_letter_count: deadLetterCount,
     };
   }
 
@@ -320,7 +405,9 @@ export class ZavorthControlSchedulerRoutes {
    * Projects a scheduler run into the session-shaped row the desktop's run
    * timeline already renders. Sessions linked by the run keep their real
    * session id; runs without an agent session surface the run id so the row
-   * stays deep-diveable once the session exists.
+   * stays deep-diveable once the session exists. The additive fields the
+   * engine owns (status, duration, delivery, error) ride along so newer
+   * clients can paint real outcomes without a second endpoint.
    */
   private toSessionInfoRow(run: ZavorthScheduledTaskRunRecord, task: ScheduledTask): Record<string, unknown> {
     const startedAtMs = Date.parse(run.startedAt);
@@ -348,6 +435,12 @@ export class ZavorthControlSchedulerRoutes {
       title: task.intent_text || task.command,
       tool_call_count: 0,
       unread: false,
+      run_id: run.id,
+      run_status: run.status,
+      duration_ms: run.durationMs,
+      delivery_status: run.deliveryStatus,
+      retry_attempt: run.retryAttempt,
+      error: run.error,
     };
   }
 }
@@ -361,4 +454,21 @@ function defaultDeliveryTargets(): CronDeliveryTargetRow[] {
       home_env_var: null,
     },
   ];
+}
+
+function defaultBudgetOverview(): CronBudgetOverviewRow {
+  return globalResourceBudgetCoordinator.getUnifiedOverview();
+}
+
+/**
+ * Adapts the static blueprint service to the route's structural port — the
+ * service's renderPrompt takes its own blueprint type (contravariance-safe).
+ */
+function adaptAutomationBlueprintService(): BlueprintCatalogPort {
+  return {
+    listBlueprints: () => AutomationBlueprintService.listBlueprints(),
+    getBlueprint: (id: string) => AutomationBlueprintService.getBlueprint(id),
+    renderPrompt: (blueprint, values) =>
+      AutomationBlueprintService.renderPrompt(blueprint as Parameters<typeof AutomationBlueprintService.renderPrompt>[0], values),
+  };
 }

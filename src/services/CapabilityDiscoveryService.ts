@@ -483,7 +483,7 @@ export class CapabilityDiscoveryService {
         category: 'automation',
         description: 'Schedule recurring tasks and automations',
         status: 'available',
-        source: 'src/domain/ecosystem/tools/ZavorthCronSchedulerTool.ts',
+        source: 'src/domain/ecosystem/tools/ZavorthSchedulerTool.ts',
         surfaces: ['all'],
         tags: ['automation', 'scheduling'],
         configRequired: [],

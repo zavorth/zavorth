@@ -2313,6 +2313,25 @@ export interface Translations {
     next: string
     noRuns: string
     runRunning: string
+    runSucceeded: string
+    runFailed: string
+    runTimedOut: string
+    runCancelled: string
+    deadLetterLabel: (count: number) => string
+    allowanceTitle: string
+    allowanceUsed: (used: number, limit: number) => string
+    allowanceFrozen: string
+    allowanceDimensions: {
+      diskMutations: string
+      shellCommands: string
+      networkSends: string
+      modelCostUnits: string
+    }
+    allowanceModes: {
+      observer: string
+      operator: string
+      autopilot: string
+    }
     manage: string
     showRuns: string
     hideRuns: string

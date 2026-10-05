@@ -44,7 +44,6 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'CalendarTool', toolName: 'calendar_event' },
   { className: 'CodeReviewTool', toolName: 'code_review' },
   { className: 'DatabaseQueryTool', toolName: 'database_query' },
-  { className: 'ZavorthCronSchedulerTool', toolName: 'zavorth_cron_scheduler' },
   { className: 'ZavorthDelegateTool', toolName: 'zavorth_delegate' },
   { className: 'ZavorthComputerUseTool', toolName: 'zavorth_computer_use' },
   { className: 'ZavorthVoiceModeTool', toolName: 'zavorth_voice_mode' },

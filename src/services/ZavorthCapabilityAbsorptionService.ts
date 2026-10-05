@@ -247,7 +247,7 @@ export class ZavorthCapabilityAbsorptionService {
         category: 'scheduler',
         source: 'zavorth-native',
         desiredOutcome: 'Schedule natural-language tasks with channel delivery, retries, logs and policy per tick.',
-        status: script('zavorth:scheduled-task-daily-ops-readiness:check') || hasService('ZavorthScheduledTaskDailyOpsReadinessService') || exists('src/domain/ecosystem/tools/ZavorthCronSchedulerTool.ts') ? 'partial' : 'cataloged',
+        status: script('zavorth:scheduled-task-daily-ops-readiness:check') || hasService('ZavorthScheduledTaskDailyOpsReadinessService') || exists('src/domain/ecosystem/tools/ZavorthSchedulerTool.ts') ? 'partial' : 'cataloged',
         zavorthNativeSurface: 'Governed scheduled tasks',
         currentEvidence: ['zavorth:scheduled-task-daily-ops-readiness:check', 'tests/telegram/TelegramSchedulerSupport.test.ts'],
         missingForFullNative: ['full user-facing cron UX', 'channel delivery proof', 'durable worker long-run QA'],

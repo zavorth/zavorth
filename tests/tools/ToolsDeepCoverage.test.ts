@@ -1,113 +1,13 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthCronSchedulerTool } from '../../src/tools/ZavorthCronSchedulerTool';
-import {
-  clearLlmScheduleResolver,
-  registerLlmScheduleResolver,
-  type NaturalScheduleParseResult,
-} from '../../src/services/scheduling/NaturalScheduleParser';
 import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
 import { ZavorthChannelSendTool } from '../../src/tools/ZavorthChannelSendTool';
 import { ZavorthPolicyEnforcerTool } from '../../src/tools/ZavorthPolicyEnforcerTool';
 import { ZavorthReceiptSearchTool } from '../../src/tools/ZavorthReceiptSearchTool';
 import { ZavorthTrajectoryExportTool } from '../../src/tools/ZavorthTrajectoryExportTool';
 import { ZavorthSessionSearchTool } from '../../src/tools/ZavorthSessionSearchTool';
-
-describe('ZavorthCronSchedulerTool — deep coverage', () => {
-  let tool: ZavorthCronSchedulerTool;
-  let tempDir: string;
-  beforeEach(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cron-deep-'));
-    tool = new ZavorthCronSchedulerTool({ storageDir: tempDir });
-    clearLlmScheduleResolver();
-  });
-  afterEach(() => {
-    clearLlmScheduleResolver();
-    fs.rmSync(tempDir, { recursive: true, force: true });
-  });
-
-  it('creates interval job with interval_ms', async () => {
-    const r = await tool.execute({ action: 'create', name: 'IntervalJob', schedule: '60000', schedule_type: 'interval', interval_ms: 60000, task_description: 'Check health' });
-    expect(r).toContain('interval');
-  });
-
-  it('creates once job', async () => {
-    const future = new Date(Date.now() + 86400000).toISOString();
-    const r = await tool.execute({ action: 'create', name: 'OnceJob', schedule: future, schedule_type: 'once', task_description: 'One-time task' });
-    expect(r).toContain('once');
-  });
-
-  it('creates natural language job through the LLM schedule resolver', async () => {
-    registerLlmScheduleResolver({
-      resolveScheduleIntent: async (): Promise<NaturalScheduleParseResult> => ({
-        kind: 'calendar_day',
-        normalized: '{"kind":"calendar_day","targetHour":9,"targetMinute":0}',
-        label: 'calendar_day 09:00',
-        cron: '0 9 * * *',
-        intervalMs: 86_400_000,
-        localTime: '09:00',
-        weekday: null,
-        targetTimestamp: null,
-        timezone: null,
-      }),
-    });
-    const r = await tool.execute({ action: 'create', name: 'NLJob', schedule: 'todo dia as 9h', task_description: 'Morning briefing' });
-    expect(r).toContain('natural_language');
-    expect(r).toContain('{"kind":"calendar_day"');
-  });
-
-  it('rejects unresolved natural-language schedules when no resolver is registered', async () => {
-    const r = await tool.execute({ action: 'create', name: 'NoResolverJob', schedule: 'todo dia as 9h', task_description: 'Morning briefing' });
-    expect(r).toContain('Error');
-    expect(r).toContain('LLM schedule resolver');
-  });
-
-  it('returns error for duplicate job', async () => {
-    await tool.execute({ action: 'create', name: 'DupJob', schedule: '0 * * * *', task_description: 'Dup' });
-    const r = await tool.execute({ action: 'create', name: 'DupJob', schedule: '0 * * * *', task_description: 'Dup' });
-    expect(r).toContain('already exists');
-  });
-
-  it('updates job fields', async () => {
-    await tool.execute({ action: 'create', name: 'UpdateMe', schedule: '0 * * * *', task_description: 'Original' });
-    const r = await tool.execute({ action: 'update', job_id: 'updateme', task_description: 'Updated', risk_level: 'high' });
-    expect(r).toContain('updated');
-  });
-
-  it('run_now increments run_count', async () => {
-    await tool.execute({ action: 'create', name: 'RunCount', schedule: '0 * * * *', task_description: 'Count runs' });
-    await tool.execute({ action: 'run_now', job_id: 'runcount' });
-    const status = await tool.execute({ action: 'status', job_id: 'runcount' });
-    expect(status).toContain('1');
-  });
-
-  it('returns error for missing job_id on delete', async () => {
-    const r = await tool.execute({ action: 'delete' });
-    expect(r).toContain('Error');
-  });
-
-  it('returns error for non-existent job status', async () => {
-    const r = await tool.execute({ action: 'status', job_id: 'nonexistent' });
-    expect(r).toContain('not found');
-  });
-
-  it('handles critical risk with requires_approval', async () => {
-    const r = await tool.execute({ action: 'create', name: 'CriticalJob', schedule: '0 * * * *', task_description: 'Delete all production data', risk_level: 'critical' });
-    expect(r).toContain('critical');
-    expect(r).toContain('DISABLED');
-  });
-
-  it('handles multiple jobs listing', async () => {
-    for (let i = 0; i < 5; i++) {
-      await tool.execute({ action: 'create', name: `Job${i}`, schedule: '0 * * * *', task_description: `Task ${i}` });
-    }
-    const r = await tool.execute({ action: 'list' });
-    expect(r).toContain('5');
-  });
-});
-
-describe('ZavorthDelegateTool — deep coverage', () => {
+describe('ZavorthDelegateTool â€” deep coverage', () => {
   let tool: ZavorthDelegateTool;
   let tempDir: string;
   beforeEach(() => { tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'delegate-deep-')); tool = new ZavorthDelegateTool({ storageDir: tempDir }); });
@@ -175,7 +75,7 @@ describe('ZavorthDelegateTool — deep coverage', () => {
   });
 });
 
-describe('ZavorthChannelSendTool — deep coverage', () => {
+describe('ZavorthChannelSendTool â€” deep coverage', () => {
   const tool = new ZavorthChannelSendTool();
 
   it('returns error for missing message', async () => {
@@ -234,7 +134,7 @@ describe('ZavorthChannelSendTool — deep coverage', () => {
   });
 });
 
-describe('ZavorthPolicyEnforcerTool — deep coverage', () => {
+describe('ZavorthPolicyEnforcerTool â€” deep coverage', () => {
   const tool = new ZavorthPolicyEnforcerTool();
 
   it('lists all policies', async () => {
@@ -292,7 +192,7 @@ describe('ZavorthPolicyEnforcerTool — deep coverage', () => {
   });
 });
 
-describe('ZavorthReceiptSearchTool — deep coverage', () => {
+describe('ZavorthReceiptSearchTool â€” deep coverage', () => {
   let tool: ZavorthReceiptSearchTool;
   let tempDir: string;
   beforeEach(() => {
@@ -383,7 +283,7 @@ describe('ZavorthReceiptSearchTool — deep coverage', () => {
   });
 });
 
-describe('ZavorthTrajectoryExportTool — deep coverage', () => {
+describe('ZavorthTrajectoryExportTool â€” deep coverage', () => {
   let tool: ZavorthTrajectoryExportTool;
   let tempDir: string;
   beforeEach(() => {
@@ -459,7 +359,7 @@ describe('ZavorthTrajectoryExportTool — deep coverage', () => {
   });
 });
 
-describe('ZavorthSessionSearchTool — deep coverage', () => {
+describe('ZavorthSessionSearchTool â€” deep coverage', () => {
   let tool: ZavorthSessionSearchTool;
   let tempDir: string;
   let sessionsDir: string;

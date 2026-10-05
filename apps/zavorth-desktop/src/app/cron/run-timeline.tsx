@@ -3,11 +3,18 @@ import { cn } from '@/lib/utils'
 import type { SessionInfo } from '@/types/zavorth'
 
 /**
- * Pure projection of a job's run sessions into timeline rows. The gateway
- * reports one session per run; success/failure is NOT part of that contract,
- * so the row never claims one — running vs finished is all the data proves.
+ * Pure projection of a job's run sessions into timeline rows. The unified
+ * engine attaches the run's terminal status to every row; backends that
+ * predate it leave those fields absent, and the row then stays verdict-free —
+ * running vs finished is all that data can prove.
  */
-export type CronRunState = 'finished' | 'running'
+export type CronRunState =
+  | 'running'
+  | 'succeeded'
+  | 'failed'
+  | 'timed_out'
+  | 'cancelled'
+  | 'finished'
 
 export interface CronRunRow {
   id: string
@@ -19,6 +26,15 @@ export interface CronRunRow {
   durationSeconds: null | number
   tokens: number
   costUsd: null | number
+  /** First error line the engine recorded, for failed or timed-out runs. */
+  error: null | string
+}
+
+const TERMINAL_STATE_BY_STATUS: Record<string, CronRunState> = {
+  success: 'succeeded',
+  failed: 'failed',
+  timed_out: 'timed_out',
+  cancelled: 'cancelled'
 }
 
 function runTitle(run: SessionInfo): string {
@@ -32,26 +48,60 @@ export function buildCronRunRows(runs: readonly SessionInfo[]): CronRunRow[] {
     .map(run => {
       const startedAtSeconds = run.started_at > 0 ? run.started_at : null
       const endedAtSeconds = run.ended_at && run.ended_at > 0 ? run.ended_at : null
+      const reportedStatus = run.run_status ? TERMINAL_STATE_BY_STATUS[run.run_status] : undefined
       const running = run.is_active || !endedAtSeconds
+
+      // The engine's own duration beats wall-clock subtraction: it survives
+      // clock skew and records the real dispatch window.
+      const durationSeconds = run.duration_ms != null && run.duration_ms >= 0
+        ? Math.round(run.duration_ms / 1000)
+        : running || !startedAtSeconds
+          ? null
+          : Math.max(0, Math.round((endedAtSeconds ?? 0) - startedAtSeconds))
+
+      const state: CronRunState = reportedStatus
+        ? (reportedStatus === 'running' || run.is_active ? 'running' : reportedStatus)
+        : running
+          ? ('running' as const)
+          : ('finished' as const)
 
       return {
         id: run.id,
         title: runTitle(run),
-        state: running ? ('running' as const) : ('finished' as const),
+        state,
         startedAtSeconds,
-        durationSeconds:
-          running || !startedAtSeconds ? null : Math.max(0, Math.round(endedAtSeconds - startedAtSeconds)),
+        durationSeconds,
         tokens: (run.input_tokens || 0) + (run.output_tokens || 0),
-        costUsd: run.actual_cost_usd ?? run.estimated_cost_usd ?? null
+        costUsd: run.actual_cost_usd ?? run.estimated_cost_usd ?? null,
+        error: run.error?.trim() || null
       }
     })
 }
 
+const DOT_CLASS_BY_STATE: Record<CronRunState, string> = {
+  running: 'animate-pulse bg-(--ui-blue)',
+  succeeded: 'bg-(--ui-green)',
+  failed: 'bg-(--ui-red)',
+  timed_out: 'bg-(--ui-orange)',
+  cancelled: 'bg-(--ui-text-quaternary)',
+  finished: 'bg-(--ui-text-quaternary)'
+}
+
+type CronStatusLabelKey = 'runRunning' | 'runSucceeded' | 'runFailed' | 'runTimedOut' | 'runCancelled'
+
+const VERDICT_LABEL_KEY: Partial<Record<CronRunState, CronStatusLabelKey>> = {
+  running: 'runRunning',
+  succeeded: 'runSucceeded',
+  failed: 'runFailed',
+  timed_out: 'runTimedOut',
+  cancelled: 'runCancelled'
+}
+
 /**
- * Vertical run rail for one cron job: a dot per run on a connecting spine,
- * finished runs muted, the live one pulsing. A run session carries start/end
- * times, tokens and cost — but no pass/fail verdict, so the rail shows what
- * happened without inventing an outcome.
+ * Vertical run rail for one cron job: a dot per run on a connecting spine.
+ * Live runs pulse blue; terminal runs carry the engine's real verdict color
+ * (green success, red failure, amber timeout); verdict-free rows stay muted
+ * exactly as before. The rail shows what happened without inventing outcome.
  */
 export function CronRunTimeline({
   onOpenSession,
@@ -77,7 +127,7 @@ export function CronRunTimeline({
               <span
                 className={cn(
                   'size-1.5 shrink-0 rounded-full',
-                  row.state === 'running' ? 'animate-pulse bg-(--ui-success)' : 'bg-(--ui-text-quaternary)'
+                  DOT_CLASS_BY_STATE[row.state]
                 )}
               />
               {index < rows.length - 1 ? <span className="mt-0.5 w-px flex-1 bg-(--ui-stroke-secondary)" /> : null}
@@ -109,9 +159,14 @@ function runMeta(
 ): string {
   const parts: string[] = []
 
-  if (row.state === 'running') {
+  const verdictKey = VERDICT_LABEL_KEY[row.state]
+  if (verdictKey && row.state !== 'running') {
+    parts.push(c[verdictKey])
+  } else if (row.state === 'running') {
     parts.push(c.runRunning)
-  } else if (row.durationSeconds !== null) {
+  }
+
+  if (row.state !== 'running' && row.durationSeconds !== null) {
     const totalSeconds = row.durationSeconds
     const minutes = Math.floor(totalSeconds / 60)
     const seconds = totalSeconds % 60

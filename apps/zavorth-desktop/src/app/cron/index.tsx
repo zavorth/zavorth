@@ -32,10 +32,12 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   type AutomationBlueprint,
   createCronJob,
+  type CronBudgetOverview,
   type CronDeliveryTarget,
   type CronJob,
   deleteCronJob,
   getAutomationBlueprints,
+  getCronBudget,
   getCronDeliveryTargets,
   getCronJobRuns,
   instantiateAutomationBlueprint,
@@ -48,6 +50,7 @@ import { type Translations, useI18n } from '@/i18n'
 import { AlertTriangle } from '@/lib/icons'
 import { requestModelOptions } from '@/lib/model-options'
 import { asText } from '@/lib/text'
+import { cn } from '@/lib/utils'
 import { $cronFocusJobId, $cronJobs, invalidateCronJobsRequests, setCronFocusJobId } from '@/store/cron'
 import { $changeEventsAvailable, $cronChangeTick } from '@/store/live-sync'
 import { notify, notifyError } from '@/store/notifications'
@@ -409,6 +412,16 @@ export function CronView({ onClose, onOpenSession, setStatusbarItemGroup: _setSt
     queryFn: async () => (await getAutomationBlueprints()).blueprints
   })
 
+  // Daily allowance the engine's budget gate spends from. Absent on backends
+  // predating the unified engine — a failed or missing fetch simply renders
+  // no meter instead of degrading the cron surface.
+  const budgetQuery = useQuery({
+    queryKey: ['cron-budget'],
+    queryFn: getCronBudget,
+    retry: 1,
+    staleTime: 30_000
+  })
+
   const visibleBlueprints = useMemo(() => {
     const list = blueprintsQuery.data ?? []
     const needle = query.trim().toLowerCase()
@@ -636,6 +649,8 @@ export function CronView({ onClose, onOpenSession, setStatusbarItemGroup: _setSt
     <Panel closeLabel={c.close} onClose={onClose}>
       <PanelHeader subtitle={c.count(totalCount)} title={c.title} />
 
+      {budgetQuery.data ? <CronBudgetMeter budget={budgetQuery.data} c={c} /> : null}
+
       {loading && jobs.length === 0 ? (
         <PageLoader label={c.loading} />
       ) : totalCount === 0 && visibleBlueprints.length === 0 ? (
@@ -804,6 +819,9 @@ function CronJobDetail({ busy, c, job, onEdit, onOpenSession, onPauseResume, onT
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="text-[0.95rem] font-semibold tracking-tight text-foreground">{jobTitle(job)}</h3>
             <PanelPill tone={STATE_TONE[state] ?? 'muted'}>{c.states[state] ?? state}</PanelPill>
+            {job.dead_letter_count != null && job.dead_letter_count > 0 ? (
+              <PanelPill tone="bad">{c.deadLetterLabel(job.dead_letter_count)}</PanelPill>
+            ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             <PanelAction disabled={busy} icon={isPaused ? 'play' : 'debug-pause'} onClick={onPauseResume}>
@@ -1416,4 +1434,79 @@ interface EditorValues {
 interface ScheduleOption {
   expr?: string
   value: string
+}
+
+const ALLOWANCE_DIMENSIONS = ['diskMutations', 'shellCommands', 'networkSends', 'modelCostUnits'] as const
+
+type AllowanceDimension = (typeof ALLOWANCE_DIMENSIONS)[number]
+
+const ALLOWANCE_MODES = ['observer', 'operator', 'autopilot'] as const
+
+type AllowanceMode = (typeof ALLOWANCE_MODES)[number]
+
+function isAllowanceMode(value: string): value is AllowanceMode {
+  return (ALLOWANCE_MODES as readonly string[]).includes(value)
+}
+
+/**
+ * Compact daily-allowance meter for the shared budget gate: one bar per
+ * dimension with used/limit counts, posture mode on the right, and an honest
+ * frozen marker when the day's spend closed the gate. Missing dimensions
+ * (limit 0) drop out instead of rendering empty rails.
+ */
+function CronBudgetMeter({ budget, c }: { budget: CronBudgetOverview; c: Translations['cron'] }) {
+  const dimensions = ALLOWANCE_DIMENSIONS.map(key => ({
+    key,
+    used: budget.counters[key] ?? 0,
+    limit: budget.limits[key] ?? 0
+  })).filter(dimension => dimension.limit > 0)
+
+  if (dimensions.length === 0) {
+    return null
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5 border-b border-border px-3 pb-2.5 pt-1.5 text-[0.68rem]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">{c.allowanceTitle}</span>
+        <span className="text-muted-foreground/70">
+          {isAllowanceMode(budget.mode) ? c.allowanceModes[budget.mode] : budget.mode}
+          {budget.frozen ? ` · ${c.allowanceFrozen}` : ''}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 sm:grid-cols-4">
+        {dimensions.map(dimension => (
+          <AllowanceBar dimension={dimension} key={dimension.key} label={c.allowanceDimensions[dimension.key]} used={c.allowanceUsed(dimension.used, dimension.limit)} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AllowanceBar({
+  dimension,
+  label,
+  used
+}: {
+  dimension: { key: AllowanceDimension; used: number; limit: number }
+  label: string
+  used: string
+}) {
+  const ratio = dimension.limit > 0 ? dimension.used / dimension.limit : 0
+  const barClass = ratio >= 1 ? 'bg-destructive' : ratio >= 0.8 ? 'bg-amber-500' : 'bg-primary'
+
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-1">
+        <span className="truncate text-[0.62rem] text-muted-foreground/75">{label}</span>
+        <span className="shrink-0 text-[0.62rem] tabular-nums text-muted-foreground/60">{used}</span>
+      </div>
+      <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-(--ui-stroke-secondary)">
+        <div
+          className={cn('h-full rounded-full transition-[width]', barClass)}
+          style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
+        />
+      </div>
+    </div>
+  )
 }

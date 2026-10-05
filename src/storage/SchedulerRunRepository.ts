@@ -117,6 +117,13 @@ export class SchedulerRunRepository {
       );
   }
 
+  public getRunById(runId: string): ZavorthScheduledTaskRunRecord | null {
+    const row = this.db.getRawDb()
+      .prepare(`SELECT * FROM scheduled_task_runs WHERE id = ?`)
+      .get(runId) as RunRow | undefined;
+    return row ? toRunRecord(row) : null;
+  }
+
   public listRuns(taskId?: string, limit = 100): ZavorthScheduledTaskRunRecord[] {
     const boundedLimit = Math.max(1, Math.min(Number(limit) || 100, SCHEDULER_RUN_HISTORY_CAP));
     const rows = taskId

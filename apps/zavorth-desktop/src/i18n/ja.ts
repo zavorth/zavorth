@@ -2125,6 +2125,25 @@ export const ja = defineLocale({
     next: '次回',
     noRuns: 'まだ実行されていません',
     runRunning: '実行中',
+    runSucceeded: '成功',
+    runFailed: '失敗',
+    runTimedOut: 'タイムアウト',
+    runCancelled: 'キャンセル',
+    deadLetterLabel: count => `再試行待ちの実行 ${count} 件`,
+    allowanceTitle: '1日の許容量',
+    allowanceUsed: (used, limit) => `${used} / ${limit}`,
+    allowanceFrozen: '凍結中',
+    allowanceDimensions: {
+      diskMutations: 'ディスク変更',
+      shellCommands: 'シェルコマンド',
+      networkSends: 'ネットワークリクエスト',
+      modelCostUnits: 'モデルコスト単位'
+    },
+    allowanceModes: {
+      observer: 'オブザーバー',
+      operator: 'オペレーター',
+      autopilot: 'オートパイロット'
+    },
     manage: '管理',
     showRuns: '実行履歴を表示',
     hideRuns: '実行履歴を隠す',

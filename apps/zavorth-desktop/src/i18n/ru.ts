@@ -2391,6 +2391,25 @@ export const ru = defineLocale({
     next: 'Следующий:',
     noRuns: 'Запусков пока не было',
     runRunning: 'Выполняется',
+    runSucceeded: 'Успешно',
+    runFailed: 'Ошибка',
+    runTimedOut: 'Превышено время',
+    runCancelled: 'Отменено',
+    deadLetterLabel: count => `Требуют повтора: ${count}`,
+    allowanceTitle: 'Дневной лимит',
+    allowanceUsed: (used, limit) => `${used} / ${limit}`,
+    allowanceFrozen: 'Заморожено',
+    allowanceDimensions: {
+      diskMutations: 'Изменения диска',
+      shellCommands: 'Команды оболочки',
+      networkSends: 'Сетевые запросы',
+      modelCostUnits: 'Единицы стоимости модели'
+    },
+    allowanceModes: {
+      observer: 'Наблюдатель',
+      operator: 'Оператор',
+      autopilot: 'Автопилот'
+    },
     manage: 'Управлять',
     showRuns: 'Показать запуски',
     hideRuns: 'Скрыть запуски',

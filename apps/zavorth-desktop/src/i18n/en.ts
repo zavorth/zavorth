@@ -2677,6 +2677,26 @@ export const en: Translations = {
     next: 'Next:',
     noRuns: 'No runs yet',
     runRunning: 'Running',
+    runSucceeded: 'Succeeded',
+    runFailed: 'Failed',
+    runTimedOut: 'Timed out',
+    runCancelled: 'Cancelled',
+    deadLetterLabel: count =>
+      `${count} ${count === 1 ? 'dead-lettered run' : 'dead-lettered runs'}`,
+    allowanceTitle: 'Daily allowance',
+    allowanceUsed: (used, limit) => `${used} / ${limit}`,
+    allowanceFrozen: 'Frozen',
+    allowanceDimensions: {
+      diskMutations: 'Disk mutations',
+      shellCommands: 'Shell commands',
+      networkSends: 'Network requests',
+      modelCostUnits: 'Model cost units'
+    },
+    allowanceModes: {
+      observer: 'Observer',
+      operator: 'Operator',
+      autopilot: 'Autopilot'
+    },
     manage: 'Manage',
     showRuns: 'Show runs',
     hideRuns: 'Hide runs',

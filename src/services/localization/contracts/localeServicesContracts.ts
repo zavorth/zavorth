@@ -387,6 +387,28 @@ export interface LegacyServicesTranslations {
     rejected: string;
     requested: string;
   };
+  /**
+   * Unified approval-card engine copy (approval consolidation, phase C2).
+   * Mirrors the engine's `cards.*` keys; the English belt inside
+   * ApprovalCardEngine stays as the missing-catalog fallback.
+   */
+  cards: {
+    title: string;
+    item: string;
+    ref: string;
+    useButtons: string;
+    noButtons: string;
+    listPending: string;
+    actions: {
+      approve: {
+        once: string;
+        session: string;
+        workspace: string;
+        persistent: string;
+      };
+      reject: string;
+    };
+  };
   codex_remote: {
     active: string;
     active_profile: string;

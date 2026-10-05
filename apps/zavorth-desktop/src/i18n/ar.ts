@@ -1833,6 +1833,25 @@ export const ar = defineLocale({
     next: 'التالي',
     noRuns: 'لا توجد تشغيلات',
     runRunning: 'قيد التشغيل',
+    runSucceeded: 'نجحت',
+    runFailed: 'فشلت',
+    runTimedOut: 'انتهت المهلة',
+    runCancelled: 'أُلغيت',
+    deadLetterLabel: count => `${count} بحاجة إلى إعادة المحاولة`,
+    allowanceTitle: 'المخصص اليومي',
+    allowanceUsed: (used, limit) => `${used} / ${limit}`,
+    allowanceFrozen: 'مجمّد',
+    allowanceDimensions: {
+      diskMutations: 'تغييرات القرص',
+      shellCommands: 'أوامر الطرفية',
+      networkSends: 'طلبات الشبكة',
+      modelCostUnits: 'وحدات تكلفة النموذج'
+    },
+    allowanceModes: {
+      observer: 'مراقب',
+      operator: 'مشغّل',
+      autopilot: 'قيادة تلقائية'
+    },
     manage: 'إدارة',
     showRuns: 'إظهار التشغيلات',
     hideRuns: 'إخفاء التشغيلات',

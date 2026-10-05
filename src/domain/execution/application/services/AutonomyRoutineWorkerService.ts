@@ -150,7 +150,7 @@ export class AutonomyRoutineWorkerService {
     const running = this.taskPlane.updateStatus(claimed.id, 'running', workerId, 'autonomy-routine-worker-started') || claimed;
     this.recordEvent('autonomy.routine.worker.started', payloadForTask(running, { workerId }));
 
-    // Risk gate: high/critical routines stop here — approval happens through
+    // Risk gate: high/critical routines stop here ÔÇö approval happens through
     // the normal waiting_approval channel, never via an unsupervised agent run.
     const riskLevel = normalize(running.payload.riskLevel, 'medium').toLowerCase();
     if (GATED_RISK_LEVELS.has(riskLevel)) {

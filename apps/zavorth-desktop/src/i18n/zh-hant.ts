@@ -2112,6 +2112,25 @@ export const zhHant = defineLocale({
     next: '下次：',
     noRuns: '尚無執行',
     runRunning: '執行中',
+    runSucceeded: '成功',
+    runFailed: '失敗',
+    runTimedOut: '逾時',
+    runCancelled: '已取消',
+    deadLetterLabel: count => `${count} 個失敗執行待處理`,
+    allowanceTitle: '每日配額',
+    allowanceUsed: (used, limit) => `${used} / ${limit}`,
+    allowanceFrozen: '已凍結',
+    allowanceDimensions: {
+      diskMutations: '磁碟變更',
+      shellCommands: 'Shell 命令',
+      networkSends: '網路請求',
+      modelCostUnits: '模型成本單位'
+    },
+    allowanceModes: {
+      observer: '觀察者',
+      operator: '操作者',
+      autopilot: '自動駕駛'
+    },
     manage: '管理',
     showRuns: '顯示執行記錄',
     hideRuns: '隱藏執行記錄',

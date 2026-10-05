@@ -15,6 +15,7 @@ import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../c
 import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../cli/commands/ZavorthCliAgentOnboardingCommand.js';
 import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';
 import { defaultResourceBudgetCommandDescriptor } from './builtin/ResourceBudgetCommandDescriptor.js';
+import { defaultAutomationSchedulerCommandDescriptor } from './builtin/AutomationSchedulerCommandDescriptor.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -772,6 +773,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
     },
     defaultRedeemCommandDescriptor,
     defaultResourceBudgetCommandDescriptor,
+    defaultAutomationSchedulerCommandDescriptor,
   ];
 }
 

@@ -1,13 +1,7 @@
-import { existsSync } from 'fs';
-import * as fs from 'fs/promises';
+﻿import * as fs from 'fs/promises';
 import * as path from 'path';
 import { ZavorthBackgroundTaskService } from '../../../services/ZavorthBackgroundTaskService.js';
-import {
-  type AutonomySchedulePlane,
-  bindAutonomySchedulePlane,
-} from '../../../services/AutonomySchedulePlane.js';
-import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
-import { taskPlaneServiceForCli } from './ZavorthCliGoalsNamespace.js';
+import { ZavorthSchedulerTool } from '../../../tools/ZavorthSchedulerTool.js';
 import type {
   SwarmScaleExecutionMode,
   SwarmScaleExecutionBackendId,
@@ -26,16 +20,33 @@ import { logger } from '../../../logger.js';
 
 type JsonObject = Record<string, unknown>;
 
-export function autonomySchedulePlaneForCli(root: string, args: string[]): AutonomySchedulePlane {
-  const home = new ZavorthHomePathService({
-    projectRoot: root,
-    explicitHome: readFlag(args, 'home') || null,
-    env: process.env,
-  }).resolveSnapshot();
-  return bindAutonomySchedulePlane({
-    runtimeDir: home.resolvedPaths.runtimeDir,
-    taskPlane: taskPlaneServiceForCli(root, args),
-  });
+/** One-line summary of a scheduler tool result, for CLI rendering. */
+async function runSchedulerTool(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const raw = await ZavorthSchedulerTool.execute(args as never);
+  return JSON.parse(raw) as Record<string, unknown>;
+}
+
+function renderToolResult(args: string[], title: string, parsed: Record<string, unknown>): { exitCode: number; output: string } {
+  const lines: string[] = [];
+  if (parsed.message && typeof parsed.message === 'string') {
+    lines.push(parsed.message);
+  }
+  if (Array.isArray(parsed.jobs)) {
+    lines.push(`total: ${parsed.jobs.length}`);
+    for (const job of parsed.jobs.slice(0, 20) as Array<Record<string, unknown>>) {
+      lines.push(`- ${String(job.id)} | ${String(job.intent_text || job.command || '')} | ${String(job.status)}`);
+    }
+  }
+  if (Array.isArray(parsed.runs)) {
+    lines.push(`runs: ${parsed.runs.length}`);
+  }
+  if (parsed.metrics && typeof parsed.metrics === 'object') {
+    lines.push(`metrics: ${JSON.stringify(parsed.metrics)}`);
+  }
+  if (parsed.frozenScopes && Array.isArray(parsed.frozenScopes)) {
+    lines.push(`frozen scopes: ${parsed.frozenScopes.join(', ') || 'none'}`);
+  }
+  return render(args, title, lines.length > 0 ? lines : [JSON.stringify(parsed)], parsed);
 }
 
 export async function runBackground(root: string, args: string[]): Promise<{ exitCode: number; output: string }> {
@@ -83,165 +94,103 @@ export async function runBackground(root: string, args: string[]): Promise<{ exi
 
 export async function runCronNamespace(root: string, args: string[]): Promise<{ exitCode: number; output: string }> {
   const action = firstArg(args, 'list');
-  const planeActions = new Set([
-    'create-routine',
-    'routines',
-    'enable-routine',
-    'disable-routine',
-    'run-now',
-    'process-due',
-    'kill-switch',
-    'clear-kill-switch',
-    'freeze-scope',
-    'unfreeze-scope',
-    'plane',
-    'schedule-plane',
-  ]);
-  const bridgeActions = new Set(['list', 'status', 'add', 'create', 'schedule', 'create-routine']);
-  const forceLegacy = args.includes('--legacy-cron') || args.includes('--legacy');
-  const forcePlane = args.includes('--schedule-plane') || planeActions.has(action);
-  const plane = autonomySchedulePlaneForCli(root, args);
-  const legacyFile = path.join(stateDir(root), 'cron-jobs.json');
-  const planePresent = existsSync(plane.getStorageDir());
-  const legacyPresent = existsSync(legacyFile);
-  const preferPlane = !forceLegacy && (
-    forcePlane
-    || (planePresent && legacyPresent)
-    || (planePresent && !legacyPresent)
-  );
-
-  if (!preferPlane && !forcePlane) {
+  // --legacy-cron keeps the JSON-collection escape hatch for operators; every
+  // other path rides the unified engine through the same tool agents use.
+  if (args.includes('--legacy-cron') || args.includes('--legacy')) {
     return runRunnableCollection(root, 'cron-jobs', args, 'job');
   }
 
-  if (preferPlane && bridgeActions.has(action) && !planeActions.has(action)) {
-    if (action === 'list' || action === 'status') {
-      const snapshot = plane.snapshot();
-      return render(args, 'Zavorth Autonomy Schedule Plane', [
-        `source: autonomy-schedule-plane (preferred over legacy .zavorth/cron-jobs.json)`,
-        `routines: ${snapshot.summary.total}`,
-        `enabled: ${snapshot.summary.enabled}`,
-        `due: ${snapshot.summary.due}`,
-        `kill-switch: ${snapshot.killSwitchActive ? 'ACTIVE' : 'off'}`,
-        `task-plane-backed: ${snapshot.safety.taskPlaneBacked}`,
-        `legacy-cron-jobs-present: ${legacyPresent}`,
-        ...snapshot.routines.slice(0, 20).map((routine) => (
-          `- ${routine.id} | ${routine.enabled ? 'enabled' : 'disabled'} | next ${routine.nextRunAt || 'none'} | ${routine.taskDescription.slice(0, 80)}`
-        )),
-      ], {
-        ...(snapshot as unknown as JsonObject),
-        preferredSource: 'autonomy-schedule-plane',
-        legacyPresent,
-      });
-    }
-    if (action === 'add' || action === 'create' || action === 'schedule') {
-      const result = plane.createRoutine({
-        name: readFlag(args, 'name') || args.slice(1).filter((arg) => !arg.startsWith('--')).join(' ') || undefined,
-        schedule: readFlag(args, 'schedule') || readFlag(args, 'cron') || readFlag(args, 'every-ms') || '60000',
-        scheduleType: readFlag(args, 'schedule-type') as 'cron' | 'interval' | 'once' | 'natural_language' | undefined,
-        intervalMs: readNumberFlag(args, 'every-ms') || readNumberFlag(args, 'interval-ms') || undefined,
-        taskDescription: readFlag(args, 'task') || readFlag(args, 'command') || readFlag(args, 'cmd') || readFlag(args, 'description') || 'Scheduled autonomy routine',
-        channel: readFlag(args, 'channel') || undefined,
-        riskLevel: readFlag(args, 'risk') as 'low' | 'medium' | 'high' | 'critical' | undefined,
-        scopeTags: splitList(readFlag(args, 'scope') || ''),
-        actor: 'cli:cron',
-        enabled: !args.includes('--disabled'),
-      });
-      return render(args, 'Zavorth Autonomy Schedule Plane', [
-        'source: autonomy-schedule-plane (list/create bridged from default cron path)',
-        result.summary,
-        result.routine ? `id: ${result.routine.id}` : 'id: none',
-        result.routine ? `next: ${result.routine.nextRunAt || 'none'}` : 'next: none',
-        result.receipt ? `receipt: ${result.receipt.receiptId}` : 'receipt: none',
-      ], result as unknown as JsonObject);
-    }
+  if (['list', 'status', 'routines', 'plane', 'schedule-plane'].includes(action)) {
+    const parsed = await runSchedulerTool({ action: 'list' });
+    return renderToolResult(args, 'Zavorth Scheduled Tasks (engine)', parsed);
   }
 
-  if (action === 'plane' || action === 'schedule-plane' || action === 'routines') {
-    const snapshot = plane.snapshot();
-    return render(args, 'Zavorth Autonomy Schedule Plane', [
-      `routines: ${snapshot.summary.total}`,
-      `enabled: ${snapshot.summary.enabled}`,
-      `due: ${snapshot.summary.due}`,
-      `kill-switch: ${snapshot.killSwitchActive ? 'ACTIVE' : 'off'}`,
-      `task-plane-backed: ${snapshot.safety.taskPlaneBacked}`,
-      ...snapshot.routines.slice(0, 20).map((routine) => (
-        `- ${routine.id} | ${routine.enabled ? 'enabled' : 'disabled'} | next ${routine.nextRunAt || 'none'} | ${routine.taskDescription.slice(0, 80)}`
-      )),
-    ], snapshot as unknown as JsonObject);
-  }
-  if (action === 'create-routine') {
-    const result = plane.createRoutine({
-      name: readFlag(args, 'name') || args.slice(1).filter((arg) => !arg.startsWith('--')).join(' ') || undefined,
-      schedule: readFlag(args, 'schedule') || readFlag(args, 'cron') || readFlag(args, 'every-ms') || '60000',
-      scheduleType: readFlag(args, 'schedule-type') as 'cron' | 'interval' | 'once' | 'natural_language' | undefined,
-      intervalMs: readNumberFlag(args, 'every-ms') || readNumberFlag(args, 'interval-ms') || undefined,
-      taskDescription: readFlag(args, 'task') || readFlag(args, 'command') || readFlag(args, 'cmd') || readFlag(args, 'description') || 'Scheduled autonomy routine',
-      channel: readFlag(args, 'channel') || undefined,
-      riskLevel: readFlag(args, 'risk') as 'low' | 'medium' | 'high' | 'critical' | undefined,
+  if (['add', 'create', 'schedule', 'create-routine'].includes(action)) {
+    const prompt = readFlag(args, 'task') || readFlag(args, 'command') || readFlag(args, 'cmd') || readFlag(args, 'description') || '';
+    const schedule = readFlag(args, 'schedule') || readFlag(args, 'cron') || readFlag(args, 'every-ms') || '';
+    if (!prompt || !schedule) {
+      return render(args, 'Zavorth Scheduled Tasks (engine)', [
+        'Use: zavorth cron add --task "<objective>" --schedule "<cron|interval|canonical>"',
+        'Optional: --name, --risk (low|medium|high|critical), --scope tags, --channel delivery, --disabled',
+      ], { ok: false });
+    }
+    const parsed = await runSchedulerTool({
+      action: 'create',
+      name: readFlag(args, 'name') || undefined,
+      prompt,
+      schedule,
+      riskLevel: (readFlag(args, 'risk') || undefined) as 'low' | 'medium' | 'high' | 'critical' | undefined,
       scopeTags: splitList(readFlag(args, 'scope') || ''),
-      actor: 'cli:cron',
+      deliver: readFlag(args, 'channel') || undefined,
       enabled: !args.includes('--disabled'),
     });
-    return render(args, 'Zavorth Autonomy Schedule Plane', [
-      result.summary,
-      result.routine ? `id: ${result.routine.id}` : 'id: none',
-      result.routine ? `next: ${result.routine.nextRunAt || 'none'}` : 'next: none',
-      result.receipt ? `receipt: ${result.receipt.receiptId}` : 'receipt: none',
-    ], result as unknown as JsonObject);
+    return renderToolResult(args, 'Zavorth Scheduled Tasks (engine)', parsed);
   }
+
   if (action === 'enable-routine' || action === 'disable-routine') {
-    const id = args[1] || readFlag(args, 'id') || '';
-    const result = action === 'enable-routine'
-      ? plane.enableRoutine({ routineId: id, actor: 'cli:cron' })
-      : plane.disableRoutine({ routineId: id, actor: 'cli:cron' });
-    return render(args, 'Zavorth Autonomy Schedule Plane', [
-      result.summary,
-      result.receipt ? `receipt: ${result.receipt.receiptId}` : 'receipt: none',
-    ], result as unknown as JsonObject);
-  }
-  if (action === 'run-now') {
-    const id = args[1] || readFlag(args, 'id') || '';
-    const result = plane.runNow({ routineId: id, actor: 'cli:cron' });
-    return render(args, 'Zavorth Autonomy Schedule Plane', [
-      result.summary,
-      result.task ? `task-plane: ${result.task.id}` : 'task-plane: none',
-      result.routine ? `next: ${result.routine.nextRunAt || 'none'}` : 'next: none',
-      result.receipt ? `receipt: ${result.receipt.receiptId}` : 'receipt: none',
-    ], result as unknown as JsonObject);
-  }
-  if (action === 'process-due') {
-    const result = plane.processDue({
-      actor: 'cli:cron',
-      maxItems: readNumberFlag(args, 'limit') || 25,
-      dryRun: args.includes('--dry-run') || args.includes('--preview'),
+    const jobId = args[1] || readFlag(args, 'id') || '';
+    if (!jobId) {
+      return render(args, 'Zavorth Scheduled Tasks (engine)', ['Missing routine id.'], { ok: false });
+    }
+    const parsed = await runSchedulerTool({
+      action: action === 'enable-routine' ? 'resume' : 'pause',
+      jobId,
     });
-    return render(args, 'Zavorth Autonomy Schedule Plane', [
-      result.summary,
-      `processed: ${result.processed}`,
-      ...result.materialized.slice(0, 20).map((entry) => `- ${entry.routineId} -> ${entry.taskId || 'preview'}`),
-      result.receipt ? `receipt: ${result.receipt.receiptId}` : 'receipt: none',
-    ], result as unknown as JsonObject);
+    return renderToolResult(args, 'Zavorth Scheduled Tasks (engine)', parsed);
   }
-  if (action === 'kill-switch') {
-    const result = plane.activateKillSwitch('cli:cron');
-    return render(args, 'Zavorth Autonomy Schedule Plane', [result.summary], result as unknown as JsonObject);
+
+  if (action === 'run-now') {
+    const jobId = args[1] || readFlag(args, 'id') || '';
+    if (!jobId) {
+      return render(args, 'Zavorth Scheduled Tasks (engine)', ['Missing task id.'], { ok: false });
+    }
+    const parsed = await runSchedulerTool({ action: 'run_now', jobId, dryRun: args.includes('--dry-run') || args.includes('--preview') });
+    return renderToolResult(args, 'Zavorth Scheduled Tasks (engine)', parsed);
   }
-  if (action === 'clear-kill-switch') {
-    const result = plane.clearKillSwitch('cli:cron');
-    return render(args, 'Zavorth Autonomy Schedule Plane', [result.summary], result as unknown as JsonObject);
+
+  if (action === 'process-due') {
+    return render(args, 'Zavorth Scheduled Tasks (engine)', [
+      'The unified engine dispatches due work on its own tick — there is no separate materialization step to run.',
+      'Use: zavorth cron list   (see what is due)',
+      'Use: zavorth cron run-now <id>   (dispatch one now)',
+    ], { ok: true });
   }
-  if (action === 'freeze-scope') {
-    const result = plane.freezeScope(args[1] || readFlag(args, 'scope') || '', 'cli:cron');
-    return render(args, 'Zavorth Autonomy Schedule Plane', [result.summary], result as unknown as JsonObject);
+
+  if (action === 'kill-switch' || action === 'clear-kill-switch') {
+    const parsed = await runSchedulerTool({
+      action: 'kill_switch',
+      killSwitchValue: action === 'clear-kill-switch' ? 'clear' : undefined,
+      reason: readFlag(args, 'reason') || undefined,
+    });
+    return renderToolResult(args, 'Zavorth Scheduled Tasks (engine)', parsed);
   }
-  if (action === 'unfreeze-scope') {
-    const result = plane.unfreezeScope(args[1] || readFlag(args, 'scope') || '', 'cli:cron');
-    return render(args, 'Zavorth Autonomy Schedule Plane', [result.summary], result as unknown as JsonObject);
+
+  if (action === 'freeze-scope' || action === 'unfreeze-scope') {
+    const scope = args[1] || readFlag(args, 'scope') || '';
+    if (!scope) {
+      return render(args, 'Zavorth Scheduled Tasks (engine)', ['Missing scope tag.'], { ok: false });
+    }
+    const parsed = await runSchedulerTool({
+      action: action === 'freeze-scope' ? 'freeze_scope' : 'unfreeze_scope',
+      scopeTag: scope,
+    });
+    return renderToolResult(args, 'Zavorth Scheduled Tasks (engine)', parsed);
   }
+
+  if (action === 'import' || action === 'import-plane') {
+    const sourcePath = readFlag(args, 'path') || readFlag(args, 'source') || '';
+    if (!sourcePath) {
+      return render(args, 'Zavorth Scheduled Tasks (engine)', [
+        'Use: zavorth cron import --path <legacy-jobs.json | scheduler-store-dir | plane-dir>',
+        'Legacy files are preserved on disk; the engine becomes the single motor.',
+      ], { ok: false });
+    }
+    const parsed = await runSchedulerTool({ action: 'import', sourcePath });
+    return renderToolResult(args, 'Zavorth Scheduled Tasks (engine)', parsed);
+  }
+
   return runRunnableCollection(root, 'cron-jobs', args, 'job');
 }
-
 export async function runSwarm(root: string, args: string[]): Promise<{ exitCode: number; output: string }> {
   const action = firstArg(args, 'plan');
   const { SwarmScalePlaneService } = await import('../../../domain/execution/infrastructure/SwarmScalePlaneService.js');

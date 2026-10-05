@@ -3,6 +3,7 @@ import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
 import { Database } from '../storage/Database.js';
 import { SchedulerRepository } from '../storage/SchedulerRepository.js';
 import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
+import { SchedulerGuardrailRepository } from '../storage/SchedulerGuardrailRepository.js';
 import { globalResourceBudgetCoordinator } from '../application/resources/ResourceBudgetCoordinatorService.js';
 import { resolveProofLedgerOnce } from './proof/ProofLedgerComposition.js';
 import { ZavorthAutomationDeliveryService } from './ZavorthAutomationDeliveryService.js';
@@ -17,8 +18,10 @@ import { SchedulerService } from './SchedulerService.js';
  * same instance, and the repository stays the single durable truth.
  *
  * The engine's brakes are wired here too: the shared resource budget
- * coordinator gates every scheduled dispatch, and each brake (dry-run,
- * budget block, breaker, dead-letter) lands in the one proof ledger.
+ * coordinator gates every scheduled dispatch, the durable guardrail store
+ * keeps the kill switch and frozen scopes across restarts, and each brake
+ * (dry-run, budget block, breaker, dead-letter, kill switch, freeze) lands
+ * in the one proof ledger.
  */
 export function resolveSchedulerEngineOnce(): SchedulerService {
   const existing = ServiceRegistry.has(ServiceTokens.SchedulerEngine)
@@ -35,6 +38,7 @@ export function resolveSchedulerEngineOnce(): SchedulerService {
     runRecorder: new SchedulerRunRepository(db),
     budgetGate: globalResourceBudgetCoordinator,
     proofLedger: resolveProofLedgerOnce(),
+    guardrailStore: new SchedulerGuardrailRepository(db),
   });
 
   ServiceRegistry.register(ServiceTokens.SchedulerEngine, engine);

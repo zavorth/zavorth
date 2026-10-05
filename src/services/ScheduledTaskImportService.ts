@@ -16,6 +16,8 @@ export type ScheduledTaskImportEngine = {
       intentText?: string | null;
       delivery?: string | null;
       deliveryTarget?: string | null;
+      riskLevel?: string | null;
+      scopeTags?: readonly string[] | null;
     },
   ): ScheduledTask | Promise<ScheduledTask>;
   pauseTask(id: string, reason?: string | null): ScheduledTask | null;
@@ -45,6 +47,10 @@ export const legacyCronJobSchema = z
       ])
       .nullish(),
     deliver: z.string().nullish(),
+    risk_level: z.string().nullish(),
+    scope_tags: z.array(z.string()).nullish(),
+    requires_approval: z.boolean().nullish(),
+    frozen: z.boolean().nullish(),
   })
   .passthrough();
 
@@ -104,6 +110,27 @@ function canonicalCron(expr: string): string {
   return JSON.stringify({ kind: 'cron', cron: expr });
 }
 
+/**
+ * Recognizes the canonical schedule contract as stored by the engine and the
+ * retired autonomy plane. Anything else (malformed JSON, unsupported kinds)
+ * yields null so the caller falls through to the other legacy encodings.
+ */
+function parseCanonicalScheduleJson(raw: string): string | null {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
+    }
+    const kind = String((parsed as Record<string, unknown>).kind || '').trim();
+    if (!['interval', 'calendar_day', 'calendar_week', 'one_shot', 'cron'].includes(kind)) {
+      return null;
+    }
+    return JSON.stringify(parsed);
+  } catch {
+    return null;
+  }
+}
+
 function canonicalInterval(intervalMs: number): string {
   return JSON.stringify({ kind: 'interval', intervalMs });
 }
@@ -117,6 +144,12 @@ function toCanonicalSchedule(schedule: LegacyCronJobRecord['schedule']): Canonic
     const trimmed = schedule.trim();
     if (!trimmed) {
       return { unsupported: 'empty schedule' };
+    }
+    // Canonical schedule JSON is the engine's own storage format; accept it
+    // as-is instead of making every legacy store re-encode it.
+    const canonical = parseCanonicalScheduleJson(trimmed);
+    if (canonical) {
+      return { schedule: canonical };
     }
     if (parseCronExpression(trimmed)) {
       return { schedule: canonicalCron(trimmed) };
@@ -241,9 +274,18 @@ export class ScheduledTaskImportService {
         const task = await this.deps.engine.scheduleTask(command, resolved.schedule, 'import:cron-legacy', {
           intentText: String(job.name || '').trim() || command,
           delivery: job.deliver ? String(job.deliver).trim().toLowerCase() : 'app',
+          riskLevel: job.risk_level ?? null,
+          scopeTags: job.scope_tags ?? null,
         });
-        if (job.enabled === false) {
-          this.deps.engine.pauseTask(task.id, 'imported as disabled from the legacy cron store');
+        const importHold = job.requires_approval === true
+          ? 'imported pending approval: enable after review'
+          : job.frozen === true
+            ? 'imported frozen: enable after review'
+            : job.enabled === false
+              ? 'imported as disabled from the legacy cron store'
+              : null;
+        if (importHold) {
+          this.deps.engine.pauseTask(task.id, importHold);
         }
         outcomes.push({ legacyId, status: 'imported', taskId: task.id });
       } catch (error: unknown) {
@@ -304,6 +346,23 @@ export class ScheduledTaskImportService {
     };
   }
 
+  /**
+   * Imports single-record routine files (one JSON object per file) as written
+   * by the retired autonomy plane, through the same single path as every
+   * other legacy store.
+   */
+  public async importRoutineRecords(input: {
+    records: unknown[];
+    sourceLabel: string;
+    skipLegacyIds?: ReadonlySet<string>;
+  }): Promise<ScheduledTaskImportResult> {
+    return this.importLegacyCronJobs({
+      jobs: input.records.map(normalizeLegacyRecord),
+      sourceLabel: input.sourceLabel,
+      skipLegacyIds: input.skipLegacyIds,
+    });
+  }
+
   private importRunHistory(input: {
     runs: unknown;
     sourceLabel: string;
@@ -356,29 +415,45 @@ export class ScheduledTaskImportService {
 }
 
 /**
- * Normalizes the retired JSON scheduler store job shape into the legacy
- * cron-jobs record shape so every legacy format flows through one import
- * path with one validation boundary.
+ * Normalizes one legacy store record into the cron-jobs record shape. Handles
+ * the retired JSON scheduler store jobs (schedule object with a delivery
+ * array) and the autonomy plane routine files (camelCase fields,
+ * taskDescription prompts) alike.
  */
-function toLegacyCronShapes(jobs: unknown): unknown {
-  if (!Array.isArray(jobs)) {
-    return jobs;
+function normalizeLegacyRecord(entry: unknown): unknown {
+  const record = (entry || {}) as Record<string, unknown>;
+  if (!entry || typeof entry !== 'object') {
+    return entry;
   }
-
-  return jobs.map((job) => {
-    const record = (job || {}) as Record<string, unknown>;
-    const delivery = Array.isArray(record.delivery) && record.delivery.length > 0
-      ? String(((record.delivery[0] as Record<string, unknown>) || {}).channel || '').trim().toLowerCase()
-      : '';
-    const schedule = record.schedule && typeof record.schedule === 'object'
-      ? record.schedule
+  const deliveryFromList = Array.isArray(record.delivery) && record.delivery.length > 0
+    ? String(((record.delivery[0] as Record<string, unknown>) || {}).channel || '').trim().toLowerCase()
+    : '';
+  const schedule = record.schedule && typeof record.schedule === 'object'
+    ? record.schedule
+    : undefined;
+  const scopeTags = Array.isArray(record.scopeTags)
+    ? record.scopeTags.map(tag => String(tag))
+    : Array.isArray(record.scope_tags)
+      ? record.scope_tags.map(tag => String(tag))
       : undefined;
+  const riskLevel = record.riskLevel ?? record.risk_level ?? undefined;
 
-    return {
-      ...record,
-      prompt: record.prompt ?? record.taskDescription ?? null,
-      schedule: schedule ?? { kind: '', expr: '' },
-      deliver: delivery || undefined,
-    };
-  });
+  return {
+    ...record,
+    prompt: record.prompt ?? record.taskDescription ?? null,
+    schedule: typeof record.schedule === 'string' || (record.schedule && typeof record.schedule === 'object')
+      ? record.schedule
+      : { kind: '', expr: '' },
+    deliver: deliveryFromList
+      || (typeof record.channel === 'string' ? record.channel.trim().toLowerCase() : '')
+      || undefined,
+    risk_level: typeof riskLevel === 'string' ? riskLevel.toLowerCase() : undefined,
+    scope_tags: scopeTags,
+    requires_approval: record.requiresApproval === true ? true : undefined,
+    frozen: record.frozen === true ? true : undefined,
+  };
+}
+
+function toLegacyCronShapes(jobs: unknown): unknown {
+  return Array.isArray(jobs) ? jobs.map(normalizeLegacyRecord) : normalizeLegacyRecord(jobs);
 }

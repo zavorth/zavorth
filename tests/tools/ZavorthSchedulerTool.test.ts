@@ -95,6 +95,12 @@ function buildEngine() {
     describeTaskRuntime: jest.fn().mockReturnValue({ budget: {}, guardrails: {}, autoPause: {} }),
     describeSchedule: jest.fn().mockReturnValue('interval 3600000ms'),
     getLastTickAt: jest.fn().mockReturnValue('2026-10-05T00:00:30.000Z'),
+    activateKillSwitch: jest.fn(),
+    clearKillSwitch: jest.fn(),
+    freezeScope: jest.fn(),
+    unfreezeScope: jest.fn().mockImplementation(() => []),
+    listFrozenScopes: jest.fn().mockReturnValue([]),
+    isKillSwitchActive: jest.fn().mockReturnValue(false),
   };
   return { engine, tasks };
 }
@@ -270,5 +276,86 @@ describe('ZavorthSchedulerTool over the unified engine', () => {
     } finally {
       fs.rmSync(storeDir, { recursive: true, force: true });
     }
+  });
+
+  it('imports a retired autonomy plane directory of per-routine files', async () => {
+    const { engine } = buildEngine();
+    const tool = new ZavorthSchedulerTool({ engine, runRepository: buildRunRepository() });
+
+    const planeDir = `${process.cwd()}/.tmp-autonomy-plane-import-test`;
+    fs.mkdirSync(planeDir, { recursive: true });
+    fs.writeFileSync(`${planeDir}/_control.json`, JSON.stringify({ killSwitchActive: false, frozenScopes: [] }));
+    fs.writeFileSync(`${planeDir}/routine-a.json`, JSON.stringify({
+      contractVersion: 'autonomy-routine/1',
+      id: 'routine-a',
+      name: 'Nightly report',
+      taskDescription: 'Write the nightly report',
+      schedule: JSON.stringify({ kind: 'interval', intervalMs: 3_600_000 }),
+      riskLevel: 'high',
+      requiresApproval: true,
+      scopeTags: ['reports'],
+      enabled: true,
+    }));
+
+    try {
+      const parsed = JSON.parse(await tool.execute({
+        action: 'import',
+        sourcePath: planeDir,
+      }));
+
+      expect(parsed.status).toBe('success');
+      expect(parsed.outcomes).toEqual([
+        { legacyId: 'routine-a', status: 'imported', taskId: 'engine-task-1' },
+      ]);
+      expect(engine.scheduleTaskAsync).toHaveBeenCalledWith(
+        'Write the nightly report',
+        JSON.stringify({ kind: 'interval', intervalMs: 3_600_000 }),
+        'import:cron-legacy',
+        expect.objectContaining({ riskLevel: 'high', scopeTags: ['reports'] }),
+      );
+      expect(engine.pauseTask).toHaveBeenCalledWith('engine-task-1', 'imported pending approval: enable after review');
+    } finally {
+      fs.rmSync(planeDir, { recursive: true, force: true });
+    }
+  });
+
+  it('activates and clears the engine kill switch with receipt-ready semantics', async () => {
+    const { engine } = buildEngine();
+    const tool = new ZavorthSchedulerTool({ engine, runRepository: buildRunRepository() });
+
+    const active = JSON.parse(await tool.execute({
+      action: 'kill_switch',
+      reason: 'incident review',
+    }));
+    expect(active.status).toBe('success');
+    expect(active.killSwitchActive).toBe(true);
+    expect(engine.activateKillSwitch).toHaveBeenCalledWith('incident review', 'agent:zavorth_scheduler');
+
+    const cleared = JSON.parse(await tool.execute({
+      action: 'kill_switch',
+      killSwitchValue: 'clear',
+    }));
+    expect(cleared.killSwitchActive).toBe(false);
+    expect(engine.clearKillSwitch).toHaveBeenCalledWith('agent:zavorth_scheduler');
+  });
+
+  it('freezes and unfreezes a scope tag as a group brake', async () => {
+    const { engine } = buildEngine();
+    const tool = new ZavorthSchedulerTool({ engine, runRepository: buildRunRepository() });
+
+    const frozen = JSON.parse(await tool.execute({
+      action: 'freeze_scope',
+      scopeTag: 'reports',
+    }));
+    expect(frozen.status).toBe('success');
+    expect(frozen.scope).toBe('reports');
+    expect(engine.freezeScope).toHaveBeenCalledWith('reports', 'agent:zavorth_scheduler');
+
+    const unfrozen = JSON.parse(await tool.execute({
+      action: 'unfreeze_scope',
+      scopeTag: 'reports',
+    }));
+    expect(unfrozen.status).toBe('success');
+    expect(engine.unfreezeScope).toHaveBeenCalledWith('reports', 'agent:zavorth_scheduler');
   });
 });

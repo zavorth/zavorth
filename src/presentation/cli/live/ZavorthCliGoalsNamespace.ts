@@ -1,4 +1,4 @@
-import * as path from 'path';
+﻿import * as path from 'path';
 import { GoalLoopService } from '../../../services/GoalLoopService.js';
 import { GoalLoopDaemonService } from '../../../services/GoalLoopDaemonService.js';
 import { GoalLoopWorkerService } from '../../../services/GoalLoopWorkerService.js';
@@ -6,7 +6,6 @@ import { GoalPlaneService } from '../../../services/GoalPlaneService.js';
 import { TaskBoardPlaneService } from '../../../services/TaskBoardPlaneService.js';
 import { TaskPlaneService } from '../../../services/TaskPlaneService.js';
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
-import { bindAutonomySchedulePlane } from '../../../services/AutonomySchedulePlane.js';
 import { AgentRunService } from '../../../runtime/agent/AgentRunService.js';
 import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
 import {
@@ -116,15 +115,10 @@ export function goalLoopDaemonServiceForCli(root: string, args: string[]): GoalL
     env: process.env,
   }).resolveSnapshot();
   const taskPlane = taskPlaneServiceForCli(root, args);
-  const schedulePlane = bindAutonomySchedulePlane({
-    runtimeDir: home.resolvedPaths.runtimeDir,
-    taskPlane,
-  });
   const worker = goalLoopWorkerServiceForCli(root, args);
   return new GoalLoopDaemonService({
     worker,
     taskPlane,
-    schedulePlane,
     stateDbPath: home.resolvedPaths.dbPath,
   });
 }

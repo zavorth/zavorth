@@ -22,11 +22,11 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | --- | --- | --- | ---: | ---: | --- | ---: |
 | `registry` | `src/services/localization/localeContracts.ts` | declarer | 37 | 36 | zh/zh-hant | 0 |
 | `facade-types` | `src/i18n/types.ts` | declarer | 0 | 0 | - | 36 |
-| `catalog-canonical` | `src/services/localization/catalogs` | canonical | 17 | 16 | zh/zh-hant | 20 |
+| `catalog-canonical` | `src/services/localization/catalogs` | canonical | 37 | 36 | zh/zh-hant | 0 |
 | `catalog-legacy` | `src/services/localization/catalogs/legacy` | canonical | 28 | 27 | zh/zh-hant | 9 |
 | `gateway-materialized` | `src/services/localization/catalogs/gateway/messages` | canonical-owned | 31 | 31 | - | 5 |
 | `agent-shell` | `agent/locales` | declarer | missing | 0 | - | 36 |
-| `cli-locales` | `src/cli/locales` | declarer | 0 | 0 | - | 36 |
+| `cli-locales` | `src/presentation/cli//locales` | declarer | 0 | 0 | - | 36 |
 | `code-cli-tui` | `packages/code/cli/src/cli/cmd/tui/i18n` | vendored-bundle | 8 | 8 | - | 30 |
 | `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | surface-bundle | 6 | 5 | zh/zh-hant | 31 |
 | `control-shell` | `apps/zavorth-control-vite-shell/src/shell/locales` | declarer | 0 | 0 | - | 36 |

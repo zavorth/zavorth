@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AutonomySchedulePlane } from '../../../src/services/AutonomySchedulePlane.js';
+import { SchedulerService } from '../../../src/services/SchedulerService.js';
 import { InterjectionQueue } from '../../../src/runtime/agent/InterjectionQueue.js';
 import { translateThinkingBudget } from '../../../src/ai-gateway/open-sse/services/thinkingBudget.js';
 import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter.js';
@@ -10,6 +10,13 @@ import { OpenAICompatibleAdapter } from '../../../src/adapters/llm/providers/Ope
 import { AgentRunSteeringFlows } from '../../../src/runtime/agent/AgentRunSteeringFlows.js';
 import { AgentRunSteeringStream } from '../../../src/runtime/agent/AgentRunSteeringStream.js';
 import type { UniversalAgentRun } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
+
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('Autonomy Cron Authority, Thinking & Steer Deduplication (F17.4)', () => {
   let tempDir: string;
@@ -27,45 +34,54 @@ describe('Autonomy Cron Authority, Thinking & Steer Deduplication (F17.4)', () =
   });
 
   describe('Cron authority preservation', () => {
-    it('preserves nextRunAt and cycle timing when only taskDescription payload changes', () => {
-      const plane = new AutonomySchedulePlane({
-        storageDir: tempDir,
-        now: () => new Date('2026-09-17T08:00:00.000Z'),
+    it('preserves next_run when only the prompt changes; recomputes when the schedule changes', async () => {
+      // The engine owns the schedule authority: a prompt edit is a payload
+      // change and must not drift the next run; a schedule edit re-resolves it.
+      let stored: ScheduledTask | null = null;
+      const repo = asPartial({
+        getTask: jest.fn(() => stored),
+        listTasks: jest.fn(() => (stored ? [stored] : [])),
+        listActiveTasks: jest.fn(() => (stored ? [stored] : [])),
+        createTask: jest.fn((task: ScheduledTask) => {
+          stored = task;
+        }),
+        updateTaskDetails: jest.fn((_id: string, input: Record<string, unknown>) => {
+          if (!stored) return;
+          stored = {
+            ...stored,
+            ...(input.command ? { command: String(input.command) } : {}),
+            ...(input.schedule ? { schedule: String(input.schedule) } : {}),
+            ...(input.nextRun ? { next_run: String(input.nextRun) } : {}),
+          } as ScheduledTask;
+        }),
+        updateLastRun: jest.fn(),
+        updateStatus: jest.fn(),
+        deleteTask: jest.fn(),
       });
+      const service = new SchedulerService(repo, {});
 
-      const createRes = plane.createRoutine({
-        name: 'Morning Digest',
-        schedule: '{"kind":"interval","intervalMs":3600000}',
-        scheduleType: 'interval',
-        intervalMs: 3600000,
-        taskDescription: 'Generate morning briefing',
+      const created = service.scheduleTask(
+        'Generate morning briefing',
+        JSON.stringify({ kind: 'interval', intervalMs: 3_600_000 }),
+        'operator',
+        { intentText: 'Morning Digest' },
+      );
+      const originalNextRun = created.next_run;
+      expect(originalNextRun).toBeTruthy();
+
+      // Mutate only the prompt (payload change): the next run stays.
+      const promptEdited = await service.updateTask(created.id, {
+        command: 'Generate morning briefing with weather report',
       });
+      expect(promptEdited?.command).toBe('Generate morning briefing with weather report');
+      expect(promptEdited?.next_run).toBe(originalNextRun);
 
-      expect(createRes.ok).toBe(true);
-      const routine = createRes.routine!;
-      const originalNextRunAt = routine.nextRunAt;
-      expect(originalNextRunAt).toBeTruthy();
-
-      // Mutate only taskDescription (payload change)
-      const updateRes = plane.updateRoutine({
-        routineId: routine.id,
-        taskDescription: 'Generate morning briefing with weather report',
+      // Change the schedule explicitly: the next run is recomputed.
+      const scheduleEdited = await service.updateTask(created.id, {
+        schedule: JSON.stringify({ kind: 'interval', intervalMs: 7_200_000 }),
       });
-
-      expect(updateRes.ok).toBe(true);
-      expect(updateRes.routine?.taskDescription).toBe('Generate morning briefing with weather report');
-      // Cron authority preserved!
-      expect(updateRes.routine?.nextRunAt).toBe(originalNextRunAt);
-
-      // Now change schedule timing explicitly
-      const updateScheduleRes = plane.updateRoutine({
-        routineId: routine.id,
-        intervalMs: 7200000,
-      });
-
-      expect(updateScheduleRes.ok).toBe(true);
-      // Next run is recomputed when schedule changes
-      expect(updateScheduleRes.routine?.nextRunAt).not.toBe(originalNextRunAt);
+      expect(scheduleEdited?.schedule).toBe(JSON.stringify({ kind: 'interval', intervalMs: 7_200_000 }));
+      expect(scheduleEdited?.next_run).not.toBe(originalNextRun);
     });
   });
 

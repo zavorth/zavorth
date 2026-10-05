@@ -558,6 +558,16 @@ export interface SessionInfo {
    *  rows served by the primary/local backend. Opens must route through the
    *  connection-scoped gateway (`ensureGatewayAgent`) when present. */
   connection_id?: string
+  /** Scheduler-run evidence the unified engine attaches to cron run rows:
+   *  real terminal status, engine-measured duration, delivery outcome, and
+   *  the recorded run id. Absent against backends predating the unified
+   *  engine — the timeline then stays verdict-free, exactly as before. */
+  run_id?: null | string
+  run_status?: null | 'cancelled' | 'failed' | 'running' | 'success' | 'timed_out'
+  duration_ms?: null | number
+  delivery_status?: null | 'delivered' | 'failed' | 'pending' | 'skipped'
+  retry_attempt?: null | number
+  error?: null | string
 }
 
 export type TimelineDisplayMetadata =
@@ -895,6 +905,7 @@ export interface AnalyticsTotals {
 }
 
 export interface CronJob {
+  dead_letter_count?: null | number
   deliver?: null | string
   enabled: boolean
   id: string
@@ -947,6 +958,17 @@ export interface CronDeliveryTarget {
   home_target_set: boolean
   id: string
   name: string
+}
+
+// Daily automation allowance from GET /api/cron/budget — the shared risk
+// budget the unified engine's gate spends from. Counters reset with dayKey.
+export interface CronBudgetOverview {
+  activeLeasesCount: number
+  counters: Record<string, number>
+  dayKey: string
+  frozen: boolean
+  limits: Record<string, number>
+  mode: 'autopilot' | 'observer' | string
 }
 
 // Automation Blueprints — parameterized cron templates with typed slots. The

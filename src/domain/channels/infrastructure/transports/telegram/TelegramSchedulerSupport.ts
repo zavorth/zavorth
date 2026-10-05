@@ -1,10 +1,9 @@
 import { Context, InputFile } from 'grammy';
-import { config } from '../../../../../config/index.js';
-import { SchedulerService } from '../../../../../services/SchedulerService.js';
-import { RuntimeProfileService } from '../../../../../services/RuntimeProfileService.js';
-import { Database } from '../../../../../storage/Database.js';
-import { SchedulerRepository } from '../../../../../storage/SchedulerRepository.js';
+import { resolveSchedulerEngineOnce } from '../../../../../services/SchedulerEngineComposition.js';
+import type { SchedulerService } from '../../../../../services/SchedulerService.js';
+import { TELEGRAM_DELIVERY_CHANNEL } from '../../../../../services/SchedulerService.js';
 import { resolveCanonicalActorUserId } from '../../../../../identity/CanonicalActorResolver.js';
+
 type BotApiLike = {
   sendMessage(chatId: string | number, text: string, options?: Record<string, unknown>): Promise<unknown>;
   sendDocument?(
@@ -16,51 +15,52 @@ type BotApiLike = {
 
 type LoggerLike = Pick<typeof console, 'error'>;
 type SchedulerHandler = (ctx: Context, text: string) => Promise<void>;
-type RepositoryFactory = (db: Database) => SchedulerRepository;
-type SchedulerFactory = (repo: SchedulerRepository) => SchedulerService;
 
-export type TelegramSchedulerBootstrapDeps = {
-  botApi: BotApiLike;
-  processTextMessage: SchedulerHandler;
-  onReady: (service: SchedulerService) => void;
-  dbFactory?: () => Promise<Database>;
-  createRepository?: RepositoryFactory;
-  createSchedulerService?: SchedulerFactory;
-  allowedUserIds?: string[];
-  logger?: LoggerLike;
-  runtimeProfileService?: Pick<RuntimeProfileService, 'getProfile' | 'supportsRecurringAutomation'>;
-};
-
+/**
+ * Binds the unified scheduler engine to the bot: the canonical engine keeps
+ * the single tick, this transport only registers how a task delivered through
+ * the bot dispatches (the bot replies in its own chat). No second engine
+ * instance, no second timer, no double dispatch over the same store.
+ */
 export class TelegramSchedulerBootstrap {
   private logger: LoggerLike;
 
-  constructor(private deps: TelegramSchedulerBootstrapDeps) {
+  constructor(private deps: {
+    botApi: BotApiLike;
+    processTextMessage: SchedulerHandler;
+    onReady: (service: SchedulerService) => void;
+    /** Overrides the canonical engine resolution (tests, alternative hosts). */
+    resolveEngine?: () => SchedulerService;
+    logger?: LoggerLike;
+    allowedUserIds?: string[];
+  }) {
     this.logger = deps.logger || console;
   }
 
   public async init(): Promise<void> {
     try {
-      const dbFactory = this.deps.dbFactory || (() => Database.getInstance());
-      const createRepository = this.deps.createRepository || ((db: Database) => new SchedulerRepository(db));
-      const createSchedulerService =
-        this.deps.createSchedulerService || ((repo: SchedulerRepository) => new SchedulerService(repo, {
-          runtimeProfileService: this.deps.runtimeProfileService || new RuntimeProfileService(),
-        }));
+      const engine = (this.deps.resolveEngine || resolveSchedulerEngineOnce)();
+      this.deps.onReady(engine);
 
-      const db = await dbFactory();
-      const schedulerService = createSchedulerService(createRepository(db));
-      this.deps.onReady(schedulerService);
-      schedulerService.start(async (command: string, userId: string) => {
+      engine.registerDeliveryDispatcher(TELEGRAM_DELIVERY_CHANNEL, async (command: string, userId: string) => {
         await this.dispatchScheduledCommand(command, userId);
       });
-    } catch (error: unknown) {this.logger.error('Error initializing SchedulerService:', error);
+
+      if (!engine.isTicking()) {
+        // A bot-only process has no web surfaces to attach a default
+        // dispatcher; the engine still needs its tick for bot-delivered tasks.
+        engine.start(null);
+      }
+    } catch (error: unknown) {
+      this.logger.error('Error initializing SchedulerService:', error);
     }
   }
 
   private async dispatchScheduledCommand(command: string, userId: string): Promise<void> {
     try {
       await this.deps.processTextMessage(this.createScheduledContext(userId), command);
-    } catch (error: unknown) {this.logger.error('Failed to process scheduled task:', error);
+    } catch (error: unknown) {
+      this.logger.error('Failed to process scheduled task:', error);
     }
   }
 
@@ -73,21 +73,21 @@ export class TelegramSchedulerBootstrap {
       reply: async (text: string) => {
         try {
           const targetId = this.resolveScheduledReplyTarget(userId);
-          if (targetId) {
-            await this.deps.botApi.sendMessage(targetId, `[SCHEDULED]\n${text}`, {
-              parse_mode: 'Markdown',
-            });
-          }
-        } catch (error: unknown) {this.logger.error('Failed to send scheduled task reply', error);
+          await this.deps.botApi.sendMessage(targetId, `[SCHEDULED]\n${text}`, {
+            parse_mode: 'Markdown',
+          });
+        } catch (error: unknown) {
+          this.logger.error('Failed to send scheduled task reply', error);
         }
       },
       replyWithDocument: async (document: InputFile, options?: Record<string, unknown>) => {
         try {
           const targetId = this.resolveScheduledReplyTarget(userId);
-          if (targetId && typeof this.deps.botApi.sendDocument === 'function') {
+          if (typeof this.deps.botApi.sendDocument === 'function') {
             await this.deps.botApi.sendDocument(targetId, document, options);
           }
-        } catch (error: unknown) {this.logger.error('Failed to send scheduled task document', error);
+        } catch (error: unknown) {
+          this.logger.error('Failed to send scheduled task document', error);
         }
       },
     } as unknown as Context;
