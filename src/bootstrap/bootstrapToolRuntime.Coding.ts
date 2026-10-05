@@ -1,0 +1,46 @@
+import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import { CodeReviewTool } from '../tools/CodeReviewTool.js';
+import { ZavorthCodeIntelligenceTool } from '../tools/ZavorthCodeIntelligenceTool.js';
+import { ZavorthLspDiagnosticsTool } from '../tools/ZavorthLspDiagnosticsTool.js';
+import { ZavorthCodebaseGraphTool } from '../tools/ZavorthCodebaseGraphTool.js';
+import { ZavorthCodeFormatterTool } from '../tools/ZavorthCodeFormatterTool.js';
+import { ZavorthDependencyAnalyzerTool } from '../tools/ZavorthDependencyAnalyzerTool.js';
+import { ZavorthGitLockTool } from '../tools/ZavorthGitLockTool.js';
+import { ZavorthMultiRepoTool } from '../tools/ZavorthMultiRepoTool.js';
+import { ZavorthGitAdvancedTool } from '../tools/ZavorthGitAdvancedTool.js';
+import { ZavorthWorktreeTool } from '../tools/ZavorthWorktreeTool.js';
+import { ZavorthCheckpointTool } from '../tools/ZavorthCheckpointTool.js';
+import { ZavorthSnapshotRollbackTool } from '../tools/ZavorthSnapshotRollbackTool.js';
+import { ZavorthAutoRepairTool } from '../tools/ZavorthAutoRepairTool.js';
+import { ZavorthBenchmarkTool } from '../tools/ZavorthBenchmarkTool.js';
+import { ZavorthTrajectoryExportTool } from '../tools/ZavorthTrajectoryExportTool.js';
+import { ZavorthTrajectoryCompressorTool } from '../tools/ZavorthTrajectoryCompressorTool.js';
+import { BatchTrajectoryTool } from '../tools/BatchTrajectoryTool.js';
+import { ZavorthAgentEvalTool } from '../tools/ZavorthAgentEvalTool.js';
+import { ZavorthContextMeterTool } from '../tools/ZavorthContextMeterTool.js';
+import { ZavorthBlueprintTool } from '../tools/ZavorthBlueprintTool.js';
+import { ZavorthBm25SearchTool } from '../tools/ZavorthBm25SearchTool.js';
+
+export function registerCodingTools(toolRegistry: ToolRegistry): void {
+  toolRegistry.register(new CodeReviewTool());
+  toolRegistry.register(new ZavorthBm25SearchTool());
+  toolRegistry.register(new ZavorthCheckpointTool());
+  toolRegistry.register(new ZavorthLspDiagnosticsTool());
+  toolRegistry.register(new ZavorthBlueprintTool());
+  toolRegistry.register(new ZavorthContextMeterTool());
+  toolRegistry.register(new ZavorthWorktreeTool());
+  toolRegistry.register(new ZavorthCodebaseGraphTool());
+  toolRegistry.register(new ZavorthSnapshotRollbackTool());
+  toolRegistry.register(new ZavorthTrajectoryCompressorTool());
+  toolRegistry.register(new ZavorthAutoRepairTool());
+  toolRegistry.register(new ZavorthBenchmarkTool());
+  toolRegistry.register(new ZavorthTrajectoryExportTool());
+  toolRegistry.register(new BatchTrajectoryTool());
+  toolRegistry.register(new ZavorthCodeIntelligenceTool());
+  toolRegistry.register(new ZavorthAgentEvalTool());
+  toolRegistry.register(new ZavorthGitLockTool());
+  toolRegistry.register(new ZavorthMultiRepoTool());
+  toolRegistry.register(new ZavorthCodeFormatterTool());
+  toolRegistry.register(new ZavorthDependencyAnalyzerTool());
+  toolRegistry.register(new ZavorthGitAdvancedTool());
+}

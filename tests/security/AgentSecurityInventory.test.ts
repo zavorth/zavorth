@@ -17,7 +17,11 @@ import {
 const ROOT = path.resolve(__dirname, '..', '..');
 
 function readBootstrapToolRuntime(): string {
-  return fs.readFileSync(path.join(ROOT, 'src/bootstrap/bootstrapToolRuntime.ts'), 'utf8');
+  const dir = path.join(ROOT, 'src/bootstrap');
+  const files = fs
+    .readdirSync(dir)
+    .filter((file) => file.startsWith('bootstrapToolRuntime') && file.endsWith('.ts'));
+  return files.map((file) => fs.readFileSync(path.join(dir, file), 'utf8')).join('\n');
 }
 
 function parseBootstrapRegisteredConstructors(source: string): string[] {
