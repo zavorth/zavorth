@@ -276,7 +276,7 @@ const isCanvasReady = true;
       expect(html).toContain('WAITING APPROVAL');
       expect(html).toContain('Locked by');
       expect(html).toContain('operator-1');
-      expect(html).toContain('✓ Approve Plan');
+      expect(html).toContain('Approve Plan');
       expect(html).toContain('Agent Execution Flow');
       expect(html).toContain('graph TD; Supervisor--&gt;Worker1; Supervisor--&gt;Worker2;');
     });
@@ -1032,7 +1032,7 @@ const isCanvasReady = true;
       // Sliders
       expect(html).toContain('Heading Size');
       expect(html).toContain('Body Size');
-      expect(html).toContain('⚡ Instant Zero-Token Updates');
+      expect(html).toContain('Instant Zero-Token Updates');
     });
 
     it('renders toolbar action buttons for Tweaks, Comment, and Share Link', () => {
