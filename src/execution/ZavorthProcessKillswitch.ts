@@ -2,6 +2,7 @@ import {
   isValidPid,
   describeError,
   isNoMatchExit,
+  type NetstatListeningRow,
   parseNetstatListeningRows,
   parseNetstatListeningPids,
   parseLsofListeningPids,

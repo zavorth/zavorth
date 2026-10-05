@@ -338,9 +338,10 @@ export class AgentRunToolResolver {
       id: `${receipt.id}:${run.events.length}`,
       runId: run.id,
       createdAt: receipt.createdAt,
-      type: 'profile-enforcement-receipt',
-      category: 'system',
-      message: `Profile policy ${decision}: ${toolName} (${reason})`,
+      kind: 'status',
+      title: `Profile policy ${decision}: ${toolName}`,
+      detail: reason,
+      status: 'done',
       metadata: {
         profileEnforcementReceipt: receipt,
       },

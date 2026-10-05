@@ -1,4 +1,4 @@
-?import {
+import {
   ttsProviderConfigSchema,
   type TtsProviderConfig,
 } from './TtsProviderConfigSchema.js';

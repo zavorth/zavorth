@@ -127,9 +127,6 @@ export type ZavorthAgentGatewaySnapshotOptions = {
   runLimit?: number | null;
 };
 
-export type ZavorthAgentGatewayProcessQueueOptions = AgentRunExecutionOptions & {
-  limit?: number;
-};
 
 export type ZavorthAgentGatewayApprovalIntentInput = Omit<UniversalApprovalIntentResolveInput, 'runs'>;
 
@@ -156,50 +153,6 @@ export type ZavorthAgentGatewaySteerResult = {
   error?: string | null;
 };
 
-export type ChannelMeshGatewayEventHandler = (event: unknown) => void | Promise<void>;
-
-export type ChannelMeshEventBusLike = {
-  subscribe(eventType: string, handler: ChannelMeshGatewayEventHandler): void;
-  unsubscribe?(eventType: string, handler: ChannelMeshGatewayEventHandler): void;
-  emit?(event: unknown): void;
-};
-
-export type ChannelMeshBridgeSubscription = {
-  detach(): void;
-};
-
-export type ChannelMeshBridgeOptions = {
-  onboardingGate?: ChannelMeshOnboardingGate | null;
-  /**
-   * Declared per-platform outbound message limit override. When provided and
-   * finite, it wins over the workspace config override, the negotiated or
-   * declared adapter limits, and the built-in platform table.
-   */
-  getCharLimitOverride?(platform: string): number | undefined;
-  /**
-   * When true, pending approvals prompt only the requesting surface and the
-   * proactive cross-surface broadcast stays off. Overrides the workspace
-   * config knob (CHANNEL_APPROVAL_BROADCAST_DISABLED) when provided.
-   */
-  approvalBroadcastDisabled?: boolean;
-  /**
-   * Channel policy boundary consulted before proactively prompting an idle
-   * surface. Absent gates fall back to the surface's prior ingress
-   * authorization: only chats that already talked through their channel's own
-   * security path are ever prompted proactively.
-   */
-  policyManager?: Pick<ChannelPolicyManager, 'verifyAccess'> | null;
-};
-
-type ChannelMeshReplyTarget = {
-  platform: CanonicalChannelPlatform;
-  chatId: string;
-  userId: string;
-};
-
-type ChannelMeshPresenterTarget = ChannelMeshReplyTarget & {
-  preferredLocale?: string | null;
-};
 
 type PendingExecution = {
   request: UniversalAgentRequest;
@@ -822,6 +775,10 @@ export class ZavorthAgentGateway {
       );
     }
     return runs.find((run) => !isTerminalRunStatus(run)) || runs[0] || null;
+  }
+
+  public buildReplies(run: UniversalAgentRun, text: string, createdAt: string): UniversalReplyPacket[] {
+    return this.workflowWorker.buildReplies(run, text, createdAt);
   }
 
   public listWorkflowJobs(limit = 20): UniversalAgentWorkflowJob[] {

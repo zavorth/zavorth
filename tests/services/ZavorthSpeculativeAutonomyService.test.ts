@@ -451,7 +451,7 @@ describe('ZavorthSpeculativeAutonomyService', () => {
     expect(result.autoHealing.timedOut).toBe(true);
     expect(result.autoHealing.elapsedMs).toBeGreaterThanOrEqual(2_000);
     expect(result.receipts).toContain('auto-healing-budget-exhausted');
-    expect(result.finalAttempt?.summary).toContain('budget de tempo excedido');
+    expect(result.finalAttempt?.summary).toContain('time budget exceeded');
     expect(correctionProvider).not.toHaveBeenCalled();
   });
 

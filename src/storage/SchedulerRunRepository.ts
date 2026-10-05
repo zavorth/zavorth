@@ -135,6 +135,32 @@ export class SchedulerRunRepository {
     return rows.map(toRunRecord);
   }
 
+  /**
+   * Dead-letter view: terminal failed and timed-out runs, newest first. These
+   * are the requeue candidates — nothing is discarded, the task stays paused
+   * or schedulable and the owner re-triggers through the hub or a new run.
+   */
+  public listDeadLetterRuns(taskId?: string, limit = 100): ZavorthScheduledTaskRunRecord[] {
+    const boundedLimit = Math.max(1, Math.min(Number(limit) || 100, SCHEDULER_RUN_HISTORY_CAP));
+    const rows = taskId
+      ? this.db.getRawDb()
+        .prepare(
+          `SELECT * FROM scheduled_task_runs
+           WHERE task_id = ? AND status IN ('failed', 'timed_out')
+           ORDER BY started_at DESC, rowid DESC LIMIT ?`,
+        )
+        .all(taskId, boundedLimit) as RunRow[]
+      : this.db.getRawDb()
+        .prepare(
+          `SELECT * FROM scheduled_task_runs
+           WHERE status IN ('failed', 'timed_out')
+           ORDER BY started_at DESC, rowid DESC LIMIT ?`,
+        )
+        .all(boundedLimit) as RunRow[];
+
+    return rows.map(toRunRecord);
+  }
+
   public summarizeRuns(): ZavorthScheduledTaskRunSummary {
     const rows = this.db.getRawDb()
       .prepare(
