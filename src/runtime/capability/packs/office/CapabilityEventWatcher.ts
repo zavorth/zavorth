@@ -18,7 +18,7 @@ export interface NewEmailNotificationEvent {
 }
 
 /**
- * Reactive Capability Event Watcher (F13.7).
+ * Reactive Capability Event Watcher.
  * Provides event-driven reactive push (IMAP IDLE / Webhook events)
  * eliminating blind polling and waking the agent immediately on new messages.
  */

@@ -1,5 +1,5 @@
 /**
- * Canonical runtime receipt contract (Phase 1 of the runtime unification plan).
+ * Canonical runtime receipt contract.
  *
  * A route receipt records how a model route was resolved and attempted, in a
  * form safe for persistence, logs and diagnostics. Receipts must never

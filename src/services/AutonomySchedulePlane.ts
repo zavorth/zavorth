@@ -670,7 +670,7 @@ export class AutonomySchedulePlane {
       (input.scheduleType && input.scheduleType !== routine.scheduleType) ||
       (typeof input.intervalMs === 'number' && input.intervalMs !== routine.intervalMs),
     );
-    // Cron schedule authority preservation (F17.4):
+    // Cron schedule authority preservation:
     // When only taskDescription (payload) or metadata changes without changing schedule timing,
     // preserve the authoritative nextRunAt and cycle timing instead of resetting the schedule.
     next.nextRunAt = scheduleChanged ? this.computeNextRun(next) : routine.nextRunAt;

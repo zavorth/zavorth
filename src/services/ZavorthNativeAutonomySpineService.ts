@@ -211,8 +211,8 @@ export class ZavorthNativeAutonomySpineService {
 
   /**
    * Runs the Mnemos dream cycle with production governance gates enabled by default:
-   * counterfactual backtest lift (F21.1), dialectic candidate debate (F21.5) and
-   * economy knapsack budgeting (F21.4). Callers may override each gate explicitly.
+   * counterfactual backtest lift, dialectic candidate debate and
+   * economy knapsack budgeting. Callers may override each gate explicitly.
    */
   private async runDreamCycle(input: MnemosDreamCycleInput): Promise<MnemosDreamCycleSnapshot> {
     const merged: MnemosDreamCycleInput = {

@@ -1,5 +1,5 @@
 /**
- * Provider authoring contract (Fase 3, Porta 3).
+ * Provider authoring contract.
  *
  * The agent itself authors a typed provider plugin from documentation and
  * live probe evidence. The authored artifact only registers after the strict

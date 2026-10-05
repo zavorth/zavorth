@@ -1,6 +1,6 @@
 /**
  * Public contracts for the Mnemos Memory Economy and Knapsack Governor.
- * Phase 21 (F21.4) — Utility density budgeting and graceful first-class archiving.
+ * Utility density budgeting and graceful first-class archiving.
  */
 
 export type MemoryEconomyItem = {

@@ -11,7 +11,7 @@ import { ConfigAuditLedger } from './configAuditLedger.js';
  * agent may apply sensitive changes directly for the grant window â€” a
  * deliberate operator decision, never an agent assumption. Critical fields
  * are never covered by autonomy: they always need either an active
- * concession (Fase A) or remain conversational-blocked.
+ * concession or remain conversational-blocked.
  */
 
 export const CONFIG_AUTONOMY_CONTRACT_VERSION = 'config-autonomy/v1' as const;

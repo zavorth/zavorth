@@ -1,5 +1,5 @@
 /**
- * Receipt audit query contract (F26 restos, item 2).
+ * Receipt audit query contract.
  *
  * Structured queries over the receipt stores with receipt-grounded answers.
  * Every fact in the response cites the receipt that produced it — the LLM

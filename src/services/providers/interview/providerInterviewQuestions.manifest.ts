@@ -1,5 +1,5 @@
 /**
- * Provider Diagnostic Interview Questions Manifest (Phase 8).
+ * Provider Diagnostic Interview Questions Manifest.
  *
  * Exhaustive catalog mapping every non-compatible probe observation to
  * actionable, structured interview questions and choices.

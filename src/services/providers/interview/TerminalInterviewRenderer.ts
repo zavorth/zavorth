@@ -1,5 +1,5 @@
 /**
- * Terminal Interview Visual Renderer (Phase 8).
+ * Terminal Interview Visual Renderer.
  *
  * Implements maintainer requirement §9.8:
  * The terminal interview strictly reuses the exact visual palette, design tokens,

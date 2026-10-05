@@ -29,7 +29,7 @@ export interface RawMimeInput {
 }
 
 /**
- * Email Thread Hydrator Service (F13.5).
+ * Email Thread Hydrator Service.
  * Parses raw MIME structures, extracts headers, parses SPF/DKIM verification status,
  * aggressively sanitizes untrusted HTML, and isolates attachment metadata in a secure sandbox.
  */

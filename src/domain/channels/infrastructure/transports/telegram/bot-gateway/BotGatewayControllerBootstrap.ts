@@ -379,7 +379,7 @@ export function initializeBotGatewayControllers(
     persistTask: (task) => persistTask(taskManager, task),
     selfModificationService: resolveOrRegister(
       ServiceTokens.SelfModificationCommandService,
-      () => new SelfModificationCommandService(),
+      () => new SelfModificationCommandService({ permissionService: gateway.permissionService }),
     ),
   });
   gateway.fileDeliveryController = new TelegramFileDeliveryController(

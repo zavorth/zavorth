@@ -1,5 +1,5 @@
 /**
- * Surface Reaction Port Contract (F1 Affordance Loop).
+ * Surface Reaction Port Contract.
  *
  * Decoupled channel ports for reaction-based controls.
  * Registered via channel registry pattern (Zero if-channel-is-telegram sprawl).

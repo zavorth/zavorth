@@ -1,5 +1,5 @@
 /**
- * Correlation ID Middleware — FASE-04 Observability
+ * Correlation ID Middleware
  *
  * Generates and propagates correlation IDs (X-Request-Id) across
  * requests and responses for distributed tracing. Uses AsyncLocalStorage

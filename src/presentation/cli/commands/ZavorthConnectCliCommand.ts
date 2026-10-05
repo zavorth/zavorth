@@ -19,7 +19,7 @@ export interface ConnectTargetStatus {
 }
 
 /**
- * Handles the 'zavorth connect' command suite (F16.2).
+ * Handles the 'zavorth connect' command suite.
  * Provides guided, interactive, and flag-based workflows for physical connections:
  * - Real Email (IMAP/SMTP with TLS and push IDLE)
  * - Real Calendar (RFC 4791 CalDAV / iCalendar)

@@ -261,7 +261,7 @@ export function buildMultiApprovalPickerResponse(
 }
 
 /**
- * Inquiry prompt mirroring a pending approval (Fase 31, polymorphic card).
+ * Inquiry prompt mirroring a pending approval.
  *
  * The static pending-approval card is authored as an InquiryPromptEntity and
  * rendered by the same projection engine that renders live ask_user inquiries,
@@ -303,7 +303,7 @@ function pendingApprovalToInquiryPrompt(
 
 /**
  * Semantic card for a single pending approval — delegated to the polymorphic
- * inquiry projection (Fase 31). The binary approve/reject callbacks are
+ * inquiry projection. The binary approve/reject callbacks are
  * injected into the choice options so every existing gateway callback router
  * keeps resolving this card with zero protocol changes.
  */

@@ -1,6 +1,6 @@
 /**
  * Public contracts for the unified Mnemos Memory Recall Scorer.
- * Phase 19 (F19.1 & F19.4) — Live recall scoring, temporal decay, and trivial filtering.
+ * Live recall scoring, temporal decay, and trivial filtering.
  */
 
 export type MemoryCandidateSource =

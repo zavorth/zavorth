@@ -1,6 +1,5 @@
 /**
- * Common transport protocol/route mapper (Phase 7 of the runtime unification
- * plan). Maps external-agent transports onto the canonical route vocabulary so
+ * Common transport protocol/route mapper. Maps external-agent transports onto the canonical route vocabulary so
  * receipts, degradation notices and diagnostics use one identifier scheme
  * (`external-agent:<agentId>:<kind>`) regardless of transport. Pure functions
  * — no I/O. Raw secrets never enter a descriptor: values are sanitized.

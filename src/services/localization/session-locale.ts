@@ -1,5 +1,5 @@
 /**
- * Session-scoped locale overrides (i18n plan Phase 7).
+ * Session-scoped locale overrides.
  *
  * A session locale is the highest ambient override in the user-facing
  * resolution ladders: it wins over request cookies, environment detection,

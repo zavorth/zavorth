@@ -1,5 +1,5 @@
 /**
- * Autonomous Agent Swarm & A2A Task Marketplace Contracts (F18.4).
+ * Autonomous Agent Swarm & A2A Task Marketplace Contracts.
  *
  * Defines the peer protocols, decentralized SLA auctions, execution envelopes,
  * and cryptographic swarm receipts.

@@ -201,7 +201,6 @@ export class ToolGatekeeper {
     const defaultAllowedNames = DEFAULT_INTENT_TOOL_MAP[intentCategory];
     const totalTools = allTools.length;
 
-    // Step 1: quarantine plugin tools that the operator has not approved.
     const { approved: approvedTools, quarantined: quarantinedToolNames } = this.applyPluginQuarantine(allTools);
     const pluginGateApplied = quarantinedToolNames.length > 0;
 
@@ -239,7 +238,6 @@ export class ToolGatekeeper {
       };
     }
 
-    // Step 2: determine allowed tool names (cluster-aware or individual).
     let intendedToolNames: string[];
     let activeClusters: string[] | undefined;
 
@@ -266,13 +264,11 @@ export class ToolGatekeeper {
       );
     }
 
-    // Step 3: apply intent filtering over the already approved pool.
     const allowedSet = new Set(intendedToolNames);
     const tools = approvedTools.filter((tool) => allowedSet.has(tool.name));
     const selectedNames = new Set(tools.map((tool) => tool.name));
     const recommendedToolNames = tools.map((tool) => tool.name);
 
-    // Step 4: predictive loading — add tools predicted by usage history.
     let predictedToolNames: string[] | undefined;
     let finalTools = tools;
 

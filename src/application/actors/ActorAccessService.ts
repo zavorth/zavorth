@@ -25,7 +25,6 @@ export class ActorAccessService {
     const platformActorRef = input.platformActorRef.trim();
     const action = input.action.trim();
 
-    // Step 1: Resolve actor from registry
     const actor = this.registry.getActorByPlatformRef(surface, platformActorRef);
     if (!actor) {
       return {
@@ -37,7 +36,6 @@ export class ActorAccessService {
       };
     }
 
-    // Step 2: Evaluate global/surface blocklist
     const isBlocked = this.store.isBlocked(platformActorRef, surface);
     if (isBlocked) {
       return {
@@ -49,7 +47,6 @@ export class ActorAccessService {
       };
     }
 
-    // Step 3: Owner bypass
     if (actor.kind === 'owner') {
       return {
         decision: 'allow',
@@ -60,10 +57,8 @@ export class ActorAccessService {
       };
     }
 
-    // Step 4: Resolve capability bundle
     const bundle: CapabilityBundle = this.store.getActorBundle(actor.actorId) || DEFAULT_PUBLIC_GUEST_BUNDLE;
 
-    // Step 5: Evaluate bundle permissions via domain policy
     return AccessDecisionPolicy.evaluate({
       actor,
       bundle,

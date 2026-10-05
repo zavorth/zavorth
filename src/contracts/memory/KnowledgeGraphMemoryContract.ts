@@ -1,5 +1,5 @@
 /**
- * Hierarchical Knowledge Graph Memory Contracts (F18.3 - Mnemos 4.0).
+ * Hierarchical Knowledge Graph Memory Contracts.
  *
  * Defines the public interfaces for the tri-tier memory hierarchy:
  * episodic, semantic (graph-relational), and procedural.

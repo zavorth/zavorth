@@ -1,5 +1,5 @@
 /**
- * Test-First Skill Morphogenesis Service (F5 Skill Morphogenesis).
+ * Test-First Skill Morphogenesis Service.
  *
  * Enforces test-first morphogenesis before promoting newly synthesized skills:
  * 1. Generates SKILL.md (specification) + unit test file (executable specification) before code.

@@ -11,7 +11,7 @@ import {
 } from './RiskRuleCatalog.js';
 
 /**
- * Unified risk policy engine — Phase 2 of the single policy motor.
+ * Unified risk policy engine.
  *
  * Every control surface (desktop, browser, Android, tools) asks this engine
  * what posture applies for a sensitive category instead of holding its own

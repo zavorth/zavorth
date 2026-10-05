@@ -154,7 +154,6 @@ export class LazyCommandRegistry {
       },
     });
 
-    // Phase 9 self-schema export command
     this.register({
       id: 'commands',
       aliases: ['cmd', 'catalog'],

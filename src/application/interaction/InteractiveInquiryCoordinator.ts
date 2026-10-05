@@ -1,5 +1,5 @@
 /**
- * Interactive inquiry coordinator (Fase 31, F31.2).
+ * Interactive inquiry coordinator.
  *
  * Orchestrates the lifecycle of an inquiry prompt: open, await the
  * operator's decision (asynchronously with timeout and cancellation),

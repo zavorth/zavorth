@@ -1,5 +1,5 @@
 /**
- * Type-2 Speculative Reflection Service (F4 Type-2 Speculative Autonomy).
+ * Type-2 Speculative Reflection Service.
  *
  * For irreversible actions (e.g. major file updates, destructive commands, migrations):
  * 1. Evaluates 3–5 deterministic plan candidates in sandbox dry-runs.

@@ -1,5 +1,5 @@
 /**
- * Receipt audit query service (F26 restos, item 2).
+ * Receipt audit query service.
  *
  * Queries the ApprovalReceiptJournal (the canonical receipt store) with
  * structured filters. Every result entry carries the receipt's own fields —

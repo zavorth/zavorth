@@ -1,8 +1,8 @@
 /**
- * Declarative Wire Schema Compiler (Phase 8).
+ * Declarative Wire Schema Compiler.
  *
  * Compiles a declarative wire mapping (DeclarativeWireSchema) into a typed,
- * standalone Door 2 Provider Plugin on disk.
+ * standalone Provider Plugin on disk.
  *
  * Enforces contract conformance through the UniversalProviderContractHarness
  * before registration into the runtime.
@@ -62,7 +62,7 @@ export class DeclarativeWireSchemaCompiler {
   }
 
   /**
-   * Compiles the schema into a Door 2 plugin and runs the Universal Contract Harness.
+   * Compiles the schema into a provider plugin and runs the Universal Contract Harness.
    */
   public async compileAndRegister(
     rawSchema: DeclarativeWireSchema,
@@ -93,7 +93,7 @@ export class DeclarativeWireSchemaCompiler {
     };
     fs.writeFileSync(manifestPath, JSON.stringify(manifestContent, null, 2) + '\n', 'utf8');
 
-    // 3. Generate typed index.js implementing the Door 2 ProviderPlugin interface
+    // Generate typed index.js implementing the ProviderPlugin interface
     const entrypointPath = path.join(pluginDir, 'index.js');
     const cleanBaseUrl = schema.baseUrl.replace(/\/$/, '');
     const cleanEndpoint = schema.requestMapping.chatEndpoint.replace(/^\//, '');

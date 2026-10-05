@@ -149,7 +149,7 @@ export class ZavorthMcpClient extends EventEmitter {
     };
     this.servers.set(registration.id, entry);
 
-    // Negotiate capabilities with the server (F26.1) — no per-vendor branches,
+    // Negotiate capabilities with the server — no per-vendor branches,
     // strictly declarative read of what the server offers.
     try {
       const negotiation = readNegotiatedSupport(client.getServerCapabilities() as Record<string, unknown> | undefined);
@@ -210,7 +210,7 @@ export class ZavorthMcpClient extends EventEmitter {
   }
 
   /**
-   * Reads the negotiated support matrix for a connected server (F26.1).
+   * Reads the negotiated support matrix for a connected server.
    * Surfaces drive their UX strictly off these flags, never heuristics.
    */
   public getServerCapabilityMatrix(serverId: string): McpCapabilityMatrix | null {

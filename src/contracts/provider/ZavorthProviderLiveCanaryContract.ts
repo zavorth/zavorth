@@ -21,7 +21,7 @@ export type ZavorthProviderLiveCanarySnapshot = {
   selectedProviderName: string | null;
   selectedModelName: string | null;
   /**
-   * Canonical route (plan Phase 7) for the selected provider/model, resolved
+   * Canonical route for the selected provider/model, resolved
    * late through the composition-root engine. Secret-free by contract —
    * only `credentialRef` names the credential slot.
    */

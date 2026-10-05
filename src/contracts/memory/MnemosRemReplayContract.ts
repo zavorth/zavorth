@@ -1,6 +1,6 @@
 /**
  * Public contracts for the Mnemos REM Sleep Counterfactual Replay.
- * Phase 21 (F21.2) — Counterfactual replay of episodes for rotted/contradicted fact invalidation and trust decay.
+ * Counterfactual replay of episodes for rotted/contradicted fact invalidation and trust decay.
  */
 
 export type RemReplayEpisode = {

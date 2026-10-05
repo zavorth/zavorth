@@ -1,5 +1,5 @@
 /**
- * Provider Mechanical Probe Ladder Service (Phase 8).
+ * Provider Mechanical Probe Ladder Service.
  *
  * Executes sequential mechanical tests against a provider endpoint to diagnose
  * connectivity, auth, discovery, envelope format, and compatibility.

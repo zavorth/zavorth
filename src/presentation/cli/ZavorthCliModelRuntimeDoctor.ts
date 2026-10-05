@@ -1,6 +1,6 @@
 /**
  * `zavorth doctor model-runtime` — operator-facing runtime diagnostics
- * (Phase 11 of the runtime unification plan). Prints the secret-free snapshot
+ * Prints the secret-free snapshot
  * of the canonical model runtime: route, capabilities, circuit breakers,
  * telemetry and per-surface connectivity. Exits non-zero when the canonical
  * route cannot be resolved, so it is usable in production smoke checks.

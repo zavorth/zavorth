@@ -97,7 +97,7 @@ export async function POST(request) {
 
     switch (step) {
       case 1: {
-        // Step 1: Client → Source (detect format)
+        // Client → Source (detect format)
         // Return format: { timestamp, endpoint, headers, body }
         const actualBody = getActualBody(asJsonRecord(body));
         const sourceFormat = detectFormat(actualBody);
@@ -113,7 +113,7 @@ export async function POST(request) {
       }
 
       case 2: {
-        // Step 2: Source → OpenAI
+        // Source → OpenAI
         // Return format: { timestamp, headers: {}, body }
         const actualBody = getActualBody(asJsonRecord(body));
         const sourceFormat = detectFormat(actualBody);
@@ -138,7 +138,7 @@ export async function POST(request) {
       }
 
       case 3: {
-        // Step 3: OpenAI → Target
+        // OpenAI → Target
         // Return format: { timestamp, body }
         const actualBody = getActualBody(asJsonRecord(body));
         const sourceFormat = FORMATS.OPENAI;
@@ -163,7 +163,7 @@ export async function POST(request) {
       }
 
       case 4: {
-        // Step 4: Build final request with real URL and headers
+        // Build final request with real URL and headers
         // Return format: { timestamp, url, headers, body }
         const actualBody = getActualBody(asJsonRecord(body));
         const model = getModelId(actualBody);

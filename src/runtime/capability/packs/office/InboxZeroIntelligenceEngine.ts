@@ -37,7 +37,7 @@ export interface IndexedEmailRecord {
 }
 
 /**
- * Semantic Inbox Zero Intelligence Engine & Local RAG (F13.6).
+ * Semantic Inbox Zero Intelligence Engine & Local RAG.
  * Performs category classification, local vector/keyword indexing in Mnemos,
  * and tone-calibrated draft synthesis without external cloud dependency.
  */

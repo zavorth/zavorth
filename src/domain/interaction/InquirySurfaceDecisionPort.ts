@@ -1,5 +1,5 @@
 /**
- * Inquiry surface decision port (Fase 31, Connection 2).
+ * Inquiry surface decision port.
  *
  * Adapts the InteractiveInquiryCoordinator to the SurfaceDecisionPort
  * contract so any surface that already resolves decisions through the spine

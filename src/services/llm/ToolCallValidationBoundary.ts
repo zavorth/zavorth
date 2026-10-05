@@ -1,5 +1,5 @@
 /**
- * Tool call validation boundary (Phase 3 of the runtime unification plan).
+ * Tool call validation boundary.
  *
  * The single place where every tool call — native or emulated alike — is
  * validated before leaving the canonical runtime: the name must exist in the

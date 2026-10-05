@@ -1,5 +1,5 @@
 /**
- * Claude Agent SDK as a bespoke provider plugin (Phase 12, limitation #5).
+ * Claude Agent SDK as a bespoke provider plugin.
  *
  * The SDK reaches models through a process-spawned client, not an HTTP
  * endpoint, so it plugs into the canonical runtime through the provider

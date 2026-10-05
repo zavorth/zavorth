@@ -1,5 +1,5 @@
 /**
- * Normalized model response mapper (Phase 1 of the runtime unification plan).
+ * Normalized model response mapper.
  *
  * Maps provider `LlmResponse` values — native or emulated — into the
  * canonical `NormalizedModelResponse`. Native tool calls pass through

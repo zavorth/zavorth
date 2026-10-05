@@ -42,7 +42,7 @@ export function getDefaultSentinelSocketPath(suffix: string = 'default'): string
 }
 
 /**
- * Whole-Agent Sentinel Supervisor Daemon (F13.1).
+ * Whole-Agent Sentinel Supervisor Daemon.
  * Runs as an isolated security supervisor guarding master secrets,
  * surrogate lease authorizations, and security violation ledgers.
  * Communicates over authenticated Named Pipes (Windows) or Unix Sockets (POSIX).

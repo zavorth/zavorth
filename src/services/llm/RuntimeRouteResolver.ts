@@ -1,6 +1,5 @@
 /**
- * Late-bound canonical route resolution (Phase 2 of the runtime unification
- * plan). Resolves provider, model, wire protocol, endpoint and credential
+ * Late-bound canonical route resolution. Resolves provider, model, wire protocol, endpoint and credential
  * reference together at the execution boundary, so no module can freeze a
  * provider choice at import time. Raw secrets never enter a route:
  * `credentialRef` only names the credential store entry.
@@ -444,7 +443,7 @@ export class RuntimeRouteResolver {
   }
 
   /**
-   * Single owner of the tool-calling evidence (Phase 3). When the resolver is
+   * Single owner of the tool-calling evidence. When the resolver is
    * given a bare-track fake, it is adapted into evidence so behavior stays
    * injectable; otherwise the policy reads the tracker's real evidence.
    */

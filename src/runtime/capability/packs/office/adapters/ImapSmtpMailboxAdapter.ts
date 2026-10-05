@@ -19,8 +19,8 @@ export interface ImapSmtpConfig {
 }
 
 /**
- * Universal IMAP/SMTP Mailbox Adapter (F13.5).
- * Connects to standard standards-compliant IMAP and SMTP email servers (Door 2).
+ * Universal IMAP/SMTP Mailbox Adapter.
+ * Connects to standard standards-compliant IMAP and SMTP email servers.
  * Operates without vendor lock-in.
  */
 export class ImapSmtpMailboxAdapter implements UniversalMailboxAdapter {

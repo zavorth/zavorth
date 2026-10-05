@@ -1,6 +1,5 @@
 /**
- * Canonical model runtime composition root (Phase 2 of the runtime
- * unification plan).
+ * Canonical model runtime composition root.
  *
  * `createCanonicalModelRuntime` is the one place a process composes the
  * canonical LLM runtime. It is not a second runtime: it returns the

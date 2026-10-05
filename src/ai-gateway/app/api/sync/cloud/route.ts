@@ -138,7 +138,6 @@ export async function POST(request: Request) {
  * Sync and verify connection with ping (retry on verify)
  */
 async function syncAndVerify(machineId: string, createdKey: unknown, existingKeys: JsonRecord[]) {
-  // Step 1: Sync data to cloud
   const syncResult = (await syncToCloud(machineId, createdKey)) as CloudSyncResult;
   if (syncResult.error) {
     return NextResponse.json(
@@ -150,7 +149,6 @@ async function syncAndVerify(machineId: string, createdKey: unknown, existingKey
   // Build the cloud URL for the frontend to use
   const cloudUrl = CLOUD_URL ? `${CLOUD_URL}/${machineId}` : null;
 
-  // Step 2: Verify connection by pinging the cloud (with retry)
   const apiKey = createdKey || existingKeys[0]?.key;
   if (!apiKey) {
     return NextResponse.json({

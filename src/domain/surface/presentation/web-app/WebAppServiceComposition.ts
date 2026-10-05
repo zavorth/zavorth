@@ -429,7 +429,10 @@ export function createWebAppServiceComposition(
   });
   const realtimeTransport = new WebAppRealtimeTransportService();
   const runtimeRoutes = new WebAppRuntimeRouteService();
-  const selfModificationCommandService = new SelfModificationCommandService();
+  const permissionAuditService = new PermissionService();
+  const selfModificationCommandService = new SelfModificationCommandService({
+    permissionService: permissionAuditService,
+  });
   const webAppRuntime = getRuntimeCompositionRoot('web-app');
   const gatewayLlmRuntime = webAppRuntime.getLlmRuntimeService();
   const swarmScalePlane = new SwarmScalePlaneRuntimeService({
@@ -447,7 +450,6 @@ export function createWebAppServiceComposition(
     swarmScalePlaneService: swarmScalePlane,
   });
   agentGateway.addRuntimeEventBus(createWebAgentRunRuntimeEventBus(options.getRealtime));
-  const permissionAuditService = new PermissionService();
   const capabilityLifecycle = new CapabilityLifecycleService();
   const mutationPlane = new ZavorthMutationPlaneService();
   const trustDecision = new TrustDecisionService({

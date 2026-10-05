@@ -48,7 +48,7 @@ interface StoredOpenBankingExecution {
 }
 
 /**
- * Agnostic Open Banking / Open Finance Payment Connector (F16.3).
+ * Agnostic Open Banking / Open Finance Payment Connector.
  * Supports Payment Initiation Services (PISP), consent authorization tokens,
  * cryptographic signing, and bank-direct settlement.
  */

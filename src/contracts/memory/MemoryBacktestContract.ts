@@ -1,6 +1,6 @@
 /**
  * Public contracts for the Mnemos Memory Counterfactual Backtest Harness.
- * Phase 21 (F21.1) — Evidence-based candidate memory promotion via utility lift.
+ * Evidence-based candidate memory promotion via utility lift.
  */
 
 export type BacktestEvaluationEpisode = {

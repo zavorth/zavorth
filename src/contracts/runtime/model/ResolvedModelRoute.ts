@@ -1,5 +1,5 @@
 /**
- * Canonical model route contract (Phase 1 of the runtime unification plan).
+ * Canonical model route contract.
  *
  * `ResolvedModelRoute` is the single, provider-agnostic description of where a
  * model call is going to be executed: provider, model, protocol, endpoint and

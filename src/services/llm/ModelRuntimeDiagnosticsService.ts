@@ -1,5 +1,5 @@
 /**
- * Model runtime diagnostics (Phase 11 of the runtime unification plan).
+ * Model runtime diagnostics.
  *
  * One secret-free view of the canonical runtime for operators and surfaces:
  * engine identity, canonical route (or its classified failure), capability

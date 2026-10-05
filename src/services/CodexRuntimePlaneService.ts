@@ -207,7 +207,7 @@ export class CodexRuntimePlaneService {
   }
 
   /**
-   * Resiliently resumes an interrupted or crashed Codex thread without re-executing settled steps (F17.4).
+   * Resiliently resumes an interrupted or crashed Codex thread without re-executing settled steps.
    * Validates previously settled step records and returns a verifiable CodexResumeReceipt.
    */
   public resumeThread(input: CodexResumeThreadInput): CodexResumeReceipt {

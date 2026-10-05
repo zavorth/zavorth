@@ -31,7 +31,7 @@ interface CachedEventEntry {
 }
 
 /**
- * Production-Grade Live CalDAV Calendar Adapter (F16.2).
+ * Production-Grade Live CalDAV Calendar Adapter.
  * Implements RFC 4791 (CalDAV) and RFC 5545 (iCalendar) protocols.
  * Supports calendar home discovery, REPORT time-range queries, ETag concurrency controls (If-Match / If-None-Match),
  * recurrence rules (RRULE), attendee tracking, and resilient local cache.

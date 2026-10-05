@@ -21,7 +21,7 @@ export interface ProtectedExecutionResult {
 }
 
 /**
- * Sentinel Persona Integration Bridge (F13.8).
+ * Sentinel Persona Integration Bridge.
  * Connects the Sentinel security harness (Taint Tracking, Egress Proxy, Surrogate Tokens)
  * with Living Personas to defend against Indirect Prompt Injections and unauthorized exfiltration.
  */

@@ -221,7 +221,7 @@ export type ZavorthPluginSandboxExecResult = {
 
 /**
  * Guarded privileged operations for plugin code. Implemented by the SDK
- * PluginSandbox (F6): filesystem confined to the plugin package dir, shell
+ * PluginSandbox: filesystem confined to the plugin package dir, shell
  * executed without a shell interpreter, websocket gated by scheme/egress.
  */
 export type ZavorthPluginSandboxGuards = {

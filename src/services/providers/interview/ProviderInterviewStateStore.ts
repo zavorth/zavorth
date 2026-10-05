@@ -1,5 +1,5 @@
 /**
- * Provider Interview State Store (Phase 8).
+ * Provider Interview State Store.
  *
  * Persists and retrieves diagnostic interview sessions, state checkpoints,
  * and resume tokens to allow resumption from any surface (CLI, chat, web).

@@ -1,5 +1,5 @@
 /**
- * Policy Engine — FASE-06 Architecture Refactoring
+ * Policy Engine
  *
  * Centralized policy evaluation that combines domain decisions from
  * fallback, cost, lockout, and circuit-breaker modules into a single

@@ -33,25 +33,20 @@ export class NonInteractiveSetupService {
     const steps: NonInteractiveResult['steps'] = [];
     let configPath: string | null = null;
 
-    // Step 1: Validate provider
     steps.push(this.validateProvider(config.provider));
 
-    // Step 2: Save API key if provided
     if (config.apiKey) {
       steps.push(this.saveApiKey(config.provider, config.apiKey));
     }
 
-    // Step 3: Create workspace if specified
     if (config.workspace) {
       steps.push(this.createWorkspace(config.workspace));
     }
 
-    // Step 4: Configure channels if specified
     if (config.channels && config.channels.length > 0) {
       steps.push(this.configureChannels(config.channels));
     }
 
-    // Step 5: Generate config file
     configPath = this.generateConfig(config);
     steps.push({
       name: 'config',
@@ -59,7 +54,6 @@ export class NonInteractiveSetupService {
       message: `Config saved to ${configPath}`,
     });
 
-    // Step 6: Skip conversational setup if requested
     if (config.skipConversational) {
       steps.push({
         name: 'conversational',

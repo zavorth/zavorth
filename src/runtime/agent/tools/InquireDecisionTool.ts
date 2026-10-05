@@ -1,5 +1,5 @@
 /**
- * Inquire decision tool (Fase 31, F31.3 — ask_user).
+ * Inquire decision tool (ask_user).
  *
  * The native tool that gives the LLM the prerogative to ask the operator
  * structured questions during a turn. The LLM formulates the inquiry with

@@ -1,5 +1,5 @@
 /**
- * Canonical runtime failure taxonomy (Phase 1 of the runtime unification plan).
+ * Canonical runtime failure taxonomy.
  *
  * Every provider/adapter error surfaced by the canonical runtime must be
  * classified into exactly one failure class. Retry and fallback policies

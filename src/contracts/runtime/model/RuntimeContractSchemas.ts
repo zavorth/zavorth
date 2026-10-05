@@ -1,6 +1,5 @@
 /**
- * Zod validation schemas for the canonical model runtime contracts
- * (Phase 1 of the runtime unification plan).
+ * Zod validation schemas for the canonical model runtime contracts.
  *
  * These schemas are the boundary validation for anything entering or leaving
  * the canonical runtime: persisted routes, receipt rehydration, external

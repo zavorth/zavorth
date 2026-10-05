@@ -1,5 +1,5 @@
 /**
- * Universal Semantic Tool Synthesizer Contracts (F18.1).
+ * Universal Semantic Tool Synthesizer Contracts.
  *
  * Defines the public interfaces and data contracts for synthesizing tools
  * dynamically from arbitrary sources (Python/Bash scripts, OpenAPI, cURL, natural language)

@@ -1,5 +1,5 @@
 /**
- * Prompt assembly for the provider authoring loop (Fase 3, Porta 3).
+ * Prompt assembly for the provider authoring loop.
  *
  * The LLM receives the self-contained plugin contract, the raw docs, the
  * example response and, from the second iteration on, the typed machine

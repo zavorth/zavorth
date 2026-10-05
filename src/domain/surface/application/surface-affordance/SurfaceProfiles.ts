@@ -1,5 +1,5 @@
 /**
- * Named builtin surface profiles for callers/tests (F1 + F2 compatibility).
+ * Named builtin surface profiles for callers/tests.
  * Backed by SurfaceProfileRegistry — do not fork capability truth here.
  */
 

@@ -233,7 +233,6 @@ export async function resolveWhatsAppMediaDownload(input: {
   if (!mediaId || !token) {
     throw new Error('WhatsApp media id requires WHATSAPP_ACCESS_TOKEN (and media id). Type your message instead.');
   }
-  // Step 1: metadata (url field)
   const metaRes = await safeFetch(
     `https://graph.facebook.com/${apiVersion}/${encodeURIComponent(mediaId)}`,
     {

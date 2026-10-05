@@ -1,5 +1,5 @@
 /**
- * Probe Observation & Interview Contracts (Phase 8).
+ * Probe Observation & Interview Contracts.
  *
  * Establishes typed observations for mechanical probe evaluation,
  * declarative wire mappings, patches, and interview question definitions.

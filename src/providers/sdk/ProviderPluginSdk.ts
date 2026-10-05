@@ -1,5 +1,5 @@
 /**
- * Provider Plugin SDK (Door 2 of Universal Provider Engine).
+ * Provider Plugin SDK.
  *
  * Allows third-party, private, or local providers to be authored as
  * typed, standalone plugins and loaded from disk or built-in registry

@@ -1,5 +1,5 @@
 /**
- * Provider Diagnostic Interview Service (Phase 8).
+ * Provider Diagnostic Interview Service.
  *
  * Drives the interactive diagnosis and configuration of any AI API endpoint.
  * Evaluates mechanical probe observations, presents structured interview questions

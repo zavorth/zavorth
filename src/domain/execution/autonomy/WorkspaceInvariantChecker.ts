@@ -1,5 +1,5 @@
 /**
- * Declarative Workspace Invariant Checker (F4 Type-2 Speculative Autonomy).
+ * Declarative Workspace Invariant Checker.
  *
  * Verifies that speculative workspace mutations preserve system invariants:
  * 1. no_data_loss: Critical configuration or source trees are not emptied/deleted.

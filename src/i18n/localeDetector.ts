@@ -47,7 +47,7 @@ export function resolveFromNavigator(): string {
 
 /**
  * Resolution ladder: an explicit per-call request wins, then the ephemeral
- * session override (Phase 7), then the request cookie, the request header,
+ * session override, then the request cookie, the request header,
  * and the environment. Session overrides never touch persisted preferences.
  */
 export function resolveLocale(source: LocaleSource, fallback: string = DEFAULT_LOCALE): string {

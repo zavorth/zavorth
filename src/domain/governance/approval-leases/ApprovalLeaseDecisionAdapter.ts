@@ -155,7 +155,6 @@ export class ApprovalLeaseDecisionAdapter {
       return this.emitAndResult({ eventType: 'lease_not_applicable', context, status: 'requires_approval', reason: 'No matching lease found.', evaluatedAt, leaseConsidered: false, upstreamGatesConfirmed: true });
     }
 
-    // Step 6: Evaluate each candidate lease via policy
     const now = this.now().toISOString();
     for (const lease of candidates) {
       // Emit lease_considered — if this throws, fail_closed
@@ -181,7 +180,6 @@ export class ApprovalLeaseDecisionAdapter {
       }
     }
 
-    // Step 7: All candidates failed — fall back to normal approval path
     const reason = 'All candidate leases were rejected; falling back to normal approval path.';
     return this.emitAndResult({ eventType: 'lease_rejected', context, status: 'lease_rejected', reason, evaluatedAt, leaseConsidered: true, upstreamGatesConfirmed: true });
   }

@@ -1,5 +1,5 @@
 /**
- * SQLite store for durable progress cards (Fase 11.5).
+ * SQLite store for durable progress cards.
  *
  * One row per card with the full validated card as JSON so the schema can
  * evolve without migrations losing state. Follows the GrantVaultSqliteStore

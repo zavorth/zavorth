@@ -5,8 +5,8 @@ export interface PersonaTaskRunnerInput {
   prompt: string;
   sessionId?: string | null;
   /**
-   * Optional per-subagent provider/model pin (plan Phase 8: a subagent may
-   * run on a different provider than the parent). Absent means the canonical
+    * Optional per-subagent provider/model pin: a subagent may run on a
+    * different provider than the parent. Absent means the canonical
    * late-bound default — never a hardcoded vendor.
    */
   providerName?: string | null;

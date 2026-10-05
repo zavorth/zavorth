@@ -1,5 +1,5 @@
 /**
- * Runtime metadata mapper (Phase 1 of the runtime unification plan).
+ * Runtime metadata mapper.
  *
  * Maps between the legacy `LlmRuntimeService` route receipt shape and the
  * canonical `RuntimeRouteReceipt` contract, and builds the normalized
