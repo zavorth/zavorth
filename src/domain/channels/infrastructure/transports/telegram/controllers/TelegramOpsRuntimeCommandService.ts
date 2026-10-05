@@ -238,7 +238,7 @@ export class TelegramOpsRuntimeCommandService {
     const nextSteps = report.nextSteps.slice(0, 3);
     const actionLabels = {
       apply: 'Wizard oficial aplicado.',
-      verify: 'Wizard oficial verificado.',
+      verify: 'Official wizard verified.',
       rollback: 'Wizard oficial limpo.',
     } as const;
 

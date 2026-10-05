@@ -128,7 +128,7 @@ export function buildRuntimeShellHtmlPart1(input: { externalWebClientUrl: string
           </article>
         </div>
         <div id="operator-action-rail" class="action-row action-rail">
-          <button type="button" class="action-button" data-cockpit-action="refresh">Atualizar cockpit</button>
+          <button type="button" class="action-button" data-cockpit-action="refresh">Refresh cockpit</button>
           <button type="button" class="action-button secondary" data-cockpit-target="session-workspace-card">Go to sessions</button>
           <button type="button" class="action-button secondary" data-cockpit-target="session-workspace-approvals-card">Go to approvals</button>
           <button type="button" class="action-button secondary" data-cockpit-target="session-workspace-resources-card">Go to resources</button>
@@ -340,7 +340,7 @@ export function buildRuntimeShellHtmlPart1(input: { externalWebClientUrl: string
           <p id="journey-card-note" class="muted-copy section-note">Use this path when the local runtime is not ready yet or this host still needs trust.</p>
           <div class="action-row compact-remote-actions">
             <button id="journey-trust-action" type="button" class="action-button" hidden>Autorizar this host</button>
-            <button id="journey-refresh-action" type="button" class="action-button secondary" hidden>Atualizar host</button>
+            <button id="journey-refresh-action" type="button" class="action-button secondary" hidden>Refresh host</button>
           </div>
           <p id="journey-action-status" class="muted-copy section-note">Validate token to use official host actions.</p>
           <ul id="install-journey" class="handoff-list">
@@ -352,7 +352,7 @@ export function buildRuntimeShellHtmlPart1(input: { externalWebClientUrl: string
           <p id="remote-card-note" class="muted-copy section-note">Use this path when you want to operate outside this machine or publish the official remote shell.</p>
           <div class="action-row compact-remote-actions">
             <button id="remote-recommended-action" type="button" class="action-button" hidden>Run next step remote</button>
-            <button id="remote-verify-action" type="button" class="action-button secondary" hidden>Verificar remote</button>
+            <button id="remote-verify-action" type="button" class="action-button secondary" hidden>Verify remote</button>
           </div>
           <p id="remote-action-status" class="muted-copy section-note">Validate the token to use the guided action from the official remote.</p>
           <ul id="remote-access-summary" class="handoff-list">
@@ -400,7 +400,7 @@ export function buildRuntimeShellHtmlPart1(input: { externalWebClientUrl: string
         <div class="action-row compact-remote-actions">
           <input id="automation-control-plane-intent" type="text" class="field-input compact-inline-input" placeholder="Describe the cadence and action naturally" />
           <button id="automation-control-plane-create-action" type="button" class="action-button" hidden>Create automation</button>
-          <button id="automation-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar Scheduled runs</button>
+          <button id="automation-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh scheduled runs</button>
           <button id="automation-control-plane-maintenance-on-action" type="button" class="action-button secondary compact-action" hidden>Ligar maintenance</button>
           <button id="automation-control-plane-maintenance-off-action" type="button" class="action-button secondary compact-action" hidden>Desligar maintenance</button>
           <button id="automation-control-plane-maintenance-run-action" type="button" class="action-button secondary compact-action" hidden>run maintenance</button>

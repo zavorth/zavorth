@@ -209,7 +209,7 @@ export class WebAppGatewaySelfmodSupport {
       domain: 'selfmod',
       actionId: 'rollback',
       title: `Rollback selfmod ${changeId}`,
-      summary: 'Executar rollback de selfmod via Gateway.',
+      summary: 'Execute selfmod rollback via the Gateway.',
       requestedBy,
       sourceSurface: 'gateway-ws',
       riskLevel: 'medium',

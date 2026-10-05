@@ -148,7 +148,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
         <div class="status-row"><span id="status-dot" class="status-dot idle"></span><span id="status-label">idle</span></div>
       </div>
       <div style="text-align:right">
-        <div id="client-count" style="font-size:.75rem;color:var(--muted)">0 clientes</div>
+        <div id="client-count" style="font-size:.75rem;color:var(--muted)">0 clients</div>
       </div>
     </div>
 
@@ -244,7 +244,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 
   function renderSnapshot(s){
     setStatus(s.status);
-    document.getElementById('client-count').textContent=s.connectedClients+' clientes';
+    document.getElementById('client-count').textContent=s.connectedClients+' clients';
     var a=s.agentStatus||{};
     document.getElementById('agent-task').textContent=a.currentTask||'—';
     document.getElementById('agent-provider').textContent=a.provider||'—';

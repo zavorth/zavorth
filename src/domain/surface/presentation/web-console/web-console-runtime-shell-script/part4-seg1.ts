@@ -305,7 +305,7 @@ export const runtimeShellScriptPart4Seg1: string = [
     "  renderList(",
     "    runtimeStabilityControlPlaneProcesses,",
     "    processes.slice(0, 8).map((entry) =>",
-    "      '<strong>' + escapeHtml(normalizeText(entry?.name || 'Processo')) + '</strong>: '",
+    "      '<strong>' + escapeHtml(normalizeText(entry?.name || 'Process')) + '</strong>: '",
     "      + escapeHtml(entry?.ready ? 'ready' : 'unhealthy')",
     "      + ' | restart ' + escapeHtml(String(entry?.restarts || 0))",
     "      + (normalizeText(entry?.lastError) ? ' | ' + escapeHtml(normalizeText(entry.lastError)) : ''),",

@@ -586,7 +586,7 @@ export const runtimeShellScriptPart2Seg1: string = [
     "  ]);",
     "  if (normalizeText(recommendedEntry?.label) || normalizeText(recommendedEntry?.reason)) {",
     "    items.push(",
-    "      '<strong>Melhor entrada:</strong> '",
+    "      '<strong>Best input:</strong> '",
     "      + escapeHtml(recommendedEntry?.label || 'resume contexto')",
     "      + (normalizeText(recommendedEntry?.reason) ? ' ? ' + escapeHtml(recommendedEntry.reason) : ''),",
     "    );",

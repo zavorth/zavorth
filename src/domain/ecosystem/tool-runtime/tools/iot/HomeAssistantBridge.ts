@@ -798,7 +798,7 @@ export class HomeAssistantBridge implements IZavorthTool {
         severity: HomeAssistantPhysicalEvent['severity'],
     ): string {
         if (severity === 'critical') {
-            return `Atencao: ${entityId} mudou para ${newState}.`;
+            return `Attention: ${entityId} changed to ${newState}.`;
         }
         if (severity === 'warn') {
             return `Evento physical percebido em ${entityId}: ${newState}.`;

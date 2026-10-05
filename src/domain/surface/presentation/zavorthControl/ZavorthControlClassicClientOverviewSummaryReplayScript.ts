@@ -546,7 +546,7 @@ function zavorthControlClassicClientOverviewSummaryReplay() {
       '<div class="cockpit-mini-card"><strong>Artifacts</strong><div>' +
       escapeHtml(String(summary.artifacts || 0)) +
       '</div><small>Run-linked outputs</small></div>' +
-      '<div class="cockpit-mini-card"><strong>Atencao</strong><div>' +
+      '<div class="cockpit-mini-card"><strong>Attention</strong><div>' +
       escapeHtml(String((summary.approvalRequired || 0) + (summary.blocked || 0) + (summary.failed || 0))) +
       '</div><small>Approval, blocked ou failed</small></div>' +
       '</div>' +

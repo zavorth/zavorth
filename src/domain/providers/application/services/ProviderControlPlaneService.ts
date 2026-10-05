@@ -646,7 +646,7 @@ export class ProviderControlPlaneService {
           : false
       ),
     );
-    const AIGatewayIssue = !AIGatewayBaseUrl ? 'missing definir AIGateway_BASE_URL.'
+    const AIGatewayIssue = !AIGatewayBaseUrl ? 'Missing AIGateway_BASE_URL definition.'
       : AIGatewayReady
         ? null
         : config.zavorthAIGatewayGatewayEnabled

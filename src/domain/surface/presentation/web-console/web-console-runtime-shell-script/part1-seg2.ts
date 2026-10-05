@@ -499,7 +499,7 @@ export const runtimeShellScriptPart1Seg2: string = [
     "  const remoteReady = report?.remote?.ready === true;",
     "  items.push('<strong>Estado:</strong> ' + (remoteReady ? 'ready' : 'pending'));",
     "  if (normalizeText(report?.remote?.appUrl || report?.remote?.baseUrl)) {",
-    "    items.push('<strong>Entrada:</strong> ' + normalizeText(report.remote.appUrl || report.remote.baseUrl));",
+    "    items.push('<strong>Input:</strong> ' + normalizeText(report.remote.appUrl || report.remote.baseUrl));",
     "  }",
     "  const preferredCommand = normalizeText(",
     "    report?.actions?.go?.command",

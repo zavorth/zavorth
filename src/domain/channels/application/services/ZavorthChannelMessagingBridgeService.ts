@@ -91,7 +91,7 @@ export class ZavorthChannelMessagingBridgeService {
       channelId: normalizedInboundMessage.channelId,
       sessionId: normalizedInboundMessage.sessionId,
       targetRef: normalizedInboundMessage.sender.senderRef,
-      text: 'Enviar action arriscada without approval.',
+      text: 'Risky action sent without approval.',
       risk: 'high',
       approvalGranted: false,
     });

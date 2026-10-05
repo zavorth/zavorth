@@ -60,7 +60,7 @@ export function buildRuntimeShellHtmlPart4(): string {
             <p class="profile-tag">Keepalive</p>
             <strong id="runtime-stability-keepalive-state">No reading</strong>
             <p id="runtime-stability-keepalive-summary" class="muted-copy">
-              Processos supervised, restarts and staleness aparecem aqui.
+              Supervised processes, restarts and staleness appear here.
             </p>
           </article>
           <article class="ops-summary-card">
@@ -72,7 +72,7 @@ export function buildRuntimeShellHtmlPart4(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="runtime-stability-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar estabilidade</button>
+          <button id="runtime-stability-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh stability</button>
           <button id="runtime-stability-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:stability">Copiar ops:stability</button>
         </div>
         <p id="runtime-stability-control-plane-status" class="muted-copy section-note">
@@ -92,7 +92,7 @@ export function buildRuntimeShellHtmlPart4(): string {
             </ul>
           </article>
           <article class="system-supervisor-detail-card">
-            <p class="profile-tag">Processos keepalive</p>
+            <p class="profile-tag">Keepalive processes</p>
             <ul id="runtime-stability-control-plane-processes" class="handoff-list compact">
               <li>Validate token to review proxy, gateway, and supervised node-hosts.</li>
             </ul>
@@ -144,7 +144,7 @@ export function buildRuntimeShellHtmlPart4(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="rollout-readiness-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar rollout</button>
+          <button id="rollout-readiness-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh rollout</button>
           <button id="rollout-readiness-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:rollout-readiness">Copiar ops:rollout-readiness</button>
         </div>
         <p id="rollout-readiness-control-plane-status" class="muted-copy section-note">
@@ -209,7 +209,7 @@ export function buildRuntimeShellHtmlPart4(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="trust-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar trust</button>
+          <button id="trust-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh trust</button>
           <button id="trust-plane-promote-trusted-action" type="button" class="action-button secondary compact-action" hidden>MCP trusted</button>
           <button id="trust-plane-harden-safe-action" type="button" class="action-button secondary compact-action" hidden>MCP safe</button>
           <button id="trust-plane-skills-deny-action" type="button" class="action-button secondary compact-action" hidden>Skills deny</button>
@@ -280,7 +280,7 @@ export function buildRuntimeShellHtmlPart4(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="system-supervisor-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar Supervisor</button>
+          <button id="system-supervisor-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh supervisor</button>
           <button id="system-supervisor-kill-switch-enable" type="button" class="action-button secondary compact-action" hidden>Activate kill switch</button>
           <button id="system-supervisor-kill-switch-release" type="button" class="action-button secondary compact-action" hidden>enable kill switch</button>
           <button id="system-supervisor-copy-status" type="button" class="action-button secondary compact-action" data-copy="npm run cli:fast -- status --live">Copiar status live</button>

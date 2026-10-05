@@ -175,7 +175,7 @@ function zavorthControlClassicClientOverviewMeshIntegrations() {
                 '</div>',
             )
             .join('')
-        : '<div class="muted">No action guiada executada ainda.</div>';
+        : '<div class="muted">No guided action has been executed yet.</div>';
     const logPreview =
       Array.isArray(selectedActionMonitor.logExcerpt?.lines) && selectedActionMonitor.logExcerpt.lines.length ? '<div class="cockpit-command">' + escapeHtml(selectedActionMonitor.logExcerpt.lines.join('\n')) + '</div>'
         : '<div class="muted">No short log available.</div>';

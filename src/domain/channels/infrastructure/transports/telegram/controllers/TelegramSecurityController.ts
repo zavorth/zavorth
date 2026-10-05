@@ -152,7 +152,7 @@ export class TelegramSecurityController {
           'Host reauthorized.',
           `Fingerprint: ${payload.fingerprint}`,
           `Hostname: ${payload.hostname}`,
-          `Autorizado em: ${payload.authorizedAt}`,
+          `Authorized at: ${payload.authorizedAt}`,
           '',
           this.formatAccessManifestReply(manifest, 'trusted'),
         ].join('\n'),

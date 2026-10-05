@@ -173,7 +173,7 @@ export async function handleWebAppSurfaceSkillRoutes(
 
     const serverId = readDecodedPathSuffix(pathname, '/api/web/mcp/runtime/servers/');
     if (!serverId) {
-      deps.writeJson(res, { ok: false, error: 'Servidor MCP invalid.' }, 404);
+      deps.writeJson(res, { ok: false, error: 'Invalid MCP server.' }, 404);
       return true;
     }
 
