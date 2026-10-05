@@ -3,10 +3,9 @@ import * as path from 'node:path';
 import yaml from 'js-yaml';
 
 import { findProjectRoot } from '../config/configHelpers.js';
-import type { ProofEventAppendInput } from '../contracts/proof/ProofLedgerContract.js';
 import { logger } from '../logger.js';
 import { resolveProofLedgerOnce } from './proof/ProofLedgerComposition.js';
-import type { ProofLedgerService } from './proof/ProofLedgerService.js';
+import type { ProofEventAppendInput, ProofLedgerService } from './proof/ProofLedgerService.js';
 
 /**
  * The reasoning-effort law, runtime-authoritative.
