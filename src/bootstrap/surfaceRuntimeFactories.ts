@@ -28,6 +28,7 @@ import { GatewayChannelRouterService } from '../services/GatewayChannelRouterSer
 import { MemoryService } from '../services/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
+import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
 import type { PermissionService } from '../services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
@@ -267,6 +268,9 @@ function centralChannelRuntimeDeps(
     actorAccessService: resolver.get(ServiceTokens.ActorAccessService),
     triggerPolicyService: resolver.get(ServiceTokens.TriggerPolicyService),
     actorCommandDispatcher: resolver.get(ServiceTokens.ActorCommandDispatcher),
+    // Scheduled persona routines ride the unified scheduler engine tick — the
+    // same motor every automation consumer shares, never a parallel engine.
+    schedulerTickSource: resolveSchedulerEngineOnce(),
     orchestrator: {
       processMessage: async (context: { channelId?: string; userId: string; sessionId: string; text: string }) => {
         let replyText = '';

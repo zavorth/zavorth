@@ -57,6 +57,7 @@ import type {
 } from '../application/actors/index.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { ProofLedgerService } from '../services/proof/ProofLedgerService.js';
+import type { SchedulerService } from '../services/SchedulerService.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -292,4 +293,8 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.ProofLedger'),
     description: 'ProofLedger',
   } as ServiceToken<ProofLedgerService>,
+  SchedulerEngine: {
+    id: Symbol.for('zavorth.SchedulerEngine'),
+    description: 'SchedulerEngine',
+  } as ServiceToken<SchedulerService>,
 } as const;

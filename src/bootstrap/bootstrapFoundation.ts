@@ -3,6 +3,8 @@ import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
+import { ServiceRegistry } from './ServiceRegistry.js';
+import { ServiceTokens } from './ServiceTokens.js';
 import { bindAutonomySchedulePlane } from '../services/AutonomySchedulePlane.js';
 import { AutonomyRoutineWorkerService } from '../services/AutonomyRoutineWorkerService.js';
 import { GoalLoopDaemonService } from '../services/GoalLoopDaemonService.js';
@@ -10,6 +12,7 @@ import { GoalLoopService } from '../services/GoalLoopService.js';
 import { GoalLoopWorkerService } from '../services/GoalLoopWorkerService.js';
 import { registerLlmScheduleResolver } from '../services/scheduling/NaturalScheduleParser.js';
 import { LlmScheduleResolverService } from '../services/scheduling/LlmScheduleResolverService.js';
+import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
 import { ZavorthSchedulerTool } from '../tools/ZavorthSchedulerTool.js';
 import { GoalPlaneService } from '../services/GoalPlaneService.js';
 import { TaskManager } from '../orchestrator/TaskManager.js';
@@ -376,6 +379,11 @@ export async function initializeBootstrapFoundation(
     logRepo.log('warn', 'Bootstrap', `Scheduler engine failed to start: ${errorMessage(error)}`);
   });
 
+  // The unified governed scheduler engine starts in listener-only mode: its
+  // tick hosts registered consumers (persona routines, future planes) while
+  // live task dispatch stays owned by the surfaces that provide a dispatcher.
+  resolveSchedulerEngineOnce().start(null);
+
   let goalLoopDaemon: GoalLoopDaemonService | null = null;
   if (config.goalLoopDaemonEnabled) {
     const taskPlane = sharedTaskPlane;
@@ -491,6 +499,9 @@ export async function initializeBootstrapFoundation(
       AutonomousMemorySessionLifecycleBridge.teardown();
       goalLoopDaemon?.stop({ daemonId: 'bootstrap-goal-loop-daemon' });
       ZavorthSchedulerTool.getEngine().stop();
+      if (ServiceRegistry.has(ServiceTokens.SchedulerEngine)) {
+        ServiceRegistry.get(ServiceTokens.SchedulerEngine).stop();
+      }
       if (!runtimeMaintenanceTimer) {
         return;
       }

@@ -1,0 +1,35 @@
+import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
+import { Database } from '../storage/Database.js';
+import { SchedulerRepository } from '../storage/SchedulerRepository.js';
+import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
+import { ZavorthAutomationDeliveryService } from './ZavorthAutomationDeliveryService.js';
+import { SchedulerService } from './SchedulerService.js';
+
+/**
+ * The ONE runtime-process scheduler engine. Each surface used to construct
+ * its own SchedulerService ad hoc — every one of them a private instance over
+ * the same SQLite store, so no surface saw another's ticks, listeners or run
+ * history. The container token is the spine: first resolver wins, every
+ * consumer (hub, channels, REST, agent tool) reads and dispatches through the
+ * same instance, and the repository stays the single durable truth.
+ */
+export function resolveSchedulerEngineOnce(): SchedulerService {
+  const existing = ServiceRegistry.has(ServiceTokens.SchedulerEngine)
+    ? ServiceRegistry.get(ServiceTokens.SchedulerEngine)
+    : null;
+
+  if (existing) {
+    return existing;
+  }
+
+  const db = Database.getInstanceSync();
+  const engine = new SchedulerService(new SchedulerRepository(db), {
+    deliveryService: new ZavorthAutomationDeliveryService(),
+    runRecorder: new SchedulerRunRepository(db),
+  });
+
+  ServiceRegistry.register(ServiceTokens.SchedulerEngine, engine);
+
+  return engine;
+}

@@ -388,6 +388,23 @@ export class Database {
     this.ensureColumn('scheduled_tasks', 'consecutive_failures', 'INTEGER DEFAULT 0');
 
     this.run(`
+      CREATE TABLE IF NOT EXISTS scheduled_task_runs (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        completed_at TEXT,
+        duration_ms INTEGER,
+        session_id TEXT,
+        delivery_status TEXT NOT NULL DEFAULT 'pending',
+        retry_attempt INTEGER NOT NULL DEFAULT 0,
+        output TEXT,
+        error TEXT
+      )
+    `);
+    this.run(`CREATE INDEX IF NOT EXISTS idx_scheduled_task_runs_task ON scheduled_task_runs(task_id, started_at DESC)`);
+
+    this.run(`
       CREATE TABLE IF NOT EXISTS snippets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id TEXT NOT NULL,

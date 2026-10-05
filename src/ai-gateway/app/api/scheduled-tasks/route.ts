@@ -6,6 +6,7 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 async function createSurfaceService() {
   const { Database } = await import("../../../../storage/Database.js");
   const { SchedulerRepository } = await import("../../../../storage/SchedulerRepository.js");
+  const { SchedulerRunRepository } = await import("../../../../storage/SchedulerRunRepository.js");
   const { SchedulerService } = await import("../../../../services/SchedulerService.js");
   const { ZavorthScheduledTaskSurfaceService } = await import(
     "../../../../services/ZavorthScheduledTaskSurfaceService.js"
@@ -16,7 +17,7 @@ async function createSurfaceService() {
   const scheduler = new SchedulerService(repo);
   const surface = new ZavorthScheduledTaskSurfaceService({ schedulerService: scheduler });
 
-  return { scheduler, surface };
+  return { scheduler, surface, runRepository: new SchedulerRunRepository(db) };
 }
 
 export async function GET(request: Request) {
@@ -24,20 +25,16 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const { surface, scheduler } = await createSurfaceService();
+    const { surface, runRepository } = await createSurfaceService();
     const tasks = await surface.list();
     const url = new URL(request.url);
     const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 50)));
     const jobId = url.searchParams.get('jobId') || undefined;
-    const schedulerStore = scheduler as unknown as {
-      getStore(): { listRuns(jobId?: string, limit?: number): unknown[] };
-      getMetrics(): unknown;
-    };
-    const runs = schedulerStore.getStore().listRuns(jobId, limit);
-    return NextResponse.json({ tasks, runs, metrics: schedulerStore.getMetrics() });
+    const runs = runRepository.listRuns(jobId, limit);
+    return NextResponse.json({ tasks, runs, metrics: runRepository.summarizeRuns() });
   } catch (error: unknown) {
     const err = asErrorLike(error);
-    logger.warn('[route] creation failed', error);
+    logger.warn('[route] listing failed', error);
     const message = error instanceof Error ? err.message : "Failed to list scheduled tasks";
     return NextResponse.json({ error: message }, { status: 500 });
   }

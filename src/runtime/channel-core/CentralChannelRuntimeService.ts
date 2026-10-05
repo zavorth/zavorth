@@ -41,7 +41,6 @@ import {
 } from './InterruptSteeringController.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../security/sentinel/SentinelHarnessComposition.js';
 import { PersonaRoutineScheduler } from '../../services/automation/PersonaRoutineScheduler.js';
-import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
 import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../../services/approval/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from '../../services/approvals/SurfaceDecisionContract.js';
 import { resolveSurfaceLocale } from '../../services/localization/surfaceLocaleRuntime.js';
@@ -86,6 +85,10 @@ export interface CentralChannelRuntimeOptions {
   readonly personaRunner?: PersonaTaskRunner | null;
   readonly pipelineExecutor?: PersonaPipelineExecutor | null;
   readonly harness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval' | 'consultTrustedOperator' | 'recordDecisionReceipt'> | null;
+  /** Tick provider that drives scheduled persona routines. The unified
+   *  scheduler engine registers listeners here instead of keeping a parallel
+   *  scheduling motor per consumer. */
+  readonly schedulerTickSource?: { registerTickListener(listener: (now: Date) => Promise<void> | void): () => void } | null;
 }
 
 export class CentralChannelRuntimeService implements CentralChannelRuntimeContract {
@@ -102,6 +105,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly personaRunner: PersonaTaskRunner | null;
   private readonly pipelineExecutor: PersonaPipelineExecutor | null;
   private readonly harness: CentralChannelRuntimeOptions['harness'];
+  private readonly schedulerTickSource: CentralChannelRuntimeOptions['schedulerTickSource'];
   private readonly wakeService: ChannelWakeOnDemandService;
   private readonly sentinelHarness: SentinelHarnessComposition;
   private personaRoutineScheduler: PersonaRoutineScheduler | null = null;
@@ -135,6 +139,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.personaRunner = options.personaRunner || null;
     this.pipelineExecutor = options.pipelineExecutor || null;
     this.harness = options.harness || null;
+    this.schedulerTickSource = options.schedulerTickSource || null;
     // Sentinel harness is composed on this runtime spine: it owns the daemon
     // and IPC lifecycle; the wake service shares its on-demand-resume contract.
     this.sentinelHarness = getSentinelHarness();
@@ -143,8 +148,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   }
 
   /**
-   * Registers the persona routine scheduler with the shared scheduler engine tick.
-   * Persona memory remains local, and the hook only handles tool-permissible agents.
+   * Registers the persona routine scheduler with the unified scheduler engine
+   * tick. Persona memory remains local, and the hook only handles
+   * tool-permissible agents.
    */
   private attachPersonaRoutineSandbox(): void {
     if (!this.personaRegistry || !this.personaRunner) {
@@ -160,9 +166,11 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     if (typeof registry.initialize === 'function') {
       void registry.initialize.call(this.personaRegistry).catch(() => undefined);
     }
-    ZavorthSchedulerTool.getEngine().registerTickListener(() => {
-      void this.personaRoutineScheduler?.evaluateCronTick().catch(() => undefined);
-    });
+    if (this.schedulerTickSource) {
+      this.schedulerTickSource.registerTickListener(() => {
+        void this.personaRoutineScheduler?.evaluateCronTick().catch(() => undefined);
+      });
+    }
   }
 
   public registerChannelAdapter(adapter: IChannelGatewayAdapter): void {

@@ -163,6 +163,52 @@ export type ZavorthScheduledTaskSafety = {
   rawSecretsSerialized: false;
 };
 
+/**
+ * Per-execution run evidence for a persisted scheduled task.
+ * The scheduler records one row per dispatch (tick or manual trigger), so every
+ * surface reads the same execution history: terminal status is authoritative,
+ * `running` marks an in-flight dispatch, and `sessionId` links the run to the
+ * agent session that executed it (deep-dive navigation).
+ */
+export type ZavorthScheduledTaskRunStatus =
+  | 'running'
+  | 'success'
+  | 'failed'
+  | 'cancelled'
+  | 'timed_out';
+
+/**
+ * Delivery outcome recorded on the run, not only on the task:
+ * - `delivered` — the configured delivery path accepted the result (a queued
+ *   outbox envelope counts as delivered; the outbox owns what happens next) or
+ *   the dispatcher reported the channels it delivered to.
+ * - `failed` — the delivery machinery raised an error.
+ * - `pending` — a run is in flight and no delivery has been attempted yet.
+ * - `skipped` — no delivery was configured, or the delivery owner passed.
+ */
+export type ZavorthScheduledTaskDeliveryStatus = 'pending' | 'delivered' | 'failed' | 'skipped';
+
+export type ZavorthScheduledTaskRunRecord = {
+  id: string;
+  taskId: string;
+  status: ZavorthScheduledTaskRunStatus;
+  startedAt: string;
+  completedAt: string | null;
+  durationMs: number | null;
+  sessionId: string | null;
+  deliveryStatus: ZavorthScheduledTaskDeliveryStatus;
+  retryAttempt: number;
+  output: string | null;
+  error: string | null;
+};
+
+export type ZavorthScheduledTaskRunSummary = {
+  totalRuns: number;
+  successfulRuns: number;
+  failedRuns: number;
+  runningRuns: number;
+};
+
 export type ZavorthScheduledTaskSnapshot = {
   generatedAt: string;
   contractVersion: typeof ZAVORTH_SCHEDULED_TASK_CONTRACT_VERSION;

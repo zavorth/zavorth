@@ -1,6 +1,9 @@
 import { logger } from '../logger.js';
 import { tService } from '../i18n/services.js';
 import { v4 as uuidv4 } from 'uuid';
+import type {
+  ZavorthScheduledTaskDeliveryStatus,
+} from '../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { SchedulerRepository, type ScheduledTask } from '../storage/SchedulerRepository.js';
 import type { ZavorthAutomationDeliveryService } from './ZavorthAutomationDeliveryService.js';
 import { RuntimeProfileService } from './RuntimeProfileService.js';
@@ -14,7 +17,51 @@ import { isScheduleResolutionError } from './scheduling/ScheduleResolutionError.
 export type SchedulerDispatchResult = {
   summary?: string | null;
   deliveredVia?: string[] | null;
+  runId?: string | null;
+  sessionId?: string | null;
 };
+
+/**
+ * Raised when a dispatched task exceeds its budget maxRuntimeMs. Terminal run
+ * records distinguish a budget timeout from an ordinary failure.
+ */
+export class SchedulerRunTimeoutError extends Error {
+  public readonly budgetMs: number;
+
+  constructor(budgetMs: number) {
+    super(`Automation run exceeded budget maxRuntimeMs=${budgetMs}.`);
+    this.name = 'SchedulerRunTimeoutError';
+    this.budgetMs = budgetMs;
+  }
+}
+
+export type SchedulerRunStartInput = {
+  taskId: string;
+  startedAt: string;
+  retryAttempt?: number;
+};
+
+export type SchedulerRunCompletionInput = {
+  status: 'success' | 'failed' | 'cancelled' | 'timed_out';
+  completedAt: string;
+  durationMs: number | null;
+  sessionId: string | null;
+  deliveryStatus: ZavorthScheduledTaskDeliveryStatus;
+  output: string | null;
+  error: string | null;
+};
+
+/**
+ * Persistence port for per-execution run evidence. Implemented by the storage
+ * layer and injected by the composition root; tests may omit it to exercise
+ * scheduling behavior without a database.
+ */
+export type SchedulerRunRecorder = {
+  recordRunStart(input: SchedulerRunStartInput): string;
+  completeRun(runId: string, completion: SchedulerRunCompletionInput): void;
+};
+
+type SchedulerTickListener = (now: Date) => Promise<void> | void;
 
 export type SchedulerTaskBudget = {
   maxRuntimeMs: number;
@@ -114,6 +161,8 @@ export class SchedulerService {
     Pick<ZavorthAutomationDeliveryService, 'deliver'>
     & Partial<Pick<ZavorthAutomationDeliveryService, 'recordSystemNotice'>>
   ) | null;
+  private readonly runRecorder: SchedulerRunRecorder | null;
+  private readonly tickListeners: SchedulerTickListener[] = [];
   private readonly runtimeProfile: Pick<RuntimeProfileService, 'getProfile' | 'supportsRecurringAutomation'>;
   private readonly maxConcurrentRuns: number;
   private readonly maxTaskRuntimeMs: number;
@@ -136,9 +185,11 @@ export class SchedulerService {
       maxTaskMemoryMb?: number;
       maxRetries?: number;
       backoffMs?: number;
+      runRecorder?: SchedulerRunRecorder | null;
     } = {},
   ) {
     this.deliveryService = runtime.deliveryService || null;
+    this.runRecorder = runtime.runRecorder || null;
     this.runtimeProfile = runtime.runtimeProfileService || new RuntimeProfileService();
     const profile = this.runtimeProfile.getProfile();
     this.maxConcurrentRuns = Math.max(1, Math.min(runtime.maxConcurrentRuns || (profile === 'full' ? 2 : 1), 2));
@@ -148,13 +199,20 @@ export class SchedulerService {
     this.backoffMs = Math.max(1_000, Math.min(runtime.backoffMs || 30 * 1000, 10 * 60 * 1000));
   }
 
-  public start(dispatcher: CommandDispatcher): void {
-    if (!this.runtimeProfile.supportsRecurringAutomation()) {
-      this.dispatcher = dispatcher;
-      logger.info('SchedulerService in preview mode: core profile does not start recurring loop.');
+  /**
+   * Starts the single scheduler tick. A null dispatcher starts the tick in
+   * listener-only mode: registered tick listeners run, but no task is
+   * dispatched (the recurring-automation profile gate still owns live
+   * dispatch). A dispatcher plus a non-recurring profile keeps the legacy
+   * preview behavior: dispatcher retained, no tick loop.
+   */
+  public start(dispatcher: CommandDispatcher | null): void {
+    this.dispatcher = dispatcher;
+
+    if (dispatcher && !this.runtimeProfile.supportsRecurringAutomation()) {
+      logger.info('SchedulerService in preview mode: core profile does not start recurring dispatch.');
       return;
     }
-    this.dispatcher = dispatcher;
 
     if (this.timer) {
       clearInterval(this.timer);
@@ -164,7 +222,7 @@ export class SchedulerService {
       void this.tick();
     }, 30000);
     this.timer.unref?.();
-    logger.info('SchedulerService iniciado.');
+    logger.info('SchedulerService tick started.');
   }
 
   public stop(): void {
@@ -172,6 +230,23 @@ export class SchedulerService {
       clearInterval(this.timer);
       this.timer = null;
     }
+  }
+
+  /**
+   * Registers a listener invoked once per tick before task dispatch. This is
+   * the single extension point for cron-like consumers (persona routines,
+   * goal loops, future planes) — one tick loop per process, never a parallel
+   * engine. A failing listener is logged and never breaks the tick.
+   * Returns a disposer so lifecycle owners can unregister cleanly.
+   */
+  public registerTickListener(listener: SchedulerTickListener): () => void {
+    this.tickListeners.push(listener);
+    return () => {
+      const index = this.tickListeners.indexOf(listener);
+      if (index >= 0) {
+        this.tickListeners.splice(index, 1);
+      }
+    };
   }
 
   public scheduleTask(
@@ -347,18 +422,30 @@ export class SchedulerService {
     return this.getTask(id);
   }
 
-  public async manualTrigger(taskId: string): Promise<{ ok: boolean; message: string }> {
+  private completeRecordedRun(runId: string | null, completion: SchedulerRunCompletionInput): void {
+    if (!runId || !this.runRecorder) {
+      return;
+    }
+    this.runRecorder.completeRun(runId, completion);
+  }
+
+  public async manualTrigger(taskId: string): Promise<{ ok: boolean; message: string; runId: string | null; sessionId: string | null }> {
     const task = this.repo.getTask(taskId) || this.findTaskByPrefix(taskId);
     if (!task) {
-      return { ok: false, message: `Scheduled task not found: ${taskId}` };
+      return { ok: false, message: `Scheduled task not found: ${taskId}`, runId: null, sessionId: null };
     }
     if (!this.dispatcher) {
-      return { ok: false, message: 'Scheduler is not running' };
+      return { ok: false, message: 'Scheduler is not running', runId: null, sessionId: null };
     }
     if (this.runningTaskIds.has(task.id)) {
-      return { ok: false, message: `Task ${task.id} is already running` };
+      return { ok: false, message: `Task ${task.id} is already running`, runId: null, sessionId: null };
     }
     const runtime = this.describeTaskRuntime(task);
+    const startedAtMs = Date.now();
+    const runId = this.runRecorder?.recordRunStart({
+      taskId: task.id,
+      startedAt: new Date(startedAtMs).toISOString(),
+    }) ?? null;
     this.runningCount += 1;
     this.runningTaskIds.add(task.id);
     try {
@@ -367,10 +454,29 @@ export class SchedulerService {
         runtime.budget.maxRuntimeMs,
       );
       const summary = result && typeof result === 'object' ? result.summary : result;
+      const sessionId = result && typeof result === 'object' ? (result.sessionId ?? null) : null;
       const message = String(summary || '').trim() || 'Task executed successfully';
-      return { ok: true, message };
+      this.completeRecordedRun(runId, {
+        status: 'success',
+        completedAt: new Date().toISOString(),
+        durationMs: Date.now() - startedAtMs,
+        sessionId,
+        deliveryStatus: this.resolveDeliveryStatus(task, String(summary || '').trim() || null),
+        output: String(summary || '').trim() || null,
+        error: null,
+      });
+      return { ok: true, message, runId, sessionId };
     } catch (error: unknown) {
-      return { ok: false, message: this.extractErrorMessage(error) };
+      this.completeRecordedRun(runId, {
+        status: error instanceof SchedulerRunTimeoutError ? 'timed_out' : 'failed',
+        completedAt: new Date().toISOString(),
+        durationMs: Date.now() - startedAtMs,
+        sessionId: null,
+        deliveryStatus: 'skipped',
+        output: null,
+        error: this.extractErrorMessage(error),
+      });
+      return { ok: false, message: this.extractErrorMessage(error), runId, sessionId: null };
     } finally {
       this.runningCount = Math.max(0, this.runningCount - 1);
       this.runningTaskIds.delete(task.id);
@@ -463,13 +569,24 @@ export class SchedulerService {
   }
 
   private async tick(): Promise<void> {
+    const now = new Date();
+
+    for (const listener of this.tickListeners) {
+      try {
+        await listener(now);
+      } catch (error: unknown) {
+        logger.warn('[SchedulerService] tick listener failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
     if (!this.dispatcher) {
       return;
     }
 
     try {
       const tasks = this.repo.listActiveTasks();
-      const now = new Date();
 
       for (const task of tasks) {
         if (!task.next_run || new Date(task.next_run) > now) {
@@ -489,6 +606,11 @@ export class SchedulerService {
         const nextRun = nextRunDate ? nextRunDate.toISOString() : null;
         const currentRunCount = Number(task.run_count || 0) + 1;
         const runtime = this.describeTaskRuntime(task);
+        const runId = this.runRecorder?.recordRunStart({
+          taskId: task.id,
+          startedAt: now.toISOString(),
+        }) ?? null;
+        const startedAtMs = Date.now();
         this.runningCount += 1;
         this.runningTaskIds.add(task.id);
         try {
@@ -497,9 +619,20 @@ export class SchedulerService {
             runtime.budget.maxRuntimeMs,
           );
           const summary = result && typeof result === 'object' ? result.summary : null;
+          const sessionId = result && typeof result === 'object' ? (result.sessionId ?? null) : null;
+          const deliveryStatus = this.resolveDeliveryStatus(task, String(summary || '').trim() || null);
           if (task.delivery && task.delivery !== 'telegram' && this.deliveryService) {
             this.deliveryService.deliver(task, summary);
           }
+          this.completeRecordedRun(runId, {
+            status: 'success',
+            completedAt: new Date().toISOString(),
+            durationMs: Date.now() - startedAtMs,
+            sessionId,
+            deliveryStatus,
+            output: String(summary || '').trim() || null,
+            error: null,
+          });
           this.repo.updateLastRun(task.id, {
             lastRun: now.toISOString(),
             nextRun,
@@ -513,6 +646,20 @@ export class SchedulerService {
           });
         } catch (error: unknown) {const consecutiveFailures = Number(task.consecutive_failures || 0) + 1;
           const shouldAutoPause = consecutiveFailures >= runtime.guardrails.autoPauseAfterConsecutiveFailures;
+          const runError = error instanceof SchedulerRunTimeoutError
+            ? error
+            : error instanceof Error
+              ? error
+              : new Error(String(error));
+          this.completeRecordedRun(runId, {
+            status: error instanceof SchedulerRunTimeoutError ? 'timed_out' : 'failed',
+            completedAt: new Date().toISOString(),
+            durationMs: Date.now() - startedAtMs,
+            sessionId: null,
+            deliveryStatus: 'skipped',
+            output: null,
+            error: runError.message,
+          });
           this.repo.updateLastRun(task.id, {
             lastRun: now.toISOString(),
             nextRun,
@@ -544,6 +691,28 @@ export class SchedulerService {
       }
     } catch (error: unknown) {logger.error(tService('scheduler_runtime.tick_error'), error);
     }
+  }
+
+  /**
+   * Run-record delivery outcome. Dispatcher-owned telegram replies count as
+   * delivered; a delivery service envelope counts as delivered once the
+   * summary exists; anything else is skipped.
+   */
+  private resolveDeliveryStatus(
+    task: ScheduledTask,
+    summary: string | null,
+  ): ZavorthScheduledTaskDeliveryStatus {
+    const delivery = String(task.delivery || '').trim().toLowerCase();
+    if (!delivery) {
+      return 'skipped';
+    }
+    if (delivery === 'telegram') {
+      return 'delivered';
+    }
+    if (!this.deliveryService) {
+      return 'skipped';
+    }
+    return summary === null ? 'skipped' : 'delivered';
   }
 
   private calculateNextRun(schedule: string, fromDate: Date = new Date()): Date | null {
@@ -712,7 +881,7 @@ export class SchedulerService {
     let timer: NodeJS.Timeout | null = null;
     return new Promise<T>((resolve, reject) => {
       timer = setTimeout(() => {
-        reject(new Error(`Automation run exceeded budget maxRuntimeMs=${timeoutMs}.`));
+        reject(new SchedulerRunTimeoutError(timeoutMs));
       }, timeoutMs);
       timer.unref?.();
       promise
