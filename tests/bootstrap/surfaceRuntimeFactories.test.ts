@@ -17,7 +17,9 @@ function fakeFoundation(): { taskManager: object; logRepo: object; runtimeToolCa
 
 function fakeBotGateway(): Record<string, () => unknown> {
   return {
-    getPermissionService: () => ({ marker: 'permission' }),
+    // Structural stand-in for the real PermissionService: it must accept the
+    // selfmod post-approval effect registrations performed at composition time.
+    getPermissionService: () => ({ marker: 'permission', registerPostApprovalEffect: jest.fn() }),
     getSurfaceTaskDispatcher: () => ({ marker: 'dispatcher' }),
     getSurfaceDecisionSpine: () => ({ marker: 'spine' }),
     getPermissionController: () => ({ marker: 'approval' }),
