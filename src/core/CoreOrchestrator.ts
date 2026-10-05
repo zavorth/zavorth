@@ -1,4 +1,4 @@
-import { IMessageBroker, IMessageContext } from '../contracts/IMessageBroker.js';
+﻿import { IMessageBroker, IMessageContext } from '../contracts/IMessageBroker.js';
 import { PlatformGatewayContract, PlatformKey, TaskSource } from '../contracts/PlatformContract.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../orchestrator/SurfaceRuntime.js';
@@ -311,9 +311,9 @@ export class CoreOrchestrator implements IMessageBroker {
   /**
    * First-class typed ingress for surface approval decisions (Discord taps and
    * numbered/slash consumption). Runs the same broker-side gate sequence a
-   * typed `/approve <ref> <scope>` / `/reject <ref>` message would experience â€”
+   * typed `/approve <ref> <scope>` / `/reject <ref>` message would experience ??"
    * shared-surface command boundary first, then public-server and unsupported
-   * slash fallbacks â€” and delegates to the same approval spine, so receipts and
+   * slash fallbacks ??" and delegates to the same approval spine, so receipts and
    * error semantics stay identical to the text path.
    */
   public async resolveSurfaceApprovalDecision(

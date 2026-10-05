@@ -1994,7 +1994,7 @@ export class AgentRunNativeToolLoopService {
       ...run.metadata,
       ...(request.metadata || {}),
     };
-    // Structured flags only Ã¢â‚¬â€ free-text never auto-exposes web_search.
+    // Structured flags only â€�? free-text never auto-exposes web_search.
     return truthy(metadata.enableWebTools) || truthy(metadata.webSearchEnabled) || truthy(metadata.allowWebSearch);
   }
 }

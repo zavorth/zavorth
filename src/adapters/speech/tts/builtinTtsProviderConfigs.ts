@@ -6,7 +6,7 @@
 /**
  * Built-in TTS provider configs.
  * These preserve the exact backends the tool shipped with (local/OS, Azure,
- * ElevenLabs, MLX, Gemini, Deepgram) as plain data â€” no provider logic lives in
+ * ElevenLabs, MLX, Gemini, Deepgram) as plain data ??" no provider logic lives in
  * the core anymore. Users can override them via tts-providers packs.
  *
  * Honesty fixes included here:
