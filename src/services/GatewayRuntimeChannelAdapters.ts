@@ -1,4 +1,4 @@
-﻿import type {
+?import type {
   ChannelAdapterContract,
   ChannelAdapterStatus,
   ChannelConnectionSnapshot,
@@ -1077,7 +1077,7 @@ export type RuntimeChannelAdapterConstructor = new (
 ) => ChannelAdapterContract;
 
 /**
- * Canonical channel-id ??' runtime adapter constructor map. Single source used by
+ * Canonical channel-id → runtime adapter constructor map. Single source used by
  * bootstrap composition and control-surface builders; adding a channel means
  * adding one entry here (plus its adapter class), not two sibling lists.
  */
@@ -1095,7 +1095,7 @@ export const RUNTIME_CHANNEL_ADAPTER_CTORS: Record<string, RuntimeChannelAdapter
 
 /**
  * Builds one runtime adapter per channel for which a live gateway exists.
- * Channels without a gateway are skipped without fanfare ??" the mesh snapshot
+ * Channels without a gateway are skipped without fanfare — the mesh snapshot
  * expresses them via readiness instead.
  */
 export function buildRuntimeChannelAdapters(

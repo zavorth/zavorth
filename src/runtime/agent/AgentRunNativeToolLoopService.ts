@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../providers/ILlmProvider.js';
+﻿import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../providers/ILlmProvider.js';
 import { ContextCompactionService } from '../../services/ContextCompactionService.js';
 import type { LlmRunOptions, LlmRuntimeResult } from '../../services/llm/LlmRuntimeService.js';
 import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from './UniversalAgentRuntimeTypes.js';
@@ -1994,7 +1994,7 @@ export class AgentRunNativeToolLoopService {
       ...run.metadata,
       ...(request.metadata || {}),
     };
-    // Structured flags only â€�? free-text never auto-exposes web_search.
+// Structured flags only -- free-text never auto-exposes web_search.
     return truthy(metadata.enableWebTools) || truthy(metadata.webSearchEnabled) || truthy(metadata.allowWebSearch);
   }
 }

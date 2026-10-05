@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Data-driven Telegram command bindings.
  *
  * Every Telegram-scoped slash command is declared once here (kind + executor +
@@ -62,7 +62,7 @@ const requireOpsHandler = async (
  *
  * Commands that exist in the shared surface contract (/help, /skills, /access,
  * /bootstrap, ...) are intentionally ABSENT here: the shared pipeline owns them
- * and executes them through the surface command service ??" one dispatch path for
+ * and executes them through the surface command service — one dispatch path for
  * every channel through one unified model. Telegram renders their responses
  * through the shared presentation packs via the EchoOutputStage sink. */
 export const TELEGRAM_PRIVATE_BINDINGS: TelegramCommandBinding[] = [
@@ -114,7 +114,7 @@ export const TELEGRAM_PRIVATE_BINDINGS: TelegramCommandBinding[] = [
   { command: '/move', kinds: ['private-only'], description: 'Move a kanban card between columns', execute: async (_d, ctx, args) => executeKanbanCommand('/move', args, ctx) },
 ];
 
-/** Echo (voice) mode control ??" rendered via the surface response pipeline; the
+/** Echo (voice) mode control — rendered via the surface response pipeline; the
  * voice sink itself stays governed by the channel's voice_reply affordance. */
 export async function executeEchoCommand(
   deps: Pick<TelegramCommandRoutingServiceDeps, 'echoPreferenceStore'>,
