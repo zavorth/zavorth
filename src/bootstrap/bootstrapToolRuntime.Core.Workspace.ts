@@ -1,0 +1,48 @@
+import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import { UnifiedSearchTool } from '../tools/UnifiedSearchTool.js';
+import { DeepSearchTool } from '../tools/DeepSearchTool.js';
+import { CreateFileTool } from '../tools/CreateFileTool.js';
+import { ReadFileTool } from '../tools/ReadFileTool.js';
+import { ListDirectoryTool } from '../tools/ListDirectoryTool.js';
+import {
+  HashlineFileEditorTool,
+  HostCommandProposeTool,
+  HostCommandRunTool,
+  PtySessionProposeTool,
+  PtyTerminateTool,
+  PtyWriteTool,
+  WorkspaceApplyPatchTool,
+  WorkspaceCommandProposeTool,
+  WorkspaceCommandRunTool,
+  WorkspaceEditTool,
+  WorkspaceListTool,
+  WorkspaceReadTool,
+  WorkspaceTaskMandateProposeTool,
+  WorkspaceWriteTool,
+} from '../tools/workspace/index.js';
+
+/**
+ * Filesystem, shell and terminal tools. Everything here either touches the
+ * workspace, proposes a host command, or drives a pseudo-terminal.
+ */
+export function registerCoreWorkspaceTools(toolRegistry: ToolRegistry): void {
+  toolRegistry.register(new UnifiedSearchTool());
+  toolRegistry.register(new DeepSearchTool());
+  toolRegistry.register(new CreateFileTool());
+  toolRegistry.register(new ReadFileTool());
+  toolRegistry.register(new ListDirectoryTool());
+  toolRegistry.register(new WorkspaceReadTool());
+  toolRegistry.register(new WorkspaceListTool());
+  toolRegistry.register(new WorkspaceWriteTool());
+  toolRegistry.register(new WorkspaceEditTool());
+  toolRegistry.register(new WorkspaceApplyPatchTool());
+  toolRegistry.register(new HashlineFileEditorTool());
+  toolRegistry.register(new WorkspaceCommandProposeTool());
+  toolRegistry.register(new WorkspaceCommandRunTool());
+  toolRegistry.register(new WorkspaceTaskMandateProposeTool());
+  toolRegistry.register(new HostCommandProposeTool());
+  toolRegistry.register(new HostCommandRunTool());
+  toolRegistry.register(new PtySessionProposeTool());
+  toolRegistry.register(new PtyWriteTool());
+  toolRegistry.register(new PtyTerminateTool());
+}

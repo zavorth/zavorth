@@ -2,22 +2,10 @@ import { config } from '../config/index.js';
 import { createBootstrapToolRuntime } from './bootstrapToolRuntime.js';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
-import { ZavorthComposeParserService } from '../services/compose/ZavorthComposeParserService.js';
-import { AutonomousMemorySessionLifecycleBridge } from '../services/memory/AutonomousMemorySessionLifecycleBridge.js';
 import { logger } from '../logger.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
-import { GoalLoopDaemonService } from '../services/GoalLoopDaemonService.js';
-import { GoalLoopService } from '../services/GoalLoopService.js';
-import { GoalLoopWorkerService } from '../services/GoalLoopWorkerService.js';
-import { registerLlmScheduleResolver } from '../services/scheduling/NaturalScheduleParser.js';
-import { LlmScheduleResolverService } from '../services/scheduling/LlmScheduleResolverService.js';
-import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
-import { GoalPlaneService } from '../services/GoalPlaneService.js';
 import { TaskManager } from '../orchestrator/TaskManager.js';
-import { bindAutonomySchedulePlane } from '../services/AutonomySchedulePlane.js';
-import { AutonomyRoutineWorkerService } from '../services/AutonomyRoutineWorkerService.js';
-import { TaskPlaneService } from '../services/TaskPlaneService.js';
 import { Database } from '../storage/Database.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { TaskRepository } from '../storage/TaskRepository.js';
@@ -25,16 +13,10 @@ import { AIGatewayProxyService } from '../services/AIGatewayProxyService.js';
 import { AIGatewaySidecarService } from '../services/AIGatewaySidecarService.js';
 import { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
 import { ConfigVersioningService } from '../services/ConfigVersioningService.js';
-import { DiscordBootPolicyService } from '../services/DiscordBootPolicyService.js';
-import { MaintenanceAutomationService } from '../services/MaintenanceAutomationService.js';
-import { OperationsActionService } from '../services/OperationsActionService.js';
-import { PlatformCapabilityService } from '../services/PlatformCapabilityService.js';
-import { ProcessLockService } from '../services/ProcessLockService.js';
 import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
 import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
 import { RuntimeProfileService } from '../services/RuntimeProfileService.js';
 import { TerminalSidecarService } from '../services/TerminalSidecarService.js';
-import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
 import {
   bindVoiceSteeringToAgentGateway,
 } from '../services/voice/VoiceSteeringBootstrap.js';
@@ -44,18 +26,11 @@ import {
   getProductSurfaceRuntime,
   type ProductSurfaceToolExecution,
 } from '../services/ZavorthProductSurfaceRuntimeService.js';
-import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../services/user-model/UserModelLegacyMigrationService.js';
-import { SessionContinuumService, resolveSessionContinuumStorePath } from '../services/SessionContinuumService.js';
-import { ModelPickerContractService } from '../domain/providers/index.js';
-import { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
 import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
 } from '../runtime/agent/index.js';
-import { captureConversationTurn } from '../services/learned-knowledge/ConversationContinuumCapture.js';
-import { LearnedKnowledgePlaneService } from '../services/learned-knowledge/index.js';
 import { Monitor } from '../monitoring/Monitor.js';
 import { RecoveryManager } from '../orchestrator/RecoveryManager.js';
 import { runCapabilityPreflightWiring } from './bootstrapFoundation.Preflight.js';
@@ -65,7 +40,8 @@ import { createFoundationRuntimeMaintenanceTimer } from './bootstrapFoundation.R
 import { wireFoundationContextEngine } from './bootstrapFoundation.ContextEngine.js';
 import { createFoundationAgentGateway } from './bootstrapFoundation.AgentGateway.js';
 import { wireSessionContinuumCapture } from './bootstrapFoundation.TurnCapture.js';
-import { teardownFoundationBootIntegrations } from './bootstrapFoundation.BootIntegrations.js';
+import { wireAutonomyPlanes, initializeUserModelPipeline } from './bootstrapFoundation.Autonomy.js';
+import { initializeFoundationBootIntegrations, teardownFoundationBootIntegrations } from './bootstrapFoundation.BootIntegrations.js';
 import type {
   BootstrapFoundation,
   BootstrapPreflight,
@@ -186,122 +162,11 @@ export async function initializeBootstrapFoundation(
 
 wireSessionContinuumCapture({ agentGateway, logRepo });
 
-  // Always materialize the shared schedule plane storage (restart survival).
-  // Daemon tick is optional; control/cron/action bind this same path when plane is missing.
-  const sharedTaskPlane = new TaskPlaneService({
-    storePath: `${config.runtimeDir}/task-plane.json`,
-    stateDbPath: config.dbPath,
-  });
-  const sharedSchedulePlane = bindAutonomySchedulePlane({
-    runtimeDir: config.runtimeDir,
-    taskPlane: sharedTaskPlane,
-  });
+  const { goalLoopDaemon } = wireAutonomyPlanes({ logRepo, agentGateway });
 
-  // Natural-language schedules are interpreted exclusively by this
-  // LLM resolver (registered before the daemon or every tool can resolve text).
-  registerLlmScheduleResolver(new LlmScheduleResolverService({
-    llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
-  }));
+  initializeUserModelPipeline(logRepo);
 
-  // The unified governed scheduler engine starts in listener-only mode: its
-  // tick hosts registered consumers (persona routines, future planes) while
-  // live task dispatch is attached by the surface runtime once a command
-  // dispatcher exists. Stopped again by stopRuntimeMaintenance().
-  resolveSchedulerEngineOnce().start(null);
-
-  let goalLoopDaemon: GoalLoopDaemonService | null = null;
-  if (config.goalLoopDaemonEnabled) {
-    const taskPlane = sharedTaskPlane;
-    const goalPlane = new GoalPlaneService({
-      storePath: `${config.runtimeDir}/goal-plane.json`,
-      taskPlane,
-      stateDbPath: config.dbPath,
-    });
-    const goalLoop = new GoalLoopService({
-      goalPlane,
-      taskPlane,
-      stateDbPath: config.dbPath,
-      llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
-    });
-    const goalLoopWorker = new GoalLoopWorkerService({
-      goalPlane,
-      taskPlane,
-      loop: goalLoop,
-      agentRunner: {
-        run: (request, options) => agentGateway.handle(request, options),
-      },
-      stateDbPath: config.dbPath,
-    });
-    // Materialized autonomy routine tasks run through the same
-    // agent gateway, gated by risk level inside the worker.
-    const autonomyRoutineWorker = new AutonomyRoutineWorkerService({
-      taskPlane,
-      agentRunner: {
-        run: (request, options) => agentGateway.handle(request, options),
-      },
-      stateDbPath: config.dbPath,
-    });
-    goalLoopDaemon = new GoalLoopDaemonService({
-      taskPlane,
-      worker: goalLoopWorker,
-      routineWorker: autonomyRoutineWorker,
-      schedulePlane: sharedSchedulePlane,
-      stateDbPath: config.dbPath,
-    });
-    goalLoopDaemon.start({
-      daemonId: 'bootstrap-goal-loop-daemon',
-      intervalMs: config.goalLoopDaemonIntervalMs,
-      leaseMs: config.goalLoopDaemonLeaseMs,
-      staleAfterMs: config.goalLoopDaemonStaleAfterMs,
-      maxItems: config.goalLoopDaemonMaxItems,
-    });
-    logRepo.log(
-      'info',
-      'GoalLoopDaemon',
-      `Goal Loop daemon active: interval=${config.goalLoopDaemonIntervalMs}ms maxItems=${config.goalLoopDaemonMaxItems}.`,
-    );
-  } else if (loadAutomationsYaml().goalLoopDaemonEnabled === false) {
-    logRepo.log(
-      'info',
-      'GoalLoopDaemon',
-      'Goal Loop daemon disabled by automations.goalLoopDaemonEnabled=false in zavorth.yml.',
-    );
-  } else if (yamlFirst(null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_ENABLED, 'ZAVORTH_GOAL_LOOP_DAEMON_ENABLED', 'automations.goalLoopDaemonEnabled', (raw) => (raw || 'true').toLowerCase(), 'true') === 'false') {
-    logRepo.log(
-      'info',
-      'GoalLoopDaemon',
-      'Goal Loop daemon disabled by ZAVORTH_GOAL_LOOP_DAEMON_ENABLED=false.',
-    );
-  } else {
-    logRepo.log('info', 'GoalLoopDaemon', 'Goal Loop daemon disabled.');
-  }
-
-  const factStore = new UserModelFactStore({
-    dataDir: path.join(config.projectRoot, 'data', 'runtime', 'user-model'),
-  });
-  const migrationService = new UserModelLegacyMigrationService({
-    projectRoot: config.projectRoot,
-    factStore,
-  });
-  void migrationService.runMigration().catch((err: unknown) => {
-    logger.warn('UserModelLegacyMigrationService startup migration skipped', {
-      error: err instanceof Error ? err.message : String(err),
-    });
-  });
-  logRepo.log('info', 'UserModelCoreV2', 'User Model Core v2 active with real-time trajectory reflection.');
-
-  const composeConfig = ZavorthComposeParserService.initializeFromProjectRoot(config.projectRoot);
-  if (composeConfig) {
-    logRepo.log(
-      'info',
-      'ComposeStack',
-      `Loaded declarative compose stack "${composeConfig.name}" v${composeConfig.version}.`,
-    );
-  }
-
-  AutonomousMemorySessionLifecycleBridge.initialize(config.projectRoot);
-  logRepo.log('info', 'AutonomousMemory', 'Autonomous memory session lifecycle bridge active.');
-
+  initializeFoundationBootIntegrations(logRepo);
   return {
     ...preflight,
     ...toolRuntimeServices,
