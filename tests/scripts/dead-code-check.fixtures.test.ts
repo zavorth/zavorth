@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { analyzeDeadCode } from '../../scripts/dead-code-check.js';
 
@@ -25,7 +26,6 @@ function analyze(root: string): Violation[] {
 }
 
 function readLine(root: string, relativePath: string, line: number): string {
-  const fs = require('node:fs') as typeof import('node:fs');
   const lines = fs.readFileSync(path.join(root, relativePath), 'utf8').split(/\r?\n/);
   return lines[line - 1] ?? '';
 }
