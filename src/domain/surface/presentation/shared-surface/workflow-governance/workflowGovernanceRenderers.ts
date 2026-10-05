@@ -7,6 +7,8 @@ type SelfModificationPreviewResult = {
   success: boolean;
   mode: 'file' | 'goal' | 'multi';
   previewId?: string;
+  /** Central approval request id that releases the apply through /approve. */
+  approvalId?: string | null;
   relativePath?: string;
   relativePaths?: string[];
   summary: string;
@@ -105,8 +107,9 @@ export function renderSelfModificationUsage(): string {
     'selfmod <relative_file> -- <instruction>',
     'selfmod preview <relative_file> -- <instruction>',
     'selfmod goal -- <goal>',
-    'selfmod apply <preview_id>',
+    'selfmod apply <preview_id> - resolve the pending approval for a preview',
     'selfmod rollback <change_id>',
+    'Approve via the card buttons or /approve <permission_id>.',
   ].join('\n');
 }
 

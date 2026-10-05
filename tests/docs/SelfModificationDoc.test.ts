@@ -12,7 +12,8 @@ describe('Self-modification docs', () => {
     expect(content).toContain('/selfmod apply <preview_id>');
     expect(content).toContain('/selfmod rollback <change_id>');
     expect(content).toContain('preview` is the default mode and never writes to the file:');
-    expect(content).toContain('apply` is explicit and only applies a proposal previously reviewed by `preview_id`:');
+    expect(content).toContain('apply` resolves the pending approval for a preview');
+    expect(content).toContain('/approve <permission_id>');
     expect(content).toContain('apply` and `rollback` are restricted to `owner` or `trusted` users.');
     expect(content).toContain('private chat and requires `BUILD` mode.');
   });

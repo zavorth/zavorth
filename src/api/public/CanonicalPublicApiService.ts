@@ -64,7 +64,7 @@ import type { ArtifactQuery, CanonicalPublicApiRuntime } from './canonical-publi
 import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
 import { ZavorthChannelMeshService } from '../../services/ZavorthChannelMeshService.js';
 import { ZavorthChannelActionService } from '../../services/ZavorthChannelActionService.js';
-import { PermissionService } from '../../services/PermissionService.js';
+import { PermissionService, formatPostApprovalEffectReply } from '../../services/PermissionService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../services/ZavorthProviderReadinessMatrixService.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/ZavorthProviderReadinessMatrixContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from '../../services/ZavorthProductizationProtectedRuntimeService.js';
@@ -666,6 +666,9 @@ export class CanonicalPublicApiService {
         decision_note: input.note || 'Approved through public API v1.',
         totp: input.totp || input.code || input.approvalCode || null,
       });
+      // Central post-approval effects (for example selfmod apply/rollback) run
+      // right after the governed approval; their honest outcome rides the summary.
+      const effectReply = formatPostApprovalEffectReply(await service.runPostApprovalEffects(result));
       return this.buildGovernedActionResult({
         action: 'approval.approve',
         target: approvalId,
@@ -673,7 +676,12 @@ export class CanonicalPublicApiService {
         ok: true,
         result,
         policyReceipt: policy.receipt,
-        summary: 'Approval was applied through the governed public API.',
+        summary: [
+          'Approval was applied through the governed public API.',
+          effectReply,
+        ]
+          .filter(Boolean)
+          .join('\n'),
         nextAction: 'Follow execution through events and receipts.',
       });
     } catch (error: unknown) {
@@ -1137,7 +1145,10 @@ export class CanonicalPublicApiService {
     return this.runtime.getChannelMesh?.() || this.fallbackChannelMesh;
   }
 
-  private getPermissionService(): Pick<PermissionService, 'listRequests' | 'getRequest' | 'approveRequest' | 'rejectRequest'> {
+  private getPermissionService(): Pick<
+    PermissionService,
+    'listRequests' | 'getRequest' | 'approveRequest' | 'rejectRequest' | 'runPostApprovalEffects'
+  > {
     return this.runtime.getPermissionService?.() || this.fallbackPermissionService;
   }
 

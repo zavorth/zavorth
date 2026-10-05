@@ -39,8 +39,10 @@ preview and mutation.
   `/selfmod <relative_file> -- <instruction>`
 - `goal` specifies a self-modification goal to perform:
   `/selfmod goal -- <goal>`
-- `apply` is explicit and only applies a proposal previously reviewed by `preview_id`:
-  `/selfmod apply <preview_id>`
+- `apply` resolves the pending approval for a preview. Approving is the main
+  path - via the card buttons or `/approve <permission_id>`; the structured
+  `/selfmod apply <preview_id>` lookup resolves the same pending approval
+  (owner/trusted only).
 - `rollback` reverts a change by `change_id`:
   `/selfmod rollback <change_id>`
 
@@ -116,7 +118,7 @@ await selfmod.createMultiFilePreview({
  // optional apply gate:
  validationCommands: ['npm run test -- --testPathPattern=Skill'],
 });
-// review diffs → /selfmod apply <preview_id>
+// review diffs → approve via the card buttons or /approve <permission_id>
 // optional: /selfmod rollback <change_id>
 ```
 
@@ -125,7 +127,8 @@ await selfmod.createMultiFilePreview({
 1. Prepare contents for `skills/<id>/SKILL.md` (+ optional `manifest.json`).
 2. `createMultiFilePreview({ files: [...] })` → note `preview_id`.
 3. Review `diffSummary` / shadow workspace under `tmp/selfmod-shadow-workspaces/`.
-4. `/selfmod apply <preview_id>` (owner/trusted only).
+4. Approve via the card buttons or `/approve <permission_id>`; `/selfmod apply <preview_id>`
+   (owner/trusted) resolves the same pending approval.
 5. Receipt under `data/runtime/selfmod-history/<change_id>.json`.
 6. Optional promote for _learned drafts_: `zavorth learn promote <id> --kind skill`
  (never auto-promote). Apply success may include a promote hint when paths are under `skills/` or `plugins/`.
@@ -160,7 +163,9 @@ Optional `validationCommands[]` on the multi-file preview (or policy
 
 - `apply` and `rollback` are restricted to `owner` or `trusted` users.
 - Chat-surface mutation of core paths requires a private chat and requires `BUILD` mode. Fail-closed applies: without the right mode and role, core previews are denied instead of relaxed, and the requester must be owner or trusted.
-- Free-text chat does **not** apply; only structured `/selfmod apply <preview_id>`.
+- Free-text chat does **not** apply; approvals resolve through the card buttons,
+  `/approve <permission_id>`, or the structured `/selfmod apply <preview_id>`
+  lookup.
 - Rollback is specular: a file is reverted only while it still mirrors the
   applied receipt exactly. Files edited after the apply are preserved and
   reported as `skippedConflicts` instead of being overwritten.

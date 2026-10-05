@@ -1,6 +1,7 @@
 import { HYBRID_MEMORY_CONTRACT_VERSION } from '../../../../contracts/HybridMemoryContract.js';
 import { WebAppGatewaySelfmodSupport } from './web-app-gateway-control/WebAppGatewaySelfmodSupport.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
+import { formatPostApprovalEffectReply } from '../../../../services/PermissionService.js';
 // Structural bag for gateway control payloads assembled from realtime
 // snapshots: tool runs, artifacts, diffs, permissions and plane payloads.
 type LooseRecord = {
@@ -206,12 +207,19 @@ export class WebAppGatewayControlService {
         if (sessionId) {
           await deps.realtime.captureBaseline(sessionId);
         }
+        // Central post-approval effects (for example selfmod apply/rollback) run
+        // right after the approve decision; their honest outcome rides the
+        // response, mirroring the covered /approve handlers.
+        const effectReply = decision === 'approve'
+          ? formatPostApprovalEffectReply(await deps.permissionAuditService.runPostApprovalEffects(updatedPermission))
+          : '';
         return {
           ok: true,
           kind: 'mutation',
           permission: updatedPermission,
           mutationPlan,
           sessionId,
+          ...(effectReply ? { postApprovalEffectReply: effectReply } : {}),
         };
       }
 

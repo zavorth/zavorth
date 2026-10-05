@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { PermissionService } from '../../../../../services/PermissionService.js';
+import { formatPostApprovalEffectReply } from '../../../../../services/PermissionService.js';
 import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
 import { logger } from '../../../../../logger.js';
 
@@ -20,6 +21,11 @@ export interface DesktopApprovalResolutionReceipt {
   readonly decision: 'approved' | 'rejected';
   readonly resolvedAt: string;
   readonly sha256Digest: string;
+  /**
+   * Honest report of the post-approval effects dispatched for this approval.
+   * Present only when at least one effect was registered and ran.
+   */
+  readonly postApprovalEffectReply?: string;
 }
 
 export class DesktopApprovalBridgeService {
@@ -58,11 +64,12 @@ export class DesktopApprovalBridgeService {
     const isApproval = input.decision !== 'rejected';
     const cleanId = input.requestId.trim();
 
+    let approvedRequest: PermissionRequest | null = null;
     if (this.permissionService) {
       try {
         if (isApproval) {
           const scope = input.decision === 'session' ? 'session' : input.decision === 'always' ? 'persistent' : 'once';
-          await this.permissionService.approveRequest(cleanId, 'desktop-user', {
+          approvedRequest = await this.permissionService.approveRequest(cleanId, 'desktop-user', {
             scope,
             decision_note: input.note || `Approved via desktop UI (${input.decision})`,
           });
@@ -73,6 +80,14 @@ export class DesktopApprovalBridgeService {
         logger.warn(`[DesktopApprovalBridgeService] Failed to resolve approval ${cleanId} in repository:`, err);
       }
     }
+
+    // Central post-approval effects (for example selfmod apply/rollback) run
+    // right after the approve decision; their honest outcome rides the receipt.
+    // The dispatcher never throws, so a degraded effect bridge cannot lose an
+    // approval that already happened.
+    const postApprovalEffectReply = approvedRequest
+      ? await this.dispatchPostApprovalEffects(approvedRequest)
+      : undefined;
 
     const resolvedAt = new Date().toISOString();
     const digestContent = `${cleanId}:${input.decision}:${resolvedAt}`;
@@ -86,6 +101,23 @@ export class DesktopApprovalBridgeService {
       decision: isApproval ? 'approved' : 'rejected',
       resolvedAt,
       sha256Digest,
+      ...(postApprovalEffectReply ? { postApprovalEffectReply } : {}),
     };
+  }
+
+  /**
+   * Dispatch the registered post-approval effects for an approved request and
+   * format their honest outcome. Failures are warn-logged and reported inside
+   * the reply text instead of throwing - an approval that already happened is
+   * never lost to an effect bridge failure.
+   */
+  private async dispatchPostApprovalEffects(approved: PermissionRequest): Promise<string | undefined> {
+    try {
+      const effects = await this.permissionService?.runPostApprovalEffects(approved);
+      return formatPostApprovalEffectReply(effects || []) || undefined;
+    } catch (error: unknown) {
+      logger.warn('[DesktopApprovalBridgeService] post-approval effect dispatch failed:', error);
+      return undefined;
+    }
   }
 }

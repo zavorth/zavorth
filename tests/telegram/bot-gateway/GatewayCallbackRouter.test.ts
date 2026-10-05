@@ -1,11 +1,11 @@
-import { GatewayCallbackRouter } from '../../../src/telegram/bot-gateway/GatewayCallbackRouter';
+import type { Context } from 'grammy';
+import { GatewayCallbackRouter } from '../../../src/gateways/channels/telegram/bot-gateway/GatewayCallbackRouter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
-
 
 describe('GatewayCallbackRouter', () => {
   function createRouter(overrides: Record<string, unknown> = {}) {
@@ -32,7 +32,7 @@ describe('GatewayCallbackRouter', () => {
   }
 
   function createCtx(overrides: Record<string, unknown> = {}) {
-    return asPartial({
+    return asPartial<Context>({
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       deleteMessage: jest.fn().mockResolvedValue(undefined),
       msg: { message_id: 10 },
@@ -89,6 +89,21 @@ describe('GatewayCallbackRouter', () => {
 
     expect(deps.handleSurfaceCommandCallback).not.toHaveBeenCalled();
     expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({ text: 'Command not recognized.' });
+  });
+
+  it('retires the legacy selfmod: callback prefix: old buttons hit the unknown-callback ack and never execute', async () => {
+    const { deps, router } = createRouter();
+    const ctx = createCtx();
+
+    await router.handleCallback(ctx, 'selfmod:apply:abc123');
+    await router.handleCallback(ctx, 'selfmod:reject');
+
+    // The proposal cards now emit /approve <permission_id>, which routes through
+    // the shared-surface command fallback. The retired prefix must not execute
+    // anything: both legacy shapes fall through to the unknown-callback ack.
+    expect(deps.handleSurfaceCommandCallback).not.toHaveBeenCalled();
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({ text: 'Command not recognized.' });
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledTimes(2);
   });
 
   it('reports callback errors through the injected logger and user ack', async () => {

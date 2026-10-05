@@ -168,13 +168,14 @@ export class TelegramSelfModificationController {
       '/selfmod <relative_file> -- <instruction>',
       '/selfmod preview <relative_file> -- <instruction>',
       '/selfmod goal -- <objective>',
-      '/selfmod apply <preview_id>',
+      '/selfmod apply <preview_id> - resolve the pending approval for a preview',
       '/selfmod rollback <change_id>',
+      '',
+      'Approve via the card buttons or /approve <permission_id>.',
       '',
       'Examples:',
       '/selfmod src/telegram/AuthGuard.ts -- also block /selfmod for vice-owner',
       '/selfmod goal -- create a new capability for on-demand media',
-      '/selfmod apply 123e4567-e89b-12d3-a456-426614174000',
     ].join('\n');
   }
 

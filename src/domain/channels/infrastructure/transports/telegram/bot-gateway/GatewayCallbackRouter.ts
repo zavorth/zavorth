@@ -49,25 +49,6 @@ export class GatewayCallbackRouter {
         return;
       }
 
-      // Selfmod proposal-time buttons: selfmod:apply:<previewId> | selfmod:reject
-      if (data.startsWith('selfmod:') && this.deps.handleSurfaceCommandCallback) {
-        const applyMatch = /^selfmod:apply:([a-z0-9_-]{6})$/i.exec(data);
-        if (applyMatch) {
-          await ctx.answerCallbackQuery();
-          await this.deps.handleSurfaceCommandCallback(ctx, `/selfmod apply ${applyMatch[1]}`);
-          return;
-        }
-        if (data === 'selfmod:reject' || data.startsWith('selfmod:reject')) {
-          await ctx.answerCallbackQuery({ text: 'Selfmod preview left unused.' });
-          await ctx
-            .reply(
-              'Selfmod proposal rejected — preview left unused.\nNo free-text "Approve" needed; re-run /selfmod when ready.',
-            )
-            .catch(() => undefined);
-          return;
-        }
-      }
-
       if (data.startsWith('task:') && this.deps.handleTaskCallback) {
         await this.deps.handleTaskCallback(ctx, data);
         return;

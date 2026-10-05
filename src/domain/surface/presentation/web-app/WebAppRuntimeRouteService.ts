@@ -162,7 +162,7 @@ export type WebAppRuntimeRouteDeps = {
   > | null;
   permissionAuditService?: Pick<
     PermissionService,
-    'listRequests' | 'getRequest' | 'approveRequest' | 'rejectRequest'
+    'listRequests' | 'getRequest' | 'approveRequest' | 'rejectRequest' | 'runPostApprovalEffects'
   > | null;
   capabilityLifecycle?: Pick<
     CapabilityLifecycleService,

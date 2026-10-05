@@ -1,6 +1,22 @@
 import path from 'path';
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
-import { SelfModificationCommandService } from '../../services/SelfModificationCommandService.js';
+import {
+  SelfModificationCommandService,
+  type SelfmodCentralApprovalPort,
+} from '../../services/SelfModificationCommandService.js';
+import { PermissionService } from '../../services/PermissionService.js';
+
+/** Command-surface slice the handler needs (structural, mock-friendly). */
+type SelfmodCliCommandService = Pick<
+  SelfModificationCommandService,
+  'createPreview' | 'createGoalPreview' | 'applyPreview' | 'rollbackChangeSet'
+>;
+
+/** Composition seam for tests and harnesses; production callers omit it. */
+export type ZavorthCliSelfmodOverrides = {
+  /** Precomposed selfmod command service. When absent the handler composes the real one. */
+  service?: SelfmodCliCommandService;
+};
 
 type RegistryCommandParams = {
   runtime: ZavorthCliRuntime;
@@ -8,6 +24,7 @@ type RegistryCommandParams = {
   commandName: string | null;
   args: string;
   writer: CliWriter;
+  selfmodOverrides?: ZavorthCliSelfmodOverrides;
 };
 
 type ParsedSelfmodArgs =
@@ -25,8 +42,46 @@ const USAGE = [
   '  zavorth selfmod rollback <changeId> [--yes]',
   '  zavorth selfmod history [--last <n>]',
   '',
-  'Notes: previews never write to the real workspace. Core paths (src/**) are fail-closed from the CLI — use an approved surface for core changes.',
+  'Notes: previews never write to the real workspace. Apply and rollback run only under an approved',
+  'central permission: without --yes the command reports the pending permission_id (approve it via',
+  '/approve <permission_id> on any surface, then run it again); with --yes the local operator approves',
+  'it directly. Core paths (src/**) are fail-closed from the CLI — use an approved surface for core changes.',
 ].join('\n');
+
+/**
+ * Composes the central approval registry for the standalone CLI.
+ *
+ * The default PermissionRepository resolves to the shared product database
+ * (config.dbPath under ZAVORTH_HOME), so this is the SAME registry the other
+ * surfaces use: an approval collected anywhere releases the CLI mutation, and
+ * a --yes decision taken here is visible everywhere. The registry only touches
+ * the database lazily on the first request, so composing it stays cheap.
+ *
+ * `findLatestRequest` is bridged over the public list API because the real
+ * PermissionService does not expose it yet: without the bridge, an approval
+ * decided on another surface (/approve) would be invisible to the CLI gate,
+ * which would then open a duplicate pending request instead of releasing the
+ * mutation. Lookups run fail-closed inside the gate on any registry error.
+ */
+export function composeSelfmodCentralApprovalPort(): SelfmodCentralApprovalPort {
+  const permissionService = new PermissionService();
+  return {
+    createRequest: (input) => permissionService.createRequest(input),
+    getRequest: (permissionId) => permissionService.getRequest(permissionId),
+    approveRequest: (permissionId, decidedBy, patch) =>
+      permissionService.approveRequest(permissionId, decidedBy, patch),
+    findLatestRequest: async (input) => {
+      const recent = await permissionService.listRequests('all', 100);
+      const latest = recent.find(
+        (request) =>
+          request.executor === input.executor &&
+          request.kind === input.kind &&
+          (request.requested_value || null) === (input.requested_value || null),
+      );
+      return latest ?? undefined;
+    },
+  };
+}
 
 export async function handleZavorthCliRegistrySelfmodCommand(
   params: RegistryCommandParams,
@@ -42,36 +97,54 @@ export async function handleZavorthCliRegistrySelfmodCommand(
     return { ok: false, handled: true, output: [USAGE], error: 'invalid usage' };
   }
 
-  const service = new SelfModificationCommandService({ projectRoot: process.cwd() });
+  const service = params.selfmodOverrides?.service
+    ?? new SelfModificationCommandService({
+      projectRoot: process.cwd(),
+      permissionService: composeSelfmodCentralApprovalPort(),
+    });
 
   if (parsed.action === 'history') {
     return runHistory(service, parsed.last, effectiveFlags, writer);
   }
 
   if (parsed.action === 'preview') {
-    const result = await service.createPreview(parsed.filePath, parsed.instruction, flagUser(effectiveFlags));
+    // Fail-closed path policy: the CLI never asserts owner/build trust.
+    const result = await service.createPreview(
+      parsed.filePath,
+      parsed.instruction,
+      flagUser(effectiveFlags),
+      {},
+      { surface: 'cli' },
+    );
     return emit(writer, effectiveFlags, result, result.success);
   }
 
   if (parsed.action === 'goal') {
-    const result = await service.createGoalPreview(parsed.goal, flagUser(effectiveFlags));
+    const result = await service.createGoalPreview(
+      parsed.goal,
+      flagUser(effectiveFlags),
+      {},
+      { surface: 'cli' },
+    );
     return emit(writer, effectiveFlags, result, result.success);
   }
 
   if (parsed.action === 'apply') {
-    if (!parsed.yes && !process.stdin.isTTY) {
-      writer.line(`Refusing to apply ${parsed.previewId} without --yes in non-interactive mode.`);
-      return { ok: false, handled: true, output: [], error: 'confirmation required' };
-    }
-    const result = await service.applyPreview(parsed.previewId, flagUser(effectiveFlags));
+    const user = flagUser(effectiveFlags);
+    // --yes is the local operator's explicit approve decision: the gate resolves
+    // the central request before mutating and the journal records everything.
+    // Without it the CLI never forces execution; the gate answers with the
+    // pending permission_id so the operator can release it via /approve.
+    const result = parsed.yes
+      ? await service.applyPreview(parsed.previewId, user, { surface: 'cli' }, { approvedBy: user })
+      : await service.applyPreview(parsed.previewId, user, { surface: 'cli' });
     return emit(writer, effectiveFlags, result, result.success);
   }
 
-  if (!parsed.yes && !process.stdin.isTTY) {
-    writer.line(`Refusing to rollback ${parsed.changeId} without --yes in non-interactive mode.`);
-    return { ok: false, handled: true, output: [], error: 'confirmation required' };
-  }
-  const result = await service.rollbackChangeSet(parsed.changeId, flagUser(effectiveFlags));
+  const user = flagUser(effectiveFlags);
+  const result = parsed.yes
+    ? await service.rollbackChangeSet(parsed.changeId, user, {}, { surface: 'cli' }, { approvedBy: user })
+    : await service.rollbackChangeSet(parsed.changeId, user, {}, { surface: 'cli' });
   return emit(writer, effectiveFlags, result, result.success);
 }
 
@@ -80,7 +153,7 @@ function flagUser(flags: ZavorthCliFlags): string {
 }
 
 async function runHistory(
-  _service: SelfModificationCommandService,
+  _service: SelfmodCliCommandService,
   last: number,
   flags: ZavorthCliFlags,
   writer: CliWriter,
@@ -132,6 +205,7 @@ function formatSelfmodResult(result: Record<string, unknown>): string {
   lines.push(result.success ? 'selfmod: ok' : 'selfmod: failed');
   if (result.previewId) lines.push(`previewId: ${result.previewId}`);
   if (result.changeId) lines.push(`changeId: ${result.changeId}`);
+  if (result.approvalId) lines.push(`approvalId: ${result.approvalId}`);
   if (result.relativePath) lines.push(`file: ${result.relativePath}`);
   if (Array.isArray(result.relativePaths) && result.relativePaths.length) {
     lines.push(`files: ${(result.relativePaths as string[]).join(', ')}`);
@@ -143,6 +217,13 @@ function formatSelfmodResult(result: Record<string, unknown>): string {
     for (const step of result.validationPlan as string[]) {
       lines.push(`  - ${step}`);
     }
+  }
+  if (
+    !result.success &&
+    result.approvalId &&
+    String(result.summary || '').includes('requires central approval')
+  ) {
+    lines.push(`approve via /approve ${result.approvalId} to release this mutation, then run this command again`);
   }
   return lines.join('\n');
 }
