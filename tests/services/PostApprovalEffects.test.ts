@@ -4,7 +4,10 @@ import {
   formatPostApprovalEffectReply,
   type PostApprovalEffectResult,
 } from '../../src/services/PermissionService.js';
+import type { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService.js';
 import { registerSelfmodPostApprovalEffects } from '../../src/bootstrap/surfaceRuntimeFactories.js';
+
+type SelfmodEffectTarget = Pick<SelfModificationCommandService, 'applyPreview' | 'rollbackChangeSet'>;
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -142,7 +145,7 @@ describe('selfmod post-approval effect wiring', () => {
     const registry = {
       registerPostApprovalEffect: jest.fn(),
     };
-    const selfmod = asPartial({ applyPreview, rollbackChangeSet });
+    const selfmod: SelfmodEffectTarget = asPartial({ applyPreview, rollbackChangeSet });
 
     registerSelfmodPostApprovalEffects(asPartial(registry), selfmod);
 

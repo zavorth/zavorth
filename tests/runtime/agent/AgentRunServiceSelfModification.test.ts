@@ -458,7 +458,7 @@ describe('AgentRunService selfmod escalation', () => {
         }),
       ]),
     );
-    expect(approved?.replies[0].text).toContain('Files restaurados: 2');
+    expect(approved?.replies[0].text).toContain('Restored files: 2');
     expect(approved?.replies[0].text).toContain('Rollback receipt: data/runtime/selfmod-history/rollback-change-321.json');
   });
 
