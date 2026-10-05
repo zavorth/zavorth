@@ -314,11 +314,51 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
       "missing_code": "请提供优惠券代码：/redeem <CODE>",
       "failed_title": "兑换失败",
       "success_title": "优惠券兑换成功！",
-      "permissions_granted": "授予的权限",
+      "permissions_granted": "已授予的权限",
       "view_menu": "查看新菜单",
       "usage_title": "使用说明",
-      "success": "优惠券“{label}”兑换成功。权限已更新。",
+      "success": "优惠券 \"{label}\" 兑换成功。权限已更新。",
       "failed": "兑换失败：{reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "需要批准：{subject}",
+      "item": "项目 #{ordinal} · {subject}",
+      "ref": "参考：{shortId}",
+      "useButtons": "请使用下方按钮，或回复 {approve} · {reject}。",
+      "noButtons": "此界面没有可点击的按钮。请回复：",
+      "listPending": "/perm — 列出待批准的请求",
+      "actions": {
+        "approve": {
+          "once": "✓ 批准",
+          "session": "✓ 在本次会话中批准",
+          "workspace": "✓ 在此工作区中批准",
+          "persistent": "✓ 永久批准"
+        },
+        "reject": "✗ 拒绝"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "无法将更改应用到 {path}。已写入的文件已恢复为之前的内容。",
+        "change_id_not_found": "未找到更改 ID。未执行任何回滚。",
+        "change_id_other_user": "此更改由另一位授权用户创建，无法在此处回滚。",
+        "changeset_applied": "变更集已应用于 {count} 个文件。",
+        "changeset_failed": "无法完成变更集的应用。",
+        "file_changed": "文件 {path} 在生成预览后已发生更改。请生成新的预览，以避免应用过时的补丁。",
+        "rollback_completed": "回滚完成：已恢复 {count} 个文件。",
+        "rollback_interrupted": "回滚在 {path} 处中断：{reason}。已处理的文件保持已恢复状态。",
+        "validation_failed_again": "{path} 的验证再次失败。该更改未被应用。"
+      },
+      "preview": {
+        "build_failed": "深度构建验证失败：{reason}",
+        "change_blocked": "{path} 的更改已被阻止：{reason}",
+        "changeset_validation_failed": "{path} 的验证失败；预览未生成。",
+        "deep_validation_blocked": "深度验证阻止了 {path} 的更改。",
+        "inform_goal": "请描述您希望 selfmod 实现的目标。",
+        "no_safe_files": "未找到可针对此目标安全修改的文件。"
+      }
     }
   }
 });

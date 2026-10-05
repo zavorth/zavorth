@@ -32,7 +32,6 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "none": "Nessuno"
   },
   "app": {
-    "chat": "Chat",
     "tagline": "Suite di Sviluppo Autonomo con IA",
     "files": "File",
     "approvals": "Approvazioni",
@@ -157,7 +156,6 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Nessun fatto di memoria ancora registrato."
   },
   "kanban": {
-    "backlog": "Backlog",
     "title": "Matrice Kanban Swarm",
     "description": "Progressione in tempo reale delle attività DAG, assegnazioni dei worker e stati di riparazione.",
     "inProgress": "In corso",
@@ -308,16 +306,56 @@ export const it: LocalizationCatalog = overlayOnEnglish({
   },
   "commands": {
     "redeem": {
-      "title": "Rimborso del buono",
+      "title": "Riscatto del coupon",
       "missing_summary": "Codice coupon mancante.",
-      "missing_code": "Si prega di fornire il codice coupon: /redeem <CODE>",
-      "failed_title": "Riscatto fallito",
+      "missing_code": "Fornisci il codice coupon: /redeem <CODE>",
+      "failed_title": "Riscatto non riuscito",
       "success_title": "Coupon riscattato con successo!",
-      "permissions_granted": "Autorizzazioni concesse",
-      "view_menu": "Visualizza il nuovo menu",
+      "permissions_granted": "Permessi concessi",
+      "view_menu": "Visualizza nuovo menu",
       "usage_title": "Istruzioni per l'uso",
-      "success": "Coupon \"{label}\" riscattato con successo. Autorizzazioni aggiornate.",
+      "success": "Coupon \"{label}\" riscattato con successo. Permessi aggiornati.",
       "failed": "Riscatto non riuscito: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Approvazione necessaria: {subject}",
+      "item": "Elemento n. {ordinal} · {subject}",
+      "ref": "Rif: {shortId}",
+      "useButtons": "Usa i pulsanti qui sotto, oppure rispondi con {approve} · {reject}.",
+      "noButtons": "Questa superficie non ha pulsanti cliccabili. Rispondi con:",
+      "listPending": "/perm — elenca le approvazioni in sospeso",
+      "actions": {
+        "approve": {
+          "once": "✓ Approva",
+          "session": "✓ Approva per questa sessione",
+          "workspace": "✓ Approva per questo workspace",
+          "persistent": "✓ Approva permanentemente"
+        },
+        "reject": "✗ Rifiuta"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Impossibile applicare la modifica a {path}. I file già scritti sono stati ripristinati al contenuto precedente.",
+        "change_id_not_found": "ID della modifica non trovato. Nessun rollback è stato eseguito.",
+        "change_id_other_user": "Questa modifica è stata creata da un altro utente autorizzato e non può essere annullata qui.",
+        "changeset_applied": "Changeset applicato a {count} file.",
+        "changeset_failed": "Impossibile completare l'applicazione del changeset.",
+        "file_changed": "Il file {path} è cambiato da quando è stata generata l'anteprima. Genera una nuova anteprima per evitare di applicare una patch obsoleta.",
+        "rollback_completed": "Rollback completato: {count} file ripristinati.",
+        "rollback_interrupted": "Rollback interrotto a {path}: {reason}. I file già elaborati restano ripristinati.",
+        "validation_failed_again": "La convalida è fallita di nuovo per {path}. La modifica non è stata applicata."
+      },
+      "preview": {
+        "build_failed": "Convalida approfondita della build fallita: {reason}",
+        "change_blocked": "Modifica bloccata per {path}: {reason}",
+        "changeset_validation_failed": "Convalida fallita per {path}; l'anteprima non è stata generata.",
+        "deep_validation_blocked": "La convalida approfondita ha bloccato la modifica per {path}.",
+        "inform_goal": "Descrivi l'obiettivo che vuoi far raggiungere al selfmod.",
+        "no_safe_files": "Nessun file sicuro da modificare è stato trovato per questo obiettivo."
+      }
     }
   }
 });

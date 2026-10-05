@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const no: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "status": "Status",
     "save": "Lagre",
     "saving": "Lagrer...",
     "cancel": "Avbryt",
@@ -32,8 +31,6 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "none": "Ingen"
   },
   "app": {
-    "chat": "Chat",
-    "plugins": "Programtillegg",
     "tagline": "Selvstendig AI-utviklingssuite",
     "files": "Filer",
     "approvals": "Godkjenninger",
@@ -45,8 +42,6 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
-    "tokens": "tokens",
-    "send": "Send",
     "placeholder": "Spør Zavorth om hva som helst eller tildel en kodeoppgave ...",
     "stop": "Stopp",
     "clearHistory": "Tøm historikk",
@@ -157,7 +152,6 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Ingen minnefakta registrert ennå."
   },
   "kanban": {
-    "backlog": "Backlogg",
     "title": "Sverm Kanban-matrise",
     "description": "Sanntids progresjon av DAG-oppgaver, arbeiderfordeling og reparasjonstilstander.",
     "inProgress": "Pågår",
@@ -255,7 +249,6 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
     "title": "Universelt Tilkoblingssystem",
     "connectedSuccess": "Koblet til **{target}** vellykket!",
     "disconnectedSuccess": "Koblet fra **{target}**. Lokale hemmeligheter er fjernet.",
@@ -317,6 +310,45 @@ export const no: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Bruksanvisning",
       "success": "Kupongen \"{label}\" er innløst. Tillatelser oppdatert.",
       "failed": "Innløsning mislyktes: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Godkjenning kreves: {subject}",
+      "item": "Element #{ordinal} · {subject}",
+      "useButtons": "Bruk knappene nedenfor, eller svar med {approve} · {reject}.",
+      "noButtons": "Denne flaten har ingen klikkbare knapper. Svar med:",
+      "listPending": "/perm — list opp ventende godkjenninger",
+      "actions": {
+        "approve": {
+          "once": "✓ Godkjenn",
+          "session": "✓ Godkjenn for denne økten",
+          "workspace": "✓ Godkjenn for dette arbeidsområdet",
+          "persistent": "✓ Godkjenn permanent"
+        },
+        "reject": "✗ Avvis"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Kunne ikke bruke endringen på {path}. Filer som allerede var skrevet, ble gjenopprettet til sitt tidligere innhold.",
+        "change_id_not_found": "Endrings-ID ble ikke funnet. Ingenting ble rullet tilbake.",
+        "change_id_other_user": "Denne endringen ble opprettet av en annen autorisert bruker og kan ikke rullet tilbake her.",
+        "changeset_applied": "Endringssett brukt på tvers av {count} fil(er).",
+        "changeset_failed": "Kunne ikke fullføre bruken av endringssettet.",
+        "file_changed": "Filen {path} er endret siden forhåndsvisningen ble generert. Generer en ny forhåndsvisning for å unngå å bruke en utdatert patch.",
+        "rollback_completed": "Tilbakerulling fullført: {count} fil(er) gjenopprettet.",
+        "rollback_interrupted": "Tilbakerulling avbrutt ved {path}: {reason}. Filer som allerede er behandlet, forblir gjenopprettet.",
+        "validation_failed_again": "Validering mislyktes igjen for {path}. Endringen ble ikke brukt."
+      },
+      "preview": {
+        "build_failed": "Dyp byggvalidering mislyktes: {reason}",
+        "change_blocked": "Endring blokkert for {path}: {reason}",
+        "changeset_validation_failed": "Validering mislyktes for {path}; forhåndsvisningen ble ikke generert.",
+        "deep_validation_blocked": "Dyp validering blokkerte endringen for {path}.",
+        "inform_goal": "Beskriv målet du vil at selfmod skal oppnå.",
+        "no_safe_files": "Ingen trygge filer å endre ble funnet for dette målet."
+      }
     }
   }
 });

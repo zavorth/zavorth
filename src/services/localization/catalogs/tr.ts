@@ -311,13 +311,52 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
       "title": "Kupon Kullanımı",
       "missing_summary": "Kupon kodu eksik.",
       "missing_code": "Lütfen kupon kodunu girin: /redeem <CODE>",
-      "failed_title": "Tekliften yararlanma başarısız oldu",
+      "failed_title": "Kullanım Başarısız",
       "success_title": "Kupon Başarıyla Kullanıldı!",
-      "permissions_granted": "Verilen İzinler",
+      "permissions_granted": "İzinler Verildi",
       "view_menu": "Yeni Menüyü Görüntüle",
       "usage_title": "Kullanım Talimatları",
       "success": "\"{label}\" kuponu başarıyla kullanıldı. İzinler güncellendi.",
-      "failed": "Kullanma başarısız oldu: {reason}"
+      "failed": "Kullanım başarısız: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Onay gerekli: {subject}",
+      "item": "Öğe #{ordinal} · {subject}",
+      "useButtons": "Aşağıdaki düğmeleri kullanın veya {approve} · {reject} ile yanıtlayın.",
+      "noButtons": "Bu yüzeyde tıklanabilir düğme yok. Şununla yanıtlayın:",
+      "listPending": "/perm — bekleyen onayları listele",
+      "actions": {
+        "approve": {
+          "once": "✓ Onayla",
+          "session": "✓ Bu oturum için onayla",
+          "workspace": "✓ Bu çalışma alanı için onayla",
+          "persistent": "✓ Kalıcı olarak onayla"
+        },
+        "reject": "✗ Reddet"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Değişiklik {path} üzerine uygulanamadı. Zaten yazılmış olan dosyalar önceki içeriklerine geri yüklendi.",
+        "change_id_not_found": "Değişiklik kimliği bulunamadı. Hiçbir şey geri alınmadı.",
+        "change_id_other_user": "Bu değişiklik başka bir yetkili kullanıcı tarafından oluşturuldu ve burada geri alınamaz.",
+        "changeset_applied": "Değişiklik kümesi {count} dosya genelinde uygulandı.",
+        "changeset_failed": "Değişiklik kümesi uygulaması tamamlanamadı.",
+        "file_changed": "{path} dosyası, önizleme oluşturulduktan sonra değişti. Eski bir yamayı uygulamamak için yeni bir önizleme oluşturun.",
+        "rollback_completed": "Geri alma tamamlandı: {count} dosya geri yüklendi.",
+        "rollback_interrupted": "Geri alma {path} konumunda kesildi: {reason}. Zaten işlenen dosyalar geri yüklenmiş durumda kalır.",
+        "validation_failed_again": "Doğrulama {path} için tekrar başarısız oldu. Değişiklik uygulanmadı."
+      },
+      "preview": {
+        "build_failed": "Derin derleme doğrulaması başarısız oldu: {reason}",
+        "change_blocked": "{path} için değişiklik engellendi: {reason}",
+        "changeset_validation_failed": "{path} için doğrulama başarısız oldu; önizleme oluşturulmadı.",
+        "deep_validation_blocked": "Derin doğrulama, {path} için değişikliği engelledi.",
+        "inform_goal": "Selfmod'un ulaşmasını istediğiniz hedefi tanımlayın.",
+        "no_safe_files": "Bu hedef için değiştirilebilecek güvenli dosya bulunamadı."
+      }
     }
   }
 });

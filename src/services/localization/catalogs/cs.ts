@@ -32,7 +32,6 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     "none": "Žádné"
   },
   "app": {
-    "chat": "Chat",
     "tagline": "Autonomní AI vývojová sada",
     "files": "Soubory",
     "approvals": "Schválení",
@@ -68,7 +67,6 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Odpojeno"
   },
   "providers": {
-    "title": "LLM Směrovač modelů",
     "description": "Nakonfigurujte primární poskytovatele AI, přihlašovací údaje API a záložní směrování.",
     "primaryProvider": "Primární poskytovatel",
     "primaryModel": "Primární model",
@@ -317,6 +315,46 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Návod k použití",
       "success": "Kupon \"{label}\" byl úspěšně uplatněn. Oprávnění aktualizována.",
       "failed": "Uplatnění se nezdařilo: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Vyžadováno schválení: {subject}",
+      "item": "Položka #{ordinal} · {subject}",
+      "ref": "Odkaz: {shortId}",
+      "useButtons": "Použijte tlačítka níže nebo odpovězte pomocí {approve} · {reject}.",
+      "noButtons": "Toto rozhraní nemá žádná klikací tlačítka. Odpovězte pomocí:",
+      "listPending": "/perm — zobrazit seznam čekajících schválení",
+      "actions": {
+        "approve": {
+          "once": "✓ Schválit",
+          "session": "✓ Schválit pro tuto relaci",
+          "workspace": "✓ Schválit pro tento pracovní prostor",
+          "persistent": "✓ Schválit trvale"
+        },
+        "reject": "✗ Zamítnout"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Změnu na {path} nebylo možné aplikovat. Již zapsané soubory byly obnoveny do původního obsahu.",
+        "change_id_not_found": "ID změny nebylo nalezeno. Nic nebylo vráceno zpět.",
+        "change_id_other_user": "Tuto změnu vytvořil jiný autorizovaný uživatel a zde ji nelze vrátit zpět.",
+        "changeset_applied": "Sada změn byla aplikována v {count} soubor(ech).",
+        "changeset_failed": "Aplikaci sady změn nebylo možné dokončit.",
+        "file_changed": "Soubor {path} se od vygenerování náhledu změnil. Vygenerujte nový náhled, abyste se vyhnuli aplikování zastaralé záplaty.",
+        "rollback_completed": "Vrácení zpět dokončeno: obnoveno {count} soubor(y/ů).",
+        "rollback_interrupted": "Vrácení zpět bylo přerušeno u {path}: {reason}. Již zpracované soubory zůstávají obnovené.",
+        "validation_failed_again": "Validace pro {path} znovu selhala. Změna nebyla aplikována."
+      },
+      "preview": {
+        "build_failed": "Hluboká validace sestavení selhala: {reason}",
+        "change_blocked": "Změna zablokována pro {path}: {reason}",
+        "changeset_validation_failed": "Validace pro {path} selhala; náhled nebyl vygenerován.",
+        "deep_validation_blocked": "Hluboká validace zablokovala změnu pro {path}.",
+        "inform_goal": "Popište cíl, kterého chcete pomocí selfmod dosáhnout.",
+        "no_safe_files": "Pro tento cíl nebyly nalezeny žádné bezpečné soubory k úpravě."
+      }
     }
   }
 });

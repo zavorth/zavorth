@@ -46,7 +46,6 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Anailísíocht"
   },
   "chat": {
-    "stop": "Stad",
     "placeholder": "Fiafraigh aon rud de Zavorth nó tabhair misean códaithe dó...",
     "send": "Seol",
     "clearHistory": "Glan an Stair",
@@ -309,15 +308,55 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
   "commands": {
     "redeem": {
       "title": "Fuascailt Cúpóin",
-      "missing_summary": "Cód cúpón ar iarraidh.",
-      "missing_code": "Tabhair an cód cúpón le do thoil: /fuascailt <CODE>",
+      "missing_summary": "Cód cúpóin ar iarraidh.",
+      "missing_code": "Tabhair an cód cúpóin le do thoil: /redeem <CODE>",
       "failed_title": "Theip ar an bhFuascailt",
-      "success_title": "Cúpón Fuascailte go rathúil!",
-      "permissions_granted": "Ceadanna Deonaithe",
-      "view_menu": "Féach ar an Roghchlár Nua",
+      "success_title": "Fuascailt an Cúpóin rathúil!",
+      "permissions_granted": "Ceadanna Deonta",
+      "view_menu": "Amharc ar an Roghchlár Nua",
       "usage_title": "Treoracha Úsáide",
-      "success": "D'éirigh le cúpón \"{label}\" a fhuascailt. Ceadanna nuashonraithe.",
+      "success": "D'fhuaiscil tú an cúpón \"{label}\" go rathúil. Nuashonraíodh na ceadanna.",
       "failed": "Theip ar an bhfuascailt: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Faomhadh riachtanach: {subject}",
+      "item": "Mír #{ordinal} · {subject}",
+      "ref": "Tag: {shortId}",
+      "useButtons": "Bain úsáid as na cnaipí thíos, nó freagair le {approve} · {reject}.",
+      "noButtons": "Níl aon chnaipí in-chliceáilte ag an dromchla seo. Freagair le:",
+      "listPending": "/perm — liostaigh faomhuithe ar feitheamh",
+      "actions": {
+        "approve": {
+          "once": "✓ Faomh",
+          "session": "✓ Faomh don seisiún seo",
+          "workspace": "✓ Faomh don spás oibre seo",
+          "persistent": "✓ Faomh go buan"
+        },
+        "reject": "✗ Diúltaigh"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Níorbh fhéidir an t-athrú a chur i bhfeidhm ar {path}. Cuireadh na comhaid a scríobhadh cheana ar ais chuig a n-ábhar roimhe seo.",
+        "change_id_not_found": "Níor aimsíodh aitheantas an athraithe. Níor rolladh aon rud ar ais.",
+        "change_id_other_user": "Chruthaigh úsáideoir údaraithe eile an t-athrú seo agus ní féidir é a rolladh ar ais anseo.",
+        "changeset_applied": "Cuireadh an tacar athruithe i bhfeidhm ar fud {count} comhad.",
+        "changeset_failed": "Níorbh fhéidir cur i bhfeidhm an tsocair athruithe a chríochnú.",
+        "file_changed": "D’athraigh an comhad {path} ó gineadh an réamhamharc. Gin réamhamharc nua chun paiste stáile a chur i bhfeidhm a sheachaint.",
+        "rollback_completed": "Rolladh ar ais críochnaithe: {count} comhad athchóirithe.",
+        "rollback_interrupted": "Cuireadh isteach ar an rolladh ar ais ag {path}: {reason}. Fanann na comhaid a próiseáladh cheana athchóirithe.",
+        "validation_failed_again": "Theip ar an mbailíochtú arís do {path}. Níor cuireadh an t-athrú i bhfeidhm."
+      },
+      "preview": {
+        "build_failed": "Theip ar bhailíochtú domhain an tógála: {reason}",
+        "change_blocked": "Athrú blocáilte do {path}: {reason}",
+        "changeset_validation_failed": "Theip ar an mbailíochtú do {path}; níor gineadh an réamhamharc.",
+        "deep_validation_blocked": "Chuir bailíochtú domhain bac ar an athrú do {path}.",
+        "inform_goal": "Déan cur síos ar an sprioc atá uait don fhéin-mhodhnú.",
+        "no_safe_files": "Níor aimsíodh aon chomhaid shábháilte le modhnú don sprioc seo."
+      }
     }
   }
 });

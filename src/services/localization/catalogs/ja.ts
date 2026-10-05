@@ -313,12 +313,52 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
       "missing_summary": "クーポンコードがありません。",
       "missing_code": "クーポンコードを入力してください: /redeem <CODE>",
       "failed_title": "引き換えに失敗しました",
-      "success_title": "クーポンが正常に引き換えられました。",
+      "success_title": "クーポンの引き換えが完了しました!",
       "permissions_granted": "付与された権限",
       "view_menu": "新しいメニューを見る",
-      "usage_title": "使用上の注意",
+      "usage_title": "使用方法",
       "success": "クーポン「{label}」が正常に引き換えられました。権限が更新されました。",
       "failed": "引き換えに失敗しました: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "承認が必要です: {subject}",
+      "item": "アイテム #{ordinal} · {subject}",
+      "ref": "参照: {shortId}",
+      "useButtons": "下のボタンを使用するか、{approve} · {reject} と返信してください。",
+      "noButtons": "この画面にはクリック可能なボタンがありません。次のように返信してください:",
+      "listPending": "/perm — 保留中の承認を一覧表示",
+      "actions": {
+        "approve": {
+          "once": "✓ 承認",
+          "session": "✓ このセッションで承認",
+          "workspace": "✓ このワークスペースで承認",
+          "persistent": "✓ 永続的に承認"
+        },
+        "reject": "✗ 拒否"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "{path} への変更を適用できませんでした。すでに書き込まれたファイルは以前の内容に復元されました。",
+        "change_id_not_found": "変更IDが見つかりません。何もロールバックされませんでした。",
+        "change_id_other_user": "この変更は別の承認済みユーザーによって作成されたため、ここでロールバックすることはできません。",
+        "changeset_applied": "{count} 個のファイルに変更セットが適用されました。",
+        "changeset_failed": "変更セットの適用を完了できませんでした。",
+        "file_changed": "プレビューが生成されてからファイル {path} が変更されました。古いパッチの適用を避けるため、新しいプレビューを生成してください。",
+        "rollback_completed": "ロールバックが完了しました: {count} 個のファイルが復元されました。",
+        "rollback_interrupted": "ロールバックが {path} で中断されました: {reason}。すでに処理されたファイルは復元されたままです。",
+        "validation_failed_again": "{path} の検証が再び失敗しました。変更は適用されませんでした。"
+      },
+      "preview": {
+        "build_failed": "ディープビルド検証に失敗しました: {reason}",
+        "change_blocked": "{path} への変更がブロックされました: {reason}",
+        "changeset_validation_failed": "{path} の検証に失敗しました。プレビューは生成されませんでした。",
+        "deep_validation_blocked": "ディープ検証により {path} への変更がブロックされました。",
+        "inform_goal": "selfmod で達成したい目標を説明してください。",
+        "no_safe_files": "この目標に対して安全に変更できるファイルが見つかりませんでした。"
+      }
     }
   }
 });

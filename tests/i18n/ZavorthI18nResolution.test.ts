@@ -19,9 +19,9 @@ import { en } from '../../src/services/localization/catalogs/en.js';
 
 const LEGACY_EN_CARDS_TITLE = 'Approval needed: {subject}';
 const LEGACY_PT_CARDS_TITLE = 'Aprovação necessária: {subject}';
-const LEGACY_EN_SELFMOD_APPLIED = 'Changeset applied across {count} file(s).';
 const LEGACY_PT_SELFMOD_APPLIED = 'Changeset aplicado em {count} arquivo(s).';
 const OVERLAY_DE_CARDS_TITLE = 'Genehmigung erforderlich: {subject}';
+const OVERLAY_DE_SELFMOD_APPLIED = 'Änderungssatz auf {count} Datei(en) angewendet.';
 const SENTINEL_CARDS_TITLE = 'overlay-sentinel-must-not-win';
 
 /**
@@ -104,9 +104,13 @@ describe('ZavorthI18nResolution', () => {
 
   it('serves the shared English copy while locale overlays await translation', () => {
     const svc = new ZavorthI18nService();
-    expect(svc.t('services.cards.title', { locale: 'de-DE' })).toBe(LEGACY_EN_CARDS_TITLE);
+    // The nl overlay omits cards.item — its natural translation coincides with
+    // English — so the shared English copy serves the request.
+    expect(svc.t('services.cards.item', { locale: 'nl-NL' })).toBe('Item #{ordinal} · {subject}');
+    // Generated overlays now carry the selfmod prose, so de-DE resolves
+    // through the German overlay instead of the shared English copy.
     expect(svc.t('services.selfmod.apply.changeset_applied', { locale: 'de-DE' })).toBe(
-      LEGACY_EN_SELFMOD_APPLIED,
+      OVERLAY_DE_SELFMOD_APPLIED,
     );
   });
 

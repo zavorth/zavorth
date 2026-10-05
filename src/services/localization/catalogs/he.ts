@@ -318,5 +318,45 @@ export const he: LocalizationCatalog = overlayOnEnglish({
       "success": "קופון \"{label}\" מומש בהצלחה. ההרשאות עודכנו.",
       "failed": "המימוש נכשל: {reason}"
     }
+  },
+  "services": {
+    "cards": {
+      "title": "נדרש אישור: {subject}",
+      "item": "פריט #{ordinal} · {subject}",
+      "ref": "הפניה: {shortId}",
+      "useButtons": "השתמש בלחצנים שלמטה, או השב עם {approve} · {reject}.",
+      "noButtons": "למשטח זה אין לחצנים שניתן ללחוץ עליהם. השב עם:",
+      "listPending": "/perm — הצגת רשימת אישורים ממתינים",
+      "actions": {
+        "approve": {
+          "once": "✓ אשר",
+          "session": "✓ אשר לסשן זה",
+          "workspace": "✓ אשר לסביבת עבודה זו",
+          "persistent": "✓ אשר לצמיתות"
+        },
+        "reject": "✗ דחה"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "לא ניתן להחיל את השינוי על {path}. הקבצים שכבר נכתבו הוחזרו לתוכנם הקודם.",
+        "change_id_not_found": "מזהה השינוי לא נמצא. לא בוצע שחזור.",
+        "change_id_other_user": "שינוי זה נוצר על ידי משתמש מורשה אחר ולא ניתן לשחזרו כאן.",
+        "changeset_applied": "קבוצת השינויים הוחלה על {count} קובץ/קבצים.",
+        "changeset_failed": "לא ניתן להשלים את החלת קבוצת השינויים.",
+        "file_changed": "הקובץ {path} השתנה מאז שנוצרה התצוגה המקדימה. צור תצוגה מקדימה חדשה כדי להימנע מהחלת טלאי שאינו עדכני.",
+        "rollback_completed": "השחזור הושלם: {count} קובץ/קבצים שוחזרו.",
+        "rollback_interrupted": "השחזור הופסק ב-{path}: {reason}. הקבצים שכבר עובדו נותרו משוחזרים.",
+        "validation_failed_again": "האימות נכשל שוב עבור {path}. השינוי לא הוחל."
+      },
+      "preview": {
+        "build_failed": "אימות בנייה עמוק נכשל: {reason}",
+        "change_blocked": "השינוי נחסם עבור {path}: {reason}",
+        "changeset_validation_failed": "האימות נכשל עבור {path}; התצוגה המקדימה לא נוצרה.",
+        "deep_validation_blocked": "אימות עמוק חסם את השינוי עבור {path}.",
+        "inform_goal": "תאר את המטרה שברצונך שה-selfmod ישיג.",
+        "no_safe_files": "לא נמצאו קבצים בטוחים לשינוי עבור מטרה זו."
+      }
+    }
   }
 });

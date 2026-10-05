@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const id: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "status": "Status",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -68,7 +67,6 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Terputus"
   },
   "providers": {
-    "title": "Router Model LLM",
     "description": "Konfigurasikan penyedia AI utama, kredensial API, dan routing fallback.",
     "primaryProvider": "Penyedia Utama",
     "primaryModel": "Model Utama",
@@ -148,7 +146,6 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "mnemos": {
-    "title": "Memori Persisten Mnemos",
     "description": "Fakta konteks, pengingat vektor semantik, dan penyimpanan pengetahuan cross-session.",
     "searchFacts": "Cari fakta yang diingat...",
     "recall": "Panggil Pengetahuan",
@@ -157,7 +154,6 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Belum ada fakta memori yang tercatat."
   },
   "kanban": {
-    "backlog": "Tunggakan",
     "title": "Matriks Kanban Swarm",
     "description": "Progresi tugas DAG secara real-time, penugasan pekerja, dan status perbaikan.",
     "inProgress": "Sedang Berjalan",
@@ -255,7 +251,6 @@ export const id: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
     "title": "Subsistem Koneksi Universal",
     "connectedSuccess": "Berhasil terhubung ke **{target}**!",
     "disconnectedSuccess": "Terputus dari **{target}**. Rahasia lokal telah dihapus.",
@@ -317,6 +312,44 @@ export const id: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Petunjuk Penggunaan",
       "success": "Kupon \"{label}\" berhasil ditukarkan. Izin diperbarui.",
       "failed": "Penukaran gagal: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Persetujuan diperlukan: {subject}",
+      "useButtons": "Gunakan tombol di bawah, atau balas dengan {approve} · {reject}.",
+      "noButtons": "Permukaan ini tidak memiliki tombol yang dapat diklik. Balas dengan:",
+      "listPending": "/perm — daftar persetujuan yang tertunda",
+      "actions": {
+        "approve": {
+          "once": "✓ Setujui",
+          "session": "✓ Setujui untuk sesi ini",
+          "workspace": "✓ Setujui untuk ruang kerja ini",
+          "persistent": "✓ Setujui secara permanen"
+        },
+        "reject": "✗ Tolak"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Tidak dapat menerapkan perubahan ke {path}. File yang sudah ditulis telah dikembalikan ke konten sebelumnya.",
+        "change_id_not_found": "ID perubahan tidak ditemukan. Tidak ada yang dikembalikan.",
+        "change_id_other_user": "Perubahan ini dibuat oleh pengguna lain yang berwenang dan tidak dapat dikembalikan di sini.",
+        "changeset_applied": "Changeset diterapkan pada {count} file.",
+        "changeset_failed": "Tidak dapat menyelesaikan penerapan changeset.",
+        "file_changed": "File {path} berubah sejak pratinjau dibuat. Buat pratinjau baru untuk menghindari penerapan patch yang kedaluwarsa.",
+        "rollback_completed": "Rollback selesai: {count} file dipulihkan.",
+        "rollback_interrupted": "Rollback terhenti di {path}: {reason}. File yang sudah diproses tetap dipulihkan.",
+        "validation_failed_again": "Validasi gagal lagi untuk {path}. Perubahan tidak diterapkan."
+      },
+      "preview": {
+        "build_failed": "Validasi build mendalam gagal: {reason}",
+        "change_blocked": "Perubahan diblokir untuk {path}: {reason}",
+        "changeset_validation_failed": "Validasi gagal untuk {path}; pratinjau tidak dibuat.",
+        "deep_validation_blocked": "Validasi mendalam memblokir perubahan untuk {path}.",
+        "inform_goal": "Jelaskan tujuan yang ingin dicapai oleh selfmod.",
+        "no_safe_files": "Tidak ditemukan file aman untuk dimodifikasi bagi tujuan ini."
+      }
     }
   }
 });

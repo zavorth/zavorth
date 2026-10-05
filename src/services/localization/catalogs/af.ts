@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const af: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "status": "Status",
     "save": "Stoor",
     "saving": "Stoor tans...",
     "cancel": "Kanselleer",
@@ -46,8 +45,6 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analise"
   },
   "chat": {
-    "tokens": "tokens",
-    "stop": "Stop",
     "placeholder": "Vra Zavorth enigiets of ken 'n koderingstaak toe...",
     "send": "Stuur",
     "clearHistory": "Vee geskiedenis uit",
@@ -257,8 +254,6 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
-    "authLabel": "Magtiging",
     "title": "Universele Verbindingsubstelsel",
     "connectedSuccess": "Suksesvol gekoppel aan **{target}**!",
     "disconnectedSuccess": "Ontkoppel van **{target}**. Plaaslike geheime is uitgewis.",
@@ -309,16 +304,55 @@ export const af: LocalizationCatalog = overlayOnEnglish({
   },
   "commands": {
     "redeem": {
-      "title": "Aflossing van koepons",
+      "title": "Koeponinlossing",
       "missing_summary": "Koeponkode ontbreek.",
       "missing_code": "Verskaf asseblief die koeponkode: /redeem <CODE>",
-      "failed_title": "Verlossing het misluk",
-      "success_title": "Koepon suksesvol afgelos!",
-      "permissions_granted": "Toestemmings verleen",
-      "view_menu": "Bekyk nuwe spyskaart",
+      "failed_title": "Inlossing Misluk",
+      "success_title": "Koepon Suksesvol Ingelos!",
+      "permissions_granted": "Toestemmings Toegestaan",
+      "view_menu": "Bekyk Nuwe Keuseslys",
       "usage_title": "Gebruiksinstruksies",
-      "success": "Koepon \"{label}\" is suksesvol afgelos. Toestemmings opgedateer.",
-      "failed": "Aflossing het misluk: {reason}"
+      "success": "Koepon \"{label}\" suksesvol ingelos. Toestemmings opgedateer.",
+      "failed": "Inlossing misluk: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Goedkeuring benodig: {subject}",
+      "ref": "Verw: {shortId}",
+      "useButtons": "Gebruik die knoppies hieronder, of antwoord met {approve} · {reject}.",
+      "noButtons": "Hierdie oppervlak het geen klikbare knoppies nie. Antwoord met:",
+      "listPending": "/perm — lys hangende goedkeurings",
+      "actions": {
+        "approve": {
+          "once": "✓ Keur goed",
+          "session": "✓ Keur goed vir hierdie sessie",
+          "workspace": "✓ Keur goed vir hierdie werksruimte",
+          "persistent": "✓ Keur permanent goed"
+        },
+        "reject": "✗ Verwerp"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Kon nie die verandering op {path} toepas nie. Lêers wat reeds geskryf is, is na hul vorige inhoud herstel.",
+        "change_id_not_found": "Veranderings-ID nie gevind nie. Niks is teruggerol nie.",
+        "change_id_other_user": "Hierdie verandering is deur 'n ander gemagtigde gebruiker geskep en kan nie hier teruggerol word nie.",
+        "changeset_applied": "Veranderingstel toegepas oor {count} lêer(s).",
+        "changeset_failed": "Kon nie die toepassing van die veranderingstel voltooi nie.",
+        "file_changed": "Die lêer {path} het verander sedert die voorskou gegenereer is. Genereer 'n nuwe voorskou om te voorkom dat 'n verouderde pleister toegepas word.",
+        "rollback_completed": "Terugrol voltooi: {count} lêer(s) herstel.",
+        "rollback_interrupted": "Terugrol onderbreek by {path}: {reason}. Lêers wat reeds verwerk is, bly herstel.",
+        "validation_failed_again": "Validering het weer misluk vir {path}. Die verandering is nie toegepas nie."
+      },
+      "preview": {
+        "build_failed": "Diep bou-validering het misluk: {reason}",
+        "change_blocked": "Verandering geblokkeer vir {path}: {reason}",
+        "changeset_validation_failed": "Validering het misluk vir {path}; die voorskou is nie gegenereer nie.",
+        "deep_validation_blocked": "Diep validering het die verandering vir {path} geblokkeer.",
+        "inform_goal": "Beskryf die doel wat jy die selfmod wil laat bereik.",
+        "no_safe_files": "Geen veilige lêers om te wysig is vir hierdie doel gevind nie."
+      }
     }
   }
 });

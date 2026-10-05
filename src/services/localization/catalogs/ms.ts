@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ms: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "status": "Status",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal",
@@ -68,7 +67,6 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Terputus"
   },
   "providers": {
-    "title": "Penghala Model LLM",
     "description": "Konfigurasikan pembekal AI utama, kelayakan API, dan penghalaan sandaran.",
     "primaryProvider": "Pembekal Utama",
     "primaryModel": "Model Utama",
@@ -157,7 +155,6 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Tiada fakta ingatan direkodkan lagi."
   },
   "kanban": {
-    "backlog": "Tunggakan",
     "title": "Matriks Kanban Swarm",
     "description": "Kemajuan tugas DAG masa nyata, tugasan pekerja, dan status pembaikan.",
     "inProgress": "Sedang Dijalankan",
@@ -256,8 +253,6 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
-    "authLabel": "Pengesahan",
     "title": "Sistem Sambungan Sejagat",
     "connectedSuccess": "Berjaya disambungkan ke **{target}**!",
     "disconnectedSuccess": "Terputus daripada **{target}**. Rahsia tempatan telah dibersihkan.",
@@ -318,6 +313,45 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Arahan Penggunaan",
       "success": "Kupon \"{label}\" berjaya ditebus. Kebenaran dikemas kini.",
       "failed": "Penebusan gagal: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Kelulusan diperlukan: {subject}",
+      "ref": "Rujukan: {shortId}",
+      "useButtons": "Gunakan butang di bawah, atau balas dengan {approve} · {reject}.",
+      "noButtons": "Permukaan ini tidak mempunyai butang yang boleh diklik. Balas dengan:",
+      "listPending": "/perm — senaraikan kelulusan tertunda",
+      "actions": {
+        "approve": {
+          "once": "✓ Luluskan",
+          "session": "✓ Luluskan untuk sesi ini",
+          "workspace": "✓ Luluskan untuk ruang kerja ini",
+          "persistent": "✓ Luluskan secara kekal"
+        },
+        "reject": "✗ Tolak"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Tidak dapat menerapkan perubahan kepada {path}. Fail yang telah ditulis telah dipulihkan kepada kandungan sebelumnya.",
+        "change_id_not_found": "ID perubahan tidak ditemui. Tiada apa-apa yang dikembalikan semula.",
+        "change_id_other_user": "Perubahan ini dicipta oleh pengguna lain yang diberi kebenaran dan tidak boleh dikembalikan semula di sini.",
+        "changeset_applied": "Set perubahan diterapkan merentasi {count} fail.",
+        "changeset_failed": "Tidak dapat melengkapkan penerapan set perubahan.",
+        "file_changed": "Fail {path} telah berubah sejak pratonton dijana. Jana pratonton baharu untuk mengelakkan penerapan patch usang.",
+        "rollback_completed": "Pengembalian semula selesai: {count} fail dipulihkan.",
+        "rollback_interrupted": "Pengembalian semula terganggu pada {path}: {reason}. Fail yang telah diproses kekal dipulihkan.",
+        "validation_failed_again": "Validasi gagal sekali lagi untuk {path}. Perubahan tidak diterapkan."
+      },
+      "preview": {
+        "build_failed": "Validasi binaan mendalam gagal: {reason}",
+        "change_blocked": "Perubahan disekat untuk {path}: {reason}",
+        "changeset_validation_failed": "Validasi gagal untuk {path}; pratonton tidak dijana.",
+        "deep_validation_blocked": "Validasi mendalam menyekat perubahan untuk {path}.",
+        "inform_goal": "Huraikan matlamat yang anda mahu selfmod capai.",
+        "no_safe_files": "Tiada fail selamat untuk diubah suai ditemui bagi matlamat ini."
+      }
     }
   }
 });

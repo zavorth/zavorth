@@ -32,7 +32,6 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
     "none": "Ei mitään"
   },
   "app": {
-    "chat": "Chat",
     "title": "Zavorth-työpöytä",
     "tagline": "Autonominen tekoälykehityspaketti",
     "files": "Tiedostot",
@@ -318,6 +317,46 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Käyttöohjeet",
       "success": "Kuponki \"{label}\" lunastettu onnistuneesti. Käyttöoikeudet päivitetty.",
       "failed": "Lunastus epäonnistui: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Hyväksyntä tarvitaan: {subject}",
+      "item": "Kohde #{ordinal} · {subject}",
+      "ref": "Viite: {shortId}",
+      "useButtons": "Käytä alla olevia painikkeita tai vastaa viestillä {approve} · {reject}.",
+      "noButtons": "Tässä näkymässä ei ole napsautettavia painikkeita. Vastaa kirjoittamalla:",
+      "listPending": "/perm — listaa odottavat hyväksynnät",
+      "actions": {
+        "approve": {
+          "once": "✓ Hyväksy",
+          "session": "✓ Hyväksy tämän istunnon ajaksi",
+          "workspace": "✓ Hyväksy tämän työtilan osalta",
+          "persistent": "✓ Hyväksy pysyvästi"
+        },
+        "reject": "✗ Hylkää"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Muutosta ei voitu soveltaa kohteeseen {path}. Jo kirjoitetut tiedostot palautettiin aiempaan sisältöönsä.",
+        "change_id_not_found": "Muutoksen tunnusta ei löytynyt. Mitään ei palautettu.",
+        "change_id_other_user": "Tämän muutoksen loi toinen valtuutettu käyttäjä, eikä sitä voida palauttaa tässä.",
+        "changeset_applied": "Muutosjoukko sovellettiin {count} tiedostoon.",
+        "changeset_failed": "Muutosjoukon soveltaminen ei onnistunut.",
+        "file_changed": "Tiedosto {path} on muuttunut sen jälkeen, kun esikatselu luotiin. Luo uusi esikatselu, jotta vanhentunutta korjausta ei sovelleta.",
+        "rollback_completed": "Palautus valmis: {count} tiedostoa palautettu.",
+        "rollback_interrupted": "Palautus keskeytyi kohteessa {path}: {reason}. Jo käsitellyt tiedostot pysyvät palautettuina.",
+        "validation_failed_again": "Validointi epäonnistui jälleen kohteelle {path}. Muutosta ei sovellettu."
+      },
+      "preview": {
+        "build_failed": "Syvä käännösvalidointi epäonnistui: {reason}",
+        "change_blocked": "Muutos estetty kohteelle {path}: {reason}",
+        "changeset_validation_failed": "Validointi epäonnistui kohteelle {path}; esikatselua ei luotu.",
+        "deep_validation_blocked": "Syvä validointi esti muutoksen kohteessa {path}.",
+        "inform_goal": "Kuvaile tavoite, jonka haluat selfmodin saavuttavan.",
+        "no_safe_files": "Tälle tavoitteelle ei löytynyt turvallisia muokattavia tiedostoja."
+      }
     }
   }
 });

@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sv: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "status": "Status",
     "save": "Spara",
     "saving": "Sparar...",
     "cancel": "Avbryt",
@@ -32,7 +31,6 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "none": "Ingen"
   },
   "app": {
-    "plugins": "Insticksprogram",
     "tagline": "Självständig AI-utvecklingssvit",
     "chat": "Chatt",
     "files": "Filer",
@@ -45,7 +43,6 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analys"
   },
   "chat": {
-    "tokens": "token",
     "placeholder": "Fråga Zavorth vad som helst eller tilldela en kodningsuppdrag...",
     "send": "Skicka",
     "stop": "Stoppa",
@@ -157,7 +154,6 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Inga minnesfakta har registrerats ännu."
   },
   "kanban": {
-    "backlog": "Eftersläpning",
     "title": "Svarm Kanban-matris",
     "description": "Realtidsutveckling av DAG-uppgifter, arbetartilldelningar och reparationsstatus.",
     "inProgress": "Pågår",
@@ -255,7 +251,6 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
     "title": "Universellt anslutningssystem",
     "connectedSuccess": "Ansluten till **{target}** utan problem!",
     "disconnectedSuccess": "Kopplade från **{target}**. Lokala hemligheter rensades.",
@@ -317,6 +312,45 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Användningsinstruktioner",
       "success": "Kupongen \"{label}\" har lösts in. Behörigheter uppdaterade.",
       "failed": "Inlösen misslyckades: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Godkännande krävs: {subject}",
+      "item": "Objekt #{ordinal} · {subject}",
+      "useButtons": "Använd knapparna nedan, eller svara med {approve} · {reject}.",
+      "noButtons": "Den här ytan har inga klickbara knappar. Svara med:",
+      "listPending": "/perm — lista väntande godkännanden",
+      "actions": {
+        "approve": {
+          "once": "✓ Godkänn",
+          "session": "✓ Godkänn för den här sessionen",
+          "workspace": "✓ Godkänn för den här arbetsytan",
+          "persistent": "✓ Godkänn permanent"
+        },
+        "reject": "✗ Avvisa"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Det gick inte att tillämpa ändringen på {path}. Filer som redan hade skrivits återställdes till sitt tidigare innehåll.",
+        "change_id_not_found": "Ändrings-id hittades inte. Inget rullades tillbaka.",
+        "change_id_other_user": "Den här ändringen skapades av en annan auktoriserad användare och kan inte rullas tillbaka här.",
+        "changeset_applied": "Ändringsuppsättning tillämpad på {count} fil(er).",
+        "changeset_failed": "Det gick inte att slutföra tillämpningen av ändringsuppsättningen.",
+        "file_changed": "Filen {path} har ändrats sedan förhandsgranskningen genererades. Generera en ny förhandsgranskning för att undvika att tillämpa en inaktuell patch.",
+        "rollback_completed": "Tillbakarullning slutförd: {count} fil(er) återställda.",
+        "rollback_interrupted": "Tillbakarullningen avbröts vid {path}: {reason}. Filer som redan har bearbetats förblir återställda.",
+        "validation_failed_again": "Valideringen misslyckades igen för {path}. Ändringen tillämpades inte."
+      },
+      "preview": {
+        "build_failed": "Djup byggvalidering misslyckades: {reason}",
+        "change_blocked": "Ändring blockerad för {path}: {reason}",
+        "changeset_validation_failed": "Valideringen misslyckades för {path}; förhandsgranskningen genererades inte.",
+        "deep_validation_blocked": "Djup validering blockerade ändringen för {path}.",
+        "inform_goal": "Beskriv målet du vill att selfmod ska uppnå.",
+        "no_safe_files": "Inga säkra filer att ändra hittades för det här målet."
+      }
     }
   }
 });

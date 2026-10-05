@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const phi: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "error": "Mali",
     "save": "I-save",
     "saving": "Nagsasave...",
     "cancel": "Kanselahin",
@@ -32,9 +31,6 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "none": "Wala"
   },
   "app": {
-    "analytics": "Analitika",
-    "workboard": "Matris ng Kanban",
-    "chat": "Usap",
     "tagline": "Autonomous na AI Development Suite",
     "files": "Mga File",
     "approvals": "Mga Aprobasyon",
@@ -45,12 +41,6 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "automations": "Mga Automation"
   },
   "chat": {
-    "web": "Konsol ng Web",
-    "whatsapp": "Gateway ng WhatsApp",
-    "slack": "Gateway ng Slack",
-    "discord": "Gateway ng Discord",
-    "telegram": "Tarangkahan ng Telegram",
-    "title": "Tarangkahan ng Maraming Tsanel",
     "placeholder": "Magtanong kay Zavorth ng anuman o magtalaga ng coding mission...",
     "send": "Ipadala",
     "stop": "Itigil",
@@ -68,9 +58,6 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Nadiskonekta"
   },
   "providers": {
-    "apiKey": "Susi ng API",
-    "fallbackModel": "Fallback na Modelo",
-    "title": "LLM Router ng Modelo",
     "description": "I-configure ang mga pangunahing AI provider, API credentials, at fallback routing.",
     "primaryProvider": "Pangunahing Provider",
     "primaryModel": "Pangunahing Model",
@@ -148,7 +135,6 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "mnemos": {
-    "title": "Nananatiling Memorya ng Mnemos",
     "description": "Mga katotohanan ng konteksto, semantic vector recall, at cross-session knowledge storage.",
     "searchFacts": "Maghanap ng mga naalalang katotohanan...",
     "recall": "I-recall ang Kaalaman",
@@ -157,7 +143,6 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Wala pang naitalang memory facts."
   },
   "kanban": {
-    "title": "Matris ng Swarm Kanban",
     "description": "Real-time na pag-usad ng DAG na gawain, pagkakatalaga ng mga worker, at mga estado ng pag-aayos.",
     "backlog": "Nakabinbin",
     "inProgress": "Isinasagawa",
@@ -186,7 +171,6 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "callerDependencies": "Mga Dependency ng Caller"
   },
   "diffReview": {
-    "title": "Pagsusuri ng Espekulatibong Diff",
     "description": "Pagmamarka ng panganib bago mag-commit, pagprotekta sa kontrata, at pag-audit ng seguridad.",
     "riskRating": "Speculative Diff Review",
     "securityAudit": "Pag-audit sa Seguridad",
@@ -317,6 +301,46 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Mga Tagubilin sa Paggamit",
       "success": "Matagumpay na na-redeem ang kupon na \"{label}\". Na-update ang mga pahintulot.",
       "failed": "Nabigo ang pagkuha: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Kailangan ng aprubasyon: {subject}",
+      "item": "Aytem #{ordinal} · {subject}",
+      "ref": "Sanggunian: {shortId}",
+      "useButtons": "Gamitin ang mga button sa ibaba, o sumagot gamit ang {approve} · {reject}.",
+      "noButtons": "Walang mga button na puwedeng i-click sa surface na ito. Sumagot gamit ang:",
+      "listPending": "/perm — ilista ang mga nakabinbing aprubasyon",
+      "actions": {
+        "approve": {
+          "once": "✓ Aprubahan",
+          "session": "✓ Aprubahan para sa session na ito",
+          "workspace": "✓ Aprubahan para sa workspace na ito",
+          "persistent": "✓ Aprubahan nang permanente"
+        },
+        "reject": "✗ Tanggihan"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Hindi naipatupad ang pagbabago sa {path}. Naibalik sa dating nilalaman ang mga file na nasulat na.",
+        "change_id_not_found": "Hindi natagpuan ang change id. Hindi naisagawa ang anumang rollback.",
+        "change_id_other_user": "Ang pagbabagong ito ay nilikha ng ibang awtorisadong user at hindi ito maaaring i-rollback dito.",
+        "changeset_applied": "Na-apply ang changeset sa {count} file(s).",
+        "changeset_failed": "Hindi nakumpleto ang pag-apply ng changeset.",
+        "file_changed": "Nagbago ang file na {path} mula noong mabuo ang preview. Gumawa ng bagong preview upang maiwasan ang pag-apply ng patch na hindi na napapanahon.",
+        "rollback_completed": "Nakumpleto ang rollback: naibalik ang {count} file(s).",
+        "rollback_interrupted": "Naputol ang rollback sa {path}: {reason}. Nanatiling naibalik ang mga file na naproseso na.",
+        "validation_failed_again": "Muling nabigo ang validation para sa {path}. Hindi na-apply ang pagbabago."
+      },
+      "preview": {
+        "build_failed": "Nabigo ang malalim na validation ng build: {reason}",
+        "change_blocked": "Hinarangan ang pagbabago para sa {path}: {reason}",
+        "changeset_validation_failed": "Nabigo ang validation para sa {path}; hindi nabuo ang preview.",
+        "deep_validation_blocked": "Hinarangan ng malalim na validation ang pagbabago para sa {path}.",
+        "inform_goal": "Ilarawan ang layunin na nais mong makamit ng selfmod.",
+        "no_safe_files": "Walang natagpuang ligtas na mga file na maaaring baguhin para sa layuning ito."
+      }
     }
   }
 });

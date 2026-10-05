@@ -320,5 +320,45 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
       "success": "A „{label}” kupon sikeresen beváltva. Az engedélyek frissítve.",
       "failed": "Sikertelen beváltás: {reason}"
     }
+  },
+  "services": {
+    "cards": {
+      "title": "Jóváhagyás szükséges: {subject}",
+      "item": "Elem #{ordinal} · {subject}",
+      "ref": "Hivatkozás: {shortId}",
+      "useButtons": "Használd az alábbi gombokat, vagy válaszolj ezzel: {approve} · {reject}.",
+      "noButtons": "Ezen a felületen nincsenek kattintható gombok. Válaszolj ezzel:",
+      "listPending": "/perm — függőben lévő jóváhagyások listázása",
+      "actions": {
+        "approve": {
+          "once": "✓ Jóváhagyás",
+          "session": "✓ Jóváhagyás erre a munkamenetre",
+          "workspace": "✓ Jóváhagyás erre a munkaterületre",
+          "persistent": "✓ Végleges jóváhagyás"
+        },
+        "reject": "✗ Elutasítás"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Nem sikerült alkalmazni a módosítást a(z) {path} fájlra. A már megírt fájlok vissza lettek állítva az előző tartalmukra.",
+        "change_id_not_found": "A módosítás azonosítója nem található. Semmi sem lett visszaállítva.",
+        "change_id_other_user": "Ezt a módosítást egy másik jogosult felhasználó hozta létre, és itt nem állítható vissza.",
+        "changeset_applied": "A módosításkészlet alkalmazva {count} fájlon.",
+        "changeset_failed": "Nem sikerült befejezni a módosításkészlet alkalmazását.",
+        "file_changed": "A(z) {path} fájl megváltozott az előnézet létrehozása óta. Hozz létre új előnézetet, hogy elkerüld egy elavult javítás alkalmazását.",
+        "rollback_completed": "Visszaállítás befejezve: {count} fájl visszaállítva.",
+        "rollback_interrupted": "A visszaállítás megszakadt itt: {path}: {reason}. A már feldolgozott fájlok visszaállítva maradnak.",
+        "validation_failed_again": "Az ellenőrzés ismét sikertelen a(z) {path} esetében. A módosítás nem lett alkalmazva."
+      },
+      "preview": {
+        "build_failed": "A mély build-ellenőrzés sikertelen: {reason}",
+        "change_blocked": "A módosítás blokkolva a(z) {path} esetében: {reason}",
+        "changeset_validation_failed": "Az ellenőrzés sikertelen a(z) {path} esetében; az előnézet nem jött létre.",
+        "deep_validation_blocked": "A mély ellenőrzés blokkolta a módosítást a(z) {path} esetében.",
+        "inform_goal": "Írd le a célt, amelyet az önmódosítással el szeretnél érni.",
+        "no_safe_files": "Ehhez a célhoz nem találhatók biztonságosan módosítható fájlok."
+      }
+    }
   }
 });

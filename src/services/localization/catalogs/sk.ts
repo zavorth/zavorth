@@ -32,7 +32,6 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
     "none": "Žiadne"
   },
   "app": {
-    "chat": "Chat",
     "tagline": "Autonómny balík pre vývoj s AI",
     "files": "Súbory",
     "approvals": "Schválenia",
@@ -68,7 +67,6 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
     "disconnected": "Odpojené"
   },
   "providers": {
-    "title": "LLM Smerovač modelov",
     "description": "Nakonfigurujte primárnych poskytovateľov AI, prihlasovacie údaje API a záložné smerovanie.",
     "primaryProvider": "Primárny poskytovateľ",
     "primaryModel": "Primárny model",
@@ -317,6 +315,46 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Návod na použitie",
       "success": "Kupón „{label}“ bol úspešne uplatnený. Povolenia boli aktualizované.",
       "failed": "Uplatnenie zlyhalo: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Vyžaduje sa schválenie: {subject}",
+      "item": "Položka #{ordinal} · {subject}",
+      "ref": "Referencia: {shortId}",
+      "useButtons": "Použite tlačidlá nižšie alebo odpovedzte textom {approve} · {reject}.",
+      "noButtons": "Toto rozhranie nemá klikateľné tlačidlá. Odpovedzte textom:",
+      "listPending": "/perm — zoznam čakajúcich schválení",
+      "actions": {
+        "approve": {
+          "once": "✓ Schváliť",
+          "session": "✓ Schváliť pre túto reláciu",
+          "workspace": "✓ Schváliť pre tento pracovný priestor",
+          "persistent": "✓ Schváliť natrvalo"
+        },
+        "reject": "✗ Zamietnuť"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Zmenu na {path} nebolo možné aplikovať. Už zapísané súbory boli obnovené na svoj pôvodný obsah.",
+        "change_id_not_found": "ID zmeny nebolo nájdené. Nič nebolo vrátené späť.",
+        "change_id_other_user": "Túto zmenu vytvoril iný autorizovaný používateľ a nie je možné ju tu vrátiť späť.",
+        "changeset_applied": "Sada zmien bola aplikovaná v {count} súboroch.",
+        "changeset_failed": "Aplikáciu sady zmien nebolo možné dokončiť.",
+        "file_changed": "Súbor {path} sa zmenil od vygenerovania náhľadu. Vygenerujte nový náhľad, aby ste neaplikovali zastaraný patch.",
+        "rollback_completed": "Rollback dokončený: bolo obnovených {count} súborov.",
+        "rollback_interrupted": "Rollback prerušený na {path}: {reason}. Už spracované súbory zostávajú obnovené.",
+        "validation_failed_again": "Validácia pre {path} opäť zlyhala. Zmena nebola aplikovaná."
+      },
+      "preview": {
+        "build_failed": "Hlboká validácia buildu zlyhala: {reason}",
+        "change_blocked": "Zmena zablokovaná pre {path}: {reason}",
+        "changeset_validation_failed": "Validácia pre {path} zlyhala; náhľad nebol vygenerovaný.",
+        "deep_validation_blocked": "Hlboká validácia zablokovala zmenu pre {path}.",
+        "inform_goal": "Opíšte cieľ, ktorý má selfmod dosiahnuť.",
+        "no_safe_files": "Pre tento cieľ sa nenašli žiadne bezpečné súbory na úpravu."
+      }
     }
   }
 });

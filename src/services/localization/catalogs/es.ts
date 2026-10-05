@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const es: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "error": "Error",
     "save": "Guardar",
     "saving": "Guardando...",
     "cancel": "Cancelar",
@@ -32,8 +31,6 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "none": "Ninguno"
   },
   "app": {
-    "chat": "Chat",
-    "plugins": "Complementos",
     "title": "Zavorth Escritorio",
     "tagline": "Suite de Desarrollo Autónomo con IA",
     "files": "Archivos",
@@ -46,7 +43,6 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analíticas"
   },
   "chat": {
-    "tokens": "tokens",
     "placeholder": "Pregunta lo que quieras a Zavorth o asígnale una misión de programación...",
     "send": "Enviar",
     "stop": "Detener",
@@ -308,16 +304,55 @@ export const es: LocalizationCatalog = overlayOnEnglish({
   },
   "commands": {
     "redeem": {
-      "title": "Canje de cupón",
+      "title": "Canje de Cupón",
       "missing_summary": "Falta el código de cupón.",
-      "missing_code": "Proporcione el código de cupón: /redeem <CODE>",
-      "failed_title": "Canje fallido",
-      "success_title": "¡Cupón canjeado exitosamente!",
-      "permissions_granted": "Permisos concedidos",
-      "view_menu": "Ver nuevo menú",
-      "usage_title": "Instrucciones de uso",
-      "success": "Cupón \"{label}\" canjeado exitosamente. Permisos actualizados.",
-      "failed": "Error de canje: {reason}"
+      "missing_code": "Por favor, proporcione el código de cupón: /redeem <CODE>",
+      "failed_title": "Canje Fallido",
+      "success_title": "¡Cupón Canjeado con Éxito!",
+      "permissions_granted": "Permisos Otorgados",
+      "view_menu": "Ver Nuevo Menú",
+      "usage_title": "Instrucciones de Uso",
+      "success": "Cupón \"{label}\" canjeado con éxito. Permisos actualizados.",
+      "failed": "Canje fallido: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Aprobación necesaria: {subject}",
+      "item": "Elemento #{ordinal} · {subject}",
+      "useButtons": "Usa los botones de abajo, o responde con {approve} · {reject}.",
+      "noButtons": "Esta superficie no tiene botones cliccables. Responde con:",
+      "listPending": "/perm — listar aprobaciones pendientes",
+      "actions": {
+        "approve": {
+          "once": "✓ Aprobar",
+          "session": "✓ Aprobar para esta sesión",
+          "workspace": "✓ Aprobar para este espacio de trabajo",
+          "persistent": "✓ Aprobar permanentemente"
+        },
+        "reject": "✗ Rechazar"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "No se pudo aplicar el cambio a {path}. Los archivos ya escritos fueron restaurados a su contenido anterior.",
+        "change_id_not_found": "Id de cambio no encontrado. No se revirtió nada.",
+        "change_id_other_user": "Este cambio fue creado por otro usuario autorizado y no se puede revertir aquí.",
+        "changeset_applied": "Conjunto de cambios aplicado en {count} archivo(s).",
+        "changeset_failed": "No se pudo completar la aplicación del conjunto de cambios.",
+        "file_changed": "El archivo {path} cambió desde que se generó la vista previa. Genera una nueva vista previa para evitar aplicar un parche desactualizado.",
+        "rollback_completed": "Reversión completada: {count} archivo(s) restaurado(s).",
+        "rollback_interrupted": "Reversión interrumpida en {path}: {reason}. Los archivos ya procesados permanecen restaurados.",
+        "validation_failed_again": "La validación falló de nuevo para {path}. El cambio no se aplicó."
+      },
+      "preview": {
+        "build_failed": "La validación profunda de compilación falló: {reason}",
+        "change_blocked": "Cambio bloqueado para {path}: {reason}",
+        "changeset_validation_failed": "La validación falló para {path}; la vista previa no se generó.",
+        "deep_validation_blocked": "La validación profunda bloqueó el cambio para {path}.",
+        "inform_goal": "Describe el objetivo que quieres que el selfmod logre.",
+        "no_safe_files": "No se encontraron archivos seguros para modificar para este objetivo."
+      }
     }
   }
 });

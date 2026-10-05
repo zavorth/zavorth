@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const da: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "status": "Status",
     "save": "Gem",
     "saving": "Gemmer...",
     "cancel": "Annuller",
@@ -32,8 +31,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "none": "Ingen"
   },
   "app": {
-    "plugins": "Plugins",
-    "chat": "Chat",
     "tagline": "Autonom AI-udviklingssuite",
     "files": "Filer",
     "approvals": "Godkendelser",
@@ -45,9 +42,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
-    "tokens": "tokens",
-    "stop": "Stop",
-    "send": "Send",
     "placeholder": "Spørg Zavorth om hvad som helst eller tildel en kodeopgave...",
     "clearHistory": "Ryd historik",
     "emptyState": "Ingen beskeder endnu. Send en prompt for at begynde.",
@@ -157,7 +151,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Ingen hukommelsesfakta registreret endnu."
   },
   "kanban": {
-    "backlog": "Backlog",
     "title": "Sværm Kanban-matrix",
     "description": "Realtidsprogression af DAG-opgaver, arbejderfordeling og reparationstilstande.",
     "inProgress": "I gang",
@@ -255,7 +248,6 @@ export const da: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
     "title": "Universelt Forbindelsessubsystem",
     "connectedSuccess": "Forbundet til **{target}** med succes!",
     "disconnectedSuccess": "Afbrudt fra **{target}**. Lokale hemmeligheder er slettet.",
@@ -317,6 +309,45 @@ export const da: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Brugsvejledning",
       "success": "Kuponen \"{label}\" blev indløst. Tilladelser opdateret.",
       "failed": "Indløsning mislykkedes: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Godkendelse påkrævet: {subject}",
+      "item": "Punkt #{ordinal} · {subject}",
+      "useButtons": "Brug knapperne nedenfor, eller svar med {approve} · {reject}.",
+      "noButtons": "Denne overflade har ingen klikbare knapper. Svar med:",
+      "listPending": "/perm — vis ventende godkendelser",
+      "actions": {
+        "approve": {
+          "once": "✓ Godkend",
+          "session": "✓ Godkend for denne session",
+          "workspace": "✓ Godkend for dette arbejdsområde",
+          "persistent": "✓ Godkend permanent"
+        },
+        "reject": "✗ Afvis"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Kunne ikke anvende ændringen på {path}. Filer, der allerede var skrevet, blev gendannet til deres tidligere indhold.",
+        "change_id_not_found": "Ændrings-id blev ikke fundet. Intet blev rullet tilbage.",
+        "change_id_other_user": "Denne ændring blev oprettet af en anden autoriseret bruger og kan ikke rulles tilbage her.",
+        "changeset_applied": "Ændringssæt anvendt på tværs af {count} fil(er).",
+        "changeset_failed": "Kunne ikke fuldføre anvendelsen af ændringssættet.",
+        "file_changed": "Filen {path} er ændret, siden forhåndsvisningen blev genereret. Generér en ny forhåndsvisning for at undgå at anvende en forældet patch.",
+        "rollback_completed": "Tilbageførsel fuldført: {count} fil(er) gendannet.",
+        "rollback_interrupted": "Tilbageførsel afbrudt ved {path}: {reason}. Filer, der allerede er behandlet, forbliver gendannet.",
+        "validation_failed_again": "Validering mislykkedes igen for {path}. Ændringen blev ikke anvendt."
+      },
+      "preview": {
+        "build_failed": "Dyb buildvalidering mislykkedes: {reason}",
+        "change_blocked": "Ændring blokeret for {path}: {reason}",
+        "changeset_validation_failed": "Validering mislykkedes for {path}; forhåndsvisningen blev ikke genereret.",
+        "deep_validation_blocked": "Dyb validering blokerede ændringen for {path}.",
+        "inform_goal": "Beskriv det mål, du ønsker, at selfmod skal opnå.",
+        "no_safe_files": "Der blev ikke fundet nogen sikre filer at ændre til dette mål."
+      }
     }
   }
 });

@@ -319,5 +319,45 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
       "success": "Phiếu giảm giá \"{label}\" đã được đổi thành công. Đã cập nhật quyền.",
       "failed": "Quy đổi không thành công: {reason}"
     }
+  },
+  "services": {
+    "cards": {
+      "title": "Cần phê duyệt: {subject}",
+      "item": "Mục #{ordinal} · {subject}",
+      "ref": "Tham chiếu: {shortId}",
+      "useButtons": "Sử dụng các nút bên dưới hoặc trả lời bằng {approve} · {reject}.",
+      "noButtons": "Giao diện này không có nút bấm nào có thể nhấp. Hãy trả lời bằng:",
+      "listPending": "/perm — liệt kê các phê duyệt đang chờ xử lý",
+      "actions": {
+        "approve": {
+          "once": "✓ Phê duyệt",
+          "session": "✓ Phê duyệt cho phiên này",
+          "workspace": "✓ Phê duyệt cho không gian làm việc này",
+          "persistent": "✓ Phê duyệt vĩnh viễn"
+        },
+        "reject": "✗ Từ chối"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Không thể áp dụng thay đổi cho {path}. Các tệp đã ghi được khôi phục về nội dung trước đó.",
+        "change_id_not_found": "Không tìm thấy id thay đổi. Không có gì được hoàn tác.",
+        "change_id_other_user": "Thay đổi này được tạo bởi một người dùng được ủy quyền khác và không thể hoàn tác tại đây.",
+        "changeset_applied": "Bộ thay đổi đã được áp dụng trên {count} tệp.",
+        "changeset_failed": "Không thể hoàn tất việc áp dụng bộ thay đổi.",
+        "file_changed": "Tệp {path} đã thay đổi kể từ khi bản xem trước được tạo. Hãy tạo bản xem trước mới để tránh áp dụng bản vá đã lỗi thời.",
+        "rollback_completed": "Đã hoàn tất hoàn tác: {count} tệp đã được khôi phục.",
+        "rollback_interrupted": "Hoàn tác bị gián đoạn tại {path}: {reason}. Các tệp đã được xử lý vẫn giữ nguyên trạng thái đã khôi phục.",
+        "validation_failed_again": "Xác thực thất bại lần nữa đối với {path}. Thay đổi đã không được áp dụng."
+      },
+      "preview": {
+        "build_failed": "Xác thực bản dựng sâu thất bại: {reason}",
+        "change_blocked": "Thay đổi bị chặn đối với {path}: {reason}",
+        "changeset_validation_failed": "Xác thực thất bại đối với {path}; bản xem trước đã không được tạo.",
+        "deep_validation_blocked": "Xác thực sâu đã chặn thay đổi đối với {path}.",
+        "inform_goal": "Hãy mô tả mục tiêu bạn muốn selfmod đạt được.",
+        "no_safe_files": "Không tìm thấy tệp an toàn nào để sửa đổi cho mục tiêu này."
+      }
+    }
   }
 });

@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const pl: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "status": "Status",
     "save": "Zapisz",
     "saving": "Zapisywanie...",
     "cancel": "Anuluj",
@@ -255,7 +254,6 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "statusLabel": "Status",
     "title": "Uniwersalny podsystem połączeń",
     "connectedSuccess": "Pomyślnie połączono z **{target}**!",
     "disconnectedSuccess": "Rozłączono z **{target}**. Lokalne sekrety zostały usunięte.",
@@ -317,6 +315,46 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Instrukcje użytkowania",
       "success": "Kupon „{label}” został pomyślnie wykorzystany. Uprawnienia zaktualizowano.",
       "failed": "Realizacja nie powiodła się: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Wymagane zatwierdzenie: {subject}",
+      "item": "Element #{ordinal} · {subject}",
+      "ref": "Nr ref.: {shortId}",
+      "useButtons": "Użyj poniższych przycisków lub odpowiedz, wpisując {approve} · {reject}.",
+      "noButtons": "Ta powierzchnia nie ma klikalnych przycisków. Odpowiedz, wpisując:",
+      "listPending": "/perm — wyświetl listę oczekujących zatwierdzeń",
+      "actions": {
+        "approve": {
+          "once": "✓ Zatwierdź",
+          "session": "✓ Zatwierdź dla tej sesji",
+          "workspace": "✓ Zatwierdź dla tej przestrzeni roboczej",
+          "persistent": "✓ Zatwierdź na stałe"
+        },
+        "reject": "✗ Odrzuć"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Nie udało się zastosować zmiany w {path}. Już zapisane pliki zostały przywrócone do ich poprzedniej zawartości.",
+        "change_id_not_found": "Nie znaleziono identyfikatora zmiany. Nic nie zostało wycofane.",
+        "change_id_other_user": "Ta zmiana została utworzona przez innego uprawnionego użytkownika i nie może zostać wycofana tutaj.",
+        "changeset_applied": "Zestaw zmian został zastosowany w {count} plikach.",
+        "changeset_failed": "Nie udało się zakończyć stosowania zestawu zmian.",
+        "file_changed": "Plik {path} zmienił się od czasu wygenerowania podglądu. Wygeneruj nowy podgląd, aby uniknąć zastosowania nieaktualnej poprawki.",
+        "rollback_completed": "Wycofywanie zakończone: przywrócono {count} plików.",
+        "rollback_interrupted": "Wycofywanie przerwane przy {path}: {reason}. Już przetworzone pliki pozostają przywrócone.",
+        "validation_failed_again": "Walidacja ponownie nie powiodła się dla {path}. Zmiana nie została zastosowana."
+      },
+      "preview": {
+        "build_failed": "Nie powiodła się dogłębna walidacja kompilacji: {reason}",
+        "change_blocked": "Zmiana zablokowana dla {path}: {reason}",
+        "changeset_validation_failed": "Walidacja nie powiodła się dla {path}; podgląd nie został wygenerowany.",
+        "deep_validation_blocked": "Dogłębna walidacja zablokowała zmianę dla {path}.",
+        "inform_goal": "Opisz cel, który chcesz osiągnąć za pomocą selfmod.",
+        "no_safe_files": "Nie znaleziono bezpiecznych plików do zmodyfikowania dla tego celu."
+      }
     }
   }
 });

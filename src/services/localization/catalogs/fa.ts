@@ -320,5 +320,45 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
       "success": "کوپن \"{label}\" با موفقیت بازخرید شد. مجوزها به روز شد.",
       "failed": "بازخرید ناموفق بود: {reason}"
     }
+  },
+  "services": {
+    "cards": {
+      "title": "نیاز به تأیید: {subject}",
+      "item": "مورد #{ordinal} · {subject}",
+      "ref": "مرجع: {shortId}",
+      "useButtons": "از دکمه‌های زیر استفاده کنید، یا با {approve} · {reject} پاسخ دهید.",
+      "noButtons": "این سطح دکمه‌ی قابل کلیک ندارد. با عبارت زیر پاسخ دهید:",
+      "listPending": "/perm — فهرست تأییدیه‌های در انتظار",
+      "actions": {
+        "approve": {
+          "once": "✓ تأیید",
+          "session": "✓ تأیید برای این نشست",
+          "workspace": "✓ تأیید برای این فضای کاری",
+          "persistent": "✓ تأیید دائمی"
+        },
+        "reject": "✗ رد"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "امکان اعمال تغییر روی {path} وجود نداشت. فایل‌هایی که قبلاً نوشته شده بودند به محتوای پیشین خود بازگردانده شدند.",
+        "change_id_not_found": "شناسه تغییر یافت نشد. هیچ چیزی بازگردانی نشد.",
+        "change_id_other_user": "این تغییر توسط کاربر مجاز دیگری ایجاد شده است و نمی‌تواند در اینجا بازگردانی شود.",
+        "changeset_applied": "مجموعه تغییرات روی {count} فایل(ها) اعمال شد.",
+        "changeset_failed": "اعمال مجموعه تغییرات کامل نشد.",
+        "file_changed": "فایل {path} پس از تولید پیش‌نمایش تغییر کرده است. برای جلوگیری از اعمال وصله‌ی قدیمی، پیش‌نمایش جدیدی تولید کنید.",
+        "rollback_completed": "بازگردانی کامل شد: {count} فایل(ها) بازیابی شد.",
+        "rollback_interrupted": "بازگردانی در {path}: {reason} قطع شد. فایل‌های قبلاً پردازش‌شده همچنان بازیابی‌شده باقی می‌مانند.",
+        "validation_failed_again": "اعتبارسنجی برای {path} دوباره شکست خورد. تغییر اعمال نشد."
+      },
+      "preview": {
+        "build_failed": "اعتبارسنجی عمیق ساخت شکست خورد: {reason}",
+        "change_blocked": "تغییر برای {path}: {reason} مسدود شد",
+        "changeset_validation_failed": "اعتبارسنجی برای {path} شکست خورد؛ پیش‌نمایش تولید نشد.",
+        "deep_validation_blocked": "اعتبارسنجی عمیق، تغییر را برای {path} مسدود کرد.",
+        "inform_goal": "هدفی که می‌خواهید selfmod به آن دست یابد را شرح دهید.",
+        "no_safe_files": "هیچ فایل امنی برای تغییر با توجه به این هدف یافت نشد."
+      }
+    }
   }
 });

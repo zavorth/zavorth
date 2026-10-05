@@ -302,16 +302,55 @@ export const de: LocalizationCatalog = overlayOnEnglish({
   },
   "commands": {
     "redeem": {
-      "title": "Couponeinlösung",
+      "title": "Gutschein-Einlösung",
       "missing_summary": "Gutscheincode fehlt.",
-      "missing_code": "Bitte geben Sie den Gutscheincode ein: /redeem <CODE>",
+      "missing_code": "Bitte gib den Gutscheincode an: /redeem <CODE>",
       "failed_title": "Einlösung fehlgeschlagen",
       "success_title": "Gutschein erfolgreich eingelöst!",
       "permissions_granted": "Berechtigungen erteilt",
       "view_menu": "Neues Menü anzeigen",
-      "usage_title": "Gebrauchsanweisung",
-      "success": "Gutschein „{label}“ erfolgreich eingelöst. Berechtigungen aktualisiert.",
+      "usage_title": "Nutzungshinweise",
+      "success": "Gutschein \"{label}\" erfolgreich eingelöst. Berechtigungen aktualisiert.",
       "failed": "Einlösung fehlgeschlagen: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Genehmigung erforderlich: {subject}",
+      "item": "Element #{ordinal} · {subject}",
+      "useButtons": "Verwenden Sie die Schaltflächen unten oder antworten Sie mit {approve} · {reject}.",
+      "noButtons": "Diese Oberfläche hat keine klickbaren Schaltflächen. Antworten Sie mit:",
+      "listPending": "/perm — ausstehende Genehmigungen auflisten",
+      "actions": {
+        "approve": {
+          "once": "✓ Genehmigen",
+          "session": "✓ Für diese Sitzung genehmigen",
+          "workspace": "✓ Für diesen Arbeitsbereich genehmigen",
+          "persistent": "✓ Dauerhaft genehmigen"
+        },
+        "reject": "✗ Ablehnen"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Die Änderung konnte nicht auf {path} angewendet werden. Bereits geschriebene Dateien wurden auf ihren vorherigen Inhalt zurückgesetzt.",
+        "change_id_not_found": "Änderungs-ID nicht gefunden. Es wurde nichts zurückgesetzt.",
+        "change_id_other_user": "Diese Änderung wurde von einem anderen autorisierten Benutzer erstellt und kann hier nicht zurückgesetzt werden.",
+        "changeset_applied": "Änderungssatz auf {count} Datei(en) angewendet.",
+        "changeset_failed": "Der Änderungssatz konnte nicht vollständig angewendet werden.",
+        "file_changed": "Die Datei {path} hat sich seit der Erstellung der Vorschau geändert. Erstellen Sie eine neue Vorschau, um das Anwenden eines veralteten Patches zu vermeiden.",
+        "rollback_completed": "Rollback abgeschlossen: {count} Datei(en) wiederhergestellt.",
+        "rollback_interrupted": "Rollback bei {path} unterbrochen: {reason}. Bereits verarbeitete Dateien bleiben wiederhergestellt.",
+        "validation_failed_again": "Die Validierung für {path} ist erneut fehlgeschlagen. Die Änderung wurde nicht angewendet."
+      },
+      "preview": {
+        "build_failed": "Tiefgehende Build-Validierung fehlgeschlagen: {reason}",
+        "change_blocked": "Änderung für {path} blockiert: {reason}",
+        "changeset_validation_failed": "Validierung für {path} fehlgeschlagen; die Vorschau wurde nicht erstellt.",
+        "deep_validation_blocked": "Die tiefgehende Validierung hat die Änderung für {path} blockiert.",
+        "inform_goal": "Beschreiben Sie das Ziel, das die Selbstmodifikation erreichen soll.",
+        "no_safe_files": "Für dieses Ziel wurden keine sicheren zu ändernden Dateien gefunden."
+      }
     }
   }
 });

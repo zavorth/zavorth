@@ -313,11 +313,51 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
       "missing_code": "請提供優惠券代碼：/redeem <CODE>",
       "failed_title": "兌換失敗",
       "success_title": "優惠券兌換成功！",
-      "permissions_granted": "授予的權限",
+      "permissions_granted": "已授予權限",
       "view_menu": "查看新選單",
       "usage_title": "使用說明",
       "success": "優惠券「{label}」兌換成功。權限已更新。",
       "failed": "兌換失敗：{reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "需要核准：{subject}",
+      "item": "項目 #{ordinal} · {subject}",
+      "ref": "參照：{shortId}",
+      "useButtons": "請使用下方按鈕，或回覆 {approve} · {reject}。",
+      "noButtons": "此介面沒有可點擊的按鈕。請回覆：",
+      "listPending": "/perm — 列出待核准項目",
+      "actions": {
+        "approve": {
+          "once": "✓ 核准",
+          "session": "✓ 本次工作階段核准",
+          "workspace": "✓ 此工作區核准",
+          "persistent": "✓ 永久核准"
+        },
+        "reject": "✗ 拒絕"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "無法將變更套用至 {path}。已寫入的檔案已還原為先前的內容。",
+        "change_id_not_found": "找不到變更 ID。未執行任何還原。",
+        "change_id_other_user": "此變更由另一位已授權使用者建立，無法在此處還原。",
+        "changeset_applied": "變更集已套用至 {count} 個檔案。",
+        "changeset_failed": "無法完成變更集的套用。",
+        "file_changed": "檔案 {path} 在產生預覽後已有變動。請產生新的預覽，以免套用過時的修補。",
+        "rollback_completed": "還原完成：已還原 {count} 個檔案。",
+        "rollback_interrupted": "還原在 {path} 處中斷：{reason}。已處理的檔案仍維持還原狀態。",
+        "validation_failed_again": "{path} 的驗證再次失敗。該變更未被套用。"
+      },
+      "preview": {
+        "build_failed": "深度建置驗證失敗：{reason}",
+        "change_blocked": "已封鎖 {path} 的變更：{reason}",
+        "changeset_validation_failed": "{path} 驗證失敗；未產生預覽。",
+        "deep_validation_blocked": "深度驗證封鎖了 {path} 的變更。",
+        "inform_goal": "請描述您希望自我修改達成的目標。",
+        "no_safe_files": "找不到可針對此目標安全修改的檔案。"
+      }
     }
   }
 });

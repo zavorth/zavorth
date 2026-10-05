@@ -148,7 +148,6 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "mnemos": {
-    "title": "Mnemos Memorie Persistentă",
     "description": "Fapte de context, reamintire semantică vectorială și stocare de cunoștințe cross-session.",
     "searchFacts": "Caută faptele reținute...",
     "recall": "Reamintește Cunoștințe",
@@ -157,7 +156,6 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Nu au fost înregistrate încă fapte de memorie."
   },
   "kanban": {
-    "backlog": "Lucrări în așteptare",
     "title": "Matrice Kanban Swarm",
     "description": "Progresie în timp real a sarcinilor DAG, atribuiri ale lucrătorilor și stări de reparație.",
     "inProgress": "În desfășurare",
@@ -317,6 +315,46 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Instrucțiuni de utilizare",
       "success": "Cuponul „{label}” a fost valorificat cu succes. Permisiunile au fost actualizate.",
       "failed": "Valorificarea eșuată: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Aprobare necesară: {subject}",
+      "item": "Element #{ordinal} · {subject}",
+      "ref": "Referință: {shortId}",
+      "useButtons": "Folosește butoanele de mai jos sau răspunde cu {approve} · {reject}.",
+      "noButtons": "Această suprafață nu are butoane accesibile prin clic. Răspunde cu:",
+      "listPending": "/perm — listează aprobările în așteptare",
+      "actions": {
+        "approve": {
+          "once": "✓ Aprobă",
+          "session": "✓ Aprobă pentru această sesiune",
+          "workspace": "✓ Aprobă pentru acest spațiu de lucru",
+          "persistent": "✓ Aprobă permanent"
+        },
+        "reject": "✗ Respinge"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Nu s-a putut aplica modificarea la {path}. Fișierele deja scrise au fost restaurate la conținutul lor anterior.",
+        "change_id_not_found": "ID-ul modificării nu a fost găsit. Nu s-a efectuat nicio revenire.",
+        "change_id_other_user": "Această modificare a fost creată de un alt utilizator autorizat și nu poate fi anulată aici.",
+        "changeset_applied": "Setul de modificări a fost aplicat pe {count} fișier(e).",
+        "changeset_failed": "Nu s-a putut finaliza aplicarea setului de modificări.",
+        "file_changed": "Fișierul {path} s-a modificat de când a fost generată previzualizarea. Generează o nouă previzualizare pentru a evita aplicarea unui patch învechit.",
+        "rollback_completed": "Revenire finalizată: {count} fișier(e) restaurate.",
+        "rollback_interrupted": "Revenire întreruptă la {path}: {reason}. Fișierele deja procesate rămân restaurate.",
+        "validation_failed_again": "Validarea a eșuat din nou pentru {path}. Modificarea nu a fost aplicată."
+      },
+      "preview": {
+        "build_failed": "Validarea deep build a eșuat: {reason}",
+        "change_blocked": "Modificare blocată pentru {path}: {reason}",
+        "changeset_validation_failed": "Validarea a eșuat pentru {path}; previzualizarea nu a fost generată.",
+        "deep_validation_blocked": "Validarea profundă a blocat modificarea pentru {path}.",
+        "inform_goal": "Descrie obiectivul pe care vrei ca selfmod să îl realizeze.",
+        "no_safe_files": "Nu au fost găsite fișiere sigure de modificat pentru acest obiectiv."
+      }
     }
   }
 });

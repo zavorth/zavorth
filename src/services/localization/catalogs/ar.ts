@@ -310,14 +310,54 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
     "redeem": {
       "title": "استرداد القسيمة",
       "missing_summary": "رمز القسيمة مفقود.",
-      "missing_code": "يرجى تقديم رمز القسيمة: /استرداد <CODE>",
-      "failed_title": "فشل الفداء",
+      "missing_code": "يرجى تقديم رمز القسيمة: /redeem <CODE>",
+      "failed_title": "فشل الاسترداد",
       "success_title": "تم استرداد القسيمة بنجاح!",
       "permissions_granted": "الأذونات الممنوحة",
       "view_menu": "عرض القائمة الجديدة",
       "usage_title": "تعليمات الاستخدام",
       "success": "تم استرداد القسيمة \"{label}\" بنجاح. تم تحديث الأذونات.",
       "failed": "فشل الاسترداد: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "مطلوب الموافقة: {subject}",
+      "item": "عنصر #{ordinal} · {subject}",
+      "ref": "مرجع: {shortId}",
+      "useButtons": "استخدم الأزرار أدناه، أو رد بـ {approve} · {reject}.",
+      "noButtons": "لا تحتوي هذه الواجهة على أزرار قابلة للنقر. رد بـ:",
+      "listPending": "/perm — عرض الموافقات المعلقة",
+      "actions": {
+        "approve": {
+          "once": "✓ موافقة",
+          "session": "✓ موافقة لهذه الجلسة",
+          "workspace": "✓ موافقة لمساحة العمل هذه",
+          "persistent": "✓ موافقة دائمة"
+        },
+        "reject": "✗ رفض"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "تعذر تطبيق التغيير على {path}. تمت استعادة الملفات المكتوبة مسبقًا إلى محتواها السابق.",
+        "change_id_not_found": "لم يتم العثور على معرف التغيير. لم يتم التراجع عن أي شيء.",
+        "change_id_other_user": "تم إنشاء هذا التغيير بواسطة مستخدم مصرح آخر ولا يمكن التراجع عنه هنا.",
+        "changeset_applied": "تم تطبيق مجموعة التغييرات عبر {count} ملف(ملفات).",
+        "changeset_failed": "تعذر إكمال تطبيق مجموعة التغييرات.",
+        "file_changed": "تغير الملف {path} منذ إنشاء المعاينة. قم بإنشاء معاينة جديدة لتجنب تطبيق رقعة قديمة.",
+        "rollback_completed": "اكتمل التراجع: تمت استعادة {count} ملف(ملفات).",
+        "rollback_interrupted": "تمت مقاطعة التراجع عند {path}: {reason}. الملفات التي تمت معالجتها تبقى مستعادة.",
+        "validation_failed_again": "فشل التحقق مرة أخرى لـ {path}. لم يتم تطبيق التغيير."
+      },
+      "preview": {
+        "build_failed": "فشل التحقق العميق من البناء: {reason}",
+        "change_blocked": "تم حظر التغيير لـ {path}: {reason}",
+        "changeset_validation_failed": "فشل التحقق لـ {path}؛ لم يتم إنشاء المعاينة.",
+        "deep_validation_blocked": "حظر التحقق العميق التغيير لـ {path}.",
+        "inform_goal": "صف الهدف الذي تريد أن يحققه selfmod.",
+        "no_safe_files": "لم يتم العثور على ملفات آمنة للتعديل لهذا الهدف."
+      }
     }
   }
 });

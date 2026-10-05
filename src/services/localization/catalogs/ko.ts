@@ -309,16 +309,56 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
   },
   "commands": {
     "redeem": {
-      "title": "쿠폰 교환",
-      "missing_summary": "쿠폰 코드가 누락되었습니다.",
-      "missing_code": "쿠폰 코드를 입력해주세요: /redeem <CODE>",
-      "failed_title": "상환 실패",
+      "title": "쿠폰 사용",
+      "missing_summary": "쿠폰 코드가 없습니다.",
+      "missing_code": "쿠폰 코드를 입력해 주세요: /redeem <CODE>",
+      "failed_title": "쿠폰 사용 실패",
       "success_title": "쿠폰이 성공적으로 사용되었습니다!",
-      "permissions_granted": "부여된 권한",
-      "view_menu": "새로운 메뉴 보기",
-      "usage_title": "사용 지침",
-      "success": "\"{label}\" 쿠폰이 성공적으로 사용되었습니다. 권한이 업데이트되었습니다.",
-      "failed": "상환 실패: {reason}"
+      "permissions_granted": "권한이 부여되었습니다",
+      "view_menu": "새 메뉴 보기",
+      "usage_title": "사용 방법",
+      "success": "쿠폰 \"{label}\"이(가) 성공적으로 사용되었습니다. 권한이 업데이트되었습니다.",
+      "failed": "쿠폰 사용 실패: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "승인 필요: {subject}",
+      "item": "항목 #{ordinal} · {subject}",
+      "ref": "참조: {shortId}",
+      "useButtons": "아래 버튼을 사용하거나 {approve} · {reject}로 답장하세요.",
+      "noButtons": "이 화면에는 클릭 가능한 버튼이 없습니다. 다음으로 답장하세요:",
+      "listPending": "/perm — 대기 중인 승인 목록",
+      "actions": {
+        "approve": {
+          "once": "✓ 승인",
+          "session": "✓ 이 세션에 대해 승인",
+          "workspace": "✓ 이 작업 공간에 대해 승인",
+          "persistent": "✓ 영구적으로 승인"
+        },
+        "reject": "✗ 거부"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "{path}에 변경 사항을 적용할 수 없습니다. 이미 작성된 파일은 이전 내용으로 복원되었습니다.",
+        "change_id_not_found": "변경 ID를 찾을 수 없습니다. 롤백된 항목이 없습니다.",
+        "change_id_other_user": "이 변경 사항은 다른 승인된 사용자가 생성했으므로 여기서 롤백할 수 없습니다.",
+        "changeset_applied": "{count}개 파일에 변경 세트가 적용되었습니다.",
+        "changeset_failed": "변경 세트 적용을 완료할 수 없습니다.",
+        "file_changed": "미리보기가 생성된 후 파일 {path}이(가) 변경되었습니다. 오래된 패치 적용을 피하려면 새 미리보기를 생성하세요.",
+        "rollback_completed": "롤백 완료: {count}개 파일이 복원되었습니다.",
+        "rollback_interrupted": "{path}에서 롤백이 중단되었습니다: {reason}. 이미 처리된 파일은 복원된 상태로 유지됩니다.",
+        "validation_failed_again": "{path}에 대한 유효성 검사가 다시 실패했습니다. 변경 사항이 적용되지 않았습니다."
+      },
+      "preview": {
+        "build_failed": "심층 빌드 유효성 검사 실패: {reason}",
+        "change_blocked": "{path}에 대한 변경이 차단되었습니다: {reason}",
+        "changeset_validation_failed": "{path}에 대한 유효성 검사가 실패하여 미리보기가 생성되지 않았습니다.",
+        "deep_validation_blocked": "심층 유효성 검사로 인해 {path}에 대한 변경이 차단되었습니다.",
+        "inform_goal": "selfmod가 달성하길 원하는 목표를 설명하세요.",
+        "no_safe_files": "이 목표에 대해 안전하게 수정할 수 있는 파일을 찾을 수 없습니다."
+      }
     }
   }
 });

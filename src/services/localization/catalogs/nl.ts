@@ -7,8 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const nl: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "details": "Details",
-    "status": "Status",
     "save": "Opslaan",
     "saving": "Opslaan...",
     "cancel": "Annuleren",
@@ -32,8 +30,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "none": "Geen"
   },
   "app": {
-    "plugins": "Plugins",
-    "chat": "Chat",
     "tagline": "Autonome AI-ontwikkelingssuite",
     "files": "Bestanden",
     "approvals": "Goedkeuringen",
@@ -45,11 +41,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "analytics": "Analyse"
   },
   "chat": {
-    "whatsapp": "WhatsApp Gateway",
-    "slack": "Slack Gateway",
-    "discord": "Discord Gateway",
-    "telegram": "Telegram-gateway",
-    "tokens": "tokens",
     "placeholder": "Vraag Zavorth alles of wijs een codeermissie toe...",
     "send": "Versturen",
     "stop": "Stoppen",
@@ -157,7 +148,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "noFactsRecorded": "Nog geen geheugenfeiten vastgelegd."
   },
   "kanban": {
-    "backlog": "Backlog",
     "title": "Zwerm Kanban Matrix",
     "description": "Realtime taak DAG voortgang, werknemerstoewijzingen en reparatiestatussen.",
     "inProgress": "In Uitvoering",
@@ -255,8 +245,6 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     }
   },
   "connections": {
-    "authLabel": "Auth",
-    "statusLabel": "Status",
     "title": "Universeel Verbindingssubsysteem",
     "connectedSuccess": "Succesvol verbonden met **{target}**!",
     "disconnectedSuccess": "Verbinding met **{target}** verbroken. Lokale geheimen gewist.",
@@ -317,6 +305,45 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
       "usage_title": "Gebruiksinstructies",
       "success": "Coupon \"{label}\" succesvol ingewisseld. Machtigingen bijgewerkt.",
       "failed": "Inwisseling mislukt: {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Goedkeuring vereist: {subject}",
+      "ref": "Referentie: {shortId}",
+      "useButtons": "Gebruik de onderstaande knoppen, of antwoord met {approve} · {reject}.",
+      "noButtons": "Dit oppervlak heeft geen klikbare knoppen. Antwoord met:",
+      "listPending": "/perm — openstaande goedkeuringen weergeven",
+      "actions": {
+        "approve": {
+          "once": "✓ Goedkeuren",
+          "session": "✓ Goedkeuren voor deze sessie",
+          "workspace": "✓ Goedkeuren voor deze werkruimte",
+          "persistent": "✓ Permanent goedkeuren"
+        },
+        "reject": "✗ Afwijzen"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Kon de wijziging niet toepassen op {path}. Bestanden die al waren geschreven, zijn hersteld naar hun eerdere inhoud.",
+        "change_id_not_found": "Wijzigings-id niet gevonden. Er is niets teruggedraaid.",
+        "change_id_other_user": "Deze wijziging is aangemaakt door een andere geautoriseerde gebruiker en kan hier niet worden teruggedraaid.",
+        "changeset_applied": "Changeset toegepast op {count} bestand(en).",
+        "changeset_failed": "Het toepassen van de changeset kon niet worden voltooid.",
+        "file_changed": "Het bestand {path} is gewijzigd sinds de preview is gegenereerd. Genereer een nieuwe preview om te voorkomen dat een verouderde patch wordt toegepast.",
+        "rollback_completed": "Rollback voltooid: {count} bestand(en) hersteld.",
+        "rollback_interrupted": "Rollback onderbroken bij {path}: {reason}. Bestanden die al zijn verwerkt, blijven hersteld.",
+        "validation_failed_again": "Validatie opnieuw mislukt voor {path}. De wijziging is niet toegepast."
+      },
+      "preview": {
+        "build_failed": "Diepe buildvalidatie mislukt: {reason}",
+        "change_blocked": "Wijziging geblokkeerd voor {path}: {reason}",
+        "changeset_validation_failed": "Validatie mislukt voor {path}; de preview is niet gegenereerd.",
+        "deep_validation_blocked": "Diepe validatie heeft de wijziging voor {path} geblokkeerd.",
+        "inform_goal": "Beschrijf het doel dat je wilt bereiken met de selfmod.",
+        "no_safe_files": "Er zijn geen veilige bestanden om te wijzigen gevonden voor dit doel."
+      }
     }
   }
 });

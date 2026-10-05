@@ -7,7 +7,6 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fr: LocalizationCatalog = overlayOnEnglish({
   "common": {
-    "actions": "Actions",
     "save": "Enregistrer",
     "saving": "Enregistrement...",
     "cancel": "Annuler",
@@ -308,16 +307,56 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
   },
   "commands": {
     "redeem": {
-      "title": "Échange de coupons",
-      "missing_summary": "Code promo manquant.",
-      "missing_code": "Veuillez fournir le code promo : /échanger <CODE>",
-      "failed_title": "Échec du rachat",
-      "success_title": "Coupon utilisé avec succès !",
+      "title": "Échange de coupon",
+      "missing_summary": "Code de coupon manquant.",
+      "missing_code": "Veuillez fournir le code du coupon : /redeem <CODE>",
+      "failed_title": "Échec de l'échange",
+      "success_title": "Coupon échangé avec succès !",
       "permissions_granted": "Autorisations accordées",
-      "view_menu": "Afficher le nouveau menu",
+      "view_menu": "Voir le nouveau menu",
       "usage_title": "Instructions d'utilisation",
-      "success": "Coupon \"{label}\" utilisé avec succès. Autorisations mises à jour.",
-      "failed": "Échec du rachat : {reason}"
+      "success": "Coupon \"{label}\" échangé avec succès. Autorisations mises à jour.",
+      "failed": "Échec de l'échange : {reason}"
+    }
+  },
+  "services": {
+    "cards": {
+      "title": "Approbation requise : {subject}",
+      "item": "Élément n°{ordinal} · {subject}",
+      "ref": "Réf : {shortId}",
+      "useButtons": "Utilisez les boutons ci-dessous, ou répondez avec {approve} · {reject}.",
+      "noButtons": "Cette interface ne comporte aucun bouton cliquable. Répondez avec :",
+      "listPending": "/perm — lister les approbations en attente",
+      "actions": {
+        "approve": {
+          "once": "✓ Approuver",
+          "session": "✓ Approuver pour cette session",
+          "workspace": "✓ Approuver pour cet espace de travail",
+          "persistent": "✓ Approuver définitivement"
+        },
+        "reject": "✗ Rejeter"
+      }
+    },
+    "selfmod": {
+      "apply": {
+        "apply_failed_rollback": "Impossible d'appliquer la modification à {path}. Les fichiers déjà écrits ont été restaurés à leur contenu précédent.",
+        "change_id_not_found": "Identifiant de modification introuvable. Aucune restauration n'a été effectuée.",
+        "change_id_other_user": "Cette modification a été créée par un autre utilisateur autorisé et ne peut pas être restaurée ici.",
+        "changeset_applied": "Ensemble de modifications appliqué sur {count} fichier(s).",
+        "changeset_failed": "Impossible de terminer l'application de l'ensemble de modifications.",
+        "file_changed": "Le fichier {path} a changé depuis la génération de l'aperçu. Générez un nouvel aperçu pour éviter d'appliquer un correctif obsolète.",
+        "rollback_completed": "Restauration terminée : {count} fichier(s) restauré(s).",
+        "rollback_interrupted": "Restauration interrompue à {path} : {reason}. Les fichiers déjà traités restent restaurés.",
+        "validation_failed_again": "La validation a encore échoué pour {path}. La modification n'a pas été appliquée."
+      },
+      "preview": {
+        "build_failed": "Échec de la validation approfondie de la compilation : {reason}",
+        "change_blocked": "Modification bloquée pour {path} : {reason}",
+        "changeset_validation_failed": "Échec de la validation pour {path} ; l'aperçu n'a pas été généré.",
+        "deep_validation_blocked": "La validation approfondie a bloqué la modification pour {path}.",
+        "inform_goal": "Décrivez l'objectif que vous souhaitez que le selfmod atteigne.",
+        "no_safe_files": "Aucun fichier sûr à modifier n'a été trouvé pour cet objectif."
+      }
     }
   }
 });
