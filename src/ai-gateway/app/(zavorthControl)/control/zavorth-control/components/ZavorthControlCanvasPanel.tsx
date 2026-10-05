@@ -974,7 +974,7 @@ function buildMeditationAppHtml(
   const bScale = bodyScale / 100;
 
   return '<!doctype html><html><head><meta charset="utf-8"><style>' +
-'body{margin:0;padding:24px 20px 80px 20px;background:' + t.bg + ';color:' + t.text + ';font-family:' + font + ';-webkit-font-smoothing:antialiased;box-sizing:border-box}' +
+'body{margin:0;padding:56px 20px 80px 20px;background:' + t.bg + ';color:' + t.text + ';font-family:' + font + ';-webkit-font-smoothing:antialiased;box-sizing:border-box}' +
 '.greeting{font-size:' + (11 * bScale) + 'px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;opacity:0.6}' +
 '.name{font-size:' + (28 * hScale) + 'px;font-weight:750;margin:4px 0 20px 0;letter-spacing:-0.02em}' +
 '.intention-card{background:' + t.card + ';backdrop-filter:blur(12px);border-radius:18px;padding:18px;margin-bottom:22px;border:1px solid rgba(0,0,0,0.06)}' +
@@ -1383,6 +1383,21 @@ export function ZavorthControlCanvasPanel({
     setShareLinkToast(url);
     setTimeout(() => setShareLinkToast(null), 4000);
   }, [activeSessionId]);
+
+  const handleCommentSend = useCallback(async () => {
+    const text = commentCardText.trim();
+    if (!text) return;
+    try {
+      if (typeof window !== 'undefined') {
+        window.postMessage({ type: 'zavorth:design:comment', comment: text }, '*');
+      }
+      await onPromptSubmit?.(`/comment ${text}`);
+      setCommentCardText('');
+      setIsCommentCardOpen(false);
+    } catch (err) {
+      console.error('[ZavorthStudio] Failed to send comment:', err);
+    }
+  }, [commentCardText, onPromptSubmit]);
 
 
   useEffect(() => {
@@ -2086,39 +2101,39 @@ export function ZavorthControlCanvasPanel({
           <div className="zv-canvas-view-toggle zv-canvas-viewmode-picker" role="group" aria-label="Canvas View Modes">
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'split' ? 'zv-btn--active' : ''}`}
+              className={`zv-btn zv-btn--xs zv-btn--icon-only ${currentViewMode === 'split' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('split')}
-              title="Split View"
+              title="Split Code/Canvas View"
+              aria-label="Split View"
             >
               <SplitIcon />
-              <span>Split</span>
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'full' ? 'zv-btn--active' : ''}`}
+              className={`zv-btn zv-btn--xs zv-btn--icon-only ${currentViewMode === 'full' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('full')}
-              title="Full Screen View"
+              title="Full Canvas View"
+              aria-label="Full Screen View"
             >
               <ExpandIcon />
-              <span>Full</span>
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'variants-3up' ? 'zv-btn--active' : ''}`}
+              className={`zv-btn zv-btn--xs zv-btn--icon-only ${currentViewMode === 'variants-3up' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('variants-3up')}
               title="3-Up Comparative Variants View"
+              aria-label="3-Up Comparative Variants View"
             >
               <Layout3UpIcon />
-              <span>3-Up</span>
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs ${currentViewMode === 'collapsed' ? 'zv-btn--active' : ''}`}
+              className={`zv-btn zv-btn--xs zv-btn--icon-only ${currentViewMode === 'collapsed' ? 'zv-btn--active' : ''}`}
               onClick={() => handleToggleViewMode('collapsed')}
               title="Collapse Canvas"
+              aria-label="Collapse Canvas"
             >
               <MinimizeIcon />
-              <span>Collapse</span>
             </button>
           </div>
 
@@ -2824,25 +2839,27 @@ export function ZavorthControlCanvasPanel({
                     return (
                       <article
                         key={variant.id}
-                        className={`zv-canvas-variant-card ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
+                        className={`zv-canvas-variant-card ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-card--1up' : ''} ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
                         data-variant-id={variant.id}
                       >
-                        <header className="zv-canvas-variant-header">
-                          <div className="zv-canvas-variant-title-wrap">
-                            <span className="zv-canvas-variant-badge">
-                              {String.fromCharCode(65 + index)}
-                            </span>
-                            <h3 className="zv-canvas-variant-title">{variant.label || variant.name || variant.id}</h3>
-                          </div>
-                          {isActive ? (
-                            <span className="zv-badge zv-badge--success zv-badge--xs">ACTIVE</span>
-                          ) : null}
-                        </header>
+                        {effectiveArtboardLayout !== '1-up' && (
+                          <header className="zv-canvas-variant-header">
+                            <div className="zv-canvas-variant-title-wrap">
+                              <span className="zv-canvas-variant-badge">
+                                {String.fromCharCode(65 + index)}
+                              </span>
+                              <h3 className="zv-canvas-variant-title">{variant.label || variant.name || variant.id}</h3>
+                            </div>
+                            {isActive ? (
+                              <span className="zv-badge zv-badge--success zv-badge--xs">ACTIVE</span>
+                            ) : null}
+                          </header>
+                        )}
 
                         <div className="zv-canvas-variant-preview-wrapper">
                           {effectiveArtboardLayout === '1-up' && viewportDevice === 'mobile' ? (
                             <div className="zv-device-frame zv-device-frame--mobile">
-                              <div className="zv-iphone-header">
+                              <div className={`zv-iphone-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
                                 <span className="zv-iphone-time">9:41</span>
                                 <div className="zv-iphone-dynamic-island" />
                                 <div className="zv-iphone-status-icons">
@@ -2891,27 +2908,29 @@ export function ZavorthControlCanvasPanel({
                           )}
                         </div>
 
-                        <footer className="zv-canvas-variant-footer">
-                          <div className="zv-canvas-variant-stats">
-                            <span>Round {variant.round || 1}</span>
-                            <span>{variant.promptTokens ? `${variant.promptTokens} tokens` : 'Zero-cost'}</span>
-                            {variant.summary ? <small className="zv-canvas-variant-summary">{variant.summary}</small> : null}
-                          </div>
-                          <button
-                            type="button"
-                            className={`zv-btn zv-btn--xs ${isActive ? 'zv-btn--ghost' : 'zv-btn--primary'}`}
-                            disabled={isActive}
-                            onClick={() => {
-                              setLocalActiveVariantId(variant.id);
-                              onSelectVariant?.(variant.id);
-                              if (typeof window !== 'undefined') {
-                                window.postMessage({ type: 'zavorth:design:select-variant', variantId: variant.id }, '*');
-                              }
-                            }}
-                          >
-                            {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
-                          </button>
-                        </footer>
+                        {effectiveArtboardLayout !== '1-up' && (
+                          <footer className="zv-canvas-variant-footer">
+                            <div className="zv-canvas-variant-stats">
+                              <span>Round {variant.round || 1}</span>
+                              <span>{variant.promptTokens ? `${variant.promptTokens} tokens` : 'Zero-cost'}</span>
+                              {variant.summary ? <small className="zv-canvas-variant-summary">{variant.summary}</small> : null}
+                            </div>
+                            <button
+                              type="button"
+                              className={`zv-btn zv-btn--xs ${isActive ? 'zv-btn--ghost' : 'zv-btn--primary'}`}
+                              disabled={isActive}
+                              onClick={() => {
+                                setLocalActiveVariantId(variant.id);
+                                onSelectVariant?.(variant.id);
+                                if (typeof window !== 'undefined') {
+                                  window.postMessage({ type: 'zavorth:design:select-variant', variantId: variant.id }, '*');
+                                }
+                              }}
+                            >
+                              {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
+                            </button>
+                          </footer>
+                        )}
                       </article>
                     );
                   })}
@@ -2929,7 +2948,11 @@ export function ZavorthControlCanvasPanel({
                       <button
                         type="button"
                         className={`zv-tweaks-theme-toggle ${isDarkMode ? 'zv-tweaks-theme-toggle--dark' : ''}`}
-                        onClick={() => setIsDarkMode((prev) => !prev)}
+                        onClick={() => {
+                          const next = !isDarkMode;
+                          setIsDarkMode(next);
+                          handleTweakToken('color-scheme', next ? 'dark' : 'light');
+                        }}
                         title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
                         aria-label="Toggle Light/Dark Theme"
                       >
@@ -2967,7 +2990,12 @@ export function ZavorthControlCanvasPanel({
                             type="button"
                             className={`zv-tweak-swatch-dot ${activeThemeKey === s.id ? 'zv-tweak-swatch-dot--active' : ''}`}
                             style={{ backgroundColor: s.hex }}
-                            onClick={() => setActiveThemeKey(s.id)}
+                            onClick={() => {
+                              setActiveThemeKey(s.id);
+                              handleTweakToken('--zv-theme-palette', s.id);
+                              handleTweakToken('--zv-color-accent', s.hex);
+                              handleTweakToken('color', s.hex);
+                            }}
                             title={s.label}
                             aria-label={`Theme ${s.label}`}
                           >
@@ -2993,7 +3021,17 @@ export function ZavorthControlCanvasPanel({
                             key={f.id}
                             type="button"
                             className={`zv-tweak-font-pill ${activeFontKey === f.id ? 'zv-tweak-font-pill--active' : ''}`}
-                            onClick={() => setActiveFontKey(f.id)}
+                            onClick={() => {
+                              setActiveFontKey(f.id);
+                              const fontsMap: Record<string, string> = {
+                                inter: "'Inter', -apple-system, sans-serif",
+                                playfair: "'Playfair Display', Georgia, serif",
+                                jetbrains: "'JetBrains Mono', monospace",
+                                syne: "'Syne', sans-serif",
+                              };
+                              handleTweakToken('--zv-font-sans', fontsMap[f.id] || f.id);
+                              handleTweakToken('font-family', fontsMap[f.id] || f.id);
+                            }}
                             aria-label={`Select ${f.label} Font`}
                           >
                             {f.label}
@@ -3014,7 +3052,11 @@ export function ZavorthControlCanvasPanel({
                           min="70"
                           max="150"
                           value={headingSizePercent}
-                          onChange={(e) => setHeadingSizePercent(Number(e.target.value))}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setHeadingSizePercent(val);
+                            handleTweakToken('heading-scale', `${val}%`);
+                          }}
                           className="zv-tweak-range"
                           aria-label="Heading Size Slider"
                         />
@@ -3030,7 +3072,11 @@ export function ZavorthControlCanvasPanel({
                           min="70"
                           max="150"
                           value={bodySizePercent}
-                          onChange={(e) => setBodySizePercent(Number(e.target.value))}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setBodySizePercent(val);
+                            handleTweakToken('body-scale', `${val}%`);
+                          }}
                           className="zv-tweak-range"
                           aria-label="Body Size Slider"
                         />
@@ -3083,10 +3129,7 @@ export function ZavorthControlCanvasPanel({
                     <button
                       type="button"
                       className="zv-btn zv-btn--xs zv-btn--claude-send"
-                      onClick={() => {
-                        handleComposerSubmit();
-                        setIsCommentCardOpen(false);
-                      }}
+                      onClick={handleCommentSend}
                     >
                       Send
                     </button>
