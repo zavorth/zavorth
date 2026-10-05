@@ -10,6 +10,7 @@ import { sanitizeTrustPlaneText } from './security/index.js';
 import { isNaturalFirstLlmReplyRun } from './NaturalFirstLlmFallbackService.js';
 import { planProviderNativeTools } from '../../services/llm/ProviderNativeToolPlanner.js';
 import { ZavorthAgentMaturityService } from '../../services/ZavorthAgentMaturityService.js';
+import { ZavorthEffortGovernanceService } from '../../services/ZavorthEffortGovernanceService.js';
 import {
   applyCostEffortRouteToLlmOptions,
   classifyAgentRunCostEffortRoute,
@@ -41,6 +42,8 @@ export type AgentRunPreparedLlmRequest = {
 
 export class AgentRunLlmRequestBuilder {
   private readonly maturity = new ZavorthAgentMaturityService();
+  /** Engine-side effort law: clamps every surface's ask against the profile cap. */
+  private readonly effortGovernor = new ZavorthEffortGovernanceService();
 
   constructor(private readonly runtime: AgentRunLlmRequestBuilderRuntime) {}
 
@@ -487,7 +490,7 @@ export class AgentRunLlmRequestBuilder {
     };
 
     // Consume useFastModel / effort on the hot path (no parallel CostOptimizedRoutingService).
-    const costEffortRoute = classifyAgentRunCostEffortRoute(run, request);
+    const costEffortRoute = classifyAgentRunCostEffortRoute(run, request, undefined, this.effortGovernor);
     return applyCostEffortRouteToLlmOptions(base, costEffortRoute);
   }
 

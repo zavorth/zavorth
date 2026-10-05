@@ -16,6 +16,10 @@ import type {
   ZavorthEffortLevel,
   ZavorthProviderReasoningEffort,
 } from '../../contracts/runtime/ZavorthEffortControlContract.js';
+import type {
+  ReasoningEffortGovernanceContext,
+  ReasoningEffortGovernedDecision,
+} from '../../services/ZavorthEffortGovernanceService.js';
 import { resolveCheapUserStackHop } from '../../services/llm/UserStackCostRoute.js';
 import { LlmRoleRoutingService } from '../../services/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../contracts/runtime/LlmRoleRoutingContract.js';
@@ -23,6 +27,11 @@ import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from
 import { ProviderResolutionLadderService } from '../../services/ProviderResolutionLadderService.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+
+/** The engine-side effort law; null keeps classification pure (tests, offline tooling). */
+export type EffortGovernorLike = {
+  governUserEffortLevel(requested: string, ctx: ReasoningEffortGovernanceContext): ReasoningEffortGovernedDecision;
+};
 
 export type AgentRunCostRouteClass = 'premium' | 'standard' | 'background';
 
@@ -68,10 +77,11 @@ export function classifyAgentRunCostEffortRoute(
     EffortServiceType,
     'buildSnapshot' | 'toProviderReasoningEffort'
   > = new ZavorthEffortControlService(),
+  governor: EffortGovernorLike | null = null,
 ): AgentRunCostEffortRoute {
   const userModelPinned = hasUserPinnedModel(run, request);
   const useFastModel = resolveUseFastModel(run, request);
-  const effortLevel = resolveEffortLevel(run, request);
+  const effortLevel = resolveEffortLevel(run, request, governor);
   const providerReasoningEffort = effortLevel ? effortService.toProviderReasoningEffort(effortLevel) : null;
   const budgetHint = resolveNaturalFirstBudgetHint(run, request);
   const executionRoute = resolveExecutionRoute(run, request);
@@ -249,7 +259,11 @@ function resolveUseFastModel(run: UniversalAgentRun, request: UniversalAgentRequ
   return false;
 }
 
-function resolveEffortLevel(run: UniversalAgentRun, request: UniversalAgentRequest): ZavorthEffortLevel | null {
+function resolveEffortLevel(
+  run: UniversalAgentRun,
+  request: UniversalAgentRequest,
+  governor: EffortGovernorLike | null,
+): ZavorthEffortLevel | null {
   const meta = mergeMeta(run, request);
   const raw = normalizeText(
     meta.effortLevel ||
@@ -258,7 +272,14 @@ function resolveEffortLevel(run: UniversalAgentRun, request: UniversalAgentReque
       recordOrNull(run.metadata.effortControl)?.effectiveLevel,
   );
   if (!raw) return null;
-  const snapshot = new ZavorthEffortControlService().buildSnapshot({ level: raw });
+  // The cap is engine law: every surface's ask meets the same clamp here,
+  // before the level is normalized for routing. Idempotent by construction —
+  // a clamped level re-decides as as-requested and never double-reports.
+  const governed = governor
+    ? governor.governUserEffortLevel(raw, { runId: run.id ?? null, surface: 'agent-run' })
+    : null;
+  const level = governed ? governed.applied : raw;
+  const snapshot = new ZavorthEffortControlService().buildSnapshot({ level });
   return snapshot.effectiveLevel;
 }
 

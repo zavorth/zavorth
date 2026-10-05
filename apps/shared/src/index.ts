@@ -103,12 +103,17 @@ export {
 } from './json-rpc-gateway'
 export { modelSearchText } from './model-search-text'
 export {
+  decideReasoningEffort,
   DEFAULT_REASONING_EFFORT,
   isReasoningEffort,
   REASONING_EFFORT_VALUES,
   REASONING_EFFORTS,
+  reasoningEffortRank,
   type ReasoningEffort,
-  type ReasoningEffortValue
+  type ReasoningEffortDecisionReason,
+  type ReasoningEffortGovernedDecision,
+  type ReasoningEffortValue,
+  USER_REASONING_EFFORT_SCALE
 } from './reasoning-effort'
 export { reconnectBackoffDelayMs, type ReconnectBackoffOptions } from './reconnect-backoff'
 export { skillInvocationText } from './skill-scaffold'
