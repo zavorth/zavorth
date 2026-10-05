@@ -255,4 +255,44 @@ export const en: LocalizationCatalog = {
       failed: 'Redemption failed: {reason}',
     },
   },
+  services: {
+    cards: {
+      title: 'Approval needed: {subject}',
+      item: 'Item #{ordinal} · {subject}',
+      ref: 'Ref: {shortId}',
+      useButtons: 'Use the buttons below, or reply with {approve} · {reject}.',
+      noButtons: 'This surface has no clickable buttons. Reply with:',
+      listPending: '/perm — list pending approvals',
+      actions: {
+        approve: {
+          once: '✓ Approve',
+          session: '✓ Approve for this session',
+          workspace: '✓ Approve for this workspace',
+          persistent: '✓ Approve permanently',
+        },
+        reject: '✗ Reject',
+      },
+    },
+    selfmod: {
+      apply: {
+        apply_failed_rollback: 'Could not apply the change to {path}. Files already written were restored to their previous content.',
+        change_id_not_found: 'Change id not found. Nothing was rolled back.',
+        change_id_other_user: 'This change was created by another authorized user and cannot be rolled back here.',
+        changeset_applied: 'Changeset applied across {count} file(s).',
+        changeset_failed: 'Could not complete the changeset apply.',
+        file_changed: 'The file {path} changed since the preview was generated. Generate a new preview to avoid applying a stale patch.',
+        rollback_completed: 'Rollback completed: {count} file(s) restored.',
+        rollback_interrupted: 'Rollback interrupted at {path}: {reason}. Files already processed remain restored.',
+        validation_failed_again: 'Validation failed again for {path}. The change was not applied.',
+      },
+      preview: {
+        build_failed: 'Deep build validation failed: {reason}',
+        change_blocked: 'Change blocked for {path}: {reason}',
+        changeset_validation_failed: 'Validation failed for {path}; the preview was not generated.',
+        deep_validation_blocked: 'Deep validation blocked the change for {path}.',
+        inform_goal: 'Describe the goal you want the selfmod to achieve.',
+        no_safe_files: 'No safe files to modify were found for this goal.',
+      },
+    },
+  },
 };

@@ -90,6 +90,21 @@ export class ZavorthLocalizationService {
     return this.interpolateParams(value, params);
   }
 
+  /**
+   * Resolve a key against one locale's own catalog only — no English
+   * fallback. Returns null when the locale owns no catalog or the key is
+   * absent, so callers compose their own fallback chains.
+   */
+  public resolveInLocale(keyPath: string, locale: string): string | null {
+    const normalized = locale.toLowerCase();
+    const catalog = this.dynamicCatalogs.has(normalized)
+      ? this.dynamicCatalogs.get(normalized)
+      : this.isSupportedLocale(normalized)
+        ? BUILTIN_CATALOGS[normalized] ?? null
+        : null;
+    return catalog ? this.extractNestedKey(catalog, keyPath) || null : null;
+  }
+
   private extractNestedKey(obj: unknown, keyPath: string): string | null {
     if (!obj || typeof obj !== 'object') return null;
 

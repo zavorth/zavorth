@@ -61,8 +61,7 @@ export class ZavorthI18nService {
     const requestedTag = this.toResolutionTag(
       options.locale ? normalizeLocale(options.locale) : this.locale,
     );
-    const legacyPath = `legacy.${key}`;
-    const value = this.lookupLegacy(legacyPath, requestedTag) ?? this.lookupLegacy(key, requestedTag);
+    const value = this.resolveLocalizedKey(key, requestedTag);
     const resolved = value ?? options.fallback ?? key;
     return options.vars ? interpolate(resolved, options.vars) : resolved;
   }
@@ -83,11 +82,7 @@ export class ZavorthI18nService {
   has(key: string): boolean {
     const dotIndex = key.indexOf('.');
     if (dotIndex === -1) return false;
-    const requestedTag = this.toResolutionTag(this.locale);
-    return (
-      this.lookupLegacy(`legacy.${key}`, requestedTag) !== undefined ||
-      this.lookupLegacy(key, requestedTag) !== undefined
-    );
+    return this.resolveLocalizedKey(key, this.toResolutionTag(this.locale)) !== undefined;
   }
 
   getAvailableLocales(): SupportedLocale[] {
@@ -108,16 +103,22 @@ export class ZavorthI18nService {
   }
 
   /**
-   * Resolve a migrated legacy key for one locale tag, falling back to English
-   * exactly like the former locale-then-BASE lookup chain.
+   * Resolve a dotted `<namespace>.<path>` key with the locale's own data
+   * ahead of every English belt: migrated legacy section for the locale →
+   * the locale's catalog → English legacy section → English catalog. Each
+   * step is a pure single-locale lookup, so a localized overlay always
+   * outranks the English legacy fallback it replaces.
    */
-  private lookupLegacy(legacyPath: string, requestedTag: string): string | undefined {
-    if (requestedTag !== 'en') {
-      const localized = this.localization.t(legacyPath, {}, requestedTag);
-      if (localized !== legacyPath) return localized;
+  private resolveLocalizedKey(key: string, requestedTag: string): string | undefined {
+    const legacyPath = `legacy.${key}`;
+    const tags = requestedTag === BASE ? [BASE] : [requestedTag, BASE];
+    for (const tag of tags) {
+      const legacy = this.localization.resolveInLocale(legacyPath, tag);
+      if (legacy) return legacy;
+      const overlay = this.localization.resolveInLocale(key, tag);
+      if (overlay) return overlay;
     }
-    const english = this.localization.t(legacyPath, {}, 'en');
-    return english !== legacyPath ? english : undefined;
+    return undefined;
   }
 
   /** Map a legacy `xx-YY` style tag onto a localization-system catalog key. */
