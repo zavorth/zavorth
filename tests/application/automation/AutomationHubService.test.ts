@@ -1,5 +1,21 @@
-import { AutomationHubService } from '../../../src/application/automation/AutomationHubService.js';
+﻿import { AutomationHubService } from '../../../src/application/automation/AutomationHubService.js';
 import { AutomationBlueprintService } from '../../../src/services/automation/AutomationBlueprintService.js';
+import type { SchedulerService } from '../../../src/services/SchedulerService.js';
+import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
+
+type SchedulerServiceLike = Pick<SchedulerService, 'listTasks' | 'manualTrigger' | 'pauseTask' | 'resumeTask'>;
+
+const cronTask: ScheduledTask = {
+  id: 'cron-cleanup-1',
+  intent_text: 'Database Vacuum Cron',
+  command: 'vacuum',
+  schedule: '0 2 * * *',
+  status: 'active',
+  last_run: '2026-09-23T02:00:00.000Z',
+  created_at: '2026-09-20T00:00:00.000Z',
+  next_run: null,
+  created_by: 'system',
+};
 
 describe('AutomationHubService', () => {
   beforeEach(() => {
@@ -10,26 +26,17 @@ describe('AutomationHubService', () => {
     AutomationBlueprintService.reset();
   });
 
-  const mockScheduler = {
-    listTasks: jest.fn(async () => [
-      {
-        id: 'cron-cleanup-1',
-        intent_text: 'Database Vacuum Cron',
-        command: 'vacuum',
-        schedule: '0 2 * * *',
-        status: 'active' as const,
-        last_run: '2026-09-23T02:00:00.000Z',
-        created_at: '2026-09-20T00:00:00.000Z',
-        next_run: null,
-        created_by: 'system',
-      },
-    ]),
-    manualTrigger: jest.fn(async (id: string) => ({
+  const mockScheduler: SchedulerServiceLike = {
+    listTasks: jest.fn(async () => [cronTask]),
+    manualTrigger: jest.fn(async (id: string, options?: { dryRun?: boolean }) => ({
       ok: true,
       message: `Manually triggered cron task ${id}`,
+      runId: null,
+      sessionId: null,
+      dryRun: options?.dryRun === true ? true : undefined,
     })),
-    pauseTask: jest.fn(async (id: string) => ({ id } as any)),
-    resumeTask: jest.fn(async (id: string) => ({ id } as any)),
+    pauseTask: jest.fn(async (id: string) => cronTask.id === id ? cronTask : null),
+    resumeTask: jest.fn(async (id: string) => cronTask.id === id ? cronTask : null),
   };
 
   const mockRoutineScheduler = {
@@ -64,7 +71,7 @@ describe('AutomationHubService', () => {
 
   it('aggregates automations from blueprints, cron tasks, and persona routines with distinct prefixes', async () => {
     const hub = new AutomationHubService({
-      schedulerService: mockScheduler as any,
+      schedulerService: mockScheduler,
       personaRegistry: mockPersonaRegistry as any,
     });
 
@@ -108,14 +115,24 @@ describe('AutomationHubService', () => {
 
   it('routes cron task trigger to SchedulerService.manualTrigger', async () => {
     const hub = new AutomationHubService({
-      schedulerService: mockScheduler as any,
+      schedulerService: mockScheduler,
     });
 
     const result = await hub.triggerAutomation('cron_cron-cleanup-1');
     expect(result.ok).toBe(true);
     expect(result.source).toBe('cron');
-    expect(mockScheduler.manualTrigger).toHaveBeenCalledWith('cron-cleanup-1');
+    expect(mockScheduler.manualTrigger).toHaveBeenCalledWith('cron-cleanup-1', { dryRun: false });
     expect(result.output).toBe('Manually triggered cron task cron-cleanup-1');
+  });
+
+  it('passes dry-run through to the engine manual trigger (brake honored end to end)', async () => {
+    const hub = new AutomationHubService({
+      schedulerService: mockScheduler,
+    });
+
+    const result = await hub.triggerAutomation('cron_cron-cleanup-1', { dryRun: true });
+    expect(mockScheduler.manualTrigger).toHaveBeenCalledWith('cron-cleanup-1', { dryRun: true });
+    expect(result.ok).toBe(true);
   });
 
   it('routes persona routine trigger to PersonaRoutineScheduler.triggerRoutine', async () => {
@@ -141,7 +158,7 @@ describe('AutomationHubService', () => {
 
   it('controls lifecycle via pause and resume routing', async () => {
     const hub = new AutomationHubService({
-      schedulerService: mockScheduler as any,
+      schedulerService: mockScheduler,
     });
 
     // Schedule a blueprint task

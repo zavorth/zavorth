@@ -276,7 +276,7 @@ function buildCronSource(deps: AutomationHubDependencies): AutomationSourceDescr
         },
       }));
     },
-    trigger: async (rawId) => {
+    trigger: async (rawId, options) => {
       if (!schedulerService || typeof schedulerService.manualTrigger !== 'function') {
         return {
           id: `cron_${rawId}`,
@@ -286,7 +286,7 @@ function buildCronSource(deps: AutomationHubDependencies): AutomationSourceDescr
           error: 'SchedulerService not configured on AutomationHubService.',
         };
       }
-      const dispatch = await schedulerService.manualTrigger(rawId);
+      const dispatch = await schedulerService.manualTrigger(rawId, { dryRun: options.dryRun === true });
       return {
         id: `cron_${rawId}`,
         source: 'cron',

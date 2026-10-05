@@ -70,6 +70,56 @@ type SchedulerTickListener = (now: Date) => Promise<void> | void;
 /** Delivery channel owned by the dispatcher itself: it replies in-chat. */
 const TELEGRAM_DELIVERY_CHANNEL = 'telegram';
 
+/** Logical workspace every scheduled dispatch spends from. */
+const SCHEDULER_BUDGET_WORKSPACE = 'scheduled-tasks';
+
+/** Conceptual tool the engine dispatches through on every scheduled run. */
+const SCHEDULER_DISPATCH_TOOL = 'scheduled_task_dispatch';
+
+/**
+ * Entry gate every scheduled run passes before dispatch. Backed in production
+ * by the shared ResourceBudgetCoordinatorService — posture, leases, and the
+ * daily risk budget all speak here, so scheduled work eats the same allowance
+ * as interactive work instead of a private budget system.
+ */
+export type SchedulerBudgetGate = {
+  evaluateResourceAccess(input: {
+    subjectId: string;
+    workspaceId: string;
+    toolName: string;
+    riskLevel?: string;
+    dimension?: string;
+    amount?: number;
+    operatorApproved?: boolean;
+    currentTimeIso?: string;
+  }): {
+    allowed: boolean;
+    requiresApproval: boolean;
+    reason: string;
+    receiptId: string;
+  };
+};
+
+/**
+ * Receipt sink for the engine's brakes. Every brake (dry-run preview, budget
+ * block, breaker pause, dead-letter) lands in the one proof ledger.
+ */
+export type SchedulerProofLedger = {
+  append(input: {
+    runId: string | null;
+    kind: string;
+    surface: string;
+    title: string;
+    summary: string;
+    status: 'ok' | 'failed' | 'pending' | 'info';
+    riskLevel: 'none' | 'low' | 'medium' | 'high' | 'critical';
+    approvalId: string | null;
+    artifacts: Array<{ id: string; type: string; label?: string }>;
+    source: string;
+    metadata?: Record<string, unknown>;
+  }): { id: string };
+};
+
 export type SchedulerTaskBudget = {
   maxRuntimeMs: number;
   maxMemoryMb: number;
@@ -177,6 +227,8 @@ export class SchedulerService {
   private readonly maxRetries: number;
   private readonly backoffMs: number;
   private readonly staggerMs: number;
+  private readonly budgetGate: SchedulerBudgetGate | null;
+  private readonly proofLedger: SchedulerProofLedger | null;
   private lastTickAt: string | null = null;
   private runningCount = 0;
   private readonly runningTaskIds = new Set<string>();
@@ -196,10 +248,14 @@ export class SchedulerService {
       backoffMs?: number;
       runRecorder?: SchedulerRunRecorder | null;
       staggerMs?: number;
+      budgetGate?: SchedulerBudgetGate | null;
+      proofLedger?: SchedulerProofLedger | null;
     } = {},
   ) {
     this.deliveryService = runtime.deliveryService || null;
     this.runRecorder = runtime.runRecorder || null;
+    this.budgetGate = runtime.budgetGate || null;
+    this.proofLedger = runtime.proofLedger || null;
     this.runtimeProfile = runtime.runtimeProfileService || new RuntimeProfileService();
     const profile = this.runtimeProfile.getProfile();
     this.maxConcurrentRuns = Math.max(1, Math.min(runtime.maxConcurrentRuns || (profile === 'full' ? 2 : 1), 2));
@@ -503,6 +559,69 @@ export class SchedulerService {
     return this.getTask(id);
   }
 
+  /**
+   * Entry gate for a scheduled dispatch. A task carrying a signed governed
+   * scope presents as low risk; an unapproved task presents as medium. The
+   * gate consults the shared budget coordinator, so scheduled runs spend from
+   * the same daily allowance as interactive work — never a private budget.
+   */
+  private evaluateRunGate(task: ScheduledTask): { blocked: false } | { blocked: true; reason: string } {
+    if (!this.budgetGate) {
+      return { blocked: false };
+    }
+    const guardrails = this.parseGuardrails(
+      task.guardrail_json,
+      task.command,
+      task.schedule,
+      task.created_by || 'system',
+    );
+    const riskLevel = guardrails.governedScheduledTask ? 'low' : 'medium';
+    const evaluation = this.budgetGate.evaluateResourceAccess({
+      subjectId: `scheduled-task:${task.id}`,
+      workspaceId: SCHEDULER_BUDGET_WORKSPACE,
+      toolName: SCHEDULER_DISPATCH_TOOL,
+      riskLevel,
+      dimension: 'shellCommands',
+      amount: 1,
+    });
+    if (evaluation.allowed && !evaluation.requiresApproval) {
+      return { blocked: false };
+    }
+    return { blocked: true, reason: `budget boundary: ${evaluation.reason}` };
+  }
+
+  private appendBrakeReceipt(input: {
+    runId: string | null;
+    title: string;
+    summary: string;
+    status: 'ok' | 'failed' | 'pending' | 'info';
+    riskLevel: 'none' | 'low' | 'medium' | 'high' | 'critical';
+    metadata?: Record<string, unknown>;
+  }): void {
+    if (!this.proofLedger) {
+      return;
+    }
+    try {
+      this.proofLedger.append({
+        runId: input.runId,
+        kind: 'system',
+        surface: 'scheduler',
+        title: input.title,
+        summary: input.summary,
+        status: input.status,
+        riskLevel: input.riskLevel,
+        approvalId: null,
+        artifacts: [],
+        source: 'scheduler-engine',
+        metadata: input.metadata,
+      });
+    } catch (error: unknown) {
+      logger.warn('[SchedulerService] proof ledger append failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
   private completeRecordedRun(runId: string | null, completion: SchedulerRunCompletionInput): void {
     if (!runId || !this.runRecorder) {
       return;
@@ -510,17 +629,62 @@ export class SchedulerService {
     this.runRecorder.completeRun(runId, completion);
   }
 
-  public async manualTrigger(taskId: string): Promise<{ ok: boolean; message: string; runId: string | null; sessionId: string | null }> {
+  public async manualTrigger(
+    taskId: string,
+    options: { dryRun?: boolean } = {},
+  ): Promise<{ ok: boolean; message: string; runId: string | null; sessionId: string | null; dryRun?: boolean }> {
     const task = this.repo.getTask(taskId) || this.findTaskByPrefix(taskId);
     if (!task) {
       return { ok: false, message: `Scheduled task not found: ${taskId}`, runId: null, sessionId: null };
     }
+
+    if (options.dryRun) {
+      const runtime = this.describeTaskRuntime(task);
+      const message = `Dry-run: would dispatch "${String(task.command).slice(0, 80)}" with budget maxRuntimeMs=${runtime.budget.maxRuntimeMs}, retries=${runtime.budget.retries}, delivery=${task.delivery || 'app'}.`;
+      this.appendBrakeReceipt({
+        runId: null,
+        title: 'Scheduled task dry-run preview',
+        summary: message,
+        status: 'ok',
+        riskLevel: 'none',
+        metadata: { taskId: task.id, brake: 'dry-run' },
+      });
+      return { ok: true, message, runId: null, sessionId: null, dryRun: true };
+    }
+
     if (!this.dispatcher) {
       return { ok: false, message: 'Scheduler is not running', runId: null, sessionId: null };
     }
     if (this.runningTaskIds.has(task.id)) {
       return { ok: false, message: `Task ${task.id} is already running`, runId: null, sessionId: null };
     }
+
+    const gate = this.evaluateRunGate(task);
+    if (gate.blocked) {
+      const blockedRunId = this.runRecorder?.recordRunStart({
+        taskId: task.id,
+        startedAt: new Date().toISOString(),
+      }) ?? null;
+      this.completeRecordedRun(blockedRunId, {
+        status: 'failed',
+        completedAt: new Date().toISOString(),
+        durationMs: null,
+        sessionId: null,
+        deliveryStatus: 'skipped',
+        output: null,
+        error: gate.reason,
+      });
+      this.appendBrakeReceipt({
+        runId: blockedRunId,
+        title: 'Scheduled task blocked by the resource budget gate',
+        summary: `Manual trigger for task ${task.id} refused: ${gate.reason}`,
+        status: 'failed',
+        riskLevel: 'medium',
+        metadata: { taskId: task.id, brake: 'budget-boundary' },
+      });
+      return { ok: false, message: gate.reason, runId: blockedRunId, sessionId: null };
+    }
+
     const runtime = this.describeTaskRuntime(task);
     const startedAtMs = Date.now();
     const runId = this.runRecorder?.recordRunStart({
@@ -569,16 +733,26 @@ export class SchedulerService {
       });
       return { ok: true, message, runId, sessionId };
     } catch (error: unknown) {
+      const failureStatus = error instanceof SchedulerRunTimeoutError ? 'timed_out' : 'failed';
+      const failureMessage = this.extractErrorMessage(error);
       this.completeRecordedRun(runId, {
-        status: error instanceof SchedulerRunTimeoutError ? 'timed_out' : 'failed',
+        status: failureStatus,
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - startedAtMs,
         sessionId: null,
         deliveryStatus: 'skipped',
         output: null,
-        error: this.extractErrorMessage(error),
+        error: failureMessage,
       });
-      return { ok: false, message: this.extractErrorMessage(error), runId, sessionId: null };
+      this.appendBrakeReceipt({
+        runId,
+        title: 'Scheduled run dead-lettered',
+        summary: `Manual run for task ${task.id} ended ${failureStatus}: ${failureMessage}`,
+        status: 'failed',
+        riskLevel: 'low',
+        metadata: { taskId: task.id, brake: 'dead-letter', runStatus: failureStatus, error: failureMessage },
+      });
+      return { ok: false, message: failureMessage, runId, sessionId: null };
     } finally {
       SystemPowerWakeLockService.releaseLock(wakeLock.id);
       this.runningCount = Math.max(0, this.runningCount - 1);
@@ -711,6 +885,53 @@ export class SchedulerService {
         const nextRun = nextRunDate ? nextRunDate.toISOString() : null;
         const currentRunCount = Number(task.run_count || 0) + 1;
         const runtime = this.describeTaskRuntime(task);
+
+        const gate = this.evaluateRunGate(task);
+        if (gate.blocked) {
+          const blockedRunId = this.runRecorder?.recordRunStart({
+            taskId: task.id,
+            startedAt: now.toISOString(),
+          }) ?? null;
+          this.completeRecordedRun(blockedRunId, {
+            status: 'failed',
+            completedAt: new Date().toISOString(),
+            durationMs: null,
+            sessionId: null,
+            deliveryStatus: 'skipped',
+            output: null,
+            error: gate.reason,
+          });
+          this.repo.updateLastRun(task.id, {
+            lastRun: now.toISOString(),
+            nextRun,
+            lastStatus: 'failed',
+            lastError: gate.reason,
+            lastResult: null,
+            runCount: currentRunCount,
+            failureCount: Number(task.failure_count || 0) + 1,
+            lastFailureAt: now.toISOString(),
+            consecutiveFailures: Number(task.consecutive_failures || 0),
+          });
+          this.repo.updateStatus(task.id, 'paused', gate.reason);
+          this.deliveryService?.recordSystemNotice?.({
+            taskId: task.id,
+            prompt: task.intent_text || task.command,
+            summary: tService('scheduler_runtime.auto_paused', {
+              reason: gate.reason,
+              error: gate.reason,
+            }),
+          });
+          this.appendBrakeReceipt({
+            runId: blockedRunId,
+            title: 'Scheduled task blocked by the resource budget gate',
+            summary: `Task ${task.id} paused: ${gate.reason}`,
+            status: 'failed',
+            riskLevel: 'medium',
+            metadata: { taskId: task.id, brake: 'budget-boundary' },
+          });
+          continue;
+        }
+
         const runId = this.runRecorder?.recordRunStart({
           taskId: task.id,
           startedAt: now.toISOString(),
@@ -785,6 +1006,19 @@ export class SchedulerService {
             output: null,
             error: runError.message,
           });
+          this.appendBrakeReceipt({
+            runId,
+            title: 'Scheduled run dead-lettered',
+            summary: `Run for task ${task.id} ended ${error instanceof SchedulerRunTimeoutError ? 'timed_out' : 'failed'}: ${runError.message}`,
+            status: 'failed',
+            riskLevel: 'low',
+            metadata: {
+              taskId: task.id,
+              brake: 'dead-letter',
+              runStatus: error instanceof SchedulerRunTimeoutError ? 'timed_out' : 'failed',
+              error: runError.message,
+            },
+          });
           this.repo.updateLastRun(task.id, {
             lastRun: now.toISOString(),
             nextRun,
@@ -806,6 +1040,19 @@ export class SchedulerService {
                 reason: pausedReason,
                 error: this.extractErrorMessage(error),
               }),
+            });
+            this.appendBrakeReceipt({
+              runId,
+              title: 'Scheduled task auto-paused by the failure breaker',
+              summary: `Task ${task.id} ${pausedReason}; last error: ${this.extractErrorMessage(error)}`,
+              status: 'failed',
+              riskLevel: 'medium',
+              metadata: {
+                taskId: task.id,
+                brake: 'breaker',
+                consecutiveFailures,
+                threshold: runtime.guardrails.autoPauseAfterConsecutiveFailures,
+              },
             });
           }
           logger.error(tService('scheduler_runtime.trigger_failed', { id: task.id }), error);
