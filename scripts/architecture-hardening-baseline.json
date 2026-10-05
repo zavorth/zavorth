@@ -1,7 +1,7 @@
 {
     "version":  1,
     "policy":  "shrink-only",
-    "note":  "Per-module ceilings for src/bootstrap composition roots, measured 2026-10-05 after the family and foundation decomposition. Ceilings may only decrease. A module absent from this file is held to globalCeiling until measured, so a new composition root cannot escape the audit by not being registered here.",
+    "note":  "Per-module ceilings for src/bootstrap composition roots, measured 2026-10-05 after the family and foundation decompositions. Ceilings may only decrease. A module absent from this file is held to globalCeiling until measured, so a new composition root cannot escape the audit by not being registered here.",
     "globalCeiling":  35,
     "modules":  {
                     "src/bootstrap/bootstrapChannelGateways.ts":  {
@@ -10,9 +10,39 @@
                     "src/bootstrap/bootstrapContextEngine.ts":  {
                                                                     "wiringImports":  7
                                                                 },
+                    "src/bootstrap/bootstrapFoundation.AgentGateway.ts":  {
+                                                                              "wiringImports":  7
+                                                                          },
+                    "src/bootstrap/bootstrapFoundation.Autonomy.ts":  {
+                                                                          "wiringImports":  14
+                                                                      },
+                    "src/bootstrap/bootstrapFoundation.BootIntegrations.ts":  {
+                                                                                  "wiringImports":  3
+                                                                              },
+                    "src/bootstrap/bootstrapFoundation.ContextEngine.ts":  {
+                                                                               "wiringImports":  1
+                                                                           },
+                    "src/bootstrap/bootstrapFoundation.CoreServices.ts":  {
+                                                                              "wiringImports":  6
+                                                                          },
+                    "src/bootstrap/bootstrapFoundation.Preflight.ts":  {
+                                                                           "wiringImports":  4
+                                                                       },
+                    "src/bootstrap/bootstrapFoundation.RuntimeMaintenance.ts":  {
+                                                                                    "wiringImports":  2
+                                                                                },
+                    "src/bootstrap/bootstrapFoundation.Storage.ts":  {
+                                                                         "wiringImports":  6
+                                                                     },
                     "src/bootstrap/bootstrapFoundation.ts":  {
-                                                                 "wiringImports":  53
+                                                                 "wiringImports":  24
                                                              },
+                    "src/bootstrap/bootstrapFoundation.TurnCapture.ts":  {
+                                                                             "wiringImports":  5
+                                                                         },
+                    "src/bootstrap/bootstrapFoundation.UserModel.ts":  {
+                                                                           "wiringImports":  5
+                                                                       },
                     "src/bootstrap/bootstrapFoundationComposition.ts":  {
                                                                             "wiringImports":  2
                                                                         },

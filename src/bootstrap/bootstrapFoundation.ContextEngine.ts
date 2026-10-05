@@ -1,0 +1,33 @@
+import type { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
+import type { LogRepository } from '../storage/LogRepository.js';
+import {
+  createContextEngineRuntime,
+  wireLegacyUnifiedGatewayAgentCallback,
+  type ContextEngineRuntime,
+} from './bootstrapContextEngine.js';
+
+/**
+ * Context engine + Cognitive Firewall wiring: discovers dynamic skills and
+ * tools, starts the context engine and the legacy unified gateway adapter,
+ * and connects the legacy gateway's agent callback to the freshly composed
+ * tool runtime.
+ */
+export function wireFoundationContextEngine(services: {
+  logRepo: LogRepository;
+  runtimeComposition: RuntimeCompositionService;
+}): ContextEngineRuntime {
+  const { logRepo, runtimeComposition } = services;
+  const contextEngineRuntime = createContextEngineRuntime(logRepo);
+  wireLegacyUnifiedGatewayAgentCallback({
+    logRepo,
+    contextEngine: contextEngineRuntime.contextEngine,
+    legacyUnifiedGateway: contextEngineRuntime.legacyUnifiedGateway,
+    runtimeComposition,
+  });
+  logRepo.log(
+    'info',
+    'Bootstrap',
+    `Cognitive Firewall active: ${contextEngineRuntime.skillLoadResult.totalSkills} skills, ${contextEngineRuntime.skillLoadResult.totalTools} tools discovered.`,
+  );
+  return contextEngineRuntime;
+}
