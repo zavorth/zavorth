@@ -182,6 +182,48 @@ describe('SchedulerService emergency guardrails', () => {
     expect(result.message).toContain("scope is frozen: reports");
   });
 
+  it('notifies change listeners on every task mutation', async () => {
+    const repo = buildRepo([]);
+    repo.createTask = jest.fn();
+    repo.updateStatus = jest.fn();
+    repo.deleteTask = jest.fn();
+    const service = new SchedulerService(repo, {});
+    const changes: number[] = [];
+    service.registerChangeListener(() => changes.push(changes.length));
+
+    // create
+    service.scheduleTask('mutating command', JSON.stringify({ kind: 'interval', intervalMs: 60_000 }), 'u1', {});
+    expect(changes).toHaveLength(1);
+
+    // pause
+    (repo.getTask as ReturnType<typeof jest.fn>).mockReturnValue({
+      id: 'task-1',
+      command: 'mutating command',
+      status: 'active',
+    });
+    service.pauseTask('task-1', 'test pause');
+    expect(changes).toHaveLength(2);
+
+    // resume
+    service.resumeTask('task-1');
+    expect(changes).toHaveLength(3);
+
+    // remove
+    (repo.getTask as ReturnType<typeof jest.fn>).mockReturnValue({
+      id: 'task-1',
+      command: 'mutating command',
+      status: 'paused',
+    });
+    (repo.deleteTask as ReturnType<typeof jest.fn>).mockReturnValue(true);
+    service.removeTask('task-1');
+    expect(changes).toHaveLength(4);
+
+    // disposer stops the listener
+    const dispose = service.registerChangeListener(() => changes.push(99));
+    dispose();
+    expect(changes).toHaveLength(4);
+  });
+
   it('drain waits for in-flight runs and reports the due backlog', async () => {
     const repo = buildRepo([activeTask]);
     const service = new SchedulerService(repo, {});

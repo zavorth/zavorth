@@ -289,6 +289,7 @@ export class SchedulerService {
   private readonly guardrailStore: SchedulerGuardrailStore | null;
   private guardrails: SchedulerGuardrailState | null;
   private draining: boolean;
+  private readonly changeListeners: Array<() => void> = [];
   private lastTickAt: string | null = null;
   private readonly deliveryDispatchers = new Map<string, CommandDispatcher>();
   private runningCount = 0;
@@ -385,6 +386,35 @@ export class SchedulerService {
   /** True while the engine's own tick loop is running. */
   public isTicking(): boolean {
     return this.timer !== null;
+  }
+
+  /**
+   * Registers a listener invoked after every task mutation (create, update,
+   * pause, resume, remove, trigger). This is the engine's change signal: the
+   * composition wires it to whatever notification infrastructure exists, so
+   * surfaces refetch the instant state moves instead of waiting for a poll.
+   * Returns a disposer so lifecycle owners can unregister cleanly.
+   */
+  public registerChangeListener(listener: () => void): () => void {
+    this.changeListeners.push(listener);
+    return () => {
+      const index = this.changeListeners.indexOf(listener);
+      if (index >= 0) {
+        this.changeListeners.splice(index, 1);
+      }
+    };
+  }
+
+  private notifyChanged(): void {
+    for (const listener of this.changeListeners) {
+      try {
+        listener();
+      } catch (error: unknown) {
+        logger.warn('[SchedulerService] change listener failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   }
 
   /** ISO timestamp of the last tick observed by this engine instance. */
@@ -641,6 +671,7 @@ export class SchedulerService {
     };
 
     this.repo.createTask(task);
+    this.notifyChanged();
     return task;
   }
 
@@ -748,6 +779,7 @@ export class SchedulerService {
     }
 
     this.repo.updateTaskDetails(task.id, details);
+    this.notifyChanged();
     return this.getTask(task.id);
   }
 
@@ -775,6 +807,7 @@ export class SchedulerService {
       return null;
     }
     this.repo.updateStatus(id, 'paused', reason);
+    this.notifyChanged();
     return this.getTask(id);
   }
 
@@ -784,6 +817,7 @@ export class SchedulerService {
       return null;
     }
     this.repo.updateStatus(id, 'active');
+    this.notifyChanged();
     return this.getTask(id);
   }
 
@@ -987,6 +1021,7 @@ export class SchedulerService {
         output,
         error: null,
       });
+      this.notifyChanged();
       return { ok: true, message, runId, sessionId };
     } catch (error: unknown) {
       const failureStatus = error instanceof SchedulerRunTimeoutError ? 'timed_out' : 'failed';
@@ -1022,6 +1057,7 @@ export class SchedulerService {
       return false;
     }
     this.repo.deleteTask(id);
+    this.notifyChanged();
     return true;
   }
 

@@ -2,6 +2,7 @@ import * as http from 'http';
 import { AutomationBlueprintService } from './automation/AutomationBlueprintService.js';
 import { globalResourceBudgetCoordinator } from '../application/resources/ResourceBudgetCoordinatorService.js';
 import { resolveSchedulerEngineOnce } from './SchedulerEngineComposition.js';
+import { createDefaultScheduledRunReplayService } from './ScheduledRunReplayService.js';
 import { Database } from '../storage/Database.js';
 import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
 import type { ScheduledTask } from '../storage/SchedulerRepository.js';
@@ -35,7 +36,21 @@ type SchedulerEnginePort = Pick<
   | 'describeSchedule'
 >;
 
-type SchedulerRunRepositoryPort = Pick<SchedulerRunRepository, 'listRuns' | 'listDeadLetterRuns'>;
+type SchedulerRunRepositoryPort = Pick<SchedulerRunRepository, 'listRuns' | 'listDeadLetterRuns'> & {
+  getRunById?: (runId: string) => ZavorthScheduledTaskRunRecord | null;
+};
+
+type ReplayServicePort = {
+  replayRun: (runId: string, input: { requestedBy?: string | null; mode?: 'replay' | 'requeue' }) => Promise<{
+    ok: boolean;
+    message: string;
+    seededFromRunId: string;
+    taskId: string | null;
+    leaseId: string | null;
+    runId: string | null;
+    sessionId: string | null;
+  }>;
+};
 
 type BlueprintCatalogPort = {
   listBlueprints: () => Array<{
@@ -45,6 +60,16 @@ type BlueprintCatalogPort = {
     category: string;
     prompt: string;
     defaultCron: string;
+    fields: Array<{
+      name: string;
+      type: 'enum' | 'text' | 'time' | 'weekdays';
+      label: string;
+      default: string | null;
+      options: string[];
+      optional: boolean;
+      strict: boolean;
+      help: string;
+    }>;
   }>;
   getBlueprint: (id: string) => {
     id: string;
@@ -53,7 +78,18 @@ type BlueprintCatalogPort = {
     category: string;
     prompt: string;
     defaultCron: string;
+    fields: Array<{
+      name: string;
+      type: 'enum' | 'text' | 'time' | 'weekdays';
+      label: string;
+      default: string | null;
+      options: string[];
+      optional: boolean;
+      strict: boolean;
+      help: string;
+    }>;
   } | null;
+  renderPrompt: (blueprint: { prompt: string; fields: Array<{ name: string; default: string | null }> }, values: Record<string, string>) => string;
 };
 
 type CronDeliveryTargetRow = {
@@ -78,10 +114,12 @@ type SchedulerRouteContext = {
   blueprintService: BlueprintCatalogPort;
   listDeliveryTargets: () => CronDeliveryTargetRow[];
   budgetOverview: () => CronBudgetOverviewRow;
+  replayService: ReplayServicePort;
 };
 
 const CRON_JOB_PATH_PATTERN = /^\/api\/cron\/jobs\/([^/]+)$/;
 const CRON_JOB_ACTION_PATTERN = /^\/api\/cron\/jobs\/([^/]+)\/(pause|resume|trigger|runs)$/;
+const CRON_RUN_REPLAY_PATTERN = /^\/api\/cron\/jobs\/([^/]+)\/runs\/([^/]+)\/replay$/;
 const CRON_BLUEPRINTS_INSTANTIATE_PATH = '/api/cron/blueprints/instantiate';
 
 /**
@@ -100,9 +138,10 @@ export class ZavorthControlSchedulerRoutes {
     this.context = {
       engine: context.engine || resolveSchedulerEngineOnce(),
       runRepository: context.runRepository || new SchedulerRunRepository(Database.getInstanceSync()),
-      blueprintService: context.blueprintService || AutomationBlueprintService,
+      blueprintService: context.blueprintService || adaptAutomationBlueprintService(),
       listDeliveryTargets: context.listDeliveryTargets || defaultDeliveryTargets,
       budgetOverview: context.budgetOverview || defaultBudgetOverview,
+      replayService: context.replayService || createDefaultScheduledRunReplayService(),
     };
   }
 
@@ -165,7 +204,7 @@ export class ZavorthControlSchedulerRoutes {
           description: blueprint.description,
           category: blueprint.category,
           tags: [],
-          fields: [],
+          fields: blueprint.fields,
           default_cron: blueprint.defaultCron,
         })),
       }, 200);
@@ -179,13 +218,37 @@ export class ZavorthControlSchedulerRoutes {
         deps.writeJson(res, { ok: false, error: 'Unknown automation blueprint.' }, 404);
         return true;
       }
+      const values = (body.values && typeof body.values === 'object' ? body.values : {}) as Record<string, string>;
+      const prompt = this.context.blueprintService.renderPrompt(blueprint, values);
       const task = await this.context.engine.scheduleTaskAsync(
-        blueprint.prompt,
+        prompt,
         blueprint.defaultCron,
         'operator:cron-rest',
         { intentText: blueprint.name },
       );
       deps.writeJson(res, this.toCronJobRow(task), 201);
+      return true;
+    }
+
+    const replayMatch = CRON_RUN_REPLAY_PATTERN.exec(pathname);
+    if (replayMatch && req.method === 'POST') {
+      const [, requestedJobId, requestedRunId] = replayMatch;
+      const run = this.context.runRepository.getRunById?.(decodeURIComponent(requestedRunId)) ?? null;
+      if (!run || run.taskId !== decodeURIComponent(requestedJobId)) {
+        deps.writeJson(res, { ok: false, error: `Run '${requestedRunId}' was not found.` }, 404);
+        return true;
+      }
+      const replayed = await this.context.replayService.replayRun(run.id, {
+        requestedBy: 'operator:cron-rest',
+      });
+      deps.writeJson(res, {
+        ok: replayed.ok,
+        message: replayed.message,
+        seeded_from_run_id: replayed.seededFromRunId,
+        run_id: replayed.runId,
+        session_id: replayed.sessionId,
+        lease_id: replayed.leaseId,
+      }, replayed.ok ? 201 : 409);
       return true;
     }
 
@@ -395,4 +458,17 @@ function defaultDeliveryTargets(): CronDeliveryTargetRow[] {
 
 function defaultBudgetOverview(): CronBudgetOverviewRow {
   return globalResourceBudgetCoordinator.getUnifiedOverview();
+}
+
+/**
+ * Adapts the static blueprint service to the route's structural port — the
+ * service's renderPrompt takes its own blueprint type (contravariance-safe).
+ */
+function adaptAutomationBlueprintService(): BlueprintCatalogPort {
+  return {
+    listBlueprints: () => AutomationBlueprintService.listBlueprints(),
+    getBlueprint: (id: string) => AutomationBlueprintService.getBlueprint(id),
+    renderPrompt: (blueprint, values) =>
+      AutomationBlueprintService.renderPrompt(blueprint as Parameters<typeof AutomationBlueprintService.renderPrompt>[0], values),
+  };
 }

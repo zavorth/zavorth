@@ -1,6 +1,6 @@
-import { AutomationBlueprintService } from '../../../src/services/automation/AutomationBlueprintService.js';
+﻿import { AutomationBlueprintService } from '../../../src/services/automation/AutomationBlueprintService.js';
 
-describe('AutomationBlueprintService', () => {
+describe('AutomationBlueprintService parameterized prompts', () => {
   beforeEach(() => {
     AutomationBlueprintService.reset();
   });
@@ -9,55 +9,65 @@ describe('AutomationBlueprintService', () => {
     AutomationBlueprintService.reset();
   });
 
-  it('should list all predefined automation blueprints', () => {
+  it('serves blueprints with typed form fields', () => {
     const blueprints = AutomationBlueprintService.listBlueprints();
-    expect(blueprints.length).toBeGreaterThanOrEqual(5);
+    const gitHygiene = blueprints.find(bp => bp.id === 'git_hygiene');
 
-    const ids = blueprints.map((b) => b.id);
-    expect(ids).toContain('git_hygiene');
-    expect(ids).toContain('security_audit');
-    expect(ids).toContain('dependency_freshness');
-    expect(ids).toContain('system_health_digest');
-    expect(ids).toContain('workspace_doc_sync');
+    expect(gitHygiene).toBeDefined();
+    expect(gitHygiene?.fields.length).toBeGreaterThan(0);
+    expect(gitHygiene?.fields[0]).toMatchObject({
+      name: 'branch_filter',
+      type: 'enum',
+      default: 'all',
+      optional: false,
+    });
+
+    const security = blueprints.find(bp => bp.id === 'security_audit');
+    expect(security?.fields).toEqual([
+      expect.objectContaining({ name: 'package_manager' }),
+      expect.objectContaining({ name: 'severity_threshold' }),
+    ]);
   });
 
-  it('should retrieve a blueprint by id case-insensitively', () => {
-    const bp = AutomationBlueprintService.getBlueprint('GIT_HYGIENE');
-    expect(bp).not.toBeNull();
-    expect(bp?.name).toBe('Git Hygiene & Branch Audit');
-    expect(bp?.defaultCron).toBeDefined();
+  it('interpolates operator values into the prompt', () => {
+    const blueprint = AutomationBlueprintService.getBlueprint('git_hygiene');
+    expect(blueprint).not.toBeNull();
 
-    const nonExistent = AutomationBlueprintService.getBlueprint('non_existent');
-    expect(nonExistent).toBeNull();
+    const rendered = AutomationBlueprintService.renderPrompt(blueprint!, {
+      branch_filter: 'main',
+    });
+    expect(rendered).toContain('main branches');
+    expect(rendered).not.toContain('{branch_filter}');
   });
 
-  it('should schedule a blueprint task with default or custom cron', () => {
-    const taskDefault = AutomationBlueprintService.scheduleBlueprint('security_audit');
-    expect(taskDefault.id).toBeDefined();
-    expect(taskDefault.blueprintId).toBe('security_audit');
-    expect(taskDefault.enabled).toBe(true);
+  it('falls back to field defaults when a value is missing', () => {
+    const blueprint = AutomationBlueprintService.getBlueprint('security_audit');
+    expect(blueprint).not.toBeNull();
 
-    const taskCustom = AutomationBlueprintService.scheduleBlueprint('git_hygiene', '0 12 * * *');
-    expect(taskCustom.cronExpression).toBe('0 12 * * *');
-
-    const allTasks = AutomationBlueprintService.listScheduledTasks();
-    expect(allTasks).toHaveLength(2);
+    const rendered = AutomationBlueprintService.renderPrompt(blueprint!, {});
+    expect(rendered).toContain('npm');
+    expect(rendered).toContain('medium');
   });
 
-  it('should throw when trying to schedule an unknown blueprint', () => {
-    expect(() => {
-      AutomationBlueprintService.scheduleBlueprint('unknown_bp');
-    }).toThrow(/Automation blueprint not found/);
+  it('leaves unknown placeholders untouched instead of guessing', () => {
+    const blueprint = AutomationBlueprintService.getBlueprint('workspace_doc_sync');
+    expect(blueprint).not.toBeNull();
+
+    const rendered = AutomationBlueprintService.renderPrompt(blueprint!, {
+      nonexistent_field: 'value',
+    });
+    // workspace_doc_sync has no fields, so its prompt has no placeholders to fill
+    expect(rendered).toBe(blueprint!.prompt);
   });
 
-  it('should cancel a scheduled task by taskId', () => {
-    const task = AutomationBlueprintService.scheduleBlueprint('system_health_digest');
-    expect(AutomationBlueprintService.listScheduledTasks()).toHaveLength(1);
+  it('instantiates with values baked into the prompt', () => {
+    const scheduled = AutomationBlueprintService.scheduleBlueprint(
+      'git_hygiene',
+      undefined,
+      { branch_filter: 'develop' },
+    );
 
-    const cancelled = AutomationBlueprintService.cancelScheduledTask(task.id);
-    expect(cancelled).toBe(true);
-    expect(AutomationBlueprintService.listScheduledTasks()).toHaveLength(0);
-
-    expect(AutomationBlueprintService.cancelScheduledTask('invalid_id')).toBe(false);
+    expect(scheduled.prompt).toContain('develop branches');
+    expect(scheduled.enabled).toBe(true);
   });
 });

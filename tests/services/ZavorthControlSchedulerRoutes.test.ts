@@ -118,22 +118,83 @@ function buildHarness() {
           name: 'Git hygiene',
           description: 'Commit hygiene sweep',
           category: 'dev',
-          prompt: 'Run the git hygiene sweep',
+          prompt: 'Run the git hygiene sweep across {branch_filter} branches',
           defaultCron: '0 3 * * *',
+          fields: [
+            {
+              name: 'branch_filter',
+              type: 'enum' as const,
+              label: 'Branch filter',
+              default: 'all',
+              options: ['all', 'main', 'develop'],
+              optional: false,
+              strict: false,
+              help: 'Which branches the audit covers.',
+            },
+          ],
+        },
+        {
+          id: 'security_audit',
+          name: 'Security audit',
+          description: 'Dependency vulnerability check',
+          category: 'security',
+          prompt: 'Run {package_manager} vulnerability checks at {severity_threshold}+',
+          defaultCron: '0 3 * * *',
+          fields: [
+            {
+              name: 'package_manager',
+              type: 'enum' as const,
+              label: 'Package manager',
+              default: 'npm',
+              options: ['npm', 'pip', 'cargo'],
+              optional: false,
+              strict: false,
+              help: 'Which ecosystem.',
+            },
+            {
+              name: 'severity_threshold',
+              type: 'enum' as const,
+              label: 'Minimum severity',
+              default: 'medium',
+              options: ['low', 'medium', 'high', 'critical'],
+              optional: false,
+              strict: false,
+              help: 'Report at or above.',
+            },
+          ],
         },
       ],
-      getBlueprint: (id: string) => (
-        id === 'git_hygiene'
-          ? {
+      getBlueprint: (id: string) => {
+        const all = [
+          {
             id: 'git_hygiene',
             name: 'Git hygiene',
             description: 'Commit hygiene sweep',
             category: 'dev',
-            prompt: 'Run the git hygiene sweep',
+            prompt: 'Run the git hygiene sweep across {branch_filter} branches',
             defaultCron: '0 3 * * *',
-          }
-          : null
-      ),
+            fields: [
+              {
+                name: 'branch_filter',
+                type: 'enum' as const,
+                label: 'Branch filter',
+                default: 'all',
+                options: ['all', 'main', 'develop'],
+                optional: false,
+                strict: false,
+                help: 'Which branches the audit covers.',
+              },
+            ],
+          },
+        ];
+        return all.find(bp => bp.id === id) || null;
+      },
+      renderPrompt: (blueprint: { prompt: string; fields: Array<{ name: string; default: string | null }> }, values: Record<string, string>) =>
+        blueprint.prompt.replace(/\{(\w+)\}/g, (match, fieldName: string) => {
+          const field = blueprint.fields.find((f) => f.name === fieldName);
+          const value = String(values[fieldName] ?? field?.default ?? '').trim();
+          return value || match;
+        }),
     },
     listDeliveryTargets: () => [
       { id: 'local', name: 'Local', home_target_set: true, home_env_var: null },
@@ -146,6 +207,17 @@ function buildHarness() {
       limits: { shellCommands: 30 },
       activeLeasesCount: 1,
     }),
+    replayService: {
+      replayRun: jest.fn().mockResolvedValue({
+        ok: true,
+        message: 'Task executed successfully',
+        seededFromRunId: 'run-1',
+        taskId: 'task-1',
+        leaseId: 'lease-1',
+        runId: 'run-2',
+        sessionId: 'sess-2',
+      }),
+    },
   });
 
   return { routes, engine, runRepository, tasks };
@@ -276,6 +348,43 @@ describe('ZavorthControlSchedulerRoutes', () => {
     });
   });
 
+  it('serves the automation blueprint gallery with parameterized fields', async () => {
+    const { routes } = buildHarness();
+
+    const blueprints = buildInput('/api/cron/blueprints');
+    await routes.handleRequest(blueprints.input as never);
+    expect(blueprints.written[0].body).toEqual({
+      blueprints: [
+        expect.objectContaining({
+          key: 'git_hygiene',
+          title: 'Git hygiene',
+          fields: [
+            expect.objectContaining({ name: 'branch_filter', type: 'enum', default: 'all' }),
+          ],
+        }),
+        expect.objectContaining({
+          key: 'security_audit',
+          fields: [
+            expect.objectContaining({ name: 'package_manager' }),
+            expect.objectContaining({ name: 'severity_threshold' }),
+          ],
+        }),
+      ],
+    });
+  });
+
+  it('interpolates field values into the prompt on instantiate', async () => {
+    const { routes } = buildHarness();
+    const instantiate = buildInput('/api/cron/blueprints/instantiate', 'POST');
+    (instantiate.input.deps.readJsonBody as ReturnType<typeof jest.fn>).mockResolvedValue({
+      blueprint: 'git_hygiene',
+      values: { branch_filter: 'main' },
+    });
+    await routes.handleRequest(instantiate.input as never);
+    expect(instantiate.written[0].statusCode).toBe(201);
+    expect(instantiate.written[0].body).toEqual(expect.objectContaining({ name: 'Git hygiene' }));
+  });
+
   it('serves the daily allowance overview for the budget meter', async () => {
     const { routes } = buildHarness();
     const { input, written } = buildInput('/api/cron/budget');
@@ -307,6 +416,113 @@ describe('ZavorthControlSchedulerRoutes', () => {
     ]);
   });
 
+  it('replays a recorded run through the leased replay service', async () => {
+    const replayService = {
+      replayRun: jest.fn().mockResolvedValue({
+        ok: true,
+        message: 'Task executed successfully',
+        seededFromRunId: 'run-1',
+        taskId: 'task-1',
+        leaseId: 'lease-replay',
+        runId: 'run-new-1',
+        sessionId: 'sess-new-1',
+      }),
+    };
+    const engine = {
+      listTasks: jest.fn().mockReturnValue([]),
+      getTask: jest.fn().mockReturnValue(null),
+      findTaskByPrefix: jest.fn().mockReturnValue(null),
+      scheduleTaskAsync: jest.fn(),
+      updateTask: jest.fn(),
+      pauseTask: jest.fn(),
+      resumeTask: jest.fn(),
+      removeTask: jest.fn(),
+      manualTrigger: jest.fn(),
+      parseSchedule: jest.fn().mockReturnValue(null),
+      describeSchedule: jest.fn().mockReturnValue(''),
+    };
+    const runRepository = {
+      listRuns: jest.fn().mockReturnValue([]),
+      listDeadLetterRuns: jest.fn().mockReturnValue([]),
+      getRunById: jest.fn().mockReturnValue({
+        id: 'run-1',
+        taskId: 'task-1',
+        status: 'failed',
+        startedAt: '2026-10-04T08:00:00.000Z',
+        completedAt: '2026-10-04T08:00:02.000Z',
+        durationMs: 2_000,
+        sessionId: null,
+        deliveryStatus: 'skipped',
+        retryAttempt: 0,
+        output: null,
+        error: 'boom',
+      }),
+    };
+    const routes = new ZavorthControlSchedulerRoutes({
+      engine,
+      runRepository,
+      blueprintService: {
+        listBlueprints: () => [],
+        getBlueprint: () => null,
+        renderPrompt: (bp: { prompt: string }) => bp.prompt,
+      },
+      listDeliveryTargets: () => [],
+      budgetOverview: () => ({ mode: 'operator', frozen: false, dayKey: '', counters: {}, limits: {}, activeLeasesCount: 0 }),
+      replayService,
+    });
+    const { input, written } = buildInput('/api/cron/jobs/task-1/runs/run-1/replay', 'POST');
+
+    await routes.handleRequest(input as never);
+
+    expect(replayService.replayRun).toHaveBeenCalledWith('run-1', {
+      requestedBy: 'operator:cron-rest',
+    });
+    expect(written[0].statusCode).toBe(201);
+    expect(written[0].body).toEqual(expect.objectContaining({
+      ok: true,
+      seeded_from_run_id: 'run-1',
+      run_id: 'run-new-1',
+      lease_id: 'lease-replay',
+    }));
+  });
+
+  it('refuses replay of runs that do not belong to the named task', async () => {
+    const { input, written } = buildInput('/api/cron/jobs/task-ghost/runs/run-1/replay', 'POST');
+    const routes = new ZavorthControlSchedulerRoutes({
+      engine: {
+        listTasks: jest.fn().mockReturnValue([]),
+        getTask: jest.fn().mockReturnValue(null),
+        findTaskByPrefix: jest.fn().mockReturnValue(null),
+        scheduleTaskAsync: jest.fn(),
+        updateTask: jest.fn(),
+        pauseTask: jest.fn(),
+        resumeTask: jest.fn(),
+        removeTask: jest.fn(),
+        manualTrigger: jest.fn(),
+        parseSchedule: jest.fn().mockReturnValue(null),
+        describeSchedule: jest.fn().mockReturnValue(''),
+      },
+      runRepository: {
+        listRuns: jest.fn().mockReturnValue([]),
+        listDeadLetterRuns: jest.fn().mockReturnValue([]),
+        getRunById: jest.fn().mockReturnValue(null),
+      },
+      blueprintService: {
+        listBlueprints: () => [],
+        getBlueprint: () => null,
+        renderPrompt: (bp: { prompt: string }) => bp.prompt,
+      },
+      listDeliveryTargets: () => [],
+      budgetOverview: () => ({ mode: 'operator', frozen: false, dayKey: '', counters: {}, limits: {}, activeLeasesCount: 0 }),
+      replayService: { replayRun: jest.fn() },
+    });
+
+    await routes.handleRequest(input as never);
+
+    expect(written[0].statusCode).toBe(404);
+    expect(written[0].body).toEqual(expect.objectContaining({ ok: false }));
+  });
+
   it('serves delivery targets and the automation blueprint gallery', async () => {
     const { routes } = buildHarness();
 
@@ -319,9 +535,15 @@ describe('ZavorthControlSchedulerRoutes', () => {
     const blueprints = buildInput('/api/cron/blueprints');
     await routes.handleRequest(blueprints.input as never);
     expect(blueprints.written[0].body).toEqual({
-      blueprints: [
-        expect.objectContaining({ key: 'git_hygiene', title: 'Git hygiene', fields: [] }),
-      ],
+      blueprints: expect.arrayContaining([
+        expect.objectContaining({
+          key: 'git_hygiene',
+          title: 'Git hygiene',
+          fields: [
+            expect.objectContaining({ name: 'branch_filter', type: 'enum' }),
+          ],
+        }),
+      ]),
     });
 
     const instantiate = buildInput('/api/cron/blueprints/instantiate', 'POST');
