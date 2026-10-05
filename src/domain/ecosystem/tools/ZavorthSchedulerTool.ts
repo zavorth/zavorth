@@ -125,7 +125,7 @@ export class ZavorthSchedulerTool extends BaseTool {
       },
       deliver: {
         type: 'string',
-        description: 'Delivery channel for results (app, telegram, email, webhook).',
+        description: 'Delivery channel for results (app, email, webhook, or a configured chat channel id).',
       },
       webhookUrl: {
         type: 'string',

@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+﻿import { createHash } from 'crypto';
 import { logger } from '../logger.js';
 import { tService } from '../i18n/services.js';
 import { v4 as uuidv4 } from 'uuid';
@@ -66,6 +66,9 @@ export type SchedulerRunRecorder = {
 };
 
 type SchedulerTickListener = (now: Date) => Promise<void> | void;
+
+/** Delivery channel owned by the dispatcher itself: it replies in-chat. */
+const TELEGRAM_DELIVERY_CHANNEL = 'telegram';
 
 export type SchedulerTaskBudget = {
   maxRuntimeMs: number;
@@ -248,7 +251,7 @@ export class SchedulerService {
   /**
    * Registers a listener invoked once per tick before task dispatch. This is
    * the single extension point for cron-like consumers (persona routines,
-   * goal loops, future planes) — one tick loop per process, never a parallel
+   * goal loops, future planes) â€” one tick loop per process, never a parallel
    * engine. A failing listener is logged and never breaks the tick.
    * Returns a disposer so lifecycle owners can unregister cleanly.
    */
@@ -729,7 +732,7 @@ export class SchedulerService {
           const completedAt = new Date().toISOString();
           const durationMs = Date.now() - startedAtMs;
           let deliveryStatus = this.resolveDeliveryStatus(task, output);
-          if (task.delivery && task.delivery !== 'telegram' && this.deliveryService) {
+          if (task.delivery && task.delivery !== TELEGRAM_DELIVERY_CHANNEL && this.deliveryService) {
             this.deliveryService.deliver(task, summary);
           }
           const runRecord: ZavorthScheduledTaskRunRecord = {
@@ -817,7 +820,7 @@ export class SchedulerService {
   }
 
   /**
-   * Run-record delivery outcome. Dispatcher-owned telegram replies count as
+   * Run-record delivery outcome. Dispatcher-owned channel replies count as
    * delivered; a delivery service envelope counts as delivered once the
    * summary exists; anything else is skipped.
    */
@@ -829,7 +832,7 @@ export class SchedulerService {
     if (!delivery) {
       return 'skipped';
     }
-    if (delivery === 'telegram') {
+    if (delivery === TELEGRAM_DELIVERY_CHANNEL) {
       return 'delivered';
     }
     if (!this.deliveryService) {

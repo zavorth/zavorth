@@ -109,6 +109,8 @@ export async function handleCronManage(
       const resumed = engine.resumeTask(task.id);
       return resumed ? { success: true, job: taskToCronJobRow(resumed) } : { success: false, error: `Task '${name}' could not be resumed.` };
     }
+
+    return { success: false, error: `Unknown cron.manage action '${action}'. Use list, add, remove, pause, or resume.` };
   } catch (error: unknown) {
     return {
       success: false,
