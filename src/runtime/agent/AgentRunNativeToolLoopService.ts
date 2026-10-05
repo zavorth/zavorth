@@ -1,3 +1,6 @@
+import { AgentRunToolCallRepair, COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME, type ToolCallRepair, type ToolCatalogState } from './AgentRunToolCallRepair.js';
+import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolResolver.js';
+import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
 ﻿import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../providers/ILlmProvider.js';
 import { ContextCompactionService } from '../../services/ContextCompactionService.js';
 import type { LlmRunOptions, LlmRuntimeResult } from '../../services/llm/LlmRuntimeService.js';
@@ -235,6 +238,10 @@ export class AgentRunNativeToolLoopService {
   private readonly compactionService = new ContextCompactionService();
   private readonly emulationAdapter: ZavorthUniversalToolCallingAdapterService | null;
   private readonly tokenEconomyPipeline: ZavorthTokenEconomyPipeline;
+  private readonly toolCallRepair: AgentRunToolCallRepair;
+  private readonly toolResolver: AgentRunToolResolver;
+  private readonly speculativeExecutor: AgentRunSpeculativeExecutor;
+
   constructor(runtime: Runtime) {
     this.llmRuntime = runtime.llmRuntime;
     this.toolRuntime = runtime.toolRuntime;
@@ -260,12 +267,27 @@ export class AgentRunNativeToolLoopService {
     this.emulationAdapter = runtime.emulationAdapter === null
       ? null
       : runtime.emulationAdapter || new ZavorthUniversalToolCallingAdapterService();
+    this.toolCallRepair = new AgentRunToolCallRepair(this.toolCatalogByRun);
+    this.toolResolver = new AgentRunToolResolver({
+      toolRuntime: this.toolRuntime,
+      requestBuilder: this.requestBuilder,
+      toolEffectRegistry: TOOL_EFFECT_REGISTRY,
+      toolCatalogByRun: this.toolCatalogByRun,
+    });
+    this.speculativeExecutor = new AgentRunSpeculativeExecutor({
+      mutationPlane: this.mutationPlane,
+      speculativeAutonomy: this.speculativeAutonomy,
+      canvasSessions: this.canvasSessions,
+      terminalBackends: this.terminalBackends,
+      continuityKernel: this.continuityKernel,
+      toolRuntime: this.toolRuntime,
+    });
   }
   public maxRounds(): number {
     return MAX_NATIVE_TOOL_ROUNDS;
   }
   public maxRoundsFor(run: UniversalAgentRun, request?: UniversalAgentRequest): number {
-    const profileLimit = this.resolveRuntimePolicyBundle(run)?.maxToolRounds;
+    const profileLimit = this.toolResolver.resolveRuntimePolicyBundle(run)?.maxToolRounds;
     const requestedLimit =
       numberFromUnknown(request?.metadata?.nativeToolMaxRounds) ||
       numberFromUnknown(run.metadata.nativeToolMaxRounds) ||
@@ -275,139 +297,7 @@ export class AgentRunNativeToolLoopService {
     return Math.min(HARD_NATIVE_TOOL_ROUNDS, max);
   }
   public resolveNativeTools(run: UniversalAgentRun, request: UniversalAgentRequest): ToolDefinition[] {
-    if (!this.toolRuntime?.getToolDefinitions) return [];
-    if (this.toolRuntime.isAvailable && !this.toolRuntime.isAvailable()) return [];
-
-    const definitions = this.toolRuntime.getToolDefinitions();
-    const policyContext = this.requestBuilder.buildToolPolicyContext(run, request);
-    const approved = new Set((policyContext.approvedToolIds || []).map((tool) => tool.toLowerCase()));
-    const requested = new Set((request.requestedTools || []).map((tool) => tool.toLowerCase()));
-    const intentNames = new Set(resolveIntentToolNames({ request, run }));
-    const exposed = policyContext.exposedTools || [];
-    const runtimePolicy = this.resolveRuntimePolicyBundle(run);
-    const exposureProfile = resolveExposureProfile({ run, request });
-    const maxExposedTools = resolveMaxExposedTools(exposureProfile);
-    const pipelineContext = this.resolveToolPipelineContext(run, request);
-    const dynamicToolResults: ToolDefinition[] = [];
-    const _allowedTools = definitions.filter((tool) => {
-      if (this.toolRuntime?.hasTool && !this.toolRuntime.hasTool(tool.name)) return false;
-      const aliases = resolveToolAliases(tool.name);
-      const availabilityDecision = isToolAvailable(tool.name, pipelineContext);
-      if (!availabilityDecision.available) return false;
-      const dynamicTool = applyDynamicSchemaOverrides(tool.name, tool);
-      const isApproved = aliases.some((alias) => approved.has(alias));
-      const profileResult = runtimePolicy
-        ? this.applyProfileToolPolicy({
-          run,
-          runtimePolicy,
-          toolName: dynamicTool.name,
-          aliases,
-        })
-        : { decision: 'neutral' as const, reason: 'no-runtime-policy' };
-      const profileDecision = profileResult.decision;
-      const isIntent = matchesIntentTools(aliases, intentNames);
-      // Intent overrides a mere allow-list miss (profile scoping is presentation,
-      // not capability): posture blocks and deny lists still win unconditionally.
-      const allowListMiss = profileDecision === 'blocked' && profileResult.reason === 'not-in-profile-allow-list';
-      if (profileDecision === 'blocked' && !(isIntent && allowListMiss)) {
-        return false;
-      }
-      if (
-        profileDecision === 'requires_approval' &&
-        !isApproved &&
-        !isIntent &&
-        !aliases.some((alias) => isProfileAlwaysExpose(exposureProfile, alias))
-      ) {
-        return false;
-      }
-
-      // Destructive tools only when explicitly approved.
-      if (aliases.some((alias) => isDestructiveExposureTool(alias) || isDestructiveExposureTool(dynamicTool.name))) {
-        if (!isApproved) {
-          return false;
-        }
-        dynamicToolResults.push(dynamicTool);
-        return true;
-      }
-
-      // Intent-requested tools stay visible under every profile: the run asked
-      // for them (explicit request or discovery recommendation), so the LLM can
-      // choose them and the approval flow still governs execution.
-      if (isIntent) {
-        dynamicToolResults.push(dynamicTool);
-        return true;
-      }
-
-      if (aliases.includes('web_search')) {
-        if (!this.shouldExposeWebSearch(run, request, aliases, requested, exposed)) {
-          return false;
-        }
-        dynamicToolResults.push(dynamicTool);
-        return true;
-      }
-
-      if (aliases.some((alias) => isSafeObservationTool(alias, TOOL_EFFECT_REGISTRY))) {
-        dynamicToolResults.push(dynamicTool);
-        return true;
-      }
-
-      if (aliases.some((alias) => isProfileAlwaysExpose(exposureProfile, alias))) {
-        // memory_write (and similar) only when security risk allows.
-        if (aliases.some((alias) => isWriteLikeExposureTool(alias))) {
-          if (isApproved || this.securityAllowsWriteLikeExposure(dynamicTool.name)) {
-            dynamicToolResults.push(dynamicTool);
-            return true;
-          }
-          return false;
-        }
-        dynamicToolResults.push(dynamicTool);
-        return true;
-      }
-
-      if (exposureProfile === 'full' && this.isFullProfileExposableTool(dynamicTool.name, aliases)) {
-        dynamicToolResults.push(dynamicTool);
-        return true;
-      }
-
-      if (isApproved) {
-        dynamicToolResults.push(dynamicTool);
-        return true;
-      }
-      const exposureMatch = exposed.some((entry) => {
-        const id = entry.id.toLowerCase();
-        return aliases.includes(id) && entry.requiresApproval !== true && entry.risk === 'safe';
-      }) || matchesIntentTools(aliases, intentNames);
-      if (exposureMatch) dynamicToolResults.push(dynamicTool);
-      return exposureMatch;
-    });
-
-    const policyAllowedNames = new Set(
-      filterToolsByPolicy(
-        dynamicToolResults.map((tool) => tool.name),
-        {
-          provider: pipelineContext.provider,
-          senderId: pipelineContext.senderId,
-          agentId: pipelineContext.agentId,
-          isSandbox: pipelineContext.isSandbox,
-          isOwner: pipelineContext.isOwner,
-        },
-      ).allowed.map((name) => name.toLowerCase()),
-    );
-    const policyFilteredTools = dynamicToolResults.filter((tool) => policyAllowedNames.has(tool.name.toLowerCase()));
-
-    const rankedTools = this.rankNativeTools(policyFilteredTools, run, request, exposureProfile);
-    const syntheticTools = this.buildSyntheticToolDefinitions(rankedTools.length, maxExposedTools);
-    const maxRealTools = Math.max(1, maxExposedTools - syntheticTools.length);
-    const exposedTools =
-      rankedTools.length > maxRealTools
-        ? [...rankedTools.slice(0, maxRealTools), ...syntheticTools]
-        : [...rankedTools, ...syntheticTools.filter(() => rankedTools.length > 1)];
-    const uniqueTools = uniqueToolDefinitions(exposedTools);
-    this.toolCatalogByRun.set(run.id, {
-      allTools: uniqueToolDefinitions([...rankedTools, ...syntheticTools]),
-      exposedToolNames: new Set(uniqueTools.map((tool) => tool.name)),
-    });
-    return uniqueTools;
+    return this.toolResolver.resolveNativeTools(run, request);
   }
 
   public async run(input: {
@@ -540,7 +430,7 @@ export class AgentRunNativeToolLoopService {
           : fallbackToolCalls.length > 0
             ? 'provider_native_fallback'
             : 'emulated';
-        const repairs = rawToolCalls.map((toolCall) => this.repairToolCall(toolCall, knownToolNames));
+        const repairs = rawToolCalls.map((toolCall) => this.toolCallRepair.repairToolCall(toolCall, knownToolNames));
         const toolCalls = repairs.map((repair) => repair.toolCall);
         stats.repairedToolCalls += repairs.filter((repair) => repair.repaired).length;
         if (toolCalls.length === 0) break;
@@ -562,7 +452,7 @@ export class AgentRunNativeToolLoopService {
           stats.requested += 1;
           const repair = repairs[index];
           if (toolCall.name === COMPACT_TOOL_CATALOG_NAME) {
-            const catalogResult = this.handleToolCatalogCall({
+            const catalogResult = this.toolCallRepair.handleToolCatalogCall({
               run: input.run,
               request: input.request,
               toolCall,
@@ -591,7 +481,7 @@ export class AgentRunNativeToolLoopService {
             continue;
           }
           if (toolCall.name === TOOL_PLANNER_NAME) {
-            const plan = this.handleToolPlanningCall({
+            const plan = this.toolCallRepair.handleToolPlanningCall({
               run: input.run,
               request: input.request,
               toolCall,
@@ -628,7 +518,7 @@ export class AgentRunNativeToolLoopService {
               buildToolEvent(input.run, toolCall.name, denied, 'failed', {
                 reason: 'tool-not-exposed',
                 toolCallId: toolCall.id,
-                candidates: this.findToolCandidates(toolCall.name, knownToolNames).slice(0, 5),
+                candidates: this.toolCallRepair.findToolCandidates(toolCall.name, knownToolNames).slice(0, 5),
               }),
             );
             continue;
@@ -663,7 +553,7 @@ export class AgentRunNativeToolLoopService {
               repaired: repair?.repaired === true,
             });
             const denied = `Tool ${toolCall.name} blocked by effect boundary: ${effectMapping.decision.reasons.join(' ')}`;
-            const continuity = this.finalizeEffectBoundaryContinuity({
+            const continuity = this.speculativeExecutor.finalizeEffectBoundaryContinuity({
               run: input.run,
               toolCall,
               mapping: effectMapping,
@@ -694,14 +584,14 @@ export class AgentRunNativeToolLoopService {
               id: `${input.run.id}:${toolCall.id}:effect-boundary`,
               mapping: effectMapping,
             });
-            const deferredPlan = await this.createPlanForDeferredEffect({
+            const deferredPlan = await this.speculativeExecutor.createPlanForDeferredEffect({
               run: input.run,
               toolName: toolCall.name,
               mapping: effectMapping,
               rehearsalEnvelope,
             });
             const deferred = buildDeferredToolEffectMessage(toolCall.name, effectMapping);
-            const continuity = this.finalizeEffectBoundaryContinuity({
+            const continuity = this.speculativeExecutor.finalizeEffectBoundaryContinuity({
               run: input.run,
               toolCall,
               mapping: effectMapping,
@@ -758,7 +648,7 @@ export class AgentRunNativeToolLoopService {
             },
           });
           const toolStartedAt = Date.now();
-          const runtimePolicy = this.resolveRuntimePolicyBundle(input.run);
+          const runtimePolicy = this.toolResolver.resolveRuntimePolicyBundle(input.run);
           const execPosture = ApprovalPostureResolver.resolve({
             toolName: toolCall.name,
             profile: runtimePolicy ? {
@@ -814,7 +704,7 @@ export class AgentRunNativeToolLoopService {
                 sourceTrust,
                 ...(repair?.repaired ? { toolCallRepair: repair.reason || 'normalized-tool-call' } : {}),
                 effectBoundary: buildToolEffectBoundaryMetadata(effectMapping),
-                operatorContinuity: this.buildAppliedToolContinuityView({
+                operatorContinuity: this.speculativeExecutor.buildAppliedToolContinuityView({
                   seed: continuitySeed,
                   toolName: toolCall.name,
                   ok: true,
@@ -861,7 +751,7 @@ export class AgentRunNativeToolLoopService {
                 toolCallId: toolCall.id,
                 sourceTrust,
                 effectBoundary: buildToolEffectBoundaryMetadata(effectMapping),
-                operatorContinuity: this.buildAppliedToolContinuityView({
+                operatorContinuity: this.speculativeExecutor.buildAppliedToolContinuityView({
                   seed: continuitySeed,
                   toolName: toolCall.name,
                   ok: false,
@@ -945,447 +835,6 @@ export class AgentRunNativeToolLoopService {
       sideEffectsDeferred: stats.sideEffectsDeferred,
       approvalDeferred: stats.sideEffectsDeferred > 0,
       aborted,
-    };
-  }
-
-  private resolveToolPipelineContext(run: UniversalAgentRun, request: UniversalAgentRequest) {
-    const metadata = run.metadata as Record<string, unknown>;
-    const channelFields = recordOrNull(metadata.channelFields) || {};
-    return {
-      senderId:
-        normalizeText(request.userId) ||
-        normalizeText(run.userId) ||
-        normalizeText(channelFields.senderId) ||
-        null,
-      provider:
-        normalizeText(metadata.providerName) ||
-        normalizeText(metadata.provider) ||
-        null,
-      agentId:
-        normalizeText(metadata.profileId) ||
-        normalizeText(metadata.runtimeProfileId) ||
-        normalizeText(run.modelProfile?.routeId) ||
-        null,
-      profileId:
-        normalizeText(metadata.profileId) ||
-        normalizeText(metadata.runtimeProfileId) ||
-        null,
-      toolRegistryGeneration: this.toolRuntime?.getToolRegistryGeneration?.() ?? null,
-      isSandbox: metadata.isSandbox === true,
-      isOwner: metadata.isOwner === true ? true : metadata.isOwner === false ? false : undefined,
-      config: recordOrNull(metadata.config) || recordOrNull(channelFields.config),
-      context: metadata,
-    };
-  }
-
-  private resolveRuntimePolicyBundle(run: UniversalAgentRun): RuntimePolicyBundle | null {
-    const bundle =
-      recordOrNull(run.metadata.profileBundle)?.runtimePolicyBundle ||
-      run.metadata.runtimePolicyBundle ||
-      recordOrNull(run.metadata.profileRuntimeBundle)?.runtimePolicyBundle ||
-      recordOrNull(run.metadata.profile)?.runtimePolicyBundle;
-    if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) {
-      return null;
-    }
-    const candidate = bundle as Partial<RuntimePolicyBundle>;
-    if (!candidate.profileId || !candidate.checksum) {
-      return null;
-    }
-    return candidate as RuntimePolicyBundle;
-  }
-
-  private applyProfileToolPolicy(input: {
-    run: UniversalAgentRun;
-    runtimePolicy: RuntimePolicyBundle;
-    toolName: string;
-    aliases: string[];
-  }): { decision: 'allowed' | 'blocked' | 'requires_approval' | 'neutral'; reason: string } {
-    const posture = ApprovalPostureResolver.resolve({
-      toolName: input.toolName,
-      profile: {
-        profileId: input.runtimePolicy.profileId || 'personal',
-        approvalMode: input.runtimePolicy.approvalMode === 'always' ? 'always' : 'risk-based',
-        allowedCapabilities: input.runtimePolicy.allow || [],
-        requireApprovalCapabilities: input.runtimePolicy.requireApproval || [],
-      },
-      currentTimeIso: new Date().toISOString(),
-    });
-    if (posture.decision === 'blocked') {
-      this.emitProfileToolReceipt(
-        input.run,
-        input.runtimePolicy,
-        input.toolName,
-        input.aliases,
-        'hidden',
-        `posture-${posture.source}: ${posture.reason}`,
-      );
-      return { decision: 'blocked', reason: 'posture-blocked' };
-    }
-
-    const deny = input.runtimePolicy.deny || [];
-    const requireApproval = input.runtimePolicy.requireApproval || [];
-    const allow = input.runtimePolicy.allow || [];
-    if (matchesAnyAlias(input.aliases, deny)) {
-      this.emitProfileToolReceipt(
-        input.run,
-        input.runtimePolicy,
-        input.toolName,
-        input.aliases,
-        'hidden',
-        'profile-deny-list',
-      );
-      return { decision: 'blocked', reason: 'profile-deny-list' };
-    }
-    if (input.runtimePolicy.approvalMode === 'always' || matchesAnyAlias(input.aliases, requireApproval)) {
-      this.emitProfileToolReceipt(
-        input.run,
-        input.runtimePolicy,
-        input.toolName,
-        input.aliases,
-        'requires_approval',
-        'profile-requires-approval',
-      );
-      return { decision: 'requires_approval', reason: 'profile-requires-approval' };
-    }
-    if (allow.length > 0) {
-      if (matchesAnyAlias(input.aliases, allow)) {
-        this.emitProfileToolReceipt(
-          input.run,
-          input.runtimePolicy,
-          input.toolName,
-          input.aliases,
-          'allowed',
-          'profile-allow-list',
-        );
-        return { decision: 'allowed', reason: 'profile-allow-list' };
-      }
-      this.emitProfileToolReceipt(
-        input.run,
-        input.runtimePolicy,
-        input.toolName,
-        input.aliases,
-        'hidden',
-        'not-in-profile-allow-list',
-      );
-      return { decision: 'blocked', reason: 'not-in-profile-allow-list' };
-    }
-    return { decision: 'neutral', reason: 'no-profile-rule' };
-  }
-
-  private emitProfileToolReceipt(
-    run: UniversalAgentRun,
-    runtimePolicy: RuntimePolicyBundle,
-    toolName: string,
-    aliases: string[],
-    decision: 'allowed' | 'hidden' | 'requires_approval',
-    reason: string,
-  ): void {
-    const receipt = this.profileReceipts.fromToolExposure({
-      runtimePolicy,
-      toolName,
-      aliases,
-      decision,
-      reason,
-      runId: run.id,
-      createdAt: run.updatedAt || run.createdAt,
-    });
-    const exists = run.events.some(
-      (event) =>
-        event.metadata?.profileEnforcementReceipt &&
-        (event.metadata.profileEnforcementReceipt as { id?: string }).id === receipt.id,
-    );
-    if (exists) return;
-    run.events.push({
-      id: `${receipt.id}:${run.events.length}`,
-      runId: run.id,
-      kind: 'status',
-      title: 'Profile policy enforced',
-      detail: receipt.summary,
-      status: decision === 'allowed' ? 'done' : 'pending',
-      createdAt: receipt.createdAt,
-      metadata: {
-        source: 'AgentRunNativeToolLoopService',
-        profileEnforcementReceipt: receipt,
-      },
-    });
-  }
-
-  private rankNativeTools(
-    tools: ToolDefinition[],
-    run: UniversalAgentRun,
-    request: UniversalAgentRequest,
-    exposureProfile: ToolExposureProfileName = 'safe',
-  ): ToolDefinition[] {
-    const requested = new Set((request.requestedTools || []).flatMap((tool) => resolveToolAliases(tool)));
-    const intentNames = new Set(resolveIntentToolNames({ request, run }));
-    return [...tools].sort((left, right) => scoreTool(right) - scoreTool(left));
-
-    function scoreTool(tool: ToolDefinition): number {
-      const name = tool.name.toLowerCase();
-      let score = 0;
-      if (requested.has(name)) score += 100;
-      if (matchesIntentTools([name, ...resolveToolAliases(tool.name)], intentNames)) score += 200;
-      score += rankingBoostForProfile(exposureProfile, name);
-      return score;
-    }
-  }
-
-  private buildSyntheticToolDefinitions(
-    realToolCount: number,
-    maxExposedTools: number = MAX_EXPOSED_NATIVE_TOOLS,
-  ): ToolDefinition[] {
-    const tools: ToolDefinition[] = [];
-    if (realToolCount > 1) {
-      tools.push({
-        name: TOOL_PLANNER_NAME,
-        description:
-          'Plan which governed Zavorth tools or subagent lanes should be used before executing a multi-step request.',
-        category: 'agent-runtime',
-        dangerLevel: 'safe',
-        requiresPermission: false,
-        parameters: {
-          type: 'object',
-          properties: {
-            objective: { type: 'string', description: 'The current task or subtask to plan.' },
-            mode: { type: 'string', description: 'Plan mode.', enum: ['tools', 'subagents', 'mixed'] },
-          },
-          required: ['objective'],
-        },
-      });
-    }
-    if (realToolCount > maxExposedTools - 1) {
-      tools.push({
-        name: COMPACT_TOOL_CATALOG_NAME,
-        description:
-          'Search or describe the compact catalog of governed tools. A search can materialize matching tools for the next native tool round.',
-        category: 'agent-runtime',
-        dangerLevel: 'safe',
-        requiresPermission: false,
-        parameters: {
-          type: 'object',
-          properties: {
-            operation: { type: 'string', description: 'Catalog operation.', enum: ['search', 'describe'] },
-            query: { type: 'string', description: 'Natural language query or domain to search.' },
-            toolName: { type: 'string', description: 'Specific tool to describe.' },
-            limit: { type: 'number', description: 'Maximum number of tools to return.' },
-          },
-          required: ['operation'],
-        },
-      });
-    }
-    return tools;
-  }
-
-  private securityAllowsWriteLikeExposure(toolName: string): boolean {
-    try {
-      const definition = resolveDefaultAgentToolSecurityDefinition(toolName);
-      if (!definition) return false;
-      if (definition.requiresConfirmation) return false;
-      if (definition.defaultRisk === 'dangerous' || definition.defaultRisk === 'forbidden') return false;
-      return definition.defaultRisk === 'safe' || definition.defaultRisk === 'review';
-    } catch (err) {
-      logger.debug(`Failed to resolve tool security definition for ${toolName}: ${asErrorLike(err).message}`);
-      return false;
-    }
-  }
-
-  private isFullProfileExposableTool(toolName: string, aliases: string[]): boolean {
-    const names = Array.from(
-      new Set([toolName, ...aliases].map((entry) => String(entry || '').trim()).filter(Boolean)),
-    );
-    for (const name of names) {
-      if (isDestructiveExposureTool(name)) return false;
-    }
-    try {
-      const definition = resolveDefaultAgentToolSecurityDefinition(toolName);
-      return isFullProfileSecurityExposable({
-        toolName,
-        defaultRisk: definition?.defaultRisk,
-        requiresConfirmation: definition?.requiresConfirmation,
-      });
-    } catch (err) {
-      logger.debug(`Failed to evaluate full profile security exposability for ${toolName}: ${asErrorLike(err).message}`);
-      return false;
-    }
-  }
-
-  private repairToolCall(toolCall: ToolCall, knownToolNames: Set<string>): ToolCallRepair {
-    const args = normalizeToolArguments(toolCall.arguments);
-    const argsRepaired = args !== toolCall.arguments;
-    if (knownToolNames.has(toolCall.name)) {
-      return {
-        toolCall: { ...toolCall, arguments: args },
-        repaired: argsRepaired,
-        reason: argsRepaired ? 'arguments-normalized' : undefined,
-      };
-    }
-
-    const normalized = normalizeToolKey(toolCall.name);
-    const exactByNormalized = [...knownToolNames].find((name) => normalizeToolKey(name) === normalized);
-    if (exactByNormalized) {
-      return {
-        toolCall: { ...toolCall, name: exactByNormalized, arguments: args },
-        repaired: true,
-        reason: `repaired tool name ${toolCall.name} -> ${exactByNormalized}`,
-      };
-    }
-
-    const aliasMatch = [...knownToolNames].find((name) =>
-      resolveToolAliases(name).some((alias) => normalizeToolKey(alias) === normalized),
-    );
-    if (aliasMatch) {
-      return {
-        toolCall: { ...toolCall, name: aliasMatch, arguments: args },
-        repaired: true,
-        reason: `matched alias ${toolCall.name} -> ${aliasMatch}`,
-      };
-    }
-
-    const candidates = this.findToolCandidates(toolCall.name, knownToolNames);
-    if (candidates.length === 1) {
-      return {
-        toolCall: { ...toolCall, name: candidates[0]!, arguments: args },
-        repaired: true,
-        reason: `single fuzzy candidate ${toolCall.name} -> ${candidates[0]}`,
-      };
-    }
-
-    return {
-      toolCall: { ...toolCall, arguments: args },
-      repaired: argsRepaired,
-      reason: candidates.length > 0 ? `Closest exposed tools: ${candidates.slice(0, 3).join(', ')}.` : undefined,
-    };
-  }
-
-  private findToolCandidates(toolName: string, knownToolNames: Set<string>): string[] {
-    const normalized = normalizeToolKey(toolName);
-    return [...knownToolNames]
-      .map((candidate) => ({
-        candidate,
-        score: similarityScore(normalized, normalizeToolKey(candidate)),
-      }))
-      .filter((entry) => entry.score >= 0.55)
-      .sort((left, right) => right.score - left.score)
-      .map((entry) => entry.candidate);
-  }
-
-  private handleToolCatalogCall(input: {
-    run: UniversalAgentRun;
-    request?: UniversalAgentRequest;
-    toolCall: ToolCall;
-    tools: ToolDefinition[];
-    knownToolNames: Set<string>;
-  }): { output: Record<string, unknown>; materializedTools: number } {
-    const args = normalizeToolArguments(input.toolCall.arguments);
-    const operation = normalizeText(args.operation || 'search').toLowerCase();
-    const query = normalizeText(args.query || args.domain || input.request?.text || input.run.input);
-    const limit = Math.min(
-      MAX_CATALOG_MATERIALIZED_TOOLS,
-      Math.max(1, numberFromUnknown(args.limit) || MAX_CATALOG_MATERIALIZED_TOOLS),
-    );
-    const state = this.toolCatalogByRun.get(input.run.id) || {
-      allTools: input.tools,
-      exposedToolNames: input.knownToolNames,
-    };
-    const ranked = this.rankCatalogTools(state.allTools, query).filter(
-      (tool) => ![COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME].includes(tool.name),
-    );
-
-    if (operation === 'describe') {
-      const toolName = normalizeText(args.toolName || query);
-      const tool = ranked.find(
-        (entry) => entry.name === toolName || normalizeToolKey(entry.name) === normalizeToolKey(toolName),
-      );
-      return {
-        materializedTools: 0,
-        output: {
-          status: tool ? 'found' : 'not_found',
-          tool: tool ? summarizeToolDefinition(tool) : null,
-          query: toolName,
-        },
-      };
-    }
-
-    const matches = ranked.slice(0, limit);
-    let materializedTools = 0;
-    for (const tool of matches) {
-      if (!input.knownToolNames.has(tool.name)) {
-        input.tools.push(tool);
-        input.knownToolNames.add(tool.name);
-        state.exposedToolNames.add(tool.name);
-        materializedTools += 1;
-      }
-    }
-    this.toolCatalogByRun.set(input.run.id, state);
-    return {
-      materializedTools,
-      output: {
-        status: 'ok',
-        query,
-        materializedTools: matches.map(summarizeToolDefinition),
-        note:
-          materializedTools > 0
-            ? 'Matching governed tools were materialized for the next native tool round.'
-            : 'Matching governed tools were already exposed.',
-      },
-    };
-  }
-
-  private rankCatalogTools(tools: ToolDefinition[], query: string): ToolDefinition[] {
-    const normalizedQuery = normalizeText(query).toLowerCase();
-    const tokens = normalizedQuery.split(/\s+/).filter((entry) => entry.length > 2);
-    return [...tools].sort((left, right) => score(right) - score(left));
-
-    function score(tool: ToolDefinition): number {
-      const haystack = `${tool.name} ${tool.description || ''} ${tool.category || ''}`.toLowerCase();
-      let total = haystack.includes(normalizedQuery) && normalizedQuery ? 30 : 0;
-      for (const token of tokens) {
-        if (haystack.includes(token)) total += 4;
-      }
-      if (tool.dangerLevel === 'safe' || tool.requiresPermission === false) total += 2;
-      return total;
-    }
-  }
-
-  private handleToolPlanningCall(input: {
-    run: UniversalAgentRun;
-    request?: UniversalAgentRequest;
-    toolCall: ToolCall;
-    knownToolNames: Set<string>;
-  }): Record<string, unknown> {
-    const args = normalizeToolArguments(input.toolCall.arguments);
-    const objective = normalizeText(args.objective || input.request?.text || input.run.input || input.run.title);
-    const mode = normalizeText(args.mode || 'mixed').toLowerCase();
-    const state = this.toolCatalogByRun.get(input.run.id);
-    const allTools =
-      state?.allTools ||
-      [...input.knownToolNames].map((name) => ({
-        name,
-        description: name,
-        parameters: { type: 'object' as const, properties: {} },
-      }));
-    const ranked = this.rankCatalogTools(allTools, objective)
-      .filter((tool) => ![COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME].includes(tool.name))
-      .slice(0, 6)
-      .map(summarizeToolDefinition);
-    const requestedSubagents = numberFromUnknown(args.subagentCount || args.subagents);
-    const subagentRecommended = requestedSubagents > 0 || mode === 'parallel';
-    return {
-      status: 'planned',
-      objective,
-      mode,
-      recommendedTools: ranked,
-      subagents: {
-        recommended: subagentRecommended,
-        reason: subagentRecommended ? 'The objective is broad enough to benefit from governed read-only subagent lanes before mutation.'
-          : 'Single-run tool use should be enough unless the model uncovers a broader branch.',
-        suggestedRoles: subagentRecommended ? ['planner', 'auditor', 'qa'] : [],
-      },
-      executionRules: [
-        'Use safe observation tools directly when exposed.',
-        'Use zavorth_action for Zavorth configuration or runtime mutations.',
-        'Defer real side effects to the mutation plane when the effect boundary requires approval.',
-      ],
     };
   }
 
@@ -1637,364 +1086,4 @@ export class AgentRunNativeToolLoopService {
     return rounds;
   }
 
-  private async createPlanForDeferredEffect(input: {
-    run: UniversalAgentRun;
-    toolName: string;
-    mapping: ToolEffectMapping;
-    rehearsalEnvelope: ReturnType<typeof buildEffectRehearsalEnvelope>;
-  }): Promise<{
-    mutationPlan: ZavorthMutationPlan | null;
-    speculativeAutonomy: ZavorthSpeculativeAutonomyResult | null;
-    zCanvasSession: CanvasSpeculativeAutonomySyncSnapshot | null;
-    terminalBackendPlan: Record<string, unknown> | null;
-  }> {
-    const args = input.mapping.actionIntent.args || {};
-    const workspaceWrites = extractWorkspaceWritesFromToolArgs(args);
-    const commands = extractCommandsFromToolArgs(args);
-    const speculativeAutonomy = await this.prepareSpeculativeAutonomyForDeferredWrite({
-      run: input.run,
-      toolName: input.toolName,
-      mapping: input.mapping,
-      workspaceWrites,
-    });
-    const zCanvasSession = await syncSpeculativeAutonomyToCanvas({
-      service: this.canvasSessions,
-      result: speculativeAutonomy,
-      engineId: 'shield',
-    });
-    const terminalBackendPlan = this.buildTerminalBackendPlan({
-      run: input.run,
-      mapping: input.mapping,
-      commands,
-    });
-    if (speculativeAutonomy?.mutationPlan) {
-      return {
-        mutationPlan: speculativeAutonomy.mutationPlan,
-        speculativeAutonomy,
-        zCanvasSession,
-        terminalBackendPlan,
-      };
-    }
-    if (!this.mutationPlane || !input.mapping.analysis.hasRealSideEffect) {
-      return {
-        mutationPlan: null,
-        speculativeAutonomy,
-        zCanvasSession,
-        terminalBackendPlan,
-      };
-    }
-    const effect = input.mapping.analysis.effect;
-    const hasProcessEffect =
-      effect.processSpawn.length > 0 ||
-      effect.deletes.some((resource) => resource.kind === 'process') ||
-      commands.length > 0;
-    const rollbackSteps = input.rehearsalEnvelope.rehearsal.rollbackPlan.steps
-      .map((step) => step.summary)
-      .filter(Boolean);
-    const payload: Record<string, unknown> = {
-      source: 'effect-boundary',
-      toolName: input.toolName,
-      actionIntent: input.mapping.actionIntent,
-      effectBoundary: buildToolEffectBoundaryMetadata(input.mapping),
-      effectRehearsal: input.rehearsalEnvelope,
-      workspaceWrites,
-      commands,
-      affectedResources: {
-        reads: effect.reads,
-        writes: effect.writes,
-        deletes: effect.deletes,
-        networkEgress: effect.networkEgress,
-        processSpawn: effect.processSpawn,
-        persistence: effect.persistence,
-        humanVisibleSend: effect.humanVisibleSend,
-      },
-    };
-    let type2ApprovalCard: unknown = null;
-    if (workspaceWrites.length > 0 || commands.length > 0) {
-      try {
-        const reflectionService = new Type2SpeculativeReflectionService();
-        const reflectionResult = await reflectionService.evaluate({
-          workspaceRoot: normalizeText(input.run.workspace || input.run.metadata.workspaceRoot || process.cwd()),
-          task: `LLM native tool ${input.toolName}: ${input.mapping.analysis.summary}`,
-          candidates: [
-            {
-              planId: `plan-surgical-${input.mapping.toolCallId}`,
-              label: `Surgical plan for ${input.toolName}`,
-              strategy: 'minimal-surgical',
-              description: input.mapping.analysis.summary,
-              writes: workspaceWrites,
-              validationCommands: commands,
-            },
-          ],
-        });
-        type2ApprovalCard = reflectionResult.approvalCard;
-      } catch (err: unknown) {
-        logger.warn('[AgentRunNativeToolLoopService] Type-2 speculative reflection evaluation degraded', {
-          error: asErrorLike(err).message,
-        });
-        type2ApprovalCard = null;
-      }
-    }
-    const planInput: CreateZavorthMutationPlanInput = {
-      domain: resolveMutationDomain(input.mapping),
-      actionId: `effect-boundary:${input.run.id}:${input.mapping.toolCallId}`,
-      title: `Effect Boundary: ${input.toolName}`,
-      summary: `Side effect deferred by Effect Boundary for ${input.toolName}. Review sandbox/rehearsal before applying.`,
-      requestedBy: input.run.userId,
-      sourceSurface: `agent-run:${input.run.channel}`,
-      riskLevel: input.mapping.decision.risk === 'danger' ? 'high' : 'medium',
-      approvalRequired: true,
-      approvalReason: 'Effect Boundary deferred this side effect until sandbox/rehearsal approval.',
-      resourceImpact: {
-        diskMb: Math.max(1, workspaceWrites.length),
-        processCount: hasProcessEffect ? 1 : 0,
-        externalExposure:
-          effect.humanVisibleSend.length > 0
-            ? 'public'
-            : effect.networkEgress.length > 0
-              ? 'network'
-              : hasProcessEffect ? 'local'
-                : 'none',
-        recurring: false,
-        notes: [
-          'Created from deferred LLM native tool side effect.',
-          `Effect policy rule: ${input.mapping.decision.rule}`,
-        ],
-      },
-      readinessGates: [
-        {
-          id: `${input.rehearsalEnvelope.id}:readiness`,
-          status:
-            input.mapping.decision.action === 'require_admin_policy'
-              ? 'blocked'
-              : input.rehearsalEnvelope.rehearsal.status === 'prepared'
-                ? 'warning'
-                : 'blocked',
-          canProceed:
-            input.mapping.decision.action !== 'require_admin_policy' &&
-            input.rehearsalEnvelope.rehearsal.status === 'prepared',
-          scope: 'effect-boundary-rehearsal',
-          reasons: input.mapping.decision.reasons,
-          warnings: ['Mutation plan requires sandbox/rehearsal validation before apply.'],
-          blockers: input.rehearsalEnvelope.rehearsal.blockers,
-          checkedAt: new Date().toISOString(),
-          nextActions: ['Review mutation plan', 'Run sandbox validation', 'Approve only after preview matches intent'],
-        },
-      ],
-      validationPlan: ['Run sandbox validation before applying this mutation plan.'],
-      rollbackPlan: rollbackSteps.length > 0 ? rollbackSteps : ['Review rollback evidence before commit.'],
-      payload: {
-        ...payload,
-        ...(type2ApprovalCard ? { diffApprovalCard: type2ApprovalCard } : {}),
-        ...(speculativeAutonomy
-          ? { superZavorthSpeculativeAutonomy: buildSpeculativeAutonomyReceipt(speculativeAutonomy) }
-          : {}),
-        ...(zCanvasSession ? { zCanvasSession } : {}),
-        ...(terminalBackendPlan ? { terminalBackendPlan } : {}),
-      },
-    };
-
-    return {
-      mutationPlan: this.mutationPlane.createPlan(planInput),
-      speculativeAutonomy,
-      zCanvasSession,
-      terminalBackendPlan,
-    };
-  }
-
-  private async prepareSpeculativeAutonomyForDeferredWrite(input: {
-    run: UniversalAgentRun;
-    toolName: string;
-    mapping: ToolEffectMapping;
-    workspaceWrites: Array<{ path: string; content: string }>;
-  }): Promise<ZavorthSpeculativeAutonomyResult | null> {
-    if (!this.speculativeAutonomy || input.workspaceWrites.length === 0) {
-      return null;
-    }
-    const workspaceRoot = normalizeText(input.run.workspace || input.run.metadata.workspaceRoot);
-    if (!workspaceRoot) {
-      return null;
-    }
-    const preparedInput: PrepareZavorthSpeculativeAutonomyInput = {
-      workspaceRoot,
-      task: `LLM native tool ${input.toolName}: ${input.mapping.analysis.summary}`,
-      writes: input.workspaceWrites,
-      patches: [],
-      validationMode: 'auto',
-      runId: input.run.id,
-      traceId: input.run.traceId,
-      requestedBy: input.run.userId,
-      sourceSurface: `agent-run:${input.run.channel}:native-tool-loop`,
-      createMutationPlan: true,
-      approvalRequired: true,
-      maxCorrectionRounds: 1,
-      sandboxIsolation: resolveSpeculativeSandboxIsolation(input.run, workspaceRoot),
-    };
-    try {
-      return await this.speculativeAutonomy.prepare(preparedInput);
-    } catch (error: unknown) {
-      return null;
-    }
-  }
-
-  private buildTerminalBackendPlan(input: {
-    run: UniversalAgentRun;
-    mapping: ToolEffectMapping;
-    commands: string[];
-  }): Record<string, unknown> | null {
-    if (!this.terminalBackends || input.commands.length === 0) {
-      return null;
-    }
-    try {
-      const snapshot = this.terminalBackends.execute({
-        action: 'terminal.plan',
-        backend: resolveTerminalBackend(input.run),
-        command: input.commands[0],
-        workspace: normalizeText(input.run.workspace || input.run.metadata.workspaceRoot || process.cwd()),
-        live: false,
-        sourceSurface: `agent-run:${input.run.channel}:native-tool-loop`,
-        actorId: input.run.userId,
-      });
-      return {
-        contractVersion: snapshot.contractVersion,
-        status: snapshot.status,
-        selectedBackend: snapshot.selectedBackend,
-        risk: snapshot.command.risk,
-        approvalRequired: snapshot.command.approvalRequired,
-        planMode: snapshot.plan.mode,
-        willExecute: snapshot.plan.willExecute,
-        reason: snapshot.plan.reason,
-        nextSafeAction: snapshot.nextSafeAction,
-      };
-    } catch (error: unknown) {
-      return null;
-    }
-  }
-
-  private buildAppliedToolContinuityView(input: {
-    seed: ReturnType<OperatorContinuityKernel['begin']>;
-    toolName: string;
-    ok: boolean;
-    summary: string;
-  }) {
-    const child = this.toolRuntime?.getLastContinuityEnvelope?.() || null;
-    let continuity = this.continuityKernel.correlate(input.seed, {
-      parentContinuityId: input.seed.ids.continuityId,
-      policyBrokerReceiptId:
-        child?.ids.correlation?.policyBrokerReceiptId || child?.decision?.brokerReceipt?.receiptId || null,
-      toolCallId: input.seed.ids.correlation?.toolCallId || null,
-      runId: input.seed.ids.correlation?.runId || null,
-      sessionId: input.seed.ids.correlation?.sessionId || null,
-    });
-    if (!continuity.request) {
-      continuity = this.continuityKernel.recordRequest(continuity, {
-        surface: 'agent-native-tool-loop',
-        operation: 'tool.execute',
-        target: input.toolName,
-        sourceSurface: 'agent-native-tool-loop',
-      });
-    }
-    if (child?.decision) {
-      continuity = this.continuityKernel.attachDecision(continuity, {
-        ...child.decision,
-        reasons: [...(child.decision.reasons || [])],
-      });
-    } else if (!continuity.decision) {
-      continuity = this.continuityKernel.attachDecision(continuity, {
-        source: 'effect-boundary',
-        action: input.ok ? 'allow' : 'deny',
-        allowed: input.ok,
-        rule: input.ok ? 'native-loop:applied' : 'native-loop:failed',
-        reasons: [input.summary],
-      });
-    }
-    if (child?.result) {
-      continuity = this.continuityKernel.attachResult(continuity, { ...child.result });
-    } else {
-      continuity = this.continuityKernel.attachResult(
-        continuity,
-        resultFromToolOutcome({
-          ok: input.ok,
-          status: input.ok ? 'applied' : 'failed',
-          summary: input.summary,
-        }),
-      );
-    }
-    continuity = this.continuityKernel.finalizeReceipt(continuity, {
-      receiptId: child?.receipt?.receiptId || child?.ids.receiptId || undefined,
-    });
-    return this.continuityKernel.toPublicView(continuity);
-  }
-
-  private finalizeEffectBoundaryContinuity(input: {
-    run: UniversalAgentRun;
-    toolCall: ToolCall;
-    mapping: ToolEffectMapping;
-    status: 'blocked' | 'deferred';
-    summary: string;
-    mutationPlanId?: string | null;
-  }) {
-    let continuity = this.continuityKernel.begin({
-      correlation: {
-        runId: input.run.id,
-        sessionId: String(input.run.sessionId || input.run.metadata?.sessionId || '').trim() || null,
-        toolCallId: input.toolCall.id,
-        mutationPlanId: input.mutationPlanId || null,
-      },
-    });
-    continuity = this.continuityKernel.recordRequest(continuity, {
-      surface: 'agent-native-tool-loop',
-      operation: 'effect-boundary',
-      target: input.toolCall.name,
-      sourceSurface: 'agent-native-tool-loop',
-      metadata: {
-        status: input.status,
-      },
-    });
-    continuity = this.continuityKernel.attachDecision(
-      continuity,
-      decisionFromEffectBoundary({
-        action: input.mapping.decision.action,
-        allowed: input.mapping.decision.allowed,
-        rule: input.mapping.decision.rule,
-        reasons: input.mapping.decision.reasons,
-        risk: input.mapping.decision.risk,
-        requiresApproval: input.mapping.decision.approvalRequired,
-        mutationPlanId: input.mutationPlanId || null,
-      }),
-    );
-    continuity = this.continuityKernel.attachResult(
-      continuity,
-      resultFromToolOutcome({
-        ok: false,
-        status: input.status,
-        summary: input.summary,
-        data: {
-          ...(input.mutationPlanId ? { mutationPlanId: input.mutationPlanId } : {}),
-        },
-      }),
-    );
-    return this.continuityKernel.finalizeReceipt(continuity);
-  }
-
-  private shouldExposeWebSearch(
-    run: UniversalAgentRun,
-    request: UniversalAgentRequest,
-    aliases: string[],
-    requested: Set<string>,
-    exposed: Array<{ id: string; risk?: string; requiresApproval?: boolean }>,
-  ): boolean {
-    if (aliases.some((alias) => requested.has(alias))) {
-      return true;
-    }
-    if (exposed.some((entry) => aliases.includes(entry.id.toLowerCase()))) {
-      return true;
-    }
-    const metadata = {
-      ...run.metadata,
-      ...(request.metadata || {}),
-    };
-// Structured flags only -- free-text never auto-exposes web_search.
-    return truthy(metadata.enableWebTools) || truthy(metadata.webSearchEnabled) || truthy(metadata.allowWebSearch);
-  }
 }
