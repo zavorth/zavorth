@@ -1,4 +1,24 @@
 import {
+  ZavorthAgentGatewayChannelMesh,
+  type ChannelMeshBridgeOptions,
+  type ChannelMeshBridgeSubscription,
+  type ChannelMeshEventBusLike,
+  type ChannelMeshGatewayEventHandler,
+  type ChannelMeshPresenterTarget,
+  type ChannelMeshReplyTarget,
+} from './ZavorthAgentGatewayChannelMesh.js';
+import {
+  ZavorthAgentGatewayWorkflowWorker,
+  type ZavorthAgentGatewayProcessQueueOptions,
+} from './ZavorthAgentGatewayWorkflowWorker.js';
+export type {
+  ChannelMeshBridgeOptions,
+  ChannelMeshBridgeSubscription,
+  ChannelMeshEventBusLike,
+  ChannelMeshGatewayEventHandler,
+  ZavorthAgentGatewayProcessQueueOptions,
+};
+import {
   AgentRunService,
   type AgentRunExecutionOptions,
   type AgentRunServiceRuntime,
@@ -222,30 +242,28 @@ export class ZavorthAgentGateway {
   private readonly runService: AgentRunService;
   private readonly runStore: AgentRunStore;
   private readonly workflowQueueStore: AgentWorkflowQueueStore;
-  private readonly now: () => Date;
   private readonly workflowWorkerId: string;
   private readonly workflowLeaseMs: number;
   private readonly workflowBackoffMs: number;
   private readonly workflowMaxBackoffMs: number;
   private readonly workflowMaxAttempts: number;
-  private readonly runtimePromotionGovernance: RuntimePromotionGovernanceService;
-  private readonly agentLLMRuntime: AgentLLMRuntime | null;
-  private readonly approvalCoordinator: ApprovalCoordinator;
-  private readonly trustedOperator: Pick<TrustedOperatorModeService, 'decide' | 'isEnabled'> | null;
-  private channelMeshEventBus: ChannelMeshEventBusLike | null = null;
-  private channelMeshBridgeOptions: ChannelMeshBridgeOptions = {};
-  private readonly channelMeshPresenterTargets = new Map<string, ChannelMeshPresenterTarget>();
-  private readonly proactivePromptLedger = new Map<string, Set<string>>();
   private readonly runs = new Map<string, UniversalAgentRun>();
   private readonly inFlightRuns = new Map<string, UniversalAgentRun>();
   private readonly workflowJobs = new Map<string, UniversalAgentWorkflowJob>();
   private readonly pendingExecutions = new Map<string, PendingExecution>();
+  private readonly now: () => Date;
+  private readonly runtimePromotionGovernance: RuntimePromotionGovernanceService;
+  private readonly agentLLMRuntime: AgentLLMRuntime | null;
+  private readonly approvalCoordinator: ApprovalCoordinator;
+  private readonly channelMeshPresenterTargets = new Map<string, ChannelMeshPresenterTarget>();
+  private readonly proactivePromptLedger = new Map<string, Set<string>>();
+  private readonly trustedOperator?: Pick<TrustedOperatorModeService, 'decide' | 'isEnabled'>;
+  private readonly channelMeshPresenter: ZavorthAgentGatewayChannelMesh;
+  private readonly workflowWorker: ZavorthAgentGatewayWorkflowWorker;
 
   constructor(runtime: ZavorthAgentGatewayRuntime = {}) {
     const upstreamOnRunCreated = runtime.onRunCreated;
     const upstreamOnRunCompleted = runtime.onRunCompleted;
-    // Surface entrypoints inherit Fabric defaults through this canonical gateway.
-    // Equivalent entrypoint contract: new AgentRunService(runtime), with onRunCreated persistence added below.
     this.runService = new AgentRunService({
       ...runtime,
       onRunCreated: (run, request) => {
@@ -265,28 +283,54 @@ export class ZavorthAgentGateway {
     this.now = runtime.now || (() => new Date());
     this.workflowWorkerId = normalizeText(
       runtime.workflowWorkerId,
-      `worker-${process.pid}-${Math.random().toString(36).slice(2, 8)}`,
+      'worker-' + process.pid + '-' + Math.random().toString(36).slice(2, 8),
     );
-    this.workflowLeaseMs = Math.max(1000, runtime.workflowLeaseMs || 30_000);
-    this.workflowBackoffMs = Math.max(100, runtime.workflowBackoffMs || 1000);
+    this.workflowLeaseMs = Math.max(1000, runtime.workflowLeaseMs || 15_000);
+    this.workflowBackoffMs = Math.max(500, runtime.workflowBackoffMs || 1000);
     this.workflowMaxBackoffMs = Math.max(this.workflowBackoffMs, runtime.workflowMaxBackoffMs || 60_000);
-    this.workflowMaxAttempts = Math.max(1, runtime.workflowMaxAttempts || 3);
+    this.workflowMaxAttempts = Math.max(1, runtime.workflowMaxAttempts || 5);
     this.runtimePromotionGovernance =
       runtime.runtimePromotionGovernance ||
       new RuntimePromotionGovernanceService({
         now: this.now,
       });
-    this.agentLLMRuntime = runtime.agentLLMRuntime || null;
+    this.agentLLMRuntime = runtime.agentLLMRuntime ?? null;
+    this.trustedOperator = runtime.trustedOperator;
     this.approvalCoordinator = new ApprovalCoordinator(this);
-    this.trustedOperator = runtime.trustedOperator || null;
+
+    this.channelMeshPresenter = new ZavorthAgentGatewayChannelMesh({
+      approvalCoordinator: this.approvalCoordinator,
+      channelMeshPresenterTargets: this.channelMeshPresenterTargets,
+      proactivePromptLedger: this.proactivePromptLedger,
+      handle: (request, options) => this.handle(request, options),
+      listRuns: (limit) => this.listRuns(limit),
+      findPendingApproval: (ref) => this.findPendingApproval(ref),
+      nowIso: () => this.nowIso(),
+    });
+
+    this.workflowWorker = new ZavorthAgentGatewayWorkflowWorker({
+      workflowQueueStore: this.workflowQueueStore,
+      workflowJobs: this.workflowJobs,
+      workflowWorkerId: this.workflowWorkerId,
+      workflowLeaseMs: this.workflowLeaseMs,
+      workflowBackoffMs: this.workflowBackoffMs,
+      workflowMaxBackoffMs: this.workflowMaxBackoffMs,
+      workflowMaxAttempts: this.workflowMaxAttempts,
+      runService: this.runService,
+      runs: this.runs,
+      pendingExecutions: this.pendingExecutions,
+      persistWorkflowJob: (job) => this.persistWorkflowJob(job),
+      persistWorkflowJobs: () => this.persistWorkflowJobs(),
+      persistRuns: () => this.persistRuns(),
+      refreshRuns: () => this.refreshRuns(),
+      refreshWorkflowJobs: () => this.refreshWorkflowJobs(),
+      nowIso: () => this.nowIso(),
+      addMs: (val, ms) => this.addMs(val, ms),
+    });
+
     this.hydrateRuns();
     this.hydrateWorkflowJobs();
   }
-
-  /**
-   * Legacy adapter-registry runtime retained for surfaces that still build
-   * their own registry (cli/main.ts). The kernel chat path never uses it.
-   */
   public getAgentLLMRuntime(): AgentLLMRuntime | null {
     return this.agentLLMRuntime;
   }
@@ -316,172 +360,28 @@ export class ZavorthAgentGateway {
     options: AgentRunExecutionOptions = {},
     bridgeOptions: ChannelMeshBridgeOptions = {},
   ): ChannelMeshBridgeSubscription {
-    if (!eventBus) {
-      return { detach: () => undefined };
-    }
-
-    this.channelMeshEventBus = eventBus;
-    this.channelMeshBridgeOptions = bridgeOptions;
-
-    const onboardingGate =
-      bridgeOptions.onboardingGate === undefined
-        ? new ChannelMeshOnboardingGate({ projectRoot: config.projectRoot })
-        : bridgeOptions.onboardingGate;
-
-    const handler: ChannelMeshGatewayEventHandler = async (event) => {
-      const request = this.extractChannelMeshNormalizedInboundMessage(event);
-      if (!request) return;
-
-      const target = this.extractChannelMeshReplyTarget(request);
-      if (!target) return;
-
-      const menuKey = `${target.platform}:${target.chatId}`;
-      const preferredLocale = this.extractChannelMeshPreferredLocale(request);
-      this.channelMeshPresenterTargets.set(menuKey, { ...target, preferredLocale });
-      const interaction = this.approvalCoordinator.resolveApprovalInteraction(menuKey, request.text);
-      if (interaction.kind === 'explicit-command' || interaction.kind === 'fast-path-command') {
-        const receipt = await this.approvalCoordinator.executeApprovalDecision({
-          command: interaction.command,
-          surface: target.platform,
-          sessionId: menuKey,
-          locale: preferredLocale,
-        });
-        this.emitChannelMeshReplies(eventBus, target, [receipt || ''].filter((text) => text.trim().length > 0), bridgeOptions);
-        return;
-      }
-      if (interaction.kind === 'other-armed') {
-        this.emitChannelMeshReplies(
-          eventBus,
-          target,
-          [this.approvalCoordinator.buildOtherModePrompt(interaction.refList.length, preferredLocale)],
-          bridgeOptions,
-        );
-        return;
-      }
-      if (interaction.kind === 'other-context') {
-        await this.routeChannelMeshOtherContext(eventBus, target, interaction, bridgeOptions, preferredLocale);
-        return;
-      }
-
-      if (onboardingGate) {
-        const interception = await onboardingGate.intercept(
-          { platform: target.platform, userId: target.userId, chatId: target.chatId },
-          request.text,
-        );
-        if (interception.handled) {
-          this.emitChannelMeshReplies(eventBus, target, interception.replies, bridgeOptions);
-          return;
-        }
-      }
-
-      const typingHeartbeat = new TypingHeartbeat({
-        sendAction: () =>
-          Promise.resolve(
-            eventBus.emit?.(
-              buildOutboundTypingEvent({
-                platform: target.platform,
-                chatId: target.chatId,
-                userId: target.userId,
-              }),
-            ),
-          ),
-      });
-      typingHeartbeat.start();
-      try {
-        const result = await this.handle(this.decorateChannelMeshRequest(request), options);
-        const replyTexts = (result.replies ?? [])
-          .map((reply) => reply.text)
-          .filter((text) => text.trim().length > 0);
-        const fallbackTexts =
-          replyTexts.length > 0 ? replyTexts : [result.run.summary].filter((text) => text.trim());
-        const finalTexts = this.appendPendingApprovalGuidance(
-          result.run,
-          fallbackTexts,
-          target.platform,
-          menuKey,
-          preferredLocale,
-        );
-        this.emitChannelMeshReplies(eventBus, target, finalTexts, bridgeOptions);
-      } finally {
-        typingHeartbeat.stop();
-      }
-    };
-
-    eventBus.subscribe('public_ws', handler);
-    return {
-      detach: () => eventBus.unsubscribe?.('public_ws', handler),
-    };
+    return this.channelMeshPresenter.attachChannelMeshEventBus(eventBus, options, bridgeOptions);
   }
 
-  /**
-   * Presenter-facing registration entry point of the approval spine: thin
-   * presenters publish the pending-approval listing they rendered for a chat
-   * so fast-path tokens and the "other" escape resolve against that state.
-   * Presenters that know the native id of their sent prompt card pass it via
-   * options so a cross-surface resolution can edit that exact message instead
-   * of appending a follow-up receipt.
-   */
   public registerChannelMeshApprovalMenu(
     platform: string,
     chatId: string,
     approvalRefs: string[],
     options: ApprovalMenuRegistrationOptions = {},
   ): void {
-    this.approvalCoordinator.registerPendingMenu(`${platform}:${chatId}`, approvalRefs, options);
+    this.channelMeshPresenter.registerChannelMeshApprovalMenu(platform, chatId, approvalRefs, options);
   }
 
-  /**
-   * Cross-surface dismissal fan-out of the approval spine: when a decision
-   * resolves an approval on any surface, every OTHER surface presenter that
-   * rendered it is retired. Edit-capable card surfaces receive an in-place
-   * edit event for their stored prompt message; every other surface falls
-   * back to a follow-up receipt. Canonical prompt state (menus, armed
-   * captures, coalescing groups, surface projection index) is always retired,
-   * so stale buttons and tokens can never re-decide.
-   */
   private dismissCrossSurfacePresenters(
     resolvedRefs: string[],
     decidingMenuKeys: string[],
     action: 'approve' | 'deny',
   ): void {
-    const dismissals = this.approvalCoordinator.collectPresenterDismissals(resolvedRefs, decidingMenuKeys);
-    if (dismissals.length === 0) {
-      return;
-    }
-    const receiptKey =
-      action === 'deny' ? 'receipt.resolvedDeniedElsewhere' : 'receipt.resolvedApprovedElsewhere';
-    for (const dismissal of dismissals) {
-      for (const ref of dismissal.resolvedRefs) {
-        clearPendingSurfaceApprovalsByApprovalId(ref);
-      }
-      const target = this.channelMeshPresenterTargets.get(dismissal.menuKey);
-      if (!target || !this.channelMeshEventBus) {
-        continue;
-      }
-      // Capability enforcement: surfaces that declared approvals disabled
-      // never receive resolution traffic; their state is retired silently.
-      const presentation = resolveSurfaceCapabilityPresentation({ platform: target.platform });
-      if (presentation.mode === 'none') {
-        continue;
-      }
-      const resolutionTexts = dismissal.resolvedRefs.map((ref) =>
-        formatChannelApprovalString(receiptKey, { ref }, target.preferredLocale),
-      );
-      if (dismissal.promptMessageId && supportsSurfacePromptCardEdits({ platform: target.platform })) {
-        // Edit-in-place: one consolidated update per presenter card. Security
-        // gates stay intact — only the already-authorized presenter chat is
-        // touched, and canonical state was retired before any emission.
-        this.emitChannelMeshReplyEdits(
-          this.channelMeshEventBus,
-          target,
-          dismissal.promptMessageId,
-          [resolutionTexts.join('\n')],
-          this.channelMeshBridgeOptions,
-        );
-        continue;
-      }
-      this.emitChannelMeshReplies(this.channelMeshEventBus, target, resolutionTexts, this.channelMeshBridgeOptions);
-    }
+    this.channelMeshPresenter.dismissCrossSurfacePresenters(resolvedRefs, decidingMenuKeys, action);
+  }
+
+  private async broadcastPendingApprovalPrompts(run: UniversalAgentRun): Promise<void> {
+    return this.channelMeshPresenter.broadcastPendingApprovalPrompts(run);
   }
 
   private decidingMenuKeysFromOptions(options: {
@@ -497,351 +397,6 @@ export class ZavorthAgentGateway {
     }
     return explicitKeys;
   }
-
-  /**
-   * Proactive broadcast of the approval spine: when an approval pends, every
-   * active, allowed surface of the same user is prompted with its own rendered
-   * presenter instead of waiting for the operator to ask. Duplicate requests
-   * collapse through the coordinator's coalescing before anything is emitted,
-   * each candidate passes its channel capability and policy gates, and every
-   * proactively prompted surface registers as a presenter so a decision
-   * anywhere dismisses everywhere through the standard fan-out.
-   */
-  private async broadcastPendingApprovalPrompts(run: UniversalAgentRun): Promise<void> {
-    if (!this.channelMeshEventBus || this.resolveApprovalBroadcastDisabled()) {
-      return;
-    }
-    const pendingApprovals = run.approvals.filter((approval) => approval.status === 'pending');
-    if (pendingApprovals.length === 0) {
-      return;
-    }
-    this.pruneProactivePromptLedger();
-    const originMenuKey = normalizeText(run.sessionId);
-    const leaderRefs: string[] = [];
-    const menuEntries: Array<{ label: string; risk: string; ref: string }> = [];
-    for (const approval of pendingApprovals) {
-      const registration = this.approvalCoordinator.registerPendingApproval({
-        sessionId: run.sessionId,
-        ref: approval.id,
-        title: approval.title || approval.reason || approval.id,
-        reason: approval.reason,
-        risk: approval.risk,
-      });
-      if (!registration.isDuplicate && registration.leaderRef) {
-        leaderRefs.push(registration.leaderRef);
-        menuEntries.push({
-          label: approval.title || approval.reason || 'action',
-          risk: approval.risk,
-          ref: registration.leaderRef,
-        });
-      }
-    }
-    // Fully duplicated request: the leader's prompts are already out on every
-    // registered surface, so re-broadcasting would spam identical menus.
-    if (menuEntries.length === 0) {
-      return;
-    }
-    for (const [menuKey, target] of [...this.channelMeshPresenterTargets.entries()]) {
-      if (menuKey === originMenuKey || this.hasSurfaceBeenPrompted(leaderRefs, menuKey)) {
-        continue;
-      }
-      // Capability enforcement: surfaces that declared approvals disabled are
-      // never prompted.
-      const presentation = resolveSurfaceCapabilityPresentation({ platform: target.platform });
-      if (presentation.mode === 'none') {
-        continue;
-      }
-      // Identity continuity: proactive prompts stay inside the requesting
-      // user's own authorized surfaces; other users' chats never receive them.
-      if (!this.isSameBroadcastIdentity(target.userId, run.userId)) {
-        continue;
-      }
-      if (!(await this.isSurfaceAllowedForBroadcast(target))) {
-        continue;
-      }
-      const prompt = renderApprovalPromptForSurface(
-        presentation,
-        menuEntries,
-        target.preferredLocale ?? null,
-      );
-      if (!prompt) {
-        continue;
-      }
-      this.markSurfacePrompted(leaderRefs, menuKey);
-      this.approvalCoordinator.registerPendingMenu(menuKey, leaderRefs);
-      this.emitChannelMeshReplies(this.channelMeshEventBus, target, [prompt], this.channelMeshBridgeOptions);
-    }
-  }
-
-  private resolveApprovalBroadcastDisabled(): boolean {
-    const option = this.channelMeshBridgeOptions.approvalBroadcastDisabled;
-    if (typeof option === 'boolean') {
-      return option;
-    }
-    return config.approvalProactiveBroadcastDisabled === true;
-  }
-
-  private isSameBroadcastIdentity(candidateUserId: string, runUserId: string): boolean {
-    return normalizeText(candidateUserId).toLowerCase() === normalizeText(runUserId).toLowerCase();
-  }
-
-  private async isSurfaceAllowedForBroadcast(target: ChannelMeshPresenterTarget): Promise<boolean> {
-    const policyGate = this.channelMeshBridgeOptions.policyManager;
-    if (!policyGate) {
-      // The surface already passed its channel's ingress authorization on a
-      // previous message; that standing authorization is the gate here.
-      return true;
-    }
-    try {
-      return await policyGate.verifyAccess(target.platform, target.userId);
-    } catch (error: unknown) {
-      // Fail-closed: an unreachable policy boundary must never widen prompts.
-      const err = asErrorLike(error);
-      logger.warn('[ZavorthAgentGateway] approval broadcast policy gate failed', err);
-      return false;
-    }
-  }
-
-  private hasSurfaceBeenPrompted(leaderRefs: string[], menuKey: string): boolean {
-    return leaderRefs.every((ref) => this.proactivePromptLedger.get(ref)?.has(menuKey));
-  }
-
-  private markSurfacePrompted(leaderRefs: string[], menuKey: string): void {
-    for (const ref of leaderRefs) {
-      let prompted = this.proactivePromptLedger.get(ref);
-      if (!prompted) {
-        prompted = new Set<string>();
-        this.proactivePromptLedger.set(ref, prompted);
-      }
-      prompted.add(menuKey);
-    }
-  }
-
-  /** Retires ledger entries whose leader no longer pends anywhere. */
-  private pruneProactivePromptLedger(): void {
-    for (const ref of [...this.proactivePromptLedger.keys()]) {
-      if (!this.findPendingApproval(ref)) {
-        this.proactivePromptLedger.delete(ref);
-      }
-    }
-  }
-
-  private appendPendingApprovalGuidance(
-    run: UniversalAgentRun,
-    texts: string[],
-    surface?: string,
-    menuKey?: string,
-    preferredLanguageCode?: string | null,
-  ): string[] {
-    if (run.status !== 'waiting_approval') {
-      return texts;
-    }
-    const pendingApprovals = run.approvals.filter((approval) => approval.status === 'pending');
-    if (pendingApprovals.length === 0) {
-      return texts;
-    }
-    // Duplicate-request coalescing: identical concurrent approvals collapse
-    // into their leader entry, so one decision menu covers every copy.
-    const menuEntries: Array<{ label: string; risk: string; ref: string }> = [];
-    for (const approval of pendingApprovals) {
-      const registration = this.approvalCoordinator.registerPendingApproval({
-        sessionId: run.sessionId,
-        ref: approval.id,
-        title: approval.title || approval.reason || approval.id,
-        reason: approval.reason,
-        risk: approval.risk,
-      });
-      if (!registration.isDuplicate && registration.leaderRef) {
-        menuEntries.push({
-          label: approval.title || approval.reason || 'action',
-          risk: approval.risk,
-          ref: registration.leaderRef,
-        });
-      }
-    }
-    if (menuKey && menuEntries.length > 0) {
-      this.approvalCoordinator.registerPendingMenu(
-        menuKey,
-        menuEntries.map((entry) => entry.ref),
-      );
-    }
-    const presentation = surface
-      ? resolveSurfaceCapabilityPresentation({ platform: surface })
-      : null;
-    const prompt = renderApprovalPromptForSurface(presentation, menuEntries, preferredLanguageCode);
-    if (!prompt) {
-      // Capability enforcement: this surface declared approvals disabled (or
-      // has no text fallback), so it never receives approval prompts.
-      return texts;
-    }
-    return [...texts, prompt];
-  }
-
-  /**
-   * Routes the captured free-text answer of the "other" escape option: the
-   * universal intent resolver decides when the text is a structured decision;
-   * everything else is denied fail-closed with the operator's answer relayed
-   * back to the agent as rejection context.
-   */
-  private async routeChannelMeshOtherContext(
-    eventBus: ChannelMeshEventBusLike,
-    target: ChannelMeshReplyTarget,
-    packet: { userText: string; refList: string[] },
-    bridgeOptions: ChannelMeshBridgeOptions,
-    preferredLocale?: string | null,
-  ): Promise<void> {
-    const sessionId = `${target.platform}:${target.chatId}`;
-    let receipts: Array<string | null> = [];
-    if (packet.userText.length > 0) {
-      const resolution = new UniversalApprovalIntentResolver().resolve({
-        text: packet.userText,
-        source: 'text',
-        userId: target.userId,
-        sessionId,
-        channel: target.platform as UniversalApprovalIntentChannel,
-        runs: this.listRuns(200),
-      });
-      if (resolution.status === 'resolved' && resolution.decision && resolution.target) {
-        const ref = resolution.ref || resolution.target.approval.id;
-        receipts = [
-          await this.approvalCoordinator.executeApprovalDecision({
-            command:
-              resolution.decision === 'approved'
-                ? { action: 'approve', ref, choice: 'once' }
-                : { action: 'deny', ref, choice: 'once' },
-            surface: target.platform,
-            sessionId,
-            locale: preferredLocale,
-          }),
-        ];
-      } else {
-        receipts = [
-          await this.approvalCoordinator.executeDenyWithReason({
-            refList: packet.refList,
-            reason: packet.userText,
-            surface: target.platform,
-            sessionId,
-            locale: preferredLocale,
-          }),
-        ];
-      }
-    }
-    this.emitChannelMeshReplies(
-      eventBus,
-      target,
-      receipts.filter((text): text is string => Boolean(text && text.trim().length > 0)),
-      bridgeOptions,
-    );
-  }
-
-  private extractChannelMeshPreferredLocale(request: UniversalAgentRequest): string | undefined {
-    const metadata = toSerializableRecord(request.metadata);
-    const preferred = normalizeText(metadata.preferredLanguageCode);
-    return preferred || undefined;
-  }
-
-  private extractChannelMeshReplyTarget(request: UniversalAgentRequest): ChannelMeshReplyTarget | null {
-    const metadata = toSerializableRecord(request.metadata);
-    const platform = normalizeText(metadata.channelPlatform);
-    const chatId = normalizeText(metadata.chatId);
-    const userId = normalizeText(metadata.channelUserId) || normalizeText(request.userId);
-    if (!platform || !chatId || !userId) {
-      return null;
-    }
-    return { platform: platform as CanonicalChannelPlatform, chatId, userId };
-  }
-
-  private emitChannelMeshReplies(
-    eventBus: ChannelMeshEventBusLike,
-    target: ChannelMeshReplyTarget,
-    texts: string[],
-    bridgeOptions: ChannelMeshBridgeOptions = {},
-  ): void {
-    if (typeof eventBus.emit !== 'function') {
-      return;
-    }
-    // Precedence: explicit bridge option > workspace config override >
-    // negotiated adapter API limit > declared adapter limit > platform table.
-    const charLimitOverride =
-      bridgeOptions.getCharLimitOverride?.(target.platform) ??
-      resolveOutboundCharLimitOverride(target.platform);
-    const chunkOptions =
-      typeof charLimitOverride === 'number' && Number.isFinite(charLimitOverride) && charLimitOverride > 0
-        ? { charLimitOverride }
-        : {};
-    for (const text of texts) {
-      for (const chunk of ChannelFormattingService.chunkMessageForPlatform(
-        target.platform as ChannelMessagePlatform,
-        text,
-        chunkOptions,
-      )) {
-        eventBus.emit(
-          buildOutboundReplyEvent({
-            platform: target.platform,
-            chatId: target.chatId,
-            userId: target.userId,
-            text: chunk,
-          }),
-        );
-      }
-    }
-  }
-
-  /**
-   * Emits in-place edit events for an already-sent surface message. Surfaces
-   * whose transport cannot edit fall back to a fresh reply on their adapter
-   * side, so a failed hint never loses the resolution receipt.
-   */
-  private emitChannelMeshReplyEdits(
-    eventBus: ChannelMeshEventBusLike,
-    target: ChannelMeshReplyTarget,
-    messageId: string,
-    texts: string[],
-    bridgeOptions: ChannelMeshBridgeOptions = {},
-  ): void {
-    if (typeof eventBus.emit !== 'function') {
-      return;
-    }
-    const emit = eventBus.emit.bind(eventBus);
-    const charLimitOverride =
-      bridgeOptions.getCharLimitOverride?.(target.platform) ??
-      resolveOutboundCharLimitOverride(target.platform);
-    const chunkOptions =
-      typeof charLimitOverride === 'number' && Number.isFinite(charLimitOverride) && charLimitOverride > 0
-        ? { charLimitOverride }
-        : {};
-    for (const text of texts) {
-      // Only the first chunk targets the original message; any overflow chunk
-      // degrades to a fresh reply so no content is dropped by the platform.
-      ChannelFormattingService.chunkMessageForPlatform(
-        target.platform as ChannelMessagePlatform,
-        text,
-        chunkOptions,
-      ).forEach((chunk, index) => {
-        if (index === 0) {
-          emit(
-            buildOutboundReplyEditEvent({
-              platform: target.platform,
-              chatId: target.chatId,
-              userId: target.userId,
-              messageId,
-              text: chunk,
-            }),
-          );
-          return;
-        }
-        emit(
-          buildOutboundReplyEvent({
-            platform: target.platform,
-            chatId: target.chatId,
-            userId: target.userId,
-            text: chunk,
-          }),
-        );
-      });
-    }
-  }
-
   public async handle(
     input: UniversalAgentRequest,
     options: AgentRunExecutionOptions = {},
@@ -1154,59 +709,12 @@ export class ZavorthAgentGateway {
   public async processQueuedWorkflows(
     options: ZavorthAgentGatewayProcessQueueOptions = {},
   ): Promise<UniversalAgentRunResult[]> {
-    if (!this.runService.canExecute(options)) {
-      return [];
-    }
-
-    const limit = Math.max(1, options.limit || 20);
-    this.refreshRuns();
-    this.refreshWorkflowJobs();
-    this.releaseExpiredWorkflowLeases();
-    const jobs = this.claimQueuedWorkflowJobs(limit);
-    const results: UniversalAgentRunResult[] = [];
-
-    for (const job of jobs) {
-      const run = this.runs.get(job.runId);
-      if (!run) {
-        job.status = 'failed';
-        job.lastError = 'Original run not found to process the durable queue.';
-        job.updatedAt = this.nowIso();
-        job.failedAt = job.updatedAt;
-        job.leaseOwner = null;
-        job.leaseExpiresAt = null;
-        job.lockedAt = null;
-        job.heartbeatAt = null;
-        this.workflowJobs.set(job.id, job);
-        this.persistWorkflowJob(job);
-        continue;
-      }
-
-      const result = await this.executeWorkflowJob(job, run, job.request || this.buildRequestFromRun(run), options);
-      this.runs.set(result.run.id, result.run);
-      this.workflowJobs.set(job.id, job);
-      results.push(result);
-    }
-
-    this.persistRuns();
-    return results;
+    return this.workflowWorker.processQueuedWorkflows(options);
   }
 
   public heartbeatWorkflowJob(jobId: string): UniversalAgentWorkflowJob | null {
-    const now = this.nowIso();
-    const heartbeat = this.workflowQueueStore.heartbeatJob({
-      jobId,
-      workerId: this.workflowWorkerId,
-      now,
-      leaseMs: this.workflowLeaseMs,
-    });
-
-    if (heartbeat) {
-      this.workflowJobs.set(heartbeat.id, heartbeat);
-      return heartbeat;
-    }
-    return null;
+    return this.workflowWorker.heartbeatWorkflowJob(jobId);
   }
-
   public getRun(runId: string): UniversalAgentRun | null {
     return this.runs.get(runId) || null;
   }
@@ -1393,93 +901,14 @@ export class ZavorthAgentGateway {
     request: UniversalAgentRequest,
     options: AgentRunExecutionOptions,
   ): Promise<UniversalAgentRunResult> {
-    const startedAt = this.nowIso();
-    if (job.status !== 'running' || job.leaseOwner !== this.workflowWorkerId) {
-      job.status = 'running';
-      job.attempts += 1;
-      job.leaseOwner = this.workflowWorkerId;
-      job.leaseExpiresAt = this.addMs(startedAt, this.workflowLeaseMs);
-      job.lockedAt = startedAt;
-      job.heartbeatAt = startedAt;
-    }
-    job.updatedAt = startedAt;
-    job.lastError = null;
-    job.metadata = {
-      ...(job.metadata || {}),
-      startedAt,
-      startedBy: this.workflowWorkerId,
-    };
-    this.workflowJobs.set(job.id, job);
-    this.persistWorkflowJob(job);
-
-    try {
-      this.heartbeatWorkflowJob(job.id);
-      const result = await this.runService.resumeApprovedRun(run, request, options);
-      const completed = result.ok && result.run.status !== 'failed' && result.run.status !== 'cancelled';
-      const failureMessage = completed ? null : this.resolveWorkflowFailureMessage(result.run);
-      const finishedAt = this.nowIso();
-      if (completed) {
-        job.status = 'completed';
-        job.completedAt = finishedAt;
-      } else {
-        this.applyWorkflowFailure(job, result.run, failureMessage || 'Executor duravel failed.', finishedAt);
-      }
-      job.resultRunStatus = result.run.status;
-      job.updatedAt = finishedAt;
-      job.lastError = failureMessage;
-      if (completed) {
-        this.clearWorkflowLease(job);
-        job.nextRunAt = null;
-        job.failedAt = null;
-      }
-      job.metadata = {
-        ...(job.metadata || {}),
-        finishedAt: job.updatedAt,
-      };
-      this.workflowJobs.set(job.id, job);
-      this.persistWorkflowJob(job);
-      return result;
-    } catch (error: unknown) {
-      const failedAt = this.nowIso();
-      const message = normalizeText(errorMessage(error), 'Durable executor failed to resume execution.');
-      this.applyWorkflowFailure(job, run, message, failedAt);
-      const retryScheduled = String(job.status) === 'queued';
-      run.updatedAt = failedAt;
-      this.runService.recordLifecycleDefenseReview(run, 'interrupted', failedAt);
-      run.events.push({
-        id: `${job.id}:failed`,
-        runId: run.id,
-        kind: 'error',
-        title: retryScheduled ? 'Workflow duravel reagendado' : 'Workflow duravel failed',
-        detail: message,
-        status: retryScheduled ? 'pending' : 'failed',
-        createdAt: failedAt,
-        metadata: {
-          workflowJobId: job.id,
-          nextRunAt: job.nextRunAt || null,
-          attempts: job.attempts,
-          maxAttempts: job.maxAttempts,
-        },
-      });
-      this.workflowJobs.set(job.id, job);
-      this.persistWorkflowJob(job);
-      return {
-        ok: false,
-        run,
-        replies: this.buildReplies(run, message, failedAt),
-      };
-    }
+    return this.workflowWorker.executeWorkflowJob(job, run, request, options);
   }
 
   private ensureWorkflowJobForWaitingApproval(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
   ): UniversalAgentWorkflowJob | null {
-    const approval = run.approvals.find((candidate) => candidate.status === 'pending');
-    if (!approval) {
-      return null;
-    }
-    return this.ensureWorkflowJobForApproval(run, request, approval, 'waiting_approval');
+    return this.workflowWorker.ensureWorkflowJobForWaitingApproval(run, request);
   }
 
   private ensureWorkflowJobForApproval(
@@ -1488,240 +917,27 @@ export class ZavorthAgentGateway {
     approval: UniversalApprovalRequest,
     status: UniversalAgentWorkflowJob['status'],
   ): UniversalAgentWorkflowJob {
-    const existing = this.findWorkflowJob(run.id, approval.id);
-    const now = this.nowIso();
-    if (existing && !isTerminalWorkflowStatus(existing)) {
-      existing.request = this.serializeRequestForWorkflow(request, run);
-      existing.status = status;
-      existing.updatedAt = now;
-      existing.maxAttempts = Math.max(1, existing.maxAttempts || this.workflowMaxAttempts);
-      if (status === 'queued') {
-        existing.nextRunAt = existing.nextRunAt || now;
-      }
-      this.workflowJobs.set(existing.id, existing);
-      return existing;
-    }
-
-    const job: UniversalAgentWorkflowJob = {
-      id: `${run.id}:resume:${approval.id}`,
-      kind: 'resume_after_approval',
-      runId: run.id,
-      approvalId: approval.id,
-      request: this.serializeRequestForWorkflow(request, run),
-      status,
-      createdAt: now,
-      updatedAt: now,
-      attempts: 0,
-      maxAttempts: this.workflowMaxAttempts,
-      leaseOwner: null,
-      leaseExpiresAt: null,
-      lockedAt: null,
-      heartbeatAt: null,
-      nextRunAt: status === 'queued' ? now : null,
-      backoffMs: this.workflowBackoffMs,
-      completedAt: null,
-      failedAt: null,
-      cancelledAt: null,
-      lastError: null,
-      resultRunStatus: run.status,
-      metadata: {
-        approvalRisk: approval.risk,
-        channel: run.channel,
-      },
-    };
-    this.workflowJobs.set(job.id, job);
-    return job;
+    return this.workflowWorker.ensureWorkflowJobForApproval(run, request, approval, status);
   }
 
   private findWorkflowJob(runId: string, approvalId: string): UniversalAgentWorkflowJob | null {
-    for (const job of this.workflowJobs.values()) {
-      if (job.runId === runId && job.approvalId === approvalId) {
-        return job;
-      }
-    }
-    return null;
-  }
-
-  private extractChannelMeshNormalizedInboundMessage(event: unknown): UniversalAgentRequest | null {
-    const gatewayEvent = toSerializableRecord(event);
-    if (gatewayEvent.type !== 'public_ws') {
-      return null;
-    }
-
-    const payload = toSerializableRecord(gatewayEvent.payload);
-    const message = toSerializableRecord(payload.payload);
-    if (normalizeText(message.topic) !== 'im_message') {
-      return null;
-    }
-
-    const data = toSerializableRecord(message.data);
-    const normalized = toSerializableRecord(data.normalizedInboundMessage);
-    return this.isChannelMeshUniversalAgentRequest(normalized) ? normalized : null;
-  }
-
-  private isChannelMeshUniversalAgentRequest(input: Record<string, unknown>): input is UniversalAgentRequest {
-    const channel = normalizeText(input.channel);
-    return (
-      normalizeText(input.userId) !== '' &&
-      normalizeText(input.sessionId) !== '' &&
-      normalizeText(input.text) !== '' &&
-      ['web', 'cli', 'telegram', 'api', 'unknown'].includes(channel)
-    );
-  }
-
-  private decorateChannelMeshRequest(input: UniversalAgentRequest): UniversalAgentRequest {
-    return {
-      ...input,
-      metadata: {
-        ...toSerializableRecord(input.metadata),
-        channelMeshBridge: {
-          source: 'ZavorthAgentGateway.attachChannelMeshEventBus',
-          receivedAt: this.nowIso(),
-        },
-      },
-    };
+    return this.workflowWorker.findWorkflowJob(runId, approvalId);
   }
 
   private serializeRequestForWorkflow(input: UniversalAgentRequest, run: UniversalAgentRun): UniversalAgentRequest {
-    return {
-      traceId: input.traceId ?? run.traceId,
-      requestId: normalizeText(input.requestId, run.requestId),
-      userId: normalizeText(input.userId, run.userId),
-      sessionId: input.sessionId ?? run.sessionId,
-      channel: input.channel || run.channel,
-      text: normalizeText(input.text, run.input),
-      workspace: input.workspace ?? run.workspace ?? null,
-      replyPort: input.replyPort || run.replyPorts[0],
-      requestedTools: Array.isArray(input.requestedTools)
-        ? [...input.requestedTools]
-        : run.toolExposure.tools.map((tool) => tool.id),
-      modelProfile: input.modelProfile || run.modelProfile,
-      metadata: {
-        ...toSerializableRecord(run.metadata),
-        ...toSerializableRecord(input.metadata),
-      },
-    };
+    return this.workflowWorker.serializeRequestForWorkflow(input, run);
   }
 
   private buildRequestFromRun(run: UniversalAgentRun): UniversalAgentRequest {
-    return {
-      traceId: run.traceId,
-      requestId: run.requestId,
-      userId: run.userId,
-      sessionId: run.sessionId,
-      channel: run.channel,
-      text: run.input,
-      workspace: run.workspace ?? null,
-      replyPort: run.replyPorts[0],
-      requestedTools: run.toolExposure.tools.map((tool) => tool.id),
-      modelProfile: run.modelProfile,
-      metadata: toSerializableRecord(run.metadata),
-    };
+    return this.workflowWorker.buildRequestFromRun(run);
   }
 
   private mergeExecutionOptions(
     base: AgentRunExecutionOptions | undefined,
     override: AgentRunExecutionOptions,
   ): AgentRunExecutionOptions {
-    const merged: AgentRunExecutionOptions = { ...(base || {}) };
-    if ('executor' in override) {
-      merged.executor = override.executor;
-    }
-    return merged;
+    return this.workflowWorker.mergeExecutionOptions(base, override);
   }
-
-  private resolveWorkflowFailureMessage(run: UniversalAgentRun): string {
-    const failureSemantics = toSerializableRecord(run.metadata?.failureSemantics);
-    return normalizeText(failureSemantics.message, normalizeText(run.summary, 'Executor duravel failed.'));
-  }
-
-  private buildReplies(run: UniversalAgentRun, text: string, createdAt: string): UniversalReplyPacket[] {
-    const port = run.replyPorts[0];
-    if (!port) {
-      return [];
-    }
-    return [
-      {
-        id: `${run.id}:reply:${createdAt}`,
-        runId: run.id,
-        port,
-        text,
-        createdAt,
-        metadata: {
-          channel: port.kind,
-          sessionId: run.sessionId,
-        },
-      },
-    ];
-  }
-
-  private claimQueuedWorkflowJobs(limit: number): UniversalAgentWorkflowJob[] {
-    const now = this.nowIso();
-    const claimed = this.workflowQueueStore.claimQueuedJobs({
-      workerId: this.workflowWorkerId,
-      now,
-      leaseMs: this.workflowLeaseMs,
-      limit,
-    });
-
-    claimed.forEach((job) => this.workflowJobs.set(job.id, job));
-    return claimed;
-  }
-
-  private releaseExpiredWorkflowLeases(): void {
-    const now = this.nowIso();
-    const recovered = this.workflowQueueStore.releaseExpiredLeases({ now });
-    if (recovered.length > 0) {
-      recovered.forEach((job) => this.workflowJobs.set(job.id, job));
-    }
-  }
-
-  private applyWorkflowFailure(
-    job: UniversalAgentWorkflowJob,
-    run: UniversalAgentRun,
-    message: string,
-    failedAt: string,
-  ): void {
-    const shouldRetry = job.attempts < job.maxAttempts;
-    job.updatedAt = failedAt;
-    job.lastError = message;
-    job.resultRunStatus = shouldRetry ? 'queued' : 'failed';
-    job.failedAt = failedAt;
-    job.completedAt = null;
-
-    if (shouldRetry) {
-      const backoffMs = this.computeBackoffMs(job);
-      job.status = 'queued';
-      job.backoffMs = backoffMs;
-      job.nextRunAt = this.addMs(failedAt, backoffMs);
-      this.clearWorkflowLease(job);
-      run.status = 'queued';
-      run.summary = `Durable workflow failed and was rescheduled: ${message}`;
-      return;
-    }
-
-    job.status = 'failed';
-    job.nextRunAt = null;
-    this.clearWorkflowLease(job);
-    run.status = 'failed';
-    run.summary = message;
-  }
-
-  private clearWorkflowLease(job: UniversalAgentWorkflowJob): void {
-    job.leaseOwner = null;
-    job.leaseExpiresAt = null;
-    job.lockedAt = null;
-    job.heartbeatAt = null;
-  }
-
-  private computeBackoffMs(job: UniversalAgentWorkflowJob): number {
-    return computeRetryDelayMs({
-      baseDelayMs: this.workflowBackoffMs,
-      attempt: job.attempts - 1,
-      maxDelayMs: this.workflowMaxBackoffMs,
-    });
-  }
-
   private hydrateRuns(): void {
     for (const run of this.runStore.loadRuns()) {
       this.runs.set(run.id, this.ensureRunTraceId(run));
