@@ -1,0 +1,158 @@
+{
+    "version":  1,
+    "policy":  "shrink-only",
+    "note":  "Per-module ceilings for src/bootstrap composition roots, measured 2026-10-05 after the family and foundation decomposition. Ceilings may only decrease. A module absent from this file is held to globalCeiling until measured, so a new composition root cannot escape the audit by not being registered here.",
+    "globalCeiling":  35,
+    "modules":  {
+                    "src/bootstrap/bootstrapChannelGateways.ts":  {
+                                                                      "wiringImports":  3
+                                                                  },
+                    "src/bootstrap/bootstrapContextEngine.ts":  {
+                                                                    "wiringImports":  7
+                                                                },
+                    "src/bootstrap/bootstrapFoundation.ts":  {
+                                                                 "wiringImports":  53
+                                                             },
+                    "src/bootstrap/bootstrapFoundationComposition.ts":  {
+                                                                            "wiringImports":  2
+                                                                        },
+                    "src/bootstrap/bootstrapRuntime.ts":  {
+                                                              "wiringImports":  10
+                                                          },
+                    "src/bootstrap/bootstrapShutdown.ts":  {
+                                                               "wiringImports":  8
+                                                           },
+                    "src/bootstrap/bootstrapSupervisor.ts":  {
+                                                                 "wiringImports":  4
+                                                             },
+                    "src/bootstrap/bootstrapSurface.ts":  {
+                                                              "wiringImports":  0
+                                                          },
+                    "src/bootstrap/bootstrapSurfaceComposition.ts":  {
+                                                                         "wiringImports":  19
+                                                                     },
+                    "src/bootstrap/bootstrapSurfaceWatchers.ts":  {
+                                                                      "wiringImports":  0
+                                                                  },
+                    "src/bootstrap/bootstrapTelegramSurface.ts":  {
+                                                                      "wiringImports":  3
+                                                                  },
+                    "src/bootstrap/bootstrapToolRuntime.Coding.ts":  {
+                                                                         "wiringImports":  21
+                                                                     },
+                    "src/bootstrap/bootstrapToolRuntime.Core.AgentControl.ts":  {
+                                                                                    "wiringImports":  12
+                                                                                },
+                    "src/bootstrap/bootstrapToolRuntime.Core.Environment.ts":  {
+                                                                                   "wiringImports":  12
+                                                                               },
+                    "src/bootstrap/bootstrapToolRuntime.Core.Recall.ts":  {
+                                                                              "wiringImports":  6
+                                                                          },
+                    "src/bootstrap/bootstrapToolRuntime.Core.Selfmod.ts":  {
+                                                                               "wiringImports":  4
+                                                                           },
+                    "src/bootstrap/bootstrapToolRuntime.Core.SessionAgents.ts":  {
+                                                                                     "wiringImports":  11
+                                                                                 },
+                    "src/bootstrap/bootstrapToolRuntime.Core.ts":  {
+                                                                       "wiringImports":  10
+                                                                   },
+                    "src/bootstrap/bootstrapToolRuntime.Core.Workspace.ts":  {
+                                                                                 "wiringImports":  6
+                                                                             },
+                    "src/bootstrap/bootstrapToolRuntime.Mcp.ts":  {
+                                                                      "wiringImports":  5
+                                                                  },
+                    "src/bootstrap/bootstrapToolRuntime.Media.ts":  {
+                                                                        "wiringImports":  28
+                                                                    },
+                    "src/bootstrap/bootstrapToolRuntime.Network.Collaboration.ts":  {
+                                                                                        "wiringImports":  6
+                                                                                    },
+                    "src/bootstrap/bootstrapToolRuntime.Network.DevOps.ts":  {
+                                                                                 "wiringImports":  11
+                                                                             },
+                    "src/bootstrap/bootstrapToolRuntime.Network.GovernedAdapters.ts":  {
+                                                                                           "wiringImports":  6
+                                                                                       },
+                    "src/bootstrap/bootstrapToolRuntime.Network.Infrastructure.ts":  {
+                                                                                         "wiringImports":  9
+                                                                                     },
+                    "src/bootstrap/bootstrapToolRuntime.Network.Platform.ts":  {
+                                                                                   "wiringImports":  8
+                                                                               },
+                    "src/bootstrap/bootstrapToolRuntime.Network.ts":  {
+                                                                          "wiringImports":  6
+                                                                      },
+                    "src/bootstrap/bootstrapToolRuntime.Network.Web.ts":  {
+                                                                              "wiringImports":  8
+                                                                          },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Analytics.ts":  {
+                                                                                    "wiringImports":  3
+                                                                                },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Companion.ts":  {
+                                                                                    "wiringImports":  2
+                                                                                },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Diagnostics.ts":  {
+                                                                                      "wiringImports":  2
+                                                                                  },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Infrastructure.ts":  {
+                                                                                         "wiringImports":  6
+                                                                                     },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Knowledge.ts":  {
+                                                                                    "wiringImports":  6
+                                                                                },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Llm.ts":  {
+                                                                              "wiringImports":  10
+                                                                          },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Media.ts":  {
+                                                                                "wiringImports":  3
+                                                                            },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Memory.ts":  {
+                                                                                 "wiringImports":  10
+                                                                             },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Os.ts":  {
+                                                                             "wiringImports":  13
+                                                                         },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Providers.ts":  {
+                                                                                    "wiringImports":  3
+                                                                                },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Tools.ts":  {
+                                                                                "wiringImports":  12
+                                                                            },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.ts":  {
+                                                                          "wiringImports":  13
+                                                                      },
+                    "src/bootstrap/bootstrapToolRuntime.Plugins.Workspace.ts":  {
+                                                                                    "wiringImports":  7
+                                                                                },
+                    "src/bootstrap/bootstrapToolRuntime.ts":  {
+                                                                  "wiringImports":  23
+                                                              },
+                    "src/bootstrap/bootstrapTypes.ts":  {
+                                                            "wiringImports":  0
+                                                        },
+                    "src/bootstrap/operatorSurfaceComposition.ts":  {
+                                                                        "wiringImports":  13
+                                                                    },
+                    "src/bootstrap/operatorSurfaceFactories.ts":  {
+                                                                      "wiringImports":  9
+                                                                  },
+                    "src/bootstrap/selfConfigWiring.ts":  {
+                                                              "wiringImports":  8
+                                                          },
+                    "src/bootstrap/ServiceCompositionRoot.ts":  {
+                                                                    "wiringImports":  11
+                                                                },
+                    "src/bootstrap/ServiceRegistry.ts":  {
+                                                             "wiringImports":  2
+                                                         },
+                    "src/bootstrap/ServiceTokens.ts":  {
+                                                           "wiringImports":  0
+                                                       },
+                    "src/bootstrap/surfaceRuntimeFactories.ts":  {
+                                                                     "wiringImports":  29
+                                                                 }
+                }
+}

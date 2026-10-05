@@ -1,15 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import ts from 'typescript';
 
-type FileSnapshot = {
+export type FileSnapshot = {
   relativePath: string;
   absolutePath: string;
   lines: number;
-  anyCount: number;
+  generated: boolean;
 };
 
-type RuleSnapshot = {
+export type RuleSnapshot = {
   id: string;
   label: string;
   status: 'passed' | 'failed';
@@ -18,11 +19,23 @@ type RuleSnapshot = {
   violations: string[];
 };
 
-const argv = process.argv.slice(2);
-const asJson = argv.includes('--json');
+/**
+ * Provenance markers emitted by the generators that own machine-authored sources.
+ * Detection is by marker rather than by directory so a hand-written file parked in a
+ * generated-code folder is still held to the size limit.
+ */
+const GENERATED_ARTIFACT_MARKERS = [
+  'AUTO-GENERATED',
+  '@generated',
+  'Generated builtin catalog',
+  'Regenerate with:',
+] as const;
+const GENERATED_HEADER_LINES = 5;
+
+// Read once at module scope so the rule builders can resolve real workspace paths when
+// they are invoked. Reading cwd is the only module-level side effect left; the analysis
+// itself only runs when this file is the Node entry point (see the guard at the bottom).
 const workspaceRoot = process.cwd();
-const sourceRoot = path.join(workspaceRoot, 'src');
-const testsRoot = path.join(workspaceRoot, 'tests');
 
 const MAX_SOURCE_LINES = 1500;
 const MAX_SERVICES_TEST_LINES = 1900;
@@ -31,6 +44,7 @@ const MAX_PUBLIC_PACKAGE_SCRIPTS = 350;
 const MAX_NEW_SOURCE_FILE_LINES = 800;
 const MAX_NEW_TEST_FILE_LINES = 1300;
 const MAX_COMPOSITION_ROOT_IMPORTS = 35;
+const COMPOSITION_ROOT_BASELINE_RELATIVE_PATH = 'scripts/architecture-hardening-baseline.json';
 const SERVICES_TEST_README = 'tests/services/README.md';
 const SKIPPED_SOURCE_DIRECTORIES = new Set([
   '.next',
@@ -124,83 +138,101 @@ const anyBudgets = [
   {
     id: 'bootstrap-any-budget',
     label: 'bootstrap any budget',
-    target: 'src/bootstrap must remain free of any occurrences',
+    target: 'src/bootstrap must remain free of any types',
     max: 0,
     include: (file: FileSnapshot) => file.relativePath.startsWith('src/bootstrap/'),
   },
   {
     id: 'telegram-any-budget',
     label: 'Telegram any budget',
-    target: 'src/telegram must stay at or below 303 any occurrences',
-    max: 303,
-    include: (file: FileSnapshot) => file.relativePath.startsWith('src/telegram/'),
+    target: 'the Telegram transport cluster must stay at or below 40 any types',
+    max: 40,
+    include: (file: FileSnapshot) => file.relativePath.startsWith('src/domain/channels/infrastructure/transports/telegram/'),
   },
   {
     id: 'surface-any-budget',
     label: 'surface domain any budget',
-    target: 'src/domain/surface must stay at or below 673 any occurrences during controlled migration',
+    target: 'src/domain/surface must stay at or below 673 any types during controlled migration',
     max: 673,
     include: (file: FileSnapshot) => file.relativePath.startsWith('src/domain/surface/'),
   },
   {
     id: 'services-root-any-budget',
     label: 'root services any budget',
-    target: 'src/services/*.ts must stay at or below 1043 any occurrences during controlled migration',
+    target: 'src/services/*.ts must stay at or below 1043 any types during controlled migration',
     max: 1043,
-    include: (file: FileSnapshot) => /^src\/services\/[^/]+\.tsx...$/.test(file.relativePath),
+    include: (file: FileSnapshot) => /^src\/services\/[^/]+\.tsx?$/.test(file.relativePath),
   },
 ];
 
-const sourceFiles = readSnapshots(sourceRoot, 'src');
-const testFiles = readSnapshots(testsRoot, 'tests');
-const rules = [
-  buildPackageScriptSurfaceRule(),
-  buildSourceLineRule(sourceFiles),
-  buildNewFileLineRule([...sourceFiles, ...testFiles]),
-  buildServicesTestBoundaryRule(testFiles),
-  buildBootstrapBarrelRule(sourceFiles),
-  buildCompositionRootDependencyRule(sourceFiles),
-  buildServicesTestRule(testFiles),
-  buildLargeTestOwnershipRule(testFiles),
-  ...anyBudgets.map((budget) => buildAnyBudgetRule(sourceFiles, budget)),
-];
-const failedRules = rules.filter((rule) => rule.status === 'failed');
+/**
+ * CLI entry point. The workspace analysis lives in a function instead of module scope so
+ * tests can import the rule builders without triggering a full scan; the print and
+ * exit-code contract only runs for real CLI invocations.
+ */
+export function runArchitectureHardeningCheckCli(): void {
+  const argv = process.argv.slice(2);
+  const asJson = argv.includes('--json');
+  const sourceFiles = readSnapshots(path.join(workspaceRoot, 'src'), 'src');
+  const testFiles = readSnapshots(path.join(workspaceRoot, 'tests'), 'tests');
+  const rules = [
+    buildPackageScriptSurfaceRule(),
+    buildSourceLineRule(sourceFiles),
+    buildNewFileLineRule([...sourceFiles, ...testFiles]),
+    buildServicesTestBoundaryRule(testFiles),
+    buildBootstrapBarrelRule(sourceFiles),
+    buildCompositionRootDependencyRule(sourceFiles),
+    buildServicesTestRule(testFiles),
+    buildLargeTestOwnershipRule(testFiles),
+    ...anyBudgets.map((budget) => buildAnyBudgetRule(sourceFiles, budget)),
+  ];
+  const failedRules = rules.filter((rule) => rule.status === 'failed');
 
-const snapshot = {
-  generatedAt: new Date().toISOString(),
-  workspaceRoot,
-  summary: {
-    status: failedRules.length > 0 ? 'failed' : 'passed',
-    rules: rules.length,
-    failedRules: failedRules.length,
-    sourceFiles: sourceFiles.length,
-    testFiles: testFiles.length,
-  },
-  rules,
-};
+  const snapshot = {
+    generatedAt: new Date().toISOString(),
+    workspaceRoot,
+    summary: {
+      status: failedRules.length > 0 ? 'failed' : 'passed',
+      rules: rules.length,
+      failedRules: failedRules.length,
+      sourceFiles: sourceFiles.length,
+      testFiles: testFiles.length,
+    },
+    rules,
+  };
 
-if (asJson) {
-  console.log(JSON.stringify(snapshot, null, 2));
-} else {
-  console.log('[architecture-hardening] checking hardening thresholds');
-  for (const rule of rules) {
-    const marker = rule.status === 'passed' ? 'ok' : 'fail';
-    console.log(`[architecture-hardening] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
-    for (const violation of rule.violations.slice(0, 8)) {
-      console.log(`  - ${violation}`);
+  if (asJson) {
+    console.log(JSON.stringify(snapshot, null, 2));
+  } else {
+    console.log('[architecture-hardening] checking hardening thresholds');
+    for (const rule of rules) {
+      const marker = rule.status === 'passed' ? 'ok' : 'fail';
+      console.log(`[architecture-hardening] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
+      for (const violation of rule.violations.slice(0, 8)) {
+        console.log(`  - ${violation}`);
+      }
     }
+  }
+
+  if (failedRules.length > 0) {
+    process.exitCode = 1;
   }
 }
 
-if (failedRules.length > 0) {
-  process.exitCode = 1;
+const executedAsScript =
+  typeof require !== 'undefined'
+  && typeof module !== 'undefined'
+  && require.main === module;
+
+if (executedAsScript) {
+  runArchitectureHardeningCheckCli();
 }
 
-function isGeneratedCatalogArtifact(file: FileSnapshot): boolean {
-  return file.relativePath.includes('localization/catalogs/');
+export function isGeneratedCatalogArtifact(file: FileSnapshot): boolean {
+  return file.generated;
 }
 
-function buildSourceLineRule(files: FileSnapshot[]): RuleSnapshot {
+export function buildSourceLineRule(files: FileSnapshot[]): RuleSnapshot {
   const violations = files
     .filter((file) => file.lines > MAX_SOURCE_LINES)
     .filter((file) => !isGeneratedCatalogArtifact(file))
@@ -216,7 +248,7 @@ function buildSourceLineRule(files: FileSnapshot[]): RuleSnapshot {
   };
 }
 
-function buildPackageScriptSurfaceRule(): RuleSnapshot {
+export function buildPackageScriptSurfaceRule(): RuleSnapshot {
   const packageJsonPath = path.join(workspaceRoot, 'package.json');
   const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
     scripts?: Record<string, string>;
@@ -236,7 +268,7 @@ function buildPackageScriptSurfaceRule(): RuleSnapshot {
   };
 }
 
-function buildNewFileLineRule(files: FileSnapshot[]): RuleSnapshot {
+export function buildNewFileLineRule(files: FileSnapshot[]): RuleSnapshot {
   const newPaths = readNewWorkspacePaths();
   const violations = files
     .filter((file) => newPaths.has(file.relativePath))
@@ -264,7 +296,7 @@ function buildNewFileLineRule(files: FileSnapshot[]): RuleSnapshot {
   };
 }
 
-function buildServicesTestBoundaryRule(files: FileSnapshot[]): RuleSnapshot {
+export function buildServicesTestBoundaryRule(files: FileSnapshot[]): RuleSnapshot {
   const newPaths = readNewWorkspacePaths();
   const readmePath = path.join(workspaceRoot, SERVICES_TEST_README);
   const violations = !fs.existsSync(readmePath)
@@ -291,7 +323,7 @@ function buildServicesTestBoundaryRule(files: FileSnapshot[]): RuleSnapshot {
   };
 }
 
-function buildBootstrapBarrelRule(files: FileSnapshot[]): RuleSnapshot {
+export function buildBootstrapBarrelRule(files: FileSnapshot[]): RuleSnapshot {
   const barrel = files.find((file) => file.relativePath === 'src/bootstrap/bootstrapSurface.ts');
   const exportOnly = barrel
     ? fs.readFileSync(barrel.absolutePath, 'utf8')
@@ -314,42 +346,109 @@ function buildBootstrapBarrelRule(files: FileSnapshot[]): RuleSnapshot {
   };
 }
 
-function buildCompositionRootDependencyRule(files: FileSnapshot[]): RuleSnapshot {
-  const compositionRoots = [
-    'src/bootstrap/bootstrapSurfaceComposition.ts',
-    'src/bootstrap/bootstrapTelegramSurface.ts',
-    'src/bootstrap/bootstrapRuntime.ts',
-    'src/bootstrap/bootstrapToolRuntime.ts',
-  ];
+export type CompositionRootAudit = {
+  relativePath: string;
+  wiringImports: number;
+  barrelReexports: number;
+};
+
+/**
+ * Composition roots are the one layer where broad fan-out is legitimate, so the limit exists
+ * to catch a specific degeneration rather than raw size:
+ *
+ *  1. a god object that wires every tool, provider and transport in one file;
+ *  2. a barrel in disguise, where the fan-out is only re-exports rather than construction;
+ *  3. a missing seam, where an import should have been a port bound elsewhere.
+ *
+ * Modules are discovered by shape, never by a hardcoded list, so a new composition-root
+ * module cannot escape the audit by not being registered. Barrel re-exports are counted
+ * separately and rejected outright: inside a composition root they add indirection without
+ * adding construction.
+ */
+export function buildCompositionRootDependencyRule(files: FileSnapshot[]): RuleSnapshot {
+  const compositionRoots = files
+    .filter((file) => /^src\/bootstrap\/[^/]+\.tsx?$/.test(file.relativePath))
+    .map((file) => ({ relativePath: file.relativePath, ...auditCompositionRoot(file.absolutePath) }));
   const violations: string[] = [];
 
-  for (const relativePath of compositionRoots) {
-    const file = files.find((candidate) => candidate.relativePath === relativePath);
-    if (!file) {
-      violations.push(`${relativePath}: composition root missing`);
+  for (const audit of compositionRoots) {
+    if (audit.barrelReexports > 0 && audit.wiringImports > 0) {
+      violations.push(
+        `${audit.relativePath}: ${audit.barrelReexports} barrel re-export(s) alongside ${audit.wiringImports} wiring import(s); a composition root must construct, not re-export`,
+      );
+    }
+    const ceiling = compositionRootCeiling(audit.relativePath);
+    if (ceiling === null) {
+      violations.push(
+        `${audit.relativePath}: no recorded ceiling in ${COMPOSITION_ROOT_BASELINE_RELATIVE_PATH}; new composition roots are held to ${MAX_COMPOSITION_ROOT_IMPORTS} until measured`,
+      );
       continue;
     }
-
-    const imports = fs
-      .readFileSync(file.absolutePath, 'utf8')
-      .split(/\r?\n/)
-      .filter((line) => /^import\s/.test(line.trim())).length;
-    if (imports > MAX_COMPOSITION_ROOT_IMPORTS) {
-      violations.push(`${relativePath}: ${imports} direct imports; limit ${MAX_COMPOSITION_ROOT_IMPORTS}`);
+    if (audit.wiringImports > ceiling) {
+      violations.push(`${audit.relativePath}: ${audit.wiringImports} wiring imports; ceiling ${ceiling}`);
     }
   }
 
+  const wiringTotal = compositionRoots.reduce((total, audit) => total + audit.wiringImports, 0);
+  const barrelTotal = compositionRoots.reduce((total, audit) => total + audit.barrelReexports, 0);
   return {
     id: 'composition-root-dependency-limit',
     label: 'composition root dependencies',
     status: violations.length > 0 ? 'failed' : 'passed',
-    observed: `${compositionRoots.length} composition root(s) audited`,
-    target: `composition roots <= ${MAX_COMPOSITION_ROOT_IMPORTS} direct imports`,
+    observed: `${compositionRoots.length} composition root(s) audited, ${wiringTotal} wiring import(s), ${barrelTotal} barrel re-export(s)`,
+    target: `each composition root <= ${MAX_COMPOSITION_ROOT_IMPORTS} wiring imports and 0 barrel re-exports`,
     violations,
   };
 }
 
-function buildServicesTestRule(files: FileSnapshot[]): RuleSnapshot {
+function compositionRootCeiling(relativePath: string): number | null {
+  const baseline = loadCompositionRootBaseline();
+  const recorded = baseline.modules[relativePath];
+  return typeof recorded?.wiringImports === 'number' ? recorded.wiringImports : null;
+}
+
+function loadCompositionRootBaseline(): { modules: Record<string, { wiringImports: number }> } {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(workspaceRoot, COMPOSITION_ROOT_BASELINE_RELATIVE_PATH), 'utf8'),
+    ) as { modules: Record<string, { wiringImports: number }> };
+  } catch {
+    return { modules: {} };
+  }
+}
+
+export function auditCompositionRoot(absolutePath: string): CompositionRootAudit {
+  const scriptKind = absolutePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    absolutePath,
+    fs.readFileSync(absolutePath, 'utf8'),
+    ts.ScriptTarget.Latest,
+    /* setParentNodes */ false,
+    scriptKind,
+  );
+  let wiringImports = 0;
+  let barrelReexports = 0;
+
+  for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      if (statement.importClause?.isTypeOnly === true) {
+        continue;
+      }
+      wiringImports += 1;
+      continue;
+    }
+    if (ts.isExportDeclaration(statement) && statement.moduleSpecifier) {
+      if (statement.isTypeOnly === true) {
+        continue;
+      }
+      barrelReexports += 1;
+    }
+  }
+
+  return { relativePath: path.relative(workspaceRoot, absolutePath).replace(/\\/g, '/'), wiringImports, barrelReexports };
+}
+
+export function buildServicesTestRule(files: FileSnapshot[]): RuleSnapshot {
   const violations = files
     .filter((file) => file.relativePath.startsWith('tests/services/'))
     .filter((file) => file.lines > MAX_SERVICES_TEST_LINES)
@@ -364,7 +463,7 @@ function buildServicesTestRule(files: FileSnapshot[]): RuleSnapshot {
   };
 }
 
-function buildLargeTestOwnershipRule(files: FileSnapshot[]): RuleSnapshot {
+export function buildLargeTestOwnershipRule(files: FileSnapshot[]): RuleSnapshot {
   const violations = files
     .filter((file) => file.lines > MAX_LARGE_TEST_LINES)
     .filter((file) => !isAllowedLargeTest(file.relativePath))
@@ -379,7 +478,7 @@ function buildLargeTestOwnershipRule(files: FileSnapshot[]): RuleSnapshot {
   };
 }
 
-function buildAnyBudgetRule(
+export function buildAnyBudgetRule(
   files: FileSnapshot[],
   budget: {
     id: string;
@@ -390,19 +489,36 @@ function buildAnyBudgetRule(
   },
 ): RuleSnapshot {
   const matching = files.filter((file) => budget.include(file));
-  const total = matching.reduce((sum, file) => sum + file.anyCount, 0);
-  const offenders = matching
-    .filter((file) => file.anyCount > 0)
-    .sort((left, right) => right.anyCount - left.anyCount)
-    .slice(0, 8)
-    .map((file) => `${file.relativePath}: ${file.anyCount}`);
+  if (matching.length === 0) {
+    return {
+      id: budget.id,
+      label: budget.label,
+      status: 'failed',
+      observed: '0 audited file(s)',
+      target: budget.target,
+      violations: [
+        `budget matched no source file, so it can never detect a breach; retarget it at the live subtree or retire it`,
+      ],
+    };
+  }
+  const offenders: Array<{ relativePath: string; anyCount: number }> = [];
+  let total = 0;
+  for (const file of matching) {
+    const anyCount = countAnyTypeNodes(file.absolutePath, fs.readFileSync(file.absolutePath, 'utf8'));
+    if (anyCount === 0) {
+      continue;
+    }
+    total += anyCount;
+    offenders.push({ relativePath: file.relativePath, anyCount });
+  }
+  offenders.sort((left, right) => right.anyCount - left.anyCount);
   return {
     id: budget.id,
     label: budget.label,
     status: total > budget.max ? 'failed' : 'passed',
-    observed: `${total} any occurrence(s)`,
+    observed: `${total} any type node(s) across ${matching.length} audited file(s)`,
     target: budget.target,
-    violations: total > budget.max ? offenders : [],
+    violations: total > budget.max ? offenders.slice(0, 8).map((entry) => `${entry.relativePath}: ${entry.anyCount}`) : [],
   };
 }
 
@@ -445,9 +561,40 @@ function readSnapshots(root: string, topLevel: string): FileSnapshot[] {
         absolutePath,
         relativePath,
         lines: contents.split(/\r?\n/).length,
-        anyCount: (contents.match(/\bany\b/g) || []).length,
+        generated: hasGeneratedProvenance(contents),
       };
     });
+}
+
+export function hasGeneratedProvenance(contents: string): boolean {
+  const header = contents.split(/\r?\n/).slice(0, GENERATED_HEADER_LINES).join('\n');
+  return GENERATED_ARTIFACT_MARKERS.some((marker) => header.includes(marker));
+}
+
+/**
+ * Counts `any` occurrences that the TypeScript compiler actually resolves as the `any`
+ * type. A word-boundary regex over raw text cannot distinguish the type from the English
+ * word in a comment or a string literal, so a gate built on one can be satisfied by prose.
+ */
+export function countAnyTypeNodes(absolutePath: string, contents: string): number {
+  const scriptKind = absolutePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    absolutePath,
+    contents,
+    ts.ScriptTarget.Latest,
+    /* setParentNodes */ false,
+    scriptKind,
+  );
+  let count = 0;
+  const visit = (node: ts.Node): void => {
+    if (node.kind === ts.SyntaxKind.AnyKeyword) {
+      count += 1;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  ts.forEachChild(sourceFile, visit);
+  return count;
 }
 
 function walk(directory: string): string[] {
