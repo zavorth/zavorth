@@ -214,6 +214,22 @@ export class Database {
     return db;
   }
 
+  /**
+   * Closes and forgets the singleton so test harnesses can isolate stores.
+   * Production code never calls this: the runtime keeps one database.
+   */
+  public static resetForTests(): void {
+    if (Database.instance) {
+      try {
+        Database.instance.close();
+      } catch {
+        // Ignore close failures during teardown.
+      }
+    }
+    Database.instance = null;
+    Database.initPromise = null;
+  }
+
   public static async getInstance(): Promise<Database> {
     if (Database.instance) {
       return Database.instance;

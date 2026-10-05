@@ -15,6 +15,7 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'hello',
   'ping',
   'subscribe',
+  'cron.manage',
   'session.create',
   'session.list',
   'session.patch',

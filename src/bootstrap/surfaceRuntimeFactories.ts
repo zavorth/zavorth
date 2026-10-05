@@ -29,6 +29,7 @@ import { MemoryService } from '../services/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
 import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
+import { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import type { PermissionService } from '../services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
@@ -174,6 +175,36 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     ));
   registerOnce(ServiceTokens.CentralChannelRuntime, (resolver) =>
     new CentralChannelRuntimeService(centralChannelRuntimeDeps(resolver, deps)));
+
+  // Live scheduled-task dispatch: engine commands run through the same
+  // orchestrator every channel uses. Attached only here — a runtime without
+  // a surface keeps the engine in listener-only mode instead of guessing an
+  // executor, and the recurring-automation profile gate still owns whether
+  // the dispatch loop actually ticks.
+  resolveSchedulerEngineOnce().start(async (command, userId, task) => {
+    const coreOrchestrator = ServiceRegistry.get(ServiceTokens.CoreOrchestrator);
+    let summary = '';
+    await coreOrchestrator.processMessage({
+      platform: 'api',
+      userId,
+      chatId: `scheduled:${task?.id ?? 'unknown'}`,
+      isGroup: false,
+      rawText: command,
+      reply: async (text: string) => {
+        summary = text;
+      },
+      editMessage: async () => {},
+    });
+    return { summary };
+  });
+
+  // The unified automations hub is the single listing and dispatch port over
+  // the engine (bp_/cron_/rt_ declared sources); surfaces consume it from the
+  // container instead of building private instances.
+  registerOnce(ServiceTokens.AutomationHub, (hubResolver) =>
+    new AutomationHubService({
+      schedulerService: hubResolver.get(ServiceTokens.SchedulerEngine),
+    }));
 }
 
 function resolveSharedPermissionService(botGateway: BotGateway) {

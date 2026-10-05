@@ -13,7 +13,6 @@ import { GoalLoopWorkerService } from '../services/GoalLoopWorkerService.js';
 import { registerLlmScheduleResolver } from '../services/scheduling/NaturalScheduleParser.js';
 import { LlmScheduleResolverService } from '../services/scheduling/LlmScheduleResolverService.js';
 import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
-import { ZavorthSchedulerTool } from '../tools/ZavorthSchedulerTool.js';
 import { GoalPlaneService } from '../services/GoalPlaneService.js';
 import { TaskManager } from '../orchestrator/TaskManager.js';
 import { TaskPlaneService } from '../services/TaskPlaneService.js';
@@ -373,15 +372,10 @@ export async function initializeBootstrapFoundation(
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
   }));
 
-  // The single production tick loop — idempotent, unref'd timer;
-  // stopped again by stopRuntimeMaintenance().
-  void ZavorthSchedulerTool.getEngine().start().catch((error: unknown) => {
-    logRepo.log('warn', 'Bootstrap', `Scheduler engine failed to start: ${errorMessage(error)}`);
-  });
-
   // The unified governed scheduler engine starts in listener-only mode: its
   // tick hosts registered consumers (persona routines, future planes) while
-  // live task dispatch stays owned by the surfaces that provide a dispatcher.
+  // live task dispatch is attached by the surface runtime once a command
+  // dispatcher exists. Stopped again by stopRuntimeMaintenance().
   resolveSchedulerEngineOnce().start(null);
 
   let goalLoopDaemon: GoalLoopDaemonService | null = null;
@@ -498,7 +492,6 @@ export async function initializeBootstrapFoundation(
     stopRuntimeMaintenance() {
       AutonomousMemorySessionLifecycleBridge.teardown();
       goalLoopDaemon?.stop({ daemonId: 'bootstrap-goal-loop-daemon' });
-      ZavorthSchedulerTool.getEngine().stop();
       if (ServiceRegistry.has(ServiceTokens.SchedulerEngine)) {
         ServiceRegistry.get(ServiceTokens.SchedulerEngine).stop();
       }

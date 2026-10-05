@@ -80,6 +80,7 @@ import { ZavorthControlAuthService } from '../ZavorthControlAuthService.js';
 import { ZavorthControlClassicAccessService } from '../ZavorthControlClassicAccessService.js';
 import { ZavorthControlClassicAssetService } from '../ZavorthControlClassicAssetService.js';
 import { ZavorthControlCoreRouteService } from '../ZavorthControlCoreRouteService.js';
+import { ZavorthControlSchedulerRoutes } from '../ZavorthControlSchedulerRoutes.js';
 import { TrustedDeviceAccessService } from '../../../../../services/TrustedDeviceAccessService.js';
 import { ZavorthControlHttpSupportService } from '../ZavorthControlHttpSupportService.js';
 import { ZavorthControlLegacyRouteService } from '../ZavorthControlLegacyRouteService.js';
@@ -231,6 +232,7 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   service.proactivePermissions = new ZavorthProactivePermissionService();
   service.coreRoutes = new ZavorthControlCoreRouteService({
     localAccess: service.trustedDeviceAccess,
+    schedulerRoutes: new ZavorthControlSchedulerRoutes(),
   });
   service.httpSupport = new ZavorthControlHttpSupportService();
   service.legacyRoutes = new ZavorthControlLegacyRouteService();

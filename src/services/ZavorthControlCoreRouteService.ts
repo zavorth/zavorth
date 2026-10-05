@@ -188,6 +188,16 @@ export type ZavorthControlCoreRouteServiceOptions = {
   salesPackBusinessMode?: SalesPackBusinessModeService;
   salesPackChannelIo?: SalesPackChannelIoService;
   localAccess?: TrustedDeviceAccessService;
+  /** Serves the retired desktop cron REST contract from the unified scheduler engine. */
+  schedulerRoutes?: {
+    handleRequest(input: {
+      req: http.IncomingMessage;
+      res: http.ServerResponse;
+      url: URL;
+      pathname: string;
+      deps: ZavorthControlCoreRouteDeps;
+    }): Promise<boolean | null>;
+  } | null;
 };
 
 type SalesPackBusinessModeIdentity = {
@@ -202,6 +212,7 @@ export class ZavorthControlCoreRouteService {
   private readonly salesPackBusinessMode: SalesPackBusinessModeService;
   private readonly salesPackChannelIo: SalesPackChannelIoService;
   private readonly localAccessRoutes: TrustedDeviceAccessRouteService;
+  private readonly schedulerRoutes: ZavorthControlCoreRouteServiceOptions['schedulerRoutes'];
 
   private getCanonicalWorkspacePath(workspaceHint: string): string {
     if (!workspaceHint) {
@@ -286,6 +297,7 @@ export class ZavorthControlCoreRouteService {
       options.localAccess || new TrustedDeviceAccessService(),
       'zavorthControl-token',
     );
+    this.schedulerRoutes = options.schedulerRoutes || null;
   }
 
   public async handleRequest(
@@ -317,6 +329,10 @@ export class ZavorthControlCoreRouteService {
     const workspaceContext = {
       validateWorkspaceSession: this.validateWorkspaceSession.bind(this),
     };
+    const schedulerResult = this.schedulerRoutes
+      ? await this.schedulerRoutes.handleRequest(routeInput)
+      : null;
+    if (schedulerResult !== null) return schedulerResult;
     const approvalResult = await handleControlWorkspaceApprovalRoutes(routeInput, workspaceContext);
     if (approvalResult !== null) return approvalResult;
     const trustResult = await handleControlWorkspaceTrustRoutes(routeInput, workspaceContext);

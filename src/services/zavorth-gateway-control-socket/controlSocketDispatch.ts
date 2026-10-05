@@ -12,6 +12,7 @@ import type { ZavorthGatewayRuntimeSnapshot } from '../ZavorthGatewayRuntimeServ
 import { asErrorLike } from '../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../desktop-bridge/DesktopSessionResumeCompactionService.js';
 import { DesktopConfigBridgeService } from '../desktop-bridge/DesktopConfigBridgeService.js';
+import { handleCronManage } from './controlSocketCronManage.js';
 
 function parseGatewayControlSocketRequest(rawMessage: string): GatewayControlSocketRequest {
   return JSON.parse(rawMessage);
@@ -461,6 +462,14 @@ export async function handleGatewayControlSocketMessage(input: {
       cur[parts[parts.length - 1]] = value;
       configBridge.saveConfig(patch);
       input.sendResponse(requestId, { ok: true, key, value });
+      return;
+    }
+
+    if (method === 'cron.manage') {
+      const payload = await handleCronManage(params, {
+        getUserId: () => input.deps.getUserId() || 'gateway:operator',
+      });
+      input.sendResponse(requestId, payload);
       return;
     }
 

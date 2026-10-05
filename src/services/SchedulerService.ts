@@ -1,12 +1,16 @@
+import { createHash } from 'crypto';
 import { logger } from '../logger.js';
 import { tService } from '../i18n/services.js';
 import { v4 as uuidv4 } from 'uuid';
 import type {
   ZavorthScheduledTaskDeliveryStatus,
+  ZavorthScheduledTaskRunRecord,
 } from '../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { SchedulerRepository, type ScheduledTask } from '../storage/SchedulerRepository.js';
 import type { ZavorthAutomationDeliveryService } from './ZavorthAutomationDeliveryService.js';
 import { RuntimeProfileService } from './RuntimeProfileService.js';
+import { SystemPowerWakeLockService } from './system/SystemPowerWakeLockService.js';
+import { ScheduledRunDeliveryDispatcher } from './ScheduledRunDeliveryDispatcher.js';
 import {
   nextRunFromNaturalSchedule,
   parseNaturalSchedule,
@@ -169,6 +173,8 @@ export class SchedulerService {
   private readonly maxTaskMemoryMb: number;
   private readonly maxRetries: number;
   private readonly backoffMs: number;
+  private readonly staggerMs: number;
+  private lastTickAt: string | null = null;
   private runningCount = 0;
   private readonly runningTaskIds = new Set<string>();
 
@@ -186,6 +192,7 @@ export class SchedulerService {
       maxRetries?: number;
       backoffMs?: number;
       runRecorder?: SchedulerRunRecorder | null;
+      staggerMs?: number;
     } = {},
   ) {
     this.deliveryService = runtime.deliveryService || null;
@@ -197,6 +204,7 @@ export class SchedulerService {
     this.maxTaskMemoryMb = Math.max(64, Math.min(runtime.maxTaskMemoryMb || 256, 4096));
     this.maxRetries = Math.max(0, Math.min(runtime.maxRetries || 2, 5));
     this.backoffMs = Math.max(1_000, Math.min(runtime.backoffMs || 30 * 1000, 10 * 60 * 1000));
+    this.staggerMs = Math.max(0, Math.min(runtime.staggerMs ?? 15_000, 5 * 60 * 1000));
   }
 
   /**
@@ -230,6 +238,11 @@ export class SchedulerService {
       clearInterval(this.timer);
       this.timer = null;
     }
+  }
+
+  /** ISO timestamp of the last tick observed by this engine instance. */
+  public getLastTickAt(): string | null {
+    return this.lastTickAt;
   }
 
   /**
@@ -304,13 +317,14 @@ export class SchedulerService {
       governedScheduledTask?: SchedulerGovernedScheduledTaskMetadata | null;
     },
   ): ScheduledTask {
-    const nextRun = this.calculateNextRun(parsed.normalized, new Date());
+    const taskId = uuidv4();
+    const nextRun = this.calculateNextRun(parsed.normalized, new Date(), taskId);
     if (!nextRun) {
       throw new Error('Could not calculate the next schedule execution.');
     }
 
     const task: ScheduledTask = {
-      id: uuidv4(),
+      id: taskId,
       command,
       schedule: parsed.normalized,
       created_at: new Date().toISOString(),
@@ -386,6 +400,70 @@ export class SchedulerService {
     return this.getTask(id);
   }
 
+  /**
+   * Updates the editable surface of a task: executable prompt, display name,
+   * schedule, or delivery wiring. A schedule change re-resolves the payload
+   * (natural language included) and recomputes the next run with the task's
+   * stagger seed so editing never disturbs another task's offset.
+   */
+  public async updateTask(
+    id: string,
+    input: {
+      command?: string | null;
+      intentText?: string | null;
+      schedule?: string | null;
+      delivery?: string | null;
+      deliveryTarget?: string | null;
+    },
+  ): Promise<ScheduledTask | null> {
+    const task = this.repo.getTask(id) || this.findTaskByPrefix(id);
+    if (!task) {
+      return null;
+    }
+
+    const details: {
+      command?: string;
+      intentText?: string;
+      schedule?: string;
+      nextRun?: string;
+      delivery?: string;
+      deliveryTarget?: string;
+    } = {};
+
+    const command = String(input.command || '').trim();
+    if (command) {
+      details.command = command;
+    }
+    const intentText = String(input.intentText || '').trim();
+    if (intentText) {
+      details.intentText = intentText;
+    }
+    const schedule = String(input.schedule || '').trim();
+    if (schedule) {
+      const parsed = await this.parseScheduleAsync(schedule);
+      if (!parsed) {
+        throw new Error('Invalid schedule payload. Provide a canonical JSON schedule, a cron expression, or text the schedule resolver understands.');
+      }
+      const nextRun = this.calculateNextRun(parsed.normalized, new Date(), task.id);
+      if (!nextRun) {
+        throw new Error('Could not calculate the next schedule execution.');
+      }
+      details.schedule = parsed.normalized;
+      details.nextRun = nextRun.toISOString();
+    }
+    const delivery = String(input.delivery || '').trim().toLowerCase();
+    if (delivery) {
+      details.delivery = delivery;
+    }
+    const deliveryTarget = String(input.deliveryTarget || '').trim();
+    if (input.deliveryTarget !== undefined) {
+      details.deliveryTarget = deliveryTarget || undefined;
+    }
+
+    this.repo.updateTaskDetails(task.id, details);
+    return this.getTask(task.id);
+  }
+
   public listTasks(includePaused = true): ScheduledTask[] {
     const tasks = includePaused ? this.repo.listTasks() : this.repo.listActiveTasks();
     return tasks.map((entry) => ({ ...entry }));
@@ -446,6 +524,9 @@ export class SchedulerService {
       taskId: task.id,
       startedAt: new Date(startedAtMs).toISOString(),
     }) ?? null;
+    const wakeLock = SystemPowerWakeLockService.acquireLock(
+      `Scheduled task: ${String(task.intent_text || task.command || task.id).slice(0, 80)}`,
+    );
     this.runningCount += 1;
     this.runningTaskIds.add(task.id);
     try {
@@ -455,14 +536,32 @@ export class SchedulerService {
       );
       const summary = result && typeof result === 'object' ? result.summary : result;
       const sessionId = result && typeof result === 'object' ? (result.sessionId ?? null) : null;
-      const message = String(summary || '').trim() || 'Task executed successfully';
+      const output = String(summary || '').trim() || null;
+      const message = output || 'Task executed successfully';
+      const completedAt = new Date().toISOString();
+      const durationMs = Date.now() - startedAtMs;
+      let deliveryStatus = this.resolveDeliveryStatus(task, output);
+      const runRecord: ZavorthScheduledTaskRunRecord = {
+        id: runId ?? `run_pending_${task.id}`,
+        taskId: task.id,
+        status: 'success',
+        startedAt: new Date(startedAtMs).toISOString(),
+        completedAt,
+        durationMs,
+        sessionId,
+        deliveryStatus,
+        retryAttempt: 0,
+        output,
+        error: null,
+      };
+      deliveryStatus = await this.deliverRunWebhook(task, runRecord);
       this.completeRecordedRun(runId, {
         status: 'success',
-        completedAt: new Date().toISOString(),
-        durationMs: Date.now() - startedAtMs,
+        completedAt,
+        durationMs,
         sessionId,
-        deliveryStatus: this.resolveDeliveryStatus(task, String(summary || '').trim() || null),
-        output: String(summary || '').trim() || null,
+        deliveryStatus,
+        output,
         error: null,
       });
       return { ok: true, message, runId, sessionId };
@@ -478,6 +577,7 @@ export class SchedulerService {
       });
       return { ok: false, message: this.extractErrorMessage(error), runId, sessionId: null };
     } finally {
+      SystemPowerWakeLockService.releaseLock(wakeLock.id);
       this.runningCount = Math.max(0, this.runningCount - 1);
       this.runningTaskIds.delete(task.id);
     }
@@ -570,6 +670,7 @@ export class SchedulerService {
 
   private async tick(): Promise<void> {
     const now = new Date();
+    this.lastTickAt = now.toISOString();
 
     for (const listener of this.tickListeners) {
       try {
@@ -602,6 +703,7 @@ export class SchedulerService {
         const nextRunDate = this.calculateNextRun(
           task.schedule,
           new Date(task.next_run || now.toISOString()),
+          task.id,
         );
         const nextRun = nextRunDate ? nextRunDate.toISOString() : null;
         const currentRunCount = Number(task.run_count || 0) + 1;
@@ -611,6 +713,9 @@ export class SchedulerService {
           startedAt: now.toISOString(),
         }) ?? null;
         const startedAtMs = Date.now();
+        const wakeLock = SystemPowerWakeLockService.acquireLock(
+          `Scheduled task: ${String(task.intent_text || task.command || task.id).slice(0, 80)}`,
+        );
         this.runningCount += 1;
         this.runningTaskIds.add(task.id);
         try {
@@ -620,17 +725,34 @@ export class SchedulerService {
           );
           const summary = result && typeof result === 'object' ? result.summary : null;
           const sessionId = result && typeof result === 'object' ? (result.sessionId ?? null) : null;
-          const deliveryStatus = this.resolveDeliveryStatus(task, String(summary || '').trim() || null);
+          const output = String(summary || '').trim() || null;
+          const completedAt = new Date().toISOString();
+          const durationMs = Date.now() - startedAtMs;
+          let deliveryStatus = this.resolveDeliveryStatus(task, output);
           if (task.delivery && task.delivery !== 'telegram' && this.deliveryService) {
             this.deliveryService.deliver(task, summary);
           }
-          this.completeRecordedRun(runId, {
+          const runRecord: ZavorthScheduledTaskRunRecord = {
+            id: runId ?? `run_pending_${task.id}`,
+            taskId: task.id,
             status: 'success',
-            completedAt: new Date().toISOString(),
-            durationMs: Date.now() - startedAtMs,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt,
+            durationMs,
             sessionId,
             deliveryStatus,
-            output: String(summary || '').trim() || null,
+            retryAttempt: 0,
+            output,
+            error: null,
+          };
+          deliveryStatus = await this.deliverRunWebhook(task, runRecord);
+          this.completeRecordedRun(runId, {
+            status: 'success',
+            completedAt,
+            durationMs,
+            sessionId,
+            deliveryStatus,
+            output,
             error: null,
           });
           this.repo.updateLastRun(task.id, {
@@ -685,6 +807,7 @@ export class SchedulerService {
           }
           logger.error(tService('scheduler_runtime.trigger_failed', { id: task.id }), error);
         } finally {
+          SystemPowerWakeLockService.releaseLock(wakeLock.id);
           this.runningCount = Math.max(0, this.runningCount - 1);
           this.runningTaskIds.delete(task.id);
         }
@@ -715,12 +838,47 @@ export class SchedulerService {
     return summary === null ? 'skipped' : 'delivered';
   }
 
-  private calculateNextRun(schedule: string, fromDate: Date = new Date()): Date | null {
+  /**
+   * Performs the outbound webhook POST for webhook-configured tasks and
+   * folds the outcome back into the run's delivery status. Non-webhook
+   * deliveries keep the status resolved by the delivery machinery.
+   */
+  private async deliverRunWebhook(
+    task: ScheduledTask,
+    runRecord: ZavorthScheduledTaskRunRecord,
+  ): Promise<ZavorthScheduledTaskDeliveryStatus> {
+    const delivery = String(task.delivery || '').trim().toLowerCase();
+    const webhookUrl = String(task.delivery_target || '').trim();
+    if (delivery !== 'webhook' || !/^https?:\/\//i.test(webhookUrl)) {
+      return runRecord.deliveryStatus;
+    }
+    const delivered = await ScheduledRunDeliveryDispatcher.dispatchWebhook(runRecord, webhookUrl);
+    return delivered ? 'delivered' : 'failed';
+  }
+
+  private calculateNextRun(schedule: string, fromDate: Date = new Date(), taskId?: string): Date | null {
     const natural = parseNaturalSchedule(schedule, fromDate);
     if (!natural) {
       return null;
     }
-    return nextRunFromNaturalSchedule(natural, fromDate);
+    const next = nextRunFromNaturalSchedule(natural, fromDate);
+    if (!next || !taskId) {
+      return next;
+    }
+    return this.applyStagger(next, taskId);
+  }
+
+  /**
+   * Deterministic per-task offset (absorbed from the retired scheduler) so
+   * many tasks sharing the same instant do not fire as one burst.
+   */
+  private applyStagger(target: Date, taskId: string): Date {
+    if (this.staggerMs <= 0) {
+      return target;
+    }
+    const hash = createHash('sha256').update(taskId).digest('hex');
+    const offsetMs = Number.parseInt(hash.slice(0, 8), 16) % this.staggerMs;
+    return new Date(target.getTime() + offsetMs);
   }
 
   private buildDefaultBudget(): SchedulerTaskBudget {

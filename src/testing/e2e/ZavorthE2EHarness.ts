@@ -11,8 +11,11 @@ import { MockChannelGateway, type ChannelPlatform, type OutboundMessage } from '
 import { PluginSdkRegistry } from '../../plugin-sdk/registry.js';
 import { GitWorktreeManager } from '../../agents/worktree/GitWorktreeManager.js';
 import { IsolatedWorktreeSubagentRunner } from '../../agents/worktree/IsolatedWorktreeSubagentRunner.js';
-import { PersistentJobStore } from '../../scheduler/store.js';
-import { ZavorthSchedulerEngine } from '../../scheduler/engine.js';
+import { Database } from '../../storage/Database.js';
+import { SchedulerRepository } from '../../storage/SchedulerRepository.js';
+import { SchedulerRunRepository } from '../../storage/SchedulerRunRepository.js';
+import { SchedulerService } from '../../services/SchedulerService.js';
+import { config } from '../../config/index.js';
 import { ZavorthPluginSdkTool } from '../../tools/ZavorthPluginSdkTool.js';
 import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
 import { ZavorthWorktreeTool } from '../../tools/ZavorthWorktreeTool.js';
@@ -28,8 +31,7 @@ export class ZavorthE2EHarness {
   readonly pluginRegistry: PluginSdkRegistry;
   readonly worktreeManager: GitWorktreeManager;
   readonly worktreeRunner: IsolatedWorktreeSubagentRunner;
-  readonly schedulerStore: PersistentJobStore;
-  readonly schedulerEngine?: ZavorthSchedulerEngine;
+  readonly schedulerEngine?: SchedulerService;
   readonly sandboxDir: string;
 
   constructor(options: E2EHarnessOptions = {}) {
@@ -43,14 +45,19 @@ export class ZavorthE2EHarness {
     this.worktreeManager = new GitWorktreeManager(this.sandboxDir);
     this.worktreeRunner = new IsolatedWorktreeSubagentRunner(this.worktreeManager);
 
-    const schedulerDir = path.join(this.sandboxDir, 'scheduler');
-    this.schedulerStore = new PersistentJobStore({ storageDir: schedulerDir });
-
     if (options.enableScheduler) {
-      this.schedulerEngine = new ZavorthSchedulerEngine({
-        store: this.schedulerStore,
-        tickIntervalMs: 50,
+      // The unified engine runs against the sandbox's own SQLite store so the
+      // harness never touches a real profile database.
+      config.dbPath = path.join(this.sandboxDir, 'zavorth.db');
+      const db = Database.getInstanceSync();
+      this.schedulerEngine = new SchedulerService(new SchedulerRepository(db), {
+        runRecorder: new SchedulerRunRepository(db),
+        runtimeProfileService: {
+          getProfile: () => 'full',
+          supportsRecurringAutomation: () => true,
+        },
       });
+      this.schedulerEngine.start(null);
     }
 
     this.setupInboundRouter();
@@ -109,9 +116,8 @@ export class ZavorthE2EHarness {
   }
 
   public dispose(): void {
-    if (this.schedulerEngine) {
-      this.schedulerEngine.stop();
-    }
+    this.schedulerEngine?.stop();
+    Database.resetForTests();
     if (fs.existsSync(this.sandboxDir)) {
       try {
         fs.rmSync(this.sandboxDir, { recursive: true, force: true });

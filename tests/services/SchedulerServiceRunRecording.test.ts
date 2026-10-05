@@ -178,6 +178,43 @@ describe('SchedulerService run evidence', () => {
     expect(result).toMatchObject({ ok: true, runId: 'run-1', sessionId: 'sess-7' });
     expect(result.message).toBe('manual done');
   });
+
+  it('spreads identical schedules deterministically per task (absorbed stagger)', () => {
+    const repo = buildRepo([]);
+    const service = new SchedulerService(repo, { staggerMs: 15_000 });
+
+    const base = new Date('2026-10-04T09:00:00.000Z').getTime();
+    const schedule = JSON.stringify({ kind: 'interval', intervalMs: 3_600_000 });
+    const offsets = new Set<number>();
+    for (let index = 0; index < 12; index += 1) {
+      const next = (asPartial(service)).calculateNextRun(
+        schedule,
+        new Date(base),
+        `task-${index}`,
+      ) as Date;
+      offsets.add(next.getTime() - (base + 3_600_000));
+    }
+
+    // Deterministic per-task offset, always inside the stagger window, and
+    // more than one distinct offset across a dozen tasks with the same
+    // schedule — the burst the retired engine prevented never returns.
+    expect(offsets.size).toBeGreaterThan(1);
+    for (const offset of offsets) {
+      expect(offset).toBeGreaterThanOrEqual(0);
+      expect(offset).toBeLessThan(15_000);
+    }
+  });
+
+  it('keeps stagger deterministic for the same task id', () => {
+    const repo = buildRepo([]);
+    const service = new SchedulerService(repo, { staggerMs: 15_000 });
+
+    const schedule = JSON.stringify({ kind: 'interval', intervalMs: 3_600_000 });
+    const first = (asPartial(service)).calculateNextRun(schedule, new Date('2026-10-04T09:00:00.000Z'), 'task-same') as Date;
+    const second = (asPartial(service)).calculateNextRun(schedule, new Date('2026-10-04T09:00:00.000Z'), 'task-same') as Date;
+
+    expect(first.getTime()).toBe(second.getTime());
+  });
 });
 
 describe('SchedulerService tick listeners', () => {

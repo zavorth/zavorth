@@ -1,6 +1,25 @@
 import { z } from 'zod';
 import { parseCronExpression } from './scheduling/CronScheduleEngine.js';
-import type { SchedulerRunRecorder, SchedulerService } from './SchedulerService.js';
+import type { ScheduledTask } from '../storage/SchedulerRepository.js';
+import type { SchedulerRunRecorder } from './SchedulerService.js';
+
+/**
+ * Engine port the importer writes through. Both the sync structured-path
+ * scheduler and async (LLM-resolved) schedulers satisfy this shape.
+ */
+export type ScheduledTaskImportEngine = {
+  scheduleTask(
+    command: string,
+    schedule: string,
+    userId: string,
+    options?: {
+      intentText?: string | null;
+      delivery?: string | null;
+      deliveryTarget?: string | null;
+    },
+  ): ScheduledTask | Promise<ScheduledTask>;
+  pauseTask(id: string, reason?: string | null): ScheduledTask | null;
+};
 
 /**
  * Legacy cron job record as written by the retired cron surfaces
@@ -162,7 +181,7 @@ function legacyJobPrompt(job: LegacyCronJobRecord): string | null {
  */
 export class ScheduledTaskImportService {
   constructor(private readonly deps: {
-    engine: Pick<SchedulerService, 'scheduleTask' | 'pauseTask'>;
+    engine: ScheduledTaskImportEngine;
     runRecorder?: SchedulerRunRecorder | null;
   }) {}
 
@@ -171,11 +190,11 @@ export class ScheduledTaskImportService {
    * jobs.json and the pre-profile cron-jobs.json). Disabled legacy jobs
    * import as paused tasks so the engine state matches the legacy intent.
    */
-  public importLegacyCronJobs(input: {
+  public async importLegacyCronJobs(input: {
     jobs: unknown;
     sourceLabel: string;
     skipLegacyIds?: ReadonlySet<string>;
-  }): ScheduledTaskImportResult {
+  }): Promise<ScheduledTaskImportResult> {
     const parsed = z.array(legacyCronJobSchema).safeParse(input.jobs);
     if (!parsed.success) {
       return {
@@ -219,7 +238,7 @@ export class ScheduledTaskImportService {
       }
 
       try {
-        const task = this.deps.engine.scheduleTask(command, resolved.schedule, 'import:cron-legacy', {
+        const task = await this.deps.engine.scheduleTask(command, resolved.schedule, 'import:cron-legacy', {
           intentText: String(job.name || '').trim() || command,
           delivery: job.deliver ? String(job.deliver).trim().toLowerCase() : 'app',
         });
@@ -251,13 +270,13 @@ export class ScheduledTaskImportService {
    * records; imported jobs keep their history linked by mapping each legacy
    * job id to the new engine task id before the runs are carried over.
    */
-  public importSchedulerStore(input: {
+  public async importSchedulerStore(input: {
     jobs: unknown;
     runs?: unknown;
     sourceLabel: string;
     skipLegacyIds?: ReadonlySet<string>;
-  }): ScheduledTaskImportResult {
-    const jobsResult = this.importLegacyCronJobs({
+  }): Promise<ScheduledTaskImportResult> {
+    const jobsResult = await this.importLegacyCronJobs({
       jobs: toLegacyCronShapes(input.jobs),
       sourceLabel: input.sourceLabel,
       skipLegacyIds: input.skipLegacyIds,

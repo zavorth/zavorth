@@ -1,4 +1,4 @@
-import {
+﻿import {
   ScheduledTaskImportService,
 } from '../../src/services/ScheduledTaskImportService.js';
 import type { ScheduledTask } from '../../src/storage/SchedulerRepository.js';
@@ -97,11 +97,11 @@ const legacyProfileJobsFixture = [
 ];
 
 describe('ScheduledTaskImportService legacy cron jobs', () => {
-  it('imports every recurring shape and preserves disabled intent as paused', () => {
+  it('imports every recurring shape and preserves disabled intent as paused', async () => {
     const { engine, created, paused } = buildEngine();
     const service = new ScheduledTaskImportService({ engine });
 
-    const result = service.importLegacyCronJobs({
+    const result = await service.importLegacyCronJobs({
       jobs: legacyProfileJobsFixture,
       sourceLabel: 'profile:default/cron/jobs.json',
     });
@@ -149,11 +149,11 @@ describe('ScheduledTaskImportService legacy cron jobs', () => {
     ]);
   });
 
-  it('skips legacy ids the caller already imported and reports honestly', () => {
+  it('skips legacy ids the caller already imported and reports honestly', async () => {
     const { engine } = buildEngine();
     const service = new ScheduledTaskImportService({ engine });
 
-    const result = service.importLegacyCronJobs({
+    const result = await service.importLegacyCronJobs({
       jobs: legacyProfileJobsFixture,
       sourceLabel: 'profile:default/cron/jobs.json',
       skipLegacyIds: new Set(['job-morning-digest']),
@@ -168,11 +168,11 @@ describe('ScheduledTaskImportService legacy cron jobs', () => {
     expect(engine.scheduleTask).toHaveBeenCalledTimes(2);
   });
 
-  it('reports a shape mismatch at the file boundary instead of guessing', () => {
+  it('reports a shape mismatch at the file boundary instead of guessing', async () => {
     const { engine } = buildEngine();
     const service = new ScheduledTaskImportService({ engine });
 
-    const result = service.importLegacyCronJobs({
+    const result = await service.importLegacyCronJobs({
       jobs: [{ prompt: 'no id on this record' }],
       sourceLabel: 'corrupt-jobs.json',
     });
@@ -234,12 +234,12 @@ const schedulerStoreFixture = {
 };
 
 describe('ScheduledTaskImportService scheduler store', () => {
-  it('imports jobs and carries run history over, re-linking to the new task ids', () => {
+  it('imports jobs and carries run history over, re-linking to the new task ids', async () => {
     const { engine } = buildEngine();
     const { recorder, starts, completions } = buildRecorder();
     const service = new ScheduledTaskImportService({ engine, runRecorder: recorder });
 
-    const result = service.importSchedulerStore({
+    const result = await service.importSchedulerStore({
       jobs: schedulerStoreFixture.jobs,
       runs: schedulerStoreFixture.runs,
       sourceLabel: '.zavorth/scheduler',
@@ -265,7 +265,7 @@ describe('ScheduledTaskImportService scheduler store', () => {
     });
 
     // An orphaned in-flight legacy run imports as cancelled with the reason
-    // on the record — never as a live run, never silently dropped.
+    // on the record â€” never as a live run, never silently dropped.
     expect(completions[1]).toMatchObject({
       status: 'cancelled',
       error: 'legacy run was still in flight when the store was imported',
@@ -277,11 +277,11 @@ describe('ScheduledTaskImportService scheduler store', () => {
     expect(completions[2]).toMatchObject({ status: 'failed', error: 'boom' });
   });
 
-  it('keeps working without a run recorder by reporting skipped runs honestly', () => {
+  it('keeps working without a run recorder by reporting skipped runs honestly', async () => {
     const { engine } = buildEngine();
     const service = new ScheduledTaskImportService({ engine });
 
-    const result = service.importSchedulerStore({
+    const result = await service.importSchedulerStore({
       jobs: schedulerStoreFixture.jobs,
       runs: schedulerStoreFixture.runs,
       sourceLabel: '.zavorth/scheduler',
@@ -294,11 +294,11 @@ describe('ScheduledTaskImportService scheduler store', () => {
 });
 
 describe('ScheduledTaskImportService schedule normalization', () => {
-  it('rejects engine failures per item without aborting the rest of the file', () => {
+  it('rejects engine failures per item without aborting the rest of the file', async () => {
     const { engine, created } = buildEngine();
     const service = new ScheduledTaskImportService({ engine });
 
-    const result = service.importLegacyCronJobs({
+    const result = await service.importLegacyCronJobs({
       jobs: [
         { id: 'a', prompt: 'legacy-invalid-command', schedule: '0 9 * * *' },
         { id: 'b', prompt: 'good command', schedule: '0 9 * * *' },
@@ -311,11 +311,11 @@ describe('ScheduledTaskImportService schedule normalization', () => {
     expect(created).toHaveLength(1);
   });
 
-  it('treats a job without executable content as a failure with a clear reason', () => {
+  it('treats a job without executable content as a failure with a clear reason', async () => {
     const { engine } = buildEngine();
     const service = new ScheduledTaskImportService({ engine });
 
-    const result = service.importLegacyCronJobs({
+    const result = await service.importLegacyCronJobs({
       jobs: [{ id: 'empty', name: 'No prompt', schedule: '0 9 * * *', enabled: true }],
       sourceLabel: 'empty.json',
     });

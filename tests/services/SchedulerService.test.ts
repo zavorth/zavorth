@@ -48,15 +48,21 @@ describe('SchedulerService', () => {
 
     expect(dispatcher).toHaveBeenCalledWith('/deepresearch ia', 'u1', expect.objectContaining({ id: 'task-1' }));
     expect(deliveryService.deliver).not.toHaveBeenCalled();
+    // Drift-free: the next run derives from the previous scheduled run, not
+    // from the dispatch instant — plus the task's deterministic stagger
+    // offset inside the 15s anti-burst window.
     expect(repo.updateLastRun).toHaveBeenCalledWith(
       'task-1',
       expect.objectContaining({
         lastRun: '2026-03-24T10:05:00.000Z',
-        nextRun: '2026-03-24T11:00:00.000Z',
         lastStatus: 'completed',
         lastResult: 'ok',
       }),
     );
+    const nextRunIso = repo.updateLastRun.mock.calls[0][1].nextRun as string;
+    const nextRunMs = Date.parse(nextRunIso);
+    expect(nextRunMs).toBeGreaterThan(Date.parse('2026-03-24T11:00:00.000Z') - 1);
+    expect(nextRunMs).toBeLessThan(Date.parse('2026-03-24T11:00:15.000Z') + 1);
   });
 
   it('keeps the deterministic parser canonical and language-agnostic', () => {

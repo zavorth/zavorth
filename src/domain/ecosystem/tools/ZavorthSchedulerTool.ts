@@ -1,256 +1,194 @@
 /**
  * Zavorth Scheduler Tool.
- * Exposes durable job scheduling, listing, instant execution, and historical telemetry
- * via ToolRegistry and Cognitive Firewall.
+ * The single agent-facing surface over the unified governed scheduler
+ * engine: listing, lifecycle control, instant dispatch, run history, metrics,
+ * and the one-shot legacy importer — human and agent share the same commands.
  */
 
+import fs from 'node:fs';
 import { BaseTool } from './BaseTool.js';
-import {
-  ZavorthSchedulerEngine,
-  type ScheduledJob,
-  type JobSchedule,
-  type JobDeliveryTarget,
-} from '../../../scheduler/index.js';
+import { Database } from '../../../storage/Database.js';
+import { SchedulerRunRepository } from '../../../storage/SchedulerRunRepository.js';
+import { resolveSchedulerEngineOnce } from '../../../services/SchedulerEngineComposition.js';
+import { ScheduledTaskImportService, type ScheduledTaskImportEngine } from '../../../services/ScheduledTaskImportService.js';
+import type { ScheduledTask } from '../../../storage/SchedulerRepository.js';
+import type {
+  ZavorthScheduledTaskRunRecord,
+  ZavorthScheduledTaskRunSummary,
+} from '../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
+import type { SchedulerService } from '../../../services/SchedulerService.js';
 
 export interface ZavorthSchedulerInput {
-  action: 'create' | 'list' | 'update' | 'delete' | 'run_now' | 'get_history' | 'get_metrics';
+  action:
+    | 'create'
+    | 'list'
+    | 'update'
+    | 'delete'
+    | 'run_now'
+    | 'get_history'
+    | 'get_metrics'
+    | 'pause'
+    | 'resume'
+    | 'status'
+    | 'import';
   jobId?: string;
   name?: string;
   description?: string;
   prompt?: string;
+  /** Free-form schedule: canonical JSON, cron expression, or natural language resolved by the LLM schedule resolver. */
+  schedule?: string;
+  /** Legacy structured schedule parameters (kept for agent compatibility). */
   scheduleKind?: 'cron' | 'every' | 'at';
   scheduleExpr?: string;
   enabled?: boolean;
-  deliveryChannels?: Array<'desktop' | 'cli' | 'webhook'>;
+  deliver?: string;
   webhookUrl?: string;
+  /** File holding legacy cron-jobs records, or a directory holding the retired JSON scheduler store. */
+  sourcePath?: string;
 }
+
+type SchedulerEngineLike = Pick<
+  SchedulerService,
+  | 'listTasks'
+  | 'scheduleTaskAsync'
+  | 'updateTask'
+  | 'pauseTask'
+  | 'resumeTask'
+  | 'removeTask'
+  | 'manualTrigger'
+  | 'getTask'
+  | 'findTaskByPrefix'
+  | 'describeTaskRuntime'
+  | 'describeSchedule'
+  | 'getLastTickAt'
+>;
+
+type RunRepositoryLike = Pick<SchedulerRunRepository, 'listRuns' | 'summarizeRuns'>;
 
 export class ZavorthSchedulerTool extends BaseTool {
   public static readonly name = 'zavorth_scheduler';
   public static readonly description =
-    'Manages persistent autonomous jobs with restart catchup, load staggering, isolated subagent execution lanes, and multi-channel delivery.';
+    'Manages recurring scheduled tasks on the governed scheduler engine: create, list, update, delete, pause, resume, run now, execution history, metrics, and one-shot legacy store imports.';
 
   public static readonly schema = {
     type: 'object' as const,
     properties: {
       action: {
         type: 'string',
-        enum: ['create', 'list', 'update', 'delete', 'run_now', 'get_history', 'get_metrics'],
-        description: 'Action to perform on the scheduler.',
+        enum: [
+          'create',
+          'list',
+          'update',
+          'delete',
+          'run_now',
+          'get_history',
+          'get_metrics',
+          'pause',
+          'resume',
+          'status',
+          'import',
+        ],
+        description: 'Action to perform on the unified scheduler engine.',
       },
       jobId: {
         type: 'string',
-        description: 'Unique job ID (required for update, delete, run_now, get_history).',
+        description: 'Task id (required for update, delete, run_now, get_history, pause, resume, status).',
       },
       name: {
         type: 'string',
-        description: 'Human-readable name of the scheduled job.',
+        description: 'Human-readable name of the scheduled task.',
       },
       description: {
         type: 'string',
-        description: 'Detailed purpose of the job.',
+        description: 'Detailed purpose of the task.',
       },
       prompt: {
         type: 'string',
-        description: 'The autonomous task prompt for the agent to execute on schedule.',
+        description: 'The task prompt the agent executes on schedule.',
+      },
+      schedule: {
+        type: 'string',
+        description: 'Schedule as canonical JSON, a cron expression, an interval in milliseconds, or natural language resolved by the schedule resolver.',
       },
       scheduleKind: {
         type: 'string',
         enum: ['cron', 'every', 'at'],
-        description: 'Type of schedule: "cron" (e.g. "0 9 * * *"), "every" (e.g. "2h", "30m"), or "at" (ISO date).',
+        description: 'Legacy structured schedule kind (alternative to a free-form schedule).',
       },
       scheduleExpr: {
         type: 'string',
-        description: 'Schedule expression value.',
+        description: 'Legacy structured schedule value ("0 9 * * *", "2h", "30m").',
       },
       enabled: {
         type: 'boolean',
-        description: 'Whether the job is actively enabled.',
+        description: 'Whether the task is active (create/update).',
       },
-      deliveryChannels: {
-        type: 'array',
-        items: { type: 'string', enum: ['desktop', 'cli', 'webhook'] },
-        description: 'Target channels to notify on job completion or failure.',
+      deliver: {
+        type: 'string',
+        description: 'Delivery channel for results (app, telegram, email, webhook).',
       },
       webhookUrl: {
         type: 'string',
-        description: 'Optional HTTP webhook destination for run completion payloads.',
+        description: 'Webhook destination URL used when deliver is "webhook".',
+      },
+      sourcePath: {
+        type: 'string',
+        description: 'Legacy jobs.json file or scheduler store directory to import (action "import").',
       },
     },
     required: ['action'] as string[],
   };
 
-  private static globalEngine: ZavorthSchedulerEngine | null = null;
+  public readonly name = ZavorthSchedulerTool.name;
+  public readonly description = ZavorthSchedulerTool.description;
+  public readonly parameters = ZavorthSchedulerTool.schema;
 
-  public static getEngine(): ZavorthSchedulerEngine {
-    if (!this.globalEngine) {
-      this.globalEngine = new ZavorthSchedulerEngine();
-    }
-    return this.globalEngine;
+  private readonly engine: SchedulerEngineLike;
+  private readonly runRepository: RunRepositoryLike;
+
+  constructor(deps: { engine?: SchedulerEngineLike; runRepository?: RunRepositoryLike } = {}) {
+    super();
+    this.engine = deps.engine || resolveSchedulerEngineOnce();
+    this.runRepository = deps.runRepository || new SchedulerRunRepository(Database.getInstanceSync());
   }
 
-  readonly name = ZavorthSchedulerTool.name;
-  readonly description = ZavorthSchedulerTool.description;
-  readonly parameters = ZavorthSchedulerTool.schema;
-
   public async execute(args: Record<string, unknown>): Promise<string> {
-    return ZavorthSchedulerTool.execute(args as unknown as ZavorthSchedulerInput);
+    return this.executeOnEngine(args as unknown as ZavorthSchedulerInput);
   }
 
   public static async execute(input: ZavorthSchedulerInput): Promise<string> {
-    const engine = this.getEngine();
-    const store = engine.getStore();
+    const engine = resolveSchedulerEngineOnce();
+    const tool = new ZavorthSchedulerTool({
+      engine,
+      runRepository: new SchedulerRunRepository(Database.getInstanceSync()),
+    });
+    return tool.executeOnEngine(input);
+  }
 
+  public async executeOnEngine(input: ZavorthSchedulerInput): Promise<string> {
     switch (input.action) {
-      case 'create': {
-        if (!input.name || !input.prompt || !input.scheduleExpr) {
-          return JSON.stringify({
-            status: 'error',
-            message: 'name, prompt, and scheduleExpr are required to create a scheduled job.',
-          });
-        }
-
-        const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        const schedule: JobSchedule = {
-          kind: input.scheduleKind || 'every',
-          expr: input.scheduleExpr,
-        };
-
-        const delivery: JobDeliveryTarget[] = (input.deliveryChannels || ['desktop', 'cli']).map((channel) => ({
-          channel,
-          webhookUrl: channel === 'webhook' ? input.webhookUrl : undefined,
-        }));
-
-        const job: ScheduledJob = {
-          id: jobId,
-          name: input.name,
-          description: input.description,
-          prompt: input.prompt,
-          schedule,
-          sessionTarget: 'isolated',
-          delivery,
-          enabled: input.enabled !== false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          nextRunAt: engine.calculateNextRun(schedule, jobId),
-        };
-
-        const saved = store.saveJob(job);
-        return JSON.stringify({
-          status: 'success',
-          action: 'create',
-          job: saved,
-          message: `Scheduled job "${saved.name}" created with ID ${saved.id}. Next run: ${saved.nextRunAt}.`,
-        });
-      }
-
-      case 'list': {
-        const jobs = store.listJobs();
-        return JSON.stringify({
-          status: 'success',
-          action: 'list',
-          total: jobs.length,
-          jobs,
-        });
-      }
-
-      case 'update': {
-        if (!input.jobId) {
-          return JSON.stringify({
-            status: 'error',
-            message: 'jobId is required to update a scheduled job.',
-          });
-        }
-
-        const existing = store.getJob(input.jobId);
-        if (!existing) {
-          return JSON.stringify({
-            status: 'not_found',
-            message: `Job '${input.jobId}' was not found.`,
-          });
-        }
-
-        if (input.name) existing.name = input.name;
-        if (input.description !== undefined) existing.description = input.description;
-        if (input.prompt) existing.prompt = input.prompt;
-        if (input.enabled !== undefined) existing.enabled = input.enabled;
-        if (input.scheduleExpr) {
-          existing.schedule.expr = input.scheduleExpr;
-          if (input.scheduleKind) existing.schedule.kind = input.scheduleKind;
-          existing.nextRunAt = engine.calculateNextRun(existing.schedule, existing.id);
-        }
-
-        const saved = store.saveJob(existing);
-        return JSON.stringify({
-          status: 'success',
-          action: 'update',
-          job: saved,
-          message: `Job "${saved.name}" updated successfully.`,
-        });
-      }
-
-      case 'delete': {
-        if (!input.jobId) {
-          return JSON.stringify({
-            status: 'error',
-            message: 'jobId is required to delete a scheduled job.',
-          });
-        }
-
-        const deleted = store.deleteJob(input.jobId);
-        return JSON.stringify({
-          status: deleted ? 'success' : 'not_found',
-          action: 'delete',
-          jobId: input.jobId,
-          message: deleted ? `Job '${input.jobId}' deleted.` : `Job '${input.jobId}' not found.`,
-        });
-      }
-
-      case 'run_now': {
-        if (!input.jobId) {
-          return JSON.stringify({
-            status: 'error',
-            message: 'jobId is required to run a job immediately.',
-          });
-        }
-
-        const job = store.getJob(input.jobId);
-        if (!job) {
-          return JSON.stringify({
-            status: 'not_found',
-            message: `Job '${input.jobId}' not found.`,
-          });
-        }
-
-        const runRecord = await engine.dispatchJob(job);
-        return JSON.stringify({
-          status: 'success',
-          action: 'run_now',
-          run: runRecord,
-          message: `Job "${job.name}" executed with status: ${runRecord.status} (${runRecord.durationMs}ms).`,
-        });
-      }
-
-      case 'get_history': {
-        const runs = store.listRuns(input.jobId, 25);
-        return JSON.stringify({
-          status: 'success',
-          action: 'get_history',
-          jobId: input.jobId || 'all',
-          totalRuns: runs.length,
-          runs,
-        });
-      }
-
-      case 'get_metrics': {
-        const metrics = engine.getMetrics();
-        return JSON.stringify({
-          status: 'success',
-          action: 'get_metrics',
-          metrics,
-        });
-      }
-
+      case 'create':
+        return this.createTask(input);
+      case 'list':
+        return this.listTasks(input);
+      case 'update':
+        return this.updateTask(input);
+      case 'delete':
+        return this.deleteTask(input);
+      case 'run_now':
+        return this.runNow(input);
+      case 'get_history':
+        return this.getHistory(input);
+      case 'get_metrics':
+        return this.getMetrics();
+      case 'pause':
+        return this.pauseTask(input);
+      case 'resume':
+        return this.resumeTask(input);
+      case 'status':
+        return this.taskStatus(input);
+      case 'import':
+        return this.importLegacy(input);
       default:
         return JSON.stringify({
           status: 'error',
@@ -258,4 +196,334 @@ export class ZavorthSchedulerTool extends BaseTool {
         });
     }
   }
+
+  private async resolveScheduleInput(input: ZavorthSchedulerInput): Promise<string | null> {
+    const freeForm = String(input.schedule || '').trim();
+    if (freeForm) {
+      return freeForm;
+    }
+    const kind = String(input.scheduleKind || '').trim().toLowerCase();
+    const expr = String(input.scheduleExpr || '').trim();
+    if (kind === 'cron' || (!kind && expr)) {
+      return JSON.stringify({ kind: 'cron', cron: expr });
+    }
+    if (kind === 'every') {
+      const intervalMs = /^\d+$/.test(expr) ? Number(expr) : parseHumanIntervalMs(expr);
+      return intervalMs && intervalMs > 0
+        ? JSON.stringify({ kind: 'interval', intervalMs })
+        : null;
+    }
+    return null;
+  }
+
+  private async createTask(input: ZavorthSchedulerInput): Promise<string> {
+    if (!input.prompt) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'prompt is required to create a scheduled task.',
+      });
+    }
+    const schedule = await this.resolveScheduleInput(input);
+    if (!schedule) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'A schedule is required: pass a cron expression, canonical JSON, natural language, or scheduleKind/scheduleExpr.',
+      });
+    }
+
+    try {
+      const task = await this.engine.scheduleTaskAsync(input.prompt, schedule, 'agent:zavorth_scheduler', {
+        intentText: String(input.name || '').trim() || input.prompt,
+        delivery: String(input.deliver || '').trim().toLowerCase() || 'app',
+        deliveryTarget: String(input.webhookUrl || '').trim() || null,
+      });
+      if (input.enabled === false) {
+        this.engine.pauseTask(task.id, 'created disabled via zavorth_scheduler');
+      }
+      return JSON.stringify({
+        status: 'success',
+        action: 'create',
+        job: task,
+        message: `Scheduled task "${task.intent_text}" created with ID ${task.id}. Next run: ${task.next_run}.`,
+      });
+    } catch (error: unknown) {
+      return JSON.stringify({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private listTasks(input: ZavorthSchedulerInput): string {
+    const tasks = this.engine.listTasks(true);
+    const jobs = input.enabled === undefined
+      ? tasks
+      : tasks.filter((task) => (task.status === 'active') === Boolean(input.enabled));
+    return JSON.stringify({
+      status: 'success',
+      action: 'list',
+      total: jobs.length,
+      jobs,
+    });
+  }
+
+  private async updateTask(input: ZavorthSchedulerInput): Promise<string> {
+    if (!input.jobId) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'jobId is required to update a scheduled task.',
+      });
+    }
+
+    try {
+      const schedule = await this.resolveScheduleInput(input);
+      const task = await this.engine.updateTask(input.jobId, {
+        command: input.prompt,
+        intentText: input.name,
+        schedule: schedule ?? null,
+        delivery: input.deliver,
+        deliveryTarget: input.webhookUrl,
+      });
+      if (!task) {
+        return JSON.stringify({
+          status: 'not_found',
+          message: `Task '${input.jobId}' was not found.`,
+        });
+      }
+      if (input.enabled !== undefined) {
+        if (input.enabled) {
+          this.engine.resumeTask(task.id);
+        } else {
+          this.engine.pauseTask(task.id, 'paused via zavorth_scheduler');
+        }
+      }
+      return JSON.stringify({
+        status: 'success',
+        action: 'update',
+        job: this.engine.getTask(task.id),
+        message: `Task "${task.intent_text}" updated successfully.`,
+      });
+    } catch (error: unknown) {
+      return JSON.stringify({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private deleteTask(input: ZavorthSchedulerInput): string {
+    if (!input.jobId) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'jobId is required to delete a scheduled task.',
+      });
+    }
+    const task = this.engine.getTask(input.jobId) || this.engine.findTaskByPrefix(input.jobId);
+    if (!task) {
+      return JSON.stringify({
+        status: 'not_found',
+        message: `Task '${input.jobId}' was not found.`,
+      });
+    }
+    const deleted = this.engine.removeTask(task.id);
+    return JSON.stringify({
+      status: deleted ? 'success' : 'not_found',
+      action: 'delete',
+      jobId: task.id,
+      message: deleted ? `Task '${task.id}' deleted.` : `Task '${task.id}' not found.`,
+    });
+  }
+
+  private async runNow(input: ZavorthSchedulerInput): Promise<string> {
+    if (!input.jobId) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'jobId is required to run a task immediately.',
+      });
+    }
+    const dispatch = await this.engine.manualTrigger(input.jobId);
+    return JSON.stringify({
+      status: dispatch.ok ? 'success' : 'error',
+      action: 'run_now',
+      runId: dispatch.runId,
+      sessionId: dispatch.sessionId,
+      message: dispatch.message,
+    });
+  }
+
+  private getHistory(input: ZavorthSchedulerInput): string {
+    const taskId = input.jobId
+      ? (this.engine.getTask(input.jobId)?.id ?? this.engine.findTaskByPrefix(input.jobId)?.id ?? input.jobId)
+      : undefined;
+    const runs: ZavorthScheduledTaskRunRecord[] = this.runRepository.listRuns(taskId, 25);
+    return JSON.stringify({
+      status: 'success',
+      action: 'get_history',
+      jobId: input.jobId || 'all',
+      totalRuns: runs.length,
+      runs,
+    });
+  }
+
+  private getMetrics(): string {
+    const tasks: ScheduledTask[] = this.engine.listTasks(true);
+    const runs: ZavorthScheduledTaskRunSummary = this.runRepository.summarizeRuns();
+    return JSON.stringify({
+      status: 'success',
+      action: 'get_metrics',
+      metrics: {
+        totalJobs: tasks.length,
+        activeJobs: tasks.filter((task) => task.status === 'active').length,
+        totalRuns: runs.totalRuns,
+        successfulRuns: runs.successfulRuns,
+        failedRuns: runs.failedRuns,
+        runningRuns: runs.runningRuns,
+        lastTickAt: this.engine.getLastTickAt(),
+      },
+    });
+  }
+
+  private pauseTask(input: ZavorthSchedulerInput): string {
+    if (!input.jobId) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'jobId is required to pause a scheduled task.',
+      });
+    }
+    const task = this.engine.pauseTask(input.jobId, 'paused via zavorth_scheduler');
+    if (!task) {
+      return JSON.stringify({
+        status: 'not_found',
+        message: `Task '${input.jobId}' was not found.`,
+      });
+    }
+    return JSON.stringify({
+      status: 'success',
+      action: 'pause',
+      job: task,
+      message: `Task "${task.intent_text}" paused.`,
+    });
+  }
+
+  private resumeTask(input: ZavorthSchedulerInput): string {
+    if (!input.jobId) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'jobId is required to resume a scheduled task.',
+      });
+    }
+    const task = this.engine.resumeTask(input.jobId);
+    if (!task) {
+      return JSON.stringify({
+        status: 'not_found',
+        message: `Task '${input.jobId}' was not found.`,
+      });
+    }
+    return JSON.stringify({
+      status: 'success',
+      action: 'resume',
+      job: task,
+      message: `Task "${task.intent_text}" resumed. Next run: ${task.next_run}.`,
+    });
+  }
+
+  private taskStatus(input: ZavorthSchedulerInput): string {
+    if (!input.jobId) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'jobId is required to inspect a scheduled task.',
+      });
+    }
+    const task = this.engine.getTask(input.jobId) || this.engine.findTaskByPrefix(input.jobId);
+    if (!task) {
+      return JSON.stringify({
+        status: 'not_found',
+        message: `Task '${input.jobId}' was not found.`,
+      });
+    }
+    return JSON.stringify({
+      status: 'success',
+      action: 'status',
+      job: task,
+      runtime: this.engine.describeTaskRuntime(task),
+      scheduleLabel: this.engine.describeSchedule(task.schedule),
+    });
+  }
+
+  private buildImportEngine(): ScheduledTaskImportEngine {
+    return {
+      scheduleTask: (command, schedule, userId, options) =>
+        this.engine.scheduleTaskAsync(command, schedule, userId, {
+          intentText: options?.intentText ?? null,
+          delivery: options?.delivery ?? null,
+          deliveryTarget: options?.deliveryTarget ?? null,
+        }),
+      pauseTask: (id, reason) => this.engine.pauseTask(id, reason ?? null),
+    };
+  }
+
+  private async importLegacy(input: ZavorthSchedulerInput): Promise<string> {
+    const sourcePath = String(input.sourcePath || '').trim();
+    if (!sourcePath) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'sourcePath is required: a legacy jobs.json file or a scheduler store directory.',
+      });
+    }
+
+    try {
+      const importService = new ScheduledTaskImportService({ engine: this.buildImportEngine() });
+      if (fs.existsSync(sourcePath) && fs.statSync(sourcePath).isDirectory()) {
+        const separator = sourcePath.endsWith('/') || sourcePath.endsWith('\\') ? '' : '/';
+        const jobsFile = `${sourcePath}${separator}jobs.json`;
+        const runsFile = `${sourcePath}${separator}runs.json`;
+        if (!fs.existsSync(jobsFile)) {
+          return JSON.stringify({
+            status: 'error',
+            message: `No jobs.json found in directory '${sourcePath}'.`,
+          });
+        }
+        const result = await importService.importSchedulerStore({
+          jobs: readJsonFile(jobsFile),
+          runs: fs.existsSync(runsFile) ? readJsonFile(runsFile) : undefined,
+          sourceLabel: sourcePath,
+        });
+        return JSON.stringify({ status: 'success', action: 'import', ...result });
+      }
+
+      if (!fs.existsSync(sourcePath)) {
+        return JSON.stringify({
+          status: 'error',
+          message: `Legacy store '${sourcePath}' does not exist.`,
+        });
+      }
+      const result = await importService.importLegacyCronJobs({
+        jobs: readJsonFile(sourcePath),
+        sourceLabel: sourcePath,
+      });
+      return JSON.stringify({ status: 'success', action: 'import', ...result });
+    } catch (error: unknown) {
+      return JSON.stringify({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+}
+
+function readJsonFile(filePath: string): unknown {
+  return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as unknown;
+}
+
+function parseHumanIntervalMs(expr: string): number | null {
+  const match = /^(\d+(?:\.\d+)?)\s*(h|m|s)$/i.exec(expr.trim().toLowerCase());
+  if (!match) {
+    return null;
+  }
+  const value = Number.parseFloat(match[1]);
+  if (!Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+  const unitMs = match[2] === 'h' ? 3_600_000 : match[2] === 'm' ? 60_000 : 1_000;
+  return Math.round(value * unitMs);
 }

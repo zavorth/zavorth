@@ -148,6 +148,38 @@ export class SchedulerRepository {
     );
   }
 
+  public updateTaskDetails(
+    id: string,
+    input: {
+      command?: string | null;
+      intentText?: string | null;
+      schedule?: string | null;
+      nextRun?: string | null;
+      delivery?: string | null;
+      deliveryTarget?: string | null;
+    },
+  ): void {
+    const rawDb = this.db.getRawDb();
+    const stmt = rawDb.prepare(`
+      UPDATE scheduled_tasks
+      SET command = COALESCE(?, command),
+          intent_text = COALESCE(?, intent_text),
+          schedule = COALESCE(?, schedule),
+          next_run = COALESCE(?, next_run),
+          delivery = COALESCE(?, delivery),
+          delivery_target = COALESCE(?, delivery_target)
+      WHERE id = ?`, );
+    stmt.run(
+      input.command || null,
+      input.intentText || null,
+      input.schedule || null,
+      input.nextRun || null,
+      input.delivery || null,
+      input.deliveryTarget || null,
+      id,
+    );
+  }
+
   public deleteTask(id: string): void {
     const rawDb = this.db.getRawDb();
     const stmt = rawDb.prepare(`DELETE FROM scheduled_tasks WHERE id = ?`);
