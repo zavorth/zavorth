@@ -7,15 +7,21 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+function buildEngine() {
+  let channelDispatcher: ((command: string, userId: string) => Promise<void>) | null = null;
+  const engine = asPartial({
+    registerDeliveryDispatcher: jest.fn((_delivery: string, dispatcher: (command: string, userId: string) => Promise<void>) => {
+      channelDispatcher = dispatcher;
+    }),
+    isTicking: jest.fn().mockReturnValue(false),
+    start: jest.fn(),
+  });
+  return { engine, channelDispatcher: () => channelDispatcher };
+}
 
 describe('TelegramSchedulerBootstrap', () => {
-  it('initializes the scheduler and routes scheduled replies back to Telegram', async () => {
-    let dispatcher: ((command: string, userId: string) => Promise<void>) | null = null;
-    const schedulerService = asPartial({
-      start: jest.fn((callback) => {
-        dispatcher = callback;
-      }),
-    });
+  it('binds the canonical engine and routes scheduled replies back to the bot', async () => {
+    const { engine, channelDispatcher } = buildEngine();
     const botApi = {
       sendMessage: jest.fn().mockResolvedValue(undefined),
     };
@@ -29,17 +35,18 @@ describe('TelegramSchedulerBootstrap', () => {
       processTextMessage,
       onReady,
       allowedUserIds: ['99'],
-      dbFactory: async () => asPartial(({})),
-      createRepository: () => asPartial(({})),
-      createSchedulerService: () => schedulerService,
+      resolveEngine: () => engine,
       logger: { error: jest.fn() },
     });
 
     await bootstrap.init();
-    expect(onReady).toHaveBeenCalledWith(schedulerService);
-    expect(dispatcher).not.toBeNull();
+    expect(onReady).toHaveBeenCalledWith(engine);
+    // The bot never starts its own ticking engine; it registers a dispatch
+    // path and (when nothing else ticks) nudges the canonical one.
+    expect(engine.registerDeliveryDispatcher).toHaveBeenCalledWith('telegram', expect.any(Function));
+    expect(engine.start).toHaveBeenCalledWith(null);
 
-    await dispatcher!('/wsl status', '42');
+    await channelDispatcher()!('/wsl status', '42');
 
     expect(processTextMessage).toHaveBeenCalled();
     // Scheduled replies route to the canonical actor, not the allowlist fallback.
@@ -48,13 +55,25 @@ describe('TelegramSchedulerBootstrap', () => {
     });
   });
 
-  it('supports long scheduled replies through document fallback', async () => {
-    let dispatcher: ((command: string, userId: string) => Promise<void>) | null = null;
-    const schedulerService = asPartial({
-      start: jest.fn((callback) => {
-        dispatcher = callback;
-      }),
+  it('does not nudge the engine when a surface is already ticking', async () => {
+    const { engine } = buildEngine();
+    (engine.isTicking as ReturnType<typeof jest.fn>).mockReturnValue(true);
+
+    const bootstrap = new TelegramSchedulerBootstrap({
+      botApi: { sendMessage: jest.fn() },
+      processTextMessage: jest.fn(),
+      onReady: jest.fn(),
+      resolveEngine: () => engine,
+      logger: { error: jest.fn() },
     });
+
+    await bootstrap.init();
+
+    expect(engine.start).not.toHaveBeenCalled();
+  });
+
+  it('supports long scheduled replies through document fallback', async () => {
+    const { engine, channelDispatcher } = buildEngine();
     const botApi = {
       sendMessage: jest.fn().mockResolvedValue(undefined),
       sendDocument: jest.fn().mockResolvedValue(undefined),
@@ -67,14 +86,12 @@ describe('TelegramSchedulerBootstrap', () => {
       processTextMessage,
       onReady: jest.fn(),
       allowedUserIds: ['99'],
-      dbFactory: async () => asPartial(({})),
-      createRepository: () => asPartial(({})),
-      createSchedulerService: () => schedulerService,
+      resolveEngine: () => engine,
       logger: { error: jest.fn() },
     });
 
     await bootstrap.init();
-    await dispatcher!('/task teste', '42');
+    await channelDispatcher()!('/task teste', '42');
 
     expect(botApi.sendDocument).toHaveBeenCalled();
   }, 15000);

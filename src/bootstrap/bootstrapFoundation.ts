@@ -5,8 +5,6 @@ import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
-import { bindAutonomySchedulePlane } from '../services/AutonomySchedulePlane.js';
-import { AutonomyRoutineWorkerService } from '../services/AutonomyRoutineWorkerService.js';
 import { GoalLoopDaemonService } from '../services/GoalLoopDaemonService.js';
 import { GoalLoopService } from '../services/GoalLoopService.js';
 import { GoalLoopWorkerService } from '../services/GoalLoopWorkerService.js';
@@ -355,15 +353,9 @@ export async function initializeBootstrapFoundation(
   };
   logRepo.log('info', 'TurnCapture', 'User model turn capture active.');
   logRepo.log('info', 'SessionContinuum', `local session continuum store: ${sessionContinuum.getStorePath()}`);
-  // Always materialize the shared schedule plane storage (restart survival).
-  // Daemon tick is optional; control/cron/action bind this same path when plane is missing.
   const sharedTaskPlane = new TaskPlaneService({
     storePath: `${config.runtimeDir}/task-plane.json`,
     stateDbPath: config.dbPath,
-  });
-  const sharedSchedulePlane = bindAutonomySchedulePlane({
-    runtimeDir: config.runtimeDir,
-    taskPlane: sharedTaskPlane,
   });
 
   // Natural-language schedules are interpreted exclusively by this
@@ -381,7 +373,6 @@ export async function initializeBootstrapFoundation(
   let goalLoopDaemon: GoalLoopDaemonService | null = null;
   if (config.goalLoopDaemonEnabled) {
     const taskPlane = sharedTaskPlane;
-    const schedulePlane = sharedSchedulePlane;
     const goalPlane = new GoalPlaneService({
       storePath: `${config.runtimeDir}/goal-plane.json`,
       taskPlane,
@@ -402,20 +393,9 @@ export async function initializeBootstrapFoundation(
       },
       stateDbPath: config.dbPath,
     });
-    // Materialized autonomy routine tasks run through the same
-    // agent gateway, gated by risk level inside the worker.
-    const autonomyRoutineWorker = new AutonomyRoutineWorkerService({
-      taskPlane,
-      agentRunner: {
-        run: (request, options) => agentGateway.handle(request, options),
-      },
-      stateDbPath: config.dbPath,
-    });
     goalLoopDaemon = new GoalLoopDaemonService({
       taskPlane,
       worker: goalLoopWorker,
-      routineWorker: autonomyRoutineWorker,
-      schedulePlane,
       stateDbPath: config.dbPath,
     });
     goalLoopDaemon.start({
@@ -428,26 +408,22 @@ export async function initializeBootstrapFoundation(
     logRepo.log(
       'info',
       'GoalLoopDaemon',
-      `Goal Loop daemon active: interval=${config.goalLoopDaemonIntervalMs}ms maxItems=${config.goalLoopDaemonMaxItems} schedule=${schedulePlane.getStorageDir()}.`,
+      `Goal Loop daemon active: interval=${config.goalLoopDaemonIntervalMs}ms maxItems=${config.goalLoopDaemonMaxItems}.`,
     );
   } else if (loadAutomationsYaml().goalLoopDaemonEnabled === false) {
     logRepo.log(
       'info',
       'GoalLoopDaemon',
-      `Goal Loop daemon desativado por automations.goalLoopDaemonEnabled=false em zavorth.yml (schedule plane remains at ${sharedSchedulePlane.getStorageDir()}).`,
+      'Goal Loop daemon disabled by automations.goalLoopDaemonEnabled=false in zavorth.yml.',
     );
   } else if (yamlFirst(null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_ENABLED, 'ZAVORTH_GOAL_LOOP_DAEMON_ENABLED', 'automations.goalLoopDaemonEnabled', (raw) => (raw || 'true').toLowerCase(), 'true') === 'false') {
     logRepo.log(
       'info',
       'GoalLoopDaemon',
-      `Goal Loop daemon desativado por ZAVORTH_GOAL_LOOP_DAEMON_ENABLED=false (schedule plane remains at ${sharedSchedulePlane.getStorageDir()}).`,
+      'Goal Loop daemon disabled by ZAVORTH_GOAL_LOOP_DAEMON_ENABLED=false.',
     );
   } else {
-    logRepo.log(
-      'info',
-      'GoalLoopDaemon',
-      `Goal Loop daemon desativado (schedule plane remains at ${sharedSchedulePlane.getStorageDir()}).`,
-    );
+    logRepo.log('info', 'GoalLoopDaemon', 'Goal Loop daemon disabled.');
   }
 
   const factStore = new UserModelFactStore({

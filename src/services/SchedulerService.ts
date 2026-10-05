@@ -110,7 +110,7 @@ export type SchedulerRunRecorder = {
 type SchedulerTickListener = (now: Date) => Promise<void> | void;
 
 /** Delivery channel owned by the dispatcher itself: it replies in-chat. */
-const TELEGRAM_DELIVERY_CHANNEL = 'telegram';
+export const TELEGRAM_DELIVERY_CHANNEL = 'telegram';
 
 /** Logical workspace every scheduled dispatch spends from. Shared by the
  *  engine's budget gate and by replay leases so a granted lease is visible to
@@ -290,6 +290,7 @@ export class SchedulerService {
   private guardrails: SchedulerGuardrailState | null;
   private draining: boolean;
   private lastTickAt: string | null = null;
+  private readonly deliveryDispatchers = new Map<string, CommandDispatcher>();
   private runningCount = 0;
   private readonly runningTaskIds = new Set<string>();
 
@@ -364,9 +365,36 @@ export class SchedulerService {
     this.draining = false;
   }
 
+  /**
+   * Registers a channel-owned dispatcher for tasks with that delivery (the
+   * channel replies in its own chat). Falls back to the shared dispatcher for
+   * every other delivery. One engine still owns the tick — channels register
+   * a dispatch path, never a second ticking instance. Returns a disposer.
+   */
+  public registerDeliveryDispatcher(delivery: string, dispatcher: CommandDispatcher): () => void {
+    const key = String(delivery || '').trim().toLowerCase();
+    if (!key) {
+      throw new Error('A delivery channel name is required to register a dispatcher.');
+    }
+    this.deliveryDispatchers.set(key, dispatcher);
+    return () => {
+      this.deliveryDispatchers.delete(key);
+    };
+  }
+
+  /** True while the engine's own tick loop is running. */
+  public isTicking(): boolean {
+    return this.timer !== null;
+  }
+
   /** ISO timestamp of the last tick observed by this engine instance. */
   public getLastTickAt(): string | null {
     return this.lastTickAt;
+  }
+
+  private resolveTaskDispatcher(task: ScheduledTask): CommandDispatcher | null {
+    const channel = String(task.delivery || '').trim().toLowerCase();
+    return (channel && this.deliveryDispatchers.get(channel)) || this.dispatcher;
   }
 
   /**
@@ -872,7 +900,7 @@ export class SchedulerService {
       return { ok: true, message, runId: null, sessionId: null, dryRun: true };
     }
 
-    if (!this.dispatcher) {
+    if (!this.resolveTaskDispatcher(task)) {
       return { ok: false, message: 'Scheduler is not running', runId: null, sessionId: null };
     }
     if (this.draining) {
@@ -926,7 +954,7 @@ export class SchedulerService {
     this.runningTaskIds.add(task.id);
     try {
       const result = await this.runWithTimeout(
-        this.dispatcher(task.command, task.created_by || 'system', task),
+          this.resolveTaskDispatcher(task)!(task.command, task.created_by || 'system', task),
         runtime.budget.maxRuntimeMs,
       );
       const summary = result && typeof result === 'object' ? result.summary : result;
@@ -1087,7 +1115,11 @@ export class SchedulerService {
       }
     }
 
-    if (!this.dispatcher || this.draining) {
+    // Listener-only mode: with no dispatch path at all (no shared dispatcher,
+    // no channel dispatcher), the tick hosts listeners and stops — it never
+    // even lists tasks. Channels registering a dispatch path re-enable the
+    // loop without a shared dispatcher.
+    if ((!this.dispatcher && this.deliveryDispatchers.size === 0) || this.draining) {
       return;
     }
 
@@ -1112,6 +1144,9 @@ export class SchedulerService {
           continue;
         }
         if (this.isTaskScopeFrozen(task)) {
+          continue;
+        }
+        if (!this.resolveTaskDispatcher(task)) {
           continue;
         }
 
@@ -1182,7 +1217,7 @@ export class SchedulerService {
         this.runningTaskIds.add(task.id);
         try {
           const result = await this.runWithTimeout(
-            this.dispatcher(task.command, task.created_by || 'system', task),
+          this.resolveTaskDispatcher(task)!(task.command, task.created_by || 'system', task),
             runtime.budget.maxRuntimeMs,
           );
           const summary = result && typeof result === 'object' ? result.summary : null;

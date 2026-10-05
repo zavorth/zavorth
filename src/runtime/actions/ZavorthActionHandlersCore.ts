@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
 import { GoalPlaneService } from '../../services/GoalPlaneService.js';
@@ -8,7 +8,7 @@ import { ZavorthBackgroundTaskService } from '../../services/ZavorthBackgroundTa
 import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
 import { ZavorthOperationalStateDbService } from '../../services/ZavorthOperationalStateDbService.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../../services/SessionContinuumService.js';
-import { bindAutonomySchedulePlane } from '../../services/AutonomySchedulePlane.js';
+import { resolveSchedulerEngineOnce } from '../../services/SchedulerEngineComposition.js';
 import { redactSecretValue } from '../../security/SecretRedactionService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
@@ -409,43 +409,38 @@ export function tasksStatusHandler(input: ZavorthActionHandlerInput): ZavorthAct
   }).snapshot();
   const legacyTasks = readJsonFile(path.join(stateDir(input.root), 'tasks.json'), []);
   const cronJobs = readJsonFile(path.join(stateDir(input.root), 'cron-jobs.json'), []);
-  let autonomyRoutines: Array<{ id: string; enabled: boolean; nextRunAt: string | null }> = [];
+  // Same governed engine every surface reads â€” no parallel routine store.
+  let scheduledTasks: Array<{ id: string; enabled: boolean; nextRunAt: string | null }> = [];
   try {
-    // Same plane as CLI cron + bootstrap daemon: runtimeDir/cron + Task Plane materialization.
-    const plane = bindAutonomySchedulePlane({
-      runtimeDir: home.resolvedPaths.runtimeDir,
-      taskPlane: new TaskPlaneService({
-        storePath: path.join(home.resolvedPaths.runtimeDir, 'task-plane.json'),
-        stateDbPath: home.resolvedPaths.dbPath,
-      }),
-    });
-    autonomyRoutines = plane.listRoutines().map((routine) => ({
-      id: routine.id,
-      enabled: routine.enabled,
-      nextRunAt: routine.nextRunAt,
-    }));
+    scheduledTasks = resolveSchedulerEngineOnce()
+      .listTasks(true)
+      .map((task) => ({
+        id: task.id,
+        enabled: task.status === 'active',
+        nextRunAt: task.next_run,
+      }));
   } catch {
-    autonomyRoutines = [];
+    scheduledTasks = [];
   }
   return result({
     ok: true,
     actionId: input.actionId,
     operation: input.operation,
     status: 'ok',
-    summary: `${taskPlane.items.length} task-plane item(s), ${autonomyRoutines.length} autonomy routine(s), ${Array.isArray(cronJobs) ? cronJobs.length : 0} legacy cron job(s).`,
+    summary: `${taskPlane.items.length} task-plane item(s), ${scheduledTasks.length} scheduled task(s), ${Array.isArray(cronJobs) ? cronJobs.length : 0} legacy cron job(s).`,
     lines: [
       `Task Plane: ${taskPlane.items.length}`,
       `Queued: ${taskPlane.summary.queued}`,
       `Running: ${taskPlane.summary.running}`,
       `Waiting approval: ${taskPlane.summary.waiting_approval}`,
-      `Autonomy routines: ${autonomyRoutines.length}`,
+      `Scheduled tasks: ${scheduledTasks.length}`,
       `Cron jobs: ${Array.isArray(cronJobs) ? cronJobs.length : 0}`,
     ],
     data: {
       taskPlane,
       legacyTasks: Array.isArray(legacyTasks) ? legacyTasks.length : 0,
       cronJobs: Array.isArray(cronJobs) ? cronJobs.length : 0,
-      autonomyRoutines,
+      scheduledTasks,
     },
   });
 }
