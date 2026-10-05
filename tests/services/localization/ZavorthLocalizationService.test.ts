@@ -56,10 +56,10 @@ describe('ZavorthLocalizationService', () => {
     }
   });
 
-  it('serves English approval copy from every locale and Portuguese where translated', () => {
+  it('serves approval copy from every locale, translated where the catalog provides one', () => {
     const service = new ZavorthLocalizationService({ locale: 'en' });
     expect(service.t('approval.receipt.approved')).toBe('Approved {ref} ({choice}).');
-    expect(service.t('approval.receipt.approved', {}, 'de')).toBe('Approved {ref} ({choice}).');
+    expect(service.t('approval.receipt.approved', {}, 'de')).toBe('{ref} genehmigt ({choice}).');
     expect(service.t('approval.receipt.denied', {}, 'pt')).toBe('Aprovação {ref} negada.');
   });
 

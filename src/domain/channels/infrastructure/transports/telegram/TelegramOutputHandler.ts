@@ -1,6 +1,6 @@
 import { logger } from '../../../../../logger.js';
 import { Context, InputFile } from 'grammy';
-import type { Message } from '@grammyjs/types';
+import type { Message } from 'grammy/types';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../../config/index.js';
