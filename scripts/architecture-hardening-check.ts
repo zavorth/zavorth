@@ -53,6 +53,7 @@ const LEGACY_LARGE_TEST_ALLOWLIST = new Set([
   'tests/services/RuntimeAccessReadinessService.test.ts',
   'tests/services/WorkspaceRoutingAdvisor.test.ts',
   'tests/domain/surface/SharedSurfaceCommandService.planes.test.ts',
+  'tests/domain/surface/SharedSurfaceCommandService.access.test.ts',
 ]);
 
 const LEGACY_LARGE_SOURCE_ALLOWLIST = new Set([
