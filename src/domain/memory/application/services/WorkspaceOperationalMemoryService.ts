@@ -6,7 +6,7 @@ import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
 import { WorkspaceOperationalMemoryNotesBuilder } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryNotesBuilder.js';
 import type { PermissionServiceLike, TaskManagerLike, WorkspaceOperationalMemory } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryTypes.js';
-import { buildWorkspaceOperationalMemoryMetadata } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemorySerialization.js';
+import { buildWorkspaceOperationalMemoryMetadata, type WorkspaceOperationalMemoryMetadata } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemorySerialization.js';
 import { buildApprovedPathsFromPolicies, collectApprovedPoliciesFromRequests } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryInsights.js';
 import { buildWorkspaceOperationalMemorySnapshot } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemorySnapshotBuilder.js';
 
@@ -70,7 +70,7 @@ export class WorkspaceOperationalMemoryService {
     return memory;
   }
 
-  public buildTaskMetadata(memory: WorkspaceOperationalMemory): Record<string, any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  public buildTaskMetadata(memory: WorkspaceOperationalMemory): WorkspaceOperationalMemoryMetadata {
     return buildWorkspaceOperationalMemoryMetadata(memory);
   }
   public buildPlanNotes(

@@ -71,8 +71,9 @@ export function createLlmRuntimeChatPort(runtime: LlmRuntimeChatLike): LlmChatPo
  */
 export function createTimeoutSignal(timeoutMs: number, parent?: AbortSignal): AbortSignal {
   const ms = Math.max(1_000, Math.floor(timeoutMs || 60_000));
-  if (typeof AbortSignal !== 'undefined' && typeof (AbortSignal as any).timeout === 'function') { // eslint-disable-line @typescript-eslint/no-explicit-any
-    const timed = (AbortSignal as unknown as { timeout: (ms: number) => AbortSignal }).timeout(ms);
+  const abortSignalCtor = AbortSignal as unknown as { timeout?: (milliseconds: number) => AbortSignal };
+  if (typeof AbortSignal !== 'undefined' && typeof abortSignalCtor.timeout === 'function') {
+    const timed = abortSignalCtor.timeout(ms);
     if (!parent) return timed;
     return anySignal([parent, timed]);
   }

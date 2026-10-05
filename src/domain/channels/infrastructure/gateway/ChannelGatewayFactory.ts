@@ -39,8 +39,10 @@ import { InstagramGateway } from '../../../../gateways/channels/instagram/Instag
 import { logger } from '../../../../logger.js';
 import { applyLiveGatewayWebhookCompat } from '../../../../gateways/liveGatewayWebhookCompat.js';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- gateway constructors are intentionally heterogeneous (single options object vs broker/runtime pairs); the factory treats them uniformly and forwards one shared options argument.
-type GatewayClass = new (...args: any[]) => unknown;
+// Gateway constructors are intentionally heterogeneous (single options object
+// vs broker/runtime pairs); the factory treats them uniformly and forwards one
+// shared options argument.
+type GatewayClass = new (...args: unknown[]) => unknown;
 
 type GatewayRegistration = {
   id: string;

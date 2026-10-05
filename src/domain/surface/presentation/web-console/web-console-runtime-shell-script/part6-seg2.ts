@@ -309,7 +309,7 @@ export const runtimeShellScriptPart6Seg2: string = [
     "",
     "  if (remoteVerifyActionButton instanceof HTMLButtonElement && report.actions.canVerify) {",
     "    remoteVerifyActionButton.hidden = false;",
-    "    remoteVerifyActionButton.textContent = normalizeText(report.actions.verify?.label) || 'Verificar remote';",
+    "    remoteVerifyActionButton.textContent = normalizeText(report.actions.verify?.label) || 'Verify remote';",
     "    remoteVerifyActionButton.dataset.action = 'verify';",
     "    remoteVerifyActionButton.dataset.provider = recommendedProvider;",
     "  }",

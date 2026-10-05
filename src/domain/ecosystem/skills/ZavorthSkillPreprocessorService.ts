@@ -515,7 +515,7 @@ export class ZavorthSkillPreprocessorService {
         return content;
       }
 
-      const parsed = yaml.load(match[1]) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const parsed = yaml.load(match[1]) as { metadata?: { zavorth?: { config?: unknown } } } | null | undefined;
       const configVars = parsed?.metadata?.zavorth?.config;
       if (!Array.isArray(configVars) || configVars.length === 0) {
         return content;

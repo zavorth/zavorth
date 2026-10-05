@@ -13,7 +13,7 @@ export class SentinelIpcClient {
   private readonly authToken: string;
   private readonly timeoutMs: number;
   private client: net.Socket | null = null;
-  private pendingRequests = new Map<string, { resolve: (res: any) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }>();
+  private pendingRequests = new Map<string, { resolve: (res: unknown) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }>();
   private buffer = '';
 
   constructor(options: SentinelClientOptions) {
@@ -75,7 +75,7 @@ export class SentinelIpcClient {
     }
   }
 
-  public async send(action: SentinelIpcMessage['action'], payload: Record<string, unknown> = {}): Promise<any> {
+  public async send<T extends Record<string, unknown>>(action: SentinelIpcMessage['action'], payload: Record<string, unknown> = {}): Promise<T> {
     if (!this.client || this.client.destroyed) {
       throw new Error('Sentinel IPC client is not connected');
     }
@@ -94,37 +94,37 @@ export class SentinelIpcClient {
         reject(new Error(`Sentinel IPC timeout after ${this.timeoutMs}ms for action: ${action}`));
       }, this.timeoutMs);
 
-      this.pendingRequests.set(id, { resolve, reject, timer });
+      this.pendingRequests.set(id, { resolve: resolve as (res: unknown) => void, reject, timer });
       this.client!.write(`${JSON.stringify(message)}\n`);
     });
   }
 
   public async ping(): Promise<{ status: string; pid: number; uptimeMs: number }> {
-    return this.send('ping');
+    return this.send<{ status: string; pid: number; uptimeMs: number }>('ping');
   }
 
   public async getSecretRef(key: string): Promise<string> {
-    const data = await this.send('getSecretRef', { key });
+    const data = await this.send<{ refId: string }>('getSecretRef', { key });
     return data.refId;
   }
 
   public async registerSecret(key: string, value: string): Promise<string> {
-    const data = await this.send('registerSecret', { key, value });
+    const data = await this.send<{ refId: string }>('registerSecret', { key, value });
     return data.refId;
   }
 
   public async resolveSecretWithLease(leaseId: string, signature: string): Promise<string> {
-    const data = await this.send('resolveSecretWithLease', { leaseId, signature });
+    const data = await this.send<{ secret: string }>('resolveSecretWithLease', { leaseId, signature });
     return data.secret;
   }
 
   public async verifyLease(leaseId: string): Promise<boolean> {
-    const data = await this.send('verifyLease', { leaseId });
+    const data = await this.send<{ valid: boolean }>('verifyLease', { leaseId });
     return Boolean(data.valid);
   }
 
   public async recordViolation(source: string, reason: string, details?: Record<string, unknown>, target?: string): Promise<boolean> {
-    const data = await this.send('recordViolation', { source, reason, details, target });
+    const data = await this.send<{ recorded: boolean }>('recordViolation', { source, reason, details, target });
     return Boolean(data.recorded);
   }
 }

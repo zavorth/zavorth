@@ -162,7 +162,7 @@ export const runtimeShellScriptPart2Seg2: string = [
     "  for (const item of topConsumers.slice(0, 3)) {",
     "    items.push(",
     "      '<strong>Top consumer:</strong> '",
-    "      + escapeHtml(normalizeText(item?.label || item?.id || 'Processo'))",
+    "      + escapeHtml(normalizeText(item?.label || item?.id || 'Process'))",
     "      + ' - ' + formatSessionWorkspaceMb(item?.metrics?.workingSetMb) + ' MB'",
     "      + ' <span class=\"muted-inline\">[' + escapeHtml(normalizeText(item?.owner || item?.kind || 'unknown')) + ']</span>',",
     "    );",

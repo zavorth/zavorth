@@ -167,7 +167,7 @@ export const runtimeShellScriptPart3Seg1: string = [
     "",
     "  setText(",
     "    cockpitRuntimeState,",
-    "    keepaliveLabel === 'Atencao' || keepaliveLabel === 'Stale'",
+    "    keepaliveLabel === 'Attention' || keepaliveLabel === 'Stale'",
     "      - keepaliveLabel",
     "      : runtimeLabel,",
     "  );",

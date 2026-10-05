@@ -497,7 +497,7 @@ export const runtimeShellScriptPart4Seg2: string = [
     "    killSwitch?.active",
     "      - 'Kill switch'",
     "      : attention > 0",
-    "        - 'Atencao'",
+    "        - 'Attention'",
     "        : running > 0",
     "          - 'Executando'",
     "          : 'Ready',",

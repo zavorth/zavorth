@@ -119,8 +119,7 @@ export class RecoveryManager {
     }
   }
 
-  private shouldPreserveZavorthBridgeTask(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    task: any): boolean {
+  private shouldPreserveZavorthBridgeTask(task: Task): boolean {
     const tracking = this.readZavorthBridgeTracking(task);
     if (!this.isZavorthBridgeTask(task) || !tracking) {
       return false;
@@ -241,8 +240,7 @@ export class RecoveryManager {
     }
   }
 
-  private isZavorthBridgeTask(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    task: any): boolean {
+  private isZavorthBridgeTask(task: Task): boolean {
     const commandType = String(task?.command_type || '').trim().toLowerCase();
     const executor = String(task?.executor_used || '').trim().toLowerCase();
     return commandType.startsWith('/ag') || executor.startsWith('zavorthBridge');

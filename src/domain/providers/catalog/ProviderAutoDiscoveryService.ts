@@ -311,7 +311,7 @@ export class ProviderAutoDiscoveryService {
 
     if (models.length > 0) {
       try {
-        const providerModels: Record<string, any> = {};
+        const providerModels: Record<string, unknown> = {};
         for (const m of models) {
           providerModels[m.id] = {
             id: m.id,

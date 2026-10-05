@@ -51,7 +51,7 @@ export function buildRuntimeShellHtmlPart2(): string {
           <input id="watch-mode-objective" class="auth-input" type="text" placeholder="Objetivo natural, ex.: review o zavorthControl" autocomplete="off" />
           <label class="inline-check"><input id="watch-mode-strict-approval" type="checkbox" checked /> strict approval</label>
           <button id="watch-mode-start-action" type="button" class="action-button compact-action" hidden>Iniciar Watch Mode</button>
-          <button id="watch-mode-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar Watch Mode</button>
+          <button id="watch-mode-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh watch mode</button>
           <button id="watch-mode-allow-app-action" type="button" class="action-button secondary compact-action" hidden>Allowlist app</button>
           <button id="watch-mode-allow-site-action" type="button" class="action-button secondary compact-action" hidden>Allowlist site</button>
           <button id="watch-mode-strict-on-action" type="button" class="action-button secondary compact-action" hidden>Strict on</button>
@@ -92,7 +92,7 @@ export function buildRuntimeShellHtmlPart2(): string {
           is and a control UI operational of the session: live chat, approvals, diffs, capabilities, resources, companions and health in the same plane of the gateway.
         </p>
         <div class="action-row compact-remote-actions">
-          <button id="session-workspace-action" type="button" class="action-button secondary compact-action" hidden>Atualizar workspace</button>
+          <button id="session-workspace-action" type="button" class="action-button secondary compact-action" hidden>Refresh workspace</button>
         </div>
         <p id="session-workspace-status" class="muted-copy section-note">
           Validate token to load a session active, o state leve and o history canonical.
@@ -214,7 +214,7 @@ export function buildRuntimeShellHtmlPart2(): string {
               Learned candidates, review, promotion, and quarantine appear here as soon as the protected shell is released.
             </p>
             <div class="action-row compact-remote-actions">
-              <button id="learning-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar learning</button>
+              <button id="learning-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh learning</button>
             </div>
             <p id="learning-status" class="muted-copy section-note">
               Validate token to review learned drafts and promote only items that passed the gate.

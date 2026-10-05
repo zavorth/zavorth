@@ -8,7 +8,7 @@ import { ConfigAuditLedger } from './configAuditLedger.js';
  *
  * Default posture: sensitive config changes ALWAYS require an out-of-band
  * operator token, even after preview. With an active autonomy grant the
- * agent may apply sensitive changes directly for the grant window â€” a
+ * agent may apply sensitive changes directly for the grant window — a
  * deliberate operator decision, never an agent assumption. Critical fields
  * are never covered by autonomy: they always need either an active
  * concession or remain conversational-blocked.

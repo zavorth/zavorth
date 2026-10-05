@@ -2,7 +2,7 @@ import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 /**
- * Eval Runner â€” T-42
+ * Eval Runner — T-42
  *
  * Framework for evaluating LLM responses against a golden set.
  * Supports multiple evaluation strategies: exact match, contains,
@@ -183,7 +183,7 @@ export function evaluateCase(
  * Run all cases in a suite against provided outputs.
  *
  * @param {string} suiteId
- * @param {Record<string, string>} outputs ? Map of caseId â†’ actualOutput
+ * @param {Record<string, string>} outputs ? Map of caseId → actualOutput
  * @returns {{ suiteId: string, suiteName: string, results: EvalResult[], summary: { total: number, passed: number, failed: number, passRate: number } }}
  */
 export function runSuite(suiteId: string, outputs: Record<string, string>) {
@@ -245,7 +245,7 @@ export function resetSuites() {
   suites.clear();
 }
 
-// â”€â”€â”€ Built-in Golden Set Suite (â‰¥10 cases, multi-model) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Built-in Golden Set Suite (≥10 cases, multi-model) ────────────────
 
 const goldenSet: EvalSuite = {
   id: "golden-set",
@@ -335,7 +335,7 @@ const goldenSet: EvalSuite = {
 
 registerSuite(goldenSet);
 
-// â”€â”€â”€ Coding Proficiency Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Coding Proficiency Suite ──────────────────────────────────────────
 
 const codingSuite: EvalSuite = {
   id: "coding-proficiency",
@@ -415,7 +415,7 @@ const codingSuite: EvalSuite = {
 
 registerSuite(codingSuite);
 
-// â”€â”€â”€ Reasoning & Logic Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Reasoning & Logic Suite ───────────────────────────────────────────
 
 const reasoningSuite: EvalSuite = {
   id: "reasoning-logic",
@@ -493,7 +493,7 @@ const reasoningSuite: EvalSuite = {
 
 registerSuite(reasoningSuite);
 
-// â”€â”€â”€ Multilingual Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Multilingual Suite ────────────────────────────────────────────────
 
 const multilingualSuite: EvalSuite = {
   id: "multilingual",
@@ -513,7 +513,7 @@ const multilingualSuite: EvalSuite = {
     },
     {
       id: "ml-02",
-      name: "English â†’ French",
+      name: "English → French",
       model: "claude-sonnet-4-20250514",
       input: {
         messages: [{ role: "user", content: "Translate to French: 'I love programming'" }],
@@ -536,14 +536,14 @@ const multilingualSuite: EvalSuite = {
     },
     {
       id: "ml-04",
-      name: "English â†’ Japanese (romaji)",
+      name: "English → Japanese (romaji)",
       model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           { role: "user", content: "How do you say 'thank you' in Japanese... Include romaji." },
         ],
       },
-      expected: { strategy: "regex", value: "arigatou|arigatō|ありがとう" },
+      expected: { strategy: "regex", value: "arigatou|arigat?|?????" },
     },
     {
       id: "ml-05",

@@ -218,7 +218,7 @@ export class McpRuntimeService {
       return;
     }
 
-    // â”€â”€ Connect all managers with interceptors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Connect all managers with interceptors ─────────────
     // Collect all discovered tools BEFORE making any drift/policy decisions.
     // This is necessary so collision detection (for legacy allowlist migration)
     // can see tools from ALL servers simultaneously, regardless of connect order.
@@ -242,7 +242,7 @@ export class McpRuntimeService {
       })
     );
 
-    // â”€â”€ Resolve drift/migration with full collision context â”€
+    // ── Resolve drift/migration with full collision context ─
     // Build the complete global list of ALL discovered namespaced names.
     const allGlobalNamespacedTools = perServerData.flatMap(
       ({ discovered }) => discovered.map((d) => d.namespacedName),
@@ -690,7 +690,7 @@ ${getErrorMessage(error)}`,
               'warn', 'MCP',
               `Pending tool "${namespacedName}" had fingerprint changed. Updating pending registry.`,
             );
-            // Always use 'schema_drift' when the fingerprint changes â€” regardless of the original pendingReason
+            // Always use 'schema_drift' when the fingerprint changes — regardless of the original pendingReason
             this.policyFileService.markToolPending(policyDoc, namespacedName, fingerprint, 'schema_drift', description);
             changed = true;
             this.auditLogger.logMcpRuntimeEvent({

@@ -155,8 +155,8 @@ export class ZavorthEchoOrchestrator {
         functionName: string,
         rawParams: Record<string, unknown>,
         context?: Record<string, unknown>,
-    ): Promise<{ response: string; // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      data?: any }> {
+    ): Promise<{ response: string;
+      data?: unknown }> {
         const startTime = Date.now();
         const toolCall: EchoToolCall = {
             toolName: functionName,

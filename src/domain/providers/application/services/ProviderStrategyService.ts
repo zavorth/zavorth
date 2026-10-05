@@ -214,7 +214,7 @@ export class ProviderStrategyService {
       ? workspaceMemory!.task_kind_llm_recommendations
       : [];
 
-    const subtypeRecommendation = subtypeRecommendations.find((entry: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const subtypeRecommendation = subtypeRecommendations.find((entry) => {
       return String(entry?.kind || '').trim().toLowerCase() === taskKind
         && String(entry?.subtype || '').trim().toLowerCase() === taskSubtype;
     });
@@ -222,7 +222,7 @@ export class ProviderStrategyService {
       return subtypeRecommendation;
     }
 
-    return kindRecommendations.find((entry: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    return kindRecommendations.find((entry) => {
       return String(entry?.kind || '').trim().toLowerCase() === taskKind
         && String(entry?.subtype || '').trim().toLowerCase() === 'general';
     }) || null;

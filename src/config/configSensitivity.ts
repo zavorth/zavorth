@@ -142,7 +142,7 @@ export type GrantConcessionInput = {
  * Single gate for config writes. Resolution order per field: critical always
  * needs an active concession; sensitive needs the reinforced confirmation or
  * an active concession; normal passes. Conversational callers can never
- * create concessions â€” that is the operator's CLI/dashboard privilege.
+ * create concessions — that is the operator's CLI/dashboard privilege.
  */
 export class ConfigSensitivityGate {
   private readonly projectRoot: string;

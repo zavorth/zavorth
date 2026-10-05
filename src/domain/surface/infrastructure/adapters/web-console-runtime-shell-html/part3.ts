@@ -13,7 +13,7 @@ export function buildRuntimeShellHtmlPart3(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="eval-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar evals</button>
+          <button id="eval-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh evals</button>
           <button id="eval-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:evals">Copy ops:evals</button>
         </div>
         <p id="eval-control-plane-status" class="muted-copy section-note">
@@ -78,7 +78,7 @@ export function buildRuntimeShellHtmlPart3(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="hub-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar hub</button>
+          <button id="hub-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh hub</button>
           <button id="hub-control-plane-sync-action" type="button" class="action-button secondary compact-action" hidden>Sincronizar registry</button>
           <button id="hub-control-plane-mcp-doctor-action" type="button" class="action-button secondary compact-action" hidden>run doctor MCP</button>
           <button id="hub-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:hub">Copy ops:hub</button>
@@ -145,7 +145,7 @@ export function buildRuntimeShellHtmlPart3(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="qa-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar QA</button>
+          <button id="qa-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh QA</button>
           <button id="qa-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:qa">Copy ops:qa</button>
           <button id="qa-control-plane-copy-alpha" type="button" class="action-button secondary compact-action" data-copy="npm run release:alpha">Copy release:alpha</button>
           <button id="qa-control-plane-copy-beta" type="button" class="action-button secondary compact-action" data-copy="npm run release:beta">Copy release:beta</button>
@@ -212,7 +212,7 @@ export function buildRuntimeShellHtmlPart3(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="governance-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar governance</button>
+          <button id="governance-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh governance</button>
           <button id="governance-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:governance">Copy ops:governance</button>
         </div>
         <p id="governance-control-plane-status" class="muted-copy section-note">
@@ -277,7 +277,7 @@ export function buildRuntimeShellHtmlPart3(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="replay-learning-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar Replay learning</button>
+          <button id="replay-learning-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh replay learning</button>
           <button id="replay-learning-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:replay-learning">Copy ops:replay-learning</button>
         </div>
         <p id="replay-learning-status" class="muted-copy section-note">
@@ -342,7 +342,7 @@ export function buildRuntimeShellHtmlPart3(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="ecosystem-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar Ecosystem</button>
+          <button id="ecosystem-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh ecosystem</button>
           <button id="ecosystem-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:ecosystem">Copy ops:ecosystem</button>
         </div>
         <p id="ecosystem-control-plane-status" class="muted-copy section-note">
@@ -414,7 +414,7 @@ export function buildRuntimeShellHtmlPart3(): string {
           </article>
         </div>
         <div class="action-row compact-remote-actions">
-          <button id="distributed-runtime-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Atualizar Distributed runtime</button>
+          <button id="distributed-runtime-control-plane-refresh-action" type="button" class="action-button secondary compact-action" hidden>Refresh distributed runtime</button>
           <button id="distributed-runtime-control-plane-copy-command" type="button" class="action-button secondary compact-action" data-copy="npm run ops:distributed">Copy ops:distributed</button>
         </div>
         <p id="distributed-runtime-control-plane-status" class="muted-copy section-note">

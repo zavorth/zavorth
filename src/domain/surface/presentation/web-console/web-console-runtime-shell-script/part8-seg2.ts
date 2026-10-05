@@ -434,7 +434,7 @@ export const runtimeShellScriptPart8Seg2: string = [
     "      - 'Stale'",
     "      : allReady",
     "        - 'OK'",
-    "        : 'Atencao';",
+    "        : 'Attention';",
     "",
     "    setText(opsKeepaliveState, stateLabel);",
     "    setText(",

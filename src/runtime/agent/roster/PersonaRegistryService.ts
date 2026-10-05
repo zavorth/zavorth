@@ -16,7 +16,7 @@ export interface PersonaRegistryOptions {
 }
 
 export class PersonaRegistryService {
-  private readonly storageDir: string;
+  readonly storageDir: string;
   private readonly personas: Map<string, Persona> = new Map();
   private initialized = false;
 
