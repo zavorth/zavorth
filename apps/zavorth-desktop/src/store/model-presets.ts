@@ -3,7 +3,7 @@ import { atom } from 'nanostores'
 import { persistString, storedString } from '@/lib/storage'
 
 import { notifyError } from './notifications'
-import { governReasoningEffort, notifyReasoningEffortAdjusted } from './reasoning-effort-policy'
+import { notifyReasoningEffortAdjusted, previewReasoningEffortDecision } from './reasoning-effort-policy'
 import { setCurrentFastMode, setCurrentReasoningEffort } from './session'
 import { sessionTileDelegate } from './session-states'
 
@@ -65,14 +65,13 @@ export async function applyModelPreset(
   { effort, fast }: ModelPreset,
   ctx: { failMessage: string; primary?: boolean; request: RequestGateway; sessionId: null | string }
 ): Promise<void> {
-  // The cap governs preset restores exactly like manual picks, and receipts
-  // record what the session got — never what the preset hoped for.
-  const decision = effort === undefined ? undefined : governReasoningEffort(effort)
-  const appliedEffort = decision?.applied
-
-  if (decision) {
-    notifyReasoningEffortAdjusted(decision)
+  // The engine clamps preset restores against the cap; the preview explains
+  // the verdict with the same mirrored law, and the requested level travels.
+  if (effort !== undefined) {
+    notifyReasoningEffortAdjusted(previewReasoningEffortDecision(effort))
   }
+
+  const appliedEffort = effort
 
   if (ctx.primary ?? true) {
     if (appliedEffort !== undefined) {

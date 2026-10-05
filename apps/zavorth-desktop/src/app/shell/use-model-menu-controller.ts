@@ -11,8 +11,8 @@ import { $modelPresets, applyModelPreset, modelPresetKey, setModelPreset } from 
 import { notifyError } from '@/store/notifications'
 import {
   $reasoningEffortCap,
-  governReasoningEffort,
   notifyReasoningEffortAdjusted,
+  previewReasoningEffortDecision,
   setReasoningEffortCap
 } from '@/store/reasoning-effort-policy'
 import {
@@ -86,14 +86,10 @@ export function useModelMenuController({
   )
 
   // Push a reasoning change onto the session that owns it, with rollback. The
-  // pick is governed first (cap clamp / fallback) and the SESSION receives the
-  // applied level — never the raw request.
-  const patchReasoning = async (requested: string, previous: string, provider: string, model: string) => {
-    const decision = governReasoningEffort(requested, defaultEffort)
-
-    notifyReasoningEffortAdjusted(decision)
-
-    const next = decision.applied
+  // REQUESTED level travels to the engine — the runtime enforces the cap and
+  // records the receipt; the preview only explains the verdict to the user.
+  const patchReasoning = async (next: string, previous: string, provider: string, model: string) => {
+    notifyReasoningEffortAdjusted(previewReasoningEffortDecision(next, defaultEffort))
 
     if (touchesPrimary) {
       markComposerSelectionManual()
@@ -178,7 +174,14 @@ export function useModelMenuController({
 
     presetFor: (provider, model) => modelPresets[modelPresetKey(provider, model)] ?? {},
 
-    setEffortCap: setReasoningEffortCap,
+    // The engine reads the cap from profile config — edit the mirror and push
+    // it through the same config channel the effort itself rides.
+    setEffortCap: (cap: string) => {
+      setReasoningEffortCap(cap)
+      void requestGateway('config.set', { key: 'reasoning.effort_cap', value: $reasoningEffortCap.get() }).catch(
+        err => notifyError(err, t.shell.modelOptions.updateFailed)
+      )
+    },
 
     // The composer picker never persists the profile default. With a session it
     // scopes the switch to that session; with none it's UI state shipped on the
