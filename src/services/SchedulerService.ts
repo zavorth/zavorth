@@ -70,11 +70,13 @@ type SchedulerTickListener = (now: Date) => Promise<void> | void;
 /** Delivery channel owned by the dispatcher itself: it replies in-chat. */
 const TELEGRAM_DELIVERY_CHANNEL = 'telegram';
 
-/** Logical workspace every scheduled dispatch spends from. */
-const SCHEDULER_BUDGET_WORKSPACE = 'scheduled-tasks';
+/** Logical workspace every scheduled dispatch spends from. Shared by the
+ *  engine's budget gate and by replay leases so a granted lease is visible to
+ *  the gate that honors it. */
+export const SCHEDULER_BUDGET_WORKSPACE = 'scheduled-tasks';
 
 /** Conceptual tool the engine dispatches through on every scheduled run. */
-const SCHEDULER_DISPATCH_TOOL = 'scheduled_task_dispatch';
+export const SCHEDULER_DISPATCH_TOOL = 'scheduled_task_dispatch';
 
 /**
  * Entry gate every scheduled run passes before dispatch. Backed in production

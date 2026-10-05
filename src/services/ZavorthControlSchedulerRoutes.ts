@@ -1,5 +1,6 @@
 import * as http from 'http';
 import { AutomationBlueprintService } from './automation/AutomationBlueprintService.js';
+import { globalResourceBudgetCoordinator } from '../application/resources/ResourceBudgetCoordinatorService.js';
 import { resolveSchedulerEngineOnce } from './SchedulerEngineComposition.js';
 import { Database } from '../storage/Database.js';
 import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
@@ -34,7 +35,7 @@ type SchedulerEnginePort = Pick<
   | 'describeSchedule'
 >;
 
-type SchedulerRunRepositoryPort = Pick<SchedulerRunRepository, 'listRuns'>;
+type SchedulerRunRepositoryPort = Pick<SchedulerRunRepository, 'listRuns' | 'listDeadLetterRuns'>;
 
 type BlueprintCatalogPort = {
   listBlueprints: () => Array<{
@@ -62,11 +63,21 @@ type CronDeliveryTargetRow = {
   home_env_var: string | null;
 };
 
+type CronBudgetOverviewRow = {
+  mode: string;
+  frozen: boolean;
+  dayKey: string;
+  counters: Record<string, number>;
+  limits: Record<string, number>;
+  activeLeasesCount: number;
+};
+
 type SchedulerRouteContext = {
   engine: SchedulerEnginePort;
   runRepository: SchedulerRunRepositoryPort;
   blueprintService: BlueprintCatalogPort;
   listDeliveryTargets: () => CronDeliveryTargetRow[];
+  budgetOverview: () => CronBudgetOverviewRow;
 };
 
 const CRON_JOB_PATH_PATTERN = /^\/api\/cron\/jobs\/([^/]+)$/;
@@ -77,7 +88,10 @@ const CRON_BLUEPRINTS_INSTANTIATE_PATH = '/api/cron/blueprints/instantiate';
  * Serves the retired desktop cron REST contract from the unified scheduler
  * engine. The desktop keeps its client code byte-for-byte: same paths, same
  * snake_case job rows, same response envelopes — now backed by the governed
- * engine with real run records.
+ * engine with real run records. Rows also carry the additive fields the
+ * engine knows (run status, duration, delivery, dead-letter count, budget
+ * overview) so newer clients color the timeline and meter the allowance
+ * without a second surface.
  */
 export class ZavorthControlSchedulerRoutes {
   private readonly context: SchedulerRouteContext;
@@ -88,6 +102,7 @@ export class ZavorthControlSchedulerRoutes {
       runRepository: context.runRepository || new SchedulerRunRepository(Database.getInstanceSync()),
       blueprintService: context.blueprintService || AutomationBlueprintService,
       listDeliveryTargets: context.listDeliveryTargets || defaultDeliveryTargets,
+      budgetOverview: context.budgetOverview || defaultBudgetOverview,
     };
   }
 
@@ -134,6 +149,11 @@ export class ZavorthControlSchedulerRoutes {
 
     if (pathname === '/api/cron/delivery-targets' && req.method === 'GET') {
       deps.writeJson(res, { targets: this.context.listDeliveryTargets() }, 200);
+      return true;
+    }
+
+    if (pathname === '/api/cron/budget' && req.method === 'GET') {
+      deps.writeJson(res, this.context.budgetOverview(), 200);
       return true;
     }
 
@@ -291,6 +311,7 @@ export class ZavorthControlSchedulerRoutes {
   private toCronJobRow(task: ScheduledTask): Record<string, unknown> {
     const parsed = this.context.engine.parseSchedule(task.schedule);
     const lastError = String(task.last_error || '').trim();
+    const deadLetterCount = this.context.runRepository.listDeadLetterRuns(task.id, 500).length;
 
     return {
       id: task.id,
@@ -313,6 +334,7 @@ export class ZavorthControlSchedulerRoutes {
       model: null,
       provider: null,
       no_agent: false,
+      dead_letter_count: deadLetterCount,
     };
   }
 
@@ -320,7 +342,9 @@ export class ZavorthControlSchedulerRoutes {
    * Projects a scheduler run into the session-shaped row the desktop's run
    * timeline already renders. Sessions linked by the run keep their real
    * session id; runs without an agent session surface the run id so the row
-   * stays deep-diveable once the session exists.
+   * stays deep-diveable once the session exists. The additive fields the
+   * engine owns (status, duration, delivery, error) ride along so newer
+   * clients can paint real outcomes without a second endpoint.
    */
   private toSessionInfoRow(run: ZavorthScheduledTaskRunRecord, task: ScheduledTask): Record<string, unknown> {
     const startedAtMs = Date.parse(run.startedAt);
@@ -348,6 +372,12 @@ export class ZavorthControlSchedulerRoutes {
       title: task.intent_text || task.command,
       tool_call_count: 0,
       unread: false,
+      run_id: run.id,
+      run_status: run.status,
+      duration_ms: run.durationMs,
+      delivery_status: run.deliveryStatus,
+      retry_attempt: run.retryAttempt,
+      error: run.error,
     };
   }
 }
@@ -361,4 +391,8 @@ function defaultDeliveryTargets(): CronDeliveryTargetRow[] {
       home_env_var: null,
     },
   ];
+}
+
+function defaultBudgetOverview(): CronBudgetOverviewRow {
+  return globalResourceBudgetCoordinator.getUnifiedOverview();
 }

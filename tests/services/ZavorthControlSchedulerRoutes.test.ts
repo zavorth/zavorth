@@ -105,6 +105,7 @@ function buildHarness() {
         error: null,
       },
     ]),
+    listDeadLetterRuns: jest.fn().mockReturnValue([]),
   };
 
   const routes = new ZavorthControlSchedulerRoutes({
@@ -137,6 +138,14 @@ function buildHarness() {
     listDeliveryTargets: () => [
       { id: 'local', name: 'Local', home_target_set: true, home_env_var: null },
     ],
+    budgetOverview: () => ({
+      mode: 'operator',
+      frozen: false,
+      dayKey: '2026-10-05',
+      counters: { shellCommands: 4 },
+      limits: { shellCommands: 30 },
+      activeLeasesCount: 1,
+    }),
   });
 
   return { routes, engine, runRepository, tasks };
@@ -257,9 +266,45 @@ describe('ZavorthControlSchedulerRoutes', () => {
           preview: 'digest ready',
           source: 'scheduled',
           title: 'Morning digest',
+          run_id: 'run-1',
+          run_status: 'success',
+          duration_ms: 2_000,
+          delivery_status: 'delivered',
+          error: null,
         }),
       ],
     });
+  });
+
+  it('serves the daily allowance overview for the budget meter', async () => {
+    const { routes } = buildHarness();
+    const { input, written } = buildInput('/api/cron/budget');
+
+    await routes.handleRequest(input as never);
+
+    expect(written[0].body).toEqual({
+      mode: 'operator',
+      frozen: false,
+      dayKey: '2026-10-05',
+      counters: { shellCommands: 4 },
+      limits: { shellCommands: 30 },
+      activeLeasesCount: 1,
+    });
+  });
+
+  it('carries the dead-letter count on every job row', async () => {
+    const { routes, tasks, runRepository } = buildHarness();
+    tasks.set('task-1', buildTask());
+    (runRepository.listDeadLetterRuns as ReturnType<typeof jest.fn>).mockReturnValue([
+      { id: 'run-dead-1', taskId: 'task-1', status: 'failed' },
+    ]);
+    const { input, written } = buildInput('/api/cron/jobs');
+
+    await routes.handleRequest(input as never);
+
+    expect(written[0].body).toEqual([
+      expect.objectContaining({ id: 'task-1', dead_letter_count: 1 }),
+    ]);
   });
 
   it('serves delivery targets and the automation blueprint gallery', async () => {
