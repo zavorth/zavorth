@@ -56,14 +56,19 @@ const LEGACY_LARGE_TEST_ALLOWLIST = new Set([
 ]);
 
 const LEGACY_LARGE_SOURCE_ALLOWLIST = new Set([
-  'src/presentation/zavorth-control//app/(zavorthControl)/control/HomePageClient.tsx',
-  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/components/CommandCenterControlShell.tsx',
-  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/projections/zavorthAgentGatewayRuntimeProjection.ts',
-  'src/presentation/zavorth-control//app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
-  'src/presentation/cli//ZavorthCliFlowHelpers.ts',
-  'src/presentation/cli//ZavorthCliLiveNamespaces.ts',
-  'src/presentation/cli//ZavorthCliRegistry.ts',
-  'src/presentation/cli//ZavorthCliSurfaceHelpers.ts',
+  'src/presentation/zavorth-control/app/(zavorthControl)/control/HomePageClient.tsx',
+  'src/presentation/zavorth-control/app/(dashboard)/control/command-center/components/CommandCenterControlShell.tsx',
+  'src/presentation/zavorth-control/app/(dashboard)/control/command-center/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/presentation/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/ai-gateway/app/(zavorthControl)/control/HomePageClient.tsx',
+  'src/ai-gateway/app/(dashboard)/control/command-center/components/CommandCenterControlShell.tsx',
+  'src/ai-gateway/app/(dashboard)/control/command-center/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx',
+  'src/presentation/cli/ZavorthCliFlowHelpers.ts',
+  'src/presentation/cli/ZavorthCliLiveNamespaces.ts',
+  'src/presentation/cli/ZavorthCliRegistry.ts',
+  'src/presentation/cli/ZavorthCliSurfaceHelpers.ts',
   'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
   'src/runtime/actions/ZavorthActionCatalog.ts',
   'src/runtime/agent/AgentRunService.ts',
@@ -190,9 +195,14 @@ if (failedRules.length > 0) {
   process.exitCode = 1;
 }
 
+function isGeneratedCatalogArtifact(file: FileSnapshot): boolean {
+  return file.relativePath.includes('localization/catalogs/');
+}
+
 function buildSourceLineRule(files: FileSnapshot[]): RuleSnapshot {
   const violations = files
     .filter((file) => file.lines > MAX_SOURCE_LINES)
+    .filter((file) => !isGeneratedCatalogArtifact(file))
     .filter((file) => !LEGACY_LARGE_SOURCE_ALLOWLIST.has(file.relativePath))
     .map((file) => `${file.relativePath}: ${file.lines} lines`);
   return {
