@@ -45,6 +45,10 @@ export interface ZavorthSchedulerInput {
   webhookUrl?: string;
   /** File holding legacy cron-jobs records, or a directory holding the retired JSON scheduler store. */
   sourcePath?: string;
+  /** When true, run_now previews the dispatch (budget, delivery) without executing it. */
+  dryRun?: boolean;
+  /** With get_history: return only dead-lettered (failed/timed_out) runs. */
+  deadLetterOnly?: boolean;
 }
 
 type SchedulerEngineLike = Pick<
@@ -63,7 +67,7 @@ type SchedulerEngineLike = Pick<
   | 'getLastTickAt'
 >;
 
-type RunRepositoryLike = Pick<SchedulerRunRepository, 'listRuns' | 'summarizeRuns'>;
+type RunRepositoryLike = Pick<SchedulerRunRepository, 'listRuns' | 'listDeadLetterRuns' | 'summarizeRuns'>;
 
 export class ZavorthSchedulerTool extends BaseTool {
   public static readonly name = 'zavorth_scheduler';
@@ -134,6 +138,10 @@ export class ZavorthSchedulerTool extends BaseTool {
       sourcePath: {
         type: 'string',
         description: 'Legacy jobs.json file or scheduler store directory to import (action "import").',
+      },
+      dryRun: {
+        type: 'boolean',
+        description: 'With run_now: preview the dispatch (budget, delivery) without executing it.',
       },
     },
     required: ['action'] as string[],
@@ -341,10 +349,11 @@ export class ZavorthSchedulerTool extends BaseTool {
         message: 'jobId is required to run a task immediately.',
       });
     }
-    const dispatch = await this.engine.manualTrigger(input.jobId);
+    const dispatch = await this.engine.manualTrigger(input.jobId, { dryRun: input.dryRun === true });
     return JSON.stringify({
       status: dispatch.ok ? 'success' : 'error',
       action: 'run_now',
+      dryRun: dispatch.dryRun === true ? true : undefined,
       runId: dispatch.runId,
       sessionId: dispatch.sessionId,
       message: dispatch.message,
@@ -355,11 +364,14 @@ export class ZavorthSchedulerTool extends BaseTool {
     const taskId = input.jobId
       ? (this.engine.getTask(input.jobId)?.id ?? this.engine.findTaskByPrefix(input.jobId)?.id ?? input.jobId)
       : undefined;
-    const runs: ZavorthScheduledTaskRunRecord[] = this.runRepository.listRuns(taskId, 25);
+    const runs: ZavorthScheduledTaskRunRecord[] = input.deadLetterOnly
+      ? this.runRepository.listDeadLetterRuns(taskId, 25)
+      : this.runRepository.listRuns(taskId, 25);
     return JSON.stringify({
       status: 'success',
       action: 'get_history',
       jobId: input.jobId || 'all',
+      deadLetterOnly: input.deadLetterOnly === true ? true : undefined,
       totalRuns: runs.length,
       runs,
     });

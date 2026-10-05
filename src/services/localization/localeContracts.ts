@@ -23,7 +23,6 @@ import type {
   ApprovalTranslations,
   SettingsTranslations,
   ConnectionTranslations,
-  ChannelApprovalSection,
   BotTranslations,
   CommandsTranslations,
 } from './contracts/localeSurfaceContracts.js';
@@ -31,6 +30,7 @@ import type {
   LegacyCatalogSection,
   PluginTipsSection,
   GatewayCatalogSection,
+  ChannelApprovalSection,
 } from './contracts/localeCoreContracts.js';
 
 /**

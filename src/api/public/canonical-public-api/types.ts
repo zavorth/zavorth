@@ -37,7 +37,10 @@ export type CanonicalPublicApiRuntime = {
     | 'resolveSelectedModelProfile'
   > | null;
   getChannelMesh?: () => Pick<ZavorthChannelMeshService, 'buildSnapshot'> | null;
-  getPermissionService?: () => Pick<PermissionService, 'listRequests' | 'getRequest' | 'approveRequest' | 'rejectRequest'> | null;
+  getPermissionService?: () => Pick<
+    PermissionService,
+    'listRequests' | 'getRequest' | 'approveRequest' | 'rejectRequest' | 'runPostApprovalEffects'
+  > | null;
   getConversationService?: () => Pick<WebAppConversationService, 'processChatSend'> | null;
   getRealtime?: () => Pick<WebRealtimeService, 'ensureSession' | 'captureBaseline' | 'subscribe' | 'getResolvedSnapshot' | 'replaySince' | 'getSnapshot'> | null;
   getChannelActions?: () => Pick<ZavorthChannelActionService, 'execute'> | null;

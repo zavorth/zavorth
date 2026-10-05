@@ -52,6 +52,10 @@ function toSerializableRecord(value: unknown): Record<string, unknown> {
   }
 }
 
+function isTerminalWorkflowStatus(job: UniversalAgentWorkflowJob): boolean {
+  return job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled';
+}
+
 export class ZavorthAgentGatewayWorkflowWorker {
   private readonly ctx: WorkflowWorkerContext;
 
@@ -219,65 +223,46 @@ export class ZavorthAgentGatewayWorkflowWorker {
   ): UniversalAgentWorkflowJob {
     const now = this.ctx.nowIso();
     const existing = this.findWorkflowJob(run.id, approval.id);
-    const pendingExecution = this.ctx.pendingExecutions.get(run.id);
-    const serializedRequest = this.serializeRequestForWorkflow(request, run);
-    const executionOptions = this.mergeExecutionOptions(
-      pendingExecution?.options,
-      run.executionPolicy?.preferredExecutor ? { executor: run.executionPolicy.preferredExecutor } : {},
-    );
-
-    if (existing) {
+    if (existing && !isTerminalWorkflowStatus(existing)) {
+      existing.request = this.serializeRequestForWorkflow(request, run);
       existing.status = status;
-      existing.request = serializedRequest;
-      existing.executionOptions = executionOptions;
       existing.updatedAt = now;
-      existing.approvalId = approval.id;
-      existing.approvalTitle = approval.title;
-      existing.approvalReason = approval.reason;
-      existing.runStatus = run.status;
-      existing.resultRunStatus = run.status;
+      existing.maxAttempts = Math.max(1, existing.maxAttempts || this.ctx.workflowMaxAttempts);
       if (status === 'queued') {
-        existing.nextRunAt = now;
+        existing.nextRunAt = existing.nextRunAt || now;
       }
       this.ctx.workflowJobs.set(existing.id, existing);
-      this.ctx.persistWorkflowJobs();
       return existing;
     }
 
     const job: UniversalAgentWorkflowJob = {
-      id: `workflow:${run.id}:${approval.id}`,
+      id: `${run.id}:resume:${approval.id}`,
+      kind: 'resume_after_approval',
       runId: run.id,
-      traceId: run.traceId,
       approvalId: approval.id,
-      approvalTitle: approval.title,
-      approvalReason: approval.reason,
+      request: this.serializeRequestForWorkflow(request, run),
       status,
+      createdAt: now,
+      updatedAt: now,
       attempts: 0,
       maxAttempts: this.ctx.workflowMaxAttempts,
-      backoffMs: this.ctx.workflowBackoffMs,
       leaseOwner: null,
       leaseExpiresAt: null,
       lockedAt: null,
       heartbeatAt: null,
       nextRunAt: status === 'queued' ? now : null,
-      createdAt: now,
-      updatedAt: now,
+      backoffMs: this.ctx.workflowBackoffMs,
       completedAt: null,
       failedAt: null,
+      cancelledAt: null,
       lastError: null,
-      runStatus: run.status,
       resultRunStatus: run.status,
-      request: serializedRequest,
-      executionOptions,
       metadata: {
+        approvalRisk: approval.risk,
         channel: run.channel,
-        userId: run.userId,
-        sessionId: run.sessionId,
       },
     };
-
     this.ctx.workflowJobs.set(job.id, job);
-    this.ctx.persistWorkflowJobs();
     return job;
   }
 

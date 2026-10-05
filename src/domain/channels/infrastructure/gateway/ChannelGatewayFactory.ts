@@ -42,7 +42,7 @@ import { applyLiveGatewayWebhookCompat } from '../../../../gateways/liveGatewayW
 // Gateway constructors are intentionally heterogeneous (single options object
 // vs broker/runtime pairs); the factory treats them uniformly and forwards one
 // shared options argument.
-type GatewayClass = new (...args: unknown[]) => unknown;
+type GatewayClass = new (...args: any[]) => unknown;
 
 type GatewayRegistration = {
   id: string;

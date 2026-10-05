@@ -30,7 +30,12 @@ import { AboutYouService } from '../../../../services/learned-knowledge/AboutYou
 import { queryKnowledgeFacts, previewKnowledgeConsolidate } from '../../../../services/learned-knowledge/KnowledgeFactsRecall.js';
 import { ExperienceSkillLearningLoopService } from '../../../../services/ExperienceSkillLearningLoopService.js';
 import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
-import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
+import {
+  normalizeRoleSurface,
+  resolveLlmRoleScopeId,
+  type LlmRoleBinding,
+  type LlmRoleRoutingConfig,
+} from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { LlmRoleSurfaceCommands } from '../../../../services/llm/LlmRoleSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import type {
@@ -1294,11 +1299,11 @@ export class WebAppRuntimeStateRouteService {
         const body = (await deps.readJsonBody(req).catch(() => ({}))) as Record<string, unknown>;
         if (body?.action === 'set') {
           const next = roleService.setRoles(scopeId, {
-            default: body.default ?? undefined,
-            strong: body.strong ?? undefined,
-            background: body.background ?? undefined,
-            strongOnDefaultFailure: body.strongOnDefaultFailure,
-            taskStrong: body.taskStrong,
+            default: (body.default as LlmRoleBinding | null) ?? undefined,
+            strong: (body.strong as LlmRoleBinding | null) ?? undefined,
+            background: (body.background as LlmRoleBinding | null) ?? undefined,
+            strongOnDefaultFailure: typeof body.strongOnDefaultFailure === 'boolean' ? body.strongOnDefaultFailure : undefined,
+            taskStrong: body.taskStrong as LlmRoleRoutingConfig['taskStrong'],
             source: 'ui',
           });
           deps.writeJson(

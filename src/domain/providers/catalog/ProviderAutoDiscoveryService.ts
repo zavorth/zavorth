@@ -8,7 +8,7 @@ import { sanitizeModelId, sanitizeProviderId, sanitizeLabel, sanitizeBaseUrl, va
 import { DiscoveryRateLimiter, type RateLimitConfig } from './DiscoveryRateLimiter.js';
 import { DiscoveryCache, type CacheConfig } from './DiscoveryCache.js';
 import { classifyDiscoveredModelType } from './discovery/ModelTypeClassifier.js';
-import { DynamicModelCatalogService, type ModelCost } from './DynamicModelCatalogService.js';
+import { DynamicModelCatalogService, type ModelCost, type ModelDefinition } from './DynamicModelCatalogService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ProviderAutoDiscoveryKind = 'openai_compatible' | 'anthropic_compatible';
@@ -311,7 +311,7 @@ export class ProviderAutoDiscoveryService {
 
     if (models.length > 0) {
       try {
-        const providerModels: Record<string, unknown> = {};
+        const providerModels: Record<string, Omit<ModelDefinition, 'providerId' | 'providerName'>> = {};
         for (const m of models) {
           providerModels[m.id] = {
             id: m.id,

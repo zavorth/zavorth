@@ -123,6 +123,37 @@ describe('SchedulerRunRepository', () => {
     expect(repository.summarizeRuns().totalRuns).toBe(SCHEDULER_RUN_HISTORY_CAP);
   });
 
+  it('lists only dead-lettered runs for requeue decisions', async () => {
+    const repository = await freshRepository();
+
+    const okRun = repository.recordRunStart({ taskId: 'task-ok', startedAt: '2026-10-05T09:00:00.000Z' });
+    const deadRun = repository.recordRunStart({ taskId: 'task-bad', startedAt: '2026-10-05T09:00:01.000Z' });
+    repository.completeRun(okRun, {
+      status: 'success',
+      completedAt: '2026-10-05T09:00:02.000Z',
+      durationMs: 2_000,
+      sessionId: null,
+      deliveryStatus: 'delivered',
+      output: 'ok',
+      error: null,
+    });
+    repository.completeRun(deadRun, {
+      status: 'timed_out',
+      completedAt: '2026-10-05T09:00:03.000Z',
+      durationMs: 2_000,
+      sessionId: null,
+      deliveryStatus: 'skipped',
+      output: null,
+      error: 'exceeded budget',
+    });
+
+    const dead = repository.listDeadLetterRuns(undefined, 10);
+    expect(dead.map((run) => run.id)).toEqual([deadRun]);
+    expect(dead[0]).toMatchObject({ status: 'timed_out', taskId: 'task-bad' });
+
+    expect(repository.listDeadLetterRuns('task-ok', 10)).toEqual([]);
+  });
+
   it('summarizes terminal and in-flight statuses across all tasks', async () => {
     const repository = await freshRepository();
 
