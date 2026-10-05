@@ -7,7 +7,6 @@ import { SmartOutputService } from '../../../../../../services/SmartOutputServic
 import { buildSelfmodProposalPendingCard } from '../../../../../../services/SelfmodProposalPresentation.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 import {
-  SelfModificationApplyResult,
   SelfModificationCommandService,
   SelfModificationPreviewResult,
   SelfModificationRollbackResult,
@@ -69,70 +68,6 @@ export class TelegramSelfModificationExecutionService {
       ownerOrTrusted: policyContext.ownerOrTrusted,
     });
     await this.finishPreviewTask(ctx, task, result, filePath);
-  }
-
-  public async runApply(ctx: Context, task: Task, previewId: string, userId: string): Promise<void> {
-    this.deps.taskManager.advanceState(task, 'running');
-    await this.deps.auditLogger
-      .logEvent({
-        timestamp: new Date().toISOString(),
-        event_type: 'SELFMOD_APPLY_REQUESTED',
-        task_id: task.task_id,
-        user_id: userId,
-        user_input: previewId,
-        intent: task.intent,
-        plan_id: null,
-        risk_level: task.risk_level,
-        policy_decision: 'ALLOWED',
-        policy_violations: null,
-        operational_mode: this.deps.executionGateway.getModeManager().getMode(),
-        executor: 'selfmod',
-        execution_success: null,
-        execution_summary: null,
-        metadata: { preview_id: previewId },
-      })
-      .catch((err) => {
-        logger.warn('[TelegramSelfModificationExecution] Selfmod apply request audit-log append failed', err);
-      });
-
-    const result = await this.deps.selfModificationService.applyPreview(previewId, userId);
-    task.metadata = {
-      ...(task.metadata || {}),
-      preview_id: previewId,
-      relative_path: result.relativePath,
-    };
-    task.diff_summary = result.diffSummary || null;
-    task.result_summary = result.summary;
-    task.error_summary = result.success ? null : result.summary;
-    this.deps.persistTask(task);
-    this.deps.taskManager.advanceState(task, result.success ? 'completed' : 'failed');
-
-    await this.deps.auditLogger
-      .logEvent({
-        timestamp: new Date().toISOString(),
-        event_type: result.success ? 'SELFMOD_APPLY_SUCCEEDED' : 'SELFMOD_APPLY_BLOCKED',
-        task_id: task.task_id,
-        user_id: userId,
-        user_input: previewId,
-        intent: task.intent,
-        plan_id: null,
-        risk_level: task.risk_level,
-        policy_decision: result.success ? 'ALLOWED' : 'BLOCKED',
-        policy_violations: result.success ? null : result.summary,
-        operational_mode: this.deps.executionGateway.getModeManager().getMode(),
-        executor: 'selfmod',
-        execution_success: result.success,
-        execution_summary: result.summary,
-        metadata: {
-          preview_id: previewId,
-          relative_path: result.relativePath,
-        },
-      })
-      .catch((err) => {
-        logger.warn('[TelegramSelfModificationExecution] Selfmod apply outcome audit-log append failed', err);
-      });
-
-    await SmartOutputService.reply(ctx, this.formatApplyReply(result));
   }
 
   public async runGoalPreview(
@@ -330,37 +265,9 @@ export class TelegramSelfModificationExecutionService {
       lines.push('', 'Diff summary:', result.diffSummary);
     }
 
-    lines.push(
-      '',
-      result.previewId ? `Next: tap Apply on the card, or /selfmod apply ${result.previewId}`
-        : 'Next: re-run /selfmod preview after fixing blockers.',
-    );
-    return lines.join('\n');
-  }
-
-  private formatApplyReply(result: SelfModificationApplyResult): string {
-    if (!result.success) {
-      return result.diffSummary ? `${result.summary}\n\nDiff summary:\n${result.diffSummary}` : result.summary;
-    }
-
-    const lines = [
-      result.mode === 'goal'
-        ? `ChangeSet applied across ${result.changeCount || 0} file(s).`
-        : `Self-modification applied to ${result.relativePath}.`,
-      `Preview used: ${result.previewId}`,
-      '',
-      result.summary,
-    ];
-
-    if (result.changeId) {
-      lines.push(`Change ID: ${result.changeId}`);
-      lines.push(`Rollback: /selfmod rollback ${result.changeId}`);
-    }
-
-    if (result.diffSummary) {
-      lines.push('', 'Diff resumido:', result.diffSummary);
-    }
-
+    // This reply only renders for previews without a preview ref (blocked
+    // before proposal): the next step is always a fresh preview.
+    lines.push('', 'Next: re-run /selfmod preview after fixing blockers.');
     return lines.join('\n');
   }
 

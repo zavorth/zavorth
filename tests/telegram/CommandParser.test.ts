@@ -197,7 +197,7 @@ describe('CommandParser', () => {
     expect(parsed.explicit_executor).toBe('workflow:review');
   });
 
-  it('keeps /selfmod as a recognized hidden command', () => {
+  it('keeps /selfmod as a recognized command', () => {
     const parsed = parser.parse('/selfmod src/telegram/AuthGuard.ts -- endurecer o guard');
 
     expect(parsed.command_type).toBe('/selfmod');

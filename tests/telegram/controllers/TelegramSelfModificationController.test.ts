@@ -124,7 +124,7 @@ describe('TelegramSelfModificationController', () => {
     config.telegramUserRoles = originalTelegramUserRoles;
   });
 
-  it('parses preview and apply syntaxes', () => {
+  it('parses preview, goal and rollback syntaxes and rejects the retired apply subcommand', () => {
     const { controller } = createController();
 
     expect(controller.parseArgs('src/sample.ts -- ajuste o guard')).toEqual({
@@ -137,10 +137,8 @@ describe('TelegramSelfModificationController', () => {
       filePath: 'src/sample.ts',
       instruction: 'ajuste o guard',
     });
-    expect(controller.parseArgs('apply preview-123')).toEqual({
-      mode: 'apply',
-      previewId: 'preview-123',
-    });
+    // Chat has no apply subcommand: approvals resolve via the card or /approve.
+    expect(controller.parseArgs('apply preview-123')).toBeNull();
     expect(controller.parseArgs('goal -- criar capability qa sob demanda')).toEqual({
       mode: 'goal',
       goal: 'criar capability qa sob demanda',
@@ -186,7 +184,7 @@ describe('TelegramSelfModificationController', () => {
     expect(deps.taskManager.createPendingTask).not.toHaveBeenCalled();
   });
 
-  it('creates a preview and guides the user to apply by preview id', async () => {
+  it('creates a preview and replies with the registry-less proposal card', async () => {
     const ctx = {
       chat: { id: 42, type: 'private' },
       from: { id: 42 },
@@ -207,8 +205,7 @@ describe('TelegramSelfModificationController', () => {
     );
     expect(task.status).toBe('completed');
     expect(task.metadata.preview_id).toBe('preview-1');
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('/selfmod apply preview-1');
-    expect(ctx.reply.mock.calls[0]?.[1]).toEqual(expect.any(Object));
+    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/no central approval registry/i);
   });
 
   it('routes a preview with a central approval id to the /approve card', async () => {
@@ -240,27 +237,27 @@ describe('TelegramSelfModificationController', () => {
     expect(replyMarkup).toContain('/reject perm-selfmod-apply-1');
   });
 
-  it('applies a stored preview by id', async () => {
+  it('answers /selfmod apply with the honest usage text and never executes anything', async () => {
     const ctx = {
       chat: { id: 42, type: 'private' },
       from: { id: 42 },
       reply: jest.fn().mockResolvedValue(undefined),
     } as unknown as { chat: { id: number; type: string }; from: { id: number }; reply: jest.Mock };
-    const { controller, deps, task } = createController(
-      createTask({
-        raw_message: '/selfmod apply preview-1',
-        normalized_message: '/selfmod apply preview-1',
-      }),
-    );
+    const { controller, deps } = createController();
 
     await controller.handleCommand(ctx, 'apply preview-1');
 
-    expect(deps.selfModificationService.applyPreview).toHaveBeenCalledWith('preview-1', '42');
-    expect(task.status).toBe('completed');
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Self-modification applied');
+    const replyText = String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'));
+    expect(replyText).toContain('Usage:');
+    expect(replyText).toContain('/selfmod rollback <change_id>');
+    // Usage is honest: the retired apply subcommand is not listed.
+    expect(replyText).not.toContain('/selfmod apply');
+    expect(deps.taskManager.createPendingTask).not.toHaveBeenCalled();
+    expect(deps.selfModificationService.createPreview).not.toHaveBeenCalled();
+    expect(deps.selfModificationService.applyPreview).not.toHaveBeenCalled();
   });
 
-  it('blocks apply for admins that are not owner or trusted', async () => {
+  it('blocks rollback for admins that are not owner or trusted', async () => {
     config.telegramUserRoles = {
       ...originalTelegramUserRoles,
       '42': ['admin'],
@@ -272,16 +269,21 @@ describe('TelegramSelfModificationController', () => {
     } as unknown as { chat: { id: number; type: string }; from: { id: number }; reply: jest.Mock };
     const { controller, deps } = createController(
       createTask({
-        raw_message: '/selfmod apply preview-1',
-        normalized_message: '/selfmod apply preview-1',
+        raw_message: '/selfmod rollback change-123',
+        normalized_message: '/selfmod rollback change-123',
       }),
+      {
+        selfModificationService: {
+          rollbackChangeSet: jest.fn(),
+        },
+      },
     );
 
-    await controller.handleCommand(ctx, 'apply preview-1');
+    await controller.handleCommand(ctx, 'rollback change-123');
 
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('owner/trusted');
     expect(deps.taskManager.createPendingTask).not.toHaveBeenCalled();
-    expect(deps.selfModificationService.applyPreview).not.toHaveBeenCalled();
+    expect(deps.selfModificationService.rollbackChangeSet).not.toHaveBeenCalled();
   });
 
   it('dispatches goal previews and rollbacks for trusted operators', async () => {

@@ -53,8 +53,9 @@ function shortPreviewRef(previewId: string): string {
  * Build a selfmod preview proposal card at creation/show time.
  * When the preview registered a central approval, the decision buttons point
  * at the consolidated /approve and /reject commands so one approval system
- * decides everything; registry-less previews keep the legacy /selfmod apply
- * path so existing flows stay usable.
+ * decides everything. Registry-less previews are informational only: the
+ * chat apply path no longer exists, so the card says so instead of pointing
+ * at dead commands.
  */
 export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput): SelfmodProposalPresentation {
   const ch = channelOf(input);
@@ -66,11 +67,11 @@ export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput)
   const mode = String(input.mode || 'file').trim() || 'file';
   const success = input.success !== false;
 
-  const approveCmd = approvalId ? `/approve ${approvalId}` : previewId ? `/selfmod apply ${previewId}` : '/selfmod';
-  const rejectCmd = approvalId ? `/reject ${approvalId}` : '/selfmod';
-  const fallbackCmd = approvalId
+  const approveCmd = approvalId ? `/approve ${approvalId}` : null;
+  const rejectCmd = approvalId ? `/reject ${approvalId}` : null;
+  const fallbackCmd = approveCmd && rejectCmd
     ? `  ${approveCmd}\n  ${rejectCmd}`
-    : `  ${approveCmd}\n  (or ignore to leave the preview unused)`;
+    : '';
 
   const body = [
     success ? 'Selfmod proposal ready' : 'Selfmod proposal blocked',
@@ -83,17 +84,13 @@ export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput)
     input.diffSummary ? ['', 'Diff summary:', String(input.diffSummary).slice(0, 800)].join('\n') : null,
     '',
     !success ? 'Fix the blocker, then re-run /selfmod preview or /selfmod goal.'
-      : approvalId && buttons ? 'Review the diff above, then tap Approve below, or send /approve <id>.'
-        : approvalId
+      : approveCmd && rejectCmd && buttons ? 'Review the diff above, then tap Approve below, or send /approve <id>.'
+        : approveCmd && rejectCmd
           ? [
               'This surface has no clickable buttons. Reply with:',
               fallbackCmd,
             ].join('\n')
-          : buttons ? 'Use the buttons below (or /selfmod apply · /selfmod — no free-text "Approve").'
-            : [
-                'This surface has no clickable buttons. Reply with:',
-                fallbackCmd,
-              ].join('\n'),
+          : 'Preview recorded. This runtime has no central approval registry, so there is nothing to decide here.',
   ]
     .filter((line) => line !== null && line !== undefined)
     .join('\n');
@@ -101,7 +98,7 @@ export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput)
   // Slash-command callbacks route via SharedSurfaceCallbackCommandPolicy
   // (/approve and /reject are already allowlisted centrally).
   const actions: SurfaceResponseAction[] =
-    buttons && success && previewId
+    buttons && success && previewId && approveCmd && rejectCmd
       ? [
           {
             id: `selfmod-approve-${approvalId || shortId}`,

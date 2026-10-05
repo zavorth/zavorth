@@ -22,7 +22,9 @@ describe('governance capabilities (selfmod in the central registry)', () => {
         command: 'selfmod',
         aliases: ['selfmodify'],
         section: 'execution',
-        hidden: true,
+        hidden: false,
+        privateMenu: true,
+        groupMenu: false,
         handler_action: null,
       }),
     );
@@ -32,7 +34,16 @@ describe('governance capabilities (selfmod in the central registry)', () => {
     const matches = CHANNEL_COMMAND_CATALOG.filter((entry) => entry.command === 'selfmod');
     expect(matches).toHaveLength(1);
     expect(matches[0].usage).toContain('preview <file> -- <instruction>');
+    expect(matches[0].usage).not.toContain('apply');
     expect(KNOWN_COMMANDS.has('/selfmod')).toBe(true);
+  });
+
+  it('keeps /selfmod discoverable: catalog listing and private menu, never group menus', () => {
+    const matches = CHANNEL_COMMAND_CATALOG.filter((entry) => entry.command === 'selfmod');
+    expect(matches).toHaveLength(1);
+    expect(matches[0].hidden).toBeFalsy();
+    expect(matches[0].privateMenu).toBe(true);
+    expect(matches[0].groupMenu).toBe(false);
   });
 
   it('resolves the /selfmodify alias through the shared alias map', () => {

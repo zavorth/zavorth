@@ -137,9 +137,10 @@ All runtime modifications and agent self-improvements are **preview-first**. A p
 ```text
 /selfmod <relative_file> -- <instruction>
 /selfmod goal -- <goal>
-/selfmod apply <preview_id>
 /selfmod rollback <change_id>
 ```
+
+Preview approvals flow through the central `/approve` command (card buttons or `/approve <permission_id>`); `zavorth selfmod apply <previewId> --yes` is the terminal-local decision path.
 
 See [docs/self-modification.md](docs/self-modification.md) for authorization, safety bounds, rollback mechanics, and audit behavior.
 

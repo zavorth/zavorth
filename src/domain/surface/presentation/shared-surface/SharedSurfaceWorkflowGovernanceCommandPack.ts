@@ -12,7 +12,6 @@ import {
   formatPermissionDecisionReply,
   formatPermissionDetailsReply,
   formatPermissionListReply,
-  formatSelfModificationApplyReply,
   formatSelfModificationPreviewReply,
   formatSelfModificationRollbackReply,
   renderSelfModificationUsage,
@@ -262,9 +261,9 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     }
 
     const requestedBy = String(ctx.userId || '').trim() || 'unknown';
-    if ((parsed.mode === 'apply' || parsed.mode === 'rollback') && !this.canApplySelfModification(ctx)) {
+    if (parsed.mode === 'rollback' && !this.canApplySelfModification(ctx)) {
       await ctx.reply(
-        'You can generate selfmod previews, but applying or reverting real changes requires owner/trusted or an authenticated operator surface.',
+        'You can generate selfmod previews, but reverting real changes requires owner/trusted or an authenticated operator surface.',
       );
       return;
     }
@@ -283,12 +282,6 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
       if (parsed.mode === 'goal') {
         const result = await this.deps.selfModificationCommandService.createGoalPreview(parsed.goal, requestedBy);
         await this.replySelfmodProposalOpener(ctx, result);
-        return;
-      }
-
-      if (parsed.mode === 'apply') {
-        const result = await this.deps.selfModificationCommandService.applyPreview(parsed.previewId, requestedBy);
-        await ctx.reply(formatSelfModificationApplyReply(result));
         return;
       }
 

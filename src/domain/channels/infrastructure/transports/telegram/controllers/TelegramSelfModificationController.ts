@@ -16,7 +16,6 @@ type PersistTaskFn = (task: Task) => void;
 type SelfModParsedCommand =
   | { mode: 'preview'; filePath: string; instruction: string }
   | { mode: 'goal'; goal: string }
-  | { mode: 'apply'; previewId: string }
   | { mode: 'rollback'; changeId: string };
 
 type TelegramSelfModificationControllerDeps = {
@@ -61,7 +60,7 @@ export class TelegramSelfModificationController {
     const chatId = ctx.chat?.id?.toString() || '';
     const userId = ctx.from?.id?.toString() || '';
     const canApplyChanges = this.canApplySelfModification(userId);
-    if ((parsed.mode === 'apply' || parsed.mode === 'rollback') && !canApplyChanges) {
+    if (parsed.mode === 'rollback' && !canApplyChanges) {
       await ctx.reply(t('selfmod.owner_required'));
       return;
     }
@@ -87,9 +86,7 @@ export class TelegramSelfModificationController {
         ? { target_file: parsed.filePath }
         : parsed.mode === 'goal'
           ? { selfmod_goal: parsed.goal }
-          : parsed.mode === 'rollback'
-            ? { change_id: parsed.changeId }
-            : { preview_id: parsed.previewId }),
+          : { change_id: parsed.changeId }),
     };
     this.deps.persistTask(task);
     this.deps.taskManager.advanceState(task, 'parsed');
@@ -104,26 +101,13 @@ export class TelegramSelfModificationController {
       return;
     }
 
-    if (parsed.mode === 'rollback') {
-      await this.executionService.runRollback(ctx, task, parsed.changeId, userId);
-      return;
-    }
-
-    await this.executionService.runApply(ctx, task, parsed.previewId, userId);
+    await this.executionService.runRollback(ctx, task, parsed.changeId, userId);
   }
 
   public parseArgs(rawArgs: string): SelfModParsedCommand | null {
     const trimmed = String(rawArgs || '').trim();
     if (!trimmed) {
       return null;
-    }
-
-    const applyMatch = trimmed.match(/^apply\s+([a-z0-9_-]{6,})$/i);
-    if (applyMatch) {
-      return {
-        mode: 'apply',
-        previewId: applyMatch[1].trim(),
-      };
     }
 
     const rollbackMatch = trimmed.match(/^rollback\s+([a-z0-9_-]{6,})$/i);
@@ -168,7 +152,6 @@ export class TelegramSelfModificationController {
       '/selfmod <relative_file> -- <instruction>',
       '/selfmod preview <relative_file> -- <instruction>',
       '/selfmod goal -- <objective>',
-      '/selfmod apply <preview_id> - resolve the pending approval for a preview',
       '/selfmod rollback <change_id>',
       '',
       'Approve via the card buttons or /approve <permission_id>.',

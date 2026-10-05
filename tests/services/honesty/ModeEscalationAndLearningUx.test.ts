@@ -189,7 +189,7 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 
-  it('selfmod proposal opener has Approve/Reject on telegram', () => {
+  it('selfmod proposal opener stays informational without a central approval registry', () => {
     const card = buildSelfmodProposalPendingCard({
       channel: 'telegram',
       previewId: '123e4567-e89b-12d3-a456-426614174000',
@@ -199,16 +199,13 @@ describe('Perm / selfmod proposal-time approval cards', () => {
       success: true,
     });
 
-    expect(card.usedNativeButtons).toBe(true);
-    expect(card.surfaceResponse.actions.some((a) => a.label?.includes('Approve'))).toBe(true);
-    expect(card.surfaceResponse.actions.some((a) => a.label?.includes('Reject'))).toBe(true);
-    // Registry-less preview: the legacy /selfmod apply shortcut stays usable.
-    expect(card.surfaceResponse.actions.some((a) => String(a.callbackData || '').includes('/selfmod apply'))).toBe(
-      true,
-    );
-    expect(card.text).toMatch(/buttons below|Apply/i);
-    expect(card.text).not.toMatch(/type\s+Approve/i);
-    // Full UUID is allowed in the apply slash command for correctness, but not as free-text primary.
+    expect(card.usedNativeButtons).toBe(false);
+    expect(card.surfaceResponse.actions).toHaveLength(0);
+    // Registry-less preview: the chat apply path no longer exists, so the card
+    // says so instead of pointing at dead commands.
+    expect(card.text).toMatch(/Preview recorded\./);
+    expect(card.text).toMatch(/no central approval registry/i);
+    expect(card.text).not.toMatch(/\/selfmod apply/);
     expect(card.text).toMatch(/Preview ref: 123e4567/);
   });
 
@@ -225,8 +222,9 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     });
 
     expect(card.usedNativeButtons).toBe(true);
-    const approve = card.surfaceResponse.actions.find((a) => a.label?.includes('Approve'));
-    const reject = card.surfaceResponse.actions.find((a) => a.label?.includes('Reject'));
+    const actions = card.surfaceResponse.actions || [];
+    const approve = actions.find((a) => a.label?.includes('Approve'));
+    const reject = actions.find((a) => a.label?.includes('Reject'));
     expect(approve?.callbackData).toBe(`/approve ${approvalId}`);
     expect(approve?.command).toBe(`/approve ${approvalId}`);
     expect(reject?.callbackData).toBe(`/reject ${approvalId}`);
@@ -256,7 +254,7 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 
-  it('selfmod proposal opener on cli uses slash apply, not free-text Approve', () => {
+  it('selfmod proposal opener on cli stays informational without a registry', () => {
     const card = buildSelfmodProposalPendingCard({
       channel: 'cli',
       previewId: 'preview-abc-123456',
@@ -267,7 +265,8 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     });
     expect(card.usedNativeButtons).toBe(false);
     expect(card.surfaceResponse.actions).toHaveLength(0);
-    expect(card.text).toMatch(/\/selfmod apply preview-abc-123456/);
+    expect(card.text).toMatch(/no central approval registry/i);
+    expect(card.text).not.toMatch(/\/selfmod apply/);
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 });

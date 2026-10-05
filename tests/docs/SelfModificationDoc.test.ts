@@ -3,19 +3,21 @@ import path from 'path';
 
 
 describe('Self-modification docs', () => {
-  it('documents preview as the default mode and apply as explicit', () => {
+  it('documents preview as the default mode and approvals as the only chat apply path', () => {
     const docPath = path.resolve(__dirname, '../../docs', 'self-modification.md');
     const content = fs.readFileSync(docPath, 'utf8');
 
     expect(content).toContain('/selfmod <relative_file> -- <instruction>');
     expect(content).toContain('/selfmod goal -- <goal>');
-    expect(content).toContain('/selfmod apply <preview_id>');
     expect(content).toContain('/selfmod rollback <change_id>');
     expect(content).toContain('preview` is the default mode and never writes to the file:');
-    expect(content).toContain('apply` resolves the pending approval for a preview');
+    expect(content).toContain('`apply` is not a chat subcommand');
     expect(content).toContain('/approve <permission_id>');
-    expect(content).toContain('apply` and `rollback` are restricted to `owner` or `trusted` users.');
+    expect(content).toContain('zavorth selfmod apply <previewId> --yes');
+    expect(content).toContain('Chat `rollback` is restricted to `owner` or `trusted` users');
     expect(content).toContain('private chat and requires `BUILD` mode.');
+    // Chat surfaces no apply subcommand: the slash apply syntax is gone.
+    expect(content).not.toContain('/selfmod apply <preview_id>');
   });
 
   it('documents every selfmod surface honestly: alias, CLI, gateway socket and LLM tools', () => {
@@ -64,6 +66,7 @@ describe('Self-modification docs', () => {
     expect(content).toContain('docs/self-modification.md');
     expect(content).toContain('/selfmod <relative_file> -- <instruction>');
     expect(content).toContain('/selfmod goal -- <goal>');
-    expect(content).toContain('/selfmod apply <preview_id>');
+    expect(content).toContain('/selfmod rollback <change_id>');
+    expect(content).not.toContain('/selfmod apply <preview_id>');
   });
 });

@@ -26,10 +26,10 @@ describe('SharedSurfaceCommandService', () => {
     (asPartial(config)).zavorthSelfmodPolicy = originalSelfmodPolicy;
   });
 
-  it('blocks explicit /selfmod apply requests for telegram admins without owner or trusted role', async () => {
+  it('answers explicit /selfmod apply with usage instead of executing (apply is not a chat subcommand)', async () => {
     (asPartial(config)).telegramUserRoles = {
       ...(originalTelegramUserRoles || {}),
-      '42': ['admin'],
+      '42': ['owner'],
     };
     const ctx = {
       platform: 'telegram',
@@ -56,10 +56,12 @@ describe('SharedSurfaceCommandService', () => {
     const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
+    const replyBlob = String(ctx.reply.mock.calls.map((c) => c[0]).join('\n'));
+    expect(replyBlob).toContain('Guarded selfmod usage');
+    // Honest usage: the retired apply subcommand is not listed.
+    expect(replyBlob).not.toMatch(/\/selfmod apply/);
     expect(selfModificationCommandService.applyPreview).not.toHaveBeenCalled();
-    expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('applying or reverting real changes requires owner/trusted'),
-    );
+    expect(selfModificationCommandService.createPreview).not.toHaveBeenCalled();
   });
 
   it('routes explicit /perm commands through the shared surface', async () => {

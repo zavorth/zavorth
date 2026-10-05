@@ -3,17 +3,11 @@ import type { IMessageContext } from '../../../../../contracts/IMessageBroker.js
 export function parseSelfModificationArgs(rawArgs: string):
   | { mode: 'preview'; filePath: string; instruction: string }
   | { mode: 'goal'; goal: string }
-  | { mode: 'apply'; previewId: string }
   | { mode: 'rollback'; changeId: string }
   | null {
   const trimmed = String(rawArgs || '').trim();
   if (!trimmed) {
     return null;
-  }
-
-  const applyMatch = trimmed.match(/^apply\s+([a-z0-9_-]{6,})$/i);
-  if (applyMatch) {
-    return { mode: 'apply', previewId: applyMatch[1].trim() };
   }
 
   const rollbackMatch = trimmed.match(/^rollback\s+([a-z0-9_-]{6,})$/i);

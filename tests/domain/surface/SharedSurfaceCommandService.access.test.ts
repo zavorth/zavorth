@@ -1434,7 +1434,7 @@ describe('SharedSurfaceCommandService', () => {
     // Proposal-time selfmod card may include reply_markup as 2nd arg.
     const previewReply = String(ctx.reply.mock.calls[0]?.[0] || '');
     expect(previewReply).toMatch(/Selfmod proposal|Self-modification preview ready/i);
-    expect(previewReply).toContain('selfmod apply preview-1');
+    expect(previewReply).toMatch(/no central approval registry/i);
   });
 
   it('routes a central approval id from the selfmod preview into the /approve proposal', async () => {

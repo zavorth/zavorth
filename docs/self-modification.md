@@ -39,10 +39,10 @@ preview and mutation.
   `/selfmod <relative_file> -- <instruction>`
 - `goal` specifies a self-modification goal to perform:
   `/selfmod goal -- <goal>`
-- `apply` resolves the pending approval for a preview. Approving is the main
-  path - via the card buttons or `/approve <permission_id>`; the structured
-  `/selfmod apply <preview_id>` lookup resolves the same pending approval
-  (owner/trusted only).
+- `apply` is not a chat subcommand. Approving a preview resolves through the
+  card buttons or `/approve <permission_id>`, and the mutation runs as a
+  post-approval effect. The CLI keeps `zavorth selfmod apply <previewId> --yes`
+  as the operator's local decision recorded in the central system.
 - `rollback` reverts a change by `change_id`:
   `/selfmod rollback <change_id>`
 
@@ -55,7 +55,9 @@ All surfaces route to the same `SelfModificationCommandService`, so policy,
 journal and receipts behave identically everywhere:
 
 - **Chat (Telegram and shared surfaces):** structured `/selfmod` commands (and
-  the `/selfmodify` alias). Free-text chat never applies anything.
+  the `/selfmodify` alias) cover preview, goal and rollback. Approvals resolve
+  through the card buttons or `/approve <permission_id>`; free-text chat never
+  applies anything.
 - **Gateway control socket:** the `command.exec` method runs the same slash
   commands (`/selfmod ...`) through the shared-surface workflow governance.
 - **CLI (`zavorth selfmod`):**
@@ -127,8 +129,8 @@ await selfmod.createMultiFilePreview({
 1. Prepare contents for `skills/<id>/SKILL.md` (+ optional `manifest.json`).
 2. `createMultiFilePreview({ files: [...] })` → note `preview_id`.
 3. Review `diffSummary` / shadow workspace under `tmp/selfmod-shadow-workspaces/`.
-4. Approve via the card buttons or `/approve <permission_id>`; `/selfmod apply <preview_id>`
-   (owner/trusted) resolves the same pending approval.
+4. Approve via the card buttons or `/approve <permission_id>`; the mutation runs
+   as a post-approval effect.
 5. Receipt under `data/runtime/selfmod-history/<change_id>.json`.
 6. Optional promote for _learned drafts_: `zavorth learn promote <id> --kind skill`
  (never auto-promote). Apply success may include a promote hint when paths are under `skills/` or `plugins/`.
@@ -161,11 +163,12 @@ Optional `validationCommands[]` on the multi-file preview (or policy
 
 ## Policy & Security
 
-- `apply` and `rollback` are restricted to `owner` or `trusted` users.
+- Chat `rollback` is restricted to `owner` or `trusted` users; chat surfaces no
+  `apply` subcommand. The CLI keeps `zavorth selfmod apply <previewId> --yes`
+  as a local operator decision recorded in the central system.
 - Chat-surface mutation of core paths requires a private chat and requires `BUILD` mode. Fail-closed applies: without the right mode and role, core previews are denied instead of relaxed, and the requester must be owner or trusted.
-- Free-text chat does **not** apply; approvals resolve through the card buttons,
-  `/approve <permission_id>`, or the structured `/selfmod apply <preview_id>`
-  lookup.
+- Free-text chat does **not** apply; approvals resolve through the card buttons
+  or `/approve <permission_id>`.
 - Rollback is specular: a file is reverted only while it still mirrors the
   applied receipt exactly. Files edited after the apply are preserved and
   reported as `skippedConflicts` instead of being overwritten.

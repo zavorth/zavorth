@@ -19,18 +19,6 @@ type SelfModificationPreviewResult = {
   optimizationAnalysis?: SelfmodOptimizationAnalysis;
 };
 
-type SelfModificationApplyResult = {
-  success: boolean;
-  mode: 'file' | 'goal' | 'multi';
-  previewId: string;
-  summary: string;
-  relativePath?: string;
-  relativePaths?: string[];
-  diffSummary?: string;
-  changeId?: string;
-  changeCount?: number;
-};
-
 type SelfModificationRollbackResult = {
   success: boolean;
   changeId: string;
@@ -107,7 +95,6 @@ export function renderSelfModificationUsage(): string {
     'selfmod <relative_file> -- <instruction>',
     'selfmod preview <relative_file> -- <instruction>',
     'selfmod goal -- <goal>',
-    'selfmod apply <preview_id> - resolve the pending approval for a preview',
     'selfmod rollback <change_id>',
     'Approve via the card buttons or /approve <permission_id>.',
   ].join('\n');
@@ -129,12 +116,12 @@ export function formatSelfModificationPreviewReply(result: SelfModificationPrevi
     result.resourceImpact ? `Estimated impact: ${result.resourceImpact}.` : null,
     ...formatSelfmodOptimizationAnalysis(result.optimizationAnalysis),
     // Proposal-time next action: buttons when available, else explicit slash — never free-text "Approve".
-    // A central approval releases the mutation through /approve; a registry-less
-    // preview keeps the legacy /selfmod apply shortcut.
+    // A central approval releases the mutation through /approve; registry-less
+    // previews are informational only — the chat apply path no longer exists.
     result.success && result.previewId
       ? result.approvalId
         ? `Next: tap Approve on the card, or send /approve ${result.approvalId}`
-        : `Next: tap Apply on the card, or /selfmod apply ${result.previewId}`
+        : 'Next: preview recorded — this runtime has no central approval registry, so there is nothing to decide here.'
       : null,
     result.validationPlan?.length ? `Validation: ${result.validationPlan.slice(0, 4).join(' | ')}` : null,
     result.diffSummary ? ['', result.diffSummary] : null,
@@ -172,23 +159,6 @@ export function formatSelfmodOptimizationAnalysis(analysis?: SelfmodOptimization
           .join(' | ')}`
       : null,
   ];
-}
-
-export function formatSelfModificationApplyReply(result: SelfModificationApplyResult): string {
-  return [
-    result.success ? 'Self-modification applied.' : 'Self-modification not applied.',
-    '',
-    result.summary,
-    `Preview: ${result.previewId}.`,
-    result.relativePath ? `File: ${result.relativePath}.` : null,
-    result.changeId ? `Change ID: ${result.changeId}.` : null,
-    result.changeCount ? `Files changed: ${result.changeCount}.` : null,
-    result.changeId ? `Rollback: selfmod rollback ${result.changeId}` : null,
-    result.diffSummary ? ['', result.diffSummary] : null,
-  ]
-    .flat()
-    .filter(Boolean)
-    .join('\n');
 }
 
 export function formatSelfModificationRollbackReply(result: SelfModificationRollbackResult): string {
