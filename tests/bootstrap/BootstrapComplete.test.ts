@@ -1,10 +1,10 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import path from 'path';
 
 import { ToolRegistry } from '../../src/tools/ToolRegistry';
 import { BaseTool } from '../../src/tools/BaseTool';
 
-import { ZavorthCronSchedulerTool } from '../../src/tools/ZavorthCronSchedulerTool';
+import { ZavorthSchedulerTool } from '../../src/tools/ZavorthSchedulerTool';
 import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
 import { ZavorthComputerUseTool } from '../../src/tools/ZavorthComputerUseTool';
 import { ZavorthVoiceModeTool } from '../../src/tools/ZavorthVoiceModeTool';
@@ -47,7 +47,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 const ALL_TOOL_FACTORIES: Array<{ name: string; Factory: new (...args: unknown[]) => BaseTool }> = [
-  { name: 'ZavorthCronSchedulerTool', Factory: asPartial(ZavorthCronSchedulerTool) },
+  { name: 'ZavorthSchedulerTool', Factory: asPartial(ZavorthSchedulerTool) },
   { name: 'ZavorthDelegateTool', Factory: asPartial(ZavorthDelegateTool) },
   { name: 'ZavorthComputerUseTool', Factory: asPartial(ZavorthComputerUseTool) },
   { name: 'ZavorthVoiceModeTool', Factory: asPartial(ZavorthVoiceModeTool) },
@@ -82,8 +82,8 @@ const ALL_TOOL_FACTORIES: Array<{ name: string; Factory: new (...args: unknown[]
   { name: 'ZavorthEdgeComputingTool', Factory: asPartial(ZavorthEdgeComputingTool) },
 ];
 
-describe('BootstrapComplete — Bootstrap configuration validation', () => {
-  describe('ToolRegistry — All tools register correctly', () => {
+describe('BootstrapComplete â€” Bootstrap configuration validation', () => {
+  describe('ToolRegistry â€” All tools register correctly', () => {
     let registry: ToolRegistry;
 
     beforeEach(() => {
@@ -144,7 +144,7 @@ describe('BootstrapComplete — Bootstrap configuration validation', () => {
     });
 
     it('duplicate registration should warn but replace', () => {
-      const tool = new ZavorthCronSchedulerTool();
+      const tool = new ZavorthSchedulerTool();
       registry.register(tool);
       registry.register(tool);
       expect(registry.size).toBe(1);

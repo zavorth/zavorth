@@ -39,7 +39,6 @@ import {
   runBackground,
   runCronNamespace,
   runSwarm,
-  autonomySchedulePlaneForCli,
 } from './live/ZavorthCliSwarmNamespace.js';
 import {
   runState,
@@ -63,7 +62,6 @@ export {
   runTaskBoard,
   taskPlaneServiceForCli,
   goalLoopDaemonServiceForCli,
-  autonomySchedulePlaneForCli,
   stateDbForHome,
 };
 export { normalizeRequirements, enforceRequirements } from './ZavorthCliBackupConfigNamespace.js';

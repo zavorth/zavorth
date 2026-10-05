@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import path from 'path';
 import os from 'os';
 
@@ -9,7 +9,7 @@ import { ZavorthReceiptSearchTool } from '../../src/tools/ZavorthReceiptSearchTo
 import { ToolRegistry } from '../../src/tools/ToolRegistry';
 import { BaseTool } from '../../src/tools/BaseTool';
 
-import { ZavorthCronSchedulerTool } from '../../src/tools/ZavorthCronSchedulerTool';
+import { ZavorthSchedulerTool } from '../../src/tools/ZavorthSchedulerTool';
 import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
 import { ZavorthComputerUseTool } from '../../src/tools/ZavorthComputerUseTool';
 import { ZavorthVoiceModeTool } from '../../src/tools/ZavorthVoiceModeTool';
@@ -51,7 +51,7 @@ function makeTempDir(): string {
 }
 
 const ALL_SECURITY_TOOLS: Array<{ name: string; Factory: new (...args: unknown[]) => BaseTool }> = [
-  { name: 'ZavorthCronSchedulerTool', Factory: asPartial(ZavorthCronSchedulerTool) },
+  { name: 'ZavorthSchedulerTool', Factory: asPartial(ZavorthSchedulerTool) },
   { name: 'ZavorthDelegateTool', Factory: asPartial(ZavorthDelegateTool) },
   { name: 'ZavorthComputerUseTool', Factory: asPartial(ZavorthComputerUseTool) },
   { name: 'ZavorthVoiceModeTool', Factory: asPartial(ZavorthVoiceModeTool) },
@@ -86,7 +86,7 @@ const ALL_SECURITY_TOOLS: Array<{ name: string; Factory: new (...args: unknown[]
   { name: 'ZavorthEdgeComputingTool', Factory: asPartial(ZavorthEdgeComputingTool) },
 ];
 
-describe('SecurityTests — Security features validation', () => {
+describe('SecurityTests â€” Security features validation', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
@@ -96,7 +96,7 @@ describe('SecurityTests — Security features validation', () => {
     tempDirs.length = 0;
   });
 
-  describe('Policy Enforcer — blocks destructive actions', () => {
+  describe('Policy Enforcer â€” blocks destructive actions', () => {
     let enforcer: ZavorthPolicyEnforcerTool;
 
     beforeEach(() => {
@@ -267,7 +267,7 @@ describe('SecurityTests — Security features validation', () => {
     });
   });
 
-  describe('Privacy Vault — encrypts/decrypts correctly', () => {
+  describe('Privacy Vault â€” encrypts/decrypts correctly', () => {
     let vault: ZavorthPrivacyVaultTool;
     let tmpDir: string;
 
@@ -424,7 +424,7 @@ describe('SecurityTests — Security features validation', () => {
     });
   });
 
-  describe('Agent Governance — compliance checks', () => {
+  describe('Agent Governance â€” compliance checks', () => {
     let governance: ZavorthAgentGovernanceTool;
 
     beforeEach(() => {
@@ -491,7 +491,7 @@ describe('SecurityTests — Security features validation', () => {
     });
   });
 
-  describe('Receipt audit trail — completeness', () => {
+  describe('Receipt audit trail â€” completeness', () => {
     let receipts: ZavorthReceiptSearchTool;
 
     beforeEach(() => {
@@ -545,7 +545,7 @@ describe('SecurityTests — Security features validation', () => {
     });
   });
 
-  describe('Tool security definitions — validity', () => {
+  describe('Tool security definitions â€” validity', () => {
     let registry: ToolRegistry;
 
     beforeEach(() => {
@@ -596,7 +596,7 @@ describe('SecurityTests — Security features validation', () => {
     });
   });
 
-  describe('Privacy vault — cross-session persistence', () => {
+  describe('Privacy vault â€” cross-session persistence', () => {
     it('should persist vault data across instances', async () => {
       const tmpDir = makeTempDir();
       tempDirs.push(tmpDir);
@@ -624,7 +624,7 @@ describe('SecurityTests — Security features validation', () => {
     });
   });
 
-  describe('Policy enforcer — edge cases', () => {
+  describe('Policy enforcer â€” edge cases', () => {
     let enforcer: ZavorthPolicyEnforcerTool;
 
     beforeEach(() => {

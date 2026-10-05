@@ -1,4 +1,4 @@
-export * from '../services/AgentMeshDriverRegistryService.js';
+﻿export * from '../services/AgentMeshDriverRegistryService.js';
 export * from '../services/AgentMeshExecutionService.js';
 export * from '../services/AgentMeshLedgerService.js';
 export * from '../services/AgentMeshOrchestrationService.js';
@@ -137,7 +137,6 @@ export * from '../services/ZavorthProductCertificationService.js';
 export * from '../services/GoalLoopService.js';
 export * from '../services/GoalLoopWorkerService.js';
 export * from '../services/TaskPlaneService.js';
-export * from '../services/AutonomySchedulePlane.js';
 export * from '../services/ZavorthFriendlyWorkCommandService.js';
 export * from '../services/ChannelGovernanceEnvelopeService.js';
 export * from '../services/SandboxExecutionReceiptService.js';
