@@ -98,7 +98,7 @@ const requiredMarkers = {
     'ZavorthRuntimeReadinessUxService',
     '--technical',
   ],
-  'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts': [
+  'src/domain/surface/presentation/web-app/WebAppRuntimeHealthRouteService.ts': [
     "pathname === '/api/runtime/ready-to-go'",
     "pathname === '/api/runtime/stay-online'",
     "pathname === '/api/runtime/readiness'",

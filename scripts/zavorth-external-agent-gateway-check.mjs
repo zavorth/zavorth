@@ -89,12 +89,14 @@ function ruleContainsMarkers() {
       'external-agent',
       'external-agents',
     ]],
-    ['src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts', [
+    ['src/domain/surface/presentation/web-app/WebAppRuntimeExternalAgentRouteService.ts', [
       '/api/runtime/external-agents',
       'ZavorthExternalAgentGatewayService',
       'isExternalAgentApiApprovalAccepted',
-      'ZAVORTH_EXTERNAL_AGENT_API_APPROVAL_TOKEN',
       'bodyApprovalIgnored',
+    ]],
+    ['src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteSupport.ts', [
+      'ZAVORTH_EXTERNAL_AGENT_API_APPROVAL_TOKEN',
     ]],
     ['src/telegram/TelegramCommandRoutingService.ts', [
       '/externalagent',

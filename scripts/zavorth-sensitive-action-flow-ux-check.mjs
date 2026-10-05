@@ -7,6 +7,7 @@ const files = {
   service: 'src/services/ZavorthSensitiveActionFlowUxService.ts',
   script: 'scripts/zavorth-sensitive-action-flow-ux.ts',
   route: 'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
+  routeApproval: 'src/domain/surface/presentation/web-app/WebAppRuntimeApprovalRouteService.ts',
   panel: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
   test: 'tests/services/ZavorthSensitiveActionFlowUxService.test.ts',
 };
@@ -21,7 +22,10 @@ for (const [id, file] of Object.entries(files)) {
   });
 }
 
-const route = existsSync(files.route) ? readFileSync(files.route, 'utf8') : '';
+const route = [files.route, files.routeApproval]
+  .filter((file) => existsSync(file))
+  .map((file) => readFileSync(file, 'utf8'))
+  .join('\n');
 const panel = existsSync(files.panel) ? readFileSync(files.panel, 'utf8') : '';
 const contract = existsSync(files.contract) ? readFileSync(files.contract, 'utf8') : '';
 const service = existsSync(files.service) ? readFileSync(files.service, 'utf8') : '';
