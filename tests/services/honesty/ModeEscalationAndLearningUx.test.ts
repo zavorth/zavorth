@@ -189,7 +189,7 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 
-  it('selfmod proposal opener has Apply/Reject on telegram', () => {
+  it('selfmod proposal opener has Approve/Reject on telegram', () => {
     const card = buildSelfmodProposalPendingCard({
       channel: 'telegram',
       previewId: '123e4567-e89b-12d3-a456-426614174000',
@@ -200,8 +200,9 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     });
 
     expect(card.usedNativeButtons).toBe(true);
-    expect(card.surfaceResponse.actions.some((a) => a.label?.includes('Apply'))).toBe(true);
+    expect(card.surfaceResponse.actions.some((a) => a.label?.includes('Approve'))).toBe(true);
     expect(card.surfaceResponse.actions.some((a) => a.label?.includes('Reject'))).toBe(true);
+    // Registry-less preview: the legacy /selfmod apply shortcut stays usable.
     expect(card.surfaceResponse.actions.some((a) => String(a.callbackData || '').includes('/selfmod apply'))).toBe(
       true,
     );
@@ -209,6 +210,50 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     expect(card.text).not.toMatch(/type\s+Approve/i);
     // Full UUID is allowed in the apply slash command for correctness, but not as free-text primary.
     expect(card.text).toMatch(/Preview ref: 123e4567/);
+  });
+
+  it('selfmod proposal opener routes the decision through /approve with a central approval id', () => {
+    const approvalId = 'perm-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    const card = buildSelfmodProposalPendingCard({
+      channel: 'telegram',
+      previewId: '123e4567-e89b-12d3-a456-426614174000',
+      approvalId,
+      summary: 'Patch readiness honesty copy',
+      relativePath: 'src/example.ts',
+      mode: 'file',
+      success: true,
+    });
+
+    expect(card.usedNativeButtons).toBe(true);
+    const approve = card.surfaceResponse.actions.find((a) => a.label?.includes('Approve'));
+    const reject = card.surfaceResponse.actions.find((a) => a.label?.includes('Reject'));
+    expect(approve?.callbackData).toBe(`/approve ${approvalId}`);
+    expect(approve?.command).toBe(`/approve ${approvalId}`);
+    expect(reject?.callbackData).toBe(`/reject ${approvalId}`);
+    expect(card.text).toMatch(/tap Approve below, or send \/approve <id>/);
+    expect(card.text).not.toMatch(/\/selfmod apply/);
+    expect(card.surfaceResponse.metadata).toEqual(
+      expect.objectContaining({
+        approvalId,
+      }),
+    );
+  });
+
+  it('selfmod proposal fallback on cli points at /approve when a central approval exists', () => {
+    const card = buildSelfmodProposalPendingCard({
+      channel: 'cli',
+      previewId: 'preview-abc-123456',
+      approvalId: 'perm-cli-approval-1',
+      summary: 'Goal preview',
+      mode: 'goal',
+      changeCount: 3,
+      success: true,
+    });
+    expect(card.usedNativeButtons).toBe(false);
+    expect(card.surfaceResponse.actions).toHaveLength(0);
+    expect(card.text).toMatch(/\/approve perm-cli-approval-1/);
+    expect(card.text).toMatch(/\/reject perm-cli-approval-1/);
+    expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 
   it('selfmod proposal opener on cli uses slash apply, not free-text Approve', () => {

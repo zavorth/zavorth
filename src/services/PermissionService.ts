@@ -11,6 +11,7 @@ import {
 import { PermissionRepository } from '../storage/PermissionRepository.js';
 import { TelemetryRuntimeService } from './telemetry/TelemetryRuntimeService.js';
 import { logger } from '../logger.js';
+import { asErrorLike } from '../utils/errorLike.js';
 import { HighRiskConfirmationService } from './HighRiskConfirmationService.js';
 import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from './approvals/SurfaceDecisionContract.js';
@@ -44,12 +45,28 @@ type PermissionPatch = {
   code?: string | null;
 };
 
+/** Outcome a registered post-approval effect reports back to the caller. */
+export type PostApprovalEffectOutcome = {
+  success: boolean;
+  summary: string;
+};
+
+/** Effect handler invoked after an approve decision for `${executor}:${kind}`. */
+export type PostApprovalEffectHandler = (request: PermissionRequest) => Promise<PostApprovalEffectOutcome>;
+
+/** Dispatch result: the effect key plus its honest outcome. */
+export type PostApprovalEffectResult = PostApprovalEffectOutcome & {
+  /** `${executor}:${kind}` the result belongs to. */
+  key: string;
+};
+
 export class PermissionService {
   private repo: PermissionRepository;
   private initialized = false;
   private configVersioning = new ConfigVersioningService();
   private telemetryRuntime: TelemetryRuntimeService | null;
   private highRisk: HighRiskConfirmationService;
+  private readonly postApprovalEffects = new Map<string, PostApprovalEffectHandler>();
 
   constructor(
     repo?: PermissionRepository,
@@ -59,6 +76,41 @@ export class PermissionService {
     this.repo = repo || new PermissionRepository();
     this.telemetryRuntime = telemetryRuntime || null;
     this.highRisk = highRiskConfirmation || new HighRiskConfirmationService();
+  }
+
+  /**
+   * Register the effect that runs after a permission of `${executor}:${kind}`
+   * is approved. Duplicate registrations replace the previous handler, so the
+   * registry stays idempotent per key. `approveRequest` itself stays pure:
+   * callers decide when to dispatch the effects via `runPostApprovalEffects`.
+   */
+  public registerPostApprovalEffect(executor: string, kind: string, handler: PostApprovalEffectHandler): void {
+    this.postApprovalEffects.set(`${String(executor || '').trim()}:${String(kind || '').trim()}`, handler);
+  }
+
+  /**
+   * Dispatch the registered post-approval effect for an approved request.
+   * Never throws: an effect failure collapses into a `success: false` result
+   * with the error summary (warn-logged), so an approved permission can never
+   * be lost to an effect crash. Returns an empty list when nothing is
+   * registered for the request's `${executor}:${kind}`.
+   */
+  public async runPostApprovalEffects(request: PermissionRequest): Promise<PostApprovalEffectResult[]> {
+    const key = `${String(request.executor || '').trim()}:${String(request.kind || '').trim()}`;
+    const handler = this.postApprovalEffects.get(key);
+    if (!handler) {
+      return [];
+    }
+
+    try {
+      const outcome = await handler(request);
+      const summary = String(outcome?.summary || '').trim() || 'effect finished without a summary';
+      return [{ key, success: outcome?.success === true, summary }];
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      logger.warn('[Permission] post-approval effect failed', { key, error: err.message });
+      return [{ key, success: false, summary: `post-approval effect failed: ${err.message}` }];
+    }
   }
 
   public async createRequest(input: CreatePermissionInput): Promise<PermissionRequest> {
@@ -542,4 +594,21 @@ export class PermissionService {
 
     return 'permission:unknown';
   }
+}
+
+/**
+ * Honest reply lines for dispatched post-approval effects. Returns an empty
+ * string when there is nothing to report so callers can append it blindly.
+ */
+export function formatPostApprovalEffectReply(results: PostApprovalEffectResult[]): string {
+  if (!results.length) {
+    return '';
+  }
+  return results
+    .map((result) =>
+      result.success
+        ? `Approved. ${result.key} executed: ${result.summary}`
+        : `Approved, but the effect failed: ${result.summary}`,
+    )
+    .join('\n');
 }

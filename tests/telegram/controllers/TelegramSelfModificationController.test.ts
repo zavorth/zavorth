@@ -211,6 +211,35 @@ describe('TelegramSelfModificationController', () => {
     expect(ctx.reply.mock.calls[0]?.[1]).toEqual(expect.any(Object));
   });
 
+  it('routes a preview with a central approval id to the /approve card', async () => {
+    const ctx = {
+      chat: { id: 42, type: 'private' },
+      from: { id: 42 },
+      reply: jest.fn().mockResolvedValue(undefined),
+    } as unknown as { chat: { id: number; type: string }; from: { id: number }; reply: jest.Mock };
+    const { controller } = createController(createTask(), {
+      selfModificationService: {
+        createPreview: jest.fn().mockResolvedValue({
+          success: true,
+          previewId: 'preview-1',
+          approvalId: 'perm-selfmod-apply-1',
+          relativePath: 'src/sample.ts',
+          summary: 'Atualiza o valor exportado.',
+          diffSummary: '@@ -1 +1 @@\n-export const value = 1;\n+export const value = 2;',
+        }),
+      },
+    });
+
+    await controller.handleCommand(ctx, 'src/sample.ts -- ajuste o guard');
+
+    const replyText = String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'));
+    expect(replyText).toMatch(/tap Approve below, or send \/approve <id>/);
+    expect(replyText).not.toContain('/selfmod apply preview-1');
+    const replyMarkup = JSON.stringify(ctx.reply.mock.calls[0]?.[1] || {});
+    expect(replyMarkup).toContain('/approve perm-selfmod-apply-1');
+    expect(replyMarkup).toContain('/reject perm-selfmod-apply-1');
+  });
+
   it('applies a stored preview by id', async () => {
     const ctx = {
       chat: { id: 42, type: 'private' },

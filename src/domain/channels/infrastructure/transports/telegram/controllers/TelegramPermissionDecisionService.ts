@@ -2,7 +2,7 @@ import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { PermissionRequest, PermissionScope } from '../../../../../../contracts/PermissionRequest.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import { PermissionService, type PermissionMetadataValue } from '../../../../../../services/PermissionService.js';
+import { PermissionService, type PermissionMetadataValue, type PostApprovalEffectResult, formatPostApprovalEffectReply } from '../../../../../../services/PermissionService.js';
 import type { WorkflowRunService } from '../../../../../../runtime/workflows/WorkflowRunService.js';
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
@@ -122,6 +122,10 @@ export class TelegramPermissionDecisionService {
       patch,
     });
 
+    // Central post-approval effects (for example selfmod apply/rollback) run
+    // right after the approve decision; their honest outcome is reported back.
+    const postApprovalEffects = await this.deps.permissionService.runPostApprovalEffects(approved);
+
     const handledExecutorApproval = await this.executorApprovals.finalizeApproval(
       ctx,
       permission,
@@ -130,6 +134,7 @@ export class TelegramPermissionDecisionService {
       existingTask,
     );
     if (handledExecutorApproval) {
+      await this.replyPostApprovalEffects(ctx, postApprovalEffects);
       return;
     }
 
@@ -142,11 +147,23 @@ export class TelegramPermissionDecisionService {
         existingTask,
       );
       if (handled) {
+        await this.replyPostApprovalEffects(ctx, postApprovalEffects);
         return;
       }
     }
 
     await this.deps.replyWithPermissionDecision(ctx, approved, 'approve');
+    await this.replyPostApprovalEffects(ctx, postApprovalEffects);
+  }
+
+  private async replyPostApprovalEffects(
+    ctx: Context,
+    postApprovalEffects: PostApprovalEffectResult[],
+  ): Promise<void> {
+    const effectReply = formatPostApprovalEffectReply(postApprovalEffects);
+    if (effectReply) {
+      await ctx.reply(effectReply);
+    }
   }
 
   public async applyPermissionRejection(

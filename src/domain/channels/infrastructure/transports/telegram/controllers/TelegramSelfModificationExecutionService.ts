@@ -258,10 +258,11 @@ export class TelegramSelfModificationExecutionService {
         logger.warn('[TelegramSelfModificationExecution] Selfmod preview outcome audit-log append failed', err);
       });
 
-    // Proposal-time card: Apply/Reject buttons when surface supports them.
+    // Proposal-time card: Approve/Reject buttons when surface supports them.
     if (result.previewId) {
       const card = buildSelfmodProposalPendingCard({
         previewId: result.previewId,
+        approvalId: result.approvalId ?? null,
         summary: this.formatPreviewSummary(result),
         relativePath: result.relativePath,
         mode: result.mode,

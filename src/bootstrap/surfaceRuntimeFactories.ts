@@ -28,6 +28,7 @@ import { GatewayChannelRouterService } from '../services/GatewayChannelRouterSer
 import { MemoryService } from '../services/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
+import type { PermissionService } from '../services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
@@ -131,10 +132,14 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
         staleAfterMs: config.goalLoopDaemonStaleAfterMs,
       }),
     }));
-  registerOnce(ServiceTokens.SelfModificationCommandService, () =>
-    new SelfModificationCommandService({
-      permissionService: resolveSharedPermissionService(botGateway),
-    }));
+  registerOnce(ServiceTokens.SelfModificationCommandService, () => {
+    const permissionService = resolveSharedPermissionService(botGateway);
+    const selfModificationCommandService = new SelfModificationCommandService({ permissionService });
+    if (permissionService) {
+      registerSelfmodPostApprovalEffects(permissionService, selfModificationCommandService);
+    }
+    return selfModificationCommandService;
+  });
   registerOnce(ServiceTokens.SharedSurfaceCommandService, (resolver) =>
     new SharedSurfaceCommandService(
       sharedSurfaceCommandDeps(resolver, deps),
@@ -174,6 +179,49 @@ function resolveSharedPermissionService(botGateway: BotGateway) {
   return ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
     ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
     : botGateway.getPermissionService();
+}
+
+/**
+ * Registers the selfmod post-approval effects on the central permission
+ * registry: approving a `selfmod:apply` request executes the preview apply and
+ * approving a `selfmod:rollback` request executes the changeset rollback —
+ * both re-enter the selfmod service, which confirms the approval through its
+ * own central gate before touching the workspace. The handlers never pass
+ * `approvedBy`: the request already carries the approve decision, and
+ * re-deciding it would bypass the operator.
+ */
+export function registerSelfmodPostApprovalEffects(
+  permissionService: Pick<PermissionService, 'registerPostApprovalEffect'>,
+  selfModificationCommandService: Pick<SelfModificationCommandService, 'applyPreview' | 'rollbackChangeSet'>,
+): void {
+  permissionService.registerPostApprovalEffect('selfmod', 'apply', async (request) => {
+    const previewId = String(request.requested_value || '').trim();
+    if (!previewId) {
+      return { success: false, summary: 'the approved request has no preview id to apply' };
+    }
+    const result = await selfModificationCommandService.applyPreview(
+      previewId,
+      request.requested_by || 'unknown',
+      undefined,
+      { approvalId: request.permission_id },
+    );
+    return { success: result.success === true, summary: result.summary };
+  });
+
+  permissionService.registerPostApprovalEffect('selfmod', 'rollback', async (request) => {
+    const changeId = String(request.requested_value || '').trim();
+    if (!changeId) {
+      return { success: false, summary: 'the approved request has no change id to roll back' };
+    }
+    const result = await selfModificationCommandService.rollbackChangeSet(
+      changeId,
+      request.requested_by || 'unknown',
+      {},
+      undefined,
+      { approvalId: request.permission_id },
+    );
+    return { success: result.success === true, summary: result.summary };
+  });
 }
 
 function registerOnce<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {  if (!ServiceRegistry.has(token)) {

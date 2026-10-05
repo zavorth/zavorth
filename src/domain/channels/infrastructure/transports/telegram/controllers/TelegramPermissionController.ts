@@ -5,7 +5,9 @@ import {
   PermissionRequest,
   PermissionStatus,
 } from '../../../../../../contracts/PermissionRequest.js';
-import { PermissionService } from '../../../../../../services/PermissionService.js';
+import { PermissionService, formatPostApprovalEffectReply } from '../../../../../../services/PermissionService.js';
+import { logger } from '../../../../../../logger.js';
+import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import { TelegramPermissionCommandService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionCommandService.js';
 
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
@@ -200,6 +202,28 @@ export class TelegramPermissionController {
       .filter(Boolean);
   }
 
+  /**
+   * Runs the central post-approval effects for an approved permission
+   * reference. Resolution failures are warn-logged and reported as an honest
+   * failed effect instead of silently vanishing behind the approval receipt.
+   */
+  private async runPostApprovalEffectsForReference(reference: string) {
+    try {
+      const permission = await this.resolvePermissionReference(String(reference || '').trim());
+      return await this.deps.permissionService.runPostApprovalEffects(permission);
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      logger.warn('[TelegramPermission] post-approval effect dispatch failed', { error: err.message });
+      return [
+        {
+          key: 'post-approval effects',
+          success: false,
+          summary: `could not run the approved effect: ${err.message}`,
+        },
+      ];
+    }
+  }
+
   private buildDefaultDecisionSpine(): SurfaceDecisionSpine {
     const spine = composeSurfaceDecisionSpine({
       accessGate: ({ userId }) => this.checkTaskDecisionAccess(userId),
@@ -221,7 +245,18 @@ export class TelegramPermissionController {
           scopeWord: surfaceChoiceToPermissionScopeWord(scope),
           actorId: actorId ?? '',
         });
-        return { resolved: outcome.resolved, receiptText: outcome.receiptText };
+        if (!outcome.resolved || action !== 'approve') {
+          return { resolved: outcome.resolved, receiptText: outcome.receiptText };
+        }
+        // Central post-approval effects (for example selfmod apply/rollback)
+        // run right after the approve decision and join the receipt honestly.
+        const effectReply = formatPostApprovalEffectReply(
+          await this.runPostApprovalEffectsForReference(reference),
+        );
+        return {
+          resolved: outcome.resolved,
+          receiptText: effectReply ? `${outcome.receiptText}\n\n${effectReply}` : outcome.receiptText,
+        };
       }, {
         pendingRefs: () => this.listPendingPermissionRefs(),
       }),

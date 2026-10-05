@@ -126,7 +126,13 @@ export function formatSelfModificationPreviewReply(result: SelfModificationPrevi
     result.resourceImpact ? `Estimated impact: ${result.resourceImpact}.` : null,
     ...formatSelfmodOptimizationAnalysis(result.optimizationAnalysis),
     // Proposal-time next action: buttons when available, else explicit slash — never free-text "Approve".
-    result.success && result.previewId ? `Next: tap Apply on the card, or /selfmod apply ${result.previewId}` : null,
+    // A central approval releases the mutation through /approve; a registry-less
+    // preview keeps the legacy /selfmod apply shortcut.
+    result.success && result.previewId
+      ? result.approvalId
+        ? `Next: tap Approve on the card, or send /approve ${result.approvalId}`
+        : `Next: tap Apply on the card, or /selfmod apply ${result.previewId}`
+      : null,
     result.validationPlan?.length ? `Validation: ${result.validationPlan.slice(0, 4).join(' | ')}` : null,
     result.diffSummary ? ['', result.diffSummary] : null,
   ]

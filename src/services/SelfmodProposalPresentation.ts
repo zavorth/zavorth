@@ -16,6 +16,8 @@ import {
 
 export type SelfmodProposalCardInput = {
   previewId: string;
+  /** Central permission id created by the preview; drives /approve + /reject buttons. */
+  approvalId?: string | null;
   summary?: string | null;
   relativePath?: string | null;
   mode?: 'file' | 'goal' | string | null;
@@ -49,8 +51,10 @@ function shortPreviewRef(previewId: string): string {
 
 /**
  * Build a selfmod preview proposal card at creation/show time.
- * Apply uses the full preview id in the slash command (apply needs the real id);
- * primary UX is still buttons when the surface supports them.
+ * When the preview registered a central approval, the decision buttons point
+ * at the consolidated /approve and /reject commands so one approval system
+ * decides everything; registry-less previews keep the legacy /selfmod apply
+ * path so existing flows stay usable.
  */
 export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput): SelfmodProposalPresentation {
   const ch = channelOf(input);
@@ -58,9 +62,15 @@ export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput)
   const buttons = isAffordanceEnabled(profile, 'inline_buttons');
   const previewId = String(input.previewId || '').trim();
   const shortId = shortPreviewRef(previewId);
-  const applyCmd = previewId ? `/selfmod apply ${previewId}` : '/selfmod';
+  const approvalId = String(input.approvalId || '').trim();
   const mode = String(input.mode || 'file').trim() || 'file';
   const success = input.success !== false;
+
+  const approveCmd = approvalId ? `/approve ${approvalId}` : previewId ? `/selfmod apply ${previewId}` : '/selfmod';
+  const rejectCmd = approvalId ? `/reject ${approvalId}` : '/selfmod';
+  const fallbackCmd = approvalId
+    ? `  ${approveCmd}\n  ${rejectCmd}`
+    : `  ${approveCmd}\n  (or ignore to leave the preview unused)`;
 
   const body = [
     success ? 'Selfmod proposal ready' : 'Selfmod proposal blocked',
@@ -73,36 +83,41 @@ export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput)
     input.diffSummary ? ['', 'Diff summary:', String(input.diffSummary).slice(0, 800)].join('\n') : null,
     '',
     !success ? 'Fix the blocker, then re-run /selfmod preview or /selfmod goal.'
-      : buttons ? 'Use the buttons below (or /selfmod apply · /selfmod — no free-text "Approve").'
-        : [
-            'This surface has no clickable buttons. Reply with:',
-            `  ${applyCmd}`,
-            '  (or ignore to leave the preview unused)',
-          ].join('\n'),
+      : approvalId && buttons ? 'Review the diff above, then tap Approve below, or send /approve <id>.'
+        : approvalId
+          ? [
+              'This surface has no clickable buttons. Reply with:',
+              fallbackCmd,
+            ].join('\n')
+          : buttons ? 'Use the buttons below (or /selfmod apply · /selfmod — no free-text "Approve").'
+            : [
+                'This surface has no clickable buttons. Reply with:',
+                fallbackCmd,
+              ].join('\n'),
   ]
     .filter((line) => line !== null && line !== undefined)
     .join('\n');
 
-  // Slash-command callbacks route via SharedSurfaceCallbackCommandPolicy.
-  // selfmod:apply: prefix also handled by GatewayCallbackRouter as a belt-and-suspenders path.
+  // Slash-command callbacks route via SharedSurfaceCallbackCommandPolicy
+  // (/approve and /reject are already allowlisted centrally).
   const actions: SurfaceResponseAction[] =
     buttons && success && previewId
       ? [
           {
-            id: `selfmod-apply-${shortId}`,
-            label: '✓ Apply',
+            id: `selfmod-approve-${approvalId || shortId}`,
+            label: '✓ Approve',
             kind: 'command',
             style: 'success',
-            command: applyCmd,
-            callbackData: applyCmd.slice(0, 64),
+            command: approveCmd,
+            callbackData: approveCmd.slice(0, 64),
           },
           {
-            id: `selfmod-reject-${shortId}`,
+            id: `selfmod-reject-${approvalId || shortId}`,
             label: '✗ Reject',
             kind: 'command',
             style: 'danger',
-            command: '/selfmod',
-            callbackData: '/selfmod',
+            command: rejectCmd,
+            callbackData: rejectCmd.slice(0, 64),
           },
         ]
       : [];
@@ -124,6 +139,7 @@ export function buildSelfmodProposalPendingCard(input: SelfmodProposalCardInput)
       usedNativeButtons: buttons && actions.length > 0,
       previewId,
       shortId,
+      approvalId: approvalId || null,
       mode,
       profileId: profile.id,
     },

@@ -42,6 +42,13 @@ export const SANDBOX_TYPECHECK_EXTENSIONS: readonly string[] = ['.ts', '.tsx', '
 export const SANDBOX_MARKDOWN_EXTENSIONS: readonly string[] = ['.md'];
 /** Docs-tier extensions validated by the in-memory YAML parse. */
 export const SANDBOX_YAML_EXTENSIONS: readonly string[] = ['.yml', '.yaml'];
+/**
+ * Orphan sandbox TTL: a run directory whose mtime is older than 24h can only
+ * come from a hard crash between spawn and the finally cleanup (SIGKILL, host
+ * down), because live runs are removed eagerly. Such directories hold sandbox
+ * copies only - never real workspace files.
+ */
+export const SANDBOX_ORPHAN_TTL_MS = 24 * 60 * 60 * 1000;
 
 const JAVASCRIPT_EXTENSIONS = new Set(['.js', '.jsx', '.mjs', '.cjs']);
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -75,6 +82,8 @@ export type SelfModificationValidationSandboxOptions = {
   timeoutMs?: number;
   /** Overrides the TypeScript compiler entry script (used by tests). */
   tscScriptPath?: string;
+  /** Injectable clock (orphan-sweep tests, deterministic TTL checks). */
+  now?: () => Date;
 };
 
 type ChildRunResult = {
@@ -98,6 +107,7 @@ export class SelfModificationValidationSandbox {
   private readonly sandboxRootDir: string;
   private readonly timeoutMs: number;
   private readonly tscScriptPath: string | null;
+  private readonly now: () => Date;
 
   constructor(options: SelfModificationValidationSandboxOptions) {
     this.projectRoot = path.resolve(options.projectRoot);
@@ -106,6 +116,51 @@ export class SelfModificationValidationSandbox {
     );
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.tscScriptPath = options.tscScriptPath ?? resolveTscScript(this.projectRoot);
+    this.now = options.now || (() => new Date());
+    this.sweepOrphanSandboxDirs();
+  }
+
+  /**
+   * Remove orphan run directories left behind by hard crashes (SIGKILL, host
+   * down) between spawn and the finally cleanup. Only subdirectories older
+   * than SANDBOX_ORPHAN_TTL_MS are touched - live runs are always fresh - and
+   * a failed removal is warn-logged and skipped so the sweep can never take
+   * the validation service down.
+   */
+  private sweepOrphanSandboxDirs(): void {
+    try {
+      if (!fs.existsSync(this.sandboxRootDir)) {
+        return;
+      }
+      const entries = fs.readdirSync(this.sandboxRootDir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isDirectory()) {
+          continue;
+        }
+        const orphanPath = path.join(this.sandboxRootDir, entry.name);
+        try {
+          const ageMs = this.now().getTime() - fs.statSync(orphanPath).mtimeMs;
+          if (ageMs <= SANDBOX_ORPHAN_TTL_MS) {
+            continue;
+          }
+          fs.rmSync(orphanPath, { recursive: true, force: true });
+          logger.info('[Self Modification Validation Sandbox] removed orphan sandbox directory', {
+            sandboxDir: orphanPath,
+            ageMs,
+          });
+        } catch (error: unknown) {
+          logger.warn('[Self Modification Validation Sandbox] failed to remove orphan sandbox directory', {
+            sandboxDir: orphanPath,
+            error: errorMessage(error),
+          });
+        }
+      }
+    } catch (error: unknown) {
+      logger.warn('[Self Modification Validation Sandbox] orphan sandbox sweep failed', {
+        sandboxRootDir: this.sandboxRootDir,
+        error: errorMessage(error),
+      });
+    }
   }
 
   /**

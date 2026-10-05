@@ -87,37 +87,37 @@ describe('TelegramPermissionController', () => {
         isOnline: jest.fn().mockResolvedValue(false),
         readStatus: jest.fn().mockResolvedValue(null),
       }));
+    const defaultPermissionService = {
+      grantPolicy: jest.fn().mockResolvedValue({
+        permission_id: 'perm-1',
+        executor: 'codex',
+        kind: 'command_access',
+        scope: 'persistent',
+        resolved_value: 'npm test',
+        decision_note: null,
+      }),
+      approveRequest: jest.fn().mockResolvedValue({
+        permission_id: 'perm-1',
+        executor: 'codex',
+        kind: 'command_access',
+        scope: 'persistent',
+        resolved_value: 'npm test',
+        metadata: {},
+      }),
+      rejectRequest: jest.fn().mockResolvedValue({
+        permission_id: 'perm-1',
+        executor: 'codex',
+        kind: 'command_access',
+        scope: 'persistent',
+        resolved_value: 'npm test',
+        decision_note: 'revogado',
+      }),
+      listRequests: jest.fn().mockResolvedValue([]),
+      listApprovedRequests: jest.fn().mockResolvedValue([]),
+      getRequest: jest.fn().mockResolvedValue(null),
+      runPostApprovalEffects: jest.fn().mockResolvedValue([]),
+    };
     return new TelegramPermissionController({
-      permissionService: {
-        grantPolicy: jest.fn().mockResolvedValue({
-          permission_id: 'perm-1',
-          executor: 'codex',
-          kind: 'command_access',
-          scope: 'persistent',
-          resolved_value: 'npm test',
-          decision_note: null,
-        }),
-        approveRequest: jest.fn().mockResolvedValue({
-          permission_id: 'perm-1',
-          executor: 'codex',
-          kind: 'command_access',
-          scope: 'persistent',
-          resolved_value: 'npm test',
-          metadata: {},
-        }),
-        rejectRequest: jest.fn().mockResolvedValue({
-          permission_id: 'perm-1',
-          executor: 'codex',
-          kind: 'command_access',
-          scope: 'persistent',
-          resolved_value: 'npm test',
-          decision_note: 'revogado',
-        }),
-        listRequests: jest.fn().mockResolvedValue([]),
-        listApprovedRequests: jest.fn().mockResolvedValue([]),
-        getRequest: jest.fn().mockResolvedValue(null),
-        ...overrides.permissionService,
-      },
       taskManager: {
         getTask: jest.fn(),
         advanceState: jest.fn(),
@@ -134,6 +134,13 @@ describe('TelegramPermissionController', () => {
       },
       createCompanionBridge,
       ...overrides,
+      // Merge after the override spread: a test-provided permissionService
+      // extends the defaults instead of clobbering them (the post-approval
+      // effect dispatch must stay mockable on every controller instance).
+      permissionService: asPartial({
+        ...defaultPermissionService,
+        ...(overrides.permissionService as Record<string, unknown> | undefined),
+      }),
     });
   }
 
@@ -673,6 +680,77 @@ describe('TelegramPermissionController', () => {
     expect(task.metadata.aistudio_model).toBe('gemini-2.5-pro');
     expect(task.metadata.pendingPermissionId).toBeNull();
     expect(resumeTaskExecution).toHaveBeenCalledWith(ctx, task);
+  });
+
+  it('runs central post-approval effects after an inline approve and reports the honest outcome', async () => {
+    const permission = {
+      permission_id: 'perm-selfmod-apply-1',
+      executor: 'selfmod',
+      kind: 'apply',
+      scope: 'once',
+      status: 'pending',
+      requested_value: 'preview-1',
+      resolved_value: null,
+      metadata: {}};
+    const approved = {
+      ...permission,
+      status: 'approved',
+      decided_by: '42'};
+    const runPostApprovalEffects = jest.fn().mockResolvedValue([
+      {
+        key: 'selfmod:apply',
+        success: false,
+        summary: 'post-approval effect failed: sandbox unavailable'}]);
+    const controller = createController({
+      permissionService: asPartial({
+        listRequests: jest.fn().mockResolvedValue([permission]),
+        approveRequest: jest.fn().mockResolvedValue(approved),
+        runPostApprovalEffects})});
+    const ctx = asPartial({
+      from: { id: 42 },
+      answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
+      editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
+      reply: jest.fn().mockResolvedValue(undefined)});
+
+    await controller.handlePermissionCallback(ctx, 'perm:approve:perm-selfmod:once');
+
+    expect(runPostApprovalEffects).toHaveBeenCalledWith(approved);
+    const replies = String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'));
+    expect(replies).toContain('Approved, but the effect failed: post-approval effect failed: sandbox unavailable');
+  });
+
+  it('keeps the plain approval reply when no post-approval effect is registered', async () => {
+    const permission = {
+      permission_id: 'perm-codex-command-1',
+      executor: 'codex',
+      kind: 'command_access',
+      scope: 'once',
+      status: 'pending',
+      requested_value: 'npm test',
+      resolved_value: 'npm test',
+      metadata: {}};
+    const approved = {
+      ...permission,
+      status: 'approved',
+      decided_by: '42'};
+    const runPostApprovalEffects = jest.fn().mockResolvedValue([]);
+    const controller = createController({
+      permissionService: asPartial({
+        listRequests: jest.fn().mockResolvedValue([permission]),
+        approveRequest: jest.fn().mockResolvedValue(approved),
+        runPostApprovalEffects})});
+    const ctx = asPartial({
+      from: { id: 42 },
+      answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
+      editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
+      reply: jest.fn().mockResolvedValue(undefined)});
+
+    await controller.handlePermissionCallback(ctx, 'perm:approve:perm-codex:once');
+
+    expect(runPostApprovalEffects).toHaveBeenCalledWith(approved);
+    const replies = String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'));
+    expect(replies).toMatch(/Aprovado|Permission approved|approved/i);
+    expect(replies).not.toMatch(/effect failed|executed:/i);
   });
 
   it('resumes file delivery after approving workspace access', async () => {

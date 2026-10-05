@@ -6,6 +6,14 @@ import type { SafeModificationService } from '../SafeModificationService.js';
 import type { SelfmodPatternMemory } from '../SelfmodPatternMemory.js';
 import { logger } from '../../logger.js';
 import { tService } from '../../i18n/services.js';
+import { IsolationPlane } from '../../isolation/isolationPlane.js';
+import { SelfModificationPathPolicyService } from './SelfModificationPathPolicyService.js';
+import {
+  SelfModificationValidationSupport,
+  type SelfmodApplyBuildGateResult,
+  type SelfmodIsolatedCommandRunner,
+  type SelfmodIsolationPlaneLike,
+} from './SelfModificationValidationSupport.js';
 import {
   PREVIEW_TTL_MS,
   type AppliedChangeRecord,
@@ -36,6 +44,12 @@ type SelfModificationApplySupportOptions = {
   policyValidationCommands?: () => string[];
   requirePolicyValidationOnApply?: () => boolean;
   promoteHintEnabled?: () => boolean;
+  /** Path policy used to detect core-tier applies for the isolated build gate (defaults to the workspace policy). */
+  pathPolicy?: Pick<SelfModificationPathPolicyService, 'check'>;
+  /** Isolation plane for the apply-time core build gate; defaults to the real IsolationPlane. */
+  isolationPlane?: SelfmodIsolationPlaneLike;
+  /** Overrides the isolated command runner (deterministic tests). */
+  runIsolatedCommand?: SelfmodIsolatedCommandRunner;
 };
 
 /**
@@ -51,6 +65,10 @@ export type SelfModificationRollbackOperation = {
 };
 
 export class SelfModificationApplySupport {
+  private pathPolicy?: Pick<SelfModificationPathPolicyService, 'check'>;
+  private isolationPlane?: SelfmodIsolationPlaneLike;
+  private buildGateSupport?: SelfModificationValidationSupport;
+
   constructor(private readonly options: SelfModificationApplySupportOptions) {}
 
   public async applyPreview(previewId: string, requestedBy: string): Promise<SelfModificationApplyResult> {
@@ -294,6 +312,22 @@ export class SelfModificationApplySupport {
       };
     }
 
+    // Core-tier applies prove the proposed content in an isolated workspace
+    // before the first real mutation; standard tiers skip the gate like the
+    // preview deep build does.
+    const buildGate = await this.runCoreTierBuildGate(artifact.previewId, [
+      { relativePath: artifact.relativePath, nextContent: artifact.generatedContent },
+    ], this.resolveApplyValidationCommands(artifact));
+    if (buildGate && !buildGate.passes) {
+      return {
+        success: false,
+        mode: 'file',
+        previewId: artifact.previewId,
+        relativePath: artifact.relativePath,
+        summary: buildGate.output,
+      };
+    }
+
     const result = await this.options.safeModificationService.safeApply(
       artifact.absolutePath,
       artifact.generatedContent,
@@ -370,6 +404,25 @@ export class SelfModificationApplySupport {
         previewId: artifact.previewId,
         summary: `Apply blocked by validation gate.\n\n${gate.reports.map((r) => `[${r.filePath}] ${r.output}`).join('\n')}`,
         validationReports: gate.reports,
+      };
+    }
+
+    // Core-tier changesets prove the proposed contents in an isolated
+    // workspace before the first real mutation; standard tiers skip the gate.
+    const buildGate = await this.runCoreTierBuildGate(
+      artifact.previewId,
+      artifact.changes.map((change) => ({
+        relativePath: change.relativePath,
+        nextContent: change.generatedContent,
+      })),
+      this.resolveApplyValidationCommands(artifact),
+    );
+    if (buildGate && !buildGate.passes) {
+      return {
+        success: false,
+        mode,
+        previewId: artifact.previewId,
+        summary: buildGate.output,
       };
     }
 
@@ -486,18 +539,7 @@ export class SelfModificationApplySupport {
     ok: boolean;
     reports: SelfmodValidationReport[];
   } {
-    const fromArtifact = Array.isArray(artifact.validationCommands)
-      ? artifact.validationCommands.map(String).filter(Boolean)
-      : [];
-    const fromPolicy = this.options.policyValidationCommands?.() || [];
-    const require =
-      artifact.requireValidationCommandsOnApply === true || this.options.requirePolicyValidationOnApply?.() === true;
-    const commands = [...fromArtifact];
-    if (require || fromArtifact.length) {
-      for (const c of fromPolicy) {
-        if (!commands.includes(c)) commands.push(c);
-      }
-    }
+    const commands = this.resolveApplyValidationCommands(artifact);
     if (!commands.length) {
       return { ok: true, reports: [] };
     }
@@ -510,6 +552,82 @@ export class SelfModificationApplySupport {
     }
     const ok = reports.every((r) => r.passes);
     return { ok, reports };
+  }
+
+  /**
+   * Artifact + policy validation command resolution shared by the real-workspace
+   * apply gate and the isolated core-tier build gate: artifact commands first,
+   * policy commands merged when the artifact demands it or the policy requires
+   * validation on apply.
+   */
+  private resolveApplyValidationCommands(artifact: ChangeSetManifest | FilePreviewArtifact): string[] {
+    const fromArtifact =
+      'validationCommands' in artifact && Array.isArray(artifact.validationCommands)
+        ? artifact.validationCommands.map(String).filter(Boolean)
+        : [];
+    const requiresArtifactValidation =
+      'requireValidationCommandsOnApply' in artifact && artifact.requireValidationCommandsOnApply === true;
+    const fromPolicy = this.options.policyValidationCommands?.() || [];
+    const require =
+      requiresArtifactValidation || this.options.requirePolicyValidationOnApply?.() === true;
+    const commands = [...fromArtifact];
+    if (require || fromArtifact.length) {
+      for (const c of fromPolicy) {
+        if (!commands.includes(c)) commands.push(c);
+      }
+    }
+    return commands;
+  }
+
+  /**
+   * Isolated core-tier build gate: provisions a workspace through the
+   * IsolationPlane primitive, writes the proposed contents there, and runs the
+   * resolved validation commands (policy/artifact commands, or the workspace
+   * default) inside it. Returns null when the gate does not apply (no
+   * core-tier path); a failing gate result blocks the apply with the honest
+   * command output and the real workspace stays untouched.
+   */
+  private async runCoreTierBuildGate(
+    previewId: string,
+    changes: Array<{ relativePath: string; nextContent: string }>,
+    validationCommands: string[],
+  ): Promise<SelfmodApplyBuildGateResult | null> {
+    const relativePaths = changes.map((change) => change.relativePath);
+    if (!relativePaths.some((relativePath) => this.resolvePathPolicy().check(relativePath).tier === 'core')) {
+      return null;
+    }
+    return this.resolveBuildGateSupport().runApplyBuildGate({
+      changes,
+      validationCommands,
+      plane: this.resolveIsolationPlane(),
+      runId: previewId,
+      runCommand: this.options.runIsolatedCommand,
+    });
+  }
+
+  private resolvePathPolicy(): Pick<SelfModificationPathPolicyService, 'check'> {
+    if (!this.pathPolicy) {
+      this.pathPolicy =
+        this.options.pathPolicy ||
+        new SelfModificationPathPolicyService({ projectRoot: this.options.projectRoot });
+    }
+    return this.pathPolicy;
+  }
+
+  private resolveIsolationPlane(): SelfmodIsolationPlaneLike {
+    if (!this.isolationPlane) {
+      this.isolationPlane = this.options.isolationPlane || new IsolationPlane();
+    }
+    return this.isolationPlane;
+  }
+
+  private resolveBuildGateSupport(): SelfModificationValidationSupport {
+    if (!this.buildGateSupport) {
+      this.buildGateSupport = new SelfModificationValidationSupport({
+        projectRoot: this.options.projectRoot,
+      });
+    }
+    return this.buildGateSupport;
   }
 
   private buildPromoteHint(relativePaths: string[]): string | null {

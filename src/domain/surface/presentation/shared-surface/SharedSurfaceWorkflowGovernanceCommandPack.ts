@@ -4,6 +4,7 @@ import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
 import type { PermissionService } from '../../../../services/PermissionService.js';
+import { formatPostApprovalEffectReply } from '../../../../services/PermissionService.js';
 import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
 import { buildPermissionPendingCard } from '../../../../services/PermissionProposalPresentation.js';
 import { buildSelfmodProposalPendingCard } from '../../../../services/SelfmodProposalPresentation.js';
@@ -89,7 +90,16 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
           String(ctx.userId || '').trim() || null,
           note ? { decision_note: note } : {},
         );
-        await ctx.reply(formatPermissionDecisionReply(updated, 'approve'));
+        // Central post-approval effects (for example selfmod apply/rollback)
+        // execute right after the approve decision and report back honestly.
+        const effectReply = formatPostApprovalEffectReply(
+          await this.deps.permissionService.runPostApprovalEffects(updated),
+        );
+        await ctx.reply(
+          effectReply
+            ? `${formatPermissionDecisionReply(updated, 'approve')}\n\n${effectReply}`
+            : formatPermissionDecisionReply(updated, 'approve'),
+        );
         return;
       }
 
@@ -297,6 +307,7 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
       success: boolean;
       mode: 'file' | 'goal' | 'multi';
       previewId?: string;
+      approvalId?: string | null;
       relativePath?: string;
       relativePaths?: string[];
       summary: string;
@@ -308,10 +319,11 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     },
   ): Promise<void> {
     const previewText = formatSelfModificationPreviewReply(result);
-    // Proposal-time card with Apply/Reject when surface supports buttons.
+    // Proposal-time card with Approve/Reject when surface supports buttons.
     if (result.previewId) {
       const card = buildSelfmodProposalPendingCard({
         previewId: result.previewId,
+        approvalId: result.approvalId ?? null,
         summary: result.summary,
         relativePath: result.relativePath,
         mode: result.mode === 'multi' ? 'goal' : result.mode,

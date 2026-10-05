@@ -1292,6 +1292,7 @@ describe('SharedSurfaceCommandService', () => {
         decided_by: 'telegram-user',
       })),
       rejectRequest: jest.fn(),
+      runPostApprovalEffects: jest.fn(async () => []),
     };
     const service = new SharedSurfaceCommandService({
       runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
@@ -1305,6 +1306,56 @@ describe('SharedSurfaceCommandService', () => {
     expect(handled).toBe(true);
     expect(permissionService.approveRequest).toHaveBeenCalledWith('perm-123', 'telegram-user', {});
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Permission approved.'));
+  });
+
+  it('runs central post-approval effects after /perm approve and reports the honest outcome', async () => {
+    const ctx = {
+      platform: 'telegram',
+      userId: 'telegram-user',
+      chatId: 'telegram:chat-1',
+      isGroup: false,
+      rawText: '/perm approve perm-selfmod-1',
+      reply: jest.fn(async () => undefined),
+      editMessage: jest.fn(async () => undefined),
+    };
+    const permission = {
+      permission_id: 'perm-selfmod-1',
+      status: 'pending',
+      scope: 'once',
+      executor: 'selfmod',
+      kind: 'apply',
+      workspace: null,
+      requested_value: 'preview-1',
+      resolved_value: null,
+      requested_by: 'telegram-user',
+      decided_by: null,
+      decision_note: null,
+      reason: 'Apply selfmod preview preview-1 after review.',
+    };
+    const approved = { ...permission, status: 'approved', decided_by: 'telegram-user' };
+    const permissionService = {
+      listRequests: jest.fn(async () => [permission]),
+      getRequest: jest.fn(async () => permission),
+      approveRequest: jest.fn(async () => approved),
+      rejectRequest: jest.fn(),
+      runPostApprovalEffects: jest.fn(async () => [
+        { key: 'selfmod:apply', success: true, summary: 'ChangeSet applied across 1 file(s).' },
+      ]),
+    };
+    const service = new SharedSurfaceCommandService({
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      permissionService: asPartial(permissionService),
+    });
+
+    const handled = await service.maybeHandle(asPartial(ctx));
+
+    expect(handled).toBe(true);
+    expect(permissionService.runPostApprovalEffects).toHaveBeenCalledWith(approved);
+    expect(ctx.reply).toHaveBeenCalledWith(
+      expect.stringContaining('Approved. selfmod:apply executed: ChangeSet applied across 1 file(s).'),
+    );
   });
 
   it('does not keyword-route free-text selfmod preview (agent-first purity)', async () => {
@@ -1380,10 +1431,50 @@ describe('SharedSurfaceCommandService', () => {
 
     expect(handled).toBe(true);
     expect(selfModificationCommandService.createPreview).toHaveBeenCalledWith('src/sample.ts', 'ajuste o guard', '42');
-    // Proposal-time selfmod card may include reply_markup as a 2nd arg.
+    // Proposal-time selfmod card may include reply_markup as 2nd arg.
     const previewReply = String(ctx.reply.mock.calls[0]?.[0] || '');
     expect(previewReply).toMatch(/Selfmod proposal|Self-modification preview ready/i);
     expect(previewReply).toContain('selfmod apply preview-1');
+  });
+
+  it('routes a central approval id from the selfmod preview into the /approve proposal', async () => {
+    const ctx = {
+      platform: 'telegram',
+      userId: '42',
+      chatId: 'telegram:chat-1',
+      isGroup: false,
+      rawText: '/selfmod preview src/sample.ts -- ajuste o guard',
+      reply: jest.fn(async () => undefined),
+      editMessage: jest.fn(async () => undefined),
+    };
+    const selfModificationCommandService = {
+      createPreview: jest.fn(async () => ({
+        success: true,
+        mode: 'file',
+        previewId: 'preview-1',
+        approvalId: 'perm-selfmod-apply-1',
+        relativePath: 'src/sample.ts',
+        summary: 'Atualiza o guard.',
+        diffSummary: '@@ -1 +1 @@',
+        validationPlan: ['npm run build'],
+      })),
+      createGoalPreview: jest.fn(),
+      applyPreview: jest.fn(),
+      rollbackChangeSet: jest.fn(),
+    };
+    const service = new SharedSurfaceCommandService({
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      selfModificationCommandService: asPartial(selfModificationCommandService),
+    });
+
+    const handled = await service.maybeHandle(asPartial(ctx));
+
+    expect(handled).toBe(true);
+    const replyBlob = String(ctx.reply.mock.calls.map((c) => c[0]).join('\n'));
+    expect(replyBlob).toContain('/approve perm-selfmod-apply-1');
+    expect(replyBlob).not.toMatch(/\/selfmod apply/);
   });
 
   it('routes explicit /selfmod commands through the shared surface', async () => {
