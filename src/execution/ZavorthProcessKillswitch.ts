@@ -1,3 +1,18 @@
+import {
+  isValidPid,
+  describeError,
+  isNoMatchExit,
+  parseNetstatListeningRows,
+  parseNetstatListeningPids,
+  parseLsofListeningPids,
+  walkPpidChain as walkPpidChainHelper,
+  walkPpidChainSync as walkPpidChainSyncHelper,
+  isOurAncestor as isOurAncestorHelper,
+  isCachedOurAncestor as isCachedOurAncestorHelper,
+  discoverWindowsProcessTree,
+  discoverUnixProcessTree,
+} from './ProcessKillswitchProcessTree.js';
+import { ProcessKillswitchPortReaper } from './ProcessKillswitchPortReaper.js';
 import { exec, execFile, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import process from 'node:process';
@@ -73,284 +88,6 @@ export interface KillswitchAuditRecord {
   readonly resourcePath?: string;
 }
 
-function isValidPid(pid: number): boolean {
-  return typeof pid === 'number' && Number.isInteger(pid) && pid > 0;
-}
-
-function describeError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
-/**
- * Detects the benign "tool executed but found nothing" exit (lsof / pgrep exit 1
- * with no output) so it is not treated as a failure worth warning about.
- * Child-process failures carry a numeric exit code in `code` plus captured
- * stdout/stderr buffers.
- */
-function isNoMatchExit(err: unknown): boolean {
-  const e = err as { code?: string | number; stdout?: string | Buffer; stderr?: string | Buffer };
-  return e.code === 1 && !String(e.stderr ?? '').trim() && !String(e.stdout ?? '').trim();
-}
-
-let ancestryProbeUnavailableWarned = false;
-
-function warnAncestryProbeUnavailableOnce(tool: string): void {
-  if (ancestryProbeUnavailableWarned) {
-    return;
-  }
-  ancestryProbeUnavailableWarned = true;
-  killswitchLogger.warn(
-    `[Killswitch] Process ancestry probing is unavailable (${tool} not found); ` +
-      'ancestry guard is limited to self + direct parent for this run.',
-  );
-}
-
-/** Detects "command not recognized/found" style failures in child-process errors. */
-function isToolMissingError(err: unknown): boolean {
-  const e = err as { stderr?: string | Buffer; code?: unknown };
-  const stderrText = String(e?.stderr ?? '');
-  return /not recognized|not found|no such file/i.test(stderrText) || e?.code === 'ENOENT';
-}
-
-/** Cached ppid chain: pid -> ancestor chain (parent first) with expiry. */
-interface PpidChainCacheEntry {
-  readonly chain: readonly number[];
-  readonly expiresAt: number;
-}
-
-/**
- * Module-level cache so every ZavorthProcessKillswitch instance (and the
- * singleton) shares ancestry lookups within the TTL window.
- */
-const ppidChainCache = new Map<number, PpidChainCacheEntry>();
-
-/**
- * A single LISTENING row parsed from Windows `netstat -ano -p tcp` output.
- */
-export interface NetstatListeningRow {
-  readonly pid: number;
-  readonly port: number;
-}
-
-/**
- * Parses Windows netstat output into LISTENING rows. Only exact local-port
- * matches must be used for ownership decisions: the historical substring
- * match (`:80`) also matched unrelated listeners on :8080.
- */
-function parseNetstatListeningRows(stdout: string): NetstatListeningRow[] {
-  const rows: NetstatListeningRow[] = [];
-  for (const rawLine of stdout.split(/\r?\n/)) {
-    // TCP lines: <proto> <local> <foreign> <state> <pid>
-    const parts = rawLine.trim().split(/\s+/);
-    if (parts.length < 5 || parts[0] !== 'TCP' || parts[3] !== 'LISTENING') {
-      continue;
-    }
-    const localAddress = parts[1] ?? '';
-    const portSegment = localAddress.substring(localAddress.lastIndexOf(':') + 1);
-    const pid = parseInt(parts[4] ?? '', 10);
-    const port = parseInt(portSegment, 10);
-    if (isValidPid(pid) && !isNaN(port) && port > 0 && port <= 65535) {
-      rows.push({ pid, port });
-    }
-  }
-  return rows;
-}
-
-function parseNetstatListeningPids(stdout: string, port: number): number[] {
-  return parseNetstatListeningRows(stdout)
-    .filter((row) => row.port === port)
-    .map((row) => row.pid);
-}
-
-/**
- * Parses `lsof -t` output (one pid per line) into a list of pids.
- */
-function parseLsofListeningPids(stdout: string): number[] {
-  return stdout
-    .trim()
-    .split(/\s+/)
-    .map((entry) => parseInt(entry, 10))
-    .filter((pid) => isValidPid(pid));
-}
-
-/**
- * Queries the parent pid of a POSIX process via `ps -o ppid= -p <pid>`
- * (Linux/macOS/WSL). The direct parent of the current process is always known
- * via `process.ppid`. Returns null when the parent cannot be determined
- * (dead pid, or `ps` is unavailable). Windows ancestry uses the shared parent
- * map snapshot instead (see fetchWindowsParentMapAsync).
- */
-async function queryUnixParentPidAsync(pid: number): Promise<number | null> {
-  if (pid === process.pid) {
-    return process.ppid > 0 ? process.ppid : null;
-  }
-  try {
-    const { stdout } = await execFileAsync('ps', ['-o', 'ppid=', '-p', String(pid)]);
-    const parent = parseInt(stdout.trim(), 10);
-    if (isValidPid(parent)) {
-      return parent;
-    }
-  } catch (err) {
-    if (isToolMissingError(err)) {
-      warnAncestryProbeUnavailableOnce('ps');
-    }
-  }
-  return null;
-}
-
-/**
- * Parses wmic CSV output (`Node,ParentProcessId,ProcessId`) into a child->parent map.
- */
-function parseWmicCsvParentMap(stdout: string): Map<number, number> {
-  const map = new Map<number, number>();
-  for (const line of stdout.split(/\r?\n/)) {
-    const parts = line.split(',');
-    if (parts.length >= 3) {
-      const parent = parseInt(parts[1]?.trim() ?? '', 10);
-      const child = parseInt(parts[2]?.trim() ?? '', 10);
-      if (isValidPid(parent) && isValidPid(child)) {
-        map.set(child, parent);
-      }
-    }
-  }
-  return map;
-}
-
-/**
- * Parses PowerShell CSV output (`ProcessId,ParentProcessId`) into a child->parent map.
- */
-function parsePowerShellCsvParentMap(stdout: string): Map<number, number> {
-  const map = new Map<number, number>();
-  for (const line of stdout.split(/\r?\n/)) {
-    const cleaned = line.replace(/"/g, '');
-    const [childStr, parentStr] = cleaned.split(',');
-    const child = parseInt(childStr?.trim() ?? '', 10);
-    const parent = parseInt(parentStr?.trim() ?? '', 10);
-    if (isValidPid(parent) && isValidPid(child)) {
-      map.set(child, parent);
-    }
-  }
-  return map;
-}
-
-/**
- * One-shot snapshot of the Windows process parent map (child pid -> parent pid).
- * Tries `wmic` first and falls back to PowerShell Get-CimInstance - wmic is
- * removed on recent Windows builds and absent under Wine, so neither tool may
- * be assumed present. Results are cached briefly (WINDOWS_PARENT_MAP_CACHE_TTL_MS)
- * so tree discovery and ancestry walks within the same kill operation share a
- * single OS enumeration. Returns null when the map cannot be obtained.
- */
-let windowsParentMapCache: { map: Map<number, number>; expiresAt: number } | null = null;
-
-function readCachedWindowsParentMap(): Map<number, number> | null {
-  if (windowsParentMapCache && windowsParentMapCache.expiresAt > Date.now()) {
-    return windowsParentMapCache.map;
-  }
-  windowsParentMapCache = null;
-  return null;
-}
-
-function storeCachedWindowsParentMap(map: Map<number, number>): void {
-  windowsParentMapCache = { map, expiresAt: Date.now() + WINDOWS_PARENT_MAP_CACHE_TTL_MS };
-}
-
-async function fetchWindowsParentMapAsync(): Promise<Map<number, number> | null> {
-  const cached = readCachedWindowsParentMap();
-  if (cached) {
-    return cached;
-  }
-  try {
-    const { stdout } = await execAsync('wmic process get ProcessId,ParentProcessId /format:csv', {
-      windowsHide: true,
-    });
-    const map = parseWmicCsvParentMap(stdout);
-    if (map.size > 0) {
-      storeCachedWindowsParentMap(map);
-      return map;
-    }
-  } catch {
-    // wmic unavailable (removed on recent Windows, absent under Wine); fall through.
-  }
-  try {
-    const { stdout } = await execAsync(
-      'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Csv -NoTypeInformation"',
-      { windowsHide: true },
-    );
-    const map = parsePowerShellCsvParentMap(stdout);
-    if (map.size > 0) {
-      storeCachedWindowsParentMap(map);
-      return map;
-    }
-  } catch (err) {
-    if (isToolMissingError(err)) {
-      warnAncestryProbeUnavailableOnce('wmic and powershell');
-    }
-  }
-  return null;
-}
-
-/** Synchronous mirror of fetchWindowsParentMapAsync for exit-handler paths. */
-function fetchWindowsParentMapSync(): Map<number, number> | null {
-  const cached = readCachedWindowsParentMap();
-  if (cached) {
-    return cached;
-  }
-  const syncOpts = { windowsHide: true, stdio: 'pipe' } as const;
-  try {
-    const stdout = execSync('wmic process get ProcessId,ParentProcessId /format:csv', {
-      ...syncOpts,
-      encoding: 'utf8',
-    });
-    const map = parseWmicCsvParentMap(String(stdout));
-    if (map.size > 0) {
-      storeCachedWindowsParentMap(map);
-      return map;
-    }
-  } catch {
-    // wmic unavailable; fall through to PowerShell.
-  }
-  try {
-    const stdout = execSync(
-      'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Csv -NoTypeInformation"',
-      { ...syncOpts, encoding: 'utf8' },
-    );
-    const map = parsePowerShellCsvParentMap(String(stdout));
-    if (map.size > 0) {
-      storeCachedWindowsParentMap(map);
-      return map;
-    }
-  } catch (err) {
-    if (isToolMissingError(err)) {
-      warnAncestryProbeUnavailableOnce('wmic and powershell (sync)');
-    }
-  }
-  return null;
-}
-
-/** Synchronous POSIX mirror of queryUnixParentPidAsync for exit-handler code paths. */
-function queryUnixParentPidSync(pid: number): number | null {
-  if (pid === process.pid) {
-    return process.ppid > 0 ? process.ppid : null;
-  }
-  const syncOpts = { windowsHide: true, stdio: 'pipe' } as const;
-  try {
-    const stdout = execSync(`ps -o ppid= -p ${pid}`, { ...syncOpts, encoding: 'utf8' });
-    const parent = parseInt(String(stdout).trim(), 10);
-    if (isValidPid(parent)) {
-      return parent;
-    }
-  } catch (err) {
-    if (isToolMissingError(err)) {
-      warnAncestryProbeUnavailableOnce('ps (sync)');
-    }
-  }
-  return null;
-}
-
-/**
- * Strategy used when terminating a process or process tree.
- */
 export type KillStrategy = 'graceful' | 'forceful' | 'emergency_stop';
 
 /**
@@ -454,6 +191,7 @@ const PROTECTED_SYSTEM_NAMES = new Set([
  *   may be deleted. Every other path is refused with a warning and audit entry.
  */
 export class ZavorthProcessKillswitch implements IProcessKillswitch {
+  private readonly portReaper: ProcessKillswitchPortReaper;
   private static instance: ZavorthProcessKillswitch | null = null;
   private readonly trackedProcesses = new Map<number, {
     pid: number;
@@ -481,7 +219,21 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
   private exitHooksInstalled = false;
   private readonly exitBoundHandler: () => void;
 
-  constructor() {
+    constructor() {
+    this.portReaper = new ProcessKillswitchPortReaper({
+      associatedPorts: this.associatedPorts,
+      associatedResources: this.associatedResources,
+      registeredScratchRoots: this.registeredScratchRoots,
+      trackedProcesses: this.trackedProcesses,
+      isProtectedPid: (pid) => this.isProtectedPid(pid),
+      isProcessAlive: (pid) => this.isProcessAlive(pid),
+      verifyOwnedPid: (rootPid, candidatePid) => this.verifyOwnedPid(rootPid, candidatePid),
+      isKnownOwnedPid: (pid) => this.isKnownOwnedPid(pid),
+      discoverProcessTree: (pid) => this.discoverProcessTree(pid),
+      terminateProcessTree: (pid, options) => this.terminateProcessTree(pid, options),
+      audit: (entry) => this.audit(entry),
+      isDryRunKill: () => this.dryRunKill,
+    });
     this.exitBoundHandler = () => {
       // Synchronous emergency cleanup during process exit if needed
       this.emergencyStopAllSync();
@@ -614,10 +366,10 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
 
     try {
       if (isWindows) {
-        const tree = await this.discoverWindowsProcessTree(rootPid);
+        const tree = await discoverWindowsProcessTree(rootPid);
         descendants.push(...tree);
       } else {
-        const tree = await this.discoverUnixProcessTree(rootPid);
+        const tree = await discoverUnixProcessTree(rootPid);
         descendants.push(...tree);
       }
     } catch (err) {
@@ -1026,405 +778,28 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
    * denials and failures are logged and audited, never silently skipped.
    */
   public async purgeAssociatedResources(pid: number): Promise<{ purged: string[]; failed: string[] }> {
-    const resources = this.associatedResources.get(pid);
-    if (!resources || resources.size === 0) {
-      return { purged: [], failed: [] };
-    }
-
-    const purged: string[] = [];
-    const failed: string[] = [];
-
-    for (const resourcePath of Array.from(resources)) {
-      if (!this.isSafeToPurgePath(resourcePath)) {
-        killswitchLogger.warn(
-          `[Killswitch] Purge denied for ${resourcePath}: path resolves outside the configured scratch roots; skipping automatic deletion.`,
-        );
-        this.audit({
-          event: 'refused_purge_outside_scratch',
-          reason: `Path ${resourcePath} is outside every configured scratch root`,
-          pid,
-          resourcePath,
-        });
-        failed.push(resourcePath);
-        continue;
-      }
-      try {
-        await fs.promises.rm(resourcePath, { recursive: true, force: true });
-        purged.push(resourcePath);
-      } catch (err) {
-        killswitchLogger.warn(
-          `[Killswitch] Purge failed for ${resourcePath}: ${describeError(err)}; leaving the resource in place.`,
-        );
-        this.audit({
-          event: 'purge_failed',
-          reason: `Purge failed: ${describeError(err)}`,
-          pid,
-          resourcePath,
-        });
-        failed.push(resourcePath);
-      }
-    }
-
-    this.associatedResources.delete(pid);
-    return { purged, failed };
+    return this.portReaper.purgeAssociatedResources(pid);
   }
 
-  /**
-   * Discovers active listening TCP ports bound to a specific process PID.
-   */
   public async discoverListeningPorts(pid: number): Promise<number[]> {
-    if (typeof pid !== 'number' || pid <= 0) {
-      return [];
-    }
-
-    const discoveredPorts: number[] = [];
-    const isWindows = process.platform === 'win32';
-
-    try {
-      if (isWindows) {
-        const { stdout } = await execAsync('netstat -ano -p tcp', { windowsHide: true });
-        for (const row of parseNetstatListeningRows(stdout)) {
-          if (row.pid === pid && !discoveredPorts.includes(row.port)) {
-            discoveredPorts.push(row.port);
-          }
-        }
-      } else {
-        const { stdout } = await execAsync(`lsof -nP -iTCP -sTCP:LISTEN -p ${pid}`);
-        const lines = stdout.split(/\r?\n/);
-        for (const line of lines) {
-          const match = line.match(/:(\d+)\s+\(LISTEN\)/);
-          if (match && match[1]) {
-            const port = parseInt(match[1], 10);
-            if (!isNaN(port) && port > 0 && !discoveredPorts.includes(port)) {
-              discoveredPorts.push(port);
-            }
-          }
-        }
-      }
-    } catch (err) {
-      if (!isNoMatchExit(err)) {
-        killswitchLogger.warn(
-          `[Killswitch] Listening port discovery failed for PID ${pid}: ${describeError(err)}; keeping existing registrations only.`,
-        );
-      }
-    }
-
-    if (discoveredPorts.length > 0) {
-      const existing = this.associatedPorts.get(pid) ?? new Set<number>();
-      for (const p of discoveredPorts) {
-        existing.add(p);
-      }
-      this.associatedPorts.set(pid, existing);
-    }
-
-    return discoveredPorts;
+    return this.portReaper.discoverListeningPorts(pid);
   }
 
-  /**
-   * Reaps lingering orphan processes holding onto the process's allocated ports.
-   *
-   * SAFETY: the raw port scan (netstat/lsof) is only used to FIND the
-   * current port owner; the decision to kill ("safeToProceed") is derived
-   * exclusively from the tracked process set:
-   * - the owner must be inside `ownedPids` (the tracked root, its known tree
-   *   pids, and its freshly discovered descendants), and
-   * - the owner must pass `verifyOwnedPid` (or be provably known-owned).
-   * Any other owner is a foreign process (a port we never truly owned, or one
-   * reclaimed by someone else) and is NEVER terminated - a warning + audit
-   * record is emitted instead. On POSIX the scan itself is restricted to
-   * LISTEN-state sockets (`lsof -sTCP:LISTEN`), so ESTABLISHED client sockets
-   * of unrelated processes are not even considered candidates.
-   */
   public async reapListeningPorts(pid: number): Promise<{ releasedPorts: number[]; freedPids: number[] }> {
-    const ports = this.associatedPorts.get(pid);
-    if (!ports || ports.size === 0) {
-      return { releasedPorts: [], freedPids: [] };
-    }
-
-    // Safe-to-proceed set: PIDs provably owned by the tracked root.
-    const ownedPids = new Set<number>([pid]);
-    const tracked = this.trackedProcesses.get(pid);
-    if (tracked) {
-      for (const treePid of tracked.knownTreePids) {
-        ownedPids.add(treePid);
-      }
-      try {
-        for (const discovered of await this.discoverProcessTree(pid)) {
-          ownedPids.add(discovered);
-        }
-      } catch (err) {
-        killswitchLogger.warn(
-          `[Killswitch] Tree discovery failed for PID ${pid} while reaping ports: ${describeError(err)}; using previously known tree PIDs only.`,
-        );
-      }
-    } else if (!this.isKnownOwnedPid(pid)) {
-      killswitchLogger.warn(
-        `[Killswitch] Refusing to reap ports for PID ${pid}: PID is not part of the tracked process set; skipping ${ports.size} registered port(s).`,
-      );
-      this.audit({
-        event: 'refused_untracked_pid',
-        reason: `Port reap refused: PID ${pid} is not in the tracked process set`,
-        pid,
-      });
-      this.associatedPorts.delete(pid);
-      return { releasedPorts: [], freedPids: [] };
-    }
-
-    const releasedPorts: number[] = [];
-    const freedPids: number[] = [];
-
-    for (const port of Array.from(ports)) {
-      try {
-        const ownerPids = await this.scanListeningPortOwners(port);
-        let freedAnyOwner = false;
-
-        for (const ownerPid of ownerPids) {
-          if (this.isProtectedPid(ownerPid)) {
-            killswitchLogger.warn(
-              `[Killswitch] Port ${port} is currently held by protected PID ${ownerPid}; skipping kill during reap.`,
-            );
-            this.audit({
-              event: 'refused_protected_pid',
-              reason: `Port ${port} owner PID ${ownerPid} is protected`,
-              pid: ownerPid,
-              port,
-            });
-            continue;
-          }
-
-          const safeToProceed =
-            ownedPids.has(ownerPid) &&
-            ((await this.verifyOwnedPid(pid, ownerPid)) || this.isKnownOwnedPid(ownerPid));
-
-          if (!safeToProceed) {
-            killswitchLogger.warn(
-              `[Killswitch] Refusing to reap port ${port}: PID ${ownerPid} is outside the tracked process tree of PID ${pid}; ` +
-                'skipping kill to avoid terminating a foreign process.',
-            );
-            this.audit({
-              event: 'refused_foreign_port_owner',
-              reason: `Port ${port} owner PID ${ownerPid} is not part of the tracked tree of PID ${pid}`,
-              pid: ownerPid,
-              port,
-            });
-            continue;
-          }
-
-            const killResult = await this.terminateProcessTree(ownerPid, {
-              gracefulTimeoutMs: 500,
-              sanitizeResources: false,
-            });
-            freedPids.push(ownerPid);
-            if (killResult.success && !this.isProcessAlive(ownerPid)) {
-              freedAnyOwner = true;
-            }
-            if (!killResult.success && !this.dryRunKill && this.isProcessAlive(ownerPid)) {
-              killswitchLogger.warn(
-                `[Killswitch] Reap kill for port ${port} (PID ${ownerPid}) did not fully succeed; the port may remain in use.`,
-              );
-            }
-        }
-
-        if (ownerPids.length === 0 || (freedAnyOwner && !this.dryRunKill)) {
-          releasedPorts.push(port);
-        }
-      } catch (err) {
-        killswitchLogger.warn(
-          `[Killswitch] Port reap scan failed for port ${port} (tracked PID ${pid}): ${describeError(err)}; skipping release check.`,
-        );
-        this.audit({
-          event: 'port_scan_failed',
-          reason: `Port ${port} scan failed: ${describeError(err)}`,
-          pid,
-          port,
-        });
-      }
-    }
-
-    this.associatedPorts.delete(pid);
-    return { releasedPorts, freedPids };
+    return this.portReaper.reapListeningPorts(pid);
   }
 
-  /**
-   * Scans the OS for PIDs currently holding a LISTENING socket on the given
-   * port. Returns an empty list when no listener exists or the scan fails.
-   */
-  private async scanListeningPortOwners(port: number): Promise<number[]> {
-    if (typeof port !== 'number' || !Number.isInteger(port) || port <= 0 || port > 65535) {
-      return [];
-    }
-    try {
-      if (process.platform === 'win32') {
-        const { stdout } = await execAsync('netstat -ano -p tcp', { windowsHide: true });
-        return Array.from(new Set(parseNetstatListeningPids(stdout, port)));
-      }
-      // POSIX: restrict to LISTEN state so ESTABLISHED client sockets of
-      // unrelated processes are never matched (bare `lsof -t -i :PORT` did).
-      const { stdout } = await execFileAsync('lsof', ['-nP', '-t', `-iTCP:${port}`, '-sTCP:LISTEN']);
-      return Array.from(new Set(parseLsofListeningPids(stdout)));
-    } catch (err) {
-      if (!isNoMatchExit(err)) {
-        killswitchLogger.warn(
-          `[Killswitch] Listening-port scan failed for port ${port}: ${describeError(err)}; assuming no reapable owner.`,
-        );
-        this.audit({
-          event: 'port_scan_failed',
-          reason: `Port ${port} scan failed: ${describeError(err)}`,
-          port,
-        });
-      }
-      return [];
-    }
-  }
-
-  /**
-   * Validates whether a file/directory path is strictly safe to purge automatically.
-   *
-   * ALLOWLIST GUARD: a path is purgeable if and only if it resolves to a
-   * location STRICTLY INSIDE one of the configured scratch roots:
-   *
-   * 1. the default scratch root `<os.tmpdir()>/zavorth-scratch`;
-   * 2. a root configured via the `ZAVORTH_SCRATCH_ROOT` environment variable;
-   * 3. roots registered at runtime through `registerScratchRoot()` (used by
-   *    runtimes and tests that own their own scratch directories).
-   *
-   * Everything else is denied: home directories, the current working directory,
-   * repository roots, drive roots (any letter), UNC shares, system directories
-   * and the scratch roots themselves. The historical blocklist (which blocked
-   * only /, /etc, /usr, C:\Windows, ...) was trivially bypassed by any path it
-   * did not enumerate, so it was replaced wholesale by this allowlist.
-   */
   public isSafeToPurgePath(targetPath: string): boolean {
-    if (!targetPath || typeof targetPath !== 'string') {
-      return false;
-    }
-
-    let resolved: string;
-    try {
-      resolved = path.resolve(targetPath);
-    } catch {
-      return false;
-    }
-
-    // Drive roots and UNC roots can never be purge targets.
-    const rootOfResolved = path.parse(resolved).root;
-    if (!rootOfResolved || resolved === rootOfResolved) {
-      return false;
-    }
-
-    const caseInsensitive = process.platform === 'win32';
-    const normalizeForCompare = (value: string): string =>
-      caseInsensitive ? value.toLowerCase() : value;
-
-    // Junctions/symlinks inside a scratch root could point outside it; the
-    // lexical containment check cannot see that, so canonicalize through
-    // realpath whenever the candidate exists. Absent paths are no-op for rm
-    // anyway, and their lexical check above is the only signal we have.
-    let canonicalCandidate = resolved;
-    if (fs.existsSync(resolved)) {
-      try {
-        canonicalCandidate = fs.realpathSync(resolved);
-      } catch {
-        // Fail closed: a path we cannot canonicalize cannot be trusted.
-        return false;
-      }
-    }
-
-    const normalizedCandidate = normalizeForCompare(canonicalCandidate);
-    for (const scratchRoot of this.resolveScratchRoots()) {
-      let canonicalRoot = scratchRoot;
-      if (fs.existsSync(scratchRoot)) {
-        try {
-          canonicalRoot = fs.realpathSync(scratchRoot);
-        } catch {
-          continue;
-        }
-      }
-      const normalizedRoot = normalizeForCompare(canonicalRoot);
-      // Strictly inside: the candidate must start with "<root><sep>" and not
-      // be the root itself.
-      if (
-        normalizedCandidate.startsWith(normalizedRoot + path.sep) &&
-        normalizedCandidate !== normalizedRoot
-      ) {
-        return true;
-      }
-    }
-    return false;
+    return this.portReaper.isSafeToPurgePath(targetPath);
   }
 
-  /**
-   * Registers an explicit purge scratch root. Only paths strictly inside a
-   * scratch root may be deleted by `purgeAssociatedResources()`.
-   *
-   * Returns the resolved root path, or null when the input is invalid (empty,
-   * unresolvable, or a drive/UNC root - those can never be scratch roots).
-   */
   public registerScratchRoot(dir: string): string | null {
-    if (!dir || typeof dir !== 'string') {
-      return null;
-    }
-    let resolved: string;
-    try {
-      resolved = path.resolve(dir);
-    } catch {
-      return null;
-    }
-    const rootOfResolved = path.parse(resolved).root;
-    if (!rootOfResolved || resolved === rootOfResolved) {
-      return null;
-    }
-    this.registeredScratchRoots.add(resolved);
-    return resolved;
+    return this.portReaper.registerScratchRoot(dir);
   }
 
-  /**
-   * Returns every currently effective scratch root (registered + env + default).
-   */
   public getScratchRoots(): string[] {
-    return this.resolveScratchRoots();
+    return this.portReaper.getScratchRoots();
   }
-
-  /**
-   * Computes the effective scratch-root allowlist. The default root is always
-   * included so the killswitch has at least one safe scratch area out of the box.
-   */
-  private resolveScratchRoots(): string[] {
-    const roots = new Set<string>(this.registeredScratchRoots);
-
-    const envRoot = process.env[SCRATCH_ROOT_ENV_VAR];
-    if (envRoot) {
-      try {
-        const resolved = path.resolve(envRoot);
-        if (resolved !== path.parse(resolved).root) {
-          roots.add(resolved);
-        } else {
-          killswitchLogger.warn(
-            `[Killswitch] Ignoring ${SCRATCH_ROOT_ENV_VAR}=${envRoot}: drive/UNC roots cannot be scratch roots.`,
-          );
-        }
-      } catch {
-        killswitchLogger.warn(`[Killswitch] Ignoring invalid ${SCRATCH_ROOT_ENV_VAR} value.`);
-      }
-    }
-
-    try {
-      roots.add(path.join(os.tmpdir(), DEFAULT_SCRATCH_ROOT_DIRNAME));
-    } catch {
-      killswitchLogger.warn(
-        '[Killswitch] os.tmpdir() is unavailable; only explicitly registered scratch roots are purgeable.',
-      );
-    }
-
-    return Array.from(roots);
-  }
-
-  /**
-   * Clears internal state (useful for test isolation).
-   *
-   * Registered scratch roots are intentionally preserved: they are operator/test
-   * configuration rather than per-run tracking state.
-   */
   public clear(): void {
     this.trackedProcesses.clear();
     this.associatedResources.clear();
@@ -1432,68 +807,6 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
     this.unregisteredPids.clear();
     this.auditLog.length = 0;
     this.dryRunKill = false;
-  }
-
-  private async discoverWindowsProcessTree(rootPid: number): Promise<number[]> {
-    const parentToChildren = new Map<number, number[]>();
-
-    // Single OS snapshot via wmic (PowerShell fallback) shared with the
-    // ancestry guard - see fetchWindowsParentMapAsync.
-    const parentMap = await fetchWindowsParentMapAsync();
-    if (parentMap) {
-      for (const [childPid, parentPid] of parentMap.entries()) {
-        const list = parentToChildren.get(parentPid) ?? [];
-        list.push(childPid);
-        parentToChildren.set(parentPid, list);
-      }
-    }
-
-    const treePids: number[] = [];
-    const collectChildren = (pid: number) => {
-      const children = parentToChildren.get(pid) ?? [];
-      for (const child of children) {
-        collectChildren(child);
-        if (!treePids.includes(child)) {
-          treePids.push(child);
-        }
-      }
-    };
-
-    collectChildren(rootPid);
-    return treePids;
-  }
-
-  private async discoverUnixProcessTree(rootPid: number): Promise<number[]> {
-    const treePids: number[] = [];
-
-    const recursePgrep = async (parentPid: number): Promise<void> => {
-      try {
-        const { stdout } = await execFileAsync('pgrep', ['-P', String(parentPid)]);
-        const pids = stdout
-          .trim()
-          .split(/\s+/)
-          .map((s) => parseInt(s, 10))
-          .filter((n) => !isNaN(n) && n > 0);
-
-        for (const childPid of pids) {
-          await recursePgrep(childPid);
-          if (!treePids.includes(childPid)) {
-            treePids.push(childPid);
-          }
-        }
-      } catch (err) {
-        // pgrep exits with code 1 when a leaf PID has no children - that is a
-        // normal termination of the recursion, not a failure worth warning on.
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-          killswitchLogger.warn(
-            `[Killswitch] pgrep is unavailable on this system; tree discovery for PID ${parentPid} limited to the parent.`,
-          );
-        }
-      }
-    };
-
-    await recursePgrep(rootPid);
-    return treePids;
   }
 
   private safeSendSignal(pid: number, signal: NodeJS.Signals): boolean {
@@ -1619,134 +932,20 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
    * guard, because unknown pids must be registered to be killable anyway.
    */
   public async walkPpidChain(pid: number): Promise<number[]> {
-    if (!isValidPid(pid)) {
-      return [];
-    }
-    const now = Date.now();
-    const cached = ppidChainCache.get(pid);
-    if (cached && cached.expiresAt > now) {
-      return cached.chain.slice();
-    }
-
-    const chain: number[] = [];
-    const seen = new Set<number>([pid]);
-    const recordAndContinue = (parent: number): boolean => {
-      if (!isValidPid(parent) || seen.has(parent)) {
-        return false;
-      }
-      chain.push(parent);
-      seen.add(parent);
-      // Stop once System / init is reached.
-      return parent > 4;
-    };
-
-    if (process.platform === 'win32') {
-      // A single cached snapshot of the OS parent map serves the whole chain.
-      const parentMap = await fetchWindowsParentMapAsync();
-      const parentOf = (target: number): number | null => {
-        if (target === process.pid && process.ppid > 0) {
-          return process.ppid;
-        }
-        return parentMap?.get(target) ?? null;
-      };
-      let parent = parentOf(pid);
-      while (parent !== null && chain.length < MAX_ANCESTRY_WALK_DEPTH && recordAndContinue(parent)) {
-        parent = parentOf(parent);
-      }
-    } else {
-      let parent = await queryUnixParentPidAsync(pid);
-      while (parent !== null && chain.length < MAX_ANCESTRY_WALK_DEPTH && recordAndContinue(parent)) {
-        parent = await queryUnixParentPidAsync(parent);
-      }
-    }
-
-    ppidChainCache.set(pid, { chain, expiresAt: now + PPID_CHAIN_CACHE_TTL_MS });
-    return chain.slice();
+    return walkPpidChainHelper(pid);
   }
 
-  /**
-   * Synchronous ppid chain walk used by exit handlers; shares the TTL cache
-   * with the async walker.
-   */
   private walkPpidChainSync(pid: number): number[] {
-    if (!isValidPid(pid)) {
-      return [];
-    }
-    const now = Date.now();
-    const cached = ppidChainCache.get(pid);
-    if (cached && cached.expiresAt > now) {
-      return cached.chain.slice();
-    }
-
-    const chain: number[] = [];
-    const seen = new Set<number>([pid]);
-
-    const recordParent = (parent: number | null): boolean => {
-      if (parent === null || !isValidPid(parent) || seen.has(parent)) {
-        return false;
-      }
-      chain.push(parent);
-      seen.add(parent);
-      // Stop once System / init is reached.
-      return parent > 4;
-    };
-
-    if (process.platform === 'win32') {
-      const parentMap = fetchWindowsParentMapSync();
-      const parentOf = (target: number): number | null => {
-        if (target === process.pid && process.ppid > 0) {
-          return process.ppid;
-        }
-        return parentMap?.get(target) ?? null;
-      };
-      let parent = parentOf(pid);
-      while (parent !== null && chain.length < MAX_ANCESTRY_WALK_DEPTH && recordParent(parent)) {
-        parent = parentOf(parent);
-      }
-    } else {
-      let parent = queryUnixParentPidSync(pid);
-      while (parent !== null && chain.length < MAX_ANCESTRY_WALK_DEPTH && recordParent(parent)) {
-        parent = queryUnixParentPidSync(parent);
-      }
-    }
-
-    ppidChainCache.set(pid, { chain, expiresAt: now + PPID_CHAIN_CACHE_TTL_MS });
-    return chain.slice();
+    return walkPpidChainSyncHelper(pid);
   }
 
-  /**
-   * H6 - isOurAncestor: true when `pid` sits anywhere on the ancestor chain of
-   * the current process (i.e. terminating it would walk a tree that contains
-   * this process and everything between).
-   */
   public async isOurAncestor(pid: number): Promise<boolean> {
-    if (!isValidPid(pid) || pid === process.pid) {
-      return false;
-    }
-    const chain = await this.walkPpidChain(process.pid);
-    return chain.includes(pid);
+    return isOurAncestorHelper(pid);
   }
 
-  /**
-   * Cache-only consult used in synchronous/hot paths (safeSendSignal, sync
-   * emergency stop). Returns false when the ancestry chain has not been
-   * pre-warmed yet - the async guard in terminateProcessTree is the
-   * authoritative check.
-   */
   private isCachedOurAncestor(pid: number): boolean {
-    if (!isValidPid(pid) || pid === process.pid) {
-      return false;
-    }
-    const cached = ppidChainCache.get(process.pid);
-    if (!cached || cached.expiresAt <= Date.now()) {
-      return false;
-    }
-    return cached.chain.includes(pid);
+    return isCachedOurAncestorHelper(pid);
   }
-
-  /**
-   * Returns a snapshot of the audit ledger (security refusals and failures).
-   */
   public getAuditLog(): readonly KillswitchAuditRecord[] {
     return this.auditLog.slice();
   }
