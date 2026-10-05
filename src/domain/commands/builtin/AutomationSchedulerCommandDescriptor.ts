@@ -14,15 +14,40 @@ import {
 import type { SchedulerService } from '../../../services/SchedulerService.js';
 
 export interface AutomationSchedulerCommandArgs {
-  readonly action?: 'pause' | 'resume' | 'trigger' | 'dry_run' | 'replay' | 'requeue' | 'list' | 'dead_letter';
+  readonly action?:
+    | 'pause'
+    | 'resume'
+    | 'trigger'
+    | 'dry_run'
+    | 'replay'
+    | 'requeue'
+    | 'list'
+    | 'dead_letter'
+    | 'kill_switch'
+    | 'clear_kill_switch'
+    | 'freeze_scope'
+    | 'unfreeze_scope';
   readonly jobId?: string;
   readonly runId?: string;
   readonly requestedBy?: string;
+  readonly scopeTag?: string;
+  readonly reason?: string;
   readonly [key: string]: unknown;
 }
 
 export type AutomationSchedulerCommandDeps = {
-  readonly engine: Pick<SchedulerService, 'listTasks' | 'pauseTask' | 'resumeTask' | 'manualTrigger'>;
+  readonly engine: Pick<
+    SchedulerService,
+    | 'listTasks'
+    | 'pauseTask'
+    | 'resumeTask'
+    | 'manualTrigger'
+    | 'activateKillSwitch'
+    | 'clearKillSwitch'
+    | 'freezeScope'
+    | 'unfreezeScope'
+    | 'listFrozenScopes'
+  >;
   readonly runRepository: Pick<SchedulerRunRepository, 'listDeadLetterRuns'>;
   readonly replay: Pick<ScheduledRunReplayService, 'replayRun'>;
 };
@@ -65,8 +90,21 @@ export function createAutomationSchedulerCommandDescriptor(
       properties: {
         action: {
           type: 'string',
-          description: 'The scheduler action: pause, resume, trigger, dry_run (preview), replay, requeue (dead-letter only), list, or dead_letter.',
-          enum: ['pause', 'resume', 'trigger', 'dry_run', 'replay', 'requeue', 'list', 'dead_letter'],
+          description: 'The scheduler action: pause, resume, trigger, dry_run (preview), replay, requeue (dead-letter only), list, dead_letter, kill_switch, clear_kill_switch, freeze_scope, or unfreeze_scope.',
+          enum: [
+            'pause',
+            'resume',
+            'trigger',
+            'dry_run',
+            'replay',
+            'requeue',
+            'list',
+            'dead_letter',
+            'kill_switch',
+            'clear_kill_switch',
+            'freeze_scope',
+            'unfreeze_scope'
+          ],
         },
         jobId: {
           type: 'string',
@@ -79,6 +117,14 @@ export function createAutomationSchedulerCommandDescriptor(
         requestedBy: {
           type: 'string',
           description: 'Operator identity recorded on replay leases and receipts.',
+        },
+        scopeTag: {
+          type: 'string',
+          description: 'Scope tag to freeze or unfreeze as a group brake.',
+        },
+        reason: {
+          type: 'string',
+          description: 'Reason recorded on the kill-switch receipt.',
         },
       },
       required: ['action'],
@@ -176,6 +222,56 @@ export function createAutomationSchedulerCommandDescriptor(
             sessionId: outcome.sessionId,
             leaseId: outcome.leaseId,
           },
+        };
+      }
+
+      if (action === 'kill_switch') {
+        d.engine.activateKillSwitch(args.reason ?? null, requestedBy);
+        return {
+          success: true,
+          message: i18n.t('commands.scheduler.kill_switch_active', {
+            fallback: `Kill switch active: every scheduled dispatch is blocked. Reason: ${String(args.reason || 'not recorded')}.`,
+            vars: { reason: String(args.reason || 'not recorded') },
+          }),
+          data: { killSwitchActive: true, reason: args.reason ?? null },
+        };
+      }
+
+      if (action === 'clear_kill_switch') {
+        d.engine.clearKillSwitch(requestedBy);
+        return {
+          success: true,
+          message: i18n.t('commands.scheduler.kill_switch_cleared', {
+            fallback: 'Kill switch cleared: scheduled dispatch resumes on the next tick.',
+          }),
+          data: { killSwitchActive: false },
+        };
+      }
+
+      if (action === 'freeze_scope' || action === 'unfreeze_scope') {
+        const scope = String(args.scopeTag || '').trim();
+        if (!scope) {
+          return {
+            success: false,
+            message: i18n.t('commands.scheduler.scope_required', {
+              fallback: `A scopeTag is required to ${action}.`,
+              vars: { action },
+            }),
+            error: 'MISSING_SCOPE_TAG',
+          };
+        }
+        if (action === 'freeze_scope') {
+          d.engine.freezeScope(scope, requestedBy);
+        } else {
+          d.engine.unfreezeScope(scope, requestedBy);
+        }
+        return {
+          success: true,
+          message: i18n.t(`commands.scheduler.${action}`, {
+            fallback: `Scope '${scope}' ${action === 'freeze_scope' ? 'frozen' : 'unfrozen'}.`,
+            vars: { scope },
+          }),
+          data: { scope, frozenScopes: d.engine.listFrozenScopes() },
         };
       }
 

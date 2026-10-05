@@ -22,6 +22,9 @@ export interface ScheduledTask {
   paused_reason?: string | null;
   last_failure_at?: string | null;
   consecutive_failures?: number | null;
+  risk_level?: string | null;
+  /** JSON array of scope tags; frozen scopes skip scheduled dispatch. */
+  scope_tags?: string | null;
 }
 
 /**
@@ -36,9 +39,9 @@ export class SchedulerRepository {
       INSERT INTO scheduled_tasks (
         id, command, schedule, created_at, last_run, next_run, created_by, status,
         intent_text, delivery, delivery_target, last_status, last_error, last_result, run_count, failure_count,
-        budget_json, guardrail_json, paused_reason, last_failure_at, consecutive_failures
+        budget_json, guardrail_json, paused_reason, last_failure_at, consecutive_failures, risk_level, scope_tags
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     stmt.run(
@@ -63,6 +66,8 @@ export class SchedulerRepository {
       task.paused_reason || null,
       task.last_failure_at || null,
       Number(task.consecutive_failures || 0),
+      task.risk_level || null,
+      task.scope_tags || null,
     );
   }
 
@@ -157,6 +162,8 @@ export class SchedulerRepository {
       nextRun?: string | null;
       delivery?: string | null;
       deliveryTarget?: string | null;
+      riskLevel?: string | null;
+      scopeTags?: string | null;
     },
   ): void {
     const rawDb = this.db.getRawDb();
@@ -167,7 +174,9 @@ export class SchedulerRepository {
           schedule = COALESCE(?, schedule),
           next_run = COALESCE(?, next_run),
           delivery = COALESCE(?, delivery),
-          delivery_target = COALESCE(?, delivery_target)
+          delivery_target = COALESCE(?, delivery_target),
+          risk_level = COALESCE(?, risk_level),
+          scope_tags = COALESCE(?, scope_tags)
       WHERE id = ?`, );
     stmt.run(
       input.command || null,
@@ -176,6 +185,8 @@ export class SchedulerRepository {
       input.nextRun || null,
       input.delivery || null,
       input.deliveryTarget || null,
+      input.riskLevel || null,
+      input.scopeTags || null,
       id,
     );
   }

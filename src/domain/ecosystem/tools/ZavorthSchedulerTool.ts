@@ -1,8 +1,8 @@
-/**
+﻿/**
  * Zavorth Scheduler Tool.
  * The single agent-facing surface over the unified governed scheduler
  * engine: listing, lifecycle control, instant dispatch, run history, metrics,
- * and the one-shot legacy importer — human and agent share the same commands.
+ * and the one-shot legacy importer â€” human and agent share the same commands.
  */
 
 import fs from 'node:fs';
@@ -30,7 +30,10 @@ export interface ZavorthSchedulerInput {
     | 'pause'
     | 'resume'
     | 'status'
-    | 'import';
+    | 'import'
+    | 'kill_switch'
+    | 'freeze_scope'
+    | 'unfreeze_scope';
   jobId?: string;
   name?: string;
   description?: string;
@@ -45,10 +48,20 @@ export interface ZavorthSchedulerInput {
   webhookUrl?: string;
   /** File holding legacy cron-jobs records, or a directory holding the retired JSON scheduler store. */
   sourcePath?: string;
+  /** Risk class recorded on the task and consumed by the dispatch gate. */
+  riskLevel?: 'low' | 'medium' | 'high' | 'critical';
+  /** Scope tags a scope freeze can brake as a group. */
+  scopeTags?: string[];
   /** When true, run_now previews the dispatch (budget, delivery) without executing it. */
   dryRun?: boolean;
   /** With get_history: return only dead-lettered (failed/timed_out) runs. */
   deadLetterOnly?: boolean;
+  /** Scope tag for freeze_scope/unfreeze_scope. */
+  scopeTag?: string;
+  /** kill_switch: activate (default) or clear the engine-wide emergency brake. */
+  killSwitchValue?: 'activate' | 'clear';
+  /** Reason recorded on the kill-switch receipt. */
+  reason?: string;
 }
 
 type SchedulerEngineLike = Pick<
@@ -65,6 +78,12 @@ type SchedulerEngineLike = Pick<
   | 'describeTaskRuntime'
   | 'describeSchedule'
   | 'getLastTickAt'
+  | 'activateKillSwitch'
+  | 'clearKillSwitch'
+  | 'freezeScope'
+  | 'unfreezeScope'
+  | 'listFrozenScopes'
+  | 'isKillSwitchActive'
 >;
 
 type RunRepositoryLike = Pick<SchedulerRunRepository, 'listRuns' | 'listDeadLetterRuns' | 'summarizeRuns'>;
@@ -91,6 +110,9 @@ export class ZavorthSchedulerTool extends BaseTool {
           'resume',
           'status',
           'import',
+          'kill_switch',
+          'freeze_scope',
+          'unfreeze_scope',
         ],
         description: 'Action to perform on the unified scheduler engine.',
       },
@@ -142,6 +164,25 @@ export class ZavorthSchedulerTool extends BaseTool {
       dryRun: {
         type: 'boolean',
         description: 'With run_now: preview the dispatch (budget, delivery) without executing it.',
+      },
+      riskLevel: {
+        type: 'string',
+        enum: ['low', 'medium', 'high', 'critical'],
+        description: 'Risk class recorded on the task; high and critical require an approval envelope before dispatch.',
+      },
+      scopeTags: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Scope tags a scope freeze can brake as a group.',
+      },
+      killSwitchValue: {
+        type: 'string',
+        enum: ['activate', 'clear'],
+        description: 'With kill_switch: activate (default) or clear the engine-wide emergency brake.',
+      },
+      reason: {
+        type: 'string',
+        description: 'Reason recorded on the kill-switch receipt.',
       },
     },
     required: ['action'] as string[],
@@ -197,6 +238,12 @@ export class ZavorthSchedulerTool extends BaseTool {
         return this.taskStatus(input);
       case 'import':
         return this.importLegacy(input);
+      case 'kill_switch':
+        return this.killSwitch(input);
+      case 'freeze_scope':
+        return this.freezeScope(input);
+      case 'unfreeze_scope':
+        return this.unfreezeScope(input);
       default:
         return JSON.stringify({
           status: 'error',
@@ -244,6 +291,8 @@ export class ZavorthSchedulerTool extends BaseTool {
         intentText: String(input.name || '').trim() || input.prompt,
         delivery: String(input.deliver || '').trim().toLowerCase() || 'app',
         deliveryTarget: String(input.webhookUrl || '').trim() || null,
+        riskLevel: input.riskLevel ?? null,
+        scopeTags: input.scopeTags ?? null,
       });
       if (input.enabled === false) {
         this.engine.pauseTask(task.id, 'created disabled via zavorth_scheduler');
@@ -462,6 +511,71 @@ export class ZavorthSchedulerTool extends BaseTool {
     });
   }
 
+  private killSwitch(input: ZavorthSchedulerInput): string {
+    if (input.killSwitchValue === 'clear') {
+      this.engine.clearKillSwitch('agent:zavorth_scheduler');
+      return JSON.stringify({
+        status: 'success',
+        action: 'kill_switch',
+        killSwitchActive: false,
+        message: 'Kill switch cleared: scheduled dispatch resumes on the next tick.',
+      });
+    }
+
+    this.engine.activateKillSwitch(input.reason ?? null, 'agent:zavorth_scheduler');
+    return JSON.stringify({
+      status: 'success',
+      action: 'kill_switch',
+      killSwitchActive: true,
+      message: `Kill switch active: every scheduled dispatch is blocked. Reason: ${input.reason || 'not recorded'}.`,
+    });
+  }
+
+  private freezeScope(input: ZavorthSchedulerInput): string {
+    const scope = String(input.scopeTag || input.jobId || '').trim();
+    if (!scope) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'A scope tag is required (pass jobId or scopeTag).',
+      });
+    }
+
+    try {
+      this.engine.freezeScope(scope, 'agent:zavorth_scheduler');
+      return JSON.stringify({
+        status: 'success',
+        action: 'freeze_scope',
+        scope,
+        frozenScopes: this.engine.listFrozenScopes(),
+        message: `Scope '${scope}' frozen: tagged tasks stop dispatching until unfrozen.`,
+      });
+    } catch (error: unknown) {
+      return JSON.stringify({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private unfreezeScope(input: ZavorthSchedulerInput): string {
+    const scope = String(input.scopeTag || input.jobId || '').trim();
+    if (!scope) {
+      return JSON.stringify({
+        status: 'error',
+        message: 'A scope tag is required (pass jobId or scopeTag).',
+      });
+    }
+
+    this.engine.unfreezeScope(scope, 'agent:zavorth_scheduler');
+    return JSON.stringify({
+      status: 'success',
+      action: 'unfreeze_scope',
+      scope,
+      frozenScopes: this.engine.listFrozenScopes(),
+      message: `Scope '${scope}' unfrozen: tagged tasks dispatch again.`,
+    });
+  }
+
   private buildImportEngine(): ScheduledTaskImportEngine {
     return {
       scheduleTask: (command, schedule, userId, options) =>
@@ -469,6 +583,8 @@ export class ZavorthSchedulerTool extends BaseTool {
           intentText: options?.intentText ?? null,
           delivery: options?.delivery ?? null,
           deliveryTarget: options?.deliveryTarget ?? null,
+          riskLevel: options?.riskLevel ?? null,
+          scopeTags: options?.scopeTags ?? null,
         }),
       pauseTask: (id, reason) => this.engine.pauseTask(id, reason ?? null),
     };
@@ -489,15 +605,30 @@ export class ZavorthSchedulerTool extends BaseTool {
         const separator = sourcePath.endsWith('/') || sourcePath.endsWith('\\') ? '' : '/';
         const jobsFile = `${sourcePath}${separator}jobs.json`;
         const runsFile = `${sourcePath}${separator}runs.json`;
-        if (!fs.existsSync(jobsFile)) {
+
+        if (fs.existsSync(jobsFile)) {
+          const result = await importService.importSchedulerStore({
+            jobs: readJsonFile(jobsFile),
+            runs: fs.existsSync(runsFile) ? readJsonFile(runsFile) : undefined,
+            sourceLabel: sourcePath,
+          });
+          return JSON.stringify({ status: 'success', action: 'import', ...result });
+        }
+
+        // Retired autonomy plane stores one routine per JSON file beside a
+        // _control.json; import those through the same single path.
+        const routineFiles = fs
+          .readdirSync(sourcePath)
+          .filter(file => file.endsWith('.json') && file !== '_control.json')
+          .sort();
+        if (routineFiles.length === 0) {
           return JSON.stringify({
             status: 'error',
-            message: `No jobs.json found in directory '${sourcePath}'.`,
+            message: `No jobs.json or routine files found in directory '${sourcePath}'.`,
           });
         }
-        const result = await importService.importSchedulerStore({
-          jobs: readJsonFile(jobsFile),
-          runs: fs.existsSync(runsFile) ? readJsonFile(runsFile) : undefined,
+        const result = await importService.importRoutineRecords({
+          records: routineFiles.map(file => readJsonFile(`${sourcePath}${separator}${file}`)),
           sourceLabel: sourcePath,
         });
         return JSON.stringify({ status: 'success', action: 'import', ...result });

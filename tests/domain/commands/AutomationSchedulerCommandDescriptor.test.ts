@@ -28,6 +28,11 @@ function buildDeps(): AutomationSchedulerCommandDeps {
         runId: 'run-2',
         sessionId: 'sess-2',
       }),
+      activateKillSwitch: jest.fn(),
+      clearKillSwitch: jest.fn(),
+      freezeScope: jest.fn(),
+      unfreezeScope: jest.fn().mockReturnValue([]),
+      listFrozenScopes: jest.fn().mockReturnValue([]),
     },
     runRepository: {
       listDeadLetterRuns: jest.fn().mockReturnValue([
@@ -136,5 +141,34 @@ describe('automation.scheduler universal command', () => {
     const noRun = await registry.executeByAlias('automation', { action: 'replay' });
     expect(noRun.success).toBe(false);
     expect(noRun.error).toBe('MISSING_RUN_ID');
+  });
+
+  it('operates the emergency brakes every surface shares', async () => {
+    const deps = buildDeps();
+    const registry = buildRegistry(deps);
+
+    const active = await registry.executeByAlias('automation', {
+      action: 'kill_switch',
+      reason: 'incident review',
+      requestedBy: 'mara',
+    });
+    expect(active.success).toBe(true);
+    expect(deps.engine.activateKillSwitch).toHaveBeenCalledWith('incident review', 'mara');
+
+    const cleared = await registry.executeByAlias('automation', { action: 'clear_kill_switch' });
+    expect(cleared.success).toBe(true);
+    expect(deps.engine.clearKillSwitch).toHaveBeenCalledWith('operator');
+
+    const frozen = await registry.executeByAlias('automation', {
+      action: 'freeze_scope',
+      scopeTag: 'reports',
+    });
+    expect(frozen.success).toBe(true);
+    expect(deps.engine.freezeScope).toHaveBeenCalledWith('reports', 'operator');
+    expect(frozen.data).toMatchObject({ scope: 'reports' });
+
+    const noScope = await registry.executeByAlias('automation', { action: 'unfreeze_scope' });
+    expect(noScope.success).toBe(false);
+    expect(noScope.error).toBe('MISSING_SCOPE_TAG');
   });
 });

@@ -45,6 +45,48 @@ export type SchedulerRunStartInput = {
   retryAttempt?: number;
 };
 
+/** Durable emergency controls the engine consults before every dispatch. */
+export type SchedulerGuardrailState = {
+  killSwitchActive: boolean;
+  killSwitchReason: string | null;
+  frozenScopes: string[];
+};
+
+export type SchedulerGuardrailStore = {
+  load(): SchedulerGuardrailState;
+  save(state: SchedulerGuardrailState & { updatedAt: string }): void;
+};
+
+/** Risk classes a task may declare; consumed by the budget gate. */
+const TASK_RISK_LEVELS: ReadonlySet<string> = new Set(['low', 'medium', 'high', 'critical']);
+
+export function parseTaskScopeTags(task: ScheduledTask): string[] {
+  const raw = String(task.scope_tags || '').trim();
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.map(tag => String(tag).trim()).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+export function serializeTaskScopeTags(tags: readonly string[]): string {
+  const cleaned = [...new Set(tags.map(tag => String(tag).trim()).filter(Boolean))];
+  return cleaned.length > 0 ? JSON.stringify(cleaned) : '';
+}
+
+/** Keeps the stored risk class inside the gate's vocabulary; empty stays empty (derived at gate time). */
+export function normalizeTaskRiskLevel(riskLevel?: string | null): string | null {
+  const normalized = String(riskLevel || '').trim().toLowerCase();
+  return TASK_RISK_LEVELS.has(normalized) ? normalized : null;
+}
+
 export type SchedulerRunCompletionInput = {
   status: 'success' | 'failed' | 'cancelled' | 'timed_out';
   completedAt: string;
@@ -201,6 +243,19 @@ export type CommandDispatcher = (
   task?: ScheduledTask,
 ) => Promise<SchedulerDispatchResult | void>;
 
+export type ScheduleTaskOptions = {
+  intentText?: string | null;
+  delivery?: ScheduledTask['delivery'];
+  deliveryTarget?: string | null;
+  budget?: Partial<SchedulerTaskBudget> | null;
+  guardrails?: Partial<SchedulerTaskGuardrails> | null;
+  governedScheduledTask?: SchedulerGovernedScheduledTaskMetadata | null;
+  /** Explicit risk class consumed by the dispatch gate; envelope still rules high/critical. */
+  riskLevel?: string | null;
+  /** Scope tags a scope freeze can brake as a group. */
+  scopeTags?: readonly string[] | null;
+};
+
 export type ScheduleParserResult = {
   kind: 'interval' | 'calendar_day' | 'calendar_week' | 'cron';
   normalized: string;
@@ -231,6 +286,9 @@ export class SchedulerService {
   private readonly staggerMs: number;
   private readonly budgetGate: SchedulerBudgetGate | null;
   private readonly proofLedger: SchedulerProofLedger | null;
+  private readonly guardrailStore: SchedulerGuardrailStore | null;
+  private guardrails: SchedulerGuardrailState | null;
+  private draining: boolean;
   private lastTickAt: string | null = null;
   private runningCount = 0;
   private readonly runningTaskIds = new Set<string>();
@@ -252,12 +310,14 @@ export class SchedulerService {
       staggerMs?: number;
       budgetGate?: SchedulerBudgetGate | null;
       proofLedger?: SchedulerProofLedger | null;
+      guardrailStore?: SchedulerGuardrailStore | null;
     } = {},
   ) {
     this.deliveryService = runtime.deliveryService || null;
     this.runRecorder = runtime.runRecorder || null;
     this.budgetGate = runtime.budgetGate || null;
     this.proofLedger = runtime.proofLedger || null;
+    this.guardrailStore = runtime.guardrailStore || null;
     this.runtimeProfile = runtime.runtimeProfileService || new RuntimeProfileService();
     const profile = this.runtimeProfile.getProfile();
     this.maxConcurrentRuns = Math.max(1, Math.min(runtime.maxConcurrentRuns || (profile === 'full' ? 2 : 1), 2));
@@ -266,6 +326,8 @@ export class SchedulerService {
     this.maxRetries = Math.max(0, Math.min(runtime.maxRetries || 2, 5));
     this.backoffMs = Math.max(1_000, Math.min(runtime.backoffMs || 30 * 1000, 10 * 60 * 1000));
     this.staggerMs = Math.max(0, Math.min(runtime.staggerMs ?? 15_000, 5 * 60 * 1000));
+    this.guardrails = null;
+    this.draining = false;
   }
 
   /**
@@ -299,6 +361,7 @@ export class SchedulerService {
       clearInterval(this.timer);
       this.timer = null;
     }
+    this.draining = false;
   }
 
   /** ISO timestamp of the last tick observed by this engine instance. */
@@ -323,18 +386,165 @@ export class SchedulerService {
     };
   }
 
+  /**
+   * Emergency stop for every scheduled dispatch. Unlike the daily risk-budget
+   * freeze (which is about spend), the kill switch is an operator's brake on
+   * automation itself: it survives restarts, blocks scheduled and manual
+   * dispatches without pausing or failing a single task, and clears only
+   * explicitly. Overdue work catch-up runs on the next tick after clearing.
+   */
+  public activateKillSwitch(reason?: string | null, requestedBy?: string | null): void {
+    const guardrails = this.mutateGuardrails(state => {
+      state.killSwitchActive = true;
+      state.killSwitchReason = String(reason || '').trim() || null;
+    });
+
+    this.appendBrakeReceipt({
+      runId: null,
+      title: 'Scheduler kill switch activated',
+      summary: `All scheduled dispatch blocked: ${guardrails.killSwitchReason || 'no reason recorded'}${requestedBy ? ` (by ${requestedBy})` : ''}`,
+      status: 'info',
+      riskLevel: 'high',
+      metadata: { brake: 'kill-switch', active: true, reason: guardrails.killSwitchReason },
+    });
+  }
+
+  public clearKillSwitch(requestedBy?: string | null): void {
+    this.mutateGuardrails(state => {
+      state.killSwitchActive = false;
+      state.killSwitchReason = null;
+    });
+
+    this.appendBrakeReceipt({
+      runId: null,
+      title: 'Scheduler kill switch cleared',
+      summary: `Scheduled dispatch resumes on the next tick.${requestedBy ? ` (by ${requestedBy})` : ''}`,
+      status: 'ok',
+      riskLevel: 'low',
+      metadata: { brake: 'kill-switch', active: false },
+    });
+  }
+
+  public isKillSwitchActive(): boolean {
+    return this.loadGuardrails().killSwitchActive;
+  }
+
+  /** Freezes every task carrying the scope tag: reversible group brake. */
+  public freezeScope(scope: string, requestedBy?: string | null): void {
+    const normalized = String(scope || '').trim();
+    if (!normalized) {
+      throw new Error('A scope tag is required to freeze scheduled tasks.');
+    }
+
+    const guardrails = this.mutateGuardrails(state => {
+      if (!state.frozenScopes.includes(normalized)) {
+        state.frozenScopes = [...state.frozenScopes, normalized];
+      }
+    });
+
+    this.appendBrakeReceipt({
+      runId: null,
+      title: 'Scheduler scope frozen',
+      summary: `Tasks tagged '${normalized}' stop dispatching until unfrozen.${requestedBy ? ` (by ${requestedBy})` : ''}`,
+      status: 'info',
+      riskLevel: 'medium',
+      metadata: { brake: 'scope-freeze', scope: normalized, frozenScopes: guardrails.frozenScopes },
+    });
+  }
+
+  public unfreezeScope(scope: string, requestedBy?: string | null): void {
+    const normalized = String(scope || '').trim();
+    const guardrails = this.mutateGuardrails(state => {
+      state.frozenScopes = state.frozenScopes.filter(frozen => frozen !== normalized);
+    });
+
+    this.appendBrakeReceipt({
+      runId: null,
+      title: 'Scheduler scope unfrozen',
+      summary: `Tasks tagged '${normalized}' dispatch again.${requestedBy ? ` (by ${requestedBy})` : ''}`,
+      status: 'ok',
+      riskLevel: 'low',
+      metadata: { brake: 'scope-freeze', scope: normalized, frozenScopes: guardrails.frozenScopes },
+    });
+  }
+
+  public listFrozenScopes(): string[] {
+    return [...this.loadGuardrails().frozenScopes];
+  }
+
+  /**
+   * Cooperative shutdown drain: marks the engine as draining (no new
+   * dispatches are accepted), waits bounded for in-flight runs, and reports
+   * what the next boot will pick up. Cancels nothing — visibility and wait
+   * only, exactly like the drain it absorbed from the retired plane.
+   */
+  public async drain(input: { timeoutMs?: number; sleep?: (ms: number) => Promise<void> } = {}): Promise<{
+    waitedMs: number;
+    timedOut: boolean;
+    inFlight: number;
+    dueTasks: Array<{ id: string; name: string; nextRunAt: string | null }>;
+  }> {
+    const timeoutMs = Math.max(0, Math.min(Number(input.timeoutMs ?? 5_000) || 5_000, 60_000));
+    const sleep = input.sleep || (ms => new Promise<void>(resolve => setTimeout(resolve, ms)));
+
+    this.draining = true;
+    const started = Date.now();
+    let timedOut = false;
+
+    while (this.runningCount > 0) {
+      if (Date.now() - started >= timeoutMs) {
+        timedOut = true;
+        break;
+      }
+      await sleep(100);
+    }
+
+    const now = new Date();
+    const dueTasks = this.repo
+      .listActiveTasks()
+      .filter(task => task.next_run && new Date(task.next_run) <= now)
+      .map(task => ({
+        id: task.id,
+        name: String(task.intent_text || task.command || task.id),
+        nextRunAt: task.next_run,
+      }));
+
+    return {
+      waitedMs: Date.now() - started,
+      timedOut,
+      inFlight: this.runningCount,
+      dueTasks,
+    };
+  }
+
+  private loadGuardrails(): SchedulerGuardrailState {
+    if (!this.guardrails) {
+      const stored = this.guardrailStore?.load();
+      this.guardrails = stored
+        ? {
+          killSwitchActive: stored.killSwitchActive,
+          killSwitchReason: stored.killSwitchReason,
+          frozenScopes: [...stored.frozenScopes],
+        }
+        : { killSwitchActive: false, killSwitchReason: null, frozenScopes: [] };
+    }
+    return this.guardrails;
+  }
+
+  private mutateGuardrails(mutate: (state: SchedulerGuardrailState) => void): SchedulerGuardrailState {
+    const state = this.loadGuardrails();
+    mutate(state);
+    if (this.guardrailStore) {
+      this.guardrailStore.save({ ...state, updatedAt: new Date().toISOString() });
+    }
+    return state;
+  }
+
   public scheduleTask(
     command: string,
     schedule: string,
     userId: string,
-    options: {
-      intentText?: string | null;
-      delivery?: ScheduledTask['delivery'];
-      deliveryTarget?: string | null;
-      budget?: Partial<SchedulerTaskBudget> | null;
-      guardrails?: Partial<SchedulerTaskGuardrails> | null;
-      governedScheduledTask?: SchedulerGovernedScheduledTaskMetadata | null;
-    } = {},
+    options: ScheduleTaskOptions = {},
   ): ScheduledTask {
     const parsed = this.parseSchedule(schedule);
     if (!parsed) {
@@ -348,14 +558,7 @@ export class SchedulerService {
     command: string,
     schedule: string,
     userId: string,
-    options: {
-      intentText?: string | null;
-      delivery?: ScheduledTask['delivery'];
-      deliveryTarget?: string | null;
-      budget?: Partial<SchedulerTaskBudget> | null;
-      guardrails?: Partial<SchedulerTaskGuardrails> | null;
-      governedScheduledTask?: SchedulerGovernedScheduledTaskMetadata | null;
-    } = {},
+    options: ScheduleTaskOptions = {},
   ): Promise<ScheduledTask> {
     const parsed = await this.parseScheduleAsync(schedule);
     if (!parsed) {
@@ -369,14 +572,7 @@ export class SchedulerService {
     command: string,
     parsed: ScheduleParserResult,
     userId: string,
-    options: {
-      intentText?: string | null;
-      delivery?: ScheduledTask['delivery'];
-      deliveryTarget?: string | null;
-      budget?: Partial<SchedulerTaskBudget> | null;
-      guardrails?: Partial<SchedulerTaskGuardrails> | null;
-      governedScheduledTask?: SchedulerGovernedScheduledTaskMetadata | null;
-    },
+    options: ScheduleTaskOptions,
   ): ScheduledTask {
     const taskId = uuidv4();
     const nextRun = this.calculateNextRun(parsed.normalized, new Date(), taskId);
@@ -412,6 +608,8 @@ export class SchedulerService {
       paused_reason: null,
       last_failure_at: null,
       consecutive_failures: 0,
+      risk_level: normalizeTaskRiskLevel(options.riskLevel),
+      scope_tags: serializeTaskScopeTags(options.scopeTags ?? []),
     };
 
     this.repo.createTask(task);
@@ -561,11 +759,21 @@ export class SchedulerService {
     return this.getTask(id);
   }
 
+  private isTaskScopeFrozen(task: ScheduledTask): boolean {
+    const frozenScopes = this.loadGuardrails().frozenScopes;
+    if (frozenScopes.length === 0) {
+      return false;
+    }
+    return parseTaskScopeTags(task).some(tag => frozenScopes.includes(tag));
+  }
+
   /**
    * Entry gate for a scheduled dispatch. A task carrying a signed governed
-   * scope presents as low risk; an unapproved task presents as medium. The
-   * gate consults the shared budget coordinator, so scheduled runs spend from
-   * the same daily allowance as interactive work — never a private budget.
+   * scope presents as low risk; an unapproved task presents as medium; an
+   * explicit risk_level on the task wins over both. High or critical risk
+   * without a governed envelope never dispatches. The gate consults the
+   * shared budget coordinator, so scheduled runs spend from the same daily
+   * allowance as interactive work — never a private budget.
    */
   private evaluateRunGate(task: ScheduledTask): { blocked: false } | { blocked: true; reason: string } {
     if (!this.budgetGate) {
@@ -577,7 +785,17 @@ export class SchedulerService {
       task.schedule,
       task.created_by || 'system',
     );
-    const riskLevel = guardrails.governedScheduledTask ? 'low' : 'medium';
+    const explicitRisk = String(task.risk_level || '').trim().toLowerCase();
+    const riskLevel = TASK_RISK_LEVELS.has(explicitRisk)
+      ? explicitRisk
+      : guardrails.governedScheduledTask
+        ? 'low'
+        : 'medium';
+
+    if ((riskLevel === 'high' || riskLevel === 'critical') && !guardrails.governedScheduledTask) {
+      return { blocked: true, reason: `risk boundary: ${riskLevel} risk requires an approval envelope before dispatch` };
+    }
+
     const evaluation = this.budgetGate.evaluateResourceAccess({
       subjectId: `scheduled-task:${task.id}`,
       workspaceId: SCHEDULER_BUDGET_WORKSPACE,
@@ -657,8 +875,16 @@ export class SchedulerService {
     if (!this.dispatcher) {
       return { ok: false, message: 'Scheduler is not running', runId: null, sessionId: null };
     }
+    if (this.draining) {
+      return { ok: false, message: 'Scheduler is draining for shutdown; dispatch is paused.', runId: null, sessionId: null };
+    }
     if (this.runningTaskIds.has(task.id)) {
       return { ok: false, message: `Task ${task.id} is already running`, runId: null, sessionId: null };
+    }
+
+    const guardrailBlock = this.describeManualGuardrailBlock(task);
+    if (guardrailBlock) {
+      return { ok: false, message: guardrailBlock, runId: null, sessionId: null };
     }
 
     const gate = this.evaluateRunGate(task);
@@ -861,7 +1087,14 @@ export class SchedulerService {
       }
     }
 
-    if (!this.dispatcher) {
+    if (!this.dispatcher || this.draining) {
+      return;
+    }
+
+    // The kill switch is the operator's emergency brake: scheduled work holds
+    // without failing or pausing a single task, and catch-up runs on the next
+    // tick after the switch clears.
+    if (this.loadGuardrails().killSwitchActive) {
       return;
     }
 
@@ -876,6 +1109,9 @@ export class SchedulerService {
           continue;
         }
         if (this.runningTaskIds.has(task.id)) {
+          continue;
+        }
+        if (this.isTaskScopeFrozen(task)) {
           continue;
         }
 
@@ -1095,6 +1331,19 @@ export class SchedulerService {
    * folds the outcome back into the run's delivery status. Non-webhook
    * deliveries keep the status resolved by the delivery machinery.
    */
+  /** Manual dispatches honor the same emergency brakes as scheduled ones. */
+  private describeManualGuardrailBlock(task: ScheduledTask): string | null {
+    const guardrails = this.loadGuardrails();
+    if (guardrails.killSwitchActive) {
+      const reason = guardrails.killSwitchReason ? `: ${guardrails.killSwitchReason}` : '';
+      return `Scheduler kill switch is active${reason}. Clear it before dispatching.`;
+    }
+    if (this.isTaskScopeFrozen(task)) {
+      return `Task scope is frozen: ${parseTaskScopeTags(task).find(tag => guardrails.frozenScopes.includes(tag)) ?? ''}. Unfreeze the scope before dispatching.`;
+    }
+    return null;
+  }
+
   private async deliverRunWebhook(
     task: ScheduledTask,
     runRecord: ZavorthScheduledTaskRunRecord,
