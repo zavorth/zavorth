@@ -205,10 +205,16 @@ describe('ZavorthControl Provider Cockpit Visual Implementation', () => {
       resolve(__dirname, '../../../scripts/zavorthControl-provider-live-smoke.ts'),
       'utf8',
     );
-    const webStateRouteSource = readFileSync(
-      resolve(__dirname, '../../../src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts'),
-      'utf8',
-    );
+    const webStateRouteSource = [
+      readFileSync(
+        resolve(__dirname, '../../../src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        resolve(__dirname, '../../../src/domain/surface/presentation/web-app/WebAppRuntimeHealthRouteService.ts'),
+        'utf8',
+      ),
+    ].join('\n');
     const fixturesSource = readFileSync(
       resolve(__dirname, '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/fixtures/ZavorthControlFixtures.ts'),
       'utf8',

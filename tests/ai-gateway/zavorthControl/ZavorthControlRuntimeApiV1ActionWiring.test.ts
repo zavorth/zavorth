@@ -10,7 +10,10 @@ function read(relativePath: string): string {
 
 describe('ZavorthControl runtime API v1 action wiring', () => {
   it('exposes web-safe event and action routes that delegate to canonical runtime API v1', () => {
-    const routeSource = read('src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts');
+    const routeSource = [
+      read('src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts'),
+      read('src/domain/surface/presentation/web-app/WebAppRuntimeZavorthControlRouteService.ts'),
+    ].join('\n');
     const interactionSource = read(
       'src/domain/surface/presentation/web-app/WebAppRuntimeInteractionSupport.ts',
     );
