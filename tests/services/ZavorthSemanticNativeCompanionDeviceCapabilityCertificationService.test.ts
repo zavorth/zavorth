@@ -158,7 +158,7 @@ describe('ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService S6'
 
     expect(text).toContain('Zavorth Semantic Native Companion Device Capability Certification - S6');
     expect(text).toContain('Status: passed');
-    expect(text).toContain('Next: S7 - QA, Security And Release Certification Semantics');
+    expect(text).toContain('Next: QA, security, and release certification semantics');
   });
 });
 

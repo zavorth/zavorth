@@ -159,7 +159,7 @@ describe('ZavorthSemanticQaSecurityReleaseCertificationService S7', () => {
 
     expect(text).toContain('Zavorth Semantic QA Security Release Certification - S7');
     expect(text).toContain('Status: passed');
-    expect(text).toContain('Next: S8 - Skill Ecosystem Semantics');
+    expect(text).toContain('Next: Skill ecosystem semantics');
   });
 });
 
