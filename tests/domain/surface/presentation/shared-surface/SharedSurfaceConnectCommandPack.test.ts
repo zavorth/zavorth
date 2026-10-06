@@ -265,7 +265,7 @@ describe('SharedSurfaceConnectCommandPack', () => {
     const handled = await commandPack.maybeHandle(ctx, '/connect', '');
     expect(handled).toBe(true);
     expect(replies[0]).toContain('**Uso do Comando Connect:**');
-    expect(replies[0]).toContain('`/connect <alvo> [credencial]`');
+    expect(replies[0]).toContain('`/connect <target> [credencial]`');
 
     // Test Portuguese disconnect
     await commandPack.maybeHandle(ctx, '/disconnect', 'stripe');

@@ -105,7 +105,7 @@ describe('ZavorthPlatformCatalogSyncService', () => {
 
     expect(status.status).toBe('stale');
     expect(status.stale).toBe(true);
-    expect(status.summary).toContain('cache venceu');
+    expect(status.summary).toContain('cache expired');
   });
 
   it('blocks remote sync when the source host is not allowed by policy', async () => {
@@ -124,7 +124,7 @@ describe('ZavorthPlatformCatalogSyncService', () => {
     expect(result.ok).toBe(false);
     expect(result.sourceTrusted).toBe(false);
     expect(result.status).toBe('failed');
-    expect(result.summary).toContain('policy de origem');
+    expect(result.summary).toContain('origin policy');
   });
 
   it('fails sync when the remote registry sha256 does not match the expected digest', async () => {

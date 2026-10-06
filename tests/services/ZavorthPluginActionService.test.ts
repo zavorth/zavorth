@@ -270,13 +270,13 @@ describe('ZavorthPluginActionService', () => {
     });
 
     expect(result.status).toBe('manual');
-    expect(result.summary).toContain('Doctor de OpenRouter pronto.');
+    expect(result.summary).toContain('Doctor for OpenRouter ready.');
     expect(result.details).toEqual(
       expect.arrayContaining([
         'Readiness: ready',
         'Trust: trusted',
         'Install: installed',
-        'Proximo passo: /integrations openrouter',
+        'Next step: /integrations openrouter',
       ]),
     );
     expect(upsertState).not.toHaveBeenCalled();
@@ -372,10 +372,10 @@ describe('ZavorthPluginActionService', () => {
 
     expect(result.actionId).toBe('open');
     expect(result.status).toBe('manual');
-    expect(result.summary).toContain('proximo passo pronto');
+    expect(result.summary).toContain('next step ready');
     expect(result.details).toEqual(
       expect.arrayContaining([
-        'Atalho recomendado: /integrations openrouter',
+        'Recommended shortcut: /integrations openrouter',
         'Gateway remoto.',
       ]),
     );
