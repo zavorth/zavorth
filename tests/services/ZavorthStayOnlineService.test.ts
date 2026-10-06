@@ -40,7 +40,7 @@ describe('ZavorthStayOnlineService', () => {
     expect(snapshot.heartbeat.written).toBe(true);
     expect(writtenPayload.heartbeat.written).toBe(true);
     expect(notification.shouldNotify).toBe(false);
-    expect(notification.message).toContain('sem notificacao por padrao');
+    expect(notification.message).toContain('no notification by default');
     expect(service.renderCli(snapshot)).toContain('Zavorth Stay Online');
   });
 
@@ -66,9 +66,9 @@ describe('ZavorthStayOnlineService', () => {
 
     expect(notification.shouldNotify).toBe(true);
     expect(notification.reason).toBe('first-check');
-    expect(notification.message).toContain('PRONTO');
-    expect(notification.message).toContain('Impacto:');
-    expect(notification.message).toContain('Proximo:');
+    expect(notification.message).toContain('READY');
+    expect(notification.message).toContain('Impact:');
+    expect(notification.message).toContain('Next:');
     expect(notification.compactLogLine).toContain('status=ready');
   });
 
@@ -125,8 +125,8 @@ describe('ZavorthStayOnlineService', () => {
     expect(snapshot.summary.requiredBlocked).toBeGreaterThan(0);
     expect(notification.severity).toBe('critical');
     expect(notification.shouldNotify).toBe(true);
-    expect(notification.message).toContain('BLOQUEADO');
-    expect(notification.message).toContain('Aviso:');
+    expect(notification.message).toContain('BLOCKED');
+    expect(notification.message).toContain('Warning:');
     expect(notification.compactLogLine).toContain('reason=first-check');
   });
 
@@ -147,10 +147,10 @@ describe('ZavorthStayOnlineService', () => {
     const snapshot = await service.buildSnapshot({ writeSnapshot: false });
     const text = service.renderTelegram(snapshot);
 
-    expect(text).toContain('ATENCAO');
-    expect(text).toContain('Impacto:');
-    expect(text).toContain('Aviso:');
-    expect(text).toContain('Proximo:');
+    expect(text).toContain('ATTENTION');
+    expect(text).toContain('Impact:');
+    expect(text).toContain('Warning:');
+    expect(text).toContain('Next:');
     expect(text).toContain('npm run ops:remote:keepalive');
   });
 
@@ -214,12 +214,13 @@ function readyToGoSnapshot(overrides: Record<string, unknown> = {}) {
     providerLiveFailed: 0,
     ...(overrides.summary || {}),
   };
-  const channels = {
-    dashboard: 'ready',
-    telegram: 'ready',
-    approvals: 'ready',
-    ...(overrides.channels || {}),
-  };
+const channels = {
+      dashboard: 'ready',
+      zavorthControl: 'ready',
+      telegram: 'ready',
+      approvals: 'ready',
+      ...(overrides.channels || {}),
+    };
   return asPartial({
     contractVersion: 'zavorth-ready-to-go/1',
     schemaVersion: 1,
@@ -228,7 +229,7 @@ function readyToGoSnapshot(overrides: Record<string, unknown> = {}) {
     status: overrides.status || 'ready',
     remoteReady: overrides.remoteReady ?? true,
     localReady: overrides.localReady ?? true,
-    headline: overrides.headline || 'Pode sair do PC: Zavorth esta pronto para uso remoto.',
+    headline: overrides.headline || 'Zavorth is ready for remote use from this machine.',
     summary,
     provider: {
       activeProvider: 'openai',

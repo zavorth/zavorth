@@ -235,7 +235,7 @@ describe('ZavorthSecurityMeshService', () => {
         }),
       ]),
     );
-    expect(snapshot.narrative.operatorSummary).toContain('relatorio venceu');
-    expect(snapshot.narrative.trustBoundary).toContain('evidencia operacional venceu');
+    expect(snapshot.narrative.operatorSummary).toContain('the report expired');
+    expect(snapshot.narrative.trustBoundary).toContain('the operational evidence expired');
   });
 });

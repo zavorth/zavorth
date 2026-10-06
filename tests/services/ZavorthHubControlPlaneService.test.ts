@@ -321,6 +321,6 @@ describe('ZavorthHubControlPlaneService', () => {
     expect(snapshot.surfaces.find((entry) => entry.id === 'platform')?.posture).toBe('healthy');
     expect(snapshot.surfaces.find((entry) => entry.id === 'skills')?.posture).toBe('healthy');
     expect(snapshot.surfaces.find((entry) => entry.id === 'mcp')?.posture).toBe('healthy');
-    expect(service.renderReport()).toContain('MCP: 1/1 habilitado(s) | total manifesto: 3');
+    expect(service.renderReport()).toContain('MCP: 1/1 habilitado(s) | total manifest: 3');
   });
 });

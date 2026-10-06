@@ -296,8 +296,8 @@ describe('ZavorthFederatedMeshControlPlaneService', () => {
     });
 
     expect(snapshot.summary.infrastructureState).toBe('offline');
-    expect(snapshot.distributedRuntime.offlineReason).toContain('sem heartbeat');
+    expect(snapshot.distributedRuntime.offlineReason).toContain('none with an online heartbeat');
     expect(route.status).toBe('fallback_local');
-    expect(route.blockers.join(' ')).toContain('nao esta online');
+    expect(route.blockers.join(' ')).toContain('is not online');
   });
 });

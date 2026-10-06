@@ -153,7 +153,7 @@ describe('ZavorthTeamCatalogService', () => {
         }),
       ]),
     );
-    expect(snapshot.narrative.headline).toContain('4 team(s)');
-    expect(snapshot.narrative.operatorSummary).toContain('1 com retomada pronta');
+    expect(snapshot.narrative.headline).toContain('4 composed team(s)');
+    expect(snapshot.narrative.operatorSummary).toContain('1 ready to resume');
   });
 });

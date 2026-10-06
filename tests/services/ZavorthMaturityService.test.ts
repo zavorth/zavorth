@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { ZavorthMaturityService } from '../../src/services/ZavorthMaturityService';
 
 type AnyAsPartial = {
@@ -8,6 +11,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 const NOW = new Date('2026-05-10T12:00:00.000Z');
+const REPO_ROOT = path.resolve(__dirname, '../../');
 
 describe('ZavorthMaturityService', () => {
   it('builds a daily-use-ready maturity snapshot while keeping live production honest', () => {
@@ -19,12 +23,12 @@ describe('ZavorthMaturityService', () => {
     expect(snapshot.status).toBe('needs-attention');
     expect(snapshot.summary.dailyUseReady).toBe(true);
     expect(snapshot.summary.productionLiveReady).toBe(false);
-    expect(snapshot.summary.stubsOrPartials).toBe(1);
+    expect(snapshot.summary.localsOrPartials).toBe(1);
     expect(snapshot.distinctions).toEqual(expect.objectContaining({
       contractReady: true,
       dailyUseReady: true,
       productionLiveReady: false,
-      dashboardVisualQaClaimed: false,
+      zavorthControlVisualQaClaimed: false,
       hostLiveCertificationHonest: true,
       dataLifecycleComplete: true,
     }));
@@ -33,8 +37,8 @@ describe('ZavorthMaturityService', () => {
       'contract-vs-live-boundary',
       'host-live-certification',
       'operational-maturity-matrix',
-      'stub-partial-truth-ledger',
-      'dashboard-contract-and-visual-qa',
+      'local-partial-truth-ledger',
+      'zavorthControl-contract-and-visual-qa',
       'privacy-data-lifecycle',
       'operator-simplicity',
     ]));
@@ -55,6 +59,22 @@ describe('ZavorthMaturityService', () => {
     }));
   });
 
+  it('reports an incomplete channel snapshot as blocked instead of throwing', () => {
+    const service = buildService({
+      channelSnapshot: { summary: { releaseReady: true, certified: 2, total: 2, blockers: 0 } },
+    });
+
+    const snapshot = service.buildSnapshot();
+
+    const channelGate = snapshot.gates.find((gate) => gate.id === 'channel-experience-contract');
+    const visualGate = snapshot.gates.find((gate) => gate.id === 'zavorthControl-contract-and-visual-qa');
+    expect(channelGate).toEqual(expect.objectContaining({ status: 'blocked' }));
+    expect(channelGate?.evidence).toEqual(expect.arrayContaining(['zavorthControl=missing']));
+    expect(visualGate).toEqual(expect.objectContaining({ status: 'blocked' }));
+    expect(visualGate?.evidence).toEqual(expect.arrayContaining(['routes=missing']));
+    expect(snapshot.status).toBe('blocked');
+  });
+
   it('renders a compact maturity report', () => {
     const service = buildService();
 
@@ -62,7 +82,7 @@ describe('ZavorthMaturityService', () => {
 
     expect(report).toContain('Zavorth Product Maturity');
     expect(report).toContain('Status: needs-attention');
-    expect(report).toContain('Stubs/partials explicitos: 1');
+    expect(report).toContain('Local/partial routes explicit: 1');
   });
 });
 
@@ -70,6 +90,8 @@ function buildService(options: {
   channelReleaseReady?: boolean;
   channelBlockers?: number;
   files?: Record<string, string>;
+  /** Replaces the whole channel snapshot, for the incomplete-evidence path. */
+  channelSnapshot?: Record<string, unknown>;
 } = {}): ZavorthMaturityService {
   const files = options.files || defaultFiles();
   const projectRoot = 'C:/fixture/zavorth';
@@ -77,7 +99,7 @@ function buildService(options: {
     projectRoot,
     now: () => NOW,
     channelExperienceCertificationService: {
-      buildSnapshot: () => asPartial(channelSnapshot({
+      buildSnapshot: () => asPartial(options.channelSnapshot ?? channelSnapshot({
         releaseReady: options.channelReleaseReady !== false,
         blockers: options.channelBlockers || 0,
       })),
@@ -128,22 +150,17 @@ function defaultFiles(): Record<string, string> {
   };
 }
 
+/**
+ * Reads the operator scripts from the real package.json rather than keeping a
+ * hand-maintained copy here. A copy is guaranteed to drift the next time a
+ * script is renamed or archived, which is how this fixture came to advertise
+ * `zavorth:dashboard-visual-qa` after the surface became zavorthControl.
+ */
 function requiredScripts(): Record<string, string> {
-  return {
-    'channel-experience-certification': 'npx tsx scripts/channel-experience-certification.ts',
-    'channel-experience-certification:check': 'node scripts/channel-experience-certification-check.mjs',
-    'security:doctor': 'npx tsx scripts/security-doctor.ts',
-    'security:continuous': 'npx tsx scripts/security-continuous.ts',
-    'security:preset': 'npx tsx scripts/security-preset.ts',
-    'zavorth:maturity': 'npx tsx scripts/zavorth-maturity.ts',
-    'zavorth:maturity:check': 'node scripts/zavorth-maturity-check.mjs',
-    'zavorth:live-host': 'npx tsx scripts/zavorth-live-host-certification.ts',
-    'zavorth:live-host:check': 'node scripts/zavorth-live-host-certification-check.mjs',
-    'zavorth:data-lifecycle': 'npx tsx scripts/zavorth-data-lifecycle.ts',
-    'zavorth:data-lifecycle:check': 'node scripts/zavorth-data-lifecycle-check.mjs',
-    'zavorth:dashboard-visual-qa': 'npx tsx scripts/zavorth-dashboard-visual-qa.ts',
-    'zavorth:dashboard-visual-qa:check': 'node scripts/zavorth-dashboard-visual-qa-check.mjs',
-  };
+  const packageJson = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'),
+  ) as { scripts?: Record<string, string> };
+  return packageJson.scripts ?? {};
 }
 
 function channelSnapshot(input: { releaseReady: boolean; blockers: number }) {
@@ -157,10 +174,12 @@ function channelSnapshot(input: { releaseReady: boolean; blockers: number }) {
       requiredPassed: input.releaseReady ? 20 : 18,
       requiredTotal: 20,
     },
-    dashboardEvidence: {
-      status: 'contract-ready',
-      routes: ['/api/web/channels'],
-    },
+zavorthControlEvidence: {
+        status: 'contract-ready',
+        note: 'Fixture evidence.',
+        routes: ['/api/web/channels'],
+        requiredSurfaceItems: ['status card', 'actions'],
+      },
     entries: [
       {
         channelId: 'telegram',
@@ -197,20 +216,20 @@ function hostLiveSnapshot() {
       total: 2,
       liveReady: 0,
       hostReady: 0,
-      contractOnly: 1,
-      stubOrPartial: 1,
-      blocked: 0,
-      productionLiveCertified: false,
-    },
-    entries: [],
-    selected: null,
-    distinctions: {
-      contractReadyIsNotLive: true,
-      noExternalSendDuringCertification: true,
-      stubsAndPartialsAreVisible: true,
-      liveRequiresBoundedRecipients: true,
-      liveRequiresProviderEvidence: true,
-    },
+contractOnly: 1,
+        localOrPartial: 1,
+        blocked: 0,
+        productionLiveCertified: false,
+      },
+      entries: [],
+      selected: null,
+      distinctions: {
+        contractReadyIsNotLive: true,
+        noExternalSendDuringCertification: true,
+        localsAndPartialsAreVisible: true,
+        liveRequiresBoundedRecipients: true,
+        liveRequiresProviderEvidence: true,
+      },
     commands: {
       nextStep: 'Promover provider real.',
     },

@@ -92,7 +92,7 @@ describe('ZavorthBridgeRemoteNativeService', () => {
       expect(result.session.accessible).toBe(true);
       expect(result.access.localUrl).toBe('http://192.168.0.10:4747');
       expect(result.access.readyForRemoteUse).toBe(true);
-      expect(result.summary).toContain('sidecar pronto');
+      expect(result.summary).toContain('sidecar ready');
       expect(result.summary).toContain('bridge online');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
