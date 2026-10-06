@@ -1213,6 +1213,54 @@ describe('SharedSurfaceCommandService', () => {
     expect(queueReply).toContain('perm-123');
   });
 
+  it('applies the leading scope word when approving through /perm', async () => {
+    const ctx = {
+      platform: 'telegram',
+      userId: 'telegram-user',
+      chatId: 'telegram:chat-1',
+      isGroup: false,
+      rawText: '/perm approve 1 session and keep the note',
+      reply: jest.fn(async () => undefined),
+      editMessage: jest.fn(async () => undefined),
+    };
+    const permissionService = {
+      listRequests: jest.fn(async () => [
+        {
+          permission_id: 'perm-123',
+          status: 'pending',
+          executor: 'shell',
+          kind: 'run',
+          reason: 'Run doctor.',
+        },
+      ]),
+      getRequest: jest.fn(),
+      approveRequest: jest.fn(async (permissionId: string, decidedBy: string | null) => ({
+        permission_id: permissionId,
+        status: 'approved',
+        decided_by: decidedBy,
+        executor: 'shell',
+        kind: 'run',
+        reason: 'Run doctor.',
+      })),
+      rejectRequest: jest.fn(),
+      runPostApprovalEffects: jest.fn(async () => []),
+    };
+    const service = new SharedSurfaceCommandService({
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeLastChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      permissionService: asPartial(permissionService),
+    });
+
+    const handled = await service.maybeHandle(asPartial(ctx));
+
+    expect(handled).toBe(true);
+    expect(permissionService.approveRequest).toHaveBeenCalledWith('perm-123', 'telegram-user', {
+      scope: 'session',
+      decision_note: 'and keep the note',
+    });
+  });
+
   it('does not keyword-route free-text permission approval (agent-first purity)', async () => {
     const ctx = {
       platform: 'telegram',

@@ -200,6 +200,36 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 
+  it('permission opener offers the policy scope choices as separate buttons', async () => {
+    const card = await permissionApprovalCardEngine.render(
+      buildPermissionApprovalCardSpec({
+        channel: 'telegram',
+        ordinal: 1,
+        permission: {
+          permission_id: 'perm-scope-1',
+          executor: 'shell',
+          kind: 'run',
+          reason: 'Run a sensitive command',
+          status: 'pending',
+          scope: 'once',
+          workspace: null,
+          requested_value: null,
+          resolved_value: null,
+        },
+      }),
+    );
+
+    expect(card.usedNativeButtons).toBe(true);
+    const commands = card.surfaceResponse.actions?.map((action) => action.command) ?? [];
+    expect(commands).toEqual([
+      '/perm approve 1',
+      '/perm approve 1 session',
+      '/perm approve 1 persistent',
+      '/perm reject 1',
+    ]);
+    expect(card.surfaceResponse.metadata).toEqual(expect.objectContaining({ scopeContext: 'standard' }));
+  });
+
   it('selfmod card spec stays null without a central approval registry', () => {
     const spec = buildSelfmodApprovalCardSpec({
       reason: 'Patch readiness honesty copy',

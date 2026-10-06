@@ -409,7 +409,7 @@ describe('TelegramPermissionController', () => {
       scope: 'once',
       status: 'pending'}));
 
-    expect(JSON.stringify(keyboard.inline_keyboard)).toContain('Allow read-only for this task only');
+    expect(JSON.stringify(keyboard.inline_keyboard)).toContain('Allow for this task only');
     expect(JSON.stringify(keyboard.inline_keyboard)).toContain('perm:approve:perm-ext:once');
     expect(JSON.stringify(keyboard.inline_keyboard)).not.toContain('persistent');
   });
@@ -424,7 +424,7 @@ describe('TelegramPermissionController', () => {
       scope: 'once',
       status: 'pending'}));
 
-    expect(JSON.stringify(keyboard.inline_keyboard)).toContain('Allow read-only for this task only');
+    expect(JSON.stringify(keyboard.inline_keyboard)).toContain('Allow for this task only');
     expect(JSON.stringify(keyboard.inline_keyboard)).toContain('perm:approve:perm-fil:once');
     expect(JSON.stringify(keyboard.inline_keyboard)).toContain('perm:approve:perm-fil:workspace');
     expect(JSON.stringify(keyboard.inline_keyboard)).toContain('perm:reject:perm-fil');

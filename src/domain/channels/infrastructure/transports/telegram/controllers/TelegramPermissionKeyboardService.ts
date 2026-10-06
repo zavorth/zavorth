@@ -1,78 +1,61 @@
 import { InlineKeyboard } from 'grammy';
-import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
+import { PermissionRequest, PermissionScope } from '@zavorth/contracts/PermissionRequest.js';
+import {
+  resolveApprovalScopes,
+  type PermissionScopeContext,
+} from '../../../../../../services/approvals/PermissionScopePolicy.js';
 
 export type TelegramPermissionKeyboardServiceDeps = {
   shortPermissionId: (permission: PermissionRequest) => string;
 };
 
+const CONTEXT_BUTTON_LABELS: Record<PermissionScopeContext, Record<PermissionScope, string>> = {
+  binding: {
+    once: 'Approve once',
+    session: 'Approve for this session',
+    workspace: 'Use in this project',
+    persistent: 'Save for future requests',
+  },
+  readonly: {
+    once: 'Allow for this task only',
+    session: 'Allow for this session',
+    workspace: 'Allow for this project',
+    persistent: 'Always',
+  },
+  ui: {
+    once: 'Approve once',
+    session: 'Approve conversation',
+    workspace: 'Approve for this project',
+    persistent: 'Always',
+  },
+  standard: {
+    once: 'Run once',
+    session: 'Session',
+    workspace: 'Approve for this project',
+    persistent: 'Always',
+  },
+};
+
+/**
+ * Builds the native Telegram approval keyboard from the central scope
+ * policy: the same decision table the approval-card engine uses, rendered
+ * with surface-local descriptive labels and legacy perm:* callback data.
+ */
 export class TelegramPermissionKeyboardService {
   constructor(private readonly deps: TelegramPermissionKeyboardServiceDeps) {}
 
   public buildPermissionKeyboard(permission: PermissionRequest): InlineKeyboard {
     const keyboard = new InlineKeyboard();
     const shortId = this.deps.shortPermissionId(permission);
+    const { scopes, context } = resolveApprovalScopes(permission);
+    const labels = CONTEXT_BUTTON_LABELS[context];
 
-    if (permission.executor === 'external_executor' && permission.kind === 'agent_binding') {
-      keyboard
-        .text('Use in this project', `perm:approve:${shortId}:workspace`)
-        .text('Save for future requests', `perm:approve:${shortId}:persistent`)
-        .row()
-        .text('Reject', `perm:reject:${shortId}`);
-      return keyboard;
-    }
-
-    if (permission.executor === 'external_executor' && permission.kind === 'workspace_access') {
-      keyboard
-        .text('Allow read-only for this task only', `perm:approve:${shortId}:once`)
-        .text('Allow read-only for this project', `perm:approve:${shortId}:workspace`)
-        .row()
-        .text('Reject', `perm:reject:${shortId}`);
-      return keyboard;
-    }
-
-    if (permission.executor === 'file_delivery' && permission.kind === 'workspace_access') {
-      keyboard
-        .text('Allow read-only for this task only', `perm:approve:${shortId}:once`)
-        .text('Allow read-only for this project', `perm:approve:${shortId}:workspace`)
-        .row()
-        .text('Reject', `perm:reject:${shortId}`);
-      return keyboard;
-    }
-
-    if (permission.executor === 'zavorthBridge' && permission.kind === 'ui_permission') {
-      keyboard
-        .text('Approve conversation', `perm:approve:${shortId}:session`)
-        .text('Approve once', `perm:approve:${shortId}:once`)
-        .row()
-        .text('Reject', `perm:reject:${shortId}`);
-      return keyboard;
-    }
-
-    if (permission.executor === 'aistudio' && permission.kind === 'builtin_tool_access') {
-      keyboard
-        .text('Allow for this task only', `perm:approve:${shortId}:once`)
-        .text('Allow for this project', `perm:approve:${shortId}:workspace`)
-        .row()
-        .text('Reject', `perm:reject:${shortId}`);
-      return keyboard;
-    }
-
-    if (permission.executor === 'aistudio' && permission.kind === 'service_access') {
-      keyboard
-        .text('Allow for this task only', `perm:approve:${shortId}:once`)
-        .text('Allow for this project', `perm:approve:${shortId}:workspace`)
-        .row()
-        .text('Reject', `perm:reject:${shortId}`);
-      return keyboard;
-    }
-
-    // Standard agent permission choices (standard style) on every permission type.
-    keyboard
-      .text('Run once', `perm:approve:${shortId}:once`)
-      .text('Session', `perm:approve:${shortId}:session`)
-      .row()
-      .text('Always', `perm:approve:${shortId}:persistent`)
-      .text('Deny', `perm:reject:${shortId}`);
-    return keyboard;
+    scopes.forEach((scope, index) => {
+      keyboard.text(labels[scope], `perm:approve:${shortId}:${scope}`);
+      if (index === 1) {
+        keyboard.row();
+      }
+    });
+    return keyboard.row().text('Reject', `perm:reject:${shortId}`);
   }
 }

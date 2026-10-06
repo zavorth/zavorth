@@ -10,6 +10,7 @@ import {
   buildPermissionApprovalCardSpec,
   permissionApprovalCardEngine,
 } from '../../../../services/approvals/PermissionApprovalCardSpec.js';
+import { parseApprovalScopeWord } from '../../../../services/approvals/PermissionScopePolicy.js';
 import {
   buildSelfmodApprovalCardSpec,
 } from '../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
@@ -92,11 +93,18 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
 
       if (action === 'approve') {
         const { permission } = await this.resolvePermissionReferenceWithOrdinal(tokens[1] || '');
-        const note = tokens.slice(2).join(' ').trim() || null;
+        // A leading exact scope word ("once", "session", "workspace",
+        // "persistent") selects the approval scope; the remaining tokens are
+        // the operator's decision note.
+        const scope = parseApprovalScopeWord(tokens[2] || '');
+        const note = (scope ? tokens.slice(3) : tokens.slice(2)).join(' ').trim() || null;
         const updated = await this.deps.permissionService.approveRequest(
           permission.permission_id,
           String(ctx.userId || '').trim() || null,
-          note ? { decision_note: note } : {},
+          {
+            ...(scope ? { scope } : {}),
+            ...(note ? { decision_note: note } : {}),
+          },
         );
         // Central post-approval effects (for example selfmod apply/rollback)
         // execute right after the approve decision and report back honestly.
