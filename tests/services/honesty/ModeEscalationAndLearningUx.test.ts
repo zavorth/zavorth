@@ -1,5 +1,8 @@
 import { buildModeEscalationPendingCard } from '../../../src/services/ModeEscalationPresentation.js';
-import { buildPermissionPendingCard } from '../../../src/services/PermissionProposalPresentation.js';
+import {
+  buildPermissionApprovalCardSpec,
+  permissionApprovalCardEngine,
+} from '../../../src/services/approvals/PermissionApprovalCardSpec.js';
 import {
   buildSelfmodApprovalCardSpec,
   selfmodNoRegistryNote,
@@ -140,25 +143,27 @@ describe('Mode escalate card + /learning ordinal UX', () => {
 });
 
 describe('Perm / selfmod proposal-time approval cards', () => {
-  it('permission opener has Approve/Reject buttons on telegram and ordinal slash', () => {
+  it('permission opener has Approve/Reject buttons on telegram and ordinal slash', async () => {
     const profile = resolveSurfaceProfileForChannel('telegram');
     expect(isAffordanceEnabled(profile, 'inline_buttons')).toBe(true);
 
-    const card = buildPermissionPendingCard({
-      channel: 'telegram',
-      ordinal: 1,
-      permission: {
-        permission_id: 'perm-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
-        executor: 'shell',
-        kind: 'run',
-        reason: 'Run a sensitive command',
-        status: 'pending',
-        scope: 'once',
-        workspace: null,
-        requested_value: 'rm -rf /tmp/x',
-        resolved_value: null,
-      },
-    });
+    const card = await permissionApprovalCardEngine.render(
+      buildPermissionApprovalCardSpec({
+        channel: 'telegram',
+        ordinal: 1,
+        permission: {
+          permission_id: 'perm-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+          executor: 'shell',
+          kind: 'run',
+          reason: 'Run a sensitive command',
+          status: 'pending',
+          scope: 'once',
+          workspace: null,
+          requested_value: 'rm -rf /tmp/x',
+          resolved_value: null,
+        },
+      }),
+    );
 
     expect(card.usedNativeButtons).toBe(true);
     expect(card.surfaceResponse.actions.some((a) => a.label?.includes('Approve'))).toBe(true);
@@ -170,22 +175,24 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 
-  it('permission opener falls back to slash-only on cli (no free-text Approve)', () => {
-    const card = buildPermissionPendingCard({
-      channel: 'cli',
-      ordinal: 1,
-      permission: {
-        permission_id: 'perm-cli-1',
-        executor: 'fs',
-        kind: 'write',
-        reason: 'Write file',
-        status: 'pending',
-        scope: 'once',
-        workspace: 'ws',
-        requested_value: null,
-        resolved_value: null,
-      },
-    });
+  it('permission opener falls back to slash-only on cli (no free-text Approve)', async () => {
+    const card = await permissionApprovalCardEngine.render(
+      buildPermissionApprovalCardSpec({
+        channel: 'cli',
+        ordinal: 1,
+        permission: {
+          permission_id: 'perm-cli-1',
+          executor: 'fs',
+          kind: 'write',
+          reason: 'Write file',
+          status: 'pending',
+          scope: 'once',
+          workspace: 'ws',
+          requested_value: null,
+          resolved_value: null,
+        },
+      }),
+    );
     expect(card.usedNativeButtons).toBe(false);
     expect(card.surfaceResponse.actions).toHaveLength(0);
     expect(card.text).toMatch(/\/perm approve 1/);

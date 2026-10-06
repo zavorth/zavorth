@@ -106,7 +106,7 @@ describe('SharedSurfaceCommandService', () => {
     expect(handled).toBe(true);
     // Proposal-time card (may include reply_markup as 2nd arg).
     const permReply = String(ctx.reply.mock.calls[0]?.[0] || '');
-    expect(permReply).toContain('Permission approval');
+    expect(permReply).toContain('Approval needed');
     expect(permReply).toMatch(/\/perm approve 1|buttons/i);
   });
 

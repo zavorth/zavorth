@@ -6,7 +6,10 @@ import type { Task } from '../../../../contracts/TaskContract.js';
 import type { PermissionService } from '../../../../services/PermissionService.js';
 import { formatPostApprovalEffectReply } from '../../../../services/PermissionService.js';
 import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
-import { buildPermissionPendingCard } from '../../../../services/PermissionProposalPresentation.js';
+import {
+  buildPermissionApprovalCardSpec,
+  permissionApprovalCardEngine,
+} from '../../../../services/approvals/PermissionApprovalCardSpec.js';
 import {
   buildSelfmodApprovalCardSpec,
 } from '../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
@@ -147,11 +150,13 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     permission: PermissionRequest,
     ordinal: number,
   ): Promise<void> {
-    const card = buildPermissionPendingCard({
-      permission,
-      channel: String(ctx.platform || 'plain'),
-      ordinal,
-    });
+    const card = await permissionApprovalCardEngine.render(
+      buildPermissionApprovalCardSpec({
+        permission,
+        ordinal,
+        channel: String(ctx.platform || 'plain'),
+      }),
+    );
     try {
       await replyWithSharedSurfaceResponse(ctx, card.surfaceResponse, {
         trackApprovalId: permission.permission_id,

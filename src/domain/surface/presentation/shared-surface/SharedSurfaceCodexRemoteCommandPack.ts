@@ -550,13 +550,17 @@ export class SharedSurfaceCodexRemoteCommandPack {
         return;
       }
 
-      const { buildPermissionPendingCard } = await import('../../../../services/PermissionProposalPresentation.js');
+      const { buildPermissionApprovalCardSpec, permissionApprovalCardEngine } = await import(
+        '../../../../services/approvals/PermissionApprovalCardSpec.js'
+      );
       const { replyWithSharedSurfaceResponse } = await import('./SharedSurfaceResponseSender.js');
-      const card = buildPermissionPendingCard({
-        permission: result.permission,
-        channel: String(ctx.platform || 'plain'),
-        ordinal: 1,
-      });
+      const card = await permissionApprovalCardEngine.render(
+        buildPermissionApprovalCardSpec({
+          permission: result.permission,
+          ordinal: 1,
+          channel: String(ctx.platform || 'plain'),
+        }),
+      );
       const note = [
         result.action.note,
         'Codex Remote stays full-user-visible: approval appears on this same surface.',
