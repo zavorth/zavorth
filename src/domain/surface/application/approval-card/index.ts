@@ -1,5 +1,6 @@
 export {
   ApprovalCardEngine,
+  InvalidApprovalQueueError,
   type ApprovalCardActionSpec,
   type ApprovalCardCommandFormatter,
   type ApprovalCardLine,

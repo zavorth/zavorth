@@ -1207,8 +1207,10 @@ describe('SharedSurfaceCommandService', () => {
 
     expect(handled).toBe(true);
     expect(permissionService.listRequests).toHaveBeenCalledWith('pending', 10);
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth permissions'));
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('perm-123'));
+    // Pending queues render as click-first approval cards, not plain lists.
+    const queueReply = String(ctx.reply.mock.calls[0]?.[0] || '');
+    expect(queueReply).toContain('Pending approvals (2)');
+    expect(queueReply).toContain('perm-123');
   });
 
   it('does not keyword-route free-text permission approval (agent-first purity)', async () => {

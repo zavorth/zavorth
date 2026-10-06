@@ -394,6 +394,7 @@ export interface LegacyServicesTranslations {
    */
   cards: {
     title: string;
+    queueTitle: string;
     item: string;
     ref: string;
     useButtons: string;

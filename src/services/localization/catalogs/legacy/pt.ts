@@ -554,6 +554,7 @@ export const legacy_pt: LegacyCatalogSection = {
     },
     cards: {
       title: 'Aprovação necessária: {subject}',
+      queueTitle: 'Aprovações pendentes ({count})',
       item: 'Item nº {ordinal} · {subject}',
       ref: 'Referência: {shortId}',
       useButtons: 'Use os botões abaixo ou responda com {approve} · {reject}.',

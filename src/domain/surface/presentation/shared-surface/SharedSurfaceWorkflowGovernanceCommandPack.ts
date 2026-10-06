@@ -137,6 +137,13 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
         await this.replyPermissionOpener(ctx, permissions[0], 1);
         return;
       }
+      // Pending queues render click-first: one entry per approval with every
+      // decision action merged into a single button set — typing ordinals is
+      // only the no-button fallback.
+      if (status === 'pending' && permissions.length > 1) {
+        await this.replyPermissionQueue(ctx, permissions);
+        return;
+      }
       await ctx.reply(formatPermissionListReply(permissions, status));
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -160,6 +167,28 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     try {
       await replyWithSharedSurfaceResponse(ctx, card.surfaceResponse, {
         trackApprovalId: permission.permission_id,
+        maxActionsPerRow: 2,
+      });
+    } catch {
+      await ctx.reply(card.text);
+    }
+  }
+
+  private async replyPermissionQueue(
+    ctx: IMessageContext,
+    permissions: PermissionRequest[],
+  ): Promise<void> {
+    const card = await permissionApprovalCardEngine.renderQueue(
+      permissions.map((permission, index) =>
+        buildPermissionApprovalCardSpec({
+          permission,
+          ordinal: index + 1,
+          channel: String(ctx.platform || 'plain'),
+        }),
+      ),
+    );
+    try {
+      await replyWithSharedSurfaceResponse(ctx, card.surfaceResponse, {
         maxActionsPerRow: 2,
       });
     } catch {

@@ -100,6 +100,7 @@ export type ApprovalCardCommandFormatter = (input: {
  */
 const DEFAULT_CARD_TEXTS: Readonly<Record<string, string>> = {
   'cards.title': 'Approval needed: {subject}',
+  'cards.queueTitle': 'Pending approvals ({count})',
   'cards.item': 'Item #{ordinal} · {subject}',
   'cards.ref': 'Ref: {shortId}',
   'cards.useButtons': 'Use the buttons below, or reply with {approve} · {reject}.',
@@ -158,6 +159,27 @@ type ResolvedDecision = {
   command: string;
 };
 
+type SpecCore = {
+  buttons: boolean;
+  permissionId: string;
+  shortId: string;
+  ordinal: number;
+  reference: string;
+  subject: string;
+  reason: string;
+  decisions: ResolvedDecision[];
+  approveCommand: string;
+  rejectCommand: string;
+};
+
+/** Raised when an approval queue violates the engine invariants (empty, duplicate id, or mixed channels). */
+export class InvalidApprovalQueueError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidApprovalQueueError';
+  }
+}
+
 export class ApprovalCardEngine {
   private readonly translator: ApprovalCardTranslator;
   private readonly ordinalResolver: ApprovalCardOrdinalResolver | null;
@@ -178,26 +200,17 @@ export class ApprovalCardEngine {
    * affords inline_buttons; otherwise the decision commands land in the body.
    */
   async render(spec: ApprovalCardSpec): Promise<ApprovalCardPresentation> {
-    const profile = resolveSurfaceProfileForChannel(normalizeChannel(spec.channel));
-    const buttons = isAffordanceEnabled(profile, 'inline_buttons');
-
-    const permissionId = String(spec.approval.permissionId || '').trim();
-    const shortId = shortPermissionRef(permissionId);
-    const requestedOrdinal =
-      spec.approval.ordinal ??
-      (this.ordinalResolver ? await this.ordinalResolver(permissionId) : undefined);
-    const ordinal = toSafeOrdinal(requestedOrdinal);
-    const reference = String(ordinal);
-    const subject = String(spec.subject || '').trim();
-    const reason = String(spec.reason || '').trim();
-
-    const decisions = this.resolveDecisions(spec.actions, reference);
-    const approveCommand =
-      decisions.find((decision) => decision.action === 'approve')?.command ??
-      this.commandFormatter({ action: 'approve', reference, scope: 'once' });
-    const rejectCommand =
-      decisions.find((decision) => decision.action === 'reject')?.command ??
-      this.commandFormatter({ action: 'reject', reference, scope: 'once' });
+    const {
+      buttons,
+      permissionId,
+      shortId,
+      ordinal,
+      subject,
+      reason,
+      decisions,
+      approveCommand,
+      rejectCommand,
+    } = await this.resolveSpecCore(spec);
 
     const t = this.translator;
     const title = t('cards.title', { subject });
@@ -266,6 +279,162 @@ export class ApprovalCardEngine {
     };
 
     return { text, surfaceResponse, usedNativeButtons };
+  }
+
+  /**
+   * Render a queue of pending approvals as ONE surface response: one text
+   * block per item and every item's decision actions merged into a single
+   * button set — labels carry the per-item ordinal so a queue stays
+   * click-first; typing ordinals is only the no-button fallback.
+   */
+  async renderQueue(specs: ApprovalCardSpec[]): Promise<ApprovalCardPresentation> {
+    const queue = specs.filter((spec): spec is ApprovalCardSpec => Boolean(spec));
+    const seenPermissionIds = new Set<string>();
+    const channels = new Set<string>();
+    for (const spec of queue) {
+      const permissionId = String(spec.approval?.permissionId || '').trim();
+      if (!permissionId) {
+        throw new InvalidApprovalQueueError('Every queued approval requires a central permission id.');
+      }
+      if (seenPermissionIds.has(permissionId)) {
+        throw new InvalidApprovalQueueError(
+          `Duplicate approval in the queue: ${shortPermissionRef(permissionId)}`,
+        );
+      }
+      seenPermissionIds.add(permissionId);
+      channels.add(normalizeChannel(spec.channel));
+    }
+    if (!queue.length) {
+      throw new InvalidApprovalQueueError('The approval queue is empty.');
+    }
+    if (channels.size > 1) {
+      throw new InvalidApprovalQueueError('An approval queue must render on a single channel.');
+    }
+
+    const cores: SpecCore[] = [];
+    for (const [index, spec] of queue.entries()) {
+      // A queue is its own pending list: the per-item ordinal is the queue
+      // position, matching what reference resolution accepts for /approve N.
+      cores.push(
+        await this.resolveSpecCore({
+          ...spec,
+          approval: { ...spec.approval, ordinal: index + 1 },
+        }),
+      );
+    }
+
+    const t = this.translator;
+    const isMulti = cores.length > 1;
+    const title = t('cards.queueTitle', { count: cores.length });
+
+    const itemTexts = cores.map((core) => {
+      const lines = [
+        t('cards.item', { ordinal: core.ordinal, subject: core.subject }),
+        core.reason ? core.reason.slice(0, 120) : null,
+        t('cards.ref', { shortId: core.shortId }),
+      ].filter((line): line is string => line !== null);
+      return lines.join('\n');
+    });
+
+    const buttons = cores[0].buttons;
+    const actions: SurfaceResponseAction[] = [];
+    const commandLines: string[] = [];
+    for (const core of cores) {
+      for (const decision of core.decisions) {
+        commandLines.push(`  ${decision.command}`);
+        if (!buttons) {
+          continue;
+        }
+        const baseLabel =
+          decision.action === 'approve'
+            ? t(`cards.actions.approve.${decision.scope}`)
+            : t('cards.actions.reject');
+        actions.push({
+          id: `approval-${decision.action}-${decision.scope}-${core.shortId}`,
+          label: isMulti ? `${baseLabel} #${core.ordinal}` : baseLabel,
+          kind: 'command',
+          style: decision.action === 'approve' ? 'success' : 'danger',
+          command: decision.command,
+          callbackData: decision.command.slice(0, 64),
+        });
+      }
+    }
+
+    const instruction = buttons
+      ? t('cards.useButtons', {
+          approve: cores[0].approveCommand,
+          reject: cores[0].rejectCommand,
+        })
+      : [t('cards.noButtons'), ...commandLines, `  ${t('cards.listPending')}`].join('\n');
+
+    const text = [title, '', itemTexts.join('\n\n'), '', instruction]
+      .filter((line) => line !== null)
+      .join('\n');
+
+    const usedNativeButtons = Boolean(buttons && actions.length > 0);
+
+    const surfaceResponse: SurfaceResponse = {
+      version: SURFACE_RESPONSE_CONTRACT_VERSION,
+      id: 'approval-queue',
+      intent: 'approval',
+      title,
+      summary: title.slice(0, 120),
+      tone: 'warning',
+      blocks: [
+        { kind: 'text', text },
+        ...(actions.length ? [{ kind: 'actions' as const, title: 'Decide', actions }] : []),
+      ],
+      actions,
+      metadata: {
+        approvalQueue: true,
+        usedNativeButtons,
+        queueSize: cores.length,
+        queue: cores.map((core) => ({
+          permissionId: core.permissionId,
+          ordinal: core.ordinal,
+          subject: core.subject,
+        })),
+        locale: queue[0].locale ?? null,
+      },
+    };
+
+    return { text, surfaceResponse, usedNativeButtons };
+  }
+
+  private async resolveSpecCore(spec: ApprovalCardSpec): Promise<SpecCore> {
+    const profile = resolveSurfaceProfileForChannel(normalizeChannel(spec.channel));
+    const buttons = isAffordanceEnabled(profile, 'inline_buttons');
+
+    const permissionId = String(spec.approval.permissionId || '').trim();
+    const shortId = shortPermissionRef(permissionId);
+    const requestedOrdinal =
+      spec.approval.ordinal ??
+      (this.ordinalResolver ? await this.ordinalResolver(permissionId) : undefined);
+    const ordinal = toSafeOrdinal(requestedOrdinal);
+    const reference = String(ordinal);
+    const subject = String(spec.subject || '').trim();
+    const reason = String(spec.reason || '').trim();
+
+    const decisions = this.resolveDecisions(spec.actions, reference);
+    const approveCommand =
+      decisions.find((decision) => decision.action === 'approve')?.command ??
+      this.commandFormatter({ action: 'approve', reference, scope: 'once' });
+    const rejectCommand =
+      decisions.find((decision) => decision.action === 'reject')?.command ??
+      this.commandFormatter({ action: 'reject', reference, scope: 'once' });
+
+    return {
+      buttons,
+      permissionId,
+      shortId,
+      ordinal,
+      reference,
+      subject,
+      reason,
+      decisions,
+      approveCommand,
+      rejectCommand,
+    };
   }
 
   /** Deduplicate action specs into distinct (action, scope) decisions. */

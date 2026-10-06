@@ -1,5 +1,6 @@
 import {
   ApprovalCardEngine,
+  InvalidApprovalQueueError,
   type ApprovalCardPresentation,
   type ApprovalCardSpec,
 } from '../../../../../src/domain/surface/application/approval-card/index.js';
@@ -329,5 +330,100 @@ describe('ApprovalCardEngine', () => {
       expect(action.callbackData).toHaveLength(64);
       expect(action.callbackData).toBe(action.command ? action.command.slice(0, 64) : null);
     }
+  });
+
+  it('renders a queue as one response with per-item ordinal labels on telegram', async () => {
+    const engine = new ApprovalCardEngine();
+    const card = await engine.renderQueue([
+      baseSpec({
+        subject: 'selfmod/apply',
+        approval: { permissionId: 'aaaaaaaa111111111111111111111111' },
+      }),
+      baseSpec({
+        subject: 'plugin/install',
+        approval: { permissionId: 'bbbbbbbb222222222222222222222222' },
+      }),
+    ]);
+
+    expect(card.usedNativeButtons).toBe(true);
+    const actions = renderedActions(card);
+    expect(actions).toHaveLength(4);
+    expect(actions.map((action) => action.label)).toEqual([
+      '✓ Approve #1',
+      '✗ Reject #1',
+      '✓ Approve #2',
+      '✗ Reject #2',
+    ]);
+    expect(actions.map((action) => action.command)).toEqual([
+      '/approve 1',
+      '/reject 1',
+      '/approve 2',
+      '/reject 2',
+    ]);
+    expect(card.text).toContain('Pending approvals (2)');
+    expect(card.surfaceResponse.metadata).toEqual(
+      expect.objectContaining({
+        approvalQueue: true,
+        queueSize: 2,
+        queue: [
+          expect.objectContaining({ ordinal: 1, permissionId: 'aaaaaaaa111111111111111111111111' }),
+          expect.objectContaining({ ordinal: 2, permissionId: 'bbbbbbbb222222222222222222222222' }),
+        ],
+      }),
+    );
+  });
+
+  it('renders a queue as a textual command list on a no-button channel', async () => {
+    const engine = new ApprovalCardEngine();
+    const card = await engine.renderQueue([
+      baseSpec({ channel: 'cli', approval: { permissionId: 'aaaaaaaa111111111111111111111111' } }),
+      baseSpec({ channel: 'cli', approval: { permissionId: 'bbbbbbbb222222222222222222222222' } }),
+    ]);
+
+    expect(card.usedNativeButtons).toBe(false);
+    expect(renderedActions(card)).toHaveLength(0);
+    expect(card.text).toContain('/approve 1');
+    expect(card.text).toContain('/reject 2');
+    expect(card.text).toContain('Pending approvals (2)');
+  });
+
+  it('keeps single-entry queue labels without the ordinal suffix', async () => {
+    const engine = new ApprovalCardEngine();
+    const card = await engine.renderQueue([baseSpec()]);
+
+    expect(renderedActions(card).map((action) => action.label)).toEqual(['✓ Approve', '✗ Reject']);
+  });
+
+  it('rejects an empty queue with the domain error', async () => {
+    const engine = new ApprovalCardEngine();
+
+    await expect(engine.renderQueue([])).rejects.toThrow(InvalidApprovalQueueError);
+    await expect(engine.renderQueue([])).rejects.toThrow(/empty/i);
+  });
+
+  it('rejects duplicate approvals in the queue', async () => {
+    const engine = new ApprovalCardEngine();
+    const spec = baseSpec();
+
+    await expect(engine.renderQueue([spec, { ...spec }])).rejects.toThrow(/Duplicate/i);
+  });
+
+  it('rejects a queue rendered across mixed channels', async () => {
+    const engine = new ApprovalCardEngine();
+
+    await expect(
+      engine.renderQueue([
+        baseSpec({ channel: 'telegram', approval: { permissionId: 'aaaaaaaa111111111111111111111111' } }),
+        baseSpec({ channel: 'cli', approval: { permissionId: 'bbbbbbbb222222222222222222222222' } }),
+      ]),
+    ).rejects.toThrow(/single channel/i);
+  });
+
+  it('rejects queue entries without a central permission id', async () => {
+    const engine = new ApprovalCardEngine();
+
+    await expect(engine.renderQueue([baseSpec({ approval: { permissionId: '' } })])).rejects.toThrow(
+      /central permission id/i,
+    );
   });
 });
