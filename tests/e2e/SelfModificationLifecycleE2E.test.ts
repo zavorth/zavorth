@@ -21,7 +21,8 @@ import {
 } from '../../src/services/SelfModificationCommandService.js';
 import { PermissionService } from '../../src/services/PermissionService.js';
 import { registerSelfmodPostApprovalEffects } from '../../src/bootstrap/surfaceRuntimeFactories.js';
-import { buildSelfmodProposalPendingCard } from '../../src/services/SelfmodProposalPresentation.js';
+import { buildSelfmodApprovalCardSpec } from '../../src/services/selfmod-command/SelfmodApprovalCardSpec.js';
+import { ApprovalCardEngine } from '../../src/domain/surface/application/approval-card/index.js';
 import { SelfModificationPathPolicyService } from '../../src/services/selfmod-command/SelfModificationPathPolicyService.js';
 import { SafeModificationService } from '../../src/services/SafeModificationService.js';
 import type {
@@ -271,16 +272,23 @@ describe('SelfModification lifecycle E2E through the central approval system', (
     expect(pendingRequest?.requested_value).toBe(previewId);
     expect(pendingRequest?.requested_by).toBe('operator');
 
-    // The operator-facing proposal card carries the central approval id.
-    const card = buildSelfmodProposalPendingCard({
-      previewId,
+    // The operator-facing proposal card carries the central approval id in
+    // metadata; the human decision path is the ordinal.
+    const cardSpec = buildSelfmodApprovalCardSpec({
+      reason: preview.summary,
+      success: preview.success,
       approvalId,
-      summary: preview.summary,
       mode: preview.mode,
+      previewId,
       changeCount: preview.changeCount,
+      channel: 'telegram',
     });
-    expect(card.surfaceResponse.metadata?.approvalId).toBe(approvalId);
-    expect(card.text).toContain(`/approve ${approvalId}`);
+    const card = await new ApprovalCardEngine().render(cardSpec as NonNullable<typeof cardSpec>);
+    expect(card.surfaceResponse.metadata?.permissionId).toBe(approvalId);
+    expect(card.surfaceResponse.metadata?.previewId).toBe(previewId);
+    expect(card.usedNativeButtons).toBe(true);
+    const approveAction = (card.surfaceResponse.actions || []).find((a) => a.label?.includes('Approve'));
+    expect(approveAction?.command).toBe('/approve 1');
 
     // 2. Apply without an approval is fail-closed: instruction with the permission id, no disk write.
     const blockedApply = await selfmodService.applyPreview(previewId, 'operator');

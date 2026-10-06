@@ -4,13 +4,19 @@ import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.j
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { logger } from '../../../../../../logger.js';
 import { SmartOutputService } from '../../../../../../services/SmartOutputService.js';
-import { buildSelfmodProposalPendingCard } from '../../../../../../services/SelfmodProposalPresentation.js';
+import {
+  buildSelfmodApprovalCardSpec,
+  selfmodNoRegistryNote,
+} from '../../../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
+import { ApprovalCardEngine } from '../../../../../../domain/surface/application/approval-card/index.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 import {
   SelfModificationCommandService,
   SelfModificationPreviewResult,
   SelfModificationRollbackResult,
 } from '../../../../../../services/SelfModificationCommandService.js';
+
+const selfmodApprovalCardEngine = new ApprovalCardEngine();
 
 type PersistTaskFn = (task: Task) => void;
 
@@ -195,29 +201,37 @@ export class TelegramSelfModificationExecutionService {
 
     // Proposal-time card: Approve/Reject buttons when surface supports them.
     if (result.previewId) {
-      const card = buildSelfmodProposalPendingCard({
-        previewId: result.previewId,
+      const spec = buildSelfmodApprovalCardSpec({
+        reason: this.formatPreviewSummary(result),
+        success: result.success,
         approvalId: result.approvalId ?? null,
-        summary: this.formatPreviewSummary(result),
-        relativePath: result.relativePath,
         mode: result.mode,
+        previewId: result.previewId,
         changeCount: result.changeCount,
         resourceImpact: result.resourceImpact,
         diffSummary: result.diffSummary,
-        success: result.success,
         channel: 'telegram',
       });
-      try {
-        await replyWithTelegramSurfaceResponse(ctx, card.surfaceResponse, {
-          maxActionsPerRow: 2,
-        });
-        return;
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
-        logger.warn('[TelegramSelfModificationExecution] Selfmod proposal card delivery failed, falling back to text reply', { error: message });
-        await SmartOutputService.reply(ctx, card.text);
-        return;
+      if (spec) {
+        const card = await selfmodApprovalCardEngine.render(spec);
+        try {
+          await replyWithTelegramSurfaceResponse(ctx, card.surfaceResponse, {
+            maxActionsPerRow: 2,
+          });
+          return;
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
+          logger.warn('[TelegramSelfModificationExecution] Selfmod proposal card delivery failed, falling back to text reply', { error: message });
+          await SmartOutputService.reply(ctx, card.text);
+          return;
+        }
       }
+      // Registry-less runtime (or blocked preview): honest text, no decision card.
+      const plainReply = result.success
+        ? `${this.formatPreviewSummary(result)}\n\n${selfmodNoRegistryNote()}`
+        : this.formatPreviewReply(result);
+      await SmartOutputService.reply(ctx, plainReply);
+      return;
     }
     await SmartOutputService.reply(ctx, this.formatPreviewReply(result));
   }

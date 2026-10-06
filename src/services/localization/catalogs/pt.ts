@@ -292,6 +292,7 @@ export const pt: LocalizationCatalog = {
         deep_validation_blocked: 'A validação profunda bloqueou a mudança em {path}.',
         inform_goal: 'Descreva o objetivo que você quer que o selfmod realize.',
         no_safe_files: 'Nenhum arquivo seguro para modificar foi encontrado para este objetivo.',
+        no_registry: 'Prévia registrada. Este runtime não tem registro central de aprovações, portanto não há nada a decidir aqui.',
       },
     },
   },

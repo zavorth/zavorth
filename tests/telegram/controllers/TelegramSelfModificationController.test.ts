@@ -230,11 +230,13 @@ describe('TelegramSelfModificationController', () => {
     await controller.handleCommand(ctx, 'src/sample.ts -- ajuste o guard');
 
     const replyText = String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'));
-    expect(replyText).toMatch(/tap Approve below, or send \/approve <id>/);
+    expect(replyText).toMatch(/Use the buttons below, or reply with \/approve 1 · \/reject 1/);
     expect(replyText).not.toContain('/selfmod apply preview-1');
     const replyMarkup = JSON.stringify(ctx.reply.mock.calls[0]?.[1] || {});
-    expect(replyMarkup).toContain('/approve perm-selfmod-apply-1');
-    expect(replyMarkup).toContain('/reject perm-selfmod-apply-1');
+    // Human decision path is the ordinal; the permission id never reaches the markup.
+    expect(replyMarkup).toContain('/approve 1');
+    expect(replyMarkup).toContain('/reject 1');
+    expect(replyMarkup).not.toContain('perm-selfmod-apply-1');
   });
 
   it('answers /selfmod apply with the honest usage text and never executes anything', async () => {

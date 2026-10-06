@@ -7,7 +7,10 @@ import type { PermissionService } from '../../../../services/PermissionService.j
 import { formatPostApprovalEffectReply } from '../../../../services/PermissionService.js';
 import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
 import { buildPermissionPendingCard } from '../../../../services/PermissionProposalPresentation.js';
-import { buildSelfmodProposalPendingCard } from '../../../../services/SelfmodProposalPresentation.js';
+import {
+  buildSelfmodApprovalCardSpec,
+} from '../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
+import { ApprovalCardEngine } from '../../application/approval-card/index.js';
 import {
   formatPermissionDecisionReply,
   formatPermissionDetailsReply,
@@ -24,6 +27,9 @@ import {
 } from './workflow-governance/workflowGovernanceSelfModification.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+
+const selfmodApprovalCardEngine = new ApprovalCardEngine();
+
 export type SharedSurfaceWorkflowGovernanceCommandPackDeps = {
   permissionService: PermissionService | null;
   selfModificationCommandService: SelfModificationCommandService | null;
@@ -314,37 +320,42 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     const previewText = formatSelfModificationPreviewReply(result);
     // Proposal-time card with Approve/Reject when surface supports buttons.
     if (result.previewId) {
-      const card = buildSelfmodProposalPendingCard({
-        previewId: result.previewId,
+      const spec = buildSelfmodApprovalCardSpec({
+        reason: result.summary,
+        success: result.success,
         approvalId: result.approvalId ?? null,
-        summary: result.summary,
-        relativePath: result.relativePath,
         mode: result.mode === 'multi' ? 'goal' : result.mode,
+        previewId: result.previewId,
         changeCount: result.changeCount,
         resourceImpact: result.resourceImpact,
         diffSummary: result.diffSummary,
-        success: result.success,
         channel: String(ctx.platform || 'plain'),
       });
-      try {
-        await replyWithSharedSurfaceResponse(
-          ctx,
-          {
-            ...card.surfaceResponse,
-            blocks: [
-              { kind: 'text', text: previewText },
-              ...(card.surfaceResponse.blocks || []).filter((b) => b.kind === 'actions'),
-            ],
-          },
-          {
-            maxActionsPerRow: 2,
-          },
-        );
-        return;
-      } catch {
-        await ctx.reply(previewText);
-        return;
+      if (spec) {
+        const card = await selfmodApprovalCardEngine.render(spec);
+        try {
+          await replyWithSharedSurfaceResponse(
+            ctx,
+            {
+              ...card.surfaceResponse,
+              blocks: [
+                { kind: 'text', text: previewText },
+                ...(card.surfaceResponse.blocks || []).filter((b) => b.kind === 'actions'),
+              ],
+            },
+            {
+              maxActionsPerRow: 2,
+            },
+          );
+          return;
+        } catch {
+          await ctx.reply(previewText);
+          return;
+        }
       }
+      // Registry-less runtime: the renderer text already reports there is nothing to decide.
+      await ctx.reply(previewText);
+      return;
     }
     await ctx.reply(previewText);
   }

@@ -1,6 +1,10 @@
 import { buildModeEscalationPendingCard } from '../../../src/services/ModeEscalationPresentation.js';
 import { buildPermissionPendingCard } from '../../../src/services/PermissionProposalPresentation.js';
-import { buildSelfmodProposalPendingCard } from '../../../src/services/SelfmodProposalPresentation.js';
+import {
+  buildSelfmodApprovalCardSpec,
+  selfmodNoRegistryNote,
+} from '../../../src/services/selfmod-command/SelfmodApprovalCardSpec.js';
+import { ApprovalCardEngine } from '../../../src/domain/surface/application/approval-card/index.js';
 import { SharedSurfaceLearningCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceLearningCommandPack.js';
 import {
   isAffordanceEnabled,
@@ -189,84 +193,70 @@ describe('Perm / selfmod proposal-time approval cards', () => {
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 
-  it('selfmod proposal opener stays informational without a central approval registry', () => {
-    const card = buildSelfmodProposalPendingCard({
-      channel: 'telegram',
-      previewId: '123e4567-e89b-12d3-a456-426614174000',
-      summary: 'Patch readiness honesty copy',
-      relativePath: 'src/example.ts',
-      mode: 'file',
+  it('selfmod card spec stays null without a central approval registry', () => {
+    const spec = buildSelfmodApprovalCardSpec({
+      reason: 'Patch readiness honesty copy',
       success: true,
+      approvalId: null,
+      mode: 'file',
+      previewId: '123e4567-e89b-12d3-a456-426614174000',
+      channel: 'telegram',
     });
 
-    expect(card.usedNativeButtons).toBe(false);
-    expect(card.surfaceResponse.actions).toHaveLength(0);
-    // Registry-less preview: the chat apply path no longer exists, so the card
-    // says so instead of pointing at dead commands.
-    expect(card.text).toMatch(/Preview recorded\./);
-    expect(card.text).toMatch(/no central approval registry/i);
-    expect(card.text).not.toMatch(/\/selfmod apply/);
-    expect(card.text).toMatch(/Preview ref: 123e4567/);
+    expect(spec).toBeNull();
+    // Registry-less surfaces answer with the honest note instead of dead commands.
+    expect(selfmodNoRegistryNote()).toMatch(/no central approval registry/i);
   });
 
-  it('selfmod proposal opener routes the decision through /approve with a central approval id', () => {
+  it('selfmod proposal opener routes the decision through /approve with a central approval id', async () => {
     const approvalId = 'perm-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
-    const card = buildSelfmodProposalPendingCard({
-      channel: 'telegram',
-      previewId: '123e4567-e89b-12d3-a456-426614174000',
-      approvalId,
-      summary: 'Patch readiness honesty copy',
-      relativePath: 'src/example.ts',
-      mode: 'file',
+    const spec = buildSelfmodApprovalCardSpec({
+      reason: 'Patch readiness honesty copy',
       success: true,
+      approvalId,
+      mode: 'file',
+      previewId: '123e4567-e89b-12d3-a456-426614174000',
+      channel: 'telegram',
     });
+
+    expect(spec).not.toBeNull();
+    const card = await new ApprovalCardEngine().render(spec as NonNullable<typeof spec>);
 
     expect(card.usedNativeButtons).toBe(true);
     const actions = card.surfaceResponse.actions || [];
     const approve = actions.find((a) => a.label?.includes('Approve'));
     const reject = actions.find((a) => a.label?.includes('Reject'));
-    expect(approve?.callbackData).toBe(`/approve ${approvalId}`);
-    expect(approve?.command).toBe(`/approve ${approvalId}`);
-    expect(reject?.callbackData).toBe(`/reject ${approvalId}`);
-    expect(card.text).toMatch(/tap Approve below, or send \/approve <id>/);
+    // Human path is the ordinal; the permission id lives in metadata only.
+    expect(approve?.callbackData).toBe('/approve 1');
+    expect(approve?.command).toBe('/approve 1');
+    expect(reject?.callbackData).toBe('/reject 1');
     expect(card.text).not.toMatch(/\/selfmod apply/);
     expect(card.surfaceResponse.metadata).toEqual(
       expect.objectContaining({
-        approvalId,
+        permissionId: approvalId,
+        previewId: '123e4567-e89b-12d3-a456-426614174000',
       }),
     );
   });
 
-  it('selfmod proposal fallback on cli points at /approve when a central approval exists', () => {
-    const card = buildSelfmodProposalPendingCard({
-      channel: 'cli',
-      previewId: 'preview-abc-123456',
+  it('selfmod proposal fallback on cli points at /approve when a central approval exists', async () => {
+    const spec = buildSelfmodApprovalCardSpec({
+      reason: 'Goal preview',
+      success: true,
       approvalId: 'perm-cli-approval-1',
-      summary: 'Goal preview',
       mode: 'goal',
-      changeCount: 3,
-      success: true,
-    });
-    expect(card.usedNativeButtons).toBe(false);
-    expect(card.surfaceResponse.actions).toHaveLength(0);
-    expect(card.text).toMatch(/\/approve perm-cli-approval-1/);
-    expect(card.text).toMatch(/\/reject perm-cli-approval-1/);
-    expect(card.text).not.toMatch(/type\s+Approve/i);
-  });
-
-  it('selfmod proposal opener on cli stays informational without a registry', () => {
-    const card = buildSelfmodProposalPendingCard({
-      channel: 'cli',
       previewId: 'preview-abc-123456',
-      summary: 'Goal preview',
-      mode: 'goal',
       changeCount: 3,
-      success: true,
+      channel: 'cli',
     });
+
+    expect(spec).not.toBeNull();
+    const card = await new ApprovalCardEngine().render(spec as NonNullable<typeof spec>);
+
     expect(card.usedNativeButtons).toBe(false);
     expect(card.surfaceResponse.actions).toHaveLength(0);
-    expect(card.text).toMatch(/no central approval registry/i);
-    expect(card.text).not.toMatch(/\/selfmod apply/);
+    expect(card.text).toMatch(/\/approve 1/);
+    expect(card.text).toMatch(/\/reject 1/);
     expect(card.text).not.toMatch(/type\s+Approve/i);
   });
 });

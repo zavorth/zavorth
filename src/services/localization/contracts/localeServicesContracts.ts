@@ -743,6 +743,7 @@ export interface LegacyServicesTranslations {
       deep_validation_blocked: string;
       inform_goal: string;
       no_safe_files: string;
+      no_registry: string;
     };
   };
   slash: {
