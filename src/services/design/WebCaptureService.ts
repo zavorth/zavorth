@@ -531,10 +531,7 @@ export class WebCaptureService {
       warnings,
     };
 
-    const formattedSummary = this.formatSummary({
-      ...resultWithoutSummary,
-      extractedSummary: '',
-    });
+    const formattedSummary = this.formatSummary(resultWithoutSummary);
 
     return {
       ...resultWithoutSummary,

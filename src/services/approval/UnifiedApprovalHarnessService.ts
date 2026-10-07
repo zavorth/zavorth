@@ -581,6 +581,14 @@ export class UnifiedApprovalHarnessService {
     };
 
     this.receipts.set(params.approvalId, receipt);
+    // Single decision choke point: every path (operator advance, permission
+    // approve/reject, auto-approval, TTL expiry) lands here, so surfaces and
+    // bridges can retire pending cards from one lifecycle event.
+    this.lifecycleBus.publish('approval:decided', {
+      approvalId: receipt.approvalId,
+      actionName: receipt.target,
+      choice: receipt.choice,
+    });
     emitApprovalReceipt(receipt);
     if (this.trustLedger) {
       try {

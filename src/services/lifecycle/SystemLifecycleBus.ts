@@ -59,6 +59,10 @@ export type SystemLifecycleEvents = {
     readonly demotedAt: string;
     readonly reason: string;
   };
+  'approval:expired': {
+    readonly approvalId: string;
+    readonly actionName: string;
+  };
 };
 
 export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;
@@ -73,6 +77,7 @@ export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'grant:revoked',
   'trust:graduated',
   'trust:demoted',
+  'approval:expired',
 ];
 
 export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (

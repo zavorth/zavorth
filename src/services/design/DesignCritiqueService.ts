@@ -268,7 +268,6 @@ export class DesignCritiqueService {
               action: stableId ? 'apply_geometry' : 'global_apply',
               targetAnchor: stableId,
               targetSelector: selector,
-              delta: { color: suggestedColor },
               styleTransform: { color: suggestedColor },
             },
           });
@@ -394,7 +393,6 @@ export class DesignCritiqueService {
                 action: stableId ? 'apply_geometry' : 'global_apply',
                 targetAnchor: stableId,
                 targetSelector: selector,
-                delta: { 'border-radius': `${closest}px` },
                 styleTransform: { 'border-radius': `${closest}px` },
               },
             });

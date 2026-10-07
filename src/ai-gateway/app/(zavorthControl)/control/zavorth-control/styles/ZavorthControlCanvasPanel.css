@@ -541,7 +541,7 @@
     radial-gradient(380px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(255, 255, 255, 0.5) 1.5px, transparent 1.5px),
     var(--zv-stitch-dots);
   background-size: auto, var(--zv-stitch-dot-size), var(--zv-stitch-dot-size);
-  padding: 24px 20px;
+  padding: 24px 20px 220px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -558,7 +558,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   padding: 4px 6px;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   z-index: 5;
 }
@@ -943,7 +943,7 @@
   align-items: center;
   gap: 3px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-  z-index: 20;
+  z-index: 45;
 }
 
 .zv-canvas-zoom-btn {
@@ -974,34 +974,51 @@
   background: transparent;
   border: none;
   color: var(--zv-canvas-text-primary);
-  font-size: 11px;
-  font-family: var(--zv-canvas-font-mono);
-  font-weight: 500;
-  padding: 2px 6px;
+  font-size: 11.5px;
+  font-family: var(--zv-canvas-font-mono, ui-monospace, 'Cascadia Code', 'Consolas', monospace);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px;
+  min-width: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
+  text-align: center;
   cursor: pointer;
   border-radius: var(--zv-canvas-radius-sm);
+  transition: all 0.12s ease;
 }
 
 .zv-canvas-zoom-level:hover {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.zv-canvas-zoom-level .zv-zoom-val {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.zv-canvas-zoom-level .zv-zoom-pct {
+  font-size: 10px;
+  color: var(--zv-canvas-text-secondary);
+  font-weight: 500;
+}
+
 .zv-canvas-variant-nav-pills {
-  position: absolute;
-  bottom: 112px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   background: rgba(14, 17, 24, 0.88);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   border-radius: 9999px;
-  z-index: 45;
+  z-index: 15;
+  margin-bottom: 22px;
   pointer-events: auto;
 }
 
@@ -2338,6 +2355,7 @@
   padding: 2px 4px;
   gap: 2px;
   backdrop-filter: blur(12px);
+  margin-bottom: 12px;
 }
 
 .zv-flagship-btn {

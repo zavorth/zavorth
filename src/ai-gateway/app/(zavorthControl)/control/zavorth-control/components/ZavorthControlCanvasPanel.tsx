@@ -3403,6 +3403,28 @@ export function ZavorthControlCanvasPanel({
                 </div>
               )}
 
+              {effectiveArtboardLayout === '1-up' && (
+                <div className="zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
+                  {resolvedVariants.map((variant, index) => {
+                    const isSelected = variant.id === effectiveActiveVariantId;
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
+                        onClick={() => {
+                          setLocalActiveVariantId(variant.id);
+                          onSelectVariant?.(variant.id);
+                        }}
+                      >
+                        <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
+                        <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div
                 className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
                 role="region"
@@ -3770,91 +3792,6 @@ export function ZavorthControlCanvasPanel({
                   <code>{shareLinkToast}</code>
                 </div>
               )}
-
-              {effectiveArtboardLayout === '1-up' && (
-                <div className="zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
-                  {resolvedVariants.map((variant, index) => {
-                    const isSelected = variant.id === effectiveActiveVariantId;
-                    return (
-                      <button
-                        key={variant.id}
-                        type="button"
-                        className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
-                        onClick={() => {
-                          setLocalActiveVariantId(variant.id);
-                          onSelectVariant?.(variant.id);
-                        }}
-                      >
-                        <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
-                        <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Floating Canvas Navigation Tools (Pointer & Pan) */}
-              <div className="zv-canvas-floating-nav-tools" role="toolbar" aria-label="Canvas Interactive Tools">
-                <button
-                  type="button"
-                  className={`zv-canvas-tool-btn ${canvasTool === 'select' ? 'zv-canvas-tool-btn--active' : ''}`}
-                  onClick={() => setCanvasTool('select')}
-                  aria-label="Selection Pointer"
-                  title="Selection Pointer (V)"
-                >
-                  <PointerCursorIcon />
-                </button>
-                <button
-                  type="button"
-                  className={`zv-canvas-tool-btn ${canvasTool === 'pan' ? 'zv-canvas-tool-btn--active' : ''}`}
-                  onClick={() => setCanvasTool('pan')}
-                  aria-label="Pan Canvas Tool"
-                  title="Pan Hand Tool (H)"
-                >
-                  <HandPanIcon />
-                </button>
-              </div>
-
-              <div className="zv-canvas-zoom-toolbar" role="toolbar" aria-label="Canvas Zoom Controls">
-                <button
-                  type="button"
-                  className="zv-canvas-zoom-btn"
-                  onClick={handleZoomOut}
-                  aria-label={t('studio.artboard.zoomOut', 'Zoom Out')}
-                  title={t('studio.artboard.zoomOut', 'Zoom Out')}
-                  disabled={effectiveZoom <= 0.5}
-                >
-                  <ZoomOutIcon />
-                </button>
-                <button
-                  type="button"
-                  className="zv-canvas-zoom-level"
-                  onClick={handleZoomReset}
-                  aria-label={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
-                  title={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
-                >
-                  {Math.round(effectiveZoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  className="zv-canvas-zoom-btn"
-                  onClick={handleZoomIn}
-                  aria-label={t('studio.artboard.zoomIn', 'Zoom In')}
-                  title={t('studio.artboard.zoomIn', 'Zoom In')}
-                  disabled={effectiveZoom >= 2.0}
-                >
-                  <ZoomInIcon />
-                </button>
-                <button
-                  type="button"
-                  className="zv-canvas-zoom-btn zv-canvas-zoom-btn--fit"
-                  onClick={handleZoomReset}
-                  aria-label={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
-                  title={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
-                >
-                  <FitScreenIcon />
-                </button>
-              </div>
             </div>
           </div>
         )}
@@ -4245,6 +4182,75 @@ export function ZavorthControlCanvasPanel({
           </form>
         </div>
       </div>
+
+      {/* Floating Canvas Navigation Tools (Pointer & Pan) - anchored to canvas panel root */}
+      {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
+        <div className="zv-canvas-floating-nav-tools" role="toolbar" aria-label="Canvas Interactive Tools">
+          <button
+            type="button"
+            className={`zv-canvas-tool-btn ${canvasTool === 'select' ? 'zv-canvas-tool-btn--active' : ''}`}
+            onClick={() => setCanvasTool('select')}
+            aria-label="Selection Pointer"
+            title="Selection Pointer (V)"
+          >
+            <PointerCursorIcon />
+          </button>
+          <button
+            type="button"
+            className={`zv-canvas-tool-btn ${canvasTool === 'pan' ? 'zv-canvas-tool-btn--active' : ''}`}
+            onClick={() => setCanvasTool('pan')}
+            aria-label="Pan Canvas Tool"
+            title="Pan Hand Tool (H)"
+          >
+            <HandPanIcon />
+          </button>
+        </div>
+      )}
+
+      {/* Floating Canvas Zoom Controls - anchored to canvas panel root bottom-right */}
+      {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
+        <div className="zv-canvas-zoom-toolbar" role="toolbar" aria-label="Canvas Zoom Controls">
+          <button
+            type="button"
+            className="zv-canvas-zoom-btn"
+            onClick={handleZoomOut}
+            aria-label={t('studio.artboard.zoomOut', 'Zoom Out')}
+            title={t('studio.artboard.zoomOut', 'Zoom Out')}
+            disabled={effectiveZoom <= 0.5}
+          >
+            <ZoomOutIcon />
+          </button>
+          <button
+            type="button"
+            className="zv-canvas-zoom-level"
+            onClick={handleZoomReset}
+            aria-label={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+            title={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+          >
+            <span className="zv-zoom-val">{Math.round(effectiveZoom * 100)}</span>
+            <span className="zv-zoom-pct">%</span>
+          </button>
+          <button
+            type="button"
+            className="zv-canvas-zoom-btn"
+            onClick={handleZoomIn}
+            aria-label={t('studio.artboard.zoomIn', 'Zoom In')}
+            title={t('studio.artboard.zoomIn', 'Zoom In')}
+            disabled={effectiveZoom >= 2.0}
+          >
+            <ZoomInIcon />
+          </button>
+          <button
+            type="button"
+            className="zv-canvas-zoom-btn zv-canvas-zoom-btn--fit"
+            onClick={handleZoomReset}
+            aria-label={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+            title={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
+          >
+            <FitScreenIcon />
+          </button>
+        </div>
+      )}
 
       {/* Floating Inspector Drawer */}
       {effectiveInspectorDrawerOpen && (

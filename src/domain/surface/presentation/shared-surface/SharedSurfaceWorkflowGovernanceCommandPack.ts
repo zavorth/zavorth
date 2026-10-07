@@ -6,6 +6,7 @@ import type { Task } from '../../../../contracts/TaskContract.js';
 import type { PermissionService } from '../../../../services/PermissionService.js';
 import { formatPostApprovalEffectReply } from '../../../../services/PermissionService.js';
 import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
+import type { SelfModificationPreviewResult } from '../../../../services/SelfModificationCommandService.js';
 import {
   buildPermissionApprovalCardSpec,
   permissionApprovalCardEngine,
@@ -31,6 +32,8 @@ import {
 } from './workflow-governance/workflowGovernanceSelfModification.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import type { SurfaceCommandLifecycleObserver } from '../../application/command-lifecycle/index.js';
+import type { SurfaceCommandLifecycleRecorder } from '../../application/command-lifecycle/index.js';
 
 const selfmodApprovalCardEngine = new ApprovalCardEngine();
 
@@ -43,6 +46,8 @@ export type SharedSurfaceWorkflowGovernanceCommandPackDeps = {
   taskManager: {
     getRecentTasks?: (limit?: number, userId?: string) => Task[];
   } | null;
+  /** Optional command lifecycle listener (task materialization, audit trails). */
+  commandLifecycleObserver?: SurfaceCommandLifecycleObserver;
 };
 
 export class SharedSurfaceWorkflowGovernanceCommandPack {
@@ -316,30 +321,114 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
       return;
     }
 
+    // Channel-attested authority (BUILD mode + owner/trusted) releases core
+    // paths such as src/**; without a provider the plane stays fail-closed.
+    const policyContext = ctx.policyContextProvider?.() ?? {};
+
+    const lifecycle = this.deps.commandLifecycleObserver?.({
+      command: '/selfmod',
+      surface: String(ctx.platform || 'unknown'),
+      requestedBy,
+      chatId: String(ctx.chatId || ''),
+      rawInput: `/selfmod ${rawArgs}`.trim(),
+    }) ?? null;
+
+    lifecycle?.recordAccepted({
+      commandType: '/selfmod',
+      intent: 'self_modification',
+      workspace: config.defaultWorkspace,
+      executor: 'selfmod',
+      requiresPlanning: false,
+      requiresApproval: false,
+      riskLevel: parsed.mode === 'preview' ? 1 : 2,
+      metadata: {
+        selfmod_mode: parsed.mode,
+        ...(parsed.mode === 'preview'
+          ? { target_file: parsed.filePath }
+          : parsed.mode === 'goal'
+            ? { selfmod_goal: parsed.goal }
+            : { change_id: parsed.changeId }),
+      },
+    });
+
+    const previewFileLabel = parsed.mode === 'preview' ? parsed.filePath : parsed.mode === 'goal' ? parsed.goal : '';
+
     try {
       if (parsed.mode === 'preview') {
+        lifecycle?.recordRunning();
         const result = await this.deps.selfModificationCommandService.createPreview(
           parsed.filePath,
           parsed.instruction,
           requestedBy,
+          policyContext,
         );
+        this.recordPreviewSettled(lifecycle, result, previewFileLabel);
         await this.replySelfmodProposalOpener(ctx, result);
         return;
       }
 
       if (parsed.mode === 'goal') {
-        const result = await this.deps.selfModificationCommandService.createGoalPreview(parsed.goal, requestedBy);
+        lifecycle?.recordRunning();
+        const result = await this.deps.selfModificationCommandService.createGoalPreview(
+          parsed.goal,
+          requestedBy,
+          policyContext,
+        );
+        this.recordPreviewSettled(lifecycle, result, previewFileLabel);
         await this.replySelfmodProposalOpener(ctx, result);
         return;
       }
 
+      lifecycle?.recordRunning();
       const result = await this.deps.selfModificationCommandService.rollbackChangeSet(parsed.changeId, requestedBy);
+      lifecycle?.recordSettled({
+        success: result.success,
+        metadata: {
+          change_id: parsed.changeId,
+          restored_files: result.restoredFiles,
+        },
+        resultSummary: result.summary,
+        errorSummary: result.success ? null : result.summary,
+      });
       await ctx.reply(formatSelfModificationRollbackReply(result));
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const message = error instanceof Error ? err.message : 'unknown error';
+      lifecycle?.recordSettled({
+        success: false,
+        metadata: {},
+        resultSummary: message,
+        errorSummary: message,
+      });
       await ctx.reply(`Could not operate selfmod right now.\n\nReason: ${message}`);
     }
+  }
+
+  private recordPreviewSettled(
+    lifecycle: SurfaceCommandLifecycleRecorder | null,
+    result: Pick<
+      SelfModificationPreviewResult,
+      'success' | 'mode' | 'previewId' | 'summary' | 'diffSummary' | 'changeCount' | 'relativePath'
+    >,
+    previewFileLabel: string,
+  ): void {
+    lifecycle?.recordSettled({
+      success: result.success,
+      metadata: {
+        preview_id: result.previewId,
+        target_file: result.relativePath || previewFileLabel,
+        selfmod_preview_mode: result.mode,
+        selfmod_change_count: result.changeCount || null,
+      },
+      targetFiles: result.relativePath
+        ? [result.relativePath]
+        : result.mode === 'goal'
+          ? []
+          : [previewFileLabel],
+      diffSummary: result.diffSummary || null,
+      resultSummary: result.summary,
+      errorSummary: result.success ? null : result.summary,
+    });
   }
 
   private async replySelfmodProposalOpener(
