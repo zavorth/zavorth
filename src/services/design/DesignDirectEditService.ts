@@ -65,11 +65,16 @@ export class DesignDirectEditService {
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
       .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
       .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
+      .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '')
+      .replace(/<embed\b[^<]*(?:(?!<\/embed>)<[^<]*)*<\/embed>/gi, '')
+      .replace(/<applet\b[^<]*(?:(?!<\/applet>)<[^<]*)*<\/applet>/gi, '')
+      .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, '')
       .replace(/<[^>]+>/g, '')
       .replace(/javascript:/gi, '')
       .replace(/vbscript:/gi, '')
       .replace(/data:text\/html/gi, '')
-      .replace(/on\w+\s*=/gi, '');
+      .replace(/on\w+\s*=/gi, '')
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
 
     return cleaned.trim();
   }
@@ -108,9 +113,10 @@ export class DesignDirectEditService {
     }
 
     const selection = this.resolveOrSynthesizeSelection(input.targetAnchor, activeAttempt);
-    const previousText = selection.textQuote?.match || null;
+    const targetText = input.previousText ?? selection.textQuote?.match ?? null;
+    const previousText = targetText;
 
-    const updatedHtml = this.replaceElementText(htmlFile.content, selection, escapedText);
+    const updatedHtml = this.replaceElementText(htmlFile.content, selection, escapedText, targetText);
     if (updatedHtml === htmlFile.content) {
       throw new Error(
         `Failed to locate target element for text edit: anchor "${input.targetAnchor}".`,
@@ -608,10 +614,73 @@ export class DesignDirectEditService {
     };
   }
 
+  public replaceTextInInnerHtml(
+    innerHtml: string,
+    targetText: string | null | undefined,
+    escapedNewText: string,
+  ): string {
+    if (!/<[a-zA-Z0-9_-]+(\s[^>]*)?>/i.test(innerHtml)) {
+      return escapedNewText;
+    }
+
+    const searchTarget = targetText ? targetText.trim() : null;
+    const tokenRegex = /(<[^>]+>)|([^<]+)/g;
+    let match: RegExpExecArray | null;
+    const segments: Array<{ isTag: boolean; content: string }> = [];
+
+    while ((match = tokenRegex.exec(innerHtml)) !== null) {
+      if (match[1]) {
+        segments.push({ isTag: true, content: match[1] });
+      } else if (match[2]) {
+        segments.push({ isTag: false, content: match[2] });
+      }
+    }
+
+    let replaced = false;
+
+    if (searchTarget) {
+      for (const seg of segments) {
+        if (!seg.isTag && seg.content.includes(searchTarget)) {
+          seg.content = seg.content.replace(searchTarget, escapedNewText);
+          replaced = true;
+          break;
+        }
+      }
+
+      if (!replaced) {
+        const lowerTarget = searchTarget.toLowerCase();
+        for (const seg of segments) {
+          if (!seg.isTag && seg.content.toLowerCase().includes(lowerTarget)) {
+            const idx = seg.content.toLowerCase().indexOf(lowerTarget);
+            seg.content =
+              seg.content.slice(0, idx) +
+              escapedNewText +
+              seg.content.slice(idx + searchTarget.length);
+            replaced = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!replaced) {
+      for (const seg of segments) {
+        if (!seg.isTag && seg.content.trim().length > 0) {
+          seg.content = escapedNewText;
+          replaced = true;
+          break;
+        }
+      }
+    }
+
+    return segments.map((s) => s.content).join('');
+  }
+
   private replaceElementText(
     html: string,
     selection: DesignSelection,
     escapedText: string,
+    targetText?: string | null,
   ): string {
     const resolution = this.selectionBridge.resolveElementInHtml(html, selection);
     if (resolution.found && resolution.startOffset !== undefined && resolution.endOffset !== undefined) {
@@ -621,8 +690,11 @@ export class DesignDirectEditService {
       if (tagMatch) {
         const tagName = tagMatch[1];
         const attrs = tagMatch[2] || '';
+        const inner = tagMatch[3];
         const closingTag = tagMatch[4];
-        const newOuter = `<${tagName}${attrs}>${escapedText}</${closingTag}>`;
+
+        const newInner = this.replaceTextInInnerHtml(inner, targetText, escapedText);
+        const newOuter = `<${tagName}${attrs}>${newInner}</${closingTag}>`;
 
         return (
           html.slice(0, resolution.startOffset) +
@@ -635,26 +707,88 @@ export class DesignDirectEditService {
     if (selection.stableId) {
       const escapedId = escapeRegExp(selection.stableId);
       const stableRegex = new RegExp(
-        `(<[a-zA-Z0-9_-]+[^>]*data-zv-id=["']${escapedId}["'][^>]*>)[\\s\\S]*?(<\\/[a-zA-Z0-9_-]+>)`,
+        `(<[a-zA-Z0-9_-]+[^>]*\\bdata-zv-id=["']${escapedId}["'][^>]*>)([\\s\\S]*?)(<\\/[a-zA-Z0-9_-]+>)`,
         'i',
       );
-      if (stableRegex.test(html)) {
-        return html.replace(stableRegex, `$1${escapedText}$2`);
+      const match = stableRegex.exec(html);
+      if (match) {
+        const openTag = match[1];
+        const inner = match[2];
+        const closeTag = match[3];
+        const newInner = this.replaceTextInInnerHtml(inner, targetText, escapedText);
+        return html.replace(stableRegex, `${openTag}${newInner}${closeTag}`);
       }
     }
 
     if (selection.selector && selection.selector.startsWith('#')) {
       const idVal = escapeRegExp(selection.selector.slice(1));
       const idRegex = new RegExp(
-        `(<[a-zA-Z0-9_-]+[^>]*id=["']${idVal}["'][^>]*>)[\\s\\S]*?(<\\/[a-zA-Z0-9_-]+>)`,
+        `(<[a-zA-Z0-9_-]+[^>]*\\bid=["']${idVal}["'][^>]*>)([\\s\\S]*?)(<\\/[a-zA-Z0-9_-]+>)`,
         'i',
       );
-      if (idRegex.test(html)) {
-        return html.replace(idRegex, `$1${escapedText}$2`);
+      const match = idRegex.exec(html);
+      if (match) {
+        const openTag = match[1];
+        const inner = match[2];
+        const closeTag = match[3];
+        const newInner = this.replaceTextInInnerHtml(inner, targetText, escapedText);
+        return html.replace(idRegex, `${openTag}${newInner}${closeTag}`);
       }
     }
 
     return html;
+  }
+
+  private mergeInlineStyles(
+    existingStyleAttr: string | undefined,
+    newStyles: Record<string, string>,
+  ): string {
+    const styleMap = new Map<string, string>();
+
+    if (existingStyleAttr) {
+      const declarations = existingStyleAttr.split(';');
+      for (const decl of declarations) {
+        const colonIdx = decl.indexOf(':');
+        if (colonIdx !== -1) {
+          const key = decl.slice(0, colonIdx).trim().toLowerCase();
+          const val = decl.slice(colonIdx + 1).trim();
+          if (key && val) {
+            styleMap.set(key, val);
+          }
+        }
+      }
+    }
+
+    for (const [key, val] of Object.entries(newStyles)) {
+      const normKey = key.trim().toLowerCase();
+      const normVal = val.trim();
+      if (normKey && normVal) {
+        styleMap.set(normKey, normVal);
+      }
+    }
+
+    return Array.from(styleMap.entries())
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('; ');
+  }
+
+  private updateOpenTagStyleAttribute(
+    openTag: string,
+    styles: Record<string, string>,
+  ): string {
+    const styleMatch = /\bstyle=(["'])(.*?)\1/i.exec(openTag);
+    if (styleMatch) {
+      const quote = styleMatch[1];
+      const existingContent = styleMatch[2];
+      const merged = this.mergeInlineStyles(existingContent, styles);
+      return openTag.replace(styleMatch[0], `style=${quote}${merged}${quote}`);
+    }
+
+    const merged = this.mergeInlineStyles('', styles);
+    if (openTag.endsWith('/>')) {
+      return openTag.slice(0, -2).trimEnd() + ` style="${merged}"/>`;
+    }
+    return openTag.slice(0, -1).trimEnd() + ` style="${merged}">`;
   }
 
   private injectInlineStylesOnElement(
@@ -662,32 +796,37 @@ export class DesignDirectEditService {
     selection: DesignSelection,
     styles: Record<string, string>,
   ): string {
-    const styleDecl = Object.entries(styles)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join('; ');
+    const resolution = this.selectionBridge.resolveElementInHtml(html, selection);
+    if (resolution.found && resolution.startOffset !== undefined) {
+      const sliceFromStart = html.slice(resolution.startOffset);
+      const openTagMatch = /^<[a-zA-Z0-9_-]+(\s[^>]*)?>/i.exec(sliceFromStart);
+      if (openTagMatch) {
+        const originalOpenTag = openTagMatch[0];
+        const updatedOpenTag = this.updateOpenTagStyleAttribute(originalOpenTag, styles);
+        return (
+          html.slice(0, resolution.startOffset) +
+          updatedOpenTag +
+          html.slice(resolution.startOffset + originalOpenTag.length)
+        );
+      }
+    }
 
     if (selection.stableId) {
       const escapedId = escapeRegExp(selection.stableId);
-      const regex = new RegExp(`(<[a-zA-Z0-9_-]+[^>]*data-zv-id=["']${escapedId}["'][^>]*)>`, 'i');
+      const regex = new RegExp(`(<[a-zA-Z0-9_-]+[^>]*\\bdata-zv-id=["']${escapedId}["'][^>]*)>`, 'i');
       if (regex.test(html)) {
         return html.replace(regex, (match, openTag) => {
-          if (/style=["']([^"']*)["']/.test(openTag)) {
-            return `${openTag.replace(/style=["']([^"']*)["']/, `style="$1; ${styleDecl}"`)}>`;
-          }
-          return `${openTag} style="${styleDecl}">`;
+          return this.updateOpenTagStyleAttribute(`${openTag}>`, styles);
         });
       }
     }
 
     if (selection.selector && selection.selector.startsWith('#')) {
       const idVal = escapeRegExp(selection.selector.slice(1));
-      const regex = new RegExp(`(<[a-zA-Z0-9_-]+[^>]*id=["']${idVal}["'][^>]*)>`, 'i');
+      const regex = new RegExp(`(<[a-zA-Z0-9_-]+[^>]*\\bid=["']${idVal}["'][^>]*)>`, 'i');
       if (regex.test(html)) {
         return html.replace(regex, (match, openTag) => {
-          if (/style=["']([^"']*)["']/.test(openTag)) {
-            return `${openTag.replace(/style=["']([^"']*)["']/, `style="$1; ${styleDecl}"`)}>`;
-          }
-          return `${openTag} style="${styleDecl}">`;
+          return this.updateOpenTagStyleAttribute(`${openTag}>`, styles);
         });
       }
     }

@@ -360,6 +360,103 @@ export class DesignSelectionBridge {
   selectBadge.setAttribute('style', 'position:absolute;top:-22px;left:0;background:#07140f;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;font:11px monospace;padding:2px 6px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.4);');
   selectBox.appendChild(selectBadge);
 
+  function setupHandleDrag(handle, pos) {
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!selectedElement) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const initialRect = selectedElement.getBoundingClientRect();
+      const initialWidth = initialRect.width;
+      const initialHeight = initialRect.height;
+      const targetAnchor = selectedElement.getAttribute('data-zv-id') || buildSelector(selectedElement);
+
+      let pendingRaf = null;
+      let lastDispatchedDelta = null;
+
+      function onPointerMove(moveEvent) {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+
+        let newWidth = initialWidth;
+        let newHeight = initialHeight;
+
+        if (pos.includes('e')) newWidth = Math.max(16, Math.round(initialWidth + dx));
+        if (pos.includes('w')) newWidth = Math.max(16, Math.round(initialWidth - dx));
+        if (pos.includes('s')) newHeight = Math.max(16, Math.round(initialHeight + dy));
+        if (pos.includes('n')) newHeight = Math.max(16, Math.round(initialHeight - dy));
+
+        const delta = {
+          width: newWidth,
+          height: newHeight,
+        };
+
+        if (!pendingRaf) {
+          pendingRaf = requestAnimationFrame(() => {
+            pendingRaf = null;
+            lastDispatchedDelta = delta;
+
+            selectedElement.style.width = delta.width + 'px';
+            selectedElement.style.height = delta.height + 'px';
+            updateSelectBox(selectedElement);
+
+            const payload = {
+              type: 'zavorth:design:patch-geometry',
+              sessionId: currentSessionId,
+              attemptId: currentAttemptId,
+              round: currentRound,
+              targetAnchor: targetAnchor,
+              delta: delta,
+              commit: false,
+            };
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage(payload, '*');
+            }
+            try {
+              window.dispatchEvent(new CustomEvent('zavorth:design:patch-geometry', { detail: payload }));
+            } catch (err) {
+              console.debug('[DesignSelectionBridge:geometry-delta]', err);
+            }
+          });
+        }
+      }
+
+      function onPointerUp() {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        if (pendingRaf) {
+          cancelAnimationFrame(pendingRaf);
+          pendingRaf = null;
+        }
+
+        if (lastDispatchedDelta) {
+          const finalPayload = {
+            type: 'zavorth:design:patch-geometry',
+            sessionId: currentSessionId,
+            attemptId: currentAttemptId,
+            round: currentRound,
+            targetAnchor: targetAnchor,
+            delta: lastDispatchedDelta,
+            commit: true,
+          };
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(finalPayload, '*');
+          }
+          try {
+            window.dispatchEvent(new CustomEvent('zavorth:design:patch-geometry', { detail: finalPayload }));
+          } catch (err) {
+            console.debug('[DesignSelectionBridge:geometry-commit]', err);
+          }
+        }
+      }
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    });
+  }
+
   const handlePositions = ['nw', 'ne', 'se', 'sw'];
   for (const pos of handlePositions) {
     const handle = document.createElement('div');
@@ -368,6 +465,7 @@ export class DesignSelectionBridge {
     const left = pos.includes('w') ? '-4px' : 'calc(100% - 4px)';
     const cursor = (pos === 'nw' || pos === 'se') ? 'nwse-resize' : 'nesw-resize';
     handle.setAttribute('style', 'position:absolute;top:' + top + ';left:' + left + ';width:8px;height:8px;background:#38bdf8;border:1px solid #07140f;border-radius:2px;pointer-events:auto;cursor:' + cursor + ';');
+    setupHandleDrag(handle, pos);
     selectBox.appendChild(handle);
   }
 
@@ -538,11 +636,45 @@ export class DesignSelectionBridge {
     updateHoverBox(target);
   }, { passive: true });
 
+  function sanitizePlainText(raw) {
+    if (!raw) return '';
+    return raw
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+      .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
+      .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '')
+      .replace(/<embed\b[^<]*(?:(?!<\/embed>)<[^<]*)*<\/embed>/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/javascript:/gi, '')
+      .replace(/vbscript:/gi, '')
+      .replace(/data:text\/html/gi, '')
+      .replace(/on\w+\s*=/gi, '')
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+      .trim();
+  }
+
   function startInlineTextEdit(el) {
     if (!el || isIgnored(el)) return;
     const originalText = (el.textContent || '').trim();
     el.contentEditable = 'true';
     el.focus();
+
+    function onPaste(e) {
+      e.preventDefault();
+      const clipboard = (e.clipboardData || window.clipboardData);
+      const rawText = clipboard ? clipboard.getData('text/plain') : '';
+      const clean = sanitizePlainText(rawText);
+      if (document.queryCommandSupported && document.queryCommandSupported('insertText')) {
+        document.execCommand('insertText', false, clean);
+      } else {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          range.insertNode(document.createTextNode(clean));
+        }
+      }
+    }
 
     function onKeyDown(e) {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -559,7 +691,8 @@ export class DesignSelectionBridge {
     function finishEdit() {
       el.contentEditable = 'false';
       cleanup();
-      const updatedText = (el.textContent || '').trim();
+      const rawUpdated = (el.textContent || '').trim();
+      const updatedText = sanitizePlainText(rawUpdated);
       if (updatedText !== originalText) {
         const payload = {
           type: 'zavorth:design:text-edit',
@@ -569,6 +702,7 @@ export class DesignSelectionBridge {
           targetAnchor: el.getAttribute('data-zv-id') || buildSelector(el),
           newText: updatedText,
           previousText: originalText,
+          textQuote: getTextQuote(el),
         };
         if (window.parent && window.parent !== window) {
           window.parent.postMessage(payload, '*');
@@ -583,11 +717,13 @@ export class DesignSelectionBridge {
 
     function cleanup() {
       el.removeEventListener('keydown', onKeyDown);
+      el.removeEventListener('paste', onPaste);
       el.removeEventListener('blur', finishEdit);
       if (selectedElement) updateSelectBox(selectedElement);
     }
 
     el.addEventListener('keydown', onKeyDown);
+    el.addEventListener('paste', onPaste);
     el.addEventListener('blur', finishEdit, { once: true });
   }
 

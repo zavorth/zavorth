@@ -22,6 +22,7 @@ export interface DesignTextEditInput {
   readonly targetAnchor: string;
   readonly newText: string;
   readonly attemptId?: string;
+  readonly previousText?: string | null;
   readonly author?: string;
   readonly summary?: string;
 }

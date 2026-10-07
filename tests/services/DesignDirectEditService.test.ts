@@ -281,4 +281,116 @@ describe('DesignDirectEditService (Wave 5 - P7 Text & P8 Geometry / Global Apply
     const sessionAfter = await sessionService.getOrCreate(session.sessionId);
     expect(sessionAfter?.attempts.length).toBe(1);
   });
+
+  it('Phase 3 Directive 1: strictly sanitizes malicious scripts, frames, objects and control characters', () => {
+    const { directEditService } = createTestContext(tempDir);
+
+    const attackVector = '<script>fetch("http://evil.com")</script><iframe src="javascript:alert(1)"></iframe><object data="evil.swf"></object><svg onload=alert(2)>Hello \x00\x07World <style>body{color:red}</style>';
+    const sanitized = directEditService.sanitizePlainText(attackVector);
+
+    expect(sanitized).toBe('Hello World');
+    expect(sanitized).not.toContain('<script>');
+    expect(sanitized).not.toContain('<iframe>');
+    expect(sanitized).not.toContain('<object>');
+    expect(sanitized).not.toContain('<svg');
+    expect(sanitized).not.toContain('<style>');
+    expect(sanitized).not.toContain('javascript:');
+    expect(sanitized).not.toContain('alert');
+  });
+
+  it('Phase 3 Directive 2: client script embeds requestAnimationFrame throttling on handle drag', () => {
+    const script = DesignSelectionBridge.getClientScript({ sessionId: 'sess-raf-test', round: 1 });
+
+    expect(script).toContain('requestAnimationFrame');
+    expect(script).toContain('cancelAnimationFrame');
+    expect(script).toContain('setupHandleDrag');
+    expect(script).toContain('zavorth:design:patch-geometry');
+    expect(script).toContain('sanitizePlainText');
+    expect(script).toContain('paste');
+  });
+
+  it('Phase 3 Directive 3: preserves existing Tailwind utility classes when injecting inline box-model styles', async () => {
+    const { sessionService, directEditService } = createTestContext(tempDir);
+
+    const initialHtml = `<!doctype html>
+<html>
+  <body>
+    <button data-zv-id="cta-tailwind" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-2xl shadow-lg flex items-center gap-2">
+      Launch Console
+    </button>
+  </body>
+</html>`;
+
+    const session = await sessionService.create({
+      summary: 'Initial attempt with Tailwind classes',
+      files: [{ path: 'index.html', content: initialHtml }],
+    });
+
+    const result = await directEditService.applyGeometry({
+      sessionId: session.sessionId,
+      targetAnchor: 'cta-tailwind',
+      delta: { width: 320, height: 60, padding: '16px 24px', margin: '12px auto' },
+      commit: true,
+      summary: 'Adjusted CTA button dimensions and spacing',
+    });
+
+    expect(result.committedAttemptId).toBeDefined();
+
+    const updatedSession = await sessionService.getOrCreate(session.sessionId);
+    const updatedHtml = updatedSession!.attempts[updatedSession!.attempts.length - 1]!.files[0]!.content;
+
+    // 1. Tailwind classes MUST remain 100% intact
+    expect(updatedHtml).toContain('class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-2xl shadow-lg flex items-center gap-2"');
+
+    // 2. Style attribute must be merged cleanly without breaking class or tag
+    expect(updatedHtml).toContain('width: 320px');
+    expect(updatedHtml).toContain('height: 60px');
+    expect(updatedHtml).toContain('padding: 16px 24px');
+    expect(updatedHtml).toContain('margin: 12px auto');
+  });
+
+  it('Phase 3 Directive 4: surgically updates text in nested nodes without corrupting or stripping child elements', async () => {
+    const { sessionService, directEditService } = createTestContext(tempDir);
+
+    const initialHtml = `<!doctype html>
+<html>
+  <body>
+    <p data-zv-id="nested-lead" class="text-base text-slate-300">
+      Built for <strong class="font-bold text-emerald-400">enterprise-grade</strong> autonomous security across all channels.
+    </p>
+  </body>
+</html>`;
+
+    const session = await sessionService.create({
+      summary: 'Initial attempt with nested elements',
+      files: [{ path: 'index.html', content: initialHtml }],
+    });
+
+    // Edit text targeting the trailing phrase while keeping <strong> intact
+    const result = await directEditService.editText({
+      sessionId: session.sessionId,
+      targetAnchor: 'nested-lead',
+      previousText: 'autonomous security across all channels.',
+      newText: 'AI agent operations and unified execution.',
+      author: 'lead_designer',
+    });
+
+    expect(result.round).toBe(2);
+
+    const updatedSession = await sessionService.getOrCreate(session.sessionId);
+    const updatedHtml = updatedSession!.attempts[updatedSession!.attempts.length - 1]!.files[0]!.content;
+
+    // The child <strong> tag and its class must be completely preserved!
+    expect(updatedHtml).toContain('<strong class="font-bold text-emerald-400">enterprise-grade</strong>');
+
+    // The parent <p> tag and its class must be completely preserved!
+    expect(updatedHtml).toContain('<p data-zv-id="nested-lead" class="text-base text-slate-300">');
+
+    // The updated text must be present
+    expect(updatedHtml).toContain('AI agent operations and unified execution.');
+
+    // The previous text must be replaced
+    expect(updatedHtml).not.toContain('autonomous security across all channels.');
+  });
 });
+
