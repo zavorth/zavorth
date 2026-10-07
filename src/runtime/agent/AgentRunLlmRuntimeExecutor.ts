@@ -47,6 +47,7 @@ import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';
 import { SessionModelRouteService } from '../../services/SessionModelRouteService.js';
 import { resolveUserExecutionSandboxPreference } from '../../isolation/userIsolationPreference.js';
+import { classifyHallucinationTurn } from '../../domain/security/HallucinationTurnClassifier.js';
 import { config } from '../../config/index.js';
 /**
  * The agent executor consumes the canonical LLM runtime. `chatDetailed` keeps
@@ -310,18 +311,27 @@ export class AgentRunLlmRuntimeExecutor {
       content || this.emptyModelReplyText(result, initialResult),
       speculativeAutonomy,
     );
-    pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
-    const hallucinationReview = this.hallucinationMitigation.reviewResponse({
-      requestText: request.text,
-      responseText: baseReplyText,
-      channel: request.channel,
-      evidenceTexts: [
-        ...prepared.evidenceTexts,
-        ...toolLoop.evidenceTexts,
-        ...this.buildSpeculativeAutonomyEvidence(speculativeAutonomy),
-      ],
-      toolReceiptCount: prepared.toolReceiptCount + toolLoop.toolReceiptCount,
-    });
+pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
+  const hallucinationEvidenceTexts = [
+  ...prepared.evidenceTexts,
+  ...toolLoop.evidenceTexts,
+  ...this.buildSpeculativeAutonomyEvidence(speculativeAutonomy),
+  ];
+  const hallucinationReceiptCount = prepared.toolReceiptCount + toolLoop.toolReceiptCount;
+  const hallucinationSignals = classifyHallucinationTurn({
+  requestText: request.text,
+  responseText: baseReplyText,
+  toolReceiptCount: hallucinationReceiptCount,
+  hasGroundingEvidence: hallucinationEvidenceTexts.length > 0,
+  });
+  const hallucinationReview = this.hallucinationMitigation.reviewResponse({
+  requestText: request.text,
+  responseText: baseReplyText,
+  channel: request.channel,
+  evidenceTexts: hallucinationEvidenceTexts,
+  toolReceiptCount: hallucinationReceiptCount,
+  ...hallucinationSignals,
+  });
     pipeline.complete('evidence', `groundedness=${hallucinationReview.groundedness}`);
     if (this.memoryPlane) {
       const memoryKeys = this.extractMemoryKeys(run);

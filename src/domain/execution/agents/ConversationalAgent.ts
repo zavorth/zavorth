@@ -57,6 +57,7 @@ import { formatAboutYouInject } from '../../../services/learned-knowledge/AboutY
 import { UserModelFactStore } from '../../../services/user-model/UserModelFactStore.js';
 import { UserModelContextInjectionService } from '../../../services/user-model/UserModelContextInjectionService.js';
 import { captureConversationTurn } from '../../../services/learned-knowledge/ConversationContinuumCapture.js';
+import { classifyHallucinationTurn } from '../../security/HallucinationTurnClassifier.js';
 type InlineData = Array<{ mimeType: string; data: string }>;
 type ConversationalToolTelemetry = {
   exposedToolNames: string[];
@@ -590,13 +591,20 @@ export class ConversationalAgent {
       }
     }
 
-    const hallucinationReview = this.hallucinationMitigation.reviewResponse({
-      requestText: userMessage,
-      responseText,
-      channel: options?.surface || null,
-      evidenceTexts: groundingEvidenceTexts,
-      toolReceiptCount,
-    });
+const hallucinationSignals = classifyHallucinationTurn({
+  requestText: userMessage,
+  responseText,
+  toolReceiptCount,
+  hasGroundingEvidence: groundingEvidenceTexts.length > 0,
+  });
+  const hallucinationReview = this.hallucinationMitigation.reviewResponse({
+  requestText: userMessage,
+  responseText,
+  channel: options?.surface || null,
+  evidenceTexts: groundingEvidenceTexts,
+  toolReceiptCount,
+  ...hallucinationSignals,
+  });
     let safeResponseText = hallucinationReview.outputText;
     const escalation = this.resolveExecutionEscalation(safeResponseText, mode, options);
 
