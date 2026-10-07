@@ -146,6 +146,12 @@ export function resolveProjectionMode(
       }
       return 'text_only';
     }
+    case 'code_entry': {
+      if (has('slash_commands')) {
+        return 'slash_commands';
+      }
+      return 'text_only';
+    }
     default:
       return 'text_only';
   }

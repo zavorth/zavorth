@@ -245,6 +245,25 @@ export function projectSemanticCard(
         }
         break;
       }
+      case 'code_entry': {
+        // Typed-confirmation capture: rich consumers may render an input bound
+        // to the command; every surface always receives the manual path, so a
+        // text-only channel never loses the challenge.
+        anyTextFallback = true;
+        actions.push({
+          id: control.id,
+          label: control.label,
+          kind: 'command',
+          style: 'primary',
+          command: control.command,
+          callbackData: null,
+          href: null,
+          description: control.placeholder ?? null,
+        });
+        textLines.push('');
+        textLines.push(`${control.label}: send "${control.command} <text>"`);
+        break;
+      }
       default:
         break;
     }
