@@ -356,6 +356,7 @@ export class CanvasPreviewServer {
     response: http.ServerResponse,
   ): void {
     const shareService = getDefaultCanvasShareLinkService();
+    const validation = shareService.validateAccess(token, 'view');
     if (!validation.allowed || !validation.link) {
       this.respond(
         response,
