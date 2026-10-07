@@ -288,7 +288,7 @@ export class ZavorthSentinelDaemon {
       }
 
       default:
-        return { id: msg.id, ok: false, error: `Unsupported action: ${(msg as Record<string, unknown>).action}` };
+        return { id: (msg as unknown as { id: string }).id, ok: false, error: `Unsupported action: ${String((msg as unknown as { action: unknown }).action)}` };
     }
   }
 }
