@@ -557,15 +557,17 @@ describe('Zavorth live CLI namespaces', () => {
 
   test('runs due cron jobs and reschedules interval jobs', async () => {
     const root = makeRoot();
+    // The unified engine has no operator worker pass; --legacy-cron rides the
+    // documented JSON-collection escape hatch that still supports add + worker.
     await runZavorthLiveNamespaceCommand({
       projectRoot: root,
       command: 'cron',
-      args: ['add', 'heartbeat', '--id', 'cron-heartbeat', '--command', 'node -e "console.log(1)"', '--every-ms', '60000'],
+      args: ['add', 'heartbeat', '--legacy-cron', '--id', 'cron-heartbeat', '--command', 'node -e "console.log(1)"', '--every-ms', '60000'],
     });
     const worker = await runZavorthLiveNamespaceCommand({
       projectRoot: root,
       command: 'cron',
-      args: ['worker', '--yes'],
+      args: ['worker', '--legacy-cron', '--yes'],
     });
     const records = JSON.parse(fs.readFileSync(path.join(root, '.zavorth', 'cron-jobs.json'), 'utf8'));
 
