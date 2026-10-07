@@ -58,6 +58,17 @@ import { StructuredOutputBoundary } from './StructuredOutputBoundary.js';
 import { ContextPressureTelemetryService, type ContextPressureSnapshot } from '../diagnostics/ContextPressureTelemetryService.js';
 import { getProviderPlugin } from '../../providers/plugin/ProviderPluginSeam.js';
 import { randomUUID } from 'crypto';
+import {
+  abortableDelay,
+  isAbortError,
+  normalizeUrl,
+  throwIfAborted,
+  toAbortError,
+} from './LlmRuntimeAbortUtils.js';
+import {
+  optimizePromptCacheForProvider as optimizePromptCacheForProviderBridge,
+  type PromptCacheOptimizationResult,
+} from './LlmPromptCacheOptimizerBridge.js';
 import { UniversalPromptCacheOptimizerService } from '../../domain/providers/application/services/UniversalPromptCacheOptimizerService.js';
 import type {
   OptimizedPromptCacheResult,
@@ -1020,128 +1031,21 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     };
   }
 
-  /**
-   * Prompt-cache optimization for one provider/model attempt (H7 wiring).
-   * Runs on the prompt build path BEFORE the adapter call; the strategy is
-   * resolved from the route's structured capabilities through the optimizer's
-   * data-driven protocol registry. Pass-through keeps the prompt untouched.
-   */
   private optimizePromptCacheForProvider(
     messages: ChatMessage[],
     tools: ToolDefinition[] | undefined,
     providerName: string,
     modelName: string | null,
-  ): {
-    messages: ChatMessage[];
-    tools: ToolDefinition[] | undefined;
-    metadata?: Record<string, unknown>;
-  } {
-    const partition = this.buildPromptCacheTierPartition(messages, tools);
-    const context = this.resolvePromptCacheContext(providerName, modelName);
-    let optimized: OptimizedPromptCacheResult;
-    try {
-      optimized = this.promptCacheOptimizer.optimize(partition, context);
-    } catch (error: unknown) {
-      // Fail-open: caching is an optimization, never a correctness gate — but
-      // never silently: the degradation is logged with the cause.
-      logger.warn('[Llm Runtime] Prompt cache optimization failed; sending unoptimized prompt', {
-        providerName,
-        modelName,
-        error: this.errorMessage(error),
-      });
-      return { messages, tools };
-    }
-    if (optimized.strategyKind === 'pass-through') {
-      // No real cache support reported: the prompt is passed through verbatim.
-      return { messages, tools };
-    }
-    const savings = this.promptCacheOptimizer.calculateSavings(optimized, {
-      provider: providerName,
-      ...(modelName ? { modelId: modelName } : {}),
-    });
-    logger.info('[Llm Runtime] Prompt cache strategy applied', {
+  ): PromptCacheOptimizationResult {
+    return optimizePromptCacheForProviderBridge(
+      this.promptCacheOptimizer,
+      this.routeResolver,
+      messages,
+      tools,
       providerName,
       modelName,
-      strategy: optimized.strategyKind,
-      cacheControlPoints: optimized.cacheControlPoints,
-      estimatedSavingsUsd: savings.estimatedSavingsUsd,
-    });
-    return {
-      messages: optimized.messages,
-      tools: optimized.tools,
-      metadata: {
-        promptCache: {
-          strategy: optimized.strategyKind,
-          cacheControlPoints: optimized.cacheControlPoints,
-          prefixTokens: optimized.estimatedPrefixTokens,
-          dynamicTokens: optimized.estimatedDynamicTokens,
-          estimatedSavingsUsd: savings.estimatedSavingsUsd,
-          ...(optimized.cacheKeyCandidate ? { cacheKeyCandidate: optimized.cacheKeyCandidate } : {}),
-        },
-      },
-    };
-  }
-
-  /** Splits a sanitized message list into the canonical prompt cache tiers. */
-  private buildPromptCacheTierPartition(
-    messages: ChatMessage[],
-    tools: ToolDefinition[] | undefined,
-  ): PromptCacheTierPartition {
-    const leadingSystemContents: string[] = [];
-    let cursor = 0;
-    while (cursor < messages.length && messages[cursor].role === 'system') {
-      leadingSystemContents.push(String(messages[cursor].content || ''));
-      cursor += 1;
-    }
-    const conversation = messages.slice(cursor);
-    const ephemeralTurn = conversation.length > 0 ? conversation[conversation.length - 1] : undefined;
-    const conversationHistory = conversation.length > 1 ? conversation.slice(0, -1) : [];
-    return {
-      tierA_systemInstruction: leadingSystemContents.join('\n\n'),
-      ...(tools ? { tierB_canonicalTools: tools } : {}),
-      ...(conversationHistory.length > 0 ? { tierD_conversationHistory: conversationHistory } : {}),
-      ...(ephemeralTurn ? { tierE_ephemeralTurn: ephemeralTurn } : {}),
-    };
-  }
-
-  /**
-   * Structured cache context for the optimizer: the resolved route's protocol
-   * and promptCaching capability. Route failures degrade to pass-through with
-   * a logged warn (providers without canonical route metadata cannot report
-   * real cache support).
-   */
-  private resolvePromptCacheContext(
-    providerName: string,
-    modelName: string | null,
-  ): {
-    provider: string;
-    modelId?: string;
-    protocol?: string;
-    supportsPromptCache?: boolean;
-  } {
-    try {
-      const route = this.routeResolver.resolve({
-        ...(providerName ? { providerName } : {}),
-        ...(modelName ? { modelName } : {}),
-      });
-      return {
-        provider: providerName,
-        ...(modelName ? { modelId: modelName } : {}),
-        protocol: route.protocol,
-        supportsPromptCache: route.capabilities.promptCaching === true,
-      };
-    } catch (error: unknown) {
-      logger.warn('[Llm Runtime] Prompt cache route resolution failed; pass-through selected', {
-        providerName,
-        modelName,
-        error: this.errorMessage(error),
-      });
-      return {
-        provider: providerName,
-        ...(modelName ? { modelId: modelName } : {}),
-        supportsPromptCache: false,
-      };
-    }
+      (err) => this.errorMessage(err),
+    );
   }
 
   public isProviderAvailable(name: string): boolean {
@@ -1491,77 +1395,24 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     return redactSensitiveText(error instanceof Error ? error.message : String(error || 'unknown error'));
   }
 
-  /** Bounded, abort-aware retry sleep: abort wins immediately over the backoff wait. */
   private async abortableDelay(ms: number, signal?: AbortSignal | null): Promise<void> {
-    if (ms <= 0) {
-      this.throwIfAborted(signal);
-      return;
-    }
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        cleanup();
-        resolve();
-      }, ms);
-      const onAbort = (): void => {
-        cleanup();
-        reject(this.toAbortError(signal?.reason));
-      };
-      const cleanup = (): void => {
-        clearTimeout(timer);
-        signal?.removeEventListener('abort', onAbort);
-      };
-      if (signal) {
-        if (signal.aborted) {
-          cleanup();
-          reject(this.toAbortError(signal.reason));
-          return;
-        }
-        signal.addEventListener('abort', onAbort, { once: true });
-      }
-    });
+    return abortableDelay(ms, signal);
   }
 
   private throwIfAborted(signal?: AbortSignal | null): void {
-    if (!signal?.aborted) {
-      return;
-    }
-    throw this.toAbortError(signal.reason);
+    throwIfAborted(signal);
   }
 
   private isAbortError(error: unknown, signal?: AbortSignal | null): boolean {
-    if (signal?.aborted) {
-      return true;
-    }
-    if (!error || typeof error !== 'object') {
-      return false;
-    }
-    const record = error as { name?: unknown; code?: unknown; message?: unknown };
-    const message = String(record.message || '').toLowerCase();
-    return String(record.name || '') === 'AbortError'
-      || String(record.code || '') === 'ABORT_ERR'
-      || message.includes('aborted')
-      || message.includes('aborterror');
+    return isAbortError(error, signal);
   }
 
   private toAbortError(error: unknown): Error {
-    if (error instanceof Error && this.isAbortError(error)) {
-      return error;
-    }
-    const abortError = new Error('LLM request aborted.');
-    abortError.name = 'AbortError';
-    if (error !== undefined) {
-      (abortError as Error & { cause?: unknown }).cause = error;
-    }
-    return abortError;
+    return toAbortError(error);
   }
 
   private normalizeUrl(url: string): string {
-    const trimmed = String(url || '').trim().toLowerCase();
-    let end = trimmed.length;
-    while (end > 0 && trimmed[end - 1] === '/') {
-      end--;
-    }
-    return trimmed.substring(0, end);
+    return normalizeUrl(url);
   }
 
   private router: LLMRouterService | null = null;
