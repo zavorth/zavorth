@@ -31,23 +31,9 @@ import type { SurfaceDecisionResolveInput } from '../../../../../../services/app
 import {
   HeadlessPermissionDecisionService,
 } from '../../../../../../services/approvals/HeadlessPermissionDecisionService.js';
-import { OperatorDecisionSpineService } from '../../../../../surface/application/decision-spine/index.js';
-import type { OperatorDecisionSpineServiceDeps } from '../../../../../surface/application/decision-spine/index.js';
+import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
+import type { ChannelOperatorDecisionSpineDeps } from '../../../../application/surface-ports/ChannelSurfaceOpsPort.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
-import {
-  applySurfaceLifecycleOp,
-  buildPostDecisionLifecycle,
-  clearPendingSurfaceApprovalsByApprovalId,
-  InboundReactionResolutionService,
-  isPermissionDecisionEvent,
-  isUndoEvent,
-  parseReactionConfirmation,
-  parseSurfaceInteraction,
-  processVoiceReply,
-  registerPermissionReactionActions,
-  resolvePendingSurfaceApproval,
-  toPermissionApprovalArgs,
-} from '../../../../../surface/application/surface-projection/index.js';
 import { config } from '../../../../../../config/index.js';
 
 type TelegramMessageEditContext = {
@@ -85,7 +71,7 @@ export type TelegramPermissionControllerDeps = {
   /** Injection seam for a pre-wired decision spine; self-built when absent. */
   decisionSpine?: SurfaceDecisionSpine;
   /** Opt-in spine advisor; OFF (unused) when omitted. */
-  smartAdvisor?: OperatorDecisionSpineServiceDeps['smartAdvisor'];
+  smartAdvisor?: ChannelOperatorDecisionSpineDeps['smartAdvisor'];
 };
 
 export class TelegramPermissionController {
@@ -163,7 +149,7 @@ export class TelegramPermissionController {
         this.permissionPresentation.buildPermissionDecisionSurfaceResponse(permission, action),
       externalExecutorAgentId: config.externalExecutorAgentId,
     });
-    this.decisionSpine = deps.decisionSpine ?? new OperatorDecisionSpineService({
+    this.decisionSpine = deps.decisionSpine ?? resolveChannelSurfaceOps().createOperatorDecisionSpine({
       taskApproval: this.taskApproval,
       listPendingTaskApprovalRefs: () => this.listPendingTaskApprovalRefs(),
       headlessPermissions: this.headlessPermissions,
@@ -311,7 +297,7 @@ export class TelegramPermissionController {
     const messageId = String(reactionUpdate.message_id || '').trim();
     if (!chatId) return;
 
-    const pending = resolvePendingSurfaceApproval({
+    const pending = resolveChannelSurfaceOps().resolvePendingApproval({
       surface: 'telegram',
       chatId,
       messageId,
@@ -327,10 +313,10 @@ export class TelegramPermissionController {
       return;
     }
 
-    registerPermissionReactionActions(messageId);
+    resolveChannelSurfaceOps().registerPermissionReactionActions(messageId);
 
     const actorId = String(reactionUpdate.user?.id || ctx.from?.id || '').trim() || 'unknown';
-    const resolution = InboundReactionResolutionService.getInstance().resolveInboundReaction(
+    const resolution = resolveChannelSurfaceOps().resolveInboundReaction(
       {
         channelId: 'telegram',
         chatId,
@@ -362,7 +348,7 @@ export class TelegramPermissionController {
       return;
     }
 
-    const permission = toPermissionApprovalArgs(event);
+    const permission = resolveChannelSurfaceOps().toPermissionApprovalArgs(event);
     if (!permission) return;
 
     if (permission.choice === 'deny') {
@@ -370,7 +356,7 @@ export class TelegramPermissionController {
     } else {
       await this.taskApproval.handleApproval(ctx, `${permission.taskId} ${permission.choice}`);
     }
-    clearPendingSurfaceApprovalsByApprovalId(permission.taskId);
+    resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(permission.taskId);
   }
 
   /**
@@ -384,11 +370,11 @@ export class TelegramPermissionController {
     const chatId = ctx.chat?.id != null ? String(ctx.chat.id) : '';
     if (!chatId || !String(transcript || '').trim()) return false;
 
-    const pending = resolvePendingSurfaceApproval({ surface: 'telegram', chatId });
+    const pending = resolveChannelSurfaceOps().resolvePendingApproval({ surface: 'telegram', chatId });
 
     // High-risk confirmation follow-up: "yes <id> once"
     if (pending?.highRisk) {
-      const confirmed = parseReactionConfirmation(transcript, {
+      const confirmed = resolveChannelSurfaceOps().parseReactionConfirmation(transcript, {
         approvalId: pending.approvalId,
         choice: 'once',
       });
@@ -397,7 +383,7 @@ export class TelegramPermissionController {
           this.assertUserIsAdmin(ctx);
           this.assertHostWritable();
           await this.taskApproval.handleApproval(ctx, `${pending.approvalId} once`);
-          clearPendingSurfaceApprovalsByApprovalId(pending.approvalId);
+          resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(pending.approvalId);
           return true;
         } catch {
           return false;
@@ -405,7 +391,7 @@ export class TelegramPermissionController {
       }
     }
 
-    const result = await processVoiceReply({
+    const result = await resolveChannelSurfaceOps().processVoiceReply({
       surface: 'telegram',
       transcript,
       actorId: ctx.from?.id?.toString() || null,
@@ -421,12 +407,12 @@ export class TelegramPermissionController {
 
     if (!result.ok) return false;
     const event = result.event;
-    if (!isPermissionDecisionEvent(event) && event.kind === 'unknown') {
+    if (!resolveChannelSurfaceOps().isPermissionDecisionEvent(event) && event.kind === 'unknown') {
       return false;
     }
 
     // Inject pending approval id when user said "once" / "deny" without id
-    let permission = toPermissionApprovalArgs(event);
+    let permission = resolveChannelSurfaceOps().toPermissionApprovalArgs(event);
     if (!permission && pending && event.choice) {
       permission = { taskId: pending.approvalId, choice: event.choice };
     }
@@ -440,7 +426,7 @@ export class TelegramPermissionController {
       } else {
         await this.taskApproval.handleApproval(ctx, `${permission.taskId} ${permission.choice}`);
       }
-      clearPendingSurfaceApprovalsByApprovalId(permission.taskId);
+      resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(permission.taskId);
       return true;
     } catch {
       return false;
@@ -449,7 +435,7 @@ export class TelegramPermissionController {
 
   public async handleTaskCallback(ctx: Context, data: string): Promise<void> {
     const raw = String(data || '').trim();
-    const event = parseSurfaceInteraction({
+    const event = resolveChannelSurfaceOps().parseSurfaceInteraction({
       surface: 'telegram',
       raw,
       kindHint: 'callback',
@@ -462,7 +448,7 @@ export class TelegramPermissionController {
       return;
     }
 
-    if (isUndoEvent(event)) {
+    if (resolveChannelSurfaceOps().isUndoEvent(event)) {
       const taskId = String(event.approvalId || '').trim();
       try {
         this.assertUserIsAdmin(ctx);
@@ -483,7 +469,7 @@ export class TelegramPermissionController {
       return;
     }
 
-    const permission = toPermissionApprovalArgs(event);
+    const permission = resolveChannelSurfaceOps().toPermissionApprovalArgs(event);
     if (!permission) {
       await ctx.answerCallbackQuery({ text: 'Invalid action.' }).catch(() => undefined);
       return;
@@ -529,13 +515,13 @@ export class TelegramPermissionController {
     // F5a — clear controls after decision (lifecycle op; best-effort)
     const messageId = String(ctx.callbackQuery?.message?.message_id || '').trim();
     const messageCtx = ctx as unknown as TelegramMessageEditContext;
-    for (const op of buildPostDecisionLifecycle({
+    for (const op of resolveChannelSurfaceOps().buildPostDecisionLifecycle({
       surface: 'telegram',
       choice,
       approvalId: taskId,
       allowed: choice !== 'deny',
     })) {
-      await applySurfaceLifecycleOp(
+      await resolveChannelSurfaceOps().applySurfaceLifecycleOp(
         {
           surface: 'telegram',
           editMessage: async (id, text, options) => {

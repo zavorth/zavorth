@@ -42,6 +42,7 @@ import {
 import { getDefaultWorkspace, persistTask } from '../../../../../../gateways/channels/telegram/TelegramTaskSupport.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from '../../../../../../bootstrap/ServiceTokens.js';
+import { registerDefaultChannelSurfaceOps } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
 
 import type { BotGatewayRuntimeOptions } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
 import type { Bot, Context, InlineKeyboard } from 'grammy';
@@ -166,6 +167,9 @@ export function initializeBotGatewayControllers(
   productObservabilityService: ProductObservabilityService,
   _runtimeOptions?: BotGatewayRuntimeOptions,
 ): void {
+  // Wire the default surface-bridge binding before the first reply so every
+  // transport consumer resolves the surface ops port through the registry.
+  registerDefaultChannelSurfaceOps();
   gateway.operatorModeService = resolveOrRegister(
     ServiceTokens.OperatorSurfaceModeService,
     () => new OperatorModeService(),

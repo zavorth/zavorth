@@ -1,11 +1,11 @@
 import type { PermissionRequest, PermissionStatus } from '@zavorth/contracts/PermissionRequest.js';
 import {
   createSurfaceResponse,
-  renderPlainSurfaceResponse,
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '@zavorth/domain/surface/application/surface-response/index.js';
+} from '@zavorth/contracts/surface/SurfaceResponseContract.js';
+import { renderPlainSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { TelegramPermissionDecisionPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionPresentationService.js';
 
 import { TelegramPermissionPromptPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPromptPresentationService.js';

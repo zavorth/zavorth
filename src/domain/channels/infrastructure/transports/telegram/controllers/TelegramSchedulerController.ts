@@ -1,4 +1,4 @@
-﻿import { Context } from 'grammy';
+import { Context } from 'grammy';
 import { ZavorthAutomationActionService } from '@zavorth/services/ZavorthAutomationActionService.js';
 import { ZavorthAutomationControlPlaneService } from '@zavorth/services/ZavorthAutomationControlPlaneService.js';
 import { SchedulerService } from '@zavorth/services/SchedulerService.js';
@@ -8,7 +8,7 @@ import {
   buildReportSurfaceResponse,
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,
-} from '@zavorth/domain/surface/application/surface-response/index.js';
+} from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

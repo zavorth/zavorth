@@ -10,7 +10,7 @@ import type {
 } from '@zavorth/runtime/workflows/WorkflowRunService.js';
 import { telegramLegacySurfacePolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramLegacySurfacePolicyService.js';
 
-import { buildTaskEventSurfaceResponse } from '@zavorth/domain/surface/application/surface-response/index.js';
+import { buildTaskEventSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 
 type ExecutionControllerLike = {

@@ -8,15 +8,13 @@ import {
   buildSelfmodApprovalCardSpec,
   selfmodNoRegistryNote,
 } from '../../../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
-import { ApprovalCardEngine } from '../../../../../../domain/surface/application/approval-card/index.js';
+import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 import {
   SelfModificationCommandService,
   SelfModificationPreviewResult,
   SelfModificationRollbackResult,
 } from '../../../../../../services/SelfModificationCommandService.js';
-
-const selfmodApprovalCardEngine = new ApprovalCardEngine();
 
 type PersistTaskFn = (task: Task) => void;
 
@@ -213,7 +211,7 @@ export class TelegramSelfModificationExecutionService {
         channel: 'telegram',
       });
       if (spec) {
-        const card = await selfmodApprovalCardEngine.render(spec);
+        const card = await resolveChannelSurfaceOps().renderApprovalCard(spec);
         try {
           await replyWithTelegramSurfaceResponse(ctx, card.surfaceResponse, {
             maxActionsPerRow: 2,

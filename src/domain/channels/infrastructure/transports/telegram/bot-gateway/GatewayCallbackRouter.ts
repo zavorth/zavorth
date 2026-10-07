@@ -1,6 +1,6 @@
 import type { Context } from 'grammy';
 import type { KanbanComment } from '../../../../../../services/plugins/KanbanSQLiteDispatcherService.js';
-import { normalizeSharedSurfaceCommandCallback } from '../../../../../surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
+import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { logger } from '../../../../../../logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
@@ -73,7 +73,7 @@ export class GatewayCallbackRouter {
         return;
       }
 
-      const sharedSurfaceCommand = normalizeSharedSurfaceCommandCallback(data);
+      const sharedSurfaceCommand = resolveChannelSurfaceOps().normalizeSharedSurfaceCommandCallback(data);
       if (sharedSurfaceCommand && this.deps.handleSurfaceCommandCallback) {
         await ctx.answerCallbackQuery();
         await this.deps.handleSurfaceCommandCallback(ctx, sharedSurfaceCommand);

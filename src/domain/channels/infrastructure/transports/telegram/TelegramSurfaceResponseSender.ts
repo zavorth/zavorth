@@ -2,20 +2,10 @@ import type { Context } from 'grammy';
 import type {
   SurfaceRenderOptions,
   SurfaceResponse,
-} from '../../../../surface/application/surface-response/index.js';
-import {
-  resolveSurfaceProfileForChannel,
-  SurfaceAffordancePortRegistry,
-} from '../../../../surface/application/surface-affordance/index.js';
-import {
-  explainSurfaceProjection,
-  projectResponseForChannel,
-  recordSurfaceProjectionTelemetry,
-  registerPendingSurfaceApproval,
-} from '../../../../surface/application/surface-projection/index.js';
+} from '../../../../../contracts/surface/SurfaceResponseContract.js';
+import { resolveChannelSurfaceOps } from '../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { TelegramSurfaceReactionAdapter } from '../../../../../infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { TaskLifecycleAffordanceService } from '../../../../surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import { ChannelPiiRedactionService } from '../../../../../channels/security/ChannelPiiRedactionService.js';
 import { adaptMarkdownTables } from '../../../../../channels/format/ChannelTableFormatAdapter.js';
 import { splitIntoSemanticChunks } from '../../../../../channels/format/ChannelSemanticChunker.js';
@@ -55,15 +45,16 @@ export async function replyWithTelegramSurfaceResponse(
   response: SurfaceResponse,
   options: TelegramSurfaceReplyOptions = {},
 ): Promise<TelegramSurfaceReplyResult> {
-  const profile = resolveSurfaceProfileForChannel('telegram');
-  const output = projectResponseForChannel('telegram', response, options, { profile });
+  const ops = resolveChannelSurfaceOps();
+  const profile = ops.resolveProfileForChannel('telegram');
+  const output = ops.projectForChannel('telegram', response, options, { profile });
 
-  const explain = explainSurfaceProjection({
+  const explain = ops.explainProjection({
     channel: 'telegram',
     profile,
     projectorOutput: output,
   });
-  recordSurfaceProjectionTelemetry({
+  ops.recordProjectionTelemetry({
     channel: 'telegram',
     profileId: profile.id,
     usedNativeButtons: output.usedNativeButtons,
@@ -113,7 +104,7 @@ export async function replyWithTelegramSurfaceResponse(
   const trackTaskId = String(options.trackTaskId || response.metadata?.taskId || response.metadata?.task_id || '').trim();
 
   if (trackId && chatId && messageId != null) {
-    registerPendingSurfaceApproval({
+    ops.registerPendingApproval({
       approvalId: trackId,
       surface: 'telegram',
       chatId,
@@ -124,7 +115,7 @@ export async function replyWithTelegramSurfaceResponse(
   }
 
   if (trackTaskId && chatId && messageId != null) {
-    TaskLifecycleAffordanceService.getInstance().registerAnchor({
+    ops.registerTaskLifecycleAnchor({
       taskId: trackTaskId,
       channelId: 'telegram',
       chatId,
@@ -145,14 +136,14 @@ export async function replyWithTelegramSurfaceResponse(
       : [];
 
   if (reactionsToApply.length > 0 && chatId && messageId != null) {
-    const registry = SurfaceAffordancePortRegistry.getInstance();
-    if (!registry.getReactionPort('telegram') && ctx.api && typeof ctx.api.setMessageReaction === 'function') {
-      registry.registerReactionPort(
+    ops.ensureReactionPort({
+      channel: 'telegram',
+      canRegister: Boolean(ctx.api && typeof ctx.api.setMessageReaction === 'function'),
+      createPort: () =>
         new TelegramSurfaceReactionAdapter(async (targetChatId, targetMsgId, reaction) => {
           await ctx.api.setMessageReaction(targetChatId, targetMsgId, [{ type: 'emoji', emoji: reaction as never }]);
         }),
-      );
-    }
+    });
 
     // Register the read-only capability probe once: getMe proves the bot
     // identity is reachable; getMyCommands proves the slash surface that
@@ -183,7 +174,7 @@ export async function replyWithTelegramSurfaceResponse(
 
     try {
       for (const emoji of reactionsToApply) {
-        const reactionRes = await registry.applyReaction({
+        const reactionRes = await ops.applyReaction({
           channel: 'telegram',
           chatId,
           messageId,

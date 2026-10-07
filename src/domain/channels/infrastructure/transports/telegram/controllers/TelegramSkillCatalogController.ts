@@ -1,9 +1,9 @@
-﻿import { Context } from 'grammy';
+import { Context } from 'grammy';
 import { SkillMcpSidecarService } from '../../../../../../services/SkillMcpSidecarService.js';
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
 import { UniversalSkillBridgeActivationService } from '../../../../../../services/UniversalSkillBridgeActivationService.js';
-import { buildReportSurfaceResponse } from '../../../../../surface/application/surface-response/index.js';
+import { buildReportSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 
 type TelegramSkillCatalogControllerDeps = {

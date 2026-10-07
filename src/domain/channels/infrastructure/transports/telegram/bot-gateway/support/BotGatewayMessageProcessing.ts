@@ -298,7 +298,7 @@ async function tryHandleExplicitAgentApproval(
   if (result.surfaceResponse) {
     try {
       const { replyWithSharedSurfaceResponse } = await import(
-        '../../../../../../surface/presentation/shared-surface/SharedSurfaceResponseSender.js'
+        '../../../../../../../gateways/channels/shared/SharedSurfaceResponseSender.js'
       );
       // Prefer presentation text (includes receipt decoration) when available.
       const response = {

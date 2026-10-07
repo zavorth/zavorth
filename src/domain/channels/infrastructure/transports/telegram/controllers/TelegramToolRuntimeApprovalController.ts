@@ -1,10 +1,10 @@
 import { Context, InlineKeyboard } from 'grammy';
 import {
   createSurfaceResponse,
-  renderTelegramSurfaceResponse,
   type SurfaceResponse,
-} from '../../../../../surface/application/surface-response/index.js';
-import { clearPendingSurfaceApprovalsByApprovalId } from '../../../../../surface/application/surface-projection/index.js';
+} from '../../../../../../contracts/surface/SurfaceResponseContract.js';
+import { renderTelegramSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import {
   TelegramEchoSurfaceClient,
   type TelegramEchoPermission,
@@ -41,7 +41,7 @@ const MAX_LISTED_APPROVALS = 5;
  * (clearPendingSurfaceApprovalsByApprovalId). What deliberately stays outside
  * the spine is the DECISION itself: Echo permissions live in the external Echo
  * runtime's own permission store and are resolved through its HTTP client, so
- * the coordinator's universal-run gateway port can never see or decide them —
+ * the coordinator's universal-run gateway port can never see or decide them â€”
  * bridging those ids into ApprovalCoordinator would let chat tokens resolve
  * decisions owned by another runtime.
  */
@@ -57,7 +57,7 @@ export class TelegramEchoApprovalController {
       const result = await client.resolvePermission(id, parsed.action === 'approve');
       // Spine-parity dismissal: a decided Echo permission retires every
       // rendered presenter of it across surfaces, not just this chat's card.
-      clearPendingSurfaceApprovalsByApprovalId(id);
+      resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(id);
       await replyWithTelegramSurfaceResponse(
         ctx,
         this.buildResolutionSurfaceResponse(result.status || parsed.action, id, client.getSurfaceContext()),
@@ -80,7 +80,7 @@ export class TelegramEchoApprovalController {
     const result = await client.resolvePermission(id, parsed.approved);
     // Spine-parity dismissal: a decided Echo permission retires every
     // rendered presenter of it across surfaces, not just this chat's card.
-    clearPendingSurfaceApprovalsByApprovalId(id);
+    resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(id);
     const response = this.buildResolutionSurfaceResponse(
       result.status || (parsed.approved ? 'approved' : 'denied'),
       id,

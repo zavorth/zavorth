@@ -8,9 +8,9 @@ import { SkillLibraryPresentationService } from '../../../../../../services/Skil
 import { getDefaultCapabilityRegistry } from '../../../../../../capabilities/CapabilityRegistry.js';
 import {
   createSurfaceResponse,
-  renderPlainSurfaceResponse,
   type SurfaceResponse,
-} from '../../../../../surface/application/surface-response/index.js';
+} from '../../../../../../contracts/surface/SurfaceResponseContract.js';
+import { renderPlainSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 
 import type {
   CapabilityApprovalRequest,
