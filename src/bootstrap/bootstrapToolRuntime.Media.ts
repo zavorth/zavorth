@@ -27,6 +27,7 @@ import { DesignShareTool } from '../tools/DesignShareTool.js';
 import { DesignPreviewTool } from '../tools/DesignPreviewTool.js';
 import { DesignTokenTool } from '../tools/DesignTokenTool.js';
 import { SandboxServeTool } from '../tools/SandboxServeTool.js';
+import { WebCaptureTool } from '../tools/WebCaptureTool.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { config as runtimeConfig } from '../config/index.js';
 
@@ -88,4 +89,5 @@ export function registerMediaTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new DesignPreviewTool());
   toolRegistry.register(new DesignTokenTool());
   toolRegistry.register(new SandboxServeTool());
+  toolRegistry.register(new WebCaptureTool());
 }

@@ -439,4 +439,15 @@ export const SURFACE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinitio
     canMutateHost: false,
     description: 'Starts, inspects, stops, or lists long-lived sandboxed application servers for Zavorth Studio with strict 127.0.0.1 binding, port allowlists, approval gating, and 30-min TTL.',
   },
+  {
+    toolName: 'zavorth_web_capture',
+    surface: 'native-tool',
+    capabilities: ['network', 'local-observation', 'audit'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    canExfiltrateData: false,
+    canExecuteCode: false,
+    canMutateHost: false,
+    description: 'Safely inspects external web page styling, taking layout screenshot and extracting concise design tokens under 300 tokens with strict SSRF filtering and resource blocking.',
+  },
 ];

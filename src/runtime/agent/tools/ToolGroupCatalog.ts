@@ -301,6 +301,21 @@ const TOOL_GROUP_ENTRIES: ToolGroupCatalogEntry[] = [
     ],
   },
   {
+    id: 'zavorth_web_capture',
+    group: 'network',
+    risk: 'safe',
+    requiresApproval: false,
+    description: 'Safely inspects external web page styling, taking layout screenshot and extracting concise design tokens under 300 tokens with strict SSRF filtering and resource blocking.',
+    policyTags: [
+      'capability:studio-design',
+      'group:network',
+      'risk:safe',
+      'design-canvas',
+      'web-capture',
+      'tokens',
+    ],
+  },
+  {
     id: 'zavorth_sandbox_serve',
     group: 'local_control',
     risk: 'danger',
