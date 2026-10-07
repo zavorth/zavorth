@@ -202,23 +202,23 @@ type Runtime = {
 const MAX_NATIVE_TOOL_ROUNDS = 5;
 const HARD_NATIVE_TOOL_ROUNDS = 12;
 const MAX_NATIVE_TOOL_CALLS_PER_ROUND = 8;
-const MAX_EXPOSED_NATIVE_TOOLS = 12;
+
 const MAX_CATALOG_MATERIALIZED_TOOLS = 4;
 const NATIVE_TOOL_CONTEXT_CHARS = 60_000;
-const COMPACT_TOOL_CATALOG_NAME = 'zavorth_tool_catalog';
-const TOOL_PLANNER_NAME = 'zavorth_tool_plan';
+
+
 const TOOL_EFFECT_REGISTRY = new ToolEffectRegistry();
 
-type ToolCatalogState = {
-  allTools: ToolDefinition[];
-  exposedToolNames: Set<string>;
-};
 
-type ToolCallRepair = {
-  toolCall: ToolCall;
-  repaired: boolean;
-  reason?: string;
-};
+
+
+
+
+
+
+
+
+
 type ExecuteToolAttemptResult = {
   output: string;
   attempts: number;

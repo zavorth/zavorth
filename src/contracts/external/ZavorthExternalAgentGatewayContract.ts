@@ -34,7 +34,7 @@ export type ZavorthExternalAgentProfile = {
   endpoint: string | null;
   acp: {
     serverId: string | null;
-    transport: 'local-jsonrpc' | 'stdio-jsonrpc' | 'acp-sdk-stdio' | null;
+    transport: 'local-jsonrpc' | 'stdio-jsonrpc' | 'acp-sdk-stdio' | 'mock-jsonrpc' | null;
   };
   promptMode: 'stdin' | 'arg' | 'json';
   /** Session resume configuration; absent/none means every invocation is fresh. */

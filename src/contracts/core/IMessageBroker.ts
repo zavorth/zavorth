@@ -25,6 +25,17 @@ export type MessageAttachment = {
   size?: number | null;
 };
 
+/**
+ * Channel-supplied authority context for governed command planes (for
+ * example self-modification core paths): BUILD mode active plus the actor's
+ * owner/trusted standing. A channel that cannot attest authority simply
+ * omits the provider and the plane stays fail-closed.
+ */
+export type SurfacePolicyContext = {
+  buildMode?: boolean;
+  ownerOrTrusted?: boolean;
+};
+
 export interface IMessageContext {
   platform: MessageChannel;
   userId: string;
@@ -51,6 +62,12 @@ export interface IMessageContext {
    * fallback chain, never blocking any locale from being served.
    */
   locale?: string | null;
+  /**
+   * Actor-bound authority context for governed command planes. Each channel
+   * supplies its own (mode manager + role table); absence keeps the planes
+   * fail-closed instead of guessing authority.
+   */
+  policyContextProvider?: () => SurfacePolicyContext;
   reply: (text: string, options?: Record<string, unknown>) => Promise<void>;
   editMessage: (messageId: string, text: string) => Promise<void>;
   __naturalRoute?: NaturalRouteHint;

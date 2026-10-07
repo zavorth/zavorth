@@ -37,7 +37,7 @@ export type ZavorthExternalAgentRegisterInput = {
   args?: string[];
   endpoint?: string | null;
   acpServerId?: string | null;
-  acpTransport?: 'local-jsonrpc' | 'stdio-jsonrpc' | 'acp-sdk-stdio' | null;
+  acpTransport?: 'local-jsonrpc' | 'stdio-jsonrpc' | 'acp-sdk-stdio' | 'mock-jsonrpc' | null;
   promptMode?: 'stdin' | 'arg' | 'json' | null;
   allowedCapabilities?: string[];
   enableLive?: boolean;
