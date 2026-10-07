@@ -8,20 +8,48 @@ const MANIFESTS_DIR = path.join(CATALOG_DIR, 'manifests');
 const DISCOVERY_DIR = path.join(CATALOG_DIR, 'discovery');
 const CONFIG_SECTIONS_DIR = path.resolve(__dirname, '../../src/config/sections');
 
+/**
+ * Most of these modules became one-line barrels when provider code moved into
+ * the domain layer. Reading the barrel would assert against `export * from ...`,
+ * so follow the chain to the implementation the assertions actually describe.
+ */
+function readImplementation(startFile: string): string {
+  const barrelPattern = /^\s*(?:export\s*\{[^}]*\}\s*from|export\s*\*\s*from)\s*['"]([^'"]+)['"];?\s*$/;
+  let current = startFile;
+  for (let hop = 0; hop < 8; hop += 1) {
+    const content = fs.readFileSync(current, 'utf-8');
+    const reexport = barrelPattern.exec(content);
+    if (!reexport) {
+      return content;
+    }
+    const resolved = path.resolve(path.dirname(current), reexport[1]);
+    const onDisk = resolved.replace(/\.js$/, '.ts');
+    if (!fs.existsSync(resolved)) {
+      if (!fs.existsSync(onDisk)) {
+        return content;
+      }
+      current = onDisk;
+      continue;
+    }
+    current = resolved;
+  }
+  return fs.readFileSync(current, 'utf-8');
+}
+
 function readProviderFile(filename: string): string {
-  return fs.readFileSync(path.join(PROVIDERS_DIR, filename), 'utf-8');
+  return readImplementation(path.join(PROVIDERS_DIR, filename));
 }
 
 function readCatalogFile(filename: string): string {
-  return fs.readFileSync(path.join(CATALOG_DIR, filename), 'utf-8');
+  return readImplementation(path.join(CATALOG_DIR, filename));
 }
 
 function readManifestFile(filename: string): string {
-  return fs.readFileSync(path.join(MANIFESTS_DIR, filename), 'utf-8');
+  return readImplementation(path.join(MANIFESTS_DIR, filename));
 }
 
 function readConfigFile(filename: string): string {
-  return fs.readFileSync(path.join(CONFIG_SECTIONS_DIR, filename), 'utf-8');
+  return readImplementation(path.join(CONFIG_SECTIONS_DIR, filename));
 }
 
 const PROVIDER_FILES = [
@@ -53,7 +81,8 @@ const PROVIDER_FILES = [
   'QwenProvider.ts',
   'TogetherProvider.ts',
   'XaiProvider.ts',
-  'ZavorthUniversalDynamicAdapter.ts',
+  'ZavorthUniversalAdapter.ts',
+  'ids.ts',
   'openaiMessageConversion.ts',
   'openaiToolCalls.ts',
   'reasoningEffortPayload.ts'
@@ -81,6 +110,7 @@ const CATALOG_SERVICE_FILES = [
   'CustomCompatibleProviderOnboardingService.ts',
   'DiscoveryCache.ts',
   'DiscoveryRateLimiter.ts',
+  'DynamicCostEstimator.ts',
   'DynamicModelCatalogService.ts',
   'ExternalProviderConfigLoader.ts',
   'ModelCatalogAggregationService.ts',
@@ -851,7 +881,9 @@ describe('Provider router service', () => {
 });
 
 describe('ProviderFactory dedicated OpenAI-compatible providers', () => {
-  const content = readProviderFile('ProviderFactory.ts');
+  // The dedicated OpenAI-compatible configs live in ProviderBootstrap.ts; the
+  // factory reads them from there rather than declaring them inline.
+  const content = `${readProviderFile('ProviderFactory.ts')}\n${readProviderFile('ProviderBootstrap.ts')}`;
 
   DEDICATED_PROVIDERS.forEach((provider) => {
     it(`has dedicated config for ${provider}`, () => {

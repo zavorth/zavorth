@@ -32,7 +32,9 @@ describe('Context Engine — Extended Tests', () => {
   });
 
   describe('ContextEngine lazy loading support', () => {
-    const enginePath = path.join(PROJECT_ROOT, 'src/context-engine/ContextEngine.ts');
+    // src/context-engine/ContextEngine.ts is a one-line barrel over the memory
+    // domain module, so the integrations have to be asserted where they live.
+    const enginePath = path.join(PROJECT_ROOT, 'src/domain/memory/application/context-engine/ContextEngine.ts');
     const content = fs.readFileSync(enginePath, 'utf-8');
 
     it('should have ToolUsageTracker integration', () => {

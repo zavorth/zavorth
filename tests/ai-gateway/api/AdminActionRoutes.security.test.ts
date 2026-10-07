@@ -1,21 +1,25 @@
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { dirname, resolve } from 'path';
 
 
 function readApiRoute(...segments: string[]): string {
-  const file = resolve(__dirname, '../../../src/ai-gateway/app/api', ...segments, 'route.ts');
-  const content = readFileSync(file, 'utf8');
-  const reexport = /^\s*export\s*\{[^}]*\}\s*from\s*['"]([^'"]+)['"];\s*$/.exec(content);
-  if (reexport) {
-    const resolved = resolve(dirname(file), reexport[1]);
-    try {
-      return readFileSync(resolved, 'utf8');
-    } catch {
-      return readFileSync(resolved.replace(/\.js$/, '.ts'), 'utf8');
+    const file = resolve(__dirname, '../../../src/ai-gateway/app/api', ...segments, 'route.ts');
+    // Routes consolidated into the presentation layer became barrels, and those
+    // barrels can point at further barrels. Follow the chain (both re-export
+    // forms) so the auth assertions see the handler that actually runs.
+    const barrelPattern = /^\s*(?:export\s*\{[^}]*\}\s*from|export\s*\*\s*from)\s*['"]([^'"]+)['"];?\s*$/;
+    let current = file;
+    for (let hop = 0; hop < 8; hop += 1) {
+      const content = readFileSync(current, 'utf8');
+      const reexport = barrelPattern.exec(content);
+      if (!reexport) {
+        return content;
+      }
+      const resolved = resolve(dirname(current), reexport[1]);
+      current = existsSync(resolved) ? resolved : resolved.replace(/\.js$/, '.ts');
     }
+    return readFileSync(current, 'utf8');
   }
-  return content;
-}
 
 function expectHandlerAuthBefore(route: string, handler: string, sensitiveCall: string): void {
   const handlerIndex = route.indexOf(`export async function ${handler}`);

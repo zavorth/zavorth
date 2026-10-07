@@ -259,7 +259,7 @@ describe('ZavorthSkillEvolutionService', () => {
         expect.objectContaining({ id: 'skill-evolution-regression-gate', canProceed: true }),
       ]),
       validationPlan: expect.arrayContaining([
-        expect.stringContaining('auto-instalacao silenciosa'),
+        expect.stringContaining('silent auto-installation'),
       ]),
       payload: expect.objectContaining({
         draftId: preview.record.id,
@@ -367,10 +367,10 @@ describe('ZavorthSkillEvolutionService', () => {
 
     expect(blocked.status).toBe('blocked');
     expect(blocked.ok).toBe(false);
-    expect(blocked.summary).toContain('aguarda approval');
+    expect(blocked.summary).toContain('waiting for approval');
     expect(blocked.details).toEqual(expect.arrayContaining([
       'silentInstallBlocked=true',
-      'Nenhum arquivo foi instalado.',
+      'No file foi instalado.',
     ]));
     expect(fs.existsSync(preview.record.targetDirPath!)).toBe(false);
   });
