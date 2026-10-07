@@ -1,4 +1,49 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Sparkles,
+  Code2,
+  Eye,
+  GitCompare,
+  Network,
+  Box,
+  ScrollText,
+  Columns3,
+  Palette,
+  Search,
+  Monitor,
+  Tablet,
+  Smartphone,
+  Sliders,
+  ShieldCheck,
+  Zap,
+  Check,
+  MessageSquare,
+  AlertTriangle,
+  FileText,
+  X,
+  Copy,
+  Terminal,
+  Lock,
+  Square,
+  LayoutGrid,
+  ZoomIn,
+  ZoomOut,
+  Maximize,
+  Columns2,
+  Maximize2,
+  Minimize2,
+  MousePointer,
+  Hand,
+  Sun,
+  Moon,
+  Share2,
+  ChevronDown,
+  ArrowUp,
+  Layers,
+  Wifi,
+  Battery,
+} from 'lucide-react';
 import { ZavorthControlDiffViewer } from './ZavorthControlDiffViewer.js';
 import { ZavorthControlCodeBlock } from './ZavorthControlCodeBlock.js';
 import {
@@ -310,392 +355,169 @@ function CanvasMermaid({ source, id }: { source: string; id: string }) {
   );
 }
 
-function StudioBrandIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 2L2 7l10 5 10-5-10-5z" />
-      <path d="M2 17l10 5 10-5" />
-      <path d="M2 12l10 5 10-5" />
-    </svg>
-  );
-}
+const StudioBrandIcon = ({ size = 15, className }: { size?: number; className?: string }) => (
+  <Sparkles size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function CodeIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="16 18 22 12 16 6" />
-      <polyline points="8 6 2 12 8 18" />
-    </svg>
-  );
-}
+const CodeIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Code2 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function EyeIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
+const EyeIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Eye size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function DiffIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="6" y1="3" x2="6" y2="15" />
-      <circle cx="18" cy="6" r="3" />
-      <circle cx="6" cy="18" r="3" />
-      <path d="M18 9a9 9 0 0 1-9 9" />
-    </svg>
-  );
-}
+const DiffIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <GitCompare size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function NodeMapIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="14" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-    </svg>
-  );
-}
+const NodeMapIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Network size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function ArtifactsIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    </svg>
-  );
-}
+const ArtifactsIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Box size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function LogsIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="4" y1="6" x2="20" y2="6" />
-      <line x1="4" y1="12" x2="20" y2="12" />
-      <line x1="4" y1="18" x2="14" y2="18" />
-    </svg>
-  );
-}
+const LogsIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <ScrollText size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function VariantsIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="3" width="5" height="18" rx="1" />
-      <rect x="10" y="3" width="5" height="18" rx="1" />
-      <rect x="17" y="3" width="5" height="18" rx="1" />
-    </svg>
-  );
-}
+const VariantsIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Columns3 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function TokensIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 2a7 7 0 0 0 0 14 3.5 3.5 0 0 0 3.5 3.5c.9 0 1.5-.7 1.5-1.5 0-4.5 4.5-4 4.5-8A9 9 0 0 0 12 2z" />
-    </svg>
-  );
-}
+const TokensIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Palette size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function InspectorIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
+const InspectorIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Search size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function DesktopIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="3" width="20" height="14" rx="2" />
-      <line x1="8" y1="21" x2="16" y2="21" />
-      <line x1="12" y1="17" x2="12" y2="21" />
-    </svg>
-  );
-}
+const DesktopIcon = ({ size = 12, className }: { size?: number; className?: string }) => (
+  <Monitor size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function TabletIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="2" width="16" height="20" rx="2" />
-      <line x1="12" y1="18" x2="12.01" y2="18" />
-    </svg>
-  );
-}
+const TabletIcon = ({ size = 12, className }: { size?: number; className?: string }) => (
+  <Tablet size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function MobileIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="5" y="2" width="14" height="20" rx="2" />
-      <line x1="12" y1="18" x2="12.01" y2="18" />
-    </svg>
-  );
-}
+const MobileIcon = ({ size = 12, className }: { size?: number; className?: string }) => (
+  <Smartphone size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function SlidersIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="4" y1="21" x2="4" y2="14" />
-      <line x1="4" y1="10" x2="4" y2="3" />
-      <line x1="12" y1="21" x2="12" y2="12" />
-      <line x1="12" y1="8" x2="12" y2="3" />
-      <line x1="20" y1="21" x2="20" y2="16" />
-      <line x1="20" y1="12" x2="20" y2="3" />
-      <line x1="1" y1="14" x2="7" y2="14" />
-      <line x1="9" y1="8" x2="15" y2="8" />
-      <line x1="17" y1="16" x2="23" y2="16" />
-    </svg>
-  );
-}
+const SlidersIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Sliders size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function CritiqueIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
-  );
-}
+const CritiqueIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <ShieldCheck size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function ZapIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-    </svg>
-  );
-}
+const ZapIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Zap size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function CheckIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
+const CheckIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Check size={size} strokeWidth={2} className={className} aria-hidden="true" />
+);
 
-function LightningIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-    </svg>
-  );
-}
+const LightningIcon = ({ size = 12, className }: { size?: number; className?: string }) => (
+  <Zap size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function CommentBubbleIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
+const CommentBubbleIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <MessageSquare size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function AlertIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="8" x2="12" y2="12" />
-      <line x1="12" y1="16" x2="12.01" y2="16" />
-    </svg>
-  );
-}
+const AlertIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <AlertTriangle size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function FileIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-    </svg>
-  );
-}
+const FileIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <FileText size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function CloseIcon() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
-}
+const CloseIcon = ({ size = 11, className }: { size?: number; className?: string }) => (
+  <X size={size} strokeWidth={2} className={className} aria-hidden="true" />
+);
 
-function CopyIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
+const CopyIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Copy size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function TerminalIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" y1="19" x2="20" y2="19" />
-    </svg>
-  );
-}
+const TerminalIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Terminal size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function LockIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-  );
-}
+const LockIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Lock size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function Layout1UpIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="5" y="3" width="14" height="18" rx="2" />
-    </svg>
-  );
-}
+const Layout1UpIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Square size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function Layout3UpIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="4" width="5" height="16" rx="1" />
-      <rect x="9.5" y="4" width="5" height="16" rx="1" />
-      <rect x="17" y="4" width="5" height="16" rx="1" />
-    </svg>
-  );
-}
+const Layout3UpIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Columns3 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function LayoutGridIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="14" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-    </svg>
-  );
-}
+const LayoutGridIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <LayoutGrid size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function ZoomInIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-      <line x1="11" y1="8" x2="11" y2="14" />
-      <line x1="8" y1="11" x2="14" y2="11" />
-    </svg>
-  );
-}
+const ZoomInIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <ZoomIn size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function ZoomOutIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-      <line x1="8" y1="11" x2="14" y2="11" />
-    </svg>
-  );
-}
+const ZoomOutIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <ZoomOut size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function FitScreenIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="15 3 21 3 21 9" />
-      <polyline points="9 21 3 21 3 15" />
-      <polyline points="21 15 21 21 15 21" />
-      <polyline points="3 9 3 3 9 3" />
-    </svg>
-  );
-}
+const FitScreenIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Maximize size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function SplitIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <line x1="12" y1="3" x2="12" y2="21" />
-    </svg>
-  );
-}
+const SplitIcon = ({ size = 12, className }: { size?: number; className?: string }) => (
+  <Columns2 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function ExpandIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-    </svg>
-  );
-}
+const ExpandIcon = ({ size = 12, className }: { size?: number; className?: string }) => (
+  <Maximize2 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function MinimizeIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7" />
-    </svg>
-  );
-}
+const MinimizeIcon = ({ size = 12, className }: { size?: number; className?: string }) => (
+  <Minimize2 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function PointerCursorIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 3l7 18 3-7 7-3L3 3z" />
-    </svg>
-  );
-}
+const PointerCursorIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <MousePointer size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function HandPanIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v7M10 10.5V6a2 2 0 0 0-4 0v8c0 4.42 3.58 8 8 8h1a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0" />
-    </svg>
-  );
-}
+const HandPanIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Hand size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function SunIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2" />
-      <path d="M12 20v2" />
-      <path d="m4.93 4.93 1.41 1.41" />
-      <path d="m17.66 17.66 1.41 1.41" />
-      <path d="M2 12h2" />
-      <path d="M20 12h2" />
-      <path d="m6.34 17.66-1.41 1.41" />
-      <path d="m19.07 4.93-1.41 1.41" />
-    </svg>
-  );
-}
+const SunIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Sun size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function MoonIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-    </svg>
-  );
-}
+const MoonIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Moon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function ShareLinkIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-    </svg>
-  );
-}
+const ShareLinkIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <Share2 size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
-function SubmitArrowIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <line x1="12" y1="19" x2="12" y2="5" />
-      <polyline points="5 12 12 5 19 12" />
-    </svg>
-  );
-}
+const SubmitArrowIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
+  <ArrowUp size={size} strokeWidth={2} className={className} aria-hidden="true" />
+);
 
-function ChevronDownIcon() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="6 9 12 15 18 9" />
-    </svg>
-  );
-}
+const ChevronDownIcon = ({ size = 11, className }: { size?: number; className?: string }) => (
+  <ChevronDown size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+);
 
 /**
  * Normalizes tab names including aliases ('code' -> 'editor', 'preview' -> 'markdown', 'spatial' -> 'nodemap').
@@ -1628,10 +1450,44 @@ export function ZavorthControlCanvasPanel({
   locale,
   t: customT,
 }: ZavorthControlCanvasPanelProps) {
+  const studioPtTranslations: Record<string, string> = {
+    'studio.title': 'Bancada Zavorth Studio',
+    'studio.tabs.editor': 'Editor de Código',
+    'studio.tabs.markdown': 'Markdown ao Vivo',
+    'studio.tabs.diff': 'Visualizador de Diffs',
+    'studio.tabs.variants': 'Variantes (3-Up)',
+    'studio.tabs.tokens': 'Tokens de Design',
+    'studio.tabs.inspector': 'Inspetor',
+    'studio.tabs.critique': 'Crítica de UI',
+    'studio.drawers.inspectorBtn': 'Inspecionar',
+    'studio.drawers.critiqueBtn': 'Revisão',
+    'studio.drawers.close': 'Fechar Gaveta',
+    'studio.drawers.toggleInspector': 'Alternar Gaveta do Inspetor de Elementos',
+    'studio.drawers.toggleCritique': 'Alternar Gaveta de Crítica de Acessibilidade',
+    'studio.artboard.layout1up': 'Foco 1-Up',
+    'studio.artboard.layout3up': 'Comparativo 3-Up',
+    'studio.artboard.layoutGrid': 'Grade Galeria',
+    'studio.artboard.zoomIn': 'Aumentar Zoom',
+    'studio.artboard.zoomOut': 'Diminuir Zoom',
+    'studio.artboard.zoomReset': 'Redefinir Zoom (100%)',
+    'studio.verifier.ready': 'Pronto',
+    'studio.composer.placeholder': 'Peça ao Zavorth para gerar variantes, ajustar estilos ou criticar UI...',
+    'studio.composer.send': 'Enviar Comando',
+    'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
+    'studio.inspector.activeSelector': 'Seletor do Alvo Ativo',
+    'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
+    'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
+    'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
+  };
+
   const t = useCallback(
     (key: string, fallback: string): string => {
       if (typeof customT === 'function') {
         return customT(key, fallback);
+      }
+      if (locale?.toLowerCase().startsWith('pt')) {
+        const ptVal = studioPtTranslations[key];
+        if (ptVal) return ptVal;
       }
       if (typeof window !== 'undefined') {
         const windowI18n = (window as unknown as { ZavorthLocale?: { t?: (k: string) => string } }).ZavorthLocale;
@@ -1642,7 +1498,7 @@ export function ZavorthControlCanvasPanel({
       }
       return fallback;
     },
-    [customT],
+    [customT, locale],
   );
 
   // Tabs State
@@ -1793,7 +1649,6 @@ export function ZavorthControlCanvasPanel({
   const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
 
   const [tokenOverrides, setTokenOverrides] = useState<Record<string, string>>({});
-  // Claude Design Living Canvas States
   const [isTweaksOpen, setIsTweaksOpen] = useState(true);
   const [isCommentCardOpen, setIsCommentCardOpen] = useState(false);
   const [commentCardText, setCommentCardText] = useState('Add a dark mode toggle');
@@ -1804,22 +1659,6 @@ export function ZavorthControlCanvasPanel({
   const [activeFontKey, setActiveFontKey] = useState<'inter' | 'playfair' | 'jetbrains' | 'syne'>('inter');
   const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
   const [leftRailTab, setLeftRailTab] = useState<'chat' | 'comments' | 'dev'>('chat');
-  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
-  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target as Node)) {
-        setIsToolsMenuOpen(false);
-      }
-    };
-    if (isToolsMenuOpen) {
-      document.addEventListener('mousedown', handleOutsideClick);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-    };
-  }, [isToolsMenuOpen]);
 
   const handleShareLink = useCallback(() => {
     const token = 'zvsh_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -1889,7 +1728,7 @@ export function ZavorthControlCanvasPanel({
       target.closest('.zv-device-frame') ||
       target.closest('button') ||
       target.closest('input') ||
-      target.closest('.zv-claude-prompt-dock') ||
+      target.closest('.zv-studio-unified-dock') ||
       target.closest('.zv-canvas-variant-nav-pills') ||
       target.closest('.zv-canvas-floating-nav-tools') ||
       target.closest('.zv-canvas-viewport-device-bar') ||
@@ -2363,7 +2202,7 @@ export function ZavorthControlCanvasPanel({
         <div className="zv-canvas-header__meta">
           <div className="zv-canvas-brand-mark">
             <StudioBrandIcon />
-            <h2 className="zv-canvas-title">{t('studio.title', 'Zavorth Studio')}</h2>
+            <h2 className="zv-canvas-title">{t('studio.title', 'Interactive Canvas Workspace')}</h2>
           </div>
           {activeSessionId ? (
             <>
@@ -2397,133 +2236,152 @@ export function ZavorthControlCanvasPanel({
                   setLocalDesignMode(mode);
                   onDesignModeChange?.(mode);
                 }}
-                title={`Design Mode: ${mode.charAt(0).toUpperCase() + mode.slice(1)}`}
+                title={`Design Mode: ${mode.toUpperCase()}`}
               >
-                {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                {mode.toUpperCase()}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Sleek Workspace Mode & Tools Selector (Linear / Figma Standard) */}
-        <div className="zv-canvas-header-center" role="navigation" aria-label="Canvas Workspaces">
+        {/* Tab Switcher Buttons */}
+        <nav className="zv-canvas-tabs" role="tablist" aria-label="Canvas Workspaces">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'editor'}
+            aria-controls="zv-canvas-editor-panel"
+            data-tab="editor"
+            className={`zv-canvas-tab-btn ${currentTab === 'editor' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('editor')}
+          >
+            <span className="zv-canvas-tab-icon"><CodeIcon /></span>
+            <span>{t('studio.tabs.editor', 'Code Editor')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'markdown'}
+            aria-controls="zv-canvas-markdown-panel"
+            data-tab="markdown"
+            className={`zv-canvas-tab-btn ${currentTab === 'markdown' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('markdown')}
+          >
+            <span className="zv-canvas-tab-icon"><EyeIcon /></span>
+            <span>{t('studio.tabs.markdown', 'Live Markdown')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'diff'}
+            aria-controls="zv-canvas-diff-panel"
+            data-tab="diff"
+            className={`zv-canvas-tab-btn ${currentTab === 'diff' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('diff')}
+          >
+            <span className="zv-canvas-tab-icon"><DiffIcon /></span>
+            <span>{t('studio.tabs.diff', 'Diff Viewer')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'nodemap'}
+            aria-controls="zv-canvas-nodemap-panel"
+            data-tab="nodemap"
+            className={`zv-canvas-tab-btn ${currentTab === 'nodemap' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('nodemap')}
+          >
+            <span className="zv-canvas-tab-icon"><NodeMapIcon /></span>
+            <span>{t('studio.tabs.nodemap', '2D Node Map')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'artifacts'}
+            aria-controls="zv-canvas-artifacts-panel"
+            data-tab="artifacts"
+            className={`zv-canvas-tab-btn ${currentTab === 'artifacts' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('artifacts')}
+          >
+            <span className="zv-canvas-tab-icon"><ArtifactsIcon /></span>
+            <span>{t('studio.tabs.artifacts', 'Artifacts')}</span>
+            {artifacts.length > 0 ? (
+              <span className="zv-badge zv-badge--xs">{artifacts.length}</span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'logs'}
+            aria-controls="zv-canvas-logs-panel"
+            data-tab="logs"
+            className={`zv-canvas-tab-btn ${currentTab === 'logs' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('logs')}
+          >
+            <span className="zv-canvas-tab-icon"><LogsIcon /></span>
+            <span>{t('studio.tabs.logs', 'Logs')}</span>
+            {logs.length > 0 ? (
+              <span className="zv-badge zv-badge--xs">{logs.length}</span>
+            ) : null}
+          </button>
+
           <button
             type="button"
             role="tab"
             aria-selected={currentTab === 'variants'}
+            aria-controls="zv-canvas-variants-panel"
             data-tab="variants"
-            className={`zv-canvas-primary-tab-btn ${currentTab === 'variants' ? 'zv-canvas-primary-tab-btn--active' : ''}`}
+            className={`zv-canvas-tab-btn ${currentTab === 'variants' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('variants')}
-            title="Interactive Canvas Studio (Variants)"
           >
             <span className="zv-canvas-tab-icon"><VariantsIcon /></span>
-            <span>Studio</span>
+            <span>{t('studio.tabs.variants', 'Variants (3-Up)')}</span>
           </button>
 
-          <div className="zv-canvas-tools-menu-wrapper" ref={toolsMenuRef}>
-            <button
-              type="button"
-              className={`zv-tools-menu-trigger ${currentTab !== 'variants' ? 'zv-tools-menu-trigger--active-subtab' : ''} ${isToolsMenuOpen ? 'zv-tools-menu-trigger--open' : ''}`}
-              onClick={() => setIsToolsMenuOpen((prev) => !prev)}
-              aria-expanded={isToolsMenuOpen}
-              aria-haspopup="menu"
-              title="Developer & Inspection Tools"
-            >
-              <span className="zv-canvas-tab-icon">
-                {currentTab === 'editor' ? <CodeIcon /> :
-                 currentTab === 'markdown' ? <EyeIcon /> :
-                 currentTab === 'diff' ? <DiffIcon /> :
-                 currentTab === 'nodemap' ? <NodeMapIcon /> :
-                 currentTab === 'artifacts' ? <ArtifactsIcon /> :
-                 currentTab === 'logs' ? <LogsIcon /> :
-                 currentTab === 'tokens' ? <TokensIcon /> :
-                 <CodeIcon />}
-              </span>
-              <span className="zv-tools-menu-label">
-                {currentTab === 'editor' ? 'Code Editor' :
-                 currentTab === 'markdown' ? 'Live Markdown' :
-                 currentTab === 'diff' ? 'Diff Viewer' :
-                 currentTab === 'nodemap' ? '2D Node Map' :
-                 currentTab === 'artifacts' ? 'Artifacts' :
-                 currentTab === 'logs' ? 'Logs' :
-                 currentTab === 'tokens' ? 'Design Tokens' :
-                 'Tools'}
-              </span>
-              <span className="zv-tools-menu-chevron"><ChevronDownIcon /></span>
-            </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'tokens'}
+            aria-controls="zv-canvas-tokens-panel"
+            data-tab="tokens"
+            className={`zv-canvas-tab-btn ${currentTab === 'tokens' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('tokens')}
+          >
+            <span className="zv-canvas-tab-icon"><TokensIcon /></span>
+            <span>{t('studio.tabs.tokens', 'Design Tokens')}</span>
+          </button>
 
-            {isToolsMenuOpen && (
-              <div className="zv-tools-menu-popover" role="menu" aria-label="Developer & Workspace Tools">
-                <div className="zv-tools-menu-header">WORKSPACE TOOLS</div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`zv-tools-menu-item ${currentTab === 'editor' ? 'zv-tools-menu-item--active' : ''}`}
-                  onClick={() => { handleTabSelect('editor'); setIsToolsMenuOpen(false); }}
-                >
-                  <CodeIcon />
-                  <span>Code Editor</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`zv-tools-menu-item ${currentTab === 'markdown' ? 'zv-tools-menu-item--active' : ''}`}
-                  onClick={() => { handleTabSelect('markdown'); setIsToolsMenuOpen(false); }}
-                >
-                  <EyeIcon />
-                  <span>Live Markdown</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`zv-tools-menu-item ${currentTab === 'diff' ? 'zv-tools-menu-item--active' : ''}`}
-                  onClick={() => { handleTabSelect('diff'); setIsToolsMenuOpen(false); }}
-                >
-                  <DiffIcon />
-                  <span>Diff Viewer</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`zv-tools-menu-item ${currentTab === 'nodemap' ? 'zv-tools-menu-item--active' : ''}`}
-                  onClick={() => { handleTabSelect('nodemap'); setIsToolsMenuOpen(false); }}
-                >
-                  <NodeMapIcon />
-                  <span>2D Node Map</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`zv-tools-menu-item ${currentTab === 'tokens' ? 'zv-tools-menu-item--active' : ''}`}
-                  onClick={() => { handleTabSelect('tokens'); setIsToolsMenuOpen(false); }}
-                >
-                  <TokensIcon />
-                  <span>Design Tokens</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`zv-tools-menu-item ${currentTab === 'artifacts' ? 'zv-tools-menu-item--active' : ''}`}
-                  onClick={() => { handleTabSelect('artifacts'); setIsToolsMenuOpen(false); }}
-                >
-                  <ArtifactsIcon />
-                  <span>Artifacts</span>
-                  {artifacts.length > 0 && <span className="zv-badge zv-badge--xs">{artifacts.length}</span>}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`zv-tools-menu-item ${currentTab === 'logs' ? 'zv-tools-menu-item--active' : ''}`}
-                  onClick={() => { handleTabSelect('logs'); setIsToolsMenuOpen(false); }}
-                >
-                  <LogsIcon />
-                  <span>Logs</span>
-                  {logs.length > 0 && <span className="zv-badge zv-badge--xs">{logs.length}</span>}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'inspector'}
+            aria-controls="zv-canvas-inspector-panel"
+            data-tab="inspector"
+            className={`zv-canvas-tab-btn ${currentTab === 'inspector' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('inspector')}
+          >
+            <span className="zv-canvas-tab-icon"><InspectorIcon /></span>
+            <span>{t('studio.tabs.inspector', 'Inspector')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'critique'}
+            aria-controls="zv-canvas-critique-panel"
+            data-tab="critique"
+            className={`zv-canvas-tab-btn ${currentTab === 'critique' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('critique')}
+          >
+            <span className="zv-canvas-tab-icon"><CritiqueIcon /></span>
+            <span>{t('studio.tabs.critique', 'UI Critique')}</span>
+          </button>
+        </nav>
 
         {/* Global Toolbar Controls */}
         <div className="zv-canvas-actions">
@@ -3240,7 +3098,7 @@ export function ZavorthControlCanvasPanel({
                 </button>
                 <button
                   type="button"
-                  className="zv-btn zv-btn--xs zv-btn--claude-share"
+                  className="zv-btn zv-btn--xs zv-btn--studio-share"
                   onClick={handleShareLink}
                   title="Share Prototype Link"
                   aria-label="Share Prototype Link"
@@ -3337,137 +3195,152 @@ export function ZavorthControlCanvasPanel({
                   transformOrigin: 'top center',
                 }}
               >
-                {resolvedVariants
-                  .filter((variant) => effectiveArtboardLayout !== '1-up' || variant.id === effectiveActiveVariantId)
-                  .map((variant, index) => {
-                    const isActive = variant.id === effectiveActiveVariantId;
-                    return (
-                      <article
-                        key={variant.id}
-                        className={`zv-canvas-variant-card ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-card--1up' : ''} ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
-                        data-variant-id={variant.id}
-                      >
-                        {effectiveArtboardLayout !== '1-up' && (
-                          <header className="zv-canvas-variant-header">
-                            <div className="zv-canvas-variant-title-wrap">
-                              <span className="zv-canvas-variant-badge">
-                                {String.fromCharCode(65 + index)}
-                              </span>
-                              <h3 className="zv-canvas-variant-title">{variant.label || variant.name || variant.id}</h3>
-                            </div>
-                            {isActive ? (
-                              <span className="zv-badge zv-badge--success zv-badge--xs">ACTIVE</span>
-                            ) : null}
-                          </header>
-                        )}
+                <AnimatePresence>
+                  {resolvedVariants
+                    .filter((variant) => effectiveArtboardLayout !== '1-up' || variant.id === effectiveActiveVariantId)
+                    .map((variant, index) => {
+                      const isActive = variant.id === effectiveActiveVariantId;
+                      return (
+                        <motion.article
+                          key={variant.id}
+                          initial={{ opacity: 0, scale: 0.98 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.98 }}
+                          transition={{ duration: 0.2 }}
+                          className={`zv-canvas-variant-card ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-card--1up' : ''} ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
+                          data-variant-id={variant.id}
+                        >
+                          {effectiveArtboardLayout !== '1-up' && (
+                            <header className="zv-canvas-variant-header">
+                              <div className="zv-canvas-variant-title-wrap">
+                                <span className="zv-canvas-variant-badge">
+                                  {String.fromCharCode(65 + index)}
+                                </span>
+                                <h3 className="zv-canvas-variant-title">{variant.label || variant.name || variant.id}</h3>
+                              </div>
+                              {isActive ? (
+                                <span className="zv-badge zv-badge--success zv-badge--xs">ACTIVE</span>
+                              ) : null}
+                            </header>
+                          )}
 
-                        <div className="zv-canvas-variant-preview-wrapper">
-                          {effectiveArtboardLayout === '1-up' && viewportDevice === 'mobile' ? (
-                            <div className={`zv-device-frame zv-device-frame--mobile zv-device-frame--${mobileDeviceModel}`}>
-                              {mobileDeviceModel === 'iphone-17-pro' && (
-                                <div className={`zv-iphone-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
-                                  <span className="zv-iphone-time">9:41</span>
-                                  <div className="zv-iphone-dynamic-island zv-iphone-dynamic-island--17" />
-                                  <div className="zv-iphone-status-icons">
-                                    <svg width="14" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
-                                    <svg width="15" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+                          <div className="zv-canvas-variant-preview-wrapper">
+                            {effectiveArtboardLayout === '1-up' && viewportDevice === 'mobile' ? (
+                              <div className={`zv-device-frame zv-device-frame--mobile zv-device-frame--${mobileDeviceModel}`}>
+                                {mobileDeviceModel === 'iphone-17-pro' && (
+                                  <div className={`zv-iphone-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
+                                    <span className="zv-iphone-time">9:41</span>
+                                    <div className="zv-iphone-dynamic-island zv-iphone-dynamic-island--17" />
+                                    <div className="zv-iphone-status-icons">
+                                      <Wifi size={13} strokeWidth={2} />
+                                      <Battery size={15} strokeWidth={2} />
+                                    </div>
                                   </div>
-                                </div>
-                              )}
-                              {mobileDeviceModel === 'galaxy-s26-ultra' && (
-                                <div className={`zv-samsung-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
-                                  <span className="zv-samsung-time">10:08</span>
-                                  <div className="zv-samsung-punch-hole" />
-                                  <div className="zv-samsung-status-icons">
-                                    <span>5G</span>
-                                    <svg width="14" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
-                                    <svg width="15" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+                                )}
+                                {mobileDeviceModel === 'galaxy-s26-ultra' && (
+                                  <div className={`zv-samsung-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
+                                    <span className="zv-samsung-time">10:08</span>
+                                    <div className="zv-samsung-punch-hole" />
+                                    <div className="zv-samsung-status-icons">
+                                      <span>5G</span>
+                                      <Wifi size={13} strokeWidth={2} />
+                                      <Battery size={15} strokeWidth={2} />
+                                    </div>
                                   </div>
-                                </div>
-                              )}
-                              {mobileDeviceModel === 'xiaomi-15-pro' && (
-                                <div className={`zv-xiaomi-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
-                                  <span className="zv-xiaomi-time">12:00</span>
-                                  <div className="zv-xiaomi-punch-hole" />
-                                  <div className="zv-xiaomi-status-icons">
-                                    <svg width="14" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M12 20h.01"/></svg>
-                                    <svg width="15" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+                                )}
+                                {mobileDeviceModel === 'xiaomi-15-pro' && (
+                                  <div className={`zv-xiaomi-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
+                                    <span className="zv-xiaomi-time">12:00</span>
+                                    <div className="zv-xiaomi-punch-hole" />
+                                    <div className="zv-xiaomi-status-icons">
+                                      <Wifi size={13} strokeWidth={2} />
+                                      <Battery size={15} strokeWidth={2} />
+                                    </div>
                                   </div>
+                                )}
+                                <div className="zv-iphone-body">
+                                  <iframe
+                                    className="zv-canvas-variant-iframe zv-studio-prototype-iframe"
+                                    title={`Preview ${variant.label || variant.name || variant.id}`}
+                                    sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
+                                    src={variant.previewUrl || previewUrl || undefined}
+                                    srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex)) : undefined}
+                                  />
                                 </div>
-                              )}
-                              <div className="zv-iphone-body">
+                                {mobileDeviceModel === 'iphone-17-pro' && <div className="zv-iphone-home-indicator" />}
+                                {mobileDeviceModel === 'galaxy-s26-ultra' && <div className="zv-samsung-gesture-bar" />}
+                                {mobileDeviceModel === 'xiaomi-15-pro' && <div className="zv-xiaomi-gesture-bar" />}
+                              </div>
+                            ) : effectiveArtboardLayout === '1-up' ? (
+                              <div className="zv-device-frame zv-device-frame--desktop">
                                 <iframe
-                                  className="zv-canvas-variant-iframe zv-claude-prototype-iframe"
+                                  className="zv-canvas-variant-iframe zv-studio-prototype-iframe"
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
                                   sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
                                   src={variant.previewUrl || previewUrl || undefined}
-                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex)) : undefined}
+                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildPackFeedHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode)) : undefined}
                                 />
                               </div>
-                              {mobileDeviceModel === 'iphone-17-pro' && <div className="zv-iphone-home-indicator" />}
-                              {mobileDeviceModel === 'galaxy-s26-ultra' && <div className="zv-samsung-gesture-bar" />}
-                              {mobileDeviceModel === 'xiaomi-15-pro' && <div className="zv-xiaomi-gesture-bar" />}
-                            </div>
-                          ) : effectiveArtboardLayout === '1-up' ? (
-                            <div className="zv-device-frame zv-device-frame--desktop">
-                              <iframe
-                                className="zv-canvas-variant-iframe zv-claude-prototype-iframe"
-                                title={`Preview ${variant.label || variant.name || variant.id}`}
-                                sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
-                                src={variant.previewUrl || previewUrl || undefined}
-                                srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildPackFeedHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode)) : undefined}
-                              />
-                            </div>
-                          ) : (
-                            variant.previewUrl || previewUrl ? (
-                              <iframe
-                                className="zv-canvas-variant-iframe"
-                                title={`Preview ${variant.label || variant.name || variant.id}`}
-                                sandbox="allow-scripts allow-same-origin"
-                                src={variant.previewUrl || previewUrl || undefined}
-                              />
                             ) : (
-                              <iframe
-                                className="zv-canvas-variant-iframe"
-                                title={`Preview ${variant.label || variant.name || variant.id}`}
-                                sandbox="allow-scripts"
-                                srcDoc={controlledCodeContent || (index === 0 ? buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex) : index === 1 ? buildSonicRadarHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex) : buildZenTimerHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex))}
-                              />
-                            )
-                          )}
-                        </div>
+                              variant.previewUrl || previewUrl ? (
+                                <iframe
+                                  className="zv-canvas-variant-iframe"
+                                  title={`Preview ${variant.label || variant.name || variant.id}`}
+                                  sandbox="allow-scripts allow-same-origin"
+                                  src={variant.previewUrl || previewUrl || undefined}
+                                />
+                              ) : (
+                                <iframe
+                                  className="zv-canvas-variant-iframe"
+                                  title={`Preview ${variant.label || variant.name || variant.id}`}
+                                  sandbox="allow-scripts"
+                                  srcDoc={controlledCodeContent || (index === 0 ? buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex) : index === 1 ? buildSonicRadarHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex) : buildZenTimerHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex))}
+                                />
+                              )
+                            )}
+                          </div>
 
-                        {effectiveArtboardLayout !== '1-up' && (
-                          <footer className="zv-canvas-variant-footer">
-                            <div className="zv-canvas-variant-stats">
-                              <span>Round {variant.round || 1}</span>
-                              <span>{variant.promptTokens ? `${variant.promptTokens} tokens` : 'Zero-cost'}</span>
-                              {variant.summary ? <small className="zv-canvas-variant-summary">{variant.summary}</small> : null}
-                            </div>
-                            <button
-                              type="button"
-                              className={`zv-btn zv-btn--xs ${isActive ? 'zv-btn--ghost' : 'zv-btn--primary'}`}
-                              disabled={isActive}
-                              onClick={() => {
-                                setLocalActiveVariantId(variant.id);
-                                onSelectVariant?.(variant.id);
-                                if (typeof window !== 'undefined') {
-                                  window.postMessage({ type: 'zavorth:design:select-variant', variantId: variant.id }, '*');
-                                }
-                              }}
-                            >
-                              {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
-                            </button>
-                          </footer>
-                        )}
-                      </article>
-                    );
-                  })}
+                          {effectiveArtboardLayout !== '1-up' && (
+                            <footer className="zv-canvas-variant-footer">
+                              <div className="zv-canvas-variant-stats">
+                                <span>Round {variant.round || 1}</span>
+                                <span>{variant.promptTokens ? `${variant.promptTokens} tokens` : 'Zero-cost'}</span>
+                                {variant.summary ? <small className="zv-canvas-variant-summary">{variant.summary}</small> : null}
+                              </div>
+                              <button
+                                type="button"
+                                className={`zv-btn zv-btn--xs ${isActive ? 'zv-btn--ghost' : 'zv-btn--primary'}`}
+                                disabled={isActive}
+                                onClick={() => {
+                                  setLocalActiveVariantId(variant.id);
+                                  onSelectVariant?.(variant.id);
+                                  if (typeof window !== 'undefined') {
+                                    window.postMessage({ type: 'zavorth:design:select-variant', variantId: variant.id }, '*');
+                                  }
+                                }}
+                              >
+                                {isActive ? t('studio.variants.active', 'Active Variant') : t('studio.variants.selectActive', 'Select as Active')}
+                              </button>
+                            </footer>
+                          )}
+                        </motion.article>
+                      );
+                    })}
+                </AnimatePresence>
               </div>
 
-              {/* Floating Tweaks Panel (Claude Design Standard) */}
-              {isTweaksOpen && (
-                <div className="zv-floating-tweaks-card" role="region" aria-label="Living Tweaks Panel">
+              {/* Floating Studio Tweaks Panel */}
+              <AnimatePresence>
+                {isTweaksOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 28 }}
+                    className="zv-floating-tweaks-card"
+                    role="region"
+                    aria-label="Living Tweaks Panel"
+                  >
                   <header className="zv-tweaks-header">
                     <div className="zv-tweaks-title-row">
                       <span className="zv-tweaks-icon"><SlidersIcon /></span>
@@ -3500,7 +3373,7 @@ export function ZavorthControlCanvasPanel({
                   </header>
 
                   <div className="zv-tweaks-body">
-                    {/* 7 Authentic Claude Design Swatches */}
+                    {/* Studio Curated Swatches */}
                     <div className="zv-tweaks-section">
                       <span className="zv-tweaks-label">Theme Palette</span>
                       <div className="zv-tweaks-swatches" role="radiogroup" aria-label="Theme Swatches">
@@ -3637,10 +3510,11 @@ export function ZavorthControlCanvasPanel({
                       <LightningIcon /> <span>Instant Zero-Token Updates</span>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               )}
+            </AnimatePresence>
 
-              {/* In-Canvas Comment Card (Claude Design Standard) */}
+            {/* In-Canvas Studio Comment Card */}
               {isCommentCardOpen && (
                 <div className="zv-in-canvas-comment-card" role="dialog" aria-label="Add Canvas Comment">
                   <header className="zv-comment-card-header">
@@ -3678,7 +3552,7 @@ export function ZavorthControlCanvasPanel({
                     </button>
                     <button
                       type="button"
-                      className="zv-btn zv-btn--xs zv-btn--claude-send"
+                      className="zv-btn zv-btn--xs zv-btn--studio-send"
                       onClick={handleCommentSend}
                     >
                       Send
@@ -3688,7 +3562,7 @@ export function ZavorthControlCanvasPanel({
               )}
 
               {shareLinkToast && (
-                <div className="zv-claude-toast" role="status" aria-live="polite">
+                <div className="zv-studio-toast" role="status" aria-live="polite">
                   <span className="zv-toast-icon"><CheckIcon /></span>
                   <span>Share link copied to clipboard:</span>
                   <code>{shareLinkToast}</code>
@@ -3768,7 +3642,7 @@ export function ZavorthControlCanvasPanel({
             </div>
 
             <div className="zv-canvas-inspector-content">
-              {/* Live Visual Styling Section (Claude Design Standard) */}
+              {/* Live Studio Visual Styling Section */}
               <div className="zv-canvas-live-tweak-section" data-testid="zv-canvas-live-tweaks">
                 <div className="zv-live-tweak-group">
                   <span className="zv-live-tweak-label">{t('studio.liveEditor.palette', 'Theme Palette & Accents')}</span>
@@ -4038,7 +3912,7 @@ export function ZavorthControlCanvasPanel({
       {/* Unified Studio Bottom Dock (Flexbox Container: Variant Nav Pills + Prompt Composer Card) */}
       <div className="zv-studio-unified-dock" data-testid="zv-studio-unified-dock">
         {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
-          <div className="zv-studio-dock-variants" role="tablist" aria-label="Variant Switcher">
+          <div className="zv-studio-dock-variants zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
             {resolvedVariants.map((variant, index) => {
               const isSelected = variant.id === effectiveActiveVariantId;
               return (
@@ -4059,7 +3933,7 @@ export function ZavorthControlCanvasPanel({
           </div>
         )}
 
-        <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer">
+        <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer" data-testid="zv-canvas-composer">
           <div className="zv-composer-chips" role="toolbar" aria-label="Quick Commands">
             <button
               type="button"
@@ -4151,8 +4025,7 @@ export function ZavorthControlCanvasPanel({
             aria-label={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
             title={t('studio.artboard.zoomReset', 'Reset Zoom (100%)')}
           >
-            <span className="zv-zoom-val">{Math.round(effectiveZoom * 100)}</span>
-            <span className="zv-zoom-pct">%</span>
+            <span className="zv-zoom-val">{Math.round(effectiveZoom * 100)}%</span>
           </button>
           <button
             type="button"
@@ -4204,7 +4077,7 @@ export function ZavorthControlCanvasPanel({
 
           <div className="zv-drawer-body">
             <div className="zv-canvas-inspector-content">
-              {/* Live Visual Styling Section (Claude Design Standard) */}
+              {/* Live Studio Visual Styling Section */}
               <div className="zv-canvas-live-tweak-section" data-testid="zv-canvas-drawer-live-tweaks">
                 <div className="zv-live-tweak-group">
                   <span className="zv-live-tweak-label">{t('studio.liveEditor.palette', 'Theme Palette & Accents')}</span>

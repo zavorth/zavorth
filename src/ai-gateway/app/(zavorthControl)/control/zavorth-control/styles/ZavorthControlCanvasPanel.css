@@ -3,24 +3,29 @@
    Flat surfaces, tonal elevation, hairline strokes, zero hacker theater. */
 
 :root {
-  --zv-canvas-bg: #0b0c10;
-  --zv-stitch-dots: radial-gradient(circle, rgba(255, 255, 255, 0.18) 1.25px, transparent 1.25px);
+  --zv-canvas-bg: #09090b;
+  --zv-stitch-dots: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1.25px, transparent 1.25px);
   --zv-stitch-dot-size: 24px 24px;
   --zv-canvas-chrome: #111216;
   --zv-canvas-surface-low: #14151b;
-  --zv-canvas-surface-card: #181a22;
+  --zv-canvas-surface-card: #18181b;
   --zv-canvas-surface-high: #20222c;
-  --zv-canvas-stroke-hairline: rgba(255, 255, 255, 0.065);
-  --zv-canvas-stroke-subtle: rgba(255, 255, 255, 0.12);
-  --zv-canvas-text-primary: #f3f4f6;
-  --zv-canvas-text-secondary: #9ca3af;
-  --zv-canvas-text-muted: #64748b;
+  --zv-canvas-stroke-hairline: rgba(255, 255, 255, 0.08);
+  --zv-canvas-stroke-subtle: rgba(255, 255, 255, 0.14);
+  --zv-canvas-text-primary: #f4f4f5;
+  --zv-canvas-text-secondary: #a1a1aa;
+  --zv-canvas-text-muted: #71717a;
   --zv-canvas-accent-primary: #3b82f6;
   --zv-canvas-accent-secondary: #2563eb;
   --zv-canvas-accent-emerald: #10b981;
   --zv-canvas-accent-cyan: #38bdf8;
   --zv-canvas-accent-amber: #f59e0b;
   --zv-canvas-accent-red: #ef4444;
+  --zv-studio-accent: #3b82f6;
+  --zv-studio-accent-hover: #2563eb;
+  --zv-studio-accent-glow: rgba(59, 130, 246, 0.3);
+  --zv-header-safe-inset-top: 88px;
+  --zv-dock-safe-inset-bottom: 140px;
   --zv-canvas-radius-xs: 3px;
   --zv-canvas-radius-sm: 5px;
   --zv-canvas-radius-md: 7px;
@@ -128,7 +133,7 @@
   flex-shrink: 0;
 }
 
-/* Design Mode Tonal Segmented Control (Claude Design Glass Pill) */
+/* Studio Design Mode Segmented Control */
 .zv-canvas-design-mode-picker {
   display: inline-flex;
   align-items: center;
@@ -146,29 +151,31 @@
 .zv-canvas-design-mode-picker .zv-badge--interactive {
   background: transparent;
   border: 1px solid transparent;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  padding: 3px 12px;
+  padding: 4px 12px;
   border-radius: 9999px;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-  text-transform: none;
+  text-transform: capitalize !important;
+  font-family: inherit;
+  line-height: 1.2;
 }
 
 .zv-canvas-design-mode-picker .zv-badge--interactive:hover {
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .zv-canvas-design-mode-picker .zv-badge--interactive[data-active-mode='true'] {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 
 /* Center Navigation Bar & Developer Tools Menu */
@@ -589,7 +596,7 @@
   background: #090e0c;
 }
 
-/* Multi-Artboard Canvas Workspace (Claude Design / M3 Elevation) */
+/* Multi-Artboard Studio Canvas Workspace */
 .zv-canvas-variants-view {
   display: flex;
   flex-direction: column;
@@ -683,19 +690,21 @@
   flex: 1;
   width: 100%;
   height: calc(100% - 44px);
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
   background-color: var(--zv-canvas-bg);
   background-image:
-    radial-gradient(460px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(99, 102, 241, 0.12), rgba(56, 189, 248, 0.06) 45%, transparent 75%),
-    radial-gradient(380px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(255, 255, 255, 0.5) 1.5px, transparent 1.5px),
+    radial-gradient(460px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(59, 130, 246, 0.12), rgba(56, 189, 248, 0.06) 45%, transparent 75%),
+    radial-gradient(380px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(255, 255, 255, 0.4) 1.5px, transparent 1.5px),
     var(--zv-stitch-dots);
   background-size: auto, var(--zv-stitch-dot-size), var(--zv-stitch-dot-size);
-  padding: 24px 20px 260px 20px;
+  padding: 16px 20px calc(var(--zv-dock-safe-inset-bottom) + 24px) 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   transition: background 0.15s ease;
+  box-sizing: border-box;
 }
 
 .zv-canvas-viewport-device-bar {
@@ -922,7 +931,7 @@
   background: #090a0f;
 }
 
-/* Live Visual Styling Section (Claude Design Standard) */
+/* Live Studio Visual Styling Section */
 .zv-canvas-live-tweak-section {
   display: flex;
   flex-direction: column;
@@ -1124,16 +1133,15 @@
   background: transparent;
   border: none;
   color: var(--zv-canvas-text-primary);
-  font-size: 11.5px;
+  font-size: 11px;
   font-family: var(--zv-canvas-font-mono, ui-monospace, 'Cascadia Code', 'Consolas', monospace);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  padding: 3px 8px;
-  min-width: 56px;
+  padding: 3px 6px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
   white-space: nowrap;
   text-align: center;
   cursor: pointer;
@@ -1142,21 +1150,13 @@
 }
 
 .zv-canvas-zoom-level:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .zv-canvas-zoom-level .zv-zoom-val {
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   display: inline-block;
-}
-
-.zv-canvas-zoom-level .zv-zoom-pct {
-  font-size: 10px;
-  color: var(--zv-canvas-text-secondary);
-  font-weight: 500;
-  display: inline-block;
-  margin-left: 2px;
 }
 
 .zv-canvas-variant-nav-pills {
@@ -1198,11 +1198,11 @@
 }
 
 .zv-variant-nav-pill--active {
-  background: rgba(200, 93, 62, 0.2);
-  border-color: rgba(200, 93, 62, 0.55);
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.6);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 0 14px rgba(200, 93, 62, 0.28);
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.28);
 }
 
 .zv-variant-pill-badge {
@@ -1220,7 +1220,7 @@
 }
 
 .zv-variant-nav-pill--active .zv-variant-pill-badge {
-  background: #c85d3e;
+  background: var(--zv-studio-accent, #3b82f6);
   color: #ffffff;
 }
 
@@ -1894,562 +1894,7 @@
 
 
 
-/* ==========================================================================
-   CLAUDE DESIGN DUAL-PANE LIVING WORKSPACE & LIVING ARTBOARDS
-   Pixel-faithful reproduction of Anthropic Claude Design + Google Stitch
-   ========================================================================== */
 
-:root {
-  --zv-claude-terracotta: #c85d3e;
-  --zv-claude-terracotta-hover: #b85234;
-  --zv-claude-terracotta-glow: rgba(200, 93, 62, 0.25);
-  --zv-claude-bg-warm: #121316;
-  --zv-claude-chat-bg: #14161a;
-  --zv-claude-card-bg: rgba(255, 255, 255, 0.04);
-  --zv-claude-border: rgba(255, 255, 255, 0.08);
-  --zv-claude-border-subtle: rgba(255, 255, 255, 0.05);
-}
-
-/* Claude Design Split Workspace Container */
-.zv-claude-dual-pane {
-  display: flex;
-  width: 100%;
-  height: calc(100% - 44px);
-  overflow: hidden;
-  position: relative;
-  background-color: var(--zv-canvas-bg);
-}
-
-/* LEFT PANE: Agent Conversation & Progress Stream */
-.zv-claude-chat-rail {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--zv-claude-chat-bg);
-  border-right: 1px solid var(--zv-claude-border);
-  position: relative;
-  overflow: hidden;
-  z-index: 5;
-  transition: width 0.15s ease;
-}
-
-.zv-claude-chat-rail__header {
-  height: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--zv-claude-border-subtle);
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.zv-claude-chat-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.zv-claude-chat-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--zv-canvas-text-secondary);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.zv-claude-chat-tab:hover {
-  color: var(--zv-canvas-text-primary);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.zv-claude-chat-tab--active {
-  color: var(--zv-canvas-text-primary);
-  background: rgba(255, 255, 255, 0.09);
-  font-weight: 600;
-}
-
-.zv-claude-chat-rail__body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 16px 140px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* User Message Capsule */
-.zv-claude-msg-user {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.zv-claude-msg-user__bubble {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--zv-claude-border);
-  padding: 10px 14px;
-  border-radius: 16px 16px 4px 16px;
-  color: var(--zv-canvas-text-primary);
-  font-size: 13px;
-  line-height: 1.45;
-  max-width: 90%;
-  word-break: break-word;
-}
-
-.zv-claude-msg-user__label {
-  font-size: 11px;
-  color: var(--zv-canvas-text-muted);
-  font-weight: 500;
-  padding-right: 4px;
-}
-
-/* Agent Message Container */
-.zv-claude-msg-agent {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 100%;
-}
-
-.zv-claude-msg-agent__header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.zv-claude-avatar-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: var(--zv-claude-terracotta);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.zv-claude-agent-name {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--zv-canvas-text-primary);
-}
-
-.zv-claude-agent-text {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #d1d5db;
-}
-
-/* Tool Execution Step Pills */
-.zv-claude-tool-pills {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 4px 0;
-}
-
-.zv-claude-step-pill {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--zv-claude-border-subtle);
-  font-size: 12px;
-  color: var(--zv-canvas-text-secondary);
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.zv-claude-step-pill:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--zv-canvas-text-primary);
-}
-
-.zv-claude-step-pill__meta {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.zv-claude-step-pill__meta svg {
-  color: var(--zv-claude-terracotta);
-}
-
-/* Progress Checklist Card (Progress 5/5) */
-.zv-claude-progress-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--zv-claude-border);
-}
-
-.zv-claude-progress-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--zv-canvas-text-secondary);
-}
-
-.zv-claude-progress-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: #d1d5db;
-}
-
-.zv-claude-progress-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  background: rgba(16, 185, 129, 0.2);
-  color: #10b981;
-  font-size: 10px;
-  flex-shrink: 0;
-}
-
-/* Artifact File Chips */
-.zv-claude-file-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.zv-claude-file-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--zv-claude-border);
-  font-size: 11.5px;
-  font-family: var(--zv-canvas-font-mono);
-  color: var(--zv-canvas-text-primary);
-}
-
-/* Synthesis Bullets */
-.zv-claude-synthesis-box {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.2);
-  border-left: 2px solid var(--zv-claude-terracotta);
-  font-size: 12px;
-  color: var(--zv-canvas-text-secondary);
-}
-
-/* Bottom Composer Capsule */
-.zv-claude-composer-capsule {
-  position: absolute;
-  bottom: 14px;
-  left: 14px;
-  right: 14px;
-  background: #1a1c22;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 18px;
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  z-index: 20;
-}
-
-.zv-claude-composer-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--zv-canvas-text-primary);
-  font-size: 13px;
-  font-family: inherit;
-  resize: none;
-  min-height: 24px;
-}
-
-.zv-claude-composer-input::placeholder {
-  color: var(--zv-canvas-text-muted);
-}
-
-.zv-claude-composer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.zv-claude-composer-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.zv-claude-tool-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: transparent;
-  border: none;
-  color: var(--zv-canvas-text-muted);
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.zv-claude-tool-icon-btn:hover {
-  color: var(--zv-canvas-text-primary);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.zv-claude-btn-send {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 12px;
-  background: var(--zv-claude-terracotta);
-  color: #fff;
-  font-size: 12.5px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.zv-claude-btn-send:hover {
-  background: var(--zv-claude-terracotta-hover);
-  box-shadow: 0 0 16px var(--zv-claude-terracotta-glow);
-}
-
-/* RIGHT PANE: Living Canvas Workspace */
-.zv-claude-canvas-pane {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  height: 100%;
-  position: relative;
-  overflow: hidden;
-  background: var(--zv-canvas-bg);
-}
-
-/* Top Project Tab Bar */
-.zv-claude-project-bar {
-  height: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  background: var(--zv-canvas-chrome);
-  border-bottom: 1px solid var(--zv-canvas-stroke-hairline);
-  z-index: 10;
-}
-
-.zv-claude-project-tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.zv-claude-project-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--zv-canvas-stroke-hairline);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--zv-canvas-text-secondary);
-}
-
-.zv-claude-project-tab--active {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: var(--zv-canvas-text-primary);
-  font-weight: 600;
-}
-
-.zv-claude-project-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.zv-claude-btn-share {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--zv-canvas-stroke-hairline);
-  color: var(--zv-canvas-text-primary);
-  font-size: 12px;
-  font-weight: 550;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.zv-claude-btn-share:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.zv-claude-btn-export {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 8px;
-  background: var(--zv-claude-terracotta);
-  border: none;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.zv-claude-btn-export:hover {
-  background: var(--zv-claude-terracotta-hover);
-}
-
-.zv-btn--icon-only {
-  padding: 5px !important;
-  min-width: 28px !important;
-  width: 28px !important;
-  height: 28px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 6px !important;
-}
-
-/* Canvas Actions Toolbar (Tweaks, Comment, Edit text, Knobs, Draw, 100%) */
-.zv-claude-actions-bar {
-  height: 42px;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  background: rgba(0, 0, 0, 0.25);
-  border-bottom: 1px solid var(--zv-canvas-stroke-hairline);
-  z-index: 10;
-}
-
-.zv-claude-history-tools {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.zv-claude-tools-cluster {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.zv-claude-tweaks-switch-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--zv-canvas-stroke-hairline);
-  color: var(--zv-canvas-text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.zv-claude-tweaks-switch-btn--active {
-  background: var(--zv-claude-terracotta);
-  border-color: var(--zv-claude-terracotta);
-  color: #fff;
-  box-shadow: 0 0 14px var(--zv-claude-terracotta-glow);
-}
-
-.zv-claude-action-tool-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--zv-canvas-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-
-.zv-claude-action-tool-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--zv-canvas-text-primary);
-}
-
-.zv-claude-action-tool-btn--active {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--zv-canvas-text-primary);
-  font-weight: 600;
-}
-
-/* CENTRAL ARTBOARD WORKSPACE */
-.zv-claude-artboard-workspace {
-  flex: 1;
-  position: relative;
-  overflow: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 30px;
-  background-image: var(--zv-stitch-dots);
-  background-size: var(--zv-stitch-dot-size);
-}
-
-/* Interactive Aura following mouse */
-.zv-claude-artboard-workspace::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle 380px at var(--zv-mouse-x, 50%) var(--zv-mouse-y, 50%), rgba(255, 255, 255, 0.04), transparent 80%);
-  z-index: 1;
-}
 
 /* ==========================================================================
    AUTHENTIC DEVICE FRAMES (DESKTOP ARTBOARD & IPHONE MOCKUP)
@@ -2462,8 +1907,10 @@
   align-items: center !important;
   justify-content: center !important;
   width: 100% !important;
-  min-height: calc(100vh - 240px) !important;
-  padding: 12px 20px 180px 20px !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px 0 !important;
   box-sizing: border-box !important;
 }
 
@@ -2505,8 +1952,8 @@
 /* Desktop Artboard */
 .zv-device-frame--desktop {
   width: min(1160px, 92vw) !important;
-  height: min(580px, calc(100vh - 300px)) !important;
-  max-height: calc(100vh - 300px) !important;
+  height: min(480px, calc(100vh - 380px)) !important;
+  max-height: calc(100vh - 380px) !important;
   background: #ffffff !important;
   border-radius: 14px !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
@@ -2539,7 +1986,7 @@
   padding: 4px 10px;
   font-size: 11px;
   font-weight: 500;
-  color: var(--zv-claude-text-secondary, #9ca3af);
+  color: var(--zv-canvas-text-secondary, #a1a1aa);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -2709,18 +2156,18 @@
 
 /* AUTHENTIC 2026 MOBILE HARDWARE CHASSIS */
 .zv-device-frame--mobile {
-  height: min(600px, calc(100vh - 300px)) !important;
+  height: min(480px, calc(100vh - 380px)) !important;
   aspect-ratio: 382 / 785 !important;
   width: auto !important;
-  max-width: 340px !important;
+  max-width: 320px !important;
   background: #000000 !important;
-  border-radius: 46px !important;
-  border: 9px solid #1c1d22 !important;
+  border-radius: 44px !important;
+  border: 8px solid #1c1d22 !important;
   box-shadow: 
     0 0 0 1px rgba(255, 255, 255, 0.18),
     0 0 0 2px rgba(0, 0, 0, 0.75),
-    0 28px 75px -12px rgba(0, 0, 0, 0.9),
-    0 0 35px -8px rgba(99, 102, 241, 0.15) !important;
+    0 24px 60px -12px rgba(0, 0, 0, 0.9),
+    0 0 35px -8px rgba(59, 130, 246, 0.15) !important;
   position: relative !important;
   overflow: hidden !important;
   z-index: 2 !important;
@@ -2808,7 +2255,7 @@
 }
 
 /* Live Prototype Iframe */
-.zv-claude-prototype-iframe {
+.zv-studio-prototype-iframe {
   width: 100%;
   height: 100%;
   border: none;
@@ -2817,7 +2264,7 @@
 }
 
 /* ==========================================================================
-   FLOATING TWEAKS / KNOBS GLASS PANEL (Claude Design Reference)
+   FLOATING STUDIO TWEAKS GLASS PANEL
    ========================================================================== */
 
 .zv-floating-tweaks-card {
@@ -2825,10 +2272,10 @@
   top: 24px;
   right: 24px;
   width: 310px;
-  background: rgba(18, 20, 27, 0.9);
+  background: rgba(18, 18, 22, 0.92);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   padding: 18px 20px;
@@ -3029,7 +2476,7 @@
 }
 
 .zv-comment-card-textarea:focus {
-  border-color: var(--zv-claude-terracotta);
+  border-color: var(--zv-studio-accent, #3b82f6);
 }
 
 .zv-comment-card-actions {
@@ -3064,7 +2511,7 @@
 .zv-comment-btn-send {
   padding: 6px 16px;
   border-radius: 8px;
-  background: var(--zv-claude-terracotta);
+  background: var(--zv-studio-accent, #3b82f6);
   border: none;
   color: #fff;
   font-size: 12px;
@@ -3073,11 +2520,11 @@
 }
 
 .zv-comment-btn-send:hover {
-  background: var(--zv-claude-terracotta-hover);
+  background: var(--zv-studio-accent-hover, #2563eb);
 }
 
-/* Claude Design Toast */
-.zv-claude-toast {
+/* Studio Toast */
+.zv-studio-toast {
   position: absolute;
   bottom: 24px;
   left: 50%;
@@ -3109,7 +2556,7 @@
   font-size: 14px;
 }
 
-.zv-claude-toast code {
+.zv-studio-toast code {
   background: rgba(255, 255, 255, 0.1);
   padding: 2px 8px;
   border-radius: 6px;
@@ -3118,7 +2565,7 @@
   font-family: var(--zv-canvas-font-mono);
 }
 
-.zv-btn--claude-share {
+.zv-btn--studio-share {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.85);
@@ -3126,7 +2573,7 @@
   padding: 4px 12px;
   transition: all 0.16s ease;
 }
-.zv-btn--claude-share:hover {
+.zv-btn--studio-share:hover {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.18);
   color: #ffffff;
@@ -3134,10 +2581,10 @@
 }
 
 .zv-btn--active-tweaks {
-  background: rgba(200, 93, 62, 0.22) !important;
-  border-color: rgba(200, 93, 62, 0.55) !important;
+  background: rgba(59, 130, 246, 0.22) !important;
+  border-color: rgba(59, 130, 246, 0.55) !important;
   color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(200, 93, 62, 0.3);
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.3);
   font-weight: 600;
 }
 
@@ -3170,7 +2617,7 @@
 .zv-tweaks-icon {
   display: flex;
   align-items: center;
-  color: #c85d3e;
+  color: var(--zv-studio-accent, #3b82f6);
 }
 
 .zv-tweaks-header-actions {
@@ -3278,8 +2725,8 @@
   color: #ffffff;
 }
 .zv-tweak-font-pill--active {
-  background: rgba(200, 93, 62, 0.22);
-  border-color: rgba(200, 93, 62, 0.5);
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(59, 130, 246, 0.55);
   color: #ffffff;
   font-weight: 600;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
@@ -3348,11 +2795,11 @@
   color: #111827;
 }
 
-.zv-btn--claude-send {
-  background: var(--zv-claude-terracotta) !important;
+.zv-btn--studio-send {
+  background: var(--zv-studio-accent, #3b82f6) !important;
   color: #fff !important;
   font-weight: 600;
 }
-.zv-btn--claude-send:hover {
-  background: var(--zv-claude-terracotta-hover) !important;
+.zv-btn--studio-send:hover {
+  background: var(--zv-studio-accent-hover, #2563eb) !important;
 }

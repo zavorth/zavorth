@@ -987,13 +987,13 @@ const isCanvasReady = true;
     });
   });
 
-  describe('Claude Design: Living Prototype Canvas, iPhone Mockup & Tweaks Suite', () => {
+  describe('Zavorth Studio: Living Prototype Canvas, Hardware Mockup & Tweaks Suite', () => {
     it('renders authentic iPhone chassis with Dynamic Island, time, and status icons in mobile 1-Up view', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
           artboardLayout: '1-up',
-          activeSessionId: 'sess-claude-mobile',
+          activeSessionId: 'sess-studio-mobile',
         }),
       );
 
@@ -1008,7 +1008,7 @@ const isCanvasReady = true;
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
-          activeSessionId: 'sess-claude-tweaks',
+          activeSessionId: 'sess-studio-tweaks',
         }),
       );
 
@@ -1039,7 +1039,7 @@ const isCanvasReady = true;
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
-          activeSessionId: 'sess-claude-actions',
+          activeSessionId: 'sess-studio-actions',
         }),
       );
 
