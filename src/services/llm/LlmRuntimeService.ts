@@ -46,6 +46,10 @@ import {
   type ResolvedModelRoute,
   type RuntimeRouteInput,
 } from '../../contracts/runtime/model/index.js';
+import {
+  type MiddlewareChainPort,
+  createMiddlewareBudget,
+} from '../../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import { RuntimeRouteResolver } from './RuntimeRouteResolver.js';
 import { RuntimeFailurePolicy } from './RuntimeFailurePolicy.js';
 import { RuntimeReceiptMapper } from './RuntimeReceiptMapper.js';
@@ -259,6 +263,8 @@ export type LlmRuntimeServiceDeps = {
   promptCacheOptimizer?: UniversalPromptCacheOptimizerService;
   /** When false, the runtime pins the primary hop (user-stack fallback off). */
   defaultAllowFallback?: boolean;
+  /** Optional governed middleware chain; receives a stage event before the provider hop. */
+  middlewareChain?: MiddlewareChainPort;
 };
 
 export class LlmRuntimeService implements CanonicalModelRuntime {
@@ -273,6 +279,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
   private readonly contextPressure: ContextPressureTelemetryService;
   private readonly promptCacheOptimizer: UniversalPromptCacheOptimizerService;
   private readonly defaultAllowFallback: boolean;
+  private readonly middlewareChain: MiddlewareChainPort | null;
 
   constructor(
     private readonly preferredProviderName?: string,
@@ -288,6 +295,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     this.contextPressure = deps.contextPressure ?? new ContextPressureTelemetryService();
     this.promptCacheOptimizer = deps.promptCacheOptimizer ?? new UniversalPromptCacheOptimizerService();
     this.defaultAllowFallback = deps.defaultAllowFallback !== false;
+    this.middlewareChain = deps.middlewareChain ?? null;
   }
 
   /** Canonical route for this runtime, resolved late on every call. */
@@ -363,6 +371,23 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     const safeMessages = guardedPayload.messages;
     const safeTools = guardedPayload.tools;
     const egressGuardMetadata = buildLlmEgressGuardMetadata(guardedPayload.report);
+    if (this.middlewareChain) {
+      const chainResult = await this.middlewareChain.execute(
+        {
+          stage: 'context_assembly',
+          payload: { messages: safeMessages.length, tools: safeTools?.length ?? 0 },
+        },
+        {
+          sessionId: options?.telemetry?.sessionId ?? '',
+          userId: '',
+          tier: 'core',
+          budget: createMiddlewareBudget(30_000),
+        },
+      );
+      if (chainResult.kind === 'deny' || chainResult.kind === 'timeout' || chainResult.kind === 'error') {
+        throw new Error(`Middleware ${chainResult.kind}: ${chainResult.reason}`);
+      }
+    }
     // Default fallback is on unless the caller or the composition pins it off.
     const fallbackAllowed = options?.allowFallback !== false && this.defaultAllowFallback;
     const stackHops = this.resolveUserStackHops(options, fallbackAllowed);
