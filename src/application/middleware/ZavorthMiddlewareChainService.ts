@@ -7,6 +7,7 @@ import {
   MiddlewareTier,
   remainingBudgetMs,
 } from '../../contracts/middleware/ZavorthMiddlewareChainContract.js';
+import type { DistributedInterceptorPort } from '../../contracts/middleware/ZavorthDistributedInterceptorContract.js';
 
 const TIER_ORDER: Record<MiddlewareTier, number> = {
   security: 0,
@@ -14,6 +15,8 @@ const TIER_ORDER: Record<MiddlewareTier, number> = {
   plugin: 2,
   core: 3,
 };
+
+const REMOTE_RELAY_HANDLER_NAME = 'remote-relay';
 
 type RegisteredHandler<T = unknown> = {
   handlerName: string;
@@ -25,6 +28,7 @@ type RegisteredHandler<T = unknown> = {
 export class ZavorthMiddlewareChainService implements MiddlewareChainPort {
   private readonly handlers: RegisteredHandler[] = [];
   private registrationCounter = 0;
+  private relayHandler: MiddlewareHandler | null = null;
 
   register<T = unknown>(input: {
     handlerName: string;
@@ -48,6 +52,41 @@ export class ZavorthMiddlewareChainService implements MiddlewareChainPort {
     ctx: MiddlewareContext,
   ): Promise<MiddlewareResult> {
     return this.runFromIndex(0, event, ctx);
+  }
+
+  /**
+   * Attaches a distributed interceptor relay as the last admin-tier handler:
+   * local hardcoded security always runs first (it can deny without a
+   * network round-trip), the fleet policy then governs, and user plugin
+   * handlers only run after the relay allowed the event. Re-attaching
+   * detaches the previous relay first (idempotent replacement).
+   */
+  attachRelay(relay: DistributedInterceptorPort): void {
+    this.detachRelay();
+    const relayHandler: MiddlewareHandler = async (event, ctx, next) => {
+      const result = await relay.dispatch({ event, ctx });
+      return result.kind === 'continue' ? next(event) : result;
+    };
+    this.relayHandler = relayHandler;
+    this.register({
+      handlerName: REMOTE_RELAY_HANDLER_NAME,
+      tier: 'admin',
+      handler: relayHandler,
+    });
+  }
+
+  /** Removes the attached relay, restoring the chain to 100% local mode. */
+  detachRelay(): void {
+    if (!this.relayHandler) {
+      return;
+    }
+    const index = this.handlers.findIndex(
+      (registered) => registered.handler === this.relayHandler,
+    );
+    if (index >= 0) {
+      this.handlers.splice(index, 1);
+    }
+    this.relayHandler = null;
   }
 
   private async runFromIndex<T>(
