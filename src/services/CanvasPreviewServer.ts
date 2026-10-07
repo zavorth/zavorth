@@ -356,9 +356,13 @@ export class CanvasPreviewServer {
     response: http.ServerResponse,
   ): void {
     const shareService = getDefaultCanvasShareLinkService();
-    const validation = shareService.validateAccess(token, 'view');
     if (!validation.allowed || !validation.link) {
-      this.respond(response, 403, 'text/plain; charset=utf-8', `Access denied: ${validation.reason || 'Invalid share link.'}`);
+      this.respond(
+        response,
+        403,
+        'text/html; charset=utf-8',
+        this.renderExpiredShareHtml(validation.reason || 'This share link has expired or is no longer valid.'),
+      );
       return;
     }
 
@@ -569,6 +573,88 @@ export class CanvasPreviewServer {
           </div>
         </body>
       </html>`;
+  }
+
+  private renderExpiredShareHtml(reason: string): string {
+    return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Zavorth Studio — Session Expired</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #07140f;
+        color: #effaf3;
+        font-family: system-ui, -apple-system, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      .card {
+        max-width: 440px;
+        width: 100%;
+        background: rgba(13, 36, 27, 0.85);
+        border: 1px solid rgba(0, 232, 143, 0.2);
+        border-radius: 20px;
+        padding: 32px 28px;
+        text-align: center;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        background: rgba(245, 158, 11, 0.15);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #8ba697;
+        line-height: 1.5;
+      }
+      .hint {
+        padding: 12px 16px;
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 12px;
+        font-size: 13px;
+        color: #6ee7b7;
+      }
+      code {
+        color: #00e88f;
+        background: rgba(0, 232, 143, 0.1);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="badge">Session Notice</div>
+      <h1>Prototype Link Expired</h1>
+      <p>${escapeHtml(reason)}</p>
+      <div class="hint">
+        Use <code>/studio preview</code> in your messaging channel to generate a fresh link.
+      </div>
+    </div>
+  </body>
+</html>`;
   }
 
   private respond(response: http.ServerResponse, statusCode: number, contentType: string, body: string): void {

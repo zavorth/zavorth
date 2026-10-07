@@ -24,6 +24,7 @@ import { DesignTweakTool } from '../tools/DesignTweakTool.js';
 import { DesignDirectEditTool } from '../tools/DesignDirectEditTool.js';
 import { DesignCritiqueTool } from '../tools/DesignCritiqueTool.js';
 import { DesignShareTool } from '../tools/DesignShareTool.js';
+import { DesignPreviewTool } from '../tools/DesignPreviewTool.js';
 import { DesignTokenTool } from '../tools/DesignTokenTool.js';
 import { SandboxServeTool } from '../tools/SandboxServeTool.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
@@ -84,6 +85,7 @@ export function registerMediaTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new DesignDirectEditTool());
   toolRegistry.register(new DesignCritiqueTool());
   toolRegistry.register(new DesignShareTool());
+  toolRegistry.register(new DesignPreviewTool());
   toolRegistry.register(new DesignTokenTool());
   toolRegistry.register(new SandboxServeTool());
 }

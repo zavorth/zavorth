@@ -50,6 +50,7 @@ const CHAT_INTERACTIVE: SurfacePresetDefinition = {
     reactions: true,
     // F5f — use Zavorth AudioTranscriptionService (same STT order/models as Telegram voice)
     voice_reply: true,
+    attachment: true,
   },
   fallbackOrder: ['inline_buttons', 'slash_commands', 'text'],
   limits: {
@@ -71,6 +72,7 @@ const RICH_APP: SurfacePresetDefinition = {
     keyboard_shortcuts: true,
     reactions: true,
     voice_reply: true,
+    attachment: true,
   },
   fallbackOrder: ['select_menu', 'inline_buttons', 'slash_commands', 'text'],
   limits: {

@@ -199,6 +199,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'DesignDirectEditTool', toolName: 'zavorth_design_direct_edit' },
   { className: 'DesignCritiqueTool', toolName: 'zavorth_design_critique' },
   { className: 'DesignShareTool', toolName: 'zavorth_design_share' },
+  { className: 'DesignPreviewTool', toolName: 'zavorth_design_preview' },
   { className: 'DesignTokenTool', toolName: 'zavorth_design_tokens' },
   { className: 'SandboxServeTool', toolName: 'zavorth_sandbox_serve' },
 ] as const;

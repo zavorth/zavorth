@@ -273,6 +273,20 @@ const TOOL_GROUP_ENTRIES: ToolGroupCatalogEntry[] = [
     ],
   },
   {
+    id: 'zavorth_design_preview',
+    group: 'workspace',
+    risk: 'safe',
+    requiresApproval: false,
+    description: 'Dispatches interactive design preview, device screenshot, and ephemeral link to channel surface.',
+    policyTags: [
+      'capability:studio-design',
+      'group:workspace',
+      'risk:safe',
+      'design-canvas',
+      'surface-preview',
+    ],
+  },
+  {
     id: 'zavorth_design_tokens',
     group: 'workspace',
     risk: 'safe',

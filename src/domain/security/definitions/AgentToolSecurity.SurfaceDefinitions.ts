@@ -407,6 +407,17 @@ export const SURFACE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinitio
     description: 'Generates revocable read-only preview share links with cryptographic signatures for canvas artifacts.',
   },
   {
+    toolName: 'zavorth_design_preview',
+    surface: 'native-tool',
+    capabilities: ['local-observation', 'network', 'audit'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    canExfiltrateData: false,
+    canExecuteCode: false,
+    canMutateHost: false,
+    description: 'Dispatches interactive design preview, device screenshot, and ephemeral link to channel surface.',
+  },
+  {
     toolName: 'zavorth_design_tokens',
     surface: 'native-tool',
     capabilities: ['local-observation'],

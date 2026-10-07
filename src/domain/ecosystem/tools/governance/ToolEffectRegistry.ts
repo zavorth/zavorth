@@ -22,6 +22,7 @@ const OBSERVATION_TOOLS = new Set([
   'zavorth_design_tokens',
   'zavorth_design_share',
   'zavorth_design_critique',
+  'zavorth_design_preview',
 ]);
 
 const DRAFT_TOOLS = new Set([
@@ -150,6 +151,7 @@ export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
     descriptor('secret.read', 'credential_or_config', 'read secret', 'secret', 'Secret access.', 'secret'),
     descriptor('zavorth_design_tokens', 'observation', 'extract design tokens', 'workspace', 'Extract design tokens from canvas artifact or stylesheet.'),
     descriptor('zavorth_design_share', 'observation', 'generate design share bundle', 'workspace', 'Generate static preview share bundle and link.'),
+    descriptor('zavorth_design_preview', 'observation', 'dispatch design preview to surface', 'workspace', 'Dispatch interactive design preview, device screenshot, and ephemeral link to channel surface.'),
     descriptor('zavorth_design_critique', 'observation', 'evaluate design critique', 'workspace', 'Evaluate design artifact against accessibility, contrast, and layout criteria.'),
     descriptor('zavorth_design_comment', 'draft', 'record anchored design comment', 'workspace', 'Record design comment and propose structured resolution.'),
     descriptor('zavorth_design_generate', 'workspace_mutation', 'generate design artifact', 'workspace', 'Synthesize or scaffold a new design artifact canvas.'),
