@@ -15,17 +15,22 @@ import {
 } from './ZavorthPluginCapabilityProfileContract.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import {
+  PermissivePluginGovernanceAdapter,
+  type PluginGovernancePort,
+} from './PluginGovernanceContract.js';
 
 export interface InstalledPluginRecord {
   id: string;
   plugin: ZavorthPlugin;
   sandbox: PluginSandbox;
-  context: PluginContext;
+  /** Null when admission governance blocked the plugin before initialization. */
+  context: PluginContext | null;
   registeredTools: Map<string, BaseTool>;
   hooks: PluginLifecycleHooks[];
   /** Every contribution (tool, hook, event listener) registers a disposer here; unload runs them in LIFO order. */
   disposers: Array<() => void>;
-  status: 'active' | 'disabled' | 'error';
+  status: 'active' | 'disabled' | 'error' | 'blocked';
   loadedAt: string;
   error?: string;
 }
@@ -42,7 +47,7 @@ export class PluginSdkRegistry {
     return this.instance;
   }
 
-  constructor() {
+  constructor(private readonly governancePort: PluginGovernancePort = new PermissivePluginGovernanceAdapter()) {
     attachSystemLifecycleToPluginEvents((event, payload) => this.dispatchEvent(event, payload));
   }
 
@@ -63,6 +68,27 @@ export class PluginSdkRegistry {
   public async registerAndInitialize(plugin: ZavorthPlugin, config: Record<string, unknown> = {}): Promise<InstalledPluginRecord> {
     const pluginId = plugin.id;
     const existing = this.installed.get(pluginId);
+
+    // Admission gate: runs before any context is built and before any plugin
+    // code executes. A denied plugin never reaches initialize().
+    const authorization = await this.governancePort.authorize(plugin.manifest);
+    if (!authorization.allowed) {
+      const blockedRecord: InstalledPluginRecord = {
+        id: pluginId,
+        plugin,
+        sandbox: new PluginSandbox(pluginId, plugin.manifest),
+        context: null,
+        registeredTools: new Map(),
+        hooks: [],
+        disposers: [],
+        status: 'blocked',
+        loadedAt: new Date().toISOString(),
+        error: `[${authorization.code}] ${authorization.reason}`,
+      };
+      logger.error(`[PluginRegistry] Governance blocked plugin "${pluginId}": ${blockedRecord.error}`);
+      this.installed.set(pluginId, blockedRecord);
+      return blockedRecord;
+    }
 
     const sandbox = new PluginSandbox(pluginId, plugin.manifest);
     const registeredTools = new Map<string, BaseTool>();
