@@ -247,79 +247,6 @@ export interface CanvasPanelProps {
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
 
-const STUDIO_PT_CATALOG: Readonly<Record<string, string>> = {
-  'studio.title': 'Bancada Zavorth Studio',
-  'studio.designMode.draft': 'Rascunho',
-  'studio.designMode.review': 'Revisão',
-  'studio.designMode.publish': 'Publicação',
-  'studio.tabs.editor': 'Editor de Código',
-  'studio.tabs.markdown': 'Markdown ao Vivo',
-  'studio.tabs.diff': 'Visualizador de Diffs',
-  'studio.tabs.nodemap': 'Mapa 2D de Nós',
-  'studio.tabs.artifacts': 'Artefatos',
-  'studio.tabs.logs': 'Logs',
-  'studio.tabs.variants': 'Variantes (3-Up)',
-  'studio.tabs.tokens': 'Tokens de Design',
-  'studio.tabs.inspector': 'Inspetor',
-  'studio.tabs.critique': 'Crítica de UI',
-  'studio.artboard.layout1up': 'Foco 1-Up',
-  'studio.artboard.layout3up': 'Comparativo 3-Up',
-  'studio.artboard.layoutGrid': 'Grade Galeria',
-  'studio.artboard.zoomIn': 'Aumentar Zoom',
-  'studio.artboard.zoomOut': 'Diminuir Zoom',
-  'studio.artboard.zoomReset': 'Redefinir Zoom (100%)',
-  'studio.verifier.verified': 'Verificado',
-  'studio.verifier.evaluating': 'Avaliando...',
-  'studio.verifier.mutating': 'Mutando',
-  'studio.verifier.attention': 'Revisão Necessária',
-  'studio.verifier.ready': 'Pronto',
-  'studio.composer.placeholder': 'Peça ao Zavorth para gerar variantes, ajustar estilos ou criticar UI...',
-  'studio.composer.send': 'Enviar Comando',
-  'studio.drawers.toggleInspector': 'Alternar Gaveta do Inspetor de Elementos',
-  'studio.drawers.inspectorBtn': 'Inspecionar',
-  'studio.drawers.toggleCritique': 'Alternar Gaveta de Revisão de Acessibilidade',
-  'studio.drawers.critiqueBtn': 'Revisão',
-  'studio.drawers.close': 'Fechar Gaveta',
-  'studio.viewModes.split': 'Visão Dividida',
-  'studio.viewModes.full': 'Tela Cheia',
-  'studio.viewModes.variants3up': 'Variantes 3-Up',
-  'studio.viewModes.collapsed': 'Recolhido',
-  'studio.variants.selectActive': 'Selecionar como Ativo',
-  'studio.variants.active': 'Ativo',
-  'studio.variants.round': 'Rodada',
-  'studio.variants.tokens': 'Tokens',
-  'studio.variants.cost': 'Custo',
-  'studio.tokens.title': 'Tokens do Design System',
-  'studio.tokens.copyCss': 'Copiar Variáveis CSS',
-  'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
-  'studio.inspector.activeSelector': 'Seletor do Alvo Ativo',
-  'studio.inspector.stableAnchor': 'Âncora Estável:',
-  'studio.inspector.boundingBox': 'Caixa Delimitadora',
-  'studio.inspector.domTag': 'Tag DOM',
-  'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
-  'studio.inspector.directEdit': 'Zero tokens de LLM para ajustes manuais de estilo',
-  'studio.inspector.zeroTokenNotice': 'Física instantânea a zero tokens: ajustes em sliders atualizam variáveis CSS sem consumir chamadas do modelo.',
-  'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
-  'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
-  'studio.critique.autoFixSuccess': 'Correção automática aplicada com zero tokens de LLM',
-  'studio.critique.checklist': 'Checklist de Acessibilidade',
-  'studio.critique.heuristicChecks': 'Verificações Heurísticas de Qualidade',
-  'studio.critique.checkContrast': 'Razão de Contraste de Texto',
-  'studio.critique.checkTapTarget': 'Dimensões da Área de Toque',
-  'studio.critique.checkHeading': 'Monotonicidade de Cabeçalhos',
-  'studio.critique.checkSecurity': 'Proteção Dupla de Egress e CSP',
-  'studio.critique.compliance': 'Conformidade',
-  'studio.critique.verified': 'Verificado',
-  'studio.viewport.desktop': 'Desktop (1440px)',
-  'studio.viewport.tablet': 'Tablet (768px)',
-  'studio.viewport.mobile': 'Mobile (375px)',
-  'studio.liveEditor.palette': 'Paleta Rápida de Cores (Zero-Token)',
-  'studio.liveEditor.typography': 'Tipografia Dinâmica',
-  'studio.liveEditor.fontSize': 'Tamanho da Fonte',
-  'studio.liveEditor.radius': 'Raio de Borda',
-  'studio.liveEditor.directText': 'Edição Direta de Texto',
-};
-
 function downloadCanvasExport(format: 'file' | 'diff' | 'markdown' | 'json', code: string, markdown: string, diff: string, snapshot: CanvasWorkspaceSnapshot | null | undefined): void {
   if (typeof document === 'undefined') return;
   const content = format === 'markdown' ? markdown : format === 'diff' ? diff : format === 'json' ? JSON.stringify(snapshot || {}, null, 2) : code;
@@ -758,6 +685,14 @@ function SubmitArrowIcon() {
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <line x1="12" y1="19" x2="12" y2="5" />
       <polyline points="5 12 12 5 19 12" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9" />
     </svg>
   );
 }
@@ -1705,17 +1640,9 @@ export function ZavorthControlCanvasPanel({
           if (translated && translated !== key) return translated;
         }
       }
-      const activeLocale =
-        locale ||
-        (typeof window !== 'undefined' && typeof navigator !== 'undefined'
-          ? navigator.language
-          : 'en');
-      if (activeLocale && activeLocale.toLowerCase().startsWith('pt')) {
-        return STUDIO_PT_CATALOG[key] || fallback;
-      }
       return fallback;
     },
-    [customT, locale],
+    [customT],
   );
 
   // Tabs State
@@ -1877,6 +1804,22 @@ export function ZavorthControlCanvasPanel({
   const [activeFontKey, setActiveFontKey] = useState<'inter' | 'playfair' | 'jetbrains' | 'syne'>('inter');
   const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
   const [leftRailTab, setLeftRailTab] = useState<'chat' | 'comments' | 'dev'>('chat');
+  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target as Node)) {
+        setIsToolsMenuOpen(false);
+      }
+    };
+    if (isToolsMenuOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [isToolsMenuOpen]);
 
   const handleShareLink = useCallback(() => {
     const token = 'zvsh_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -2420,7 +2363,7 @@ export function ZavorthControlCanvasPanel({
         <div className="zv-canvas-header__meta">
           <div className="zv-canvas-brand-mark">
             <StudioBrandIcon />
-            <h2 className="zv-canvas-title">{t('studio.title', 'Interactive Canvas Workspace')}</h2>
+            <h2 className="zv-canvas-title">{t('studio.title', 'Zavorth Studio')}</h2>
           </div>
           {activeSessionId ? (
             <>
@@ -2462,144 +2405,125 @@ export function ZavorthControlCanvasPanel({
           </div>
         </div>
 
-        {/* Tab Switcher Buttons */}
-        <nav className="zv-canvas-tabs" role="tablist" aria-label="Canvas Workspaces">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'editor'}
-            aria-controls="zv-canvas-editor-panel"
-            data-tab="editor"
-            className={`zv-canvas-tab-btn ${currentTab === 'editor' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('editor')}
-          >
-            <span className="zv-canvas-tab-icon"><CodeIcon /></span>
-            <span>{t('studio.tabs.editor', 'Code Editor')}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'markdown'}
-            aria-controls="zv-canvas-markdown-panel"
-            data-tab="markdown"
-            className={`zv-canvas-tab-btn ${currentTab === 'markdown' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('markdown')}
-          >
-            <span className="zv-canvas-tab-icon"><EyeIcon /></span>
-            <span>{t('studio.tabs.markdown', 'Live Markdown')}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'diff'}
-            aria-controls="zv-canvas-diff-panel"
-            data-tab="diff"
-            className={`zv-canvas-tab-btn ${currentTab === 'diff' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('diff')}
-          >
-            <span className="zv-canvas-tab-icon"><DiffIcon /></span>
-            <span>{t('studio.tabs.diff', 'Diff Viewer')}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'nodemap'}
-            aria-controls="zv-canvas-nodemap-panel"
-            data-tab="nodemap"
-            className={`zv-canvas-tab-btn ${currentTab === 'nodemap' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('nodemap')}
-          >
-            <span className="zv-canvas-tab-icon"><NodeMapIcon /></span>
-            <span>{t('studio.tabs.nodemap', '2D Node Map')}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'artifacts'}
-            aria-controls="zv-canvas-artifacts-panel"
-            data-tab="artifacts"
-            className={`zv-canvas-tab-btn ${currentTab === 'artifacts' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('artifacts')}
-          >
-            <span className="zv-canvas-tab-icon"><ArtifactsIcon /></span>
-            <span>{t('studio.tabs.artifacts', 'Artifacts')}</span>
-            {artifacts.length > 0 ? (
-              <span className="zv-badge zv-badge--xs">{artifacts.length}</span>
-            ) : null}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'logs'}
-            aria-controls="zv-canvas-logs-panel"
-            data-tab="logs"
-            className={`zv-canvas-tab-btn ${currentTab === 'logs' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('logs')}
-          >
-            <span className="zv-canvas-tab-icon"><LogsIcon /></span>
-            <span>{t('studio.tabs.logs', 'Logs')}</span>
-            {logs.length > 0 ? (
-              <span className="zv-badge zv-badge--xs">{logs.length}</span>
-            ) : null}
-          </button>
-
+        {/* Sleek Workspace Mode & Tools Selector (Linear / Figma Standard) */}
+        <div className="zv-canvas-header-center" role="navigation" aria-label="Canvas Workspaces">
           <button
             type="button"
             role="tab"
             aria-selected={currentTab === 'variants'}
-            aria-controls="zv-canvas-variants-panel"
             data-tab="variants"
-            className={`zv-canvas-tab-btn ${currentTab === 'variants' ? 'zv-canvas-tab-btn--active' : ''}`}
+            className={`zv-canvas-primary-tab-btn ${currentTab === 'variants' ? 'zv-canvas-primary-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('variants')}
+            title="Interactive Canvas Studio (Variants)"
           >
             <span className="zv-canvas-tab-icon"><VariantsIcon /></span>
-            <span>{t('studio.tabs.variants', 'Variants (3-Up)')}</span>
+            <span>Studio</span>
           </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'tokens'}
-            aria-controls="zv-canvas-tokens-panel"
-            data-tab="tokens"
-            className={`zv-canvas-tab-btn ${currentTab === 'tokens' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('tokens')}
-          >
-            <span className="zv-canvas-tab-icon"><TokensIcon /></span>
-            <span>{t('studio.tabs.tokens', 'Design Tokens')}</span>
-          </button>
+          <div className="zv-canvas-tools-menu-wrapper" ref={toolsMenuRef}>
+            <button
+              type="button"
+              className={`zv-tools-menu-trigger ${currentTab !== 'variants' ? 'zv-tools-menu-trigger--active-subtab' : ''} ${isToolsMenuOpen ? 'zv-tools-menu-trigger--open' : ''}`}
+              onClick={() => setIsToolsMenuOpen((prev) => !prev)}
+              aria-expanded={isToolsMenuOpen}
+              aria-haspopup="menu"
+              title="Developer & Inspection Tools"
+            >
+              <span className="zv-canvas-tab-icon">
+                {currentTab === 'editor' ? <CodeIcon /> :
+                 currentTab === 'markdown' ? <EyeIcon /> :
+                 currentTab === 'diff' ? <DiffIcon /> :
+                 currentTab === 'nodemap' ? <NodeMapIcon /> :
+                 currentTab === 'artifacts' ? <ArtifactsIcon /> :
+                 currentTab === 'logs' ? <LogsIcon /> :
+                 currentTab === 'tokens' ? <TokensIcon /> :
+                 <CodeIcon />}
+              </span>
+              <span className="zv-tools-menu-label">
+                {currentTab === 'editor' ? 'Code Editor' :
+                 currentTab === 'markdown' ? 'Live Markdown' :
+                 currentTab === 'diff' ? 'Diff Viewer' :
+                 currentTab === 'nodemap' ? '2D Node Map' :
+                 currentTab === 'artifacts' ? 'Artifacts' :
+                 currentTab === 'logs' ? 'Logs' :
+                 currentTab === 'tokens' ? 'Design Tokens' :
+                 'Tools'}
+              </span>
+              <span className="zv-tools-menu-chevron"><ChevronDownIcon /></span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'inspector'}
-            aria-controls="zv-canvas-inspector-panel"
-            data-tab="inspector"
-            className={`zv-canvas-tab-btn ${currentTab === 'inspector' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('inspector')}
-          >
-            <span className="zv-canvas-tab-icon"><InspectorIcon /></span>
-            <span>{t('studio.tabs.inspector', 'Inspector')}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'critique'}
-            aria-controls="zv-canvas-critique-panel"
-            data-tab="critique"
-            className={`zv-canvas-tab-btn ${currentTab === 'critique' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('critique')}
-          >
-            <span className="zv-canvas-tab-icon"><CritiqueIcon /></span>
-            <span>{t('studio.tabs.critique', 'UI Critique')}</span>
-          </button>
-        </nav>
+            {isToolsMenuOpen && (
+              <div className="zv-tools-menu-popover" role="menu" aria-label="Developer & Workspace Tools">
+                <div className="zv-tools-menu-header">WORKSPACE TOOLS</div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`zv-tools-menu-item ${currentTab === 'editor' ? 'zv-tools-menu-item--active' : ''}`}
+                  onClick={() => { handleTabSelect('editor'); setIsToolsMenuOpen(false); }}
+                >
+                  <CodeIcon />
+                  <span>Code Editor</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`zv-tools-menu-item ${currentTab === 'markdown' ? 'zv-tools-menu-item--active' : ''}`}
+                  onClick={() => { handleTabSelect('markdown'); setIsToolsMenuOpen(false); }}
+                >
+                  <EyeIcon />
+                  <span>Live Markdown</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`zv-tools-menu-item ${currentTab === 'diff' ? 'zv-tools-menu-item--active' : ''}`}
+                  onClick={() => { handleTabSelect('diff'); setIsToolsMenuOpen(false); }}
+                >
+                  <DiffIcon />
+                  <span>Diff Viewer</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`zv-tools-menu-item ${currentTab === 'nodemap' ? 'zv-tools-menu-item--active' : ''}`}
+                  onClick={() => { handleTabSelect('nodemap'); setIsToolsMenuOpen(false); }}
+                >
+                  <NodeMapIcon />
+                  <span>2D Node Map</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`zv-tools-menu-item ${currentTab === 'tokens' ? 'zv-tools-menu-item--active' : ''}`}
+                  onClick={() => { handleTabSelect('tokens'); setIsToolsMenuOpen(false); }}
+                >
+                  <TokensIcon />
+                  <span>Design Tokens</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`zv-tools-menu-item ${currentTab === 'artifacts' ? 'zv-tools-menu-item--active' : ''}`}
+                  onClick={() => { handleTabSelect('artifacts'); setIsToolsMenuOpen(false); }}
+                >
+                  <ArtifactsIcon />
+                  <span>Artifacts</span>
+                  {artifacts.length > 0 && <span className="zv-badge zv-badge--xs">{artifacts.length}</span>}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`zv-tools-menu-item ${currentTab === 'logs' ? 'zv-tools-menu-item--active' : ''}`}
+                  onClick={() => { handleTabSelect('logs'); setIsToolsMenuOpen(false); }}
+                >
+                  <LogsIcon />
+                  <span>Logs</span>
+                  {logs.length > 0 && <span className="zv-badge zv-badge--xs">{logs.length}</span>}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Global Toolbar Controls */}
         <div className="zv-canvas-actions">
@@ -3403,28 +3327,6 @@ export function ZavorthControlCanvasPanel({
                 </div>
               )}
 
-              {effectiveArtboardLayout === '1-up' && (
-                <div className="zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
-                  {resolvedVariants.map((variant, index) => {
-                    const isSelected = variant.id === effectiveActiveVariantId;
-                    return (
-                      <button
-                        key={variant.id}
-                        type="button"
-                        className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
-                        onClick={() => {
-                          setLocalActiveVariantId(variant.id);
-                          onSelectVariant?.(variant.id);
-                        }}
-                      >
-                        <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
-                        <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               <div
                 className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
                 role="region"
@@ -4133,8 +4035,30 @@ export function ZavorthControlCanvasPanel({
         )}
       </div>
 
-      {/* Floating Composer */}
-      <div className="zv-canvas-composer-wrapper" data-testid="zv-canvas-composer">
+      {/* Unified Studio Bottom Dock (Flexbox Container: Variant Nav Pills + Prompt Composer Card) */}
+      <div className="zv-studio-unified-dock" data-testid="zv-studio-unified-dock">
+        {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
+          <div className="zv-studio-dock-variants" role="tablist" aria-label="Variant Switcher">
+            {resolvedVariants.map((variant, index) => {
+              const isSelected = variant.id === effectiveActiveVariantId;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
+                  onClick={() => {
+                    setLocalActiveVariantId(variant.id);
+                    onSelectVariant?.(variant.id);
+                  }}
+                >
+                  <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
+                  <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer">
           <div className="zv-composer-chips" role="toolbar" aria-label="Quick Commands">
             <button
