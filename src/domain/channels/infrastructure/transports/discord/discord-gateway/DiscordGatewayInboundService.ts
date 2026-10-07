@@ -7,17 +7,7 @@ import type {
   SurfaceApprovalDecisionScope,
 } from '../../../../../../contracts/core/SurfaceApprovalDecisionContract.js';
 import { supportsSurfaceApprovalDecisions } from '../../../../../../contracts/core/SurfaceApprovalDecisionContract.js';
-import {
-  evaluateSharedSurfaceCommandCallback,
-  isSharedSurfaceOperationalCallbackCommand,
-} from '../../../../../surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
-import {
-  clearPendingSurfaceApprovalsByApprovalId,
-  parseSurfaceInteraction,
-  resolvePendingSurfaceApproval,
-  toPermissionApprovalArgs,
-  tryConsumeMessagingPermissionText,
-} from '../../../../../surface/application/surface-projection/index.js';
+import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import {
   buildDiscordChatId,
   composeDiscordInboundText,
@@ -146,7 +136,8 @@ export class DiscordGatewayInboundService {
 
     // Numbered / slash approval for pending Discord surface cards (short number or approve/reject).
     if (this.looksLikeSurfacePermissionText(rawText)) {
-      const permission = tryConsumeMessagingPermissionText({
+      const ops = resolveChannelSurfaceOps();
+      const permission = ops.tryConsumeMessagingPermissionText({
         channel: 'discord',
         chatId,
         userId: authorId,
@@ -364,6 +355,7 @@ export class DiscordGatewayInboundService {
     if (!broker) {
       return;
     }
+    const ops = resolveChannelSurfaceOps();
 
     const authorId = String(interaction.user?.id || '').trim();
     const guildId = String(interaction.guildId || '').trim() || null;
@@ -383,12 +375,12 @@ export class DiscordGatewayInboundService {
 
     // Surface approval path: task:once|session|always|deny / select values
     if (rawCallback) {
-      const pending = resolvePendingSurfaceApproval({
+      const pending = ops.resolvePendingApproval({
         surface: 'discord',
         chatId,
         messageId,
       });
-      const event = parseSurfaceInteraction({
+      const event = ops.parseSurfaceInteraction({
         surface: 'discord',
         raw: rawCallback,
         kindHint: 'callback',
@@ -400,7 +392,7 @@ export class DiscordGatewayInboundService {
           highRisk: pending?.highRisk || false,
         },
       });
-      let permission = event ? toPermissionApprovalArgs(event) : null;
+      let permission = event ? ops.toPermissionApprovalArgs(event) : null;
       if (!permission && pending && event?.choice) {
         permission = { taskId: pending.approvalId, choice: event.choice };
       }
@@ -464,13 +456,13 @@ export class DiscordGatewayInboundService {
 
         // Spine-parity dismissal: a decided permission retires every rendered
         // presenter of it across surfaces, not only this channel's card.
-        clearPendingSurfaceApprovalsByApprovalId(permission.taskId);
+        ops.clearPendingApprovalsByApprovalId(permission.taskId);
         return;
       }
     }
 
     // Fall through to shared-surface command callback allowlist.
-    const decision = evaluateSharedSurfaceCommandCallback(customId || rawCallback);
+    const decision = ops.evaluateSharedSurfaceCommandCallback(customId || rawCallback);
 
     if (!decision.allowed) {
       await this.replyService.replyToInteraction(
@@ -483,7 +475,7 @@ export class DiscordGatewayInboundService {
 
     const commandText = decision.commandText;
     if (
-      isSharedSurfaceOperationalCallbackCommand(commandText) &&
+      ops.isSharedSurfaceOperationalCallbackCommand(commandText) &&
       !this.discordSurfacePolicyService.canUseOperationalCommand(authorId, {
         isDirectMessage: !guildId,
       })

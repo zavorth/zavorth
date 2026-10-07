@@ -22,6 +22,7 @@ import type {
   ChannelInboundReactionEvent,
   ChannelInboundReactionResolutionContext,
   ChannelInboundReactionResolutionResult,
+  ChannelMessagingPermissionConsumption,
   ChannelOperatorDecisionSpine,
   ChannelOperatorDecisionSpineDeps,
   ChannelParseSurfaceInteractionInput,
@@ -31,6 +32,7 @@ import type {
   ChannelRecordSurfaceTelemetryInput,
   ChannelRegisterPendingApprovalInput,
   ChannelSemanticInteractionEvent,
+  ChannelSharedSurfaceCallbackDecision,
   ChannelSurfaceLifecycleAdapter,
   ChannelSurfaceLifecycleContext,
   ChannelSurfaceLifecycleOp,
@@ -65,6 +67,7 @@ import {
   registerPermissionReactionActions,
 } from '../../../domain/surface/application/surface-projection/interaction/SurfaceReactions.js';
 import { processVoiceReply } from '../../../domain/surface/application/surface-projection/interaction/VoiceReplyPipeline.js';
+import { tryConsumeMessagingPermissionText } from '../../../domain/surface/application/surface-projection/MessagingSurfaceResponseSender.js';
 import { InboundReactionResolutionService } from '../../../domain/surface/application/surface-projection/interaction/InboundReactionResolutionService.js';
 import {
   applySurfaceLifecycleOp,
@@ -72,7 +75,11 @@ import {
 } from '../../../domain/surface/application/surface-projection/lifecycle/SurfaceMessageLifecycle.js';
 import { OperatorDecisionSpineService } from '../../../domain/surface/application/decision-spine/index.js';
 import { ApprovalCardEngine } from '../../../domain/surface/application/approval-card/index.js';
-import { normalizeSharedSurfaceCommandCallback } from '../../../domain/surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
+import {
+  evaluateSharedSurfaceCommandCallback,
+  isSharedSurfaceOperationalCallbackCommand,
+  normalizeSharedSurfaceCommandCallback,
+} from '../../../domain/surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
 
 /** Module-level engine mirrors the engine singleton the transports used to construct inline. */
 const approvalCardEngine = new ApprovalCardEngine();
@@ -217,6 +224,25 @@ export class ChannelSurfaceOpsAdapter implements ChannelSurfaceOpsPort {
 
   public normalizeSharedSurfaceCommandCallback(value: unknown): string | null {
     return normalizeSharedSurfaceCommandCallback(value);
+  }
+
+  public evaluateSharedSurfaceCommandCallback(
+    value: unknown,
+  ): ChannelSharedSurfaceCallbackDecision {
+    return evaluateSharedSurfaceCommandCallback(value);
+  }
+
+  public isSharedSurfaceOperationalCallbackCommand(value: unknown): boolean {
+    return isSharedSurfaceOperationalCallbackCommand(value);
+  }
+
+  public tryConsumeMessagingPermissionText(input: {
+    channel: string;
+    chatId: string;
+    userId?: string | null;
+    rawText: string;
+  }): ChannelMessagingPermissionConsumption | null {
+    return tryConsumeMessagingPermissionText(input);
   }
 }
 

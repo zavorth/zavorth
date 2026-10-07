@@ -6,21 +6,11 @@
 import type {
   SurfaceRenderOptions,
   SurfaceResponse,
-} from '../../../../surface/application/surface-response/index.js';
-import {
-  resolveSurfaceProfileForChannel,
-  SurfaceAffordancePortRegistry,
-} from '../../../../surface/application/surface-affordance/index.js';
-import {
-  explainSurfaceProjection,
-  projectResponseForChannel,
-  recordSurfaceProjectionTelemetry,
-  registerPendingSurfaceApproval,
-  type SurfaceProjectorOutput,
-} from '../../../../surface/application/surface-projection/index.js';
+} from '../../../../../contracts/surface/SurfaceResponseContract.js';
+import type { ChannelSurfaceProjectorOutput } from '../../../application/surface-ports/ChannelSurfaceOpsPort.js';
+import { resolveChannelSurfaceOps } from '../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { DiscordSurfaceReactionAdapter } from '../../../../../infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { TaskLifecycleAffordanceService } from '../../../../surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import { ChannelPiiRedactionService } from '../../../../../channels/security/ChannelPiiRedactionService.js';
 import { adaptMarkdownTables } from '../../../../../channels/format/ChannelTableFormatAdapter.js';
 import { splitIntoSemanticChunks } from '../../../../../channels/format/ChannelSemanticChunker.js';
@@ -34,7 +24,7 @@ export type DiscordSurfaceApiReplyOptions = {
 export type DiscordSurfaceProjectResult = {
   text: string;
   replyOptions: DiscordSurfaceApiReplyOptions | null;
-  output: SurfaceProjectorOutput;
+  output: ChannelSurfaceProjectorOutput;
   usedNativeButtons: boolean;
 };
 
@@ -81,7 +71,7 @@ export type DiscordSurfaceReplyResult = {
  * Drops suggestedReactions, selectMenu, numberedOptions, etc.
  */
 export function extractDiscordApiSafeReplyOptions(
-  output: SurfaceProjectorOutput,
+  output: ChannelSurfaceProjectorOutput,
 ): DiscordSurfaceApiReplyOptions | null {
   const opts = (output.replyOptions || {}) as Record<string, unknown>;
   if (!opts || typeof opts !== 'object') {
@@ -112,15 +102,16 @@ export function projectDiscordSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
 ): DiscordSurfaceProjectResult {
-  const profile = resolveSurfaceProfileForChannel('discord');
-  const output = projectResponseForChannel('discord', response, options, { profile });
+  const ops = resolveChannelSurfaceOps();
+  const profile = ops.resolveProfileForChannel('discord');
+  const output = ops.projectForChannel('discord', response, options, { profile });
 
-  const explain = explainSurfaceProjection({
+  const explain = ops.explainProjection({
     channel: 'discord',
     profile,
     projectorOutput: output,
   });
-  recordSurfaceProjectionTelemetry({
+  ops.recordProjectionTelemetry({
     channel: 'discord',
     profileId: profile.id,
     usedNativeButtons: output.usedNativeButtons,
@@ -146,6 +137,7 @@ export async function replyWithDiscordSurfaceResponse(
   response: SurfaceResponse,
   options: DiscordSurfaceReplyOptions = {},
 ): Promise<DiscordSurfaceReplyResult> {
+  const ops = resolveChannelSurfaceOps();
   const projected = projectDiscordSurfaceResponse(response, options);
 
   const rawReplyOpts = (projected.output.replyOptions || {}) as Record<string, unknown>;
@@ -163,7 +155,7 @@ export async function replyWithDiscordSurfaceResponse(
     const outboundText = ChannelPiiRedactionService.redactForChannel(
       adaptMarkdownTables(projected.text, 'discord'),
     );
-    const profile = resolveSurfaceProfileForChannel('discord');
+    const profile = ops.resolveProfileForChannel('discord');
     const maxChunkLength = profile.limits?.maxTextLength ?? 2000;
     const textChunks = splitIntoSemanticChunks(outboundText, { maxChunkLength });
 
@@ -190,7 +182,7 @@ export async function replyWithDiscordSurfaceResponse(
 
   let tracked = false;
   if (trackId && chatId && messageId) {
-    registerPendingSurfaceApproval({
+    ops.registerPendingApproval({
       approvalId: trackId,
       surface: 'discord',
       chatId,
@@ -202,7 +194,7 @@ export async function replyWithDiscordSurfaceResponse(
   }
 
   if (trackTaskId && chatId && messageId) {
-    TaskLifecycleAffordanceService.getInstance().registerAnchor({
+    ops.registerTaskLifecycleAnchor({
       taskId: trackTaskId,
       channelId: 'discord',
       chatId,
@@ -223,19 +215,19 @@ export async function replyWithDiscordSurfaceResponse(
       : [];
 
   if (reactionsToApply.length > 0 && chatId && messageId) {
-    const registry = SurfaceAffordancePortRegistry.getInstance();
-    if (!registry.getReactionPort('discord') && ctx.react && typeof ctx.react === 'function') {
-      registry.registerReactionPort(
+    ops.ensureReactionPort({
+      channel: 'discord',
+      canRegister: Boolean(ctx.react && typeof ctx.react === 'function'),
+      createPort: () =>
         new DiscordSurfaceReactionAdapter(async (targetChatId, targetMsgId, reaction) => {
           await ctx.react!(targetChatId, targetMsgId, reaction);
         }),
-      );
-    }
+    });
 
-    const profile = resolveSurfaceProfileForChannel('discord');
+    const profile = ops.resolveProfileForChannel('discord');
     try {
       for (const emoji of reactionsToApply) {
-        const reactionRes = await registry.applyReaction({
+        const reactionRes = await ops.applyReaction({
           channel: 'discord',
           chatId,
           messageId,

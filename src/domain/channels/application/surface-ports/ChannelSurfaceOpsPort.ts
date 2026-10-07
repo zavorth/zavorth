@@ -4,8 +4,9 @@
  * Structural port owned by the channels domain: it declares exactly the
  * surface operations the channel transports call today (projection, pending
  * approval index, task lifecycle anchors, reaction ports, semantic
- * interaction parsing, the operator decision spine factory, and the approval
- * card engine), with shared vocabulary imported from src/contracts only.
+ * interaction parsing, the operator decision spine factory, the approval
+ * card engine, the shared callback command policy, and messaging permission
+ * consumption), with shared vocabulary imported from src/contracts only.
  *
  * The channels domain never imports the surface domain to satisfy this port:
  * an adapter registered in ChannelSurfaceOpsRegistry provides the runtime
@@ -213,6 +214,24 @@ export type ChannelParseSurfaceInteractionInput = {
   profile?: SurfaceProfile | null;
   metadata?: Record<string, unknown>;
 };
+
+/** Channel-side mirror of the messaging permission text consumption result. */
+export type ChannelMessagingPermissionConsumption = {
+  taskId: string;
+  choice: AgentPermissionChoice;
+};
+
+/** Channel-side mirror of the shared-surface callback command decision. */
+export type ChannelSharedSurfaceCallbackDecision =
+  | {
+      allowed: true;
+      commandText: string;
+      commandType: string;
+    }
+  | {
+      allowed: false;
+      reason: string;
+    };
 
 export type ChannelSpeechToTextResult = {
   text: string;
@@ -499,4 +518,18 @@ export interface ChannelSurfaceOpsPort {
 
   /** Normalize a shared-surface command callback (= normalizeSharedSurfaceCommandCallback). */
   normalizeSharedSurfaceCommandCallback(value: unknown): string | null;
+
+  /** Evaluate a shared-surface command callback against the shared allowlist (= evaluateSharedSurfaceCommandCallback). */
+  evaluateSharedSurfaceCommandCallback(value: unknown): ChannelSharedSurfaceCallbackDecision;
+
+  /** Whether an allowed shared-surface callback command is operator-only (= isSharedSurfaceOperationalCallbackCommand). */
+  isSharedSurfaceOperationalCallbackCommand(value: unknown): boolean;
+
+  /** Try to consume inbound text as a numbered / slash approval (= tryConsumeMessagingPermissionText). */
+  tryConsumeMessagingPermissionText(input: {
+    channel: string;
+    chatId: string;
+    userId?: string | null;
+    rawText: string;
+  }): ChannelMessagingPermissionConsumption | null;
 }
