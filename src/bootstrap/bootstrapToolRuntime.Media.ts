@@ -1,6 +1,5 @@
 import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import type { ILlmProvider } from '../providers/ILlmProvider.js';
 import { ImageGenerationTool } from '../tools/ImageGenerationTool.js';
 import { MediaAnalysisTool } from '../tools/MediaAnalysisTool.js';
 import { VideoGenerationTool } from '../tools/VideoGenerationTool.js';
@@ -18,17 +17,9 @@ import { ImageGenComfyUITool } from '../services/plugins/ImageGenComfyUITool.js'
 import { VideoGenRunwayTool } from '../services/plugins/VideoGenRunwayTool.js';
 import { SpotifyPlayerTool } from '../services/plugins/SpotifyPlayerTool.js';
 import { ZavorthChartGeneratorTool } from '../tools/ZavorthChartGeneratorTool.js';
-import { DesignGenerateTool } from '../tools/DesignGenerateTool.js';
-import { DesignCommentTool } from '../tools/DesignCommentTool.js';
-import { DesignTweakTool } from '../tools/DesignTweakTool.js';
-import { DesignDirectEditTool } from '../tools/DesignDirectEditTool.js';
-import { DesignCritiqueTool } from '../tools/DesignCritiqueTool.js';
-import { DesignShareTool } from '../tools/DesignShareTool.js';
-import { DesignPreviewTool } from '../tools/DesignPreviewTool.js';
-import { DesignTokenTool } from '../tools/DesignTokenTool.js';
 import { SandboxServeTool } from '../tools/SandboxServeTool.js';
 import { WebCaptureTool } from '../tools/WebCaptureTool.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { registerDesignTools } from './bootstrapToolRuntime.Media.Design.js';
 import { config as runtimeConfig } from '../config/index.js';
 
 export function registerMediaTools(toolRegistry: ToolRegistry): void {
@@ -67,27 +58,7 @@ export function registerMediaTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new SpotifyPlayerTool());
   toolRegistry.register(new ZavorthChartGeneratorTool());
 
-  const studioLlmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
-  const studioLlmProvider: ILlmProvider = {
-    name: 'zavorth-studio-llm-runtime',
-    chat: (messages, tools, options) => {
-      return studioLlmRuntime.chat(messages, tools, {
-        modelName: options?.modelName,
-        temperature: options?.temperature,
-        maxTokens: options?.maxTokens,
-        signal: options?.signal,
-      });
-    },
-  };
-
-  toolRegistry.register(new DesignGenerateTool({ llmProvider: studioLlmProvider }));
-  toolRegistry.register(new DesignCommentTool({ llmProvider: studioLlmProvider }));
-  toolRegistry.register(new DesignTweakTool());
-  toolRegistry.register(new DesignDirectEditTool());
-  toolRegistry.register(new DesignCritiqueTool());
-  toolRegistry.register(new DesignShareTool());
-  toolRegistry.register(new DesignPreviewTool());
-  toolRegistry.register(new DesignTokenTool());
+  registerDesignTools(toolRegistry);
   toolRegistry.register(new SandboxServeTool());
   toolRegistry.register(new WebCaptureTool());
 }

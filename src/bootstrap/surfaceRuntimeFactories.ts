@@ -22,7 +22,6 @@ import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProje
 import { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
 import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
 import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
-import { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
 import { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
 import { MemoryService } from '../services/MemoryService.js';
@@ -30,7 +29,7 @@ import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService
 import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
 import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
-import { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
+import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGovernanceFactories.js';
 import type { PermissionService } from '../services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
@@ -52,8 +51,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   if (!ServiceRegistry.has(ServiceTokens.BotGateway)) {
     ServiceRegistry.register(ServiceTokens.BotGateway, botGateway);
   }
-  registerOnce(ServiceTokens.DiscordSurfacePolicyService, () =>
-    new DiscordSurfacePolicyService());
+  registerSurfaceRuntimeGovernanceFactories();
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(
       foundation.logRepo,
@@ -206,13 +204,6 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     new AutomationHubService({
       schedulerService: hubResolver.get(ServiceTokens.SchedulerEngine),
     }));
-
-  // Unified middleware governance chain. Services consult it at phase
-  // boundaries (pre_tool_call, post_inference, render); handlers registered
-  // under this token can deny, timeout, or audit without modifying consumer
-  // code. See ZavorthMiddlewareChainService + MiddlewareChainContract.
-  registerOnce(ServiceTokens.MiddlewareChainService, () =>
-    new ZavorthMiddlewareChainService());
 }
 
 function resolveSharedPermissionService(botGateway: BotGateway) {

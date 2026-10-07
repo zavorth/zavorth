@@ -95,8 +95,11 @@
                                                                       "wiringImports":  5
                                                                   },
                     "src/bootstrap/bootstrapToolRuntime.Media.ts":  {
-                                                                        "wiringImports":  28
+                                                                        "wiringImports":  22
                                                                     },
+                    "src/bootstrap/bootstrapToolRuntime.Media.Design.ts":  {
+                                                                               "wiringImports":  9
+                                                                           },
                     "src/bootstrap/bootstrapToolRuntime.Network.Collaboration.ts":  {
                                                                                         "wiringImports":  6
                                                                                     },
@@ -182,7 +185,10 @@
                                                            "wiringImports":  0
                                                        },
                     "src/bootstrap/surfaceRuntimeFactories.ts":  {
-                                                                     "wiringImports":  29
-                                                                 }
+                                                                      "wiringImports":  29
+                                                                  },
+                    "src/bootstrap/surfaceRuntimeGovernanceFactories.ts":  {
+                                                                               "wiringImports":  4
+                                                                           }
                 }
 }
