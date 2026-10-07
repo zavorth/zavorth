@@ -5,9 +5,7 @@ import {
   PermissionRequest,
   PermissionStatus,
 } from '../../../../../../contracts/PermissionRequest.js';
-import { PermissionService, formatPostApprovalEffectReply } from '../../../../../../services/PermissionService.js';
-import { logger } from '../../../../../../logger.js';
-import { asErrorLike } from '../../../../../../utils/errorLike.js';
+import { PermissionService } from '../../../../../../services/PermissionService.js';
 import { TelegramPermissionCommandService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionCommandService.js';
 
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
@@ -28,18 +26,13 @@ import { TelegramPermissionPolicyService } from '../../../../../../gateways/chan
 import { TelegramPermissionPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationService.js';
 import { PersistedPermissionPolicyService } from '../../../../../../services/approvals/PersistedPermissionPolicyService.js';
 import { TaskApprovalService } from '../../../../../../services/approvals/TaskApprovalService.js';
-import { composeSurfaceDecisionSpine } from '../../../../../../services/approvals/SurfaceDecisionSpineComposer.js';
-import type { ComposeSurfaceDecisionSpineInput } from '../../../../../../services/approvals/SurfaceDecisionSpineComposer.js';
 import { SurfaceDecisionSpine } from '../../../../../../services/approvals/SurfaceDecisionSpine.js';
 import type { SurfaceDecisionResolveInput } from '../../../../../../services/approvals/SurfaceDecisionSpine.js';
 import {
   HeadlessPermissionDecisionService,
-  surfaceChoiceToPermissionScopeWord,
 } from '../../../../../../services/approvals/HeadlessPermissionDecisionService.js';
-import { TaskDecisionPort } from '../../../../../../services/approvals/ports/TaskDecisionPort.js';
-import { PermissionRegistryPort } from '../../../../../../services/approvals/ports/PermissionRegistryPort.js';
-import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
-import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
+import { OperatorDecisionSpineService } from '../../../../../surface/application/decision-spine/index.js';
+import type { OperatorDecisionSpineServiceDeps } from '../../../../../surface/application/decision-spine/index.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
 import {
   applySurfaceLifecycleOp,
@@ -92,7 +85,7 @@ export type TelegramPermissionControllerDeps = {
   /** Injection seam for a pre-wired decision spine; self-built when absent. */
   decisionSpine?: SurfaceDecisionSpine;
   /** Opt-in spine advisor; OFF (unused) when omitted. */
-  smartAdvisor?: ComposeSurfaceDecisionSpineInput['smartAdvisor'];
+  smartAdvisor?: OperatorDecisionSpineServiceDeps['smartAdvisor'];
 };
 
 export class TelegramPermissionController {
@@ -170,7 +163,18 @@ export class TelegramPermissionController {
         this.permissionPresentation.buildPermissionDecisionSurfaceResponse(permission, action),
       externalExecutorAgentId: config.externalExecutorAgentId,
     });
-    this.decisionSpine = deps.decisionSpine ?? this.buildDefaultDecisionSpine();
+    this.decisionSpine = deps.decisionSpine ?? new OperatorDecisionSpineService({
+      taskApproval: this.taskApproval,
+      listPendingTaskApprovalRefs: () => this.listPendingTaskApprovalRefs(),
+      headlessPermissions: this.headlessPermissions,
+      listPendingPermissionRefs: () => this.listPendingPermissionRefs(),
+      resolveUserRoles: this.resolveUserRoles,
+      hostIdentityStatus: () => this.deps.hostIdentityService?.getStatus() ?? null,
+      resolvePermissionReference: (ref) => this.resolvePermissionReference(ref),
+      runPostApprovalEffects: (permission) =>
+        this.deps.permissionService.runPostApprovalEffects(permission),
+      smartAdvisor: this.deps.smartAdvisor,
+    }).getSpine();
   }
 
   /** Injection/access seam for cross-surface resolvers reusing this spine's gate and ports. */
@@ -200,97 +204,6 @@ export class TelegramPermissionController {
       )
       .map((task) => String(task.metadata?.pendingPermissionId || '').trim())
       .filter(Boolean);
-  }
-
-  /**
-   * Runs the central post-approval effects for an approved permission
-   * reference. Resolution failures are warn-logged and reported as an honest
-   * failed effect instead of silently vanishing behind the approval receipt.
-   */
-  private async runPostApprovalEffectsForReference(reference: string) {
-    try {
-      const permission = await this.resolvePermissionReference(String(reference || '').trim());
-      return await this.deps.permissionService.runPostApprovalEffects(permission);
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      logger.warn('[TelegramPermission] post-approval effect dispatch failed', { error: err.message });
-      return [
-        {
-          key: 'post-approval effects',
-          success: false,
-          summary: `could not run the approved effect: ${err.message}`,
-        },
-      ];
-    }
-  }
-
-  private buildDefaultDecisionSpine(): SurfaceDecisionSpine {
-    const spine = composeSurfaceDecisionSpine({
-      accessGate: ({ userId }) => this.checkTaskDecisionAccess(userId),
-      smartAdvisor: this.deps.smartAdvisor,
-    });
-
-    spine.registerDecisionPort(
-      'task',
-      new TaskDecisionPort(this.taskApproval, {
-        pendingRefs: () => this.listPendingTaskApprovalRefs(),
-      }),
-    );
-    spine.registerDecisionPort(
-      'permission',
-      new PermissionRegistryPort(async ({ reference, action, scope, actorId }) => {
-        const outcome = await this.headlessPermissions.decide({
-          reference,
-          action,
-          scopeWord: surfaceChoiceToPermissionScopeWord(scope),
-          actorId: actorId ?? '',
-        });
-        if (!outcome.resolved || action !== 'approve') {
-          return { resolved: outcome.resolved, receiptText: outcome.receiptText };
-        }
-        // Central post-approval effects (for example selfmod apply/rollback)
-        // run right after the approve decision and join the receipt honestly.
-        const effectReply = formatPostApprovalEffectReply(
-          await this.runPostApprovalEffectsForReference(reference),
-        );
-        return {
-          resolved: outcome.resolved,
-          receiptText: effectReply ? `${outcome.receiptText}\n\n${effectReply}` : outcome.receiptText,
-        };
-      }, {
-        pendingRefs: () => this.listPendingPermissionRefs(),
-      }),
-    );
-    if (!ServiceRegistry.has(ServiceTokens.OperatorSurfaceDecisionSpine)) {
-      ServiceRegistry.register(ServiceTokens.OperatorSurfaceDecisionSpine, spine);
-    }
-    return spine;
-  }
-
-  /**
-   * Spine-side mirror of the legacy guard pair (admin role first, host
-   * writability second) with the exact same rejection messages, so the
-   * routed decision path and the direct methods enforce one policy.
-   */
-  private async checkTaskDecisionAccess(userId: string | null): Promise<{
-    allowed: boolean;
-    reason?: string;
-  }> {
-    if (!userId) {
-      return { allowed: false, reason: 'Invalid user ID.' };
-    }
-    const userRoles = this.resolveUserRoles()?.[userId] || ['admin'];
-    if (!userRoles.includes('admin')) {
-      return { allowed: false, reason: 'Only administrators can decide on approvals/permissions.' };
-    }
-    const status = this.deps.hostIdentityService?.getStatus();
-    if (status && !status.authorized) {
-      return {
-        allowed: false,
-        reason: 'New host detected. Zavorth is in read-only mode until /hostauth trust.',
-      };
-    }
-    return { allowed: true };
   }
 
   /**

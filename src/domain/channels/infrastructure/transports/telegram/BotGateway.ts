@@ -4,7 +4,7 @@ import type { LogRepository } from '../../../../../storage/LogRepository.js';
 import type { ExecutionGateway } from '../../../../../execution/ExecutionGateway.js';
 import type { PermissionService } from '../../../../../services/PermissionService.js';
 import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { IMessageContext } from '../../../../../contracts/core/IMessageBroker.js';
+import type { IMessageContext, SurfacePolicyContext } from '../../../../../contracts/core/IMessageBroker.js';
 import type { LiveChannelBroadcastGatewayContract } from '../../../../../contracts/PlatformContract.js';
 import type { ChannelIngressGateways } from '../../../../../services/ZavorthControlService.js';
 import type { RuntimeCompositionService } from '../../../../../services/RuntimeCompositionService.js';
@@ -30,6 +30,7 @@ import {
   getOrCreateBotGatewaySupport,
   type BotGatewaySupportHost,
 } from '../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupportComposition.js';
+import { buildTelegramPolicyContext } from './bot-gateway/support/TelegramPolicyContext.js';
 
 
 export class BotGateway extends BotGatewayState implements LiveChannelBroadcastGatewayContract {
@@ -163,6 +164,16 @@ export class BotGateway extends BotGatewayState implements LiveChannelBroadcastG
   public getExecutionGateway(): ExecutionGateway {
     return this.executionGateway;
   }
+
+  /**
+   * Telegram authority context for governed command planes: BUILD mode from
+   * the central mode manager plus the owner/trusted role table from config.
+   */
+  public readonly policyContextProvider = (userId: string | null): SurfacePolicyContext =>
+    buildTelegramPolicyContext({
+      modeManager: this.executionGateway?.getModeManager() ?? null,
+      userId,
+    });
 
   public getExecutionController(): TelegramExecutionController {
     return this.executionController;

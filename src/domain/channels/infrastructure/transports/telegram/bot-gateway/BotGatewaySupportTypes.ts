@@ -4,7 +4,7 @@ import type { SurfaceCommandBoundary } from '../../../../../../api/internal/Inte
 import type { TelegramGatewayHandlerRegistrar } from '../../../../../../gateways/channels/telegram/TelegramGatewayHandlerRegistrar.js';
 import type { TelegramChannelContractService } from '../../../../../../gateways/channels/telegram/TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
-import type { IMessageContext } from '../../../../../../contracts/core/IMessageBroker.js';
+import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/core/IMessageBroker.js';
 import type { AudioSynthesisOptions } from '../../../../../../services/AudioSynthesisService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
@@ -220,6 +220,12 @@ export type BotGatewaySupportRuntime = {
   };
   echoOutputStage?: EchoOutputStageService;
   surfaceOperationalIntentService?: Pick<SurfaceOperationalIntentService, 'decideResponse'> | null;
+  /**
+   * Telegram authority context for governed command planes (selfmod core
+   * paths): BUILD mode + owner/trusted roles. Absent → the planes stay
+   * fail-closed.
+   */
+  policyContextProvider?: (userId: string | null) => SurfacePolicyContext;
 };
 
 export type BotGatewaySupportHandlerCallbacks = {

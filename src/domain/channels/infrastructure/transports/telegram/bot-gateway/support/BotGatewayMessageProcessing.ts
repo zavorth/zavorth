@@ -599,6 +599,7 @@ export function buildSharedSurfaceTelegramContext(
 ): IMessageContext {
   const telegramChatId = ctx.chat?.id ?? chatId;
   const messageId = ctx.msg?.message_id ? String(ctx.msg.message_id) : null;
+  const runtimePolicyContextProvider = runtime.policyContextProvider ?? null;
 
   return {
     platform: 'telegram',
@@ -613,6 +614,10 @@ export function buildSharedSurfaceTelegramContext(
     transport: rawText.trim().startsWith('/') ? 'slash_command' : 'text',
     locale: ctx.from?.language_code ?? ingressMetadata?.preferredLanguageCode ?? null,
     inlineData,
+    // Actor-bound authority context (BUILD + owner/trusted) for governed planes.
+    policyContextProvider: runtimePolicyContextProvider
+      ? () => runtimePolicyContextProvider(userId)
+      : undefined,
     reply: async (text: string, options?: Record<string, unknown>) => {
       // Certification matrix: Echo Mode — voice response
       const outputStage =
