@@ -145,7 +145,7 @@ describe('CanvasPreviewServer HMR & Variant Routing (Wave 4 - G2)', () => {
     });
     expect(patchDelivered).toBe(1);
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     const combinedOutput = receivedChunks.join('');
     expect(combinedOutput).toContain('event: connected');

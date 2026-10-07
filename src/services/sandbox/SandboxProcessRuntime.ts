@@ -6,6 +6,8 @@ import { config } from '../../config/index.js';
 import { CanvasEgressGuardService } from '../CanvasEgressGuardService.js';
 import { GlassBoxTraceService } from '../GlassBoxTraceService.js';
 import { SandboxPolicyService } from './SandboxPolicyService.js';
+import { SandboxPortHuntingService } from './SandboxPortHuntingService.js';
+import { SandboxPortExhaustionException } from './SandboxExceptions.js';
 import type {
   ISandboxRuntime,
   SandboxRequest,
@@ -29,6 +31,7 @@ export interface SandboxProcessRuntimeOptions {
   policyService?: SandboxPolicyService;
   egressGuard?: CanvasEgressGuardService;
   traceService?: GlassBoxTraceService;
+  portHuntingService?: SandboxPortHuntingService;
   spawnRunner?: typeof spawn;
   now?: () => number;
 }
@@ -39,6 +42,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
   private readonly policyService: SandboxPolicyService;
   private readonly egressGuard: CanvasEgressGuardService;
   private readonly traceService: GlassBoxTraceService;
+  private readonly portHuntingService: SandboxPortHuntingService;
   private readonly spawnRunner: typeof spawn;
   private readonly now: () => number;
   private readonly isCustomSpawnRunner: boolean;
@@ -48,6 +52,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     this.policyService = options.policyService || new SandboxPolicyService();
     this.egressGuard = options.egressGuard || new CanvasEgressGuardService();
     this.traceService = options.traceService || new GlassBoxTraceService();
+    this.portHuntingService = options.portHuntingService || new SandboxPortHuntingService(this.policyService);
     this.spawnRunner = options.spawnRunner || spawn;
     this.isCustomSpawnRunner = Boolean(options.spawnRunner);
     this.now = options.now || (() => Date.now());
@@ -162,8 +167,19 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
    */
   public async serve(request: SandboxServeRequest): Promise<SandboxServeProcess> {
     const host = request.host || '127.0.0.1';
+    let targetPort = request.port;
+
+    const isRequestedPortFree = await this.portHuntingService.isPortAvailable(targetPort, host);
+    if (!isRequestedPortFree) {
+      targetPort = await this.portHuntingService.findAvailablePort({
+        startPort: targetPort >= 4000 && targetPort <= 4099 ? targetPort : 4000,
+        endPort: 4099,
+        host,
+      });
+    }
+
     const validation = this.policyService.validateServePolicy({
-      port: request.port,
+      port: targetPort,
       host,
       userApproved: request.userApproved,
       command: request.command,
@@ -178,7 +194,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
         status: 'blocked',
         metadata: {
           sessionId: request.sessionId,
-          port: request.port,
+          port: targetPort,
           host,
           reason: validation.reason,
         },
@@ -194,18 +210,18 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     const ttlMs = request.ttlMs !== undefined ? Math.max(1, request.ttlMs) : 30 * 60 * 1000;
     const startedAtIso = new Date(this.now()).toISOString();
     const expiresAtIso = new Date(this.now() + ttlMs).toISOString();
-    const directUrl = `http://127.0.0.1:${request.port}`;
+    const directUrl = `http://127.0.0.1:${targetPort}`;
 
     this.traceService.append({
       kind: 'sandbox',
       title: 'Sandbox Process Runtime: Initializing Server',
-      detail: `Starting process "${request.command}" bound to 127.0.0.1:${request.port} for session ${request.sessionId}.`,
+      detail: `Starting process "${request.command}" bound to 127.0.0.1:${targetPort} for session ${request.sessionId}.`,
       engineId: 'velocity',
       status: 'info',
       metadata: {
         sessionId: request.sessionId,
         processId,
-        port: request.port,
+        port: targetPort,
         host: '127.0.0.1',
         ttlMs,
       },
@@ -224,7 +240,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
         env: {
           ...process.env,
           ...(request.env || {}),
-          PORT: String(request.port),
+          PORT: String(targetPort),
           HOST: '127.0.0.1',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -237,13 +253,13 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
       logger.warn(`[SandboxProcessRuntime] Spawn failed for session ${request.sessionId}:`, error);
     }
 
-    const proxyPort = this.allocateAllowedProxyPort(request.port);
+    const proxyPort = await this.portHuntingService.findAvailableProxyPort(targetPort, host);
     const proxyUrl = `http://127.0.0.1:${proxyPort}`;
     const egressEvents: CanvasEgressEvent[] = [];
 
     const proxyServer = this.createEgressGuardedProxy(
       request.sessionId,
-      request.port,
+      targetPort,
       proxyPort,
       egressEvents,
       request.allowedDomains,
@@ -252,7 +268,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     const serveProcess: SandboxServeProcess = {
       sessionId: request.sessionId,
       processId,
-      port: request.port,
+      port: targetPort,
       host: '127.0.0.1',
       url: directUrl,
       proxyUrl,
@@ -346,7 +362,7 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     }
 
     if (entry.childProcess) {
-      this.terminateChildProcess(entry.childProcess);
+      await this.terminateChildProcess(entry.childProcess, entry.process.port, entry.process.host);
     }
 
     entry.process.status = reason;
@@ -498,8 +514,15 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
     return targetPort !== 39999 ? 39999 : 39998;
   }
 
-  private terminateChildProcess(child: ChildProcess): void {
+  private async terminateChildProcess(
+    child: ChildProcess,
+    port?: number,
+    host = '127.0.0.1',
+  ): Promise<void> {
     if (child.killed) {
+      if (port) {
+        await this.portHuntingService.waitForPortRelease(port, host, 1500);
+      }
       return;
     }
     const pid = child.pid;
@@ -508,13 +531,24 @@ export class SandboxProcessRuntime implements ISandboxRuntime {
         try {
           execSync(`taskkill /pid ${pid} /T /F`, { stdio: 'ignore', timeout: 2000 });
         } catch (killError: unknown) {
-          logger.debug('[SandboxProcessRuntime] Taskkill exited with notice (process tree may already be dead)', {
+          logger.debug('[SandboxProcessRuntime] Taskkill tree-kill notice (process tree may already be dead)', {
             pid,
             error: killError instanceof Error ? killError.message : String(killError),
           });
         }
+      } else if (pid && !this.isCustomSpawnRunner) {
+        try {
+          process.kill(-pid, 'SIGKILL');
+        } catch {
+          child.kill('SIGKILL');
+        }
+      } else {
+        child.kill('SIGTERM');
       }
-      child.kill('SIGTERM');
+
+      if (port) {
+        await this.portHuntingService.waitForPortRelease(port, host, 1500);
+      }
     } catch (err: unknown) {
       logger.warn('[SandboxProcessRuntime] Process termination error:', err);
     }

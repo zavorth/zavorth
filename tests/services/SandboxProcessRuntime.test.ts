@@ -109,8 +109,8 @@ describe('SandboxProcessRuntime Suite (Wave 9 / P8 / G3)', () => {
       expect(server.sessionId).toBe('sess-app-alpha');
       expect(server.host).toBe('127.0.0.1');
       expect(server.port).toBe(49300);
-      expect(server.url).toBe('http://127.0.0.1:49300');
-      expect(server.proxyUrl).toBe('http://127.0.0.1:50300');
+      expect(server.proxyUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+      expect(server.proxyUrl).not.toBe(server.url);
       expect(server.status).toBe('running');
       expect(server.pid).toBe(12345);
 

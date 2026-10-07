@@ -66,6 +66,8 @@ export class CanvasPreviewServer {
   private baseUrl: string | null = null;
   private readonly sessions = new Map<string, PreviewRecord>();
   private readonly sseClients = new Map<string, Set<http.ServerResponse>>();
+  private readonly patchDebounceTimers = new Map<string, NodeJS.Timeout>();
+  private readonly pendingPatches = new Map<string, CanvasHmrPatch>();
   private readonly ttlMs: number;
   private readonly maxSessions: number;
   private readonly now: () => number;
@@ -109,7 +111,91 @@ export class CanvasPreviewServer {
     return `${this.baseUrl}/session/${encodeURIComponent(sessionId)}/events`;
   }
 
-  public broadcastPatch(sessionId: string, patch: CanvasHmrPatch): number {
+  public broadcastPatch(
+    sessionId: string,
+    patch: CanvasHmrPatch,
+    options?: { immediate?: boolean; debounceMs?: number },
+  ): number {
+    if (options?.immediate) {
+      const existingTimer = this.patchDebounceTimers.get(sessionId);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+        this.patchDebounceTimers.delete(sessionId);
+      }
+      const pending = this.pendingPatches.get(sessionId);
+      this.pendingPatches.delete(sessionId);
+      const merged = pending ? this.mergePatches(pending, patch) : patch;
+      return this.dispatchPatchImmediately(sessionId, merged);
+    }
+
+    const previousPending = this.pendingPatches.get(sessionId);
+    const merged = previousPending ? this.mergePatches(previousPending, patch) : patch;
+    this.pendingPatches.set(sessionId, merged);
+
+    const existingTimer = this.patchDebounceTimers.get(sessionId);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+    }
+
+    const debounceMs = Math.max(1, options?.debounceMs ?? 50);
+    const timer = setTimeout(() => {
+      this.patchDebounceTimers.delete(sessionId);
+      const toFlush = this.pendingPatches.get(sessionId);
+      if (toFlush) {
+        this.pendingPatches.delete(sessionId);
+        this.dispatchPatchImmediately(sessionId, toFlush);
+      }
+    }, debounceMs);
+
+    if (timer.unref) {
+      timer.unref();
+    }
+    this.patchDebounceTimers.set(sessionId, timer);
+    return 1;
+  }
+
+  public flushPendingPatches(sessionId?: string): number {
+    if (sessionId) {
+      const timer = this.patchDebounceTimers.get(sessionId);
+      if (timer) {
+        clearTimeout(timer);
+        this.patchDebounceTimers.delete(sessionId);
+      }
+      const pending = this.pendingPatches.get(sessionId);
+      if (pending) {
+        this.pendingPatches.delete(sessionId);
+        return this.dispatchPatchImmediately(sessionId, pending);
+      }
+      return 0;
+    }
+
+    let flushed = 0;
+    for (const [sid, timer] of this.patchDebounceTimers.entries()) {
+      clearTimeout(timer);
+      const pending = this.pendingPatches.get(sid);
+      if (pending) {
+        this.pendingPatches.delete(sid);
+        this.dispatchPatchImmediately(sid, pending);
+        flushed++;
+      }
+    }
+    this.patchDebounceTimers.clear();
+    this.pendingPatches.clear();
+    return flushed;
+  }
+
+  private mergePatches(base: CanvasHmrPatch, incoming: CanvasHmrPatch): CanvasHmrPatch {
+    return {
+      ...base,
+      ...incoming,
+      tokens: { ...(base.tokens || {}), ...(incoming.tokens || {}) },
+      tokenMutations: { ...(base.tokenMutations || {}), ...(incoming.tokenMutations || {}) },
+      styles: { ...(base.styles || {}), ...(incoming.styles || {}) },
+      timestamp: incoming.timestamp ?? Date.now(),
+    };
+  }
+
+  private dispatchPatchImmediately(sessionId: string, patch: CanvasHmrPatch): number {
     const clients = this.sseClients.get(sessionId);
     if (!clients || clients.size === 0) return 0;
     const payload = JSON.stringify({ ...patch, timestamp: patch.timestamp ?? Date.now() });
@@ -152,6 +238,12 @@ export class CanvasPreviewServer {
   }
 
   public async stop(): Promise<void> {
+    for (const [, timer] of this.patchDebounceTimers.entries()) {
+      clearTimeout(timer);
+    }
+    this.patchDebounceTimers.clear();
+    this.pendingPatches.clear();
+
     for (const [, clients] of this.sseClients.entries()) {
       for (const client of clients) {
         try {
