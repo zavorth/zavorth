@@ -50,6 +50,22 @@ export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel
   unknown: 0,
 };
 
+/**
+ * Semantic TTL for PENDING approval decisions, derived from the standing
+ * grant cap table above. The grant table maps critical/unknown to 0 (never
+ * concede a standing grant), but a pending decision still needs a live
+ * operator window — those tiers reuse the tightest non-zero cap instead, so
+ * a critical request expires in minutes rather than being born dead.
+ */
+export const PENDING_APPROVAL_TTL_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
+  safe: RISK_MAX_DURATION_MINUTES.safe,
+  low: RISK_MAX_DURATION_MINUTES.low,
+  medium: RISK_MAX_DURATION_MINUTES.medium,
+  high: RISK_MAX_DURATION_MINUTES.high,
+  critical: RISK_MAX_DURATION_MINUTES.high,
+  unknown: RISK_MAX_DURATION_MINUTES.high,
+};
+
 export interface UnifiedApprovalHarnessOptions {
   readonly lifecycleBus?: SystemLifecycleBus;
   readonly queueService?: OrderedApprovalQueueService;
@@ -149,6 +165,8 @@ export interface HarnessPendingApprovalRecord {
   readonly sessionId: string;
   readonly riskLevel: ApprovalPostureRiskLevel;
   readonly createdAt: string;
+  /** Semantic deadline for the operator decision window; fail-closed after. */
+  readonly expiresAt?: string;
   readonly actorContext?: ActorContext;
 }
 
@@ -226,7 +244,12 @@ export class UnifiedApprovalHarnessService {
     const persistedPending = store.loadSnapshot('harness-pending');
     for (const record of Array.isArray(persistedPending) ? persistedPending : []) {
       if (isHarnessPendingApprovalRecordEntry(record)) {
-        this.pendingApprovals.set(record.approvalId, record);
+        // Legacy records persisted before the TTL semantic gain their
+        // deadline on load; records already past the window load as expired.
+        this.pendingApprovals.set(record.approvalId, {
+          ...record,
+          expiresAt: record.expiresAt ?? this.computePendingExpiresAt(record.createdAt, record.riskLevel),
+        });
       }
     }
   }
@@ -425,15 +448,74 @@ export class UnifiedApprovalHarnessService {
     readonly riskLevel?: ApprovalPostureRiskLevel;
     readonly actorContext?: ActorContext;
   }): void {
+    // Opportunistic sweep keeps the pending window honest: every new pending
+    // first retires overdue ones (fail-closed) without needing a scheduler.
+    this.expireOverduePendingApprovals();
+    const riskLevel = params.riskLevel ?? 'medium';
+    const createdAt = new Date().toISOString();
     this.pendingApprovals.set(params.approvalId, {
       approvalId: params.approvalId,
       actionName: params.actionName,
       sessionId: params.sessionId,
-      riskLevel: params.riskLevel ?? 'medium',
-      createdAt: new Date().toISOString(),
+      riskLevel,
+      createdAt,
+      expiresAt: this.computePendingExpiresAt(createdAt, riskLevel),
       actorContext: params.actorContext,
     });
     this.persistPendingApprovals();
+  }
+
+  /**
+   * Fail-closed sweeper for the pending decision window. Records past their
+   * expiresAt receive a deny receipt, publish `approval:expired` on the
+   * lifecycle bus, and are removed. Returns the expired approval ids.
+   */
+  public expireOverduePendingApprovals(now: Date = new Date()): readonly string[] {
+    const nowIso = now.toISOString();
+    const expiredIds: string[] = [];
+    for (const record of Array.from(this.pendingApprovals.values())) {
+      if (!record.expiresAt || record.expiresAt > nowIso) {
+        continue;
+      }
+      this.finalizeExpiredPending(record.approvalId, record, record.actorContext);
+      expiredIds.push(record.approvalId);
+    }
+    return expiredIds;
+  }
+
+  private computePendingExpiresAt(createdAtIso: string, riskLevel: ApprovalPostureRiskLevel): string {
+    return new Date(
+      Date.parse(createdAtIso) + PENDING_APPROVAL_TTL_MINUTES[riskLevel] * 60 * 1000,
+    ).toISOString();
+  }
+
+  private finalizeExpiredPending(
+    approvalId: string,
+    record: HarnessPendingApprovalRecord,
+    actorContext?: ActorContext,
+  ): {
+    readonly resolved: boolean;
+    readonly receipt: ApprovalReceipt;
+    readonly status: 'denied';
+    readonly reason: string;
+  } {
+    const reason = `Approval window expired at ${record.expiresAt}; fail-closed.`;
+    const receipt = this.recordDecisionReceipt({
+      approvalId,
+      actionName: record.actionName,
+      choice: 'deny',
+      scope: 'once',
+      resolvedBy: 'ttl_expiry',
+      reason,
+      actorContext,
+    });
+    this.pendingApprovals.delete(approvalId);
+    this.persistPendingApprovals();
+    this.lifecycleBus.publish('approval:expired', {
+      approvalId,
+      actionName: record.actionName,
+    });
+    return { resolved: true, receipt, status: 'denied', reason };
   }
 
   public getReceipt(approvalId: string): ApprovalReceipt | undefined {
@@ -519,6 +601,12 @@ export class UnifiedApprovalHarnessService {
     const pending = this.pendingApprovals.get(input.approvalId);
     const actionName = pending?.actionName ?? 'action:unknown';
     const risk = pending?.riskLevel ?? 'medium';
+
+    // Fail-closed: an expired decision window denies regardless of the
+    // incoming choice — a late click on a stale card must never approve.
+    if (pending?.expiresAt && pending.expiresAt <= new Date().toISOString()) {
+      return this.finalizeExpiredPending(input.approvalId, pending, input.actorContext);
+    }
 
     let resolvedChoice: ApprovalChoice = input.choice;
     let resolvedScope: GrantScope = input.scope ?? 'once';

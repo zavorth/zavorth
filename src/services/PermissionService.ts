@@ -13,7 +13,8 @@ import { TelemetryRuntimeService } from './telemetry/TelemetryRuntimeService.js'
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { HighRiskConfirmationService } from './HighRiskConfirmationService.js';
-import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness, PENDING_APPROVAL_TTL_MINUTES } from './approval/UnifiedApprovalHarnessService.js';
+import type { ApprovalPostureRiskLevel } from '../domain/governance/posture/ApprovalPostureContract.js';
 import { surfaceChoiceToUnified } from './approvals/SurfaceDecisionContract.js';
 
 export type PermissionMetadataValue = string | number | boolean | null | Record<string, unknown> | unknown[];
@@ -164,6 +165,17 @@ export class PermissionService {
 
   public async listRequests(status: PermissionStatus | 'all' = 'pending', limit: number = 20): Promise<PermissionRequest[]> {
     await this.ensureInit();
+    if (status === 'pending') {
+      // Self-healing read: listing pending requests first sweeps stale ones so
+      // operators never see (or click) a dead decision window.
+      try {
+        await this.expireStalePendingRequests();
+      } catch (error: unknown) {
+        logger.warn('[Permission] stale pending sweep failed; listing without sweep', {
+          error: asErrorLike(error).message,
+        });
+      }
+    }
     return this.repo.list(status, limit);
   }
 
@@ -190,6 +202,11 @@ export class PermissionService {
   ): Promise<PermissionRequest> {
     await this.ensureInit();
     const existing = this.getExistingPermission(permissionId);
+    if (existing.status === 'expired') {
+      throw new Error(
+        `Permission request ${permissionId} expired at ${existing.updated_at}; fail-closed.`,
+      );
+    }
     const meta =
       existing.metadata && typeof existing.metadata === 'object'
         ? (existing.metadata as Record<string, unknown>)
@@ -295,6 +312,47 @@ export class PermissionService {
     }
 
     return rejected;
+  }
+
+  /**
+   * Marks pending permission requests past their risk-aware TTL (from the
+   * harness PENDING_APPROVAL_TTL_MINUTES table; 24h when the request carries
+   * no risk metadata) as expired. Expired requests fail closed afterwards:
+   * approveRequest rejects them. Returns the requests expired by this sweep.
+   */
+  public async expireStalePendingRequests(now: Date = new Date()): Promise<PermissionRequest[]> {
+    await this.ensureInit();
+    const pendingRequests = this.repo.list('pending', 100);
+    const expired: PermissionRequest[] = [];
+    for (const request of pendingRequests) {
+      const ttlMinutes = this.resolvePendingTtlMinutes(request);
+      const cutoffIso = new Date(now.getTime() - ttlMinutes * 60 * 1000).toISOString();
+      if (request.created_at > cutoffIso) {
+        continue;
+      }
+      const expiredRequest: PermissionRequest = {
+        ...request,
+        status: 'expired',
+        updated_at: now.toISOString(),
+        decision_note: request.decision_note ?? 'Expired by TTL sweeper; fail-closed.',
+      };
+      this.repo.save(expiredRequest);
+      await this.recordPermissionEvent(expiredRequest, 'permission.expired', 'expired');
+      expired.push(expiredRequest);
+    }
+    return expired;
+  }
+
+  private resolvePendingTtlMinutes(request: PermissionRequest): number {
+    const metadata = request.metadata ?? {};
+    const rawRisk = metadata.riskLevel ?? metadata.risk_level ?? metadata.risk;
+    if (
+      typeof rawRisk === 'string' &&
+      Object.prototype.hasOwnProperty.call(PENDING_APPROVAL_TTL_MINUTES, rawRisk)
+    ) {
+      return PENDING_APPROVAL_TTL_MINUTES[rawRisk as ApprovalPostureRiskLevel];
+    }
+    return 24 * 60;
   }
 
   public async grantPolicy(input: CreatePermissionInput): Promise<PermissionRequest> {
