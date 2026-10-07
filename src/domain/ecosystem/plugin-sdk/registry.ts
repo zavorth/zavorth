@@ -8,6 +8,11 @@ import type { BaseTool } from '../tools/BaseTool.js';
 import type { ZavorthPlugin, PluginContext, PluginLifecycleHooks, PluginStorage, PluginLogger, PluginEventBus } from './types.js';
 import { PluginSandbox } from './sandbox.js';
 import { attachSystemLifecycleToPluginEvents } from './lifecycleBridge.js';
+import {
+  CapabilityAccessDeniedException,
+  createAttenuatedPluginContext,
+  resolveCapabilityProfile,
+} from './ZavorthPluginCapabilityProfileContract.js';
 
 export interface InstalledPluginRecord {
   id: string;
@@ -151,11 +156,20 @@ export class PluginSdkRegistry {
       assertWebSocket: (url) => sandbox.assertWebSocket(url),
     };
 
+    const profile = resolveCapabilityProfile(plugin.manifest, {
+      onProfileResolved: (input) => {
+        if (input.kind === 'legacy_unrestricted') {
+          logger.warn(`[PluginRegistry] Legacy capability profile: plugin "${input.pluginId}" ${input.reason}`);
+        }
+      },
+    });
+    const deliveredContext = createAttenuatedPluginContext(context, profile);
+
     const record: InstalledPluginRecord = {
       id: pluginId,
       plugin,
       sandbox,
-      context,
+      context: deliveredContext,
       registeredTools,
       hooks,
       disposers,
@@ -164,10 +178,13 @@ export class PluginSdkRegistry {
     };
 
     try {
-      await plugin.initialize(context);
+      await plugin.initialize(deliveredContext);
     } catch (err: unknown) {
       record.status = 'error';
       record.error = err instanceof Error ? err.message : String(err);
+      if (err instanceof CapabilityAccessDeniedException) {
+        logger.error(`[PluginRegistry] Capability violation at initialize() in "${pluginId}": denied capability "${err.deniedCapability}"; plugin marked failed_to_load, no host crash.`);
+      }
       if (existing) {
         // Surgical rollback: the previous version keeps running untouched.
         logger.error(`[PluginRegistry] Failed to initialize replacement for "${pluginId}"; previous version stays active: ${record.error}`);

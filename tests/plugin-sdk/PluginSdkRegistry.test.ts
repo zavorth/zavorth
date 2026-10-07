@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
+import { CapabilityAccessDeniedException } from '../../src/plugin-sdk/ZavorthPluginCapabilityProfileContract.js';
 import { definePlugin } from '../../src/plugin-sdk/api.js';
 import type { PluginContext } from '../../src/plugin-sdk/types.js';
 import { BaseTool } from '../../src/tools/BaseTool.js';
@@ -86,13 +87,15 @@ describe('PluginSdkRegistry', () => {
 
       expect(typeof ctx.fs.readFile).toBe('function');
       expect(typeof ctx.fs.writeFile).toBe('function');
-      expect(typeof ctx.exec).toBe('function');
-      expect(typeof ctx.assertWebSocket).toBe('function');
+      // Attenuated capability boundary: manifest only grants filesystem.read,
+      // so exec/assertWebSocket/fetch gateway keys throw CapabilityAccessDeniedException
+      // at access time (runtime proxy), not a late sandbox rejection.
+      expect(() => ctx.exec).toThrow(CapabilityAccessDeniedException);
+      expect(() => ctx.assertWebSocket).toThrow(CapabilityAccessDeniedException);
+      expect(() => ctx.fetch).toThrow(CapabilityAccessDeniedException);
 
       await expect(ctx.fs.readFile('note.txt')).resolves.toBe('guarded');
       await expect(ctx.fs.writeFile('x.txt', 'no')).rejects.toThrow(/filesystem\.write/);
-      await expect(ctx.exec('node', ['--version'])).rejects.toThrow(/shell\.exec/);
-      await expect(ctx.assertWebSocket('wss://example.com/ws')).rejects.toThrow(/network\.websocket/);
       expect(ctx.hasPermission('filesystem.read')).toBe(true);
     } finally {
       delete process.env.ZAVORTH_HOME;
