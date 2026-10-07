@@ -1,4 +1,5 @@
 ﻿import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+import { getUnifiedApprovalHarness } from '../../../../services/approval/UnifiedApprovalHarnessService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
 import { ComputerUseAgent } from '../../../../agents/ComputerUseAgent.js';
@@ -512,6 +513,19 @@ export function createWebAppServiceComposition(
   resolveSchedulerEngineOnce().registerChangeListener(() => {
     gatewayControlSockets.broadcastGatewayEvent({ type: 'cron.changed' });
   });
+  // Wire approval decisions to the same broadcast: every approval decision
+  // (approve/reject/expiry, from ANY surface) pushes approval.changed so open
+  // desktop windows refetch instantly and stale cards retire everywhere —
+  // the resolve-on-one-surface-retires-the-others domino in real time.
+  const approvalLifecycleBus = getUnifiedApprovalHarness().getLifecycleBus();
+  const relayApprovalChanged = (payload: unknown): void => {
+    gatewayControlSockets.broadcastGatewayEvent({
+      type: 'approval.changed',
+      payload,
+    });
+  };
+  approvalLifecycleBus.subscribe('approval:decided', relayApprovalChanged);
+  approvalLifecycleBus.subscribe('approval:expired', relayApprovalChanged);
   const surfaceRoutes = new WebAppSurfaceRouteService();
   const nodeRoutes = new WebAppNodeRouteService();
   const channelInstall = new ChannelInstallScaffoldService();

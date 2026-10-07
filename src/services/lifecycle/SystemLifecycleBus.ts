@@ -63,6 +63,11 @@ export type SystemLifecycleEvents = {
     readonly approvalId: string;
     readonly actionName: string;
   };
+  'approval:decided': {
+    readonly approvalId: string;
+    readonly actionName: string;
+    readonly choice: string;
+  };
 };
 
 export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;
@@ -78,6 +83,7 @@ export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'trust:graduated',
   'trust:demoted',
   'approval:expired',
+  'approval:decided',
 ];
 
 export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (

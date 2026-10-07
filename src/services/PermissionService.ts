@@ -207,6 +207,16 @@ export class PermissionService {
         `Permission request ${permissionId} expired at ${existing.updated_at}; fail-closed.`,
       );
     }
+    if (existing.status === 'approved') {
+      // Idempotent replay: a parallel double-click must not re-run the
+      // decision path nor concede the session/always grant a second time.
+      return existing;
+    }
+    if (existing.status === 'rejected') {
+      throw new Error(
+        `Permission request ${permissionId} was already rejected; conflicting approve is blocked.`,
+      );
+    }
     const meta =
       existing.metadata && typeof existing.metadata === 'object'
         ? (existing.metadata as Record<string, unknown>)
@@ -284,6 +294,19 @@ export class PermissionService {
   ): Promise<PermissionRequest> {
     await this.ensureInit();
     const existing = this.getExistingPermission(permissionId);
+    if (existing.status === 'rejected') {
+      // Idempotent replay of a deny never mutates the record twice.
+      return existing;
+    }
+    if (existing.status === 'approved') {
+      throw new Error(
+        `Permission request ${permissionId} was already approved; conflicting reject is blocked.`,
+      );
+    }
+    if (existing.status === 'expired') {
+      // Denying an expired (already fail-closed) request is a no-op.
+      return existing;
+    }
 
     const rejected: PermissionRequest = {
       ...existing,
