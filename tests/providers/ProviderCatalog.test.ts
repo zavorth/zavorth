@@ -918,16 +918,8 @@ describe('ProviderFactory dedicated OpenAI-compatible providers', () => {
     expect(universalCatalogContent).toMatch(/id:\s*'mistral'/);
   });
 
-  // Pending product decision: bootstrapDefaultModel resolves 'auto' (null) for
-  // the dedicated providers today because the selection engine has no models
-  // registered for them. The historical hardcoded defaults stay as todos until
-  // the owner picks between catalog-registered defaults and env-pin-only.
-  it.todo('groq uses llama-3.3-70b-versatile as default');
-  it.todo('xai uses grok-4 as default');
-  it.todo('mistral uses mistral-large-latest as default');
-  it.todo('cerebras uses llama-3.3-70b as default');
-  it.todo('together uses Llama-3.3-70B-Instruct-Turbo as default');
-
+  // Default models are intentionally not hardcoded: providers deprecate models
+  // continuously, so the choice stays dynamic (env pin or selection engine).
   it('groq uses api.groq.com base URL', () => {
     expect(bootstrapContent).toContain('https://api.groq.com/openai/v1');
   });
