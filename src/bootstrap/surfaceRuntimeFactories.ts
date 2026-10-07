@@ -30,6 +30,7 @@ import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService
 import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
 import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
+import { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import type { PermissionService } from '../services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
@@ -205,6 +206,13 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     new AutomationHubService({
       schedulerService: hubResolver.get(ServiceTokens.SchedulerEngine),
     }));
+
+  // Unified middleware governance chain. Services consult it at phase
+  // boundaries (pre_tool_call, post_inference, render); handlers registered
+  // under this token can deny, timeout, or audit without modifying consumer
+  // code. See ZavorthMiddlewareChainService + MiddlewareChainContract.
+  registerOnce(ServiceTokens.MiddlewareChainService, () =>
+    new ZavorthMiddlewareChainService());
 }
 
 function resolveSharedPermissionService(botGateway: BotGateway) {

@@ -7,6 +7,8 @@ import {
   type ExecutionLifecycleRecord,
 } from '../contracts/ExecutionLifecycleContract.js';
 import type { IExecutor } from '../contracts/IExecutor.js';
+import type { MiddlewareChainPort } from '../contracts/middleware/ZavorthMiddlewareChainContract.js';
+import { createMiddlewareBudget } from '../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import type { Plan } from '../contracts/PlanContract.js';
 import type { Task } from '../contracts/TaskContract.js';
 import { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
@@ -41,6 +43,7 @@ import { asErrorLike, errorMessage } from '../utils/errorLike.js';
 type ExecutionGatewayRuntime = {
   defaultWorkspace?: string | null;
   hookPipelineService?: Pick<ToolHookPipelineService, 'run'>;
+  middlewareChain?: MiddlewareChainPort;
 };
 
 export interface GatewayDecision {
@@ -71,6 +74,7 @@ export class ExecutionGateway {
   private defaultWorkspace: string | null;
   private hookPipeline: Pick<ToolHookPipelineService, 'run'>;
   private correlationTraceService: ZavorthCorrelationTraceService;
+  private middlewareChain: MiddlewareChainPort | null;
 
   constructor(
     logRepo: LogRepository,
@@ -92,6 +96,23 @@ export class ExecutionGateway {
     this.defaultWorkspace = resolveExecutionGatewayWorkspace(runtime.defaultWorkspace, null);
     this.hookPipeline = runtime.hookPipelineService || new ToolHookPipelineService();
     this.correlationTraceService = new ZavorthCorrelationTraceService();
+    this.middlewareChain = runtime.middlewareChain ?? null;
+    this.middlewareChain?.register({
+      handlerName: 'policy-engine',
+      tier: 'security',
+      handler: async (event, _ctx, next) => {
+        const plan = (event.payload as { plan?: Plan } | null)?.plan;
+        if (!plan) return next(event);
+        const evaluation = this.policyEngine.evaluate(plan);
+        if (!evaluation.allowed) {
+          return {
+            kind: 'deny',
+            reason: `Blocked by security policy: ${evaluation.violations.map((violation) => violation.detail).join('; ')}`,
+          };
+        }
+        return next(event);
+      },
+    });
   }
 
   public registerExecutor(name: string, executor: IExecutor): void {
@@ -137,6 +158,40 @@ export class ExecutionGateway {
         planId: plan.plan_id,
         reason: workspaceValidationError,
       });
+    }
+
+    if (this.middlewareChain) {
+      const chainResult = await this.middlewareChain.execute(
+        {
+          stage: 'pre_tool_call',
+          payload: {
+            taskId: task.task_id,
+            planId: plan.plan_id,
+            executorRecommendation: plan.executor_recommendation,
+            plan,
+          },
+        },
+        {
+          sessionId: decision.correlation.sessionId || '',
+          userId: '',
+          tier: 'security',
+          budget: createMiddlewareBudget(30_000),
+        },
+      );
+      if (chainResult.kind === 'deny' || chainResult.kind === 'timeout' || chainResult.kind === 'error') {
+        return this.blockDecision(
+          decision,
+          `Middleware ${chainResult.kind}: ${chainResult.reason}`,
+          chainResult.kind === 'timeout' ? 'warn' : 'security',
+          'execution.blocked',
+          `middleware_${chainResult.kind}`,
+          {
+            taskId: task.task_id,
+            planId: plan.plan_id,
+            reason: chainResult.reason,
+          },
+        );
+      }
     }
 
     const hostAuthorizationError = this.getHostAuthorizationBlockReason(plan);

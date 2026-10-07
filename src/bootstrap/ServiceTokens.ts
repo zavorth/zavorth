@@ -59,6 +59,7 @@ import type { CentralChannelRuntimeContract } from '../runtime/channel-core/Cent
 import type { ProofLedgerService } from '../services/proof/ProofLedgerService.js';
 import type { SchedulerService } from '../services/SchedulerService.js';
 import type { AutomationHubService } from '../application/automation/AutomationHubService.js';
+import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -302,4 +303,8 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.AutomationHub'),
     description: 'AutomationHub',
   } as ServiceToken<AutomationHubService>,
+  MiddlewareChainService: {
+    id: Symbol.for('zavorth.MiddlewareChainService'),
+    description: 'MiddlewareChainService',
+  } as ServiceToken<ZavorthMiddlewareChainService>,
 } as const;
