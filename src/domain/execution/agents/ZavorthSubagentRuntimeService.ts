@@ -34,6 +34,11 @@ import {
   formatSubagentRuntimeSnapshotText,
 } from '../../../services/ZavorthSubagentRuntimePresenter.js';
 import { buildSubagentIdentity } from '../../../services/ZavorthSubagentIdentityService.js';
+import {
+  pickSubagentProfiles,
+  maybeExecuteLiveWorkers as maybeExecuteLiveWorkersHelper,
+  buildSubagentReceipt as buildSubagentReceiptHelper,
+} from './ZavorthSubagentReceiptBuilder.js';
 import { ZavorthSubagentRuntimeSnapshotService } from './ZavorthSubagentRuntimeSnapshotService.js';
 import { ZavorthSubagentRuntimeStateService } from './ZavorthSubagentRuntimeStateService.js';
 import {
@@ -1450,11 +1455,7 @@ export class ZavorthSubagentRuntimeService {
   }
 
   private pickProfiles(roleIds: ZavorthGovernedSubagentProfileId[]): ZavorthGovernedSubagentProfile[] {
-    const profiles = this.governedSubagents.listProfiles();
-    const selected = roleIds
-      .map((roleId) => profiles.find((profile) => profile.id === roleId))
-      .filter((profile): profile is ZavorthGovernedSubagentProfile => Boolean(profile));
-    return selected.length > 0 ? selected : profiles.filter((profile) => profile.id === 'planner');
+    return pickSubagentProfiles(this.governedSubagents.listProfiles(), roleIds);
   }
 
   private buildSubagentReceipt(input: {
@@ -1466,58 +1467,7 @@ export class ZavorthSubagentRuntimeService {
     limits: ZavorthSubagentRuntimeLimits;
     status: 'planned' | 'completed';
   }): SubagentResultReceipt {
-    const readOnly = !input.risk.requiresApproval;
-    const scope = createSubagentCapabilityScope({
-      roleId: input.profile.id,
-      mode: readOnly ? 'read_only' : input.profile.scopeMode,
-      allowedTools: readOnly ? [] : input.profile.allowedToolIds,
-      allowedPaths: [],
-      deniedPaths: input.profile.deniedPaths,
-      requiresApproval: !readOnly,
-      policyTags: ['zavorth-subagent-runtime', `policy:${input.policy.action}`],
-      metadata: {
-        source: 'ZavorthSubagentRuntimeService',
-        runId: input.runId,
-      },
-    });
-    const budget = createSubagentBudget({
-      maxToolCalls: readOnly ? 0 : input.limits.maxToolCalls,
-      maxWallClockMs: input.limits.maxWallClockMs,
-      maxOutputBytes: input.limits.maxOutputChars,
-      metadata: {
-        maxPromptChars: input.limits.maxPromptChars,
-        maxFileReads: input.limits.maxFileReads,
-        maxFileWrites: input.limits.maxFileWrites,
-        maxNetworkCalls: input.limits.maxNetworkCalls,
-        maxCostUsd: input.limits.maxCostUsd,
-      },
-    });
-    const approvalBoundary = createSubagentApprovalBoundary({
-      scope,
-      budget,
-      requiresApproval: !readOnly,
-      inheritedApprovalId: input.approvalId,
-      risk: input.risk.requiresApproval ? 'attention' : 'safe',
-      approvalReason: readOnly ? 'Explicit read-only subagent request can run without new approval.'
-        : 'Subagent operation requested sensitive capability and requires approval.',
-      metadata: {
-        policyReceiptId: input.policy.receipt.receiptId,
-      },
-    });
-    return createSubagentResultReceipt({
-      id: `zavorth-subagent-runtime:${input.runId}:${input.profile.id}`,
-      roleId: input.profile.id,
-      status: input.status,
-      summary: `${input.profile.label} handled governed ${input.status} runtime boundary.`,
-      scope,
-      budget,
-      approvalBoundary,
-      risks: input.risk.reasons,
-      metadata: {
-        source: 'ZavorthSubagentRuntimeService',
-        policyReceiptId: input.policy.receipt.receiptId,
-      },
-    });
+    return buildSubagentReceiptHelper(input);
   }
 
   private async maybeExecuteLiveWorkers(input: {
@@ -1532,31 +1482,6 @@ export class ZavorthSubagentRuntimeService {
     profiles: ZavorthGovernedSubagentProfile[];
     limits: ZavorthSubagentRuntimeLimits;
   }): Promise<ZavorthLiveSubagentExecutionResult | null> {
-    if (input.executionMode === 'governed-in-process') {
-      return null;
-    }
-    if (input.executionMode !== 'live-llm' && input.executionMode !== 'dry-live') {
-      return null;
-    }
-    return this.liveSubagents.executeTeam({
-      executionMode: input.executionMode,
-      runId: input.runId,
-      sessionId: input.sessionId,
-      task: input.task,
-      mode: input.mode,
-      channel: input.channel,
-      actorId: input.actorId,
-      profiles: input.profiles,
-      providerName: normalizeNullable(input.input.providerName),
-      modelName: normalizeNullable(input.input.modelName),
-      maxWorkers: Math.min(
-        positiveInteger(input.input.maxLiveWorkers, input.profiles.length || 1),
-        input.limits.maxChildren,
-      ),
-      maxOutputChars: input.limits.maxOutputChars,
-      maxToolCalls: input.limits.maxToolCalls,
-      maxWallClockMs: input.limits.maxWallClockMs,
-      maxOutputBytes: input.limits.maxOutputChars,
-    });
+    return maybeExecuteLiveWorkersHelper(this.liveSubagents, input);
   }
 }
