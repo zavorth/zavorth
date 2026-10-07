@@ -2,6 +2,10 @@ import { logger } from '../../logger.js';
 import type { ZavorthMiddlewareChainService } from '../../application/middleware/ZavorthMiddlewareChainService.js';
 import { RemoteMiddlewareRelay } from '../../infrastructure/middleware/RemoteMiddlewareRelay.js';
 import {
+  isRelayEndpointAllowed,
+  type RemoteRelayDecisionReceiptSink,
+} from '../../contracts/middleware/ZavorthDistributedInterceptorContract.js';
+import {
   DistributedRelayConfigStore,
   type DistributedRelayConnectionConfig,
 } from './DistributedRelayConfigStore.js';
@@ -34,6 +38,10 @@ export type DistributedRelayControlOptions = {
   readonly store: DistributedRelayConfigStore;
   readonly chain: Pick<ZavorthMiddlewareChainService, 'attachRelay' | 'detachRelay'>;
   readonly ownerVerifier: { isOwnerOnSurface(input: { surface: string; platformActorRef: string }): boolean };
+  /** Fleet endpoint allowlist (host/glob rules with optional port pins); empty means open back-compat. */
+  readonly allowedHosts?: readonly string[];
+  /** Per-dispatch audit sink for the governance proof ledger. */
+  readonly receiptSink?: RemoteRelayDecisionReceiptSink;
 };
 
 /**
@@ -46,12 +54,16 @@ export class DistributedRelayControlService {
   private readonly store: DistributedRelayConfigStore;
   private readonly chain: Pick<ZavorthMiddlewareChainService, 'attachRelay' | 'detachRelay'>;
   private readonly ownerVerifier: DistributedRelayControlOptions['ownerVerifier'];
+  private readonly allowedHosts: readonly string[];
+  private readonly receiptSink: RemoteRelayDecisionReceiptSink | undefined;
   private relay: RemoteMiddlewareRelay | null = null;
 
   public constructor(options: DistributedRelayControlOptions) {
     this.store = options.store;
     this.chain = options.chain;
     this.ownerVerifier = options.ownerVerifier;
+    this.allowedHosts = options.allowedHosts ?? [];
+    this.receiptSink = options.receiptSink;
   }
 
   public status(): RelayControlStatus {
@@ -77,6 +89,13 @@ export class DistributedRelayControlService {
     if (!persisted || !persisted.enabled) {
       return { ok: true, reason: 'No enabled relay connection persisted.' };
     }
+    // Policy applies retroactively: a persisted endpoint that is no longer
+    // allowlisted must not re-attach at boot (fail-closed by policy, no throw).
+    if (!isRelayEndpointAllowed(persisted.endpointUrl, this.allowedHosts)) {
+      const reason = `Persisted relay endpoint is not in the fleet allowlist; not re-attaching: ${persisted.endpointUrl}`;
+      logger.warn(`[DistributedRelayControl] ${reason}`);
+      return { ok: false, reason };
+    }
     return this.attachFromConfig(persisted);
   }
 
@@ -90,10 +109,18 @@ export class DistributedRelayControlService {
     if (!ownership.ok) {
       return ownership;
     }
+    // SSRF hard policy: only explicitly allowlisted fleet endpoints may be
+    // provisioned. Empty list keeps the open back-compat default.
+    if (!isRelayEndpointAllowed(input.endpointUrl, this.allowedHosts)) {
+      const reason = `Relay endpoint is not in the fleet allowlist: ${input.endpointUrl}`;
+      logger.warn(`[DistributedRelayControl] activation blocked: ${reason}`);
+      return { ok: false, reason };
+    }
     try {
       const relay = new RemoteMiddlewareRelay({
         endpointUrl: input.endpointUrl,
         bearerToken: input.bearerToken,
+        receiptSink: this.receiptSink,
       });
       this.store.saveConfig({
         endpointUrl: input.endpointUrl,
@@ -124,6 +151,7 @@ export class DistributedRelayControlService {
       const relay = new RemoteMiddlewareRelay({
         endpointUrl: config.endpointUrl,
         bearerToken: config.bearerToken ?? undefined,
+        receiptSink: this.receiptSink,
       });
       return this.attachRelayInstance(relay);
     } catch (error: unknown) {
