@@ -3,6 +3,15 @@ import path from 'node:path';
 
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
+import {
+  getUnifiedApprovalHarness,
+  PENDING_APPROVAL_TTL_MINUTES,
+  type UnifiedApprovalHarnessService,
+} from './approval/UnifiedApprovalHarnessService.js';
+import {
+  SEMANTIC_CARD_CONTRACT_VERSION,
+  type SemanticCard,
+} from '../domain/surface/application/surface-projection/SemanticControlContract.js';
 
 export const ZAVORTH_PERSISTENT_APPROVAL_POLICY_CONTRACT_VERSION =
   'zavorth-persistent-approval-policy/1' as const;
@@ -46,11 +55,42 @@ export type ZavorthPersistentApprovalGrantInput = {
   reason?: string;
 };
 
-export type ZavorthBreakGlassGrantInput = ZavorthPersistentApprovalGrantInput & {
-  confirmationPhrase: string;
-  secondConfirmation: string;
-  acknowledgeHardStops: boolean;
-  ttlHours?: number | null;
+export type ZavorthBreakGlassChallengeRequestInput = {
+  readonly surface: string;
+  readonly platformActorRef: string;
+  readonly label?: string;
+  readonly actions?: string[];
+  readonly maxRisk?: ZavorthPersistentApprovalRisk;
+  readonly allowDestructivePreview?: boolean;
+  readonly ttlHours?: number | null;
+  readonly createdBy?: string;
+  readonly reason?: string;
+};
+
+export type ZavorthBreakGlassChallengeRequest = {
+  readonly challengeApprovalId: string;
+  readonly expiresAt: string;
+  readonly card: SemanticCard;
+};
+
+export type ZavorthBreakGlassResolveInput = {
+  readonly challengeApprovalId: string;
+  readonly surface: string;
+  readonly platformActorRef: string;
+  readonly acknowledgeHardStops: boolean;
+  readonly label?: string;
+  readonly actions?: string[];
+  readonly maxRisk?: ZavorthPersistentApprovalRisk;
+  readonly allowDestructivePreview?: boolean;
+  readonly ttlHours?: number | null;
+  readonly createdBy?: string;
+  readonly reason?: string;
+};
+
+export type ZavorthBreakGlassChallengeResolution = {
+  readonly allowed: boolean;
+  readonly policy: ZavorthPersistentApprovalPolicy | null;
+  readonly reason: string;
 };
 
 export type ZavorthPersistentApprovalResolveInput = {
@@ -94,6 +134,13 @@ type Runtime = {
   projectRoot?: string;
   policyPath?: string;
   receiptDir?: string;
+  /** Central harness owning the pending decision window (fail-closed TTL). */
+  approvalHarness?: Pick<
+    UnifiedApprovalHarnessService,
+    'registerPendingApproval' | 'advanceApproval' | 'getPendingApproval'
+  >;
+  /** Owner identity gate; when absent, consent challenges fail closed. */
+  ownerVerifier?: { isOwnerOnSurface(input: { surface: string; platformActorRef: string }): boolean };
 };
 
 const RISK_ORDER: Record<ZavorthPersistentApprovalRisk, number> = {
@@ -103,11 +150,6 @@ const RISK_ORDER: Record<ZavorthPersistentApprovalRisk, number> = {
   high: 3,
   critical: 4,
 };
-
-export const ZAVORTH_BREAK_GLASS_CONFIRMATION_PHRASE =
-  'I ACCEPT THE RISK AND WANT TO ENABLE BREAK GLASS MODE' as const;
-export const ZAVORTH_BREAK_GLASS_SECOND_CONFIRMATION =
-  'CONFIRMO ATIVAR BREAK GLASS' as const;
 
 const BREAK_GLASS_MAX_TTL_HOURS = 24;
 const BREAK_GLASS_HARD_STOPS = [
@@ -129,12 +171,27 @@ export class ZavorthPersistentApprovalPolicyService {
   private readonly projectRoot: string;
   private readonly policyPath: string;
   private readonly receiptDir: string;
+  private resolvedHarness: NonNullable<Runtime['approvalHarness']> | null = null;
+  private readonly ownerVerifier: NonNullable<Runtime['ownerVerifier']> | null;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
     this.projectRoot = runtime.projectRoot || config.projectRoot;
     this.policyPath = runtime.policyPath || path.join(this.projectRoot, 'data', 'approval-policies', 'persistent-approval-policies.json');
     this.receiptDir = runtime.receiptDir || path.join(this.projectRoot, 'data', 'approval-policies', 'receipts');
+    this.resolvedHarness = runtime.approvalHarness ?? null;
+    this.ownerVerifier = runtime.ownerVerifier ?? null;
+  }
+
+  /**
+   * Lazily resolves the central harness so plain grant/revoke usage never
+   * constructs the default singleton (and its backing store) unnecessarily.
+   */
+  private harness(): NonNullable<Runtime['approvalHarness']> {
+    if (!this.resolvedHarness) {
+      this.resolvedHarness = getUnifiedApprovalHarness();
+    }
+    return this.resolvedHarness;
   }
 
   public buildSnapshot(): ZavorthPersistentApprovalPolicySnapshot {
@@ -199,21 +256,141 @@ export class ZavorthPersistentApprovalPolicyService {
     return policy;
   }
 
-  public grantBreakGlass(input: ZavorthBreakGlassGrantInput): ZavorthPersistentApprovalPolicy {
-    if (input.confirmationPhrase !== ZAVORTH_BREAK_GLASS_CONFIRMATION_PHRASE) {
-      throw new Error('Break glass confirmation phrase does not match.');
+  /**
+   * Registers a break-glass consent challenge in the central harness (critical
+   * risk → fail-closed 15-minute decision window) and returns the universal
+   * challenge card for the requesting surface to project. The typed-phrase
+   * ritual is retired: owner identity (ActorAccessService), the hard-stop
+   * acknowledgement, and the TTL window are the friction now.
+   */
+  public requestBreakGlassChallenge(
+    input: ZavorthBreakGlassChallengeRequestInput,
+  ): ZavorthBreakGlassChallengeRequest {
+    const now = this.now();
+    const challengeApprovalId = `pap-challenge-${slugify(input.surface)}-${now.getTime()}`;
+    const expiresAt = new Date(
+      now.getTime() + PENDING_APPROVAL_TTL_MINUTES.critical * 60 * 1000,
+    ).toISOString();
+    this.harness().registerPendingApproval({
+      approvalId: challengeApprovalId,
+      actionName: 'governance:break-glass',
+      sessionId: 'break-glass',
+      riskLevel: 'critical',
+    });
+    const card: SemanticCard = {
+      version: SEMANTIC_CARD_CONTRACT_VERSION,
+      id: challengeApprovalId,
+      intent: 'approval',
+      title: 'Break-glass activation requested',
+      summary: `Elevated auto-approval for "${input.surface}" — hard stops remain enforced.`,
+      tone: 'danger',
+      bodyText: `The activation window closes at ${expiresAt}. Hard stops that stay active: ${BREAK_GLASS_HARD_STOPS.join(', ')}. Only the registered owner may confirm.`,
+      controls: [
+        {
+          kind: 'code_entry',
+          id: `${challengeApprovalId}:entry`,
+          label: 'Confirmation',
+          placeholder: 'acknowledge and send the confirmation',
+          command: `/breakglass confirm ${challengeApprovalId}`,
+        },
+        {
+          kind: 'confirm',
+          id: `${challengeApprovalId}:ack`,
+          purpose: 'safety',
+          confirmLabel: 'Acknowledge hard stops',
+          cancelLabel: 'Abort',
+          confirmCommand: `/breakglass ack ${challengeApprovalId}`,
+          cancelCommand: `/breakglass abort ${challengeApprovalId}`,
+        },
+      ],
+      expiresAt,
+      ownerOnly: true,
+      metadata: {
+        approvalPresentation: {
+          approvalId: challengeApprovalId,
+          stage: 'request',
+          riskLevel: 'critical',
+          scope: 'break-glass',
+          surface: input.surface,
+          requestedBy: input.platformActorRef,
+        },
+      },
+    };
+    return { challengeApprovalId, expiresAt, card };
+  }
+
+  /**
+   * Resolves a break-glass consent challenge. Fail-closed chain: owner
+   * verification wired → actor is the owner → hard stops acknowledged →
+   * challenge exists → risk not critical → harness window still open (TTL
+   * expiry denies automatically). Only then the break-glass policy applies.
+   */
+  public resolveBreakGlassChallenge(
+    input: ZavorthBreakGlassResolveInput,
+  ): ZavorthBreakGlassChallengeResolution {
+    const fail = (reason: string): ZavorthBreakGlassChallengeResolution => ({
+      allowed: false,
+      policy: null,
+      reason,
+    });
+
+    if (!this.ownerVerifier) {
+      return fail('Owner verification is not wired on this surface; fail-closed.');
     }
-    if (input.secondConfirmation !== ZAVORTH_BREAK_GLASS_SECOND_CONFIRMATION) {
-      throw new Error('Break glass second confirmation does not match.');
+    if (!this.ownerVerifier.isOwnerOnSurface({ surface: input.surface, platformActorRef: input.platformActorRef })) {
+      return fail(`Actor "${input.platformActorRef}" is not the registered owner on surface "${input.surface}"; fail-closed.`);
     }
     if (input.acknowledgeHardStops !== true) {
-      throw new Error('Break glass requires hard-stop acknowledgement.');
+      return fail('Break glass requires explicit hard-stop acknowledgement.');
     }
+    if (!this.harness().getPendingApproval(input.challengeApprovalId)) {
+      return fail('Unknown consent challenge; fail-closed.');
+    }
+    const risk = normalizeRisk(input.maxRisk || 'high');
+    if (risk === 'critical') {
+      return fail('Break glass cannot auto-approve critical risk or remove hard stops.');
+    }
+    const advance = this.harness().advanceApproval({
+      approvalId: input.challengeApprovalId,
+      choice: 'allow',
+      scope: 'once',
+      actorContext: {
+        actorId: input.platformActorRef,
+        actorType: 'human',
+        channel: input.surface,
+      },
+    });
+    if (!advance.resolved || advance.status !== 'approved') {
+      return fail(advance.reason ?? 'Consent challenge is not pending or the window already closed; fail-closed.');
+    }
+    const policy = this.applyBreakGlassPolicy({
+      surface: input.surface,
+      label: input.label,
+      actions: input.actions,
+      maxRisk: risk,
+      allowDestructivePreview: input.allowDestructivePreview,
+      ttlHours: input.ttlHours,
+      createdBy: input.createdBy,
+      reason: input.reason,
+    });
+    return {
+      allowed: true,
+      policy,
+      reason: `Break glass granted via owner-verified consent challenge ${input.challengeApprovalId}.`,
+    };
+  }
+
+  private applyBreakGlassPolicy(input: {
+    surface: string;
+    label?: string;
+    actions?: string[];
+    maxRisk: ZavorthPersistentApprovalRisk;
+    allowDestructivePreview?: boolean;
+    ttlHours?: number | null;
+    createdBy?: string;
+    reason?: string;
+  }): ZavorthPersistentApprovalPolicy {
     const now = this.now();
-    const maxRisk = normalizeRisk(input.maxRisk || 'high');
-    if (maxRisk === 'critical') {
-      throw new Error('Break glass cannot auto-approve critical risk or remove hard stops.');
-    }
     const hours = Math.max(1, Math.min(BREAK_GLASS_MAX_TTL_HOURS, Math.floor(Number(input.ttlHours || BREAK_GLASS_MAX_TTL_HOURS))));
     const id = `pap-break-glass-${slugify(input.surface)}-${now.getTime()}`;
     const receiptId = `${id}.receipt`;
@@ -224,7 +401,7 @@ export class ZavorthPersistentApprovalPolicyService {
       surface: normalizeText(input.surface, 'unknown'),
       enabled: true,
       actions: uniqueActions(input.actions && input.actions.length > 0 ? input.actions : ['*']),
-      maxRisk,
+      maxRisk: input.maxRisk,
       allowDestructivePreview: input.allowDestructivePreview !== false,
       expiresAt: new Date(now.getTime() + hours * 60 * 60 * 1000).toISOString(),
       createdAt: now.toISOString(),
@@ -241,7 +418,7 @@ export class ZavorthPersistentApprovalPolicyService {
       policy,
     ];
     this.writeDocument(document);
-    this.writeReceipt(policy, 'granted', 'Governed break glass policy created with hard stops.');
+    this.writeReceipt(policy, 'granted', 'Governed break glass policy created via owner-verified consent challenge.');
     return policy;
   }
 

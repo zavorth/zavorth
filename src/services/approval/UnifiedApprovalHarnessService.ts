@@ -466,6 +466,14 @@ export class UnifiedApprovalHarnessService {
   }
 
   /**
+   * Read-only lookup of a pending decision window. Consent challenges use
+   * this to fail closed on unknown ids before advancing.
+   */
+  public getPendingApproval(approvalId: string): HarnessPendingApprovalRecord | null {
+    return this.pendingApprovals.get(approvalId) ?? null;
+  }
+
+  /**
    * Fail-closed sweeper for the pending decision window. Records past their
    * expiresAt receive a deny receipt, publish `approval:expired` on the
    * lifecycle bus, and are removed. Returns the expired approval ids.

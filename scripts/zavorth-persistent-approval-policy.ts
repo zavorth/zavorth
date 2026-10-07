@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 
 import {
-  ZAVORTH_BREAK_GLASS_CONFIRMATION_PHRASE,
-  ZAVORTH_BREAK_GLASS_SECOND_CONFIRMATION,
   ZavorthPersistentApprovalPolicyService,
   type ZavorthPersistentApprovalRisk,
 } from '../src/services/ZavorthPersistentApprovalPolicyService.js';
@@ -25,8 +23,24 @@ try {
     });
     output(policy);
   } else if (['break-glass', 'modo-extremo', 'responsabilidade-total'].includes(action)) {
-    const policy = service.grantBreakGlass({
+    const request = service.requestBreakGlassChallenge({
       surface: readFlag(args, 'surface') || 'operator-break-glass',
+      platformActorRef: readFlag(args, 'owner') || 'owner',
+      label: readFlag(args, 'label') || undefined,
+      actions: readListFlag(args, 'action'),
+      maxRisk: (readFlag(args, 'max-risk') || 'high') as ZavorthPersistentApprovalRisk,
+      allowDestructivePreview: !args.includes('--no-destructive-preview'),
+      ttlHours: Number(readFlag(args, 'ttl-hours') || 24),
+      createdBy: readFlag(args, 'created-by') || 'owner',
+      reason: readFlag(args, 'reason') || 'Governed break glass mode requested by owner.',
+    });
+    output(request);
+  } else if (['break-glass-confirm', 'confirm-break-glass'].includes(action)) {
+    const resolution = service.resolveBreakGlassChallenge({
+      challengeApprovalId: readFlag(args, 'id') || args[1] || '',
+      surface: readFlag(args, 'surface') || 'operator-break-glass',
+      platformActorRef: readFlag(args, 'owner') || 'owner',
+      acknowledgeHardStops: args.includes('--acknowledge-hard-stops'),
       label: readFlag(args, 'label') || undefined,
       actions: readListFlag(args, 'action'),
       maxRisk: (readFlag(args, 'max-risk') || 'high') as ZavorthPersistentApprovalRisk,
@@ -34,11 +48,9 @@ try {
       ttlHours: Number(readFlag(args, 'ttl-hours') || 24),
       createdBy: readFlag(args, 'created-by') || 'owner',
       reason: readFlag(args, 'reason') || 'Governed break glass mode activated by owner.',
-      confirmationPhrase: readFlag(args, 'confirm-phrase') || '',
-      secondConfirmation: readFlag(args, 'confirm-again') || '',
-      acknowledgeHardStops: args.includes('--acknowledge-hard-stops'),
     });
-    output(policy);
+    output(resolution);
+    if (!resolution.allowed) process.exitCode = 1;
   } else if (['revoke', 'disable'].includes(action)) {
     const policyId = readFlag(args, 'id') || args[1] || '';
     const revoked = service.revoke(policyId);
@@ -50,10 +62,8 @@ try {
 } catch (error: unknown) {
   console.error('[zavorth-persistent-approval-policy] failed');
   console.error(error instanceof Error ? error.message : String(error));
-  if (['break-glass', 'modo-extremo', 'responsabilidade-total'].includes(action)) {
-    console.error(`Required --confirm-phrase "${ZAVORTH_BREAK_GLASS_CONFIRMATION_PHRASE}"`);
-    console.error(`Required --confirm-again "${ZAVORTH_BREAK_GLASS_SECOND_CONFIRMATION}"`);
-    console.error('Required --acknowledge-hard-stops');
+  if (['break-glass-confirm', 'confirm-break-glass'].includes(action)) {
+    console.error('Required: --id <challengeApprovalId> --owner <platformActorRef> --acknowledge-hard-stops');
   }
   process.exitCode = 1;
 }
