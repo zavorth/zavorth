@@ -60,6 +60,8 @@ import type { ProofLedgerService } from '../services/proof/ProofLedgerService.js
 import type { SchedulerService } from '../services/SchedulerService.js';
 import type { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
+import type { ZavorthPersistentApprovalPolicyService } from '../services/ZavorthPersistentApprovalPolicyService.js';
+import type { DistributedRelayControlService } from '../services/distributed/DistributedRelayControlService.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -307,4 +309,12 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.MiddlewareChainService'),
     description: 'MiddlewareChainService',
   } as ServiceToken<ZavorthMiddlewareChainService>,
+  PersistentApprovalPolicyService: {
+    id: Symbol.for('zavorth.PersistentApprovalPolicyService'),
+    description: 'PersistentApprovalPolicyService',
+  } as ServiceToken<ZavorthPersistentApprovalPolicyService>,
+  DistributedRelayControlService: {
+    id: Symbol.for('zavorth.DistributedRelayControlService'),
+    description: 'DistributedRelayControlService',
+  } as ServiceToken<DistributedRelayControlService>,
 } as const;
