@@ -16,6 +16,7 @@ import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions
 import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';
 import { defaultResourceBudgetCommandDescriptor } from './builtin/ResourceBudgetCommandDescriptor.js';
 import { defaultAutomationSchedulerCommandDescriptor } from './builtin/AutomationSchedulerCommandDescriptor.js';
+import { defaultDistributedRelayCommandDescriptor } from './builtin/DistributedRelayCommandDescriptor.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -774,6 +775,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
     defaultRedeemCommandDescriptor,
     defaultResourceBudgetCommandDescriptor,
     defaultAutomationSchedulerCommandDescriptor,
+    defaultDistributedRelayCommandDescriptor,
   ];
 }
 
