@@ -4,10 +4,16 @@ import { resolve } from 'node:path';
 
 describe('ZavorthControl Provider & Model Catalog Implementation', () => {
   it('exposes a read-only provider model catalog route, scripts, and zavorthControl panel', () => {
-    const routeSource = readFileSync(
-      resolve(__dirname, '../../../src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts'),
-      'utf8',
-    );
+    const routeSource = [
+      readFileSync(
+        resolve(__dirname, '../../../src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        resolve(__dirname, '../../../src/domain/surface/presentation/web-app/WebAppRuntimeHealthRouteService.ts'),
+        'utf8',
+      ),
+    ].join('\n');
     const pagesSource = [
       readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/pages.ts'), 'utf8'),
       readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/app.ts'), 'utf8'),

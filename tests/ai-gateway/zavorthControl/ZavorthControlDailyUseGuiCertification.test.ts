@@ -10,7 +10,10 @@ function read(relativePath: string): string {
 
 describe('ZavorthControl daily-use GUI certification wiring', () => {
   it('exposes the daily-use GUI certification as a projection-only ZavorthControl route', () => {
-    const route = read('src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts');
+    const route = [
+      read('src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts'),
+      read('src/domain/surface/presentation/web-app/WebAppRuntimeZavorthControlRouteService.ts'),
+    ].join('\n');
 
     expect(route).toContain("'/api/web/zavorthControl/gui-certification-v1'");
     expect(route).toContain('new ZavorthDailyUseGuiCertificationService().certify');

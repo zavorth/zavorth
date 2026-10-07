@@ -90,6 +90,7 @@ export type ArchitectureDependencyGraphSnapshot = {
   summary: {
     posture: 'healthy' | 'attention' | 'critical';
     modulesTracked: number;
+    crossDomainPairs: number;
     crossDomainEdges: number;
     crossDomainViolations: number;
     entrypointsTracked: number;
@@ -249,7 +250,8 @@ export class ArchitectureDependencyGraphService {
       summary: {
         posture,
         modulesTracked: moduleStats.size,
-        crossDomainEdges: crossDomainEdges.length,
+        crossDomainPairs: crossDomainEdges.length,
+        crossDomainEdges: crossDomainEdges.reduce((total, entry) => total + entry.imports, 0),
         crossDomainViolations: violations.length,
         entrypointsTracked: entrypointHotspots.length,
         domainsTracked: domainMigration.length,

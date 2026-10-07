@@ -19,7 +19,9 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('Developer Workspace surface route', () => {
-  const routeRoot = path.resolve(__dirname, '../../src', 'zavorth-control', 'app', 'api', 'developer-workspace');
+  // src/zavorth-control is now a barrel tree over the presentation layer; the
+  // route handlers being asserted have to be read where they are implemented.
+  const routeRoot = path.resolve(__dirname, '../../src', 'presentation', 'zavorth-control', 'app', 'api', 'developer-workspace');
 
   it('ships the official read/write route without importing Dashboard internals', () => {
     const routeSource = fs.readFileSync(path.join(routeRoot, 'route.ts'), 'utf8');

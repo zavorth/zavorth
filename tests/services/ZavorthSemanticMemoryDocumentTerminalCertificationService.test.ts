@@ -175,7 +175,7 @@ describe('ZavorthSemanticMemoryDocumentTerminalCertificationService S5', () => {
 
     expect(text).toContain('Zavorth Semantic Memory Document Terminal Certification - S5');
     expect(text).toContain('Status: passed');
-    expect(text).toContain('Next: S6 - Native Companion And Device Capability Semantics');
+    expect(text).toContain('Next: Native companion and device capability semantics');
   });
 });
 

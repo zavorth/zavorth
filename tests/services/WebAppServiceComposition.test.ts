@@ -136,7 +136,7 @@ describe('WebAppServiceComposition', () => {
       }),
     }));
     expect(result.replies[0].text).toContain('Preview: web-selfmod-preview-1');
-    expect(result.replies[0].text).toContain('Apply nao foi executado.');
+    expect(result.replies[0].text).toContain('Apply was not executed.');
   });
 
   it('injects the existing Watch Mode service into the web agent gateway', async () => {

@@ -155,7 +155,7 @@ describe('ZavorthSemanticSkillEcosystemCertificationService S8', () => {
 
     expect(text).toContain('Zavorth Semantic Skill Ecosystem Certification - S8');
     expect(text).toContain('Status: passed');
-    expect(text).toContain('Next: S9 - Full Functional Closure Semantics');
+    expect(text).toContain('Next: Full functional closure semantics');
   });
 
   function buildFixtureService(): ZavorthSemanticSkillEcosystemCertificationService {

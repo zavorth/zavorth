@@ -88,7 +88,7 @@ function ruleContainsMarkers() {
       'external-agent-onboarding',
       'agent-onboarding',
     ]],
-    ['src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts', [
+    ['src/domain/surface/presentation/web-app/WebAppRuntimeExternalAgentRouteService.ts', [
       '/api/runtime/external-agent-onboarding',
       'ZavorthExternalAgentOnboardingService',
     ]],

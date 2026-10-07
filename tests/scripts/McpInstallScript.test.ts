@@ -39,7 +39,7 @@ describe('zavorth-mcp-install.ts CLI Script', () => {
 
   function runCli(args: string[]): { stdout: string; stderr: string; code: number } {
     const scriptPath = path.resolve('scripts/zavorth-mcp-install.ts');
-    // Using npx tsx to execute síncronamente
+    // Run the CLI synchronously via npx tsx
     const env = {
       ...process.env,
       ZAVORTH_MCP_SERVERS_MANIFEST_PATH: manifestPath,
@@ -115,7 +115,7 @@ describe('zavorth-mcp-install.ts CLI Script', () => {
       '--confirm-install',
     ]);
     expect(code).toBe(0);
-    expect(`${stdout}${stderr}`).toMatch(/adicionado ao manifesto|added|installed|MCP server/i);
+    expect(`${stdout}${stderr}`).toMatch(/added|installed|MCP server/i);
 
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     expect(manifest).toHaveLength(1);
@@ -219,7 +219,9 @@ describe('zavorth-mcp-install.ts CLI Script', () => {
 
     const res1 = runCli(['approve', 'serverA:mytool', '--fingerprint', fp2]);
     expect(res1.code).toBe(1);
-    expect(res1.stderr).toContain('diferente do fingerprint registrado');
+    expect(res1.stderr).toContain(
+      `Provided fingerprint (${fp2}) differs from the registered fingerprint (${fp1}). Use --force-fingerprint to force.`,
+    );
 
     const res2 = runCli(['approve', 'serverA:mytool', '--fingerprint', fp2, '--force-fingerprint']);
     expect(res2.code).toBe(0);
@@ -268,7 +270,7 @@ describe('zavorth-mcp-install.ts CLI Script', () => {
 
     const { stdout, code } = runCli(['forget', 'serverA:mytool']);
     expect(code).toBe(0);
-    expect(stdout).toContain('esquecida e removida da allowlist');
+    expect(stdout).toContain('forgotten and removed from the allowlist');
 
     const updated = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
     expect(updated.tools['serverA:mytool']).toBeUndefined();

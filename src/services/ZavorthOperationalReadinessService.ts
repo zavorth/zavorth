@@ -50,21 +50,33 @@ export class ZavorthOperationalReadinessService {
 
   public buildSnapshot(projectRoot: string): ZavorthOperationalReadinessSnapshot {
     const native = this.nativeIntegrations.buildSnapshot();
-    const commandsFile = path.join(projectRoot, 'src', 'cli', 'ZavorthCliLiveNamespaces.ts');
-    const pluginsCommandsFile = path.join(projectRoot, 'src', 'cli', 'plugins', 'ZavorthCliPluginsNamespace.ts');
-    const setupStudio = path.join(projectRoot, 'src', 'cli', 'setup-studio');
+    // Certification follows the real implementation files, not the legacy one-line
+    // re-export barrels left behind by the consolidation move.
+    const commandsFile = path.join(projectRoot, 'src', 'presentation', 'cli', 'ZavorthCliLiveNamespaces.ts');
+    const pluginsNamespaceFile = path.join(projectRoot, 'src', 'presentation', 'cli', 'plugins', 'ZavorthCliPluginsNamespace.ts');
+    const pluginFlowFiles = [
+      pluginsNamespaceFile,
+      path.join(projectRoot, 'src', 'presentation', 'cli', 'plugins', 'ZavorthCliPluginsLifecycleHandler.ts'),
+      path.join(projectRoot, 'src', 'presentation', 'cli', 'plugins', 'ZavorthCliPluginsHelpers.ts'),
+    ];
+    const setupStudio = path.join(projectRoot, 'src', 'presentation', 'cli', 'setup-studio');
     const gatewayFiles = [
       path.join(projectRoot, 'src', 'gateways', 'core', 'GatewayHostService.ts'),
       [
         path.join(projectRoot, 'src', 'domain', 'gateway', 'application', 'runtime-access'),
         path.join(projectRoot, 'src', 'runtime', 'access'),
       ],
-      path.join(projectRoot, 'src', 'cli', 'hud', 'ZavorthCliRuntimeTuiRenderer.ts'),
+      path.join(projectRoot, 'src', 'presentation', 'cli', 'hud', 'ZavorthCliRuntimeTuiRenderer.ts'),
+    ];
+    const gatewayCommandFiles = [
+      commandsFile,
+      path.join(projectRoot, 'src', 'presentation', 'cli', 'ZavorthCliHostNamespace.ts'),
+      path.join(projectRoot, 'src', 'presentation', 'cli', 'ZavorthCliChannelCommunicationSupport.ts'),
     ];
     const pluginFiles = [
       path.join(projectRoot, 'src', 'services', 'PluginRegistryService.ts'),
       path.join(projectRoot, 'src', 'services', 'PluginStateService.ts'),
-      pluginsCommandsFile,
+      pluginsNamespaceFile,
     ];
     const qaFiles = [
       path.join(projectRoot, 'scripts', 'premium-distribution-qa-check.mjs'),
@@ -98,7 +110,7 @@ export class ZavorthOperationalReadinessService {
       this.domain({
         id: 'gateway',
         title: 'Gateway, pairing and node host',
-        pass: gatewayFiles.every((file) => this.pathExists(file)) && this.fileContains(commandsFile, ['runServiceCommand', 'runNodeHost', 'runNodesCommand', 'createPairingDraft']),
+        pass: gatewayFiles.every((file) => this.pathExists(file)) && this.clusterContains(gatewayCommandFiles, ['runServiceCommand', 'runNodeHost', 'runNodesCommand', 'createPairingDraft']),
         summary: 'Gateway service lifecycle, node host, pairing code and QR setup are CLI-addressable.',
         evidence: [
           'daemon/gateway install/start/stop/restart/logs/status are available.',
@@ -115,7 +127,7 @@ export class ZavorthOperationalReadinessService {
         id: 'plugins',
         title: 'Plugin SDK and lifecycle',
         pass: pluginFiles.every((file) => existsSync(file))
-          && this.fileContains(pluginsCommandsFile, ['resolvePluginManifest', 'doctorPlugin', 'runPluginHook', 'scaffoldPlugin']),
+          && this.clusterContains(pluginFlowFiles, ['resolvePluginManifest', 'doctorPlugin', 'runPluginHook', 'scaffoldPlugin']),
         summary: 'Plugin manifest, checksum, permissions, doctor, hooks, enable/disable and scaffold flows are present.',
         evidence: [
           'Local plugins require a manifest or generated fallback.',
@@ -231,6 +243,11 @@ export class ZavorthOperationalReadinessService {
     if (!existsSync(file)) return false;
     const raw = readFileSync(file, 'utf8');
     return needles.every((needle) => raw.includes(needle));
+  }
+
+  private clusterContains(files: string[], needles: string[]): boolean {
+    const contents = files.map((file) => (existsSync(file) ? readFileSync(file, 'utf8') : ''));
+    return needles.every((needle) => contents.some((raw) => raw.includes(needle)));
   }
 
   private pathExists(candidate: string | string[]): boolean {

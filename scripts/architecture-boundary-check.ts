@@ -11,13 +11,15 @@ async function main() {
     process.stdout.write(`${JSON.stringify({
       generatedAt: snapshot.generatedAt,
       status: violations.length === 0 ? 'passed' : 'failed',
+      crossDomainPairs: snapshot.summary.crossDomainPairs,
       crossDomainEdges: snapshot.summary.crossDomainEdges,
       crossDomainViolations: snapshot.summary.crossDomainViolations,
       violations,
     }, null, 2)}\n`);
   } else {
-    console.log('[architecture-boundary] checando imports entre domains oficiais');
-    console.log(`[architecture-boundary] arestas auditadas: ${snapshot.summary.crossDomainEdges}`);
+    console.log('[architecture-boundary] checking imports across official bounded contexts');
+    console.log(`[architecture-boundary] audited cross-domain import edges: ${snapshot.summary.crossDomainEdges}`);
+    console.log(`[architecture-boundary] distinct domain pairs: ${snapshot.summary.crossDomainPairs}`);
     console.log(`[architecture-boundary] violations: ${violations.length}`);
     for (const violation of violations.slice(0, 20)) {
       console.log(

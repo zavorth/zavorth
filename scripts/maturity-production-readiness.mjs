@@ -23,9 +23,9 @@ const REQUIRED_REACT_ISLANDS = [
 ];
 
 const REQUIRED_DESKTOP_UPDATER = [
- 'apps/zavorth-desktop/electron/desktop-electron-updater.cjs',
- 'apps/zavorth-desktop/electron/desktop-update-signing.cjs',
- 'apps/zavorth-desktop/electron/desktop-updates.cjs',
+ 'apps/zavorth-desktop/electron/updater-process.ts',
+ 'apps/zavorth-desktop/electron/update-gate.ts',
+ 'apps/zavorth-desktop/electron/update-api-check.ts',
 ];
 
 const REQUIRED_MEMORY_V2 = ['src/services/memory/IMemoryBackend.ts', 'src/services/memory/MemoryBackendCompat.ts'];
@@ -97,13 +97,13 @@ export function runMaturityProductionReadiness(options = {}) {
  }),
  );
 
- // --- Required: desktop electron-updater modules ---
+ // --- Required: desktop update modules (sovereign desktop updater subsystem) ---
  checks.push(
  checkFilesExist(root, {
  id: 'desktop-electron-updater-modules',
  required: true,
  files: REQUIRED_DESKTOP_UPDATER,
- passSummary: 'Desktop electron-updater modules present',
+ passSummary: 'Desktop update modules present (updater-process, update-gate, update-api-check)',
  failSummary: 'Missing desktop update module(s)',
  }),
  );

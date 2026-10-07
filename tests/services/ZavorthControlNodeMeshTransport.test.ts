@@ -686,7 +686,7 @@ describe('ZavorthControl node mesh transport routes', () => {
     expect(nodeInvokeService.requeueStaleClaimed).toHaveBeenCalledWith('oracle-node', 2);
   });
 
-  it('allows doctor and recover on the loopback zavorthControl operations surface without explicit token', async () => {
+  it('allows doctor reads on the loopback zavorthControl operations surface and rejects tokenless recover mutations', async () => {
     config.zavorthWebAuthToken = 'web-secret';
     const nodeMeshService = {
       buildSnapshot: jest.fn(() => ({
@@ -736,9 +736,10 @@ describe('ZavorthControl node mesh transport routes', () => {
     await service.stopAsync();
 
     expect(doctorResult.status).toBe(200);
-    expect(recoverResult.status).toBe(400);
+    expect(recoverResult.status).toBe(403);
     expect(doctorResult.payload.ok).toBe(true);
     expect(recoverResult.payload.ok).toBe(false);
+    expect(recoverResult.payload.error).toContain('with a valid token');
   });
 
   it('exposes approve and revoke through the zavorthControl operations surface', async () => {
@@ -936,8 +937,8 @@ describe('ZavorthControl node mesh transport routes', () => {
 
     expect(approveResult.status).toBe(400);
     expect(revokeResult.status).toBe(400);
-    expect(approveResult.payload.error).toContain('Nao foi possivel validar');
-    expect(revokeResult.payload.error).toContain('Nao foi possivel revogar');
+    expect(approveResult.payload.error).toContain('Could not validate the provided pairing');
+    expect(revokeResult.payload.error).toContain('Could not revoke the provided pairing');
   });
 
   it('queues node host maintenance through the zavorthControl operations recover surface', async () => {

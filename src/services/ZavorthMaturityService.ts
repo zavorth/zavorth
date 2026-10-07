@@ -98,7 +98,8 @@ export class ZavorthMaturityService {
     const dataLifecycle = this.dataLifecycle.buildSnapshot();
     const zavorthControlVisualQa = this.zavorthControlVisualQa.buildSnapshot();
     const packageInfo = this.readPackageInfo();
-    const localsOrPartials = channel.entries.filter((entry) =>
+    const channelEntries = channel.entries ?? [];
+    const localsOrPartials = channelEntries.filter((entry) =>
       ['partial', 'planned', 'missing'].includes(String(entry.readiness || '').toLowerCase())
       || [LEGACY_LOCAL_MODE, 'local', 'planned', 'missing'].includes(String(entry.transport || '').toLowerCase())
       || [LEGACY_LOCAL_MODE, 'local', 'partial', 'planned', 'missing'].includes(String(entry.implementationState || '').toLowerCase())).length;
@@ -108,7 +109,7 @@ export class ZavorthMaturityService {
       this.liveBoundaryGate(live),
       this.hostLiveCertificationGate(hostLive),
       this.operationalMaturityGate(operational),
-      this.localTruthGate(localsOrPartials, channel.entries.length),
+      this.localTruthGate(localsOrPartials, channelEntries.length),
       this.zavorthControlEvidenceGate(channel, zavorthControlVisualQa),
       this.dataLifecycleGate(dataLifecycle),
       this.operatorSimplicityGate(packageInfo),
@@ -192,20 +193,32 @@ export class ZavorthMaturityService {
     ].join('\n');
   }
 
+  /**
+   * A gate reports state; it must never throw. A reader that returns an
+   * incomplete snapshot has to surface as a blocked gate naming the missing
+   * evidence, not as an exception that hides every other gate in the report.
+   */
   private channelExperienceGate(channel: ReturnType<ChannelExperienceCertificationService['buildSnapshot']>): ZavorthMaturityGate {
+    const controlStatus = channel.zavorthControlEvidence?.status;
+    const evidenceComplete = Boolean(channel.summary && channel.contractVersion && controlStatus);
+    const passed = evidenceComplete && channel.summary.releaseReady === true;
+
     return this.gate({
       id: 'channel-experience-contract',
       label: 'Channel experience contracts',
-      status: channel.summary.releaseReady ? 'passed' : 'blocked',
+      status: passed ? 'passed' : 'blocked',
       required: true,
-      summary: `${channel.summary.certified}/${channel.summary.total} certified channels; blockers=${channel.summary.blockers}.`,
+      summary: evidenceComplete
+        ? `${channel.summary.certified}/${channel.summary.total} certified channels; blockers=${channel.summary.blockers}.`
+        : 'Channel certification returned an incomplete snapshot; evidence cannot be trusted.',
       evidence: [
-        `contractVersion=${channel.contractVersion}`,
-        `zavorthControl=${channel.zavorthControlEvidence.status}`,
-        `requirements=${channel.summary.requiredPassed}/${channel.summary.requiredTotal}`,
+        `contractVersion=${channel.contractVersion ?? 'missing'}`,
+        `zavorthControl=${controlStatus ?? 'missing'}`,
+        `requirements=${channel.summary?.requiredPassed ?? 'missing'}/${channel.summary?.requiredTotal ?? 'missing'}`,
       ],
       commands: ['npm run channel-experience-certification -- --require-pass'],
-      nextAction: channel.summary.releaseReady ? 'Keep channel certification in QA.'
+      nextAction: passed
+        ? 'Keep channel certification in QA.'
         : 'Close channel blockers before declaring the experience ready.',
     });
   }
@@ -302,21 +315,25 @@ export class ZavorthMaturityService {
     channel: ReturnType<ChannelExperienceCertificationService['buildSnapshot']>,
     zavorthControl: ReturnType<ZavorthControlVisualQaService['buildSnapshot']>,
   ): ZavorthMaturityGate {
-    const contractReady = channel.zavorthControlEvidence.status === 'contract-ready';
-    const evidenceReady = zavorthControl.summary.evidenceReady;
+    const channelEvidence = channel.zavorthControlEvidence;
+    const visualSummary = zavorthControl.summary;
+    const contractReady = channelEvidence?.status === 'contract-ready';
+    const evidenceReady = visualSummary?.evidenceReady === true;
     return this.gate({
       id: 'zavorthControl-contract-and-visual-qa',
       label: 'ZavorthControl: contrato ready, QA visual separado',
       status: contractReady ? (evidenceReady ? 'passed' : 'attention') : 'blocked',
       required: true,
-      summary: contractReady && evidenceReady ? 'Backend entrega contrato e screenshots/manifest de QA visual existem.'
-        : contractReady ? 'Backend provides status/actions/QR, but visual screenshot QA remains separated by approval.'
-        : 'ZavorthControl does not receive enough contract data to operate channels.',
+      summary: !channelEvidence
+        ? 'Channel certification returned no ZavorthControl evidence; the contract cannot be judged.'
+        : contractReady && evidenceReady ? 'Backend delivers the contract and the visual QA screenshots/manifest exist.'
+          : contractReady ? 'Backend provides status/actions/QR, but visual screenshot QA remains separated by approval.'
+            : 'ZavorthControl does not receive enough contract data to operate channels.',
       evidence: [
-        `zavorthControlEvidence=${channel.zavorthControlEvidence.status}`,
+        `zavorthControlEvidence=${channelEvidence?.status ?? 'missing'}`,
         `visualQa=${zavorthControl.status}`,
-        `visualArtifacts=${zavorthControl.summary.artifactsPresent}/${zavorthControl.summary.artifactsExpected}`,
-        `routes=${channel.zavorthControlEvidence.routes.join(',')}`,
+        `visualArtifacts=${visualSummary?.artifactsPresent ?? 'missing'}/${visualSummary?.artifactsExpected ?? 'missing'}`,
+        `routes=${(channelEvidence?.routes ?? []).join(',') || 'missing'}`,
         `zavorthControlVisualQaClaimed=${String(evidenceReady)}`,
       ],
       commands: [
@@ -357,7 +374,7 @@ export class ZavorthMaturityService {
   private operatorSimplicityGate(packageInfo: PackageInfo): ZavorthMaturityGate {
     const missing = REQUIRED_OPERATOR_SCRIPTS.filter((scriptName) => !packageInfo.scripts[scriptName]);
     return this.gate({
-      id: 'operator-yesplicity',
+      id: 'operator-simplicity',
       label: 'Simple commands for everyday users and advanced operators',
       status: missing.length === 0 ? 'passed' : 'blocked',
       required: true,

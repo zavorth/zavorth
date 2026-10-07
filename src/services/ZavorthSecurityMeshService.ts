@@ -32,7 +32,7 @@ export type ZavorthSecurityMeshSnapshot = {
     neverDowngrade: boolean;
   };
   policies: {
-    lowRiskToLocalJail: boolean;
+    lowRiskRequiresContainer: boolean;
     mediumRiskToContainer: boolean;
     highRiskToMicrovm: boolean;
     neverDowngrade: boolean;
@@ -141,15 +141,19 @@ export class ZavorthSecurityMeshService {
     health: OperationsHealthSnapshot,
     entries: ZavorthRuntimeModeSnapshot[],
   ): ZavorthSecurityMeshSnapshot['policies'] {
-    const lowRiskToLocalJail =
-      this.policy.resolveCodeExecutionPolicy('javascript', "logger.info('ok')").securityLevel === 'local-jail';
+    // Dynamic code with no recognised risk still requires a container: the risk
+    // patterns are a scheduling heuristic, never a security barrier, so 'auto'
+    // is fail-closed. Reaching local-jail needs two keys - an explicit
+    // preferredLevel and either the env capability or a per-call trust grant.
+    const lowRiskRequiresContainer =
+      this.policy.resolveCodeExecutionPolicy('javascript', "logger.info('ok')").securityLevel === 'container';
     const mediumRiskToContainer =
       this.policy.resolveCodeExecutionPolicy('shell', 'curl https://example.com').securityLevel === 'container';
     const highRiskToMicrovm =
       this.policy.resolveCodeExecutionPolicy('shell', 'sudo whoami').securityLevel === 'microvm';
 
     return {
-      lowRiskToLocalJail,
+      lowRiskRequiresContainer,
       mediumRiskToContainer,
       highRiskToMicrovm,
       neverDowngrade: true,

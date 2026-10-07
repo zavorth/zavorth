@@ -1,19 +1,11 @@
-import { config, getModelForProvider } from '../config/index.js';
-import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
+import { config } from '../config/index.js';
+import { createBootstrapToolRuntime } from './bootstrapToolRuntime.js';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
-import { GoalLoopDaemonService } from '../services/GoalLoopDaemonService.js';
-import { GoalLoopService } from '../services/GoalLoopService.js';
-import { GoalLoopWorkerService } from '../services/GoalLoopWorkerService.js';
-import { registerLlmScheduleResolver } from '../services/scheduling/NaturalScheduleParser.js';
-import { LlmScheduleResolverService } from '../services/scheduling/LlmScheduleResolverService.js';
-import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
-import { GoalPlaneService } from '../services/GoalPlaneService.js';
 import { TaskManager } from '../orchestrator/TaskManager.js';
-import { TaskPlaneService } from '../services/TaskPlaneService.js';
 import { Database } from '../storage/Database.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { TaskRepository } from '../storage/TaskRepository.js';
@@ -21,16 +13,10 @@ import { AIGatewayProxyService } from '../services/AIGatewayProxyService.js';
 import { AIGatewaySidecarService } from '../services/AIGatewaySidecarService.js';
 import { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
 import { ConfigVersioningService } from '../services/ConfigVersioningService.js';
-import { DiscordBootPolicyService } from '../services/DiscordBootPolicyService.js';
-import { MaintenanceAutomationService } from '../services/MaintenanceAutomationService.js';
-import { OperationsActionService } from '../services/OperationsActionService.js';
-import { PlatformCapabilityService } from '../services/PlatformCapabilityService.js';
-import { ProcessLockService } from '../services/ProcessLockService.js';
 import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
 import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
 import { RuntimeProfileService } from '../services/RuntimeProfileService.js';
 import { TerminalSidecarService } from '../services/TerminalSidecarService.js';
-import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
 import {
   bindVoiceSteeringToAgentGateway,
 } from '../services/voice/VoiceSteeringBootstrap.js';
@@ -40,25 +26,22 @@ import {
   getProductSurfaceRuntime,
   type ProductSurfaceToolExecution,
 } from '../services/ZavorthProductSurfaceRuntimeService.js';
-import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../services/user-model/UserModelLegacyMigrationService.js';
-import { SessionContinuumService, resolveSessionContinuumStorePath } from '../services/SessionContinuumService.js';
-import { ModelPickerContractService } from '../domain/providers/index.js';
-import { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
 import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
 } from '../runtime/agent/index.js';
-import { createBootstrapToolRuntime } from './bootstrapToolRuntime.js';
-import { captureConversationTurn } from '../services/learned-knowledge/ConversationContinuumCapture.js';
-import { LearnedKnowledgePlaneService } from '../services/learned-knowledge/index.js';
 import { Monitor } from '../monitoring/Monitor.js';
 import { RecoveryManager } from '../orchestrator/RecoveryManager.js';
-
-import { createContextEngineRuntime, wireLegacyUnifiedGatewayAgentCallback } from './bootstrapContextEngine.js';
-import { ZavorthComposeParserService } from '../services/compose/ZavorthComposeParserService.js';
-import { AutonomousMemorySessionLifecycleBridge } from '../services/memory/AutonomousMemorySessionLifecycleBridge.js';
+import { runCapabilityPreflightWiring } from './bootstrapFoundation.Preflight.js';
+import { initializeFoundationStorage } from './bootstrapFoundation.Storage.js';
+import { createFoundationCoreServices } from './bootstrapFoundation.CoreServices.js';
+import { createFoundationRuntimeMaintenanceTimer } from './bootstrapFoundation.RuntimeMaintenance.js';
+import { wireFoundationContextEngine } from './bootstrapFoundation.ContextEngine.js';
+import { createFoundationAgentGateway } from './bootstrapFoundation.AgentGateway.js';
+import { wireSessionContinuumCapture } from './bootstrapFoundation.TurnCapture.js';
+import { wireAutonomyPlanes, initializeUserModelPipeline } from './bootstrapFoundation.Autonomy.js';
+import { initializeFoundationBootIntegrations, teardownFoundationBootIntegrations } from './bootstrapFoundation.BootIntegrations.js';
 import type {
   BootstrapFoundation,
   BootstrapPreflight,
@@ -66,75 +49,18 @@ import type {
   BootstrapSupervisor,
 } from './bootstrapTypes.js';
 
-const DORMANT_BOOT_CAPABILITIES = ['remote', 'qa', 'sandbox', 'public-tunnel'];
-
-type AgentRunCompletedRequest = {
-  messages?: Array<{ role?: string; content?: unknown }>;
-  surface?: unknown;
-  channel?: unknown;
-};
-
-type AgentRunCompletedCallback = (
-  run: { id?: string | null; sessionId?: string | null },
-  request: AgentRunCompletedRequest,
-  replyText: string,
-) => void;
-
-type AgentGatewayRunCompletionPatch = {
-  onRunCompleted?: AgentRunCompletedCallback;
-  runService: {
-    onRunCompleted?: AgentRunCompletedCallback;
-  };
-};
-
+/**
+ * Foundation composition root. This module is the thin coordinator: it keeps
+ * the public bootstrap surface (preflight, foundation construction, remote
+ * runtime startup) and delegates each construction group to the per-concern
+ * bootstrapFoundation.* modules, preserving the exact boot statement order.
+ */
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 export function runCapabilityPreflight(): BootstrapPreflight {
-  const platformCapabilityService = new PlatformCapabilityService();
-  const capabilities = platformCapabilityService.getCapabilities();
-  const summary = platformCapabilityService.getSummary();
-  const discordBootPolicy = new DiscordBootPolicyService();
-
-  discordBootPolicy.assertConfiguration({
-    requiredOnBoot: config.discordRequiredOnBoot,
-    nativeTokenConfigured: Boolean(config.discordBotToken),
-    bridgeConfigured: config.discordBridgeEnabled,
-  });
-
-      logger.info('Preflight of channels configured in this runtime:');
-  for (const capability of capabilities) {
-    logger.info(
-      `- ${capability.platform}: ${capability.readiness}/${capability.implementationState} (${capability.transport})`,
-    );
-  }
-
-  if (summary.ready.length === 0) {
-    const localSurfaces = platformCapabilityService.getLocalSurfaceCapabilities();
-    if (localSurfaces.length === 0) {
-      logger.error('No operational channel is ready to receive messages.');
-      logger.error('At least one channel must be configured and ready.');
-
-      if (summary.partial.length > 0 || summary.planned.length > 0 || summary.disabled.length > 0) {
-        logger.error(
-          `- Non-operational channels: ${[...summary.partial, ...summary.planned, ...summary.disabled].join(', ')}`,
-        );
-      }
-
-      throw new Error('No operational channel is ready. Configure at least one channel before starting the runtime.');
-    }
-    logger.warn(
-      `No remote messaging channel is ready; continuing with local surfaces only: ${localSurfaces.map((entry) => entry.surface).join(', ')}.`,
-    );
-  }
-
-  return {
-    platformCapabilityService,
-    capabilities,
-    summary,
-    discordBootPolicy,
-  };
+  return runCapabilityPreflightWiring();
 }
 
 export async function initializeBootstrapFoundation(
@@ -149,61 +75,30 @@ export async function initializeBootstrapFoundation(
       logger.debug('[BOOT] model catalog freshness', result);
     })
     .catch(() => undefined);
-  const processLock = new ProcessLockService(config.processLockFile);
-  processLock.acquire('zavorth-runtime');
-  process.on('exit', () => processLock.release());
+  const { processLock, logRepo, taskRepo } = await initializeFoundationStorage();
 
-  await Database.getInstance();
-  const logRepo = new LogRepository();
-  const taskRepo = new TaskRepository();
-  await logRepo.init();
-  await taskRepo.init();
-  logger.info('[BOOT] storage-ready');
-
-  const runtimeProfileService = new RuntimeProfileService();
-  const capabilityLifecycleService = new CapabilityLifecycleService({
-    runtimeProfileService,
+  const coreServices = createFoundationCoreServices(logRepo);
+  const runtimeMaintenance = createFoundationRuntimeMaintenanceTimer({
+    runtimeLogMaintenanceService,
+    runtimeArtifactMaintenanceService,
+    capabilityLifecycleService: coreServices.capabilityLifecycleService,
+    skillCuratorPlaneService: coreServices.skillCuratorPlaneService,
+    logRepo,
   });
-  const dormantCapabilityCleanup =
-    capabilityLifecycleService.cleanupDormantCapabilityArtifacts(DORMANT_BOOT_CAPABILITIES);
-  const configVersioningService = new ConfigVersioningService();
-  const operationsActionService = new OperationsActionService(logRepo);
-  const maintenanceAutomation = new MaintenanceAutomationService(operationsActionService, logRepo);
-  const skillCuratorPlaneService = new SkillCuratorPlaneService();
+  const {
+    runtimeProfileService,
+    capabilityLifecycleService,
+    configVersioningService,
+    maintenanceAutomation,
+    skillCuratorPlaneService,
+    dormantCapabilityCleanup,
+  } = coreServices;
 
-  capabilityLifecycleService.markCapabilityState(
-    'core-runtime',
-    'active',
-    `Boot active no profile ${runtimeProfileService.getProfile()}.`,
-  );
-
-  let runtimeMaintenanceTimer: ReturnType<typeof setInterval> | null = null;
-  const runRuntimeMaintenance = () => {
-    runtimeLogMaintenanceService.rotateOversizedLogs();
-    runtimeArtifactMaintenanceService.cleanupVisualSmokeProfiles();
-    capabilityLifecycleService.expireIdleCapabilities();
-    capabilityLifecycleService.cleanupDormantCapabilityArtifacts(DORMANT_BOOT_CAPABILITIES);
-    void skillCuratorPlaneService
-      .maybeRunCurator({
-        idleForSeconds: config.skillsCuratorMinIdleHours * 3600,
-        reason: 'runtime-maintenance',
-        triggeredBy: 'bootstrap-maintenance',
-      })
-      .catch((error: unknown) => {
-        logRepo.log('warn', 'SkillCurator', `Skill maintenance failed: ${errorMessage(error)}`);
-      });
-  };
-
-  if (config.runtimeMaintenanceIntervalMs > 0) {
-    runtimeMaintenanceTimer = setInterval(runRuntimeMaintenance, config.runtimeMaintenanceIntervalMs);
-    runtimeMaintenanceTimer.unref?.();
-  }
-
-    logRepo.log('info', 'Bootstrap', 'Repositories initialized.');
+  logRepo.log('info', 'Bootstrap', 'Repositories initialized.');
   logRepo.log(
     'info',
     'Bootstrap',
-      `Runtime profile active: ${runtimeProfileService.getProfile()} (policy=${config.zavorthCapabilityPolicy}).`,
+    `Runtime profile active: ${runtimeProfileService.getProfile()} (policy=${config.zavorthCapabilityPolicy}).`,
   );
   for (const cleanup of dormantCapabilityCleanup) {
     logRepo.log(
@@ -257,201 +152,21 @@ export async function initializeBootstrapFoundation(
     );
   }
 
-  const contextEngineRuntime = createContextEngineRuntime(logRepo);
-  wireLegacyUnifiedGatewayAgentCallback({
+  const contextEngineRuntime = wireFoundationContextEngine({
     logRepo,
-    contextEngine: contextEngineRuntime.contextEngine,
-    legacyUnifiedGateway: contextEngineRuntime.legacyUnifiedGateway,
     runtimeComposition: toolRuntimeServices.runtimeComposition,
   });
-  logRepo.log(
-    'info',
-    'Bootstrap',
-    `Cognitive Firewall active: ${contextEngineRuntime.skillLoadResult.totalSkills} skills, ${contextEngineRuntime.skillLoadResult.totalTools} tools discovered.`,
-  );
-  const agentGateway = new ZavorthAgentGateway({
-    defaultProviderLabel: config.llmProvider || 'Zavorth',
-    defaultModelLabel:
-      config.geminiModel ||
-      config.openaiModel ||
-      config.AIGatewayModel ||
-      config.openRouterModel ||
-      getModelForProvider(config.llmProvider || GEMINI_PROVIDER_ID) ||
-      'current model',
-    modelPickerContractService: new ModelPickerContractService(),
-    llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
-    toolRuntime: toolRuntimeServices.toolRuntime,
-    runStore: createDefaultAgentRunStore(),
-    workflowQueueStore: createDefaultAgentWorkflowQueueStore(),
-    learnedKnowledgePlaneService: new LearnedKnowledgePlaneService({ projectRoot: config.projectRoot }),
-  });
-  agentGateway.addRuntimeEventBus(new ChannelProgressRuntimeBridgeService());
+  const agentGateway = createFoundationAgentGateway(toolRuntimeServices.toolRuntime);
 
   bindVoiceSteeringToAgentGateway(agentGateway, config.projectRoot);
 
-  const sessionContinuum = new SessionContinuumService({
-    storePath: resolveSessionContinuumStorePath(config.runtimeDir),
-    stateDbPath: config.dbPath || null,
-  });
-  const patchedGateway = agentGateway as unknown as AgentGatewayRunCompletionPatch;
-  const existingGatewayOnRunCompleted = patchedGateway.onRunCompleted;
-  const existingServiceOnRunCompleted = patchedGateway.runService?.onRunCompleted?.bind(patchedGateway.runService);
-  patchedGateway.runService.onRunCompleted = (run, request, replyText) => {
-    existingGatewayOnRunCompleted?.(run, request, replyText);
-    existingServiceOnRunCompleted?.(run, request, replyText);
-    const requestRecord = request && typeof request === 'object' ? (request as Record<string, unknown>) : {};
-    const messageUser = Array.isArray(requestRecord.messages)
-      ? (requestRecord.messages as Array<{ role?: string; content?: string }>).find(
-          (message) => message?.role === 'user',
-        )?.content
-      : '';
-    const runRecord = (run && typeof run === 'object' ? run : {}) as Record<string, unknown>;
-    const userMessage = String(
-      requestRecord.text || requestRecord.input || runRecord.input || messageUser || '',
-    ).trim();
-    const surface = requestRecord.surface || requestRecord.channel || 'runtime';
-    const sessionId = run?.sessionId || run?.id || undefined;
-    if (userMessage) {
-      const toolExecutions: ProductSurfaceToolExecution[] = (runRecord.events && Array.isArray(runRecord.events)
-        ? (runRecord.events as Array<{ kind?: string; title?: string; status?: string; detail?: string; metadata?: Record<string, unknown> }>)
-        : [])
-        .filter((e) => e.kind === 'tool' || String(e.title || '').toLowerCase().includes('tool'))
-        .map((e) => ({
-          toolName: String(e.metadata?.toolName || e.title || 'unknown'),
-          status: e.status === 'failed' ? 'error' as const : 'success' as const,
-          errorSnippet: e.detail || undefined,
-          paramsSummary: typeof e.metadata?.params === 'string' ? e.metadata.params : undefined,
-        }));
+wireSessionContinuumCapture({ agentGateway, logRepo });
 
-      getProductSurfaceRuntime(config.projectRoot).scheduleSuccessfulTurn({
-        turnId: `turn-${String(run?.id || Date.now().toString(36))}`,
-        sessionId: sessionId || null,
-        userId: (runRecord.userId as string | undefined) || (requestRecord.userId as string | undefined) || undefined,
-        userMessage: String(userMessage).slice(0, 5000),
-        assistantText: replyText.slice(0, 5000),
-        toolExecutions,
-        surface: String(surface),
-      });
-    }
-    try {
-      // captureConversationTurn no-ops when ZAVORTH_CONTINUUM_CAPTURE=0.
-      captureConversationTurn({
-        sessionId: sessionId || null,
-        userMessage: userMessage ? String(userMessage).slice(0, 8000) : null,
-        assistantMessage: replyText ? String(replyText).slice(0, 8000) : null,
-        surface: String(surface || 'runtime'),
-        runtimeDir: config.runtimeDir,
-        dbPath: config.dbPath || null,
-        source: 'AgentRunService.onRunCompleted',
-        metadata: {
-          runId: run?.id || null,
-        },
-      });
-    } catch (error: unknown) {
-      logger.warn('[Session Continuum] local appendTurn failed', error);
-    }
-  };
-  logRepo.log('info', 'TurnCapture', 'User model turn capture active.');
-  logRepo.log('info', 'SessionContinuum', `local session continuum store: ${sessionContinuum.getStorePath()}`);
-  const sharedTaskPlane = new TaskPlaneService({
-    storePath: `${config.runtimeDir}/task-plane.json`,
-    stateDbPath: config.dbPath,
-  });
+  const { goalLoopDaemon } = wireAutonomyPlanes({ logRepo, agentGateway });
 
-  // Natural-language schedules are interpreted exclusively by this
-  // LLM resolver (registered before the daemon or every tool can resolve text).
-  registerLlmScheduleResolver(new LlmScheduleResolverService({
-    llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
-  }));
+  initializeUserModelPipeline(logRepo);
 
-  // The unified governed scheduler engine starts in listener-only mode: its
-  // tick hosts registered consumers (persona routines, future planes) while
-  // live task dispatch is attached by the surface runtime once a command
-  // dispatcher exists. Stopped again by stopRuntimeMaintenance().
-  resolveSchedulerEngineOnce().start(null);
-
-  let goalLoopDaemon: GoalLoopDaemonService | null = null;
-  if (config.goalLoopDaemonEnabled) {
-    const taskPlane = sharedTaskPlane;
-    const goalPlane = new GoalPlaneService({
-      storePath: `${config.runtimeDir}/goal-plane.json`,
-      taskPlane,
-      stateDbPath: config.dbPath,
-    });
-    const goalLoop = new GoalLoopService({
-      goalPlane,
-      taskPlane,
-      stateDbPath: config.dbPath,
-      llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
-    });
-    const goalLoopWorker = new GoalLoopWorkerService({
-      goalPlane,
-      taskPlane,
-      loop: goalLoop,
-      agentRunner: {
-        run: (request, options) => agentGateway.handle(request, options),
-      },
-      stateDbPath: config.dbPath,
-    });
-    goalLoopDaemon = new GoalLoopDaemonService({
-      taskPlane,
-      worker: goalLoopWorker,
-      stateDbPath: config.dbPath,
-    });
-    goalLoopDaemon.start({
-      daemonId: 'bootstrap-goal-loop-daemon',
-      intervalMs: config.goalLoopDaemonIntervalMs,
-      leaseMs: config.goalLoopDaemonLeaseMs,
-      staleAfterMs: config.goalLoopDaemonStaleAfterMs,
-      maxItems: config.goalLoopDaemonMaxItems,
-    });
-    logRepo.log(
-      'info',
-      'GoalLoopDaemon',
-      `Goal Loop daemon active: interval=${config.goalLoopDaemonIntervalMs}ms maxItems=${config.goalLoopDaemonMaxItems}.`,
-    );
-  } else if (loadAutomationsYaml().goalLoopDaemonEnabled === false) {
-    logRepo.log(
-      'info',
-      'GoalLoopDaemon',
-      'Goal Loop daemon disabled by automations.goalLoopDaemonEnabled=false in zavorth.yml.',
-    );
-  } else if (yamlFirst(null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_ENABLED, 'ZAVORTH_GOAL_LOOP_DAEMON_ENABLED', 'automations.goalLoopDaemonEnabled', (raw) => (raw || 'true').toLowerCase(), 'true') === 'false') {
-    logRepo.log(
-      'info',
-      'GoalLoopDaemon',
-      'Goal Loop daemon disabled by ZAVORTH_GOAL_LOOP_DAEMON_ENABLED=false.',
-    );
-  } else {
-    logRepo.log('info', 'GoalLoopDaemon', 'Goal Loop daemon disabled.');
-  }
-
-  const factStore = new UserModelFactStore({
-    dataDir: path.join(config.projectRoot, 'data', 'runtime', 'user-model'),
-  });
-  const migrationService = new UserModelLegacyMigrationService({
-    projectRoot: config.projectRoot,
-    factStore,
-  });
-  void migrationService.runMigration().catch((err: unknown) => {
-    logger.warn('UserModelLegacyMigrationService startup migration skipped', {
-      error: err instanceof Error ? err.message : String(err),
-    });
-  });
-  logRepo.log('info', 'UserModelCoreV2', 'User Model Core v2 active with real-time trajectory reflection.');
-
-  const composeConfig = ZavorthComposeParserService.initializeFromProjectRoot(config.projectRoot);
-  if (composeConfig) {
-    logRepo.log(
-      'info',
-      'ComposeStack',
-      `Loaded declarative compose stack "${composeConfig.name}" v${composeConfig.version}.`,
-    );
-  }
-
-  AutonomousMemorySessionLifecycleBridge.initialize(config.projectRoot);
-  logRepo.log('info', 'AutonomousMemory', 'Autonomous memory session lifecycle bridge active.');
-
+  initializeFoundationBootIntegrations(logRepo);
   return {
     ...preflight,
     ...toolRuntimeServices,
@@ -466,17 +181,12 @@ export async function initializeBootstrapFoundation(
     maintenanceAutomation,
     skillCuratorPlaneService,
     stopRuntimeMaintenance() {
-      AutonomousMemorySessionLifecycleBridge.teardown();
+      teardownFoundationBootIntegrations();
       goalLoopDaemon?.stop({ daemonId: 'bootstrap-goal-loop-daemon' });
       if (ServiceRegistry.has(ServiceTokens.SchedulerEngine)) {
         ServiceRegistry.get(ServiceTokens.SchedulerEngine).stop();
       }
-      if (!runtimeMaintenanceTimer) {
-        return;
-      }
-
-      clearInterval(runtimeMaintenanceTimer);
-      runtimeMaintenanceTimer = null;
+      runtimeMaintenance.stop();
     },
   };
 }

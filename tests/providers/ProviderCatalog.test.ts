@@ -8,20 +8,48 @@ const MANIFESTS_DIR = path.join(CATALOG_DIR, 'manifests');
 const DISCOVERY_DIR = path.join(CATALOG_DIR, 'discovery');
 const CONFIG_SECTIONS_DIR = path.resolve(__dirname, '../../src/config/sections');
 
+/**
+ * Most of these modules became one-line barrels when provider code moved into
+ * the domain layer. Reading the barrel would assert against `export * from ...`,
+ * so follow the chain to the implementation the assertions actually describe.
+ */
+function readImplementation(startFile: string): string {
+  const barrelPattern = /^\s*(?:export\s*\{[^}]*\}\s*from|export\s*\*\s*from)\s*['"]([^'"]+)['"];?\s*$/;
+  let current = startFile;
+  for (let hop = 0; hop < 8; hop += 1) {
+    const content = fs.readFileSync(current, 'utf-8');
+    const reexport = barrelPattern.exec(content);
+    if (!reexport) {
+      return content;
+    }
+    const resolved = path.resolve(path.dirname(current), reexport[1]);
+    const onDisk = resolved.replace(/\.js$/, '.ts');
+    if (!fs.existsSync(resolved)) {
+      if (!fs.existsSync(onDisk)) {
+        return content;
+      }
+      current = onDisk;
+      continue;
+    }
+    current = resolved;
+  }
+  return fs.readFileSync(current, 'utf-8');
+}
+
 function readProviderFile(filename: string): string {
-  return fs.readFileSync(path.join(PROVIDERS_DIR, filename), 'utf-8');
+  return readImplementation(path.join(PROVIDERS_DIR, filename));
 }
 
 function readCatalogFile(filename: string): string {
-  return fs.readFileSync(path.join(CATALOG_DIR, filename), 'utf-8');
+  return readImplementation(path.join(CATALOG_DIR, filename));
 }
 
 function readManifestFile(filename: string): string {
-  return fs.readFileSync(path.join(MANIFESTS_DIR, filename), 'utf-8');
+  return readImplementation(path.join(MANIFESTS_DIR, filename));
 }
 
 function readConfigFile(filename: string): string {
-  return fs.readFileSync(path.join(CONFIG_SECTIONS_DIR, filename), 'utf-8');
+  return readImplementation(path.join(CONFIG_SECTIONS_DIR, filename));
 }
 
 const PROVIDER_FILES = [
@@ -53,7 +81,8 @@ const PROVIDER_FILES = [
   'QwenProvider.ts',
   'TogetherProvider.ts',
   'XaiProvider.ts',
-  'ZavorthUniversalDynamicAdapter.ts',
+  'ZavorthUniversalAdapter.ts',
+  'ids.ts',
   'openaiMessageConversion.ts',
   'openaiToolCalls.ts',
   'reasoningEffortPayload.ts'
@@ -81,6 +110,7 @@ const CATALOG_SERVICE_FILES = [
   'CustomCompatibleProviderOnboardingService.ts',
   'DiscoveryCache.ts',
   'DiscoveryRateLimiter.ts',
+  'DynamicCostEstimator.ts',
   'DynamicModelCatalogService.ts',
   'ExternalProviderConfigLoader.ts',
   'ModelCatalogAggregationService.ts',
@@ -124,8 +154,6 @@ const DISCOVERY_ADAPTER_FILES = [
   'StaticCatalogDiscoveryAdapter.ts',
   'ModelTypeClassifier.ts',
 ];
-
-const DEDICATED_PROVIDERS = ['groq', 'xai', 'mistral', 'cerebras', 'together'];
 
 const PROVIDER_MESH_EXPANSION_PROVIDERS = [
   'anthropic-direct',
@@ -851,67 +879,65 @@ describe('Provider router service', () => {
 });
 
 describe('ProviderFactory dedicated OpenAI-compatible providers', () => {
-  const content = readProviderFile('ProviderFactory.ts');
+  // Dedicated providers no longer carry inline modelEnv/defaultModel/baseUrl
+  // configs in the factory. ProviderBootstrap resolves base URLs from
+  // DEFAULT_BASE_URLS with env overrides and default models through the shared
+  // model config; xai and mistral keep their own adapters and catalog entries.
+  const bootstrapContent = readProviderFile('ProviderBootstrap.ts');
+  const universalCatalogContent = readCatalogFile('UniversalProviderCatalog.ts');
 
-  DEDICATED_PROVIDERS.forEach((provider) => {
-    it(`has dedicated config for ${provider}`, () => {
-      expect(content).toContain(`${provider}:`);
-    });
-
-    it(`${provider} has modelEnv field`, () => {
-      const regex = new RegExp(`${provider}:\\s*\\{[^}]*modelEnv:`);
-      expect(content).toMatch(regex);
-    });
-
-    it(`${provider} has defaultModel field`, () => {
-      const regex = new RegExp(`${provider}:\\s*\\{[^}]*defaultModel:`);
-      expect(content).toMatch(regex);
-    });
-
-    it(`${provider} has baseUrl field`, () => {
-      const regex = new RegExp(`${provider}:\\s*\\{[^}]*baseUrl:`);
-      expect(content).toMatch(regex);
-    });
+  it('resolves default models through the shared model config', () => {
+    expect(bootstrapContent).toMatch(/getModelForProvider/);
+    expect(bootstrapContent).toMatch(/function\s+bootstrapDefaultModel/);
   });
 
-  it('groq uses llama-3.3-70b-versatile as default', () => {
-    expect(content).toMatch(/groq:[\s\S]*?defaultModel:\s*'llama-3\.3-70b-versatile'/);
+  it('resolves base URLs from DEFAULT_BASE_URLS with env override', () => {
+    expect(bootstrapContent).toMatch(/DEFAULT_BASE_URLS/);
+    expect(bootstrapContent).toMatch(/_BASE_URL/);
   });
 
-  it('xai uses grok-4 as default', () => {
-    expect(content).toMatch(/xai:[\s\S]*?defaultModel:\s*'grok-4'/);
+  it('groq has a dedicated bootstrap base URL', () => {
+    expect(bootstrapContent).toMatch(/groq:\s*'https:\/\/api\.groq\.com\/openai\/v1'/);
   });
 
-  it('mistral uses mistral-large-latest as default', () => {
-    expect(content).toMatch(/mistral:[\s\S]*?defaultModel:\s*'mistral-large-latest'/);
+  it('together has a dedicated bootstrap base URL', () => {
+    expect(bootstrapContent).toMatch(/together:\s*'https:\/\/api\.together\.xyz\/v1'/);
   });
 
-  it('cerebras uses llama-3.3-70b as default', () => {
-    expect(content).toMatch(/cerebras:[\s\S]*?defaultModel:\s*'llama-3\.3-70b'/);
+  it('cerebras has a dedicated bootstrap base URL', () => {
+    expect(bootstrapContent).toMatch(/cerebras:\s*'https:\/\/api\.cerebras\.ai\/v1'/);
   });
 
-  it('together uses Llama-3.3-70B-Instruct-Turbo as default', () => {
-    expect(content).toMatch(/together:[\s\S]*?defaultModel:\s*'meta-llama\/Llama-3\.3-70B-Instruct-Turbo'/);
+  it('xai has a dedicated adapter and catalog entry', () => {
+    expect(readProviderFile('XaiProvider.ts')).toMatch(/baseURL:\s*'https:\/\/api\.x\.ai\/v1'/);
+    expect(universalCatalogContent).toMatch(/id:\s*'xai'/);
   });
 
+  it('mistral has a dedicated adapter and catalog entry', () => {
+    expect(readProviderFile('MistralProvider.ts')).toMatch(/baseURL:\s*'https:\/\/api\.mistral\.ai\/v1'/);
+    expect(universalCatalogContent).toMatch(/id:\s*'mistral'/);
+  });
+
+  // Default models are intentionally not hardcoded: providers deprecate models
+  // continuously, so the choice stays dynamic (env pin or selection engine).
   it('groq uses api.groq.com base URL', () => {
-    expect(content).toContain('https://api.groq.com/openai/v1');
+    expect(bootstrapContent).toContain('https://api.groq.com/openai/v1');
   });
 
   it('xai uses api.x.ai base URL', () => {
-    expect(content).toContain('https://api.x.ai/v1');
+    expect(readProviderFile('XaiProvider.ts')).toContain('https://api.x.ai/v1');
   });
 
   it('mistral uses api.mistral.ai base URL', () => {
-    expect(content).toContain('https://api.mistral.ai/v1');
+    expect(readProviderFile('MistralProvider.ts')).toContain('https://api.mistral.ai/v1');
   });
 
   it('cerebras uses api.cerebras.ai base URL', () => {
-    expect(content).toContain('https://api.cerebras.ai/v1');
+    expect(bootstrapContent).toContain('https://api.cerebras.ai/v1');
   });
 
   it('together uses api.together.xyz base URL', () => {
-    expect(content).toContain('https://api.together.xyz/v1');
+    expect(bootstrapContent).toContain('https://api.together.xyz/v1');
   });
 });
 

@@ -211,8 +211,8 @@ describe('ZavorthTrustPlaneService', () => {
       }),
     ]));
     expect(snapshot.narrative.headline).toBe('Trust Plane do Zavorth');
-    expect(snapshot.narrative.operatorSummary).toContain('MCP em perfil trusted');
-    expect(snapshot.narrative.operatorSummary).toContain('node(s) com allowlist restrita');
+    expect(snapshot.narrative.operatorSummary).toContain('MCP in profile trusted');
+    expect(snapshot.narrative.operatorSummary).toContain('node(s) with restricted allowlists');
     expect(snapshot.policyOS.domains).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'mcp', status: 'active', auditRequired: true }),
       expect.objectContaining({ id: 'automation', status: 'consulted', auditRequired: true }),

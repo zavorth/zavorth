@@ -16,6 +16,7 @@ const files = {
   visualQa: 'scripts/zavorthControl-provider-cockpit-visual-qa.ts',
   liveSmoke: 'scripts/zavorthControl-provider-cockpit-live-smoke.ts',
   webStateRoute: 'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
+  webHealthRoute: 'src/domain/surface/presentation/web-app/WebAppRuntimeHealthRouteService.ts',
   test: 'tests/ai-gateway/zavorthControl/ZavorthControlProviderCockpitVisualImplementation.test.ts',
 };
 
@@ -34,8 +35,8 @@ const checks = [
   [files.visualQa, '02-provider-cockpit-mobile.png'],
   [files.liveSmoke, 'live-probe-blocked-from-zavorthControl-route'],
   [files.liveSmoke, '/api/providers/readiness'],
-  [files.webStateRoute, "pathname === '/api/providers/readiness'"],
-  [files.webStateRoute, 'provider_live_probe_requires_explicit_operator_cli_or_approved_api'],
+  [files.webHealthRoute, "pathname === '/api/providers/readiness'"],
+  [files.webHealthRoute, 'provider_live_probe_requires_explicit_operator_cli_or_approved_api'],
   [files.test, 'zavorthControlCannotExecuteProviderCalls'],
 ];
 

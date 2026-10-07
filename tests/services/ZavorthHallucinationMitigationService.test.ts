@@ -1,12 +1,43 @@
 import { ZavorthHallucinationMitigationService } from '../../src/services/ZavorthHallucinationMitigationService';
+import { classifyHallucinationTurn } from '../../src/domain/security/HallucinationTurnClassifier';
 
 const NOW = new Date('2026-05-10T12:00:00.000Z');
+
+/**
+ * The policy service is deliberately signal-driven: it never reads prose, so a
+ * caller must classify the turn first. These tests therefore go through
+ * classifyHallucinationTurn exactly as ConversationalAgent and
+ * AgentRunLlmRuntimeExecutor do. The assertions below are unchanged from when
+ * the service did its own inference, and they must keep passing - that is the
+ * regression guard for the wiring, not for the prose.
+ */
+function reviewTurn(service: ZavorthHallucinationMitigationService, input: {
+  requestText: string;
+  responseText: string;
+  evidenceTexts?: string[];
+  toolReceiptCount?: number;
+}) {
+  const evidenceTexts = input.evidenceTexts ?? [];
+  const toolReceiptCount = input.toolReceiptCount ?? 0;
+  return service.reviewResponse({
+    requestText: input.requestText,
+    responseText: input.responseText,
+    evidenceTexts,
+    toolReceiptCount,
+    ...classifyHallucinationTurn({
+      requestText: input.requestText,
+      responseText: input.responseText,
+      evidenceTexts,
+      toolReceiptCount,
+    }),
+  });
+}
 
 describe('ZavorthHallucinationMitigationService', () => {
   it('mitigates current factual claims without evidence', () => {
     const service = new ZavorthHallucinationMitigationService({ now: () => NOW });
 
-    const review = service.reviewResponse({
+    const review = reviewTurn(service, {
       requestText: 'Quem e o CEO atual da empresa X?',
       responseText: 'O CEO atual da empresa X e Maria Silva.',
       channel: 'telegram',
@@ -22,7 +53,7 @@ describe('ZavorthHallucinationMitigationService', () => {
   it('mitigates execution claims without receipts', () => {
     const service = new ZavorthHallucinationMitigationService({ now: () => NOW });
 
-    const review = service.reviewResponse({
+    const review = reviewTurn(service, {
       requestText: 'rode os testes',
       responseText: 'Rodei os testes e tudo passou.',
       toolReceiptCount: 0,
@@ -36,7 +67,7 @@ describe('ZavorthHallucinationMitigationService', () => {
   it('allows grounded evidence-sensitive answers', () => {
     const service = new ZavorthHallucinationMitigationService({ now: () => NOW });
 
-    const review = service.reviewResponse({
+    const review = reviewTurn(service, {
       requestText: 'resuma as noticias de hoje com fontes',
       responseText: 'Segundo as fontes, houve novos anuncios.',
       evidenceTexts: ['web_search QUALITY_GATE: fresh_news_results_ok\nFonte: https://example.test/news'],
@@ -64,7 +95,7 @@ describe('ZavorthHallucinationMitigationService', () => {
   it('exposes prompt guidance for model-side discipline', () => {
     const service = new ZavorthHallucinationMitigationService();
 
-    expect(service.buildInstruction()).toContain('DISCIPLINA ANTI-ALUCINACAO');
-    expect(service.buildInstruction()).toContain('Nao invente citacoes');
+    expect(service.buildInstruction()).toContain('ANTI-HALLUCINATION DISCIPLINE');
+    expect(service.buildInstruction()).toContain('Do not invent quotes');
   });
 });

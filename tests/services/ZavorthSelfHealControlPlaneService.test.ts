@@ -83,7 +83,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
 
     const snapshot = await service.buildPreview();
 
-    expect(snapshot.phase).toBe('self-heal-control-plane');
+    expect(snapshot.gate).toBe('self-heal-control-plane');
     expect(snapshot.surface).toBe('self-heal-control-plane');
     expect(snapshot.mode).toBe('preview');
     expect(snapshot.plan).toEqual(
@@ -156,8 +156,8 @@ describe('ZavorthSelfHealControlPlaneService', () => {
     const snapshot = await service.buildDailyReport();
 
     expect(snapshot.mode).toBe('daily-report');
-    expect(snapshot.dailyReport.topFailures[0]).toContain('Entrega de artefatos');
-    expect(snapshot.dailyReport.proposedActions[0]).toContain('Revalidar entrega');
+    expect(snapshot.dailyReport.topFailures[0]).toContain('Artifact delivery');
+    expect(snapshot.dailyReport.proposedActions[0]).toContain('Revalidate artifact delivery');
     expect(snapshot.dailyReport.pendingItems.length).toBeGreaterThan(0);
   });
 

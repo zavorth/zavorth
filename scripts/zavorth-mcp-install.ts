@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     } else {
       console.log('=== MCP SERVERS ===');
       if (servers.length === 0) {
-        console.log('(No server MCP registrado)');
+        console.log('(No MCP server registered)');
       } else {
         for (const s of servers) {
           console.log(`- ${s.id} [${s.enabled !== false ? 'ENABLED' : 'DISABLED'}]: ${s.command} ${(s.args || []).join(' ')}`);
@@ -221,7 +221,7 @@ async function main(): Promise<void> {
 
     const command = readFlag('--command');
     if (!command) {
-      throw new Error('O parametro --command e required para adicionar um server.');
+      throw new Error('The --command parameter is required to add a server.');
     }
 
     const rawArgs = readFlag('--args');
@@ -461,7 +461,7 @@ async function main(): Promise<void> {
     if (args.includes('--json')) {
       console.log(JSON.stringify({ ok: true, toolId, action: 'forgotten' }, null, 2));
     } else {
-      console.log(`Tool "${toolId}" esquecida e removida da allowlist.`);
+      console.log(`Tool "${toolId}" forgotten and removed from the allowlist.`);
     }
     return;
   }

@@ -171,7 +171,7 @@ describe('ZavorthSemanticChannelMeshCertificationService S4', () => {
 
     expect(text).toContain('Zavorth Semantic Channel Mesh Certification - S4');
     expect(text).toContain('Status: passed');
-    expect(text).toContain('Next: S5 - Memory, Document, Search And Terminal Semantics');
+    expect(text).toContain('Next: Memory, document, search, and terminal semantics');
   });
 });
 

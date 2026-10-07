@@ -198,9 +198,9 @@ describe('ZavorthSessionPlaneService', () => {
       chatId: 'web:session-1',
     });
 
-    expect(overview).toContain('Session plane do Zavorth');
+    expect(overview).toContain('session.plane_title');
     expect(overview).toContain('/sessions');
-    expect(history).toContain('Historico oficial da sessao');
+    expect(history).toContain('Official session history');
     expect(history).toContain('Retomar task-1');
     expect(history).toContain('Resumo recente');
     expect(history).toContain('Transcript recente:');

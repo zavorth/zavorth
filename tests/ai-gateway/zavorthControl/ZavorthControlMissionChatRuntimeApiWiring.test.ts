@@ -10,7 +10,10 @@ function read(relativePath: string): string {
 
 describe('ZavorthControl mission and chat runtime API wiring', () => {
   it('exposes a web-safe chat route that delegates preview and live submit to Runtime API v1', () => {
-    const routeSource = read('src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts');
+    const routeSource = [
+      read('src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts'),
+      read('src/domain/surface/presentation/web-app/WebAppRuntimeZavorthControlRouteService.ts'),
+    ].join('\n');
     const interactionSource = read(
       'src/domain/surface/presentation/web-app/WebAppRuntimeInteractionSupport.ts',
     );

@@ -83,14 +83,6 @@ type DeadCodeReport = {
   violations: DeadCodeItem[];
 };
 
-const argv = process.argv.slice(2);
-const asJson = argv.includes('--json');
-const strict = argv.includes('--strict');
-const thresholdArg = argv.find((a) => a.startsWith('--threshold='));
-const THRESHOLD = thresholdArg ? parseInt(thresholdArg.split('=')[1], 10) : 0;
-const rootArg = argv.find((a) => a.startsWith('--root='));
-const workspaceRoot = rootArg ? path.resolve(rootArg.slice('--root='.length)) : process.cwd();
-const sourceRoot = path.join(workspaceRoot, 'src');
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-ops', '.next', 'coverage', '.git', 'out', 'build']);
 
 // Reporting exclusions (files are still parsed). Public surface consumed by
@@ -112,8 +104,8 @@ function walk(dir: string): string[] {
   return files;
 }
 
-function toRel(absPath: string): string {
-  return path.relative(workspaceRoot, absPath).replace(/\\/g, '/');
+function toRel(root: string, absPath: string): string {
+  return path.relative(root, absPath).replace(/\\/g, '/');
 }
 
 // --- Module resolution ------------------------------------------------------
@@ -152,13 +144,13 @@ function candidateFiles(baseNoExt: string): string[] {
   ];
 }
 
-function resolveModule(sourceFile: string, specifier: string): string | null {
+function resolveModule(root: string, sourceFile: string, specifier: string): string | null {
   if (specifier.startsWith('.')) {
     const base = path
-      .resolve(path.dirname(path.join(workspaceRoot, sourceFile)), specifier)
+      .resolve(path.dirname(path.join(root, sourceFile)), specifier)
       .replace(/\.(js|jsx)$/, '');
     for (const c of candidateFiles(base)) {
-      if (fs.existsSync(c)) return toRel(c);
+      if (fs.existsSync(c)) return toRel(root, c);
     }
     return null;
   }
@@ -167,9 +159,9 @@ function resolveModule(sourceFile: string, specifier: string): string | null {
     for (const { prefix, target } of ALIASES) {
       if (noJs === prefix || noJs.startsWith(prefix + '/')) {
         const rest = noJs.slice(prefix.length).replace(/^\//, '');
-        const base = path.join(workspaceRoot, target, rest);
+        const base = path.join(root, target, rest);
         for (const c of candidateFiles(base)) {
-          if (fs.existsSync(c)) return toRel(c);
+          if (fs.existsSync(c)) return toRel(root, c);
         }
         return null;
       }
@@ -225,9 +217,9 @@ type Extraction = {
   isPureBarrel: boolean;
 };
 
-function extract(fileRef: string, content: string): Extraction {
+function extract(root: string, fileRef: string, content: string): Extraction {
   const src = ts.createSourceFile(fileRef, content, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TSX);
-  const rel = toRel(path.resolve(workspaceRoot, fileRef));
+  const rel = toRel(root, path.resolve(root, fileRef));
   const exports: ExportEntry[] = [];
   const imports: ImportEntry[] = [];
   const reexports: ReExportEntry[] = [];
@@ -256,7 +248,7 @@ function extract(fileRef: string, content: string): Extraction {
         }
         continue;
       }
-      const resolved = resolveModule(rel, from);
+      const resolved = resolveModule(root, rel, from);
       const clause = stmt.exportClause;
       if (!clause || ts.isNamespaceExport(clause)) {
         reexports.push({ file: rel, kind: 'star', targetModule: resolved });
@@ -279,7 +271,7 @@ function extract(fileRef: string, content: string): Extraction {
     if (ts.isImportDeclaration(stmt)) {
       const spec = stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier) ? stmt.moduleSpecifier.text : null;
       if (!spec) continue;
-      const resolved = resolveModule(rel, spec);
+      const resolved = resolveModule(root, rel, spec);
       const clause = stmt.importClause;
       if (!clause) continue; // side-effect import preserves the module, no bindings
       const line = lineOf(stmt);
@@ -359,6 +351,23 @@ function extract(fileRef: string, content: string): Extraction {
   return { exports, imports, reexports, usedIdentifiers, isPureBarrel: sawStatement && exports.length === 0 && reexports.length > 0 };
 }
 
+export type DeadCodeAnalysisOptions = {
+  workspaceRoot: string;
+  threshold?: number;
+  strict?: boolean;
+};
+
+/**
+ * Runs the full analysis for a given root and returns the structured report.
+ * Kept free of console and process side effects so it can be asserted against
+ * known-answer fixtures.
+ */
+export function analyzeDeadCode(options: DeadCodeAnalysisOptions): DeadCodeReport {
+const workspaceRoot = options.workspaceRoot;
+const sourceRoot = path.join(workspaceRoot, 'src');
+const strict = options.strict ?? false;
+const THRESHOLD = options.threshold ?? 0;
+
 // --- Reference graph ---------------------------------------------------------
 
 const allFiles = walk(sourceRoot);
@@ -369,8 +378,8 @@ let totalImportCount = 0;
 
 for (const filePath of allFiles) {
   const content = fs.readFileSync(filePath, 'utf8');
-  const rel = toRel(filePath);
-  const ext = extract(filePath, content);
+  const rel = toRel(workspaceRoot, filePath);
+  const ext = extract(workspaceRoot, filePath, content);
   byFile.set(rel, ext);
   totalExportCount += ext.exports.length;
   totalImportCount += ext.imports.length;
@@ -504,37 +513,53 @@ const report: DeadCodeReport = {
   violations,
 };
 
-if (asJson) {
-  console.log(JSON.stringify(report, null, 2));
-} else {
-  console.log('[dead-code] scanning for dead code in src/');
-  console.log(`[dead-code] total exports: ${report.summary.totalExports}`);
-  console.log(`[dead-code] total imports: ${report.summary.totalImports}`);
-  console.log(`[dead-code] total types/interfaces: ${report.summary.totalTypes}`);
-  console.log(`[dead-code] unused exports: ${unusedExports}`);
-  console.log(`[dead-code] unreferenced types: ${unreferencedTypes}`);
-  console.log(`[dead-code] dead imports: ${deadImports}`);
-  console.log(`[dead-code] threshold: ${THRESHOLD}`);
+  return report;
+}
 
-  if (violations.length > 0) {
-    const grouped: Array<[DeadCodeItem['type'], DeadCodeItem[]]> = [
-      ['unused-export', violations.filter((v) => v.type === 'unused-export')],
-      ['unreferenced-type', violations.filter((v) => v.type === 'unreferenced-type')],
-      ['dead-import', violations.filter((v) => v.type === 'dead-import')],
-    ];
-    for (const [type, items] of grouped) {
-      if (items.length === 0) continue;
-      console.log(`\n[dead-code] ${type} (${items.length}):`);
-      for (const item of items.slice(0, 20)) {
-        console.log(`  - ${item.file}:${item.line} ${item.name}`);
-      }
-      if (items.length > 20) {
-        console.log(`  and ${items.length - 20} more`);
+export function runDeadCodeCheckCli(argv: string[]): number {
+  const asJson = argv.includes('--json');
+  const strict = argv.includes('--strict');
+  const thresholdArg = argv.find((a) => a.startsWith('--threshold='));
+  const threshold = thresholdArg ? parseInt(thresholdArg.split('=')[1], 10) : 0;
+  const rootArg = argv.find((a) => a.startsWith('--root='));
+  const workspaceRoot = rootArg ? path.resolve(rootArg.slice('--root='.length)) : process.cwd();
+
+  const report = analyzeDeadCode({ workspaceRoot, threshold, strict });
+
+  if (asJson) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log('[dead-code] scanning for dead code in src/');
+    console.log(`[dead-code] total exports: ${report.summary.totalExports}`);
+    console.log(`[dead-code] total imports: ${report.summary.totalImports}`);
+    console.log(`[dead-code] total types/interfaces: ${report.summary.totalTypes}`);
+    console.log(`[dead-code] unused exports: ${report.summary.unusedExports}`);
+    console.log(`[dead-code] unreferenced types: ${report.summary.unreferencedTypes}`);
+    console.log(`[dead-code] dead imports: ${report.summary.deadImports}`);
+    console.log(`[dead-code] threshold: ${threshold}`);
+
+    if (report.violations.length > 0) {
+      const grouped: Array<[DeadCodeItem['type'], DeadCodeItem[]]> = [
+        ['unused-export', report.violations.filter((v) => v.type === 'unused-export')],
+        ['unreferenced-type', report.violations.filter((v) => v.type === 'unreferenced-type')],
+        ['dead-import', report.violations.filter((v) => v.type === 'dead-import')],
+      ];
+      for (const [type, items] of grouped) {
+        if (items.length === 0) continue;
+        console.log(`\n[dead-code] ${type} (${items.length}):`);
+        for (const item of items.slice(0, 20)) {
+          console.log(`  - ${item.file}:${item.line} ${item.name}`);
+        }
+        if (items.length > 20) {
+          console.log(`  and ${items.length - 20} more`);
+        }
       }
     }
   }
+
+  return report.summary.status === 'failed' ? 1 : 0;
 }
 
-if (report.summary.status === 'failed') {
-  process.exitCode = 1;
+if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
+  process.exitCode = runDeadCodeCheckCli(process.argv.slice(2));
 }

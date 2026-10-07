@@ -35,7 +35,7 @@ export type ClassicSecurityMeshDto = {
   posture: { level?: string; label?: string; summary?: string };
   summary: { coreReady?: number; extensionsReady?: number; gvisorActive?: boolean; neverDowngrade?: boolean };
   policies?: {
-    lowRiskToLocalJail?: boolean;
+    lowRiskRequiresContainer?: boolean;
     mediumRiskToContainer?: boolean;
     highRiskToMicrovm?: boolean;
     neverDowngrade?: boolean;

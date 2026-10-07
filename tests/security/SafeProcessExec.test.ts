@@ -59,7 +59,12 @@ describe('SafeProcessExec (S3 command injection)', () => {
   });
 
   it('marketplace SkillGitRegistry uses safeExecFile allowlist (source contract)', () => {
-    const src = fs.readFileSync(resolve(__dirname, '../../src/skills/marketplace/SkillGitRegistry.ts'), 'utf8');
+    // src/skills/marketplace/SkillGitRegistry.ts is now a one-line barrel over the
+    // ecosystem module; the invariant has to be checked where the code actually lives.
+    const src = fs.readFileSync(
+      resolve(__dirname, '../../src/domain/ecosystem/skills/marketplace/SkillGitRegistry.ts'),
+      'utf8',
+    );
     expect(src).toContain('safeExecFile');
     expect(src).toContain('MARKETPLACE_ALLOWED_BINARIES');
     // No live shell:true option objects (comments may mention shell:true).
@@ -67,8 +72,15 @@ describe('SafeProcessExec (S3 command injection)', () => {
   });
 
   it('AgentChainBuilder keeps safe argv spawning and CLI live namespaces do not spawn processes', () => {
-    const chain = fs.readFileSync(resolve(__dirname, '../../src/domain/execution/agents/AgentChainBuilder.ts'), 'utf8');
-    const live = fs.readFileSync(resolve(__dirname, '../../src/cli/ZavorthCliLiveNamespaces.ts'), 'utf8');
+    // Both legacy paths are now barrels over the domain/presentation modules.
+    const chain = fs.readFileSync(
+      resolve(__dirname, '../../src/domain/execution/agents/AgentChainBuilder.ts'),
+      'utf8',
+    );
+    const live = fs.readFileSync(
+      resolve(__dirname, '../../src/presentation/cli/ZavorthCliLiveNamespaces.ts'),
+      'utf8',
+    );
     expect(chain).toContain('spawnSyncCommandLine');
     expect(chain).not.toMatch(/spawnSync\(command,\s*\[\],\s*\{[^}]*shell:\s*true/s);
     // The live namespaces route execution through governed services; any direct
