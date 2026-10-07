@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
@@ -9,6 +10,7 @@ import {
 import {
   RemoteRelayConfigError,
   ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION,
+  type RemoteRelayDecisionReceipt,
 } from '../../../src/contracts/middleware/ZavorthDistributedInterceptorContract.js';
 import { RemoteMiddlewareRelay } from '../../../src/infrastructure/middleware/RemoteMiddlewareRelay.js';
 import { ZavorthMiddlewareChainService } from '../../../src/application/middleware/ZavorthMiddlewareChainService.js';
@@ -403,5 +405,127 @@ describe('ZavorthMiddlewareChainService relay integration', () => {
     expect(result.kind).toBe('continue');
     expect(firstServer.requests).toHaveLength(0);
     expect(secondServer.requests).toHaveLength(1);
+  });
+});
+
+describe('RemoteMiddlewareRelay decision receipts (auditoria criptográfica)', () => {
+  const openServers: MockRelayServer[] = [];
+  const receipts: RemoteRelayDecisionReceipt[] = [];
+  const sink = (receipt: RemoteRelayDecisionReceipt): void => {
+    receipts.push(receipt);
+  };
+
+  afterEach(async () => {
+    receipts.length = 0;
+    await Promise.all(openServers.splice(0).map((server) => server.close()));
+  });
+
+  it('emite um receipt estruturado no allow remoto, com hash da decisão e link do envelope', async () => {
+    const server = await startMockRelayServer((_captured, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ kind: 'allow' }));
+    });
+    openServers.push(server);
+    const relay = new RemoteMiddlewareRelay({ endpointUrl: server.url, receiptSink: sink });
+
+    const result = await relay.dispatch({ event: buildEvent(), ctx: buildContext(5_000) });
+
+    expect(result.kind).toBe('continue');
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0].decisionSource).toBe('remote');
+    expect(receipts[0].decision).toBe('allow');
+    expect(receipts[0].decisionHash).toBe(
+      createHash('sha256').update(JSON.stringify({ kind: 'allow' })).digest('hex'),
+    );
+    expect(receipts[0].latencyMs).toBeGreaterThanOrEqual(0);
+    expect(receipts[0].dispatchId).toBe(server.requests[0].body.dispatchId);
+    expect(receipts[0].stage).toBe('pre_tool_call');
+  });
+
+  it('emite receipt de deny remoto transportando o motivo da frota', async () => {
+    const server = await startMockRelayServer((_captured, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ kind: 'deny', reason: 'fleet policy: not today' }));
+    });
+    openServers.push(server);
+    const relay = new RemoteMiddlewareRelay({ endpointUrl: server.url, receiptSink: sink });
+
+    const result = await relay.dispatch({ event: buildEvent(), ctx: buildContext(5_000) });
+
+    expect(result.kind).toBe('deny');
+    expect(receipts[0].decisionSource).toBe('remote');
+    expect(receipts[0].decision).toBe('deny');
+    expect(receipts[0].reason).toBe('fleet policy: not today');
+  });
+
+  it('timeout de transporte vira receipt failure com causa timeout (fail-closed)', async () => {
+    const server = await startMockRelayServer((_captured, res) => {
+      setTimeout(() => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ kind: 'allow' }));
+      }, 400);
+    });
+    openServers.push(server);
+    const relay = new RemoteMiddlewareRelay({ endpointUrl: server.url, receiptSink: sink });
+
+    const result = await relay.dispatch({ event: buildEvent(), ctx: buildContext(80) });
+
+    expect(result.kind).toBe('deny');
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0].decisionSource).toBe('failure');
+    expect(receipts[0].decision).toBe('deny');
+    expect(receipts[0].failureCause).toBe('timeout');
+    expect(receipts[0].latencyMs).toBeLessThan(400);
+  });
+
+  it('queda de remoto em stage render vira receipt fail-soft de continue', async () => {
+    const deadServer = await startMockRelayServer(() => {});
+    await deadServer.close();
+    const relay = new RemoteMiddlewareRelay({ endpointUrl: deadServer.url, receiptSink: sink });
+
+    const result = await relay.dispatch({ event: { stage: 'render', payload: {} }, ctx: buildContext(1_000) });
+
+    expect(result.kind).toBe('continue');
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0].decisionSource).toBe('failure');
+    expect(receipts[0].decision).toBe('continue');
+    expect(receipts[0].failureCause).toBe('network');
+  });
+
+  it('um sink quebrado nunca derruba o dispatch (observabilidade isolada)', async () => {
+    const server = await startMockRelayServer((_captured, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ kind: 'allow' }));
+    });
+    openServers.push(server);
+    const brokenSink = (): void => {
+      throw new Error('sink exploded');
+    };
+    const relay = new RemoteMiddlewareRelay({ endpointUrl: server.url, receiptSink: brokenSink });
+
+    const result = await relay.dispatch({ event: buildEvent(), ctx: buildContext(5_000) });
+
+    expect(result.kind).toBe('continue');
+  });
+
+  it('budget esgotado emite receipt sem nenhuma chamada de rede', async () => {
+    const server = await startMockRelayServer((_captured, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ kind: 'allow' }));
+    });
+    openServers.push(server);
+    const relay = new RemoteMiddlewareRelay({ endpointUrl: server.url, receiptSink: sink });
+
+    const context = buildContext(1);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const result = await relay.dispatch({ event: buildEvent(), ctx: context });
+
+    expect(result.kind).toBe('deny');
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0].failureCause).toBe('budget-exhausted');
+    expect(receipts[0].decisionSource).toBe('failure');
+    expect(receipts[0].decision).toBe('deny');
+    expect(server.requests).toHaveLength(0);
   });
 });

@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 import { logger } from '../../logger.js';
@@ -15,6 +16,8 @@ import {
   RemoteRelayTransportError,
   type DistributedInterceptorPort,
   type RemoteRelayConfig,
+  type RemoteRelayDecisionReceipt,
+  type RemoteRelayDecisionReceiptSink,
   type RemoteRelayDispatchEnvelope,
   type RemoteRelayFailureCause,
   ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION,
@@ -41,6 +44,7 @@ export class RemoteMiddlewareRelay implements DistributedInterceptorPort {
   private readonly maxRequestMs: number;
   private readonly httpAgent: http.Agent;
   private readonly httpsAgent: https.Agent;
+  private readonly receiptSink: RemoteRelayDecisionReceiptSink | null;
 
   constructor(config: RemoteRelayConfig) {
     this.endpoint = RemoteMiddlewareRelay.parseEndpoint(config.endpointUrl);
@@ -51,6 +55,7 @@ export class RemoteMiddlewareRelay implements DistributedInterceptorPort {
     this.config = config;
     this.httpAgent = new http.Agent({ keepAlive: true, keepAliveMsecs: KEEP_ALIVE_TIMEOUT_MS, maxSockets: MAX_SOCKETS_PER_ENDPOINT });
     this.httpsAgent = new https.Agent({ keepAlive: true, keepAliveMsecs: KEEP_ALIVE_TIMEOUT_MS, maxSockets: MAX_SOCKETS_PER_ENDPOINT });
+    this.receiptSink = config.receiptSink ?? null;
   }
 
   /** Destroys the pooled connections. Safe to call multiple times. */
@@ -64,37 +69,86 @@ export class RemoteMiddlewareRelay implements DistributedInterceptorPort {
     ctx: MiddlewareContext;
   }): Promise<MiddlewareResult> {
     const { event, ctx } = input;
-    const remainingMs = remainingBudgetMs(ctx.budget);
-    if (remainingMs <= 0) {
-      return this.applyFailurePolicy(event.stage, 'budget-exhausted', 'chain budget already exhausted');
-    }
-    const requestTimeoutMs = Math.min(remainingMs, this.maxRequestMs);
+    const startedAt = Date.now();
     const envelope: RemoteRelayDispatchEnvelope = {
       contractVersion: ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION,
       stage: event.stage,
+      dispatchId: randomUUID(),
       payload: event.payload,
       sessionId: ctx.sessionId,
       userId: ctx.userId,
       deadlineMs: ctx.budget.deadlineMs,
-      dispatchedAt: new Date().toISOString(),
+      dispatchedAt: new Date(startedAt).toISOString(),
     };
+
+    const remainingMs = remainingBudgetMs(ctx.budget);
+    if (remainingMs <= 0) {
+      const outcome = this.applyFailurePolicy(event.stage, 'budget-exhausted', 'chain budget already exhausted');
+      this.emitDecisionReceipt(envelope, {
+        decisionSource: 'failure',
+        decision: outcome.kind === 'deny' ? 'deny' : 'continue',
+        reason: RemoteMiddlewareRelay.resultReason(outcome),
+        latencyMs: Date.now() - startedAt,
+        decisionHash: RemoteMiddlewareRelay.hashText('budget-exhausted'),
+        failureCause: 'budget-exhausted',
+      });
+      return outcome;
+    }
+    const requestTimeoutMs = Math.min(remainingMs, this.maxRequestMs);
     try {
-      const body = await this.postDecision(envelope, requestTimeoutMs);
+      const { status, rawBody } = await this.postDecision(envelope, requestTimeoutMs);
+      if (status < 200 || status >= 300) {
+        throw new RemoteRelayTransportError('http-status', `relay responded with HTTP ${status}`);
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        throw new RemoteRelayTransportError('malformed-response', 'response body is not valid JSON');
+      }
       if (!isRemoteRelayDecision(body)) {
         throw new RemoteRelayTransportError('malformed-response', 'decision payload failed schema validation');
       }
+      const decisionHash = RemoteMiddlewareRelay.hashText(rawBody);
+      const latencyMs = Date.now() - startedAt;
       if (body.kind === 'deny') {
+        this.emitDecisionReceipt(envelope, {
+          decisionSource: 'remote',
+          decision: 'deny',
+          reason: body.reason,
+          latencyMs,
+          decisionHash,
+        });
         return { kind: 'deny', reason: body.reason };
       }
+      this.emitDecisionReceipt(envelope, {
+        decisionSource: 'remote',
+        decision: 'allow',
+        reason: '',
+        latencyMs,
+        decisionHash,
+      });
       return { kind: 'continue' };
     } catch (err: unknown) {
-      const cause = err instanceof RemoteRelayTransportError ? err.cause : 'network';
+      const cause = RemoteMiddlewareRelay.classifyFailure(err);
       const detail = err instanceof Error ? err.message : String(err);
-      return this.applyFailurePolicy(event.stage, cause, detail);
+      const outcome = this.applyFailurePolicy(event.stage, cause, detail);
+      this.emitDecisionReceipt(envelope, {
+        decisionSource: 'failure',
+        decision: outcome.kind === 'deny' ? 'deny' : 'continue',
+        reason: RemoteMiddlewareRelay.resultReason(outcome),
+        latencyMs: Date.now() - startedAt,
+        decisionHash: RemoteMiddlewareRelay.hashText(`${cause}:${detail}`),
+        failureCause: cause,
+      });
+      return outcome;
     }
   }
 
-  private postDecision(envelope: RemoteRelayDispatchEnvelope, timeoutMs: number): Promise<unknown> {
+  private postDecision(
+    envelope: RemoteRelayDispatchEnvelope,
+    timeoutMs: number,
+  ): Promise<{ status: number; rawBody: string }> {
     return new Promise((resolve, reject) => {
       const isHttps = this.endpoint.protocol === 'https:';
       const transport = isHttps ? https : http;
@@ -118,17 +172,10 @@ export class RemoteMiddlewareRelay implements DistributedInterceptorPort {
           response.on('data', (chunk: Buffer) => chunks.push(chunk));
           response.on('end', () => {
             clearTimeout(timeoutHandle);
-            const status = response.statusCode ?? 0;
-            if (status < 200 || status >= 300) {
-              reject(new RemoteRelayTransportError('http-status', `relay responded with HTTP ${status}`));
-              return;
-            }
-            const raw = Buffer.concat(chunks).toString('utf8');
-            try {
-              resolve(JSON.parse(raw));
-            } catch {
-              reject(new RemoteRelayTransportError('malformed-response', 'response body is not valid JSON'));
-            }
+            resolve({
+              status: response.statusCode ?? 0,
+              rawBody: Buffer.concat(chunks).toString('utf8'),
+            });
           });
         },
       );
@@ -154,6 +201,50 @@ export class RemoteMiddlewareRelay implements DistributedInterceptorPort {
       };
     }
     return { kind: 'continue' };
+  }
+
+  private static hashText(text: string): string {
+    return createHash('sha256').update(text).digest('hex');
+  }
+
+  private static resultReason(outcome: MiddlewareResult): string {
+    return 'reason' in outcome && typeof outcome.reason === 'string' ? outcome.reason : '';
+  }
+
+  private emitDecisionReceipt(
+    envelope: RemoteRelayDispatchEnvelope,
+    input: {
+      decisionSource: 'remote' | 'failure';
+      decision: 'allow' | 'deny' | 'continue';
+      reason: string;
+      latencyMs: number;
+      decisionHash: string;
+      failureCause?: RemoteRelayFailureCause;
+    },
+  ): void {
+    if (!this.receiptSink) {
+      return;
+    }
+    try {
+      this.receiptSink({
+        dispatchId: envelope.dispatchId,
+        stage: envelope.stage,
+        dispatchedAt: envelope.dispatchedAt,
+        ...input,
+      } satisfies RemoteRelayDecisionReceipt);
+    } catch (error: unknown) {
+      // The receipt sink is observability only: a broken sink must never
+      // break the chain. Name the failure, don't swallow it.
+      logger.warn(
+        `[RemoteMiddlewareRelay] decision receipt sink failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  private static classifyFailure(err: unknown): RemoteRelayFailureCause {
+    if (err instanceof RemoteRelayTransportError) return err.cause;
+    if (err instanceof Error && err.name === 'AbortError') return 'timeout';
+    return 'network';
   }
 
   private static parseEndpoint(endpointUrl: string): URL {

@@ -54,6 +54,8 @@ export type RemoteRelayDecision =
 export type RemoteRelayDispatchEnvelope = {
   readonly contractVersion: typeof ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION;
   readonly stage: MiddlewareStage;
+  /** Unique identifier of this interception (shared by envelope and receipt). */
+  readonly dispatchId: string;
   readonly payload: unknown;
   readonly sessionId: string;
   readonly userId: string;
@@ -70,6 +72,8 @@ export type RemoteRelayConfig = {
   readonly failurePolicy?: Partial<Record<MiddlewareStage, RemoteRelayFailurePolicy>>;
   /** Hard cap per request even when the chain budget is larger. */
   readonly maxRequestMs?: number;
+  /** Governance audit sink: called once per dispatch with the structured receipt. */
+  readonly receiptSink?: RemoteRelayDecisionReceiptSink;
 };
 
 /** Raised when a relay configuration is invalid (bad URL, insecure off-loopback). */
@@ -120,4 +124,70 @@ export function isRemoteRelayDecision(value: unknown): value is RemoteRelayDecis
   if (record.kind === 'allow') return true;
   if (record.kind === 'deny') return typeof record.reason === 'string' && record.reason.trim().length > 0;
   return false;
+}
+
+/**
+ * Structured audit record for one remote relay dispatch. Emitted per
+ * interception (allow, deny, or failure-policy fallback); decisionHash is the
+ * SHA-256 of the raw remote response (attestation of what the fleet node
+ * answered), and dispatchId links the sent envelope to this receipt.
+ */
+export type RemoteRelayDecisionReceipt = {
+  readonly dispatchId: string;
+  readonly stage: MiddlewareStage;
+  readonly decisionSource: 'remote' | 'failure';
+  readonly decision: 'allow' | 'deny' | 'continue';
+  readonly reason: string;
+  readonly latencyMs: number;
+  readonly decisionHash: string;
+  readonly dispatchedAt: string;
+  readonly failureCause?: RemoteRelayFailureCause;
+};
+
+/** Receives the per-dispatch audit record; must never break the chain. */
+export type RemoteRelayDecisionReceiptSink = (receipt: RemoteRelayDecisionReceipt) => void;
+
+/**
+ * Parses the fleet allowlist from a comma/semicolon/newline separated env
+ * string. Entries: exact hostnames ("relay.company.com"), wildcard subdomain
+ * patterns ("*.company.com" matches the apex and any subdomain), and optional
+ * port pins ("relay.company.com:443").
+ */
+export function parseRelayAllowedHosts(raw: string | undefined | null): readonly string[] {
+  if (!raw) return [];
+  return raw
+    .split(/[;,\n\s]+/)
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * True when no allowlist is configured (back-compat open default) or the
+ * endpoint's hostname (+ optional port) matches a rule. Fails closed on
+ * unparseable URLs.
+ */
+export function isRelayEndpointAllowed(endpointUrl: string, allowedHosts: readonly string[]): boolean {
+  if (allowedHosts.length === 0) return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(endpointUrl);
+  } catch {
+    return false;
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  const port = parsed.port ? Number(parsed.port) : parsed.protocol === 'https:' ? 443 : 80;
+  return allowedHosts.some((rule) => matchRelayHostRule(hostname, port, rule));
+}
+
+function matchRelayHostRule(hostname: string, port: number, rule: string): boolean {
+  const separatorIndex = rule.lastIndexOf(':');
+  const hasPort = separatorIndex > 0 && /^\d+$/.test(rule.slice(separatorIndex + 1));
+  const ruleHost = (hasPort ? rule.slice(0, separatorIndex) : rule).toLowerCase();
+  const rulePort = hasPort ? Number(rule.slice(separatorIndex + 1)) : null;
+  if (rulePort !== null && port !== rulePort) return false;
+  if (ruleHost.startsWith('*.')) {
+    const suffix = ruleHost.slice(2);
+    return hostname === suffix || hostname.endsWith(`.${suffix}`);
+  }
+  return hostname === ruleHost;
 }
