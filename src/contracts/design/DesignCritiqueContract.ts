@@ -1,8 +1,9 @@
 import type { CanvasAttemptUsage } from '../runtime/ExecutionEngineContract.js';
-import type { DesignCritique } from './DesignArtifactContract.js';
+import type { DesignCritique, DesignTokenSet } from './DesignArtifactContract.js';
 import type { ZavorthVisionArtifactRef, ZavorthVisionPolicyDecision } from '../ZavorthVisionControlPlaneContract.js';
+import type { DesignGeometryDelta } from './DesignDirectEditContract.js';
 
-export const ZAVORTH_DESIGN_CRITIQUE_CONTRACT_VERSION = '2026-05-12.z-critique-1' as const;
+export const ZAVORTH_DESIGN_CRITIQUE_CONTRACT_VERSION = '2026-05-12.z-critique-2' as const;
 
 export interface ContrastAuditItem {
   readonly elementSelector: string;
@@ -13,6 +14,7 @@ export interface ContrastAuditItem {
   readonly passesAA: boolean;
   readonly passesAAA: boolean;
   readonly suggestedColor?: string;
+  readonly targetElementId?: string;
 }
 
 export interface TapTargetAuditItem {
@@ -21,6 +23,7 @@ export interface TapTargetAuditItem {
   readonly height: number;
   readonly minimumDimension: number;
   readonly passes: boolean;
+  readonly targetElementId?: string;
 }
 
 export interface SemanticAuditItem {
@@ -28,6 +31,33 @@ export interface SemanticAuditItem {
   readonly elementSelector: string;
   readonly severity: 'blocker' | 'major' | 'minor';
   readonly suggestion: string;
+  readonly targetElementId?: string;
+}
+
+export interface DirectEditMutationInput {
+  readonly action: 'edit_text' | 'apply_geometry' | 'global_apply';
+  readonly targetAnchor?: string;
+  readonly targetSelector?: string;
+  readonly newText?: string;
+  readonly delta?: DesignGeometryDelta;
+  readonly styleTransform?: Record<string, string>;
+  readonly classTransform?: {
+    readonly remove?: readonly string[];
+    readonly add?: readonly string[];
+  };
+  readonly tokenKey?: string;
+  readonly tokenValue?: string;
+}
+
+export interface DesignCritiqueIssue {
+  readonly id: string;
+  readonly severity: 'error' | 'warning' | 'info';
+  readonly category: 'contrast' | 'touch_target' | 'typography' | 'token_consistency' | 'semantic';
+  readonly targetElementId: string; // data-zv-id or CSS selector
+  readonly message: string;
+  readonly currentValue: string;
+  readonly suggestedValue: string;
+  readonly autoFixPayload?: DirectEditMutationInput; // Ready to dispatch to DesignDirectEditService
 }
 
 export interface DeterministicA11yAudit {
@@ -38,6 +68,7 @@ export interface DeterministicA11yAudit {
   readonly semanticIssues: readonly SemanticAuditItem[];
   readonly focusIssues: readonly string[];
   readonly colorBlindWarnings: readonly string[];
+  readonly issues?: readonly DesignCritiqueIssue[];
 }
 
 export interface DesignCritiqueOptions {
@@ -46,6 +77,8 @@ export interface DesignCritiqueOptions {
   readonly variantId?: string;
   readonly captureScreenshot?: boolean;
   readonly autoFix?: boolean;
+  readonly tokens?: DesignTokenSet;
+  readonly chassis?: 'iphone-17-pro' | 'galaxy-s26-ultra' | 'xiaomi-15-pro' | 'desktop';
 }
 
 export interface DesignCritiqueResult {
@@ -54,6 +87,7 @@ export interface DesignCritiqueResult {
   readonly variantId: string;
   readonly critiques: readonly DesignCritique[];
   readonly a11yAudit: DeterministicA11yAudit;
+  readonly issues: readonly DesignCritiqueIssue[];
   readonly visionArtifactRef: ZavorthVisionArtifactRef | null;
   readonly visionPolicyDecision?: ZavorthVisionPolicyDecision;
   readonly promptInjectionDetected: boolean;
