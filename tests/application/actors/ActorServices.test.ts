@@ -130,6 +130,64 @@ describe('Actor Application Services', () => {
     });
   });
 
+  describe('ActorAccessService.isOwnerOnSurface', () => {
+    it('confirms the registered owner on their surface', () => {
+      registry.registerOwner({
+        surface: 'telegram',
+        platformActorRef: 'owner_ref_1',
+      });
+
+      expect(access.isOwnerOnSurface({ surface: 'telegram', platformActorRef: 'owner_ref_1' })).toBe(true);
+    });
+
+    it('fails closed for unknown actors (never an owner)', () => {
+      expect(access.isOwnerOnSurface({ surface: 'telegram', platformActorRef: 'ghost' })).toBe(false);
+    });
+
+    it('rejects guests even with generous bundles', () => {
+      registry.resolveOrCreateActor({
+        surface: 'telegram',
+        platformActorRef: 'guest_bob',
+      });
+
+      expect(access.isOwnerOnSurface({ surface: 'telegram', platformActorRef: 'guest_bob' })).toBe(false);
+    });
+
+    it('rejects a blocked owner (blocked beats ownership)', () => {
+      registry.registerOwner({
+        surface: 'telegram',
+        platformActorRef: 'owner_blocked_1',
+      });
+      store.addToBlocklist({
+        platformActorRef: 'owner_blocked_1',
+        reason: 'Quarantined while investigating compromise',
+        blockedAt: new Date().toISOString(),
+      });
+
+      expect(access.isOwnerOnSurface({ surface: 'telegram', platformActorRef: 'owner_blocked_1' })).toBe(false);
+    });
+
+    it('is surface-scoped: the same platform ref is not owner on another surface', () => {
+      registry.registerOwner({
+        surface: 'telegram',
+        platformActorRef: 'shared_ref_9',
+      });
+
+      expect(access.isOwnerOnSurface({ surface: 'telegram', platformActorRef: 'shared_ref_9' })).toBe(true);
+      expect(access.isOwnerOnSurface({ surface: 'discord', platformActorRef: 'shared_ref_9' })).toBe(false);
+      expect(access.isOwnerOnSurface({ surface: 'web', platformActorRef: 'shared_ref_9' })).toBe(false);
+    });
+
+    it('normalizes surface casing and whitespace before resolving', () => {
+      registry.registerOwner({
+        surface: 'telegram',
+        platformActorRef: 'owner_ref_2',
+      });
+
+      expect(access.isOwnerOnSurface({ surface: '  Telegram ', platformActorRef: 'owner_ref_2' })).toBe(true);
+    });
+  });
+
   describe('TriggerPolicyService', () => {
     it('prefers chat-specific trigger override over defaults', () => {
       triggers.setChatTriggerPolicy('telegram', 'chat_supergroup_99', {

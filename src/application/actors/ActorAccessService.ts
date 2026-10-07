@@ -13,11 +13,36 @@ export interface EvaluateActorAccessInput {
   readonly action: string;
 }
 
+export interface IsOwnerOnSurfaceInput {
+  readonly surface: string;
+  readonly platformActorRef: string;
+}
+
 export class ActorAccessService {
   public constructor(
     private readonly registry: ActorRegistryService,
     private readonly store: ActorSqliteStore,
   ) {}
+
+  /**
+   * Single owner-resolution point for consent challenges and governance
+   * actions. Mirrors the owner path of evaluateAccess exactly: registered
+   * actor, not blocked on the surface, kind === 'owner'. Unknown actors fail
+   * closed and no surface receives special-cased treatment — Telegram,
+   * Discord, Web, and future channels resolve through the same store.
+   */
+  public isOwnerOnSurface(input: IsOwnerOnSurfaceInput): boolean {
+    const surface = input.surface.trim().toLowerCase();
+    const platformActorRef = input.platformActorRef.trim();
+    const actor = this.registry.getActorByPlatformRef(surface, platformActorRef);
+    if (!actor) {
+      return false;
+    }
+    if (this.store.isBlocked(platformActorRef, surface)) {
+      return false;
+    }
+    return actor.kind === 'owner';
+  }
 
   public evaluateAccess(input: EvaluateActorAccessInput): AccessPolicyDecision {
     const timestamp = new Date().toISOString();
