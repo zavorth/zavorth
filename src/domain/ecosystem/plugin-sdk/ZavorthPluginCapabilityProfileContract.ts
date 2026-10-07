@@ -18,7 +18,7 @@ import type { PluginContext } from './types.js';
 
 /** Gateway fields on PluginContext that are permission-gated. */
 export const PLUGIN_CAPABILITY_PERMISSION_MAP: Readonly<
-  Record<'fs' | 'exec' | 'fetch' | 'assertWebSocket', readonly PluginPermission[]>
+  Record<'fs' | 'exec' | 'fetch' | 'assertWebSocket' | 'registerMiddleware', readonly PluginPermission[]>
 > = {
   // `fs` is granted when the plugin requests either read or write; the guard
   // itself enforces the read/write granularity internally.
@@ -26,6 +26,7 @@ export const PLUGIN_CAPABILITY_PERMISSION_MAP: Readonly<
   exec: ['shell.exec'],
   fetch: ['network.http'],
   assertWebSocket: ['network.websocket'],
+  registerMiddleware: ['middleware.intercept'],
 };
 
 export type ZavorthPluginCapabilityProfile =

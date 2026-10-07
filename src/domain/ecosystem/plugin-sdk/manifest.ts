@@ -16,6 +16,7 @@ export const PLUGIN_PERMISSIONS = [
   'memory.read',
   'memory.write',
   'session.read',
+  'middleware.intercept',
 ] as const;
 
 export type PluginPermission = (typeof PLUGIN_PERMISSIONS)[number];

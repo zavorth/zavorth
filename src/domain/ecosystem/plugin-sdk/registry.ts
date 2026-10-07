@@ -13,6 +13,8 @@ import {
   createAttenuatedPluginContext,
   resolveCapabilityProfile,
 } from './ZavorthPluginCapabilityProfileContract.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 
 export interface InstalledPluginRecord {
   id: string;
@@ -106,6 +108,10 @@ export class PluginSdkRegistry {
       },
     };
 
+    const middlewareChainService = ServiceRegistry.has(ServiceTokens.MiddlewareChainService)
+      ? ServiceRegistry.get(ServiceTokens.MiddlewareChainService)
+      : null;
+
     const context: PluginContext = {
       pluginId,
       manifest: plugin.manifest,
@@ -154,6 +160,16 @@ export class PluginSdkRegistry {
       },
       exec: (command, argv, options) => sandbox.exec(command, argv, options),
       assertWebSocket: (url) => sandbox.assertWebSocket(url),
+      registerMiddleware: (input) => {
+        if (!middlewareChainService) {
+          throw new Error(`[PluginRegistry] Middleware chain service is not available; cannot register middleware for "${pluginId}".`);
+        }
+        middlewareChainService.register({
+          handlerName: input.handlerName,
+          tier: 'plugin',
+          handler: input.handler,
+        });
+      },
     };
 
     const profile = resolveCapabilityProfile(plugin.manifest, {

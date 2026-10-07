@@ -4,6 +4,7 @@
  */
 
 import type { BaseTool } from '../tools/BaseTool.js';
+import type { MiddlewareHandler } from '../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import type { PluginManifest, PluginPermission } from './manifest.js';
 import type { PluginSandboxExecResult } from './sandbox.js';
 
@@ -61,6 +62,12 @@ export interface PluginContext {
   exec(command: string, argv?: string[], options?: PluginExecOptions): Promise<PluginSandboxExecResult>;
   /** Cooperative websocket check (network.websocket + egress policy). */
   assertWebSocket(url: string): Promise<void>;
+  /**
+   * Registers an interceptor on the governed middleware chain. The tier is
+   * pinned to `'plugin'` — a plugin can never escalate itself into the
+   * security, admin, or core tiers, and no tier parameter is accepted.
+   */
+  registerMiddleware(input: { handlerName: string; handler: MiddlewareHandler }): void;
 }
 
 export interface ZavorthPlugin {
