@@ -17,7 +17,7 @@ describe('ZavorthSecurityMeshService', () => {
             canRun: true,
             hardeningActive: true,
             gvisorActive: true,
-            detail: 'Docker forte pronto.',
+            detail: 'Docker hardening ready.',
             recommendedAction: 'npm run sandbox:doctor:smoke',
           },
           firecracker: {
@@ -25,27 +25,27 @@ describe('ZavorthSecurityMeshService', () => {
             canRun: true,
             kernelPresent: true,
             rootfsPresent: true,
-            detail: 'MicroVM pronta.',
+            detail: 'MicroVM ready.',
             recommendedAction: 'npm run sandbox:firecracker:smoke',
           },
           nodeMeshSmoke: {
             available: true,
             status: 'failed',
             checkedAt: '2026-04-02T18:28:00.000Z',
-            summary: 'Smoke real do Node Mesh falhou.',
+            summary: 'The real Node Mesh smoke failed.',
             command: 'npm run test:nodes:smoke',
             file: 'C:/runtime/node-mesh-smoke-last.json',
             nodeId: 'node-mesh-err',
             finalNodeStatus: 'offline',
             recentCapabilityId: 'system.run',
-            error: 'system.run nao retornou o marcador esperado no smoke real.',
+            error: 'system.run did not return the expected marker on the real smoke.',
             recommendedAction: 'npm run test:nodes:smoke',
           },
           wasm: {
             enabled: true,
             available: true,
             canRun: true,
-            detail: 'Tier Wasm pronto.',
+            detail: 'Wasm tier ready.',
             runtime: 'node-webassembly',
             supportedLanguages: ['wasm'],
             recommendedAction: 'npm run sandbox:wasm:smoke',
@@ -112,7 +112,7 @@ describe('ZavorthSecurityMeshService', () => {
     );
     expect(snapshot.policies).toEqual(
       expect.objectContaining({
-        lowRiskToLocalJail: true,
+        lowRiskRequiresContainer: true,
         mediumRiskToContainer: true,
         highRiskToMicrovm: true,
         wasmReady: true,
@@ -144,7 +144,7 @@ describe('ZavorthSecurityMeshService', () => {
         }),
       ]),
     );
-    expect(snapshot.narrative.operatorSummary).toContain('A malha de nodes falhou no ultimo smoke real');
+    expect(snapshot.narrative.operatorSummary).toContain('The node mesh failed the latest real smoke');
     expect(snapshot.narrative.trustBoundary).toContain('microVM');
     expect(snapshot.narrative.trustBoundary).toContain('failed');
   });
@@ -158,7 +158,7 @@ describe('ZavorthSecurityMeshService', () => {
             canRun: true,
             hardeningActive: true,
             gvisorActive: true,
-            detail: 'Docker forte pronto.',
+            detail: 'Docker hardening ready.',
             recommendedAction: 'npm run sandbox:doctor:smoke',
           },
           firecracker: {
@@ -166,7 +166,7 @@ describe('ZavorthSecurityMeshService', () => {
             canRun: true,
             kernelPresent: true,
             rootfsPresent: true,
-            detail: 'MicroVM pronta.',
+            detail: 'MicroVM ready.',
             recommendedAction: 'npm run sandbox:firecracker:smoke',
           },
           nodeMeshSmoke: {
@@ -187,7 +187,7 @@ describe('ZavorthSecurityMeshService', () => {
             enabled: true,
             available: true,
             canRun: true,
-            detail: 'Tier Wasm pronto.',
+            detail: 'Wasm tier ready.',
             runtime: 'node-webassembly',
             supportedLanguages: ['wasm'],
             recommendedAction: 'npm run sandbox:wasm:smoke',

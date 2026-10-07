@@ -26,7 +26,7 @@ function zavorthControlClassicClientOverviewMeshSecurity() {
     const extensionModes = Array.isArray(securityMesh.modes?.extensions) ? securityMesh.modes.extensions : [];
     const actions = Array.isArray(securityMesh.suggestedActions) ? securityMesh.suggestedActions : [];
     const policyItems = [
-      ['Low risk', securityMesh.policies?.lowRiskToLocalJail ? 'local-jail' : 'n/a'],
+      ['Low risk', securityMesh.policies?.lowRiskRequiresContainer ? 'container (enforced)' : 'NOT ENFORCED'],
       ['Medium risk', securityMesh.policies?.mediumRiskToContainer ? 'container' : 'n/a'],
       ['High risk', securityMesh.policies?.highRiskToMicrovm ? 'microvm' : 'n/a'],
       ['Never-downgrade', securityMesh.policies?.neverDowngrade ? 'active' : 'inactive'],
