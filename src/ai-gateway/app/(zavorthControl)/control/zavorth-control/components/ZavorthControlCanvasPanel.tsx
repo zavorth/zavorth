@@ -1936,16 +1936,58 @@ export function ZavorthControlCanvasPanel({
   const [mobileDeviceModel, setMobileDeviceModel] = useState<MobileDeviceModel>('iphone-17-pro');
   const [customColorHex, setCustomColorHex] = useState<string>('#5b7553');
 
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const panStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  const handleCanvasMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (
+      target.closest('.zv-device-frame') ||
+      target.closest('button') ||
+      target.closest('input') ||
+      target.closest('.zv-claude-prompt-dock') ||
+      target.closest('.zv-canvas-variant-nav-pills') ||
+      target.closest('.zv-canvas-floating-nav-tools') ||
+      target.closest('.zv-canvas-viewport-device-bar') ||
+      target.closest('.zv-canvas-flagship-selector')
+    ) {
+      return;
+    }
+    setIsPanning(true);
+    panStartRef.current = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
+  }, [panOffset]);
+
   const handleCanvasMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty('--zv-mouse-x', `${e.clientX - rect.left}px`);
     e.currentTarget.style.setProperty('--zv-mouse-y', `${e.clientY - rect.top}px`);
     e.currentTarget.style.setProperty('--zv-mouse-active', '1');
-  }, []);
+
+    if (isPanning) {
+      setPanOffset({
+        x: (e.clientX - panStartRef.current.x) * 0.85,
+        y: (e.clientY - panStartRef.current.y) * 0.85,
+      });
+    }
+  }, [isPanning]);
+
+  const handleCanvasMouseUp = useCallback(() => {
+    if (isPanning) {
+      setIsPanning(false);
+      // Elastic snap-back to center!
+      setPanOffset({ x: 0, y: 0 });
+    }
+  }, [isPanning]);
 
   const handleCanvasMouseLeave = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     e.currentTarget.style.setProperty('--zv-mouse-active', '0');
-  }, []);
+    if (isPanning) {
+      setIsPanning(false);
+      // Elastic snap-back to center!
+      setPanOffset({ x: 0, y: 0 });
+    }
+  }, [isPanning]);
 
   const handleTweakToken = (tokenName: string, value: string) => {
     setTokenOverrides((prev) => {
@@ -2412,9 +2454,9 @@ export function ZavorthControlCanvasPanel({
                   setLocalDesignMode(mode);
                   onDesignModeChange?.(mode);
                 }}
-                title={`Design Mode: ${t(`studio.designMode.${mode}`, mode.toUpperCase())}`}
+                title={`Design Mode: ${mode.charAt(0).toUpperCase() + mode.slice(1)}`}
               >
-                {t(`studio.designMode.${mode}`, mode.toUpperCase())}
+                {mode.charAt(0).toUpperCase() + mode.slice(1)}
               </button>
             ))}
           </div>
@@ -3292,7 +3334,9 @@ export function ZavorthControlCanvasPanel({
               className="zv-canvas-artboard-viewport"
               role="region"
               aria-label="Artboard Workspace"
+              onMouseDown={handleCanvasMouseDown}
               onMouseMove={handleCanvasMouseMove}
+              onMouseUp={handleCanvasMouseUp}
               onMouseLeave={handleCanvasMouseLeave}
             >
               {effectiveArtboardLayout === '1-up' && (
@@ -3364,7 +3408,8 @@ export function ZavorthControlCanvasPanel({
                 role="region"
                 aria-label="3-Up Variants"
                 style={{
-                  transform: `scale(${effectiveZoom})`,
+                  transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${effectiveZoom})`,
+                  transition: isPanning ? 'none' : 'transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
                   transformOrigin: 'top center',
                 }}
               >
@@ -3740,7 +3785,8 @@ export function ZavorthControlCanvasPanel({
                           onSelectVariant?.(variant.id);
                         }}
                       >
-                        {String.fromCharCode(65 + index)}: {variant.label || variant.name || variant.id}
+                        <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
+                        <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
                       </button>
                     );
                   })}

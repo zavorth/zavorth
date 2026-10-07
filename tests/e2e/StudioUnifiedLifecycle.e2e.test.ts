@@ -225,7 +225,16 @@ describe('Zavorth Studio — Unified Lifecycle End-to-End (E2E)', () => {
     // -------------------------------------------------------------------------
     // PASSO 6: Renderização e Captura Visual com Playwright (Chromium/Edge/Chrome)
     // -------------------------------------------------------------------------
-    const { chromium } = await import('playwright-core');
+    let chromium: any;
+    try {
+      chromium = require('playwright-core').chromium;
+    } catch {
+      try {
+        chromium = require('playwright').chromium;
+      } catch {
+        chromium = null;
+      }
+    }
     let browser;
     try {
       browser = await chromium.launch({

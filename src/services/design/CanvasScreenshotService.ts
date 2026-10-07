@@ -132,7 +132,14 @@ export class CanvasScreenshotService {
 
   public async renderScreenshotBuffer(html: string, viewport: ViewportConfig): Promise<Buffer> {
     try {
-      const { chromium } = await import('playwright-core');
+      let chromium: any;
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        chromium = require('playwright-core').chromium;
+      } catch {
+        const pw = await import('playwright-core');
+        chromium = pw.chromium;
+      }
       let browser;
       try {
         browser = await chromium.launch({
