@@ -15,8 +15,8 @@
 import type { Context } from 'grammy';
 import type { TelegramCommandRoutingServiceDeps } from '../../../../../../gateways/channels/telegram/TelegramCommandRoutingService.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
-import { createSurfaceResponse } from '../../../../../surface/application/surface-response/index.js';
-import type { SurfaceResponse } from '../../../../../surface/application/surface-response/index.js';
+import { createSurfaceResponse } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
+import type { SurfaceResponse } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
 
 /** Renders a structured response through the channel affordance pipeline:
  * native buttons/voice when the profile allows, clean text fallback otherwise. */

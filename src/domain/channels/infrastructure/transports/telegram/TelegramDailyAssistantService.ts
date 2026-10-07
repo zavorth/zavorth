@@ -10,7 +10,7 @@ import {
   type ZavorthAgentGateway,
 } from '../../../../../runtime/agent/index.js';
 import { ZavorthUserResponseRendererService } from '../../../../../services/ZavorthUserResponseRendererService.js';
-import type { SurfaceResponse } from '../../../../surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceResponse } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 
 type AgentGatewayLike = Pick<ZavorthAgentGateway, 'handle' | 'buildSnapshot' | 'resolveApprovalIntent'>;
 

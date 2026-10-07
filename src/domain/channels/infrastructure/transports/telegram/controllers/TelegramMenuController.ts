@@ -2,7 +2,7 @@ import { Bot, Context } from 'grammy';
 import {
   createSurfaceResponse,
   type SurfaceResponse,
-} from '../../../../../surface/application/surface-response/index.js';
+} from '../../../../../../contracts/surface/SurfaceResponseContract.js';
 import { CommandCatalogEntry, CHANNEL_COMMAND_CATALOG } from '../../../../../../channels/commands/ChannelCommandCatalog.js';
 
 import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';

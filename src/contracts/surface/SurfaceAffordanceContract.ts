@@ -4,7 +4,7 @@
  * Does not replace SurfaceResponse — profiles describe what a surface can render.
  */
 
-import type { SurfaceRenderTarget } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceRenderTarget } from './SurfaceResponseContract.js';
 
 export const SURFACE_AFFORDANCE_CONTRACT_VERSION = 'surface-affordance/v1' as const;
 
