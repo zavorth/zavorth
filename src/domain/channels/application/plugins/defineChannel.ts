@@ -8,10 +8,7 @@ import {
   defaultChannelDeliveryLedgerService,
 } from '../../../../channels/ledger/ChannelDeliveryLedgerService.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import {
-  registerSurfaceProfile,
-  resolveSurfaceProfileForChannel,
-} from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
 import type {
   SurfaceAffordanceMap,
   SurfaceProfile,
@@ -58,16 +55,18 @@ export function defineChannel(options: DefineChannelOptions): DefinedChannel {
   const ledger = options.ledgerService ?? defaultChannelDeliveryLedgerService;
   const store = options.evidenceStore ?? ChannelCapabilityEvidenceStore.getInstance();
 
+  const ops = resolveChannelSurfaceOps();
+
   let profile: SurfaceProfile;
   try {
-    profile = registerSurfaceProfile({
+    profile = ops.registerProfile({
       id,
       label,
       preset: options.preset ?? 'chat-basic',
       overrides: options.affordances ? { affordances: options.affordances } : undefined,
     });
   } catch {
-    profile = resolveSurfaceProfileForChannel(id);
+    profile = ops.resolveProfileForChannel(id);
   }
 
   const maxMessageLength = options.maxMessageLength ?? profile.limits?.maxTextLength ?? 4000;

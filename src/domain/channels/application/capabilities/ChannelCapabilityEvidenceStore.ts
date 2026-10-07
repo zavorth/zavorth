@@ -15,10 +15,7 @@ import {
   SURFACE_AFFORDANCE_IDS,
   type SurfaceAffordanceId,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
-import {
-  resolveSurfaceProfileForChannel,
-  isAffordanceEnabled,
-} from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
 
 export type ChannelCapabilityEvidenceSource = 'declared' | 'probed' | 'observed';
 
@@ -542,8 +539,9 @@ export class ChannelCapabilityEvidenceStore {
 
   private resolveDeclaredFromProfile(channelId: string, affordanceId: SurfaceAffordanceId): boolean {
     try {
-      const profile = resolveSurfaceProfileForChannel(channelId);
-      return isAffordanceEnabled(profile, affordanceId);
+      const ops = resolveChannelSurfaceOps();
+      const profile = ops.resolveProfileForChannel(channelId);
+      return ops.isAffordanceEnabled(profile, affordanceId);
     } catch {
       return false;
     }

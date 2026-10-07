@@ -2,11 +2,12 @@
  * Channel Surface Ops Port.
  *
  * Structural port owned by the channels domain: it declares exactly the
- * surface operations the channel transports call today (projection, pending
- * approval index, task lifecycle anchors, reaction ports, semantic
- * interaction parsing, the operator decision spine factory, the approval
- * card engine, the shared callback command policy, and messaging permission
- * consumption), with shared vocabulary imported from src/contracts only.
+ * surface operations the channel transports, capability gates and plugin
+ * factories call today (projection, pending approval index, task lifecycle
+ * anchors, reaction ports, semantic interaction parsing, the operator
+ * decision spine factory, the approval card engine, the shared callback
+ * command policy, messaging permission consumption, and the surface profile
+ * registry), with shared vocabulary imported from src/contracts only.
  *
  * The channels domain never imports the surface domain to satisfy this port:
  * an adapter registered in ChannelSurfaceOpsRegistry provides the runtime
@@ -18,7 +19,12 @@
 import type { AgentPermissionChoice } from '../../../../contracts/permission/AgentPermissionContract.js';
 import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
 import type { PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
-import type { SurfaceProfile } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
+import type {
+  RegisterSurfaceProfileInput,
+  SurfaceAffordanceId,
+  SurfaceAffordanceLimit,
+  SurfaceProfile,
+} from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 import type {
   SurfaceRenderedResponse,
   SurfaceRenderOptions,
@@ -409,6 +415,18 @@ export type ChannelApprovalCardPresentation = {
 export interface ChannelSurfaceOpsPort {
   /** Resolve the surface profile for a channel (= resolveSurfaceProfileForChannel). */
   resolveProfileForChannel(channel: string): SurfaceProfile;
+
+  /** Register a custom surface profile in the surface registry (= registerSurfaceProfile). */
+  registerProfile(input: RegisterSurfaceProfileInput): SurfaceProfile;
+
+  /** Whether an affordance is enabled on the profile (= isAffordanceEnabled). */
+  isAffordanceEnabled(profile: SurfaceProfile, affordanceId: SurfaceAffordanceId): boolean;
+
+  /** Resolve the limits of an affordance state on the profile (= getAffordanceLimits). */
+  getAffordanceLimits(
+    profile: SurfaceProfile,
+    affordanceId: SurfaceAffordanceId,
+  ): SurfaceAffordanceLimit | null;
 
   /** Project a SurfaceResponse through the channel projector (= projectResponseForChannel). */
   projectForChannel(

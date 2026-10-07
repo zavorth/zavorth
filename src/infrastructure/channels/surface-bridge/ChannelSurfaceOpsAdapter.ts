@@ -12,7 +12,12 @@
  * Strictly typed (Zero any) and English-First.
  */
 
-import type { SurfaceProfile } from '../../../contracts/surface/SurfaceAffordanceContract.js';
+import type {
+  RegisterSurfaceProfileInput,
+  SurfaceAffordanceId,
+  SurfaceAffordanceLimit,
+  SurfaceProfile,
+} from '../../../contracts/surface/SurfaceAffordanceContract.js';
 import type {
   ChannelApplyReactionInput,
   ChannelApplyReactionResult,
@@ -43,7 +48,12 @@ import type {
   ChannelSurfaceOpsPort,
 } from '../../../domain/channels/application/surface-ports/ChannelSurfaceOpsPort.js';
 import { ChannelSurfaceOpsRegistry } from '../../../domain/channels/application/surface-ports/ChannelSurfaceOpsRegistry.js';
-import { resolveSurfaceProfileForChannel } from '../../../domain/surface/application/surface-affordance/index.js';
+import {
+  getAffordanceLimits,
+  isAffordanceEnabled,
+  registerSurfaceProfile,
+  resolveSurfaceProfileForChannel,
+} from '../../../domain/surface/application/surface-affordance/index.js';
 import { SurfaceAffordancePortRegistry } from '../../../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import { TaskLifecycleAffordanceService } from '../../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import {
@@ -87,6 +97,24 @@ const approvalCardEngine = new ApprovalCardEngine();
 export class ChannelSurfaceOpsAdapter implements ChannelSurfaceOpsPort {
   public resolveProfileForChannel(channel: string) {
     return resolveSurfaceProfileForChannel(channel);
+  }
+
+  public registerProfile(input: RegisterSurfaceProfileInput): SurfaceProfile {
+    return registerSurfaceProfile(input);
+  }
+
+  public isAffordanceEnabled(
+    profile: SurfaceProfile,
+    affordanceId: SurfaceAffordanceId,
+  ): boolean {
+    return isAffordanceEnabled(profile, affordanceId);
+  }
+
+  public getAffordanceLimits(
+    profile: SurfaceProfile,
+    affordanceId: SurfaceAffordanceId,
+  ): SurfaceAffordanceLimit | null {
+    return getAffordanceLimits(profile, affordanceId);
   }
 
   public projectForChannel(

@@ -1,8 +1,5 @@
 import type { ChannelFeatureSet } from '../../../../contracts/ChannelMeshContract.js';
-import {
-  getAffordanceLimits,
-  resolveSurfaceProfileForChannel,
-} from '../../../surface/application/surface-affordance/index.js';
+import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
 import {
   formatChannelApprovalString,
   type ChannelApprovalMessageKey,
@@ -93,8 +90,9 @@ export function resolveSurfaceCapabilityPresentation(input: SurfaceCapabilityInp
     return disabledPresentation(platform, chatId);
   }
 
-  const profile = resolveSurfaceProfileForChannel(platform);
-  const inlineButtonState = getAffordanceLimits(profile, 'inline_buttons');
+  const ops = resolveChannelSurfaceOps();
+  const profile = ops.resolveProfileForChannel(platform);
+  const inlineButtonState = ops.getAffordanceLimits(profile, 'inline_buttons');
   const store = input.evidenceStore ?? ChannelCapabilityEvidenceStore.getInstance();
 
   const buttonAffordance = store.resolveAffordance(platform, 'inline_buttons', chatId);
