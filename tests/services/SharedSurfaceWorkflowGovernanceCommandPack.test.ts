@@ -38,4 +38,84 @@ describe('SharedSurfaceWorkflowGovernanceCommandPack', () => {
     expect(handled).toBe(true);
     expect(workflowController.handleWorkflow).toHaveBeenCalledWith(ctx, 'resume wf-1234');
   });
+
+  it('passes the channel-attested authority context to selfmod previews (src/** owner+BUILD)', async () => {
+    const selfModificationCommandService = {
+      createPreview: jest.fn().mockResolvedValue({
+        success: true,
+        mode: 'file',
+        previewId: null,
+        relativePath: 'src/core/file.ts',
+        summary: 'Preview ready.',
+      }),
+    };
+    const pack = new SharedSurfaceWorkflowGovernanceCommandPack({
+      permissionService: null,
+      selfModificationCommandService: asPartial(selfModificationCommandService),
+      workflowController: null,
+      taskManager: null,
+    });
+    const ctx = asPartial({
+      reply: jest.fn().mockResolvedValue(undefined),
+      userId: '42',
+      isGroup: false,
+      platform: 'telegram',
+      policyContextProvider: () => ({ buildMode: true, ownerOrTrusted: true }),
+    });
+
+    const handled = await pack.maybeHandleCommand(ctx, '/selfmod', 'preview src/core/file.ts -- adjust the guard');
+    expect(handled).toBe(true);
+    expect(selfModificationCommandService.createPreview).toHaveBeenCalledWith(
+      'src/core/file.ts',
+      'adjust the guard',
+      '42',
+      { buildMode: true, ownerOrTrusted: true },
+    );
+  });
+
+  it('keeps selfmod fail-closed when the channel provides no authority context', async () => {
+    const selfModificationCommandService = {
+      createPreview: jest.fn().mockResolvedValue({
+        success: true,
+        mode: 'file',
+        previewId: null,
+        relativePath: 'src/core/file.ts',
+        summary: 'Preview ready.',
+      }),
+      createGoalPreview: jest.fn().mockResolvedValue({
+        success: true,
+        mode: 'goal',
+        previewId: null,
+        summary: 'Preview ready.',
+        changeCount: 2,
+      }),
+    };
+    const pack = new SharedSurfaceWorkflowGovernanceCommandPack({
+      permissionService: null,
+      selfModificationCommandService: asPartial(selfModificationCommandService),
+      workflowController: null,
+      taskManager: null,
+    });
+    const ctx = asPartial({
+      reply: jest.fn().mockResolvedValue(undefined),
+      userId: '42',
+      isGroup: false,
+      platform: 'telegram',
+    });
+
+    await pack.maybeHandleCommand(ctx, '/selfmod', 'preview src/core/file.ts -- adjust the guard');
+    expect(selfModificationCommandService.createPreview).toHaveBeenLastCalledWith(
+      'src/core/file.ts',
+      'adjust the guard',
+      '42',
+      {},
+    );
+
+    await pack.maybeHandleCommand(ctx, '/selfmod', 'goal -- create an on-demand qa capability');
+    expect(selfModificationCommandService.createGoalPreview).toHaveBeenCalledWith(
+      'create an on-demand qa capability',
+      '42',
+      {},
+    );
+  });
 });
