@@ -1,41 +1,8 @@
 import * as http from 'http';
-import type { ZavorthChannelMeshService } from '../../../../../services/ZavorthChannelMeshService.js';
-import type { ZavorthChannelActionService } from '../../../../../services/ZavorthChannelActionService.js';
-import type { ChannelSetupAssistantService } from '../../../../../services/ChannelSetupAssistantService.js';
-import type { ChannelInstallScaffoldService } from '../../../../../services/ChannelInstallScaffoldService.js';
-import type { ChannelProviderDoctorService } from '../../../../../services/ChannelProviderDoctorService.js';
-import type { NaturalChannelSetupTurnService } from '../../../../../services/NaturalChannelSetupTurnService.js';
-import type { ZavorthRemoteTransportService } from '../../../../../services/ZavorthRemoteTransportService.js';
-import type { ZavorthRemoteTransportActionService } from '../../../../../services/ZavorthRemoteTransportActionService.js';
-import type { RemoteTransportDoctorService } from '../../../../../services/RemoteTransportDoctorService.js';
-import type { ZavorthToolSurfaceService } from '../../../../../services/ZavorthToolSurfaceService.js';
-import type { ZavorthPluginRegistryService } from '../../../../../services/ZavorthPluginRegistryService.js';
-import type { ZavorthPluginActionService } from '../../../../../services/ZavorthPluginActionService.js';
-import type { ZavorthPlatformRegistryService } from '../../../../../services/ZavorthPlatformRegistryService.js';
-import type { ZavorthPlatformActionService } from '../../../../../services/ZavorthPlatformActionService.js';
-import type { ZavorthPlatformCatalogSyncService } from '../../../../../services/ZavorthPlatformCatalogSyncService.js';
+import type { ChannelMeshActionExecution, ChannelMeshSnapshot } from '../../../../../contracts/channel/ChannelMeshContract.js';
+import type { IntegrationInstallDraft } from '../../../../../contracts/IntegrationHubContract.js';
+import type { PlatformKey } from '../../../../../contracts/PlatformContract.js';
 import type { ZavorthPackagePublisher } from '../../../../../platform/publish/ZavorthPackagePublisher.js';
-import type { ZavorthHookPlaneService } from '../../../../../services/ZavorthHookPlaneService.js';
-import type { ZavorthHookPipelineService } from '../../../../../services/ZavorthHookPipelineService.js';
-import type { WorkspaceExtensionRegistryService } from '../../../../../services/WorkspaceExtensionRegistryService.js';
-import type { ZavorthRuntimeModesService } from '../../../../../services/ZavorthRuntimeModesService.js';
-import type { ZavorthSecurityMeshService } from '../../../../../services/ZavorthSecurityMeshService.js';
-import type { ZavorthTrustPlaneService } from '../../../../../services/ZavorthTrustPlaneService.js';
-import type { ZavorthTrustPlaneActionService } from '../../../../../services/ZavorthTrustPlaneActionService.js';
-import type { ZavorthTeamCatalogService } from '../../../../../services/ZavorthTeamCatalogService.js';
-import type { ZavorthTenantGovernanceService } from '../../../../../services/ZavorthTenantGovernanceService.js';
-import type { ZavorthTenantGovernanceActionService } from '../../../../../services/ZavorthTenantGovernanceActionService.js';
-import type { ZavorthAgentOperatingSystemService } from '../../../../../services/ZavorthAgentOperatingSystemService.js';
-import type { ZavorthAgentOperatingSystemActionService } from '../../../../../services/ZavorthAgentOperatingSystemActionService.js';
-import type { OperationsActionService } from '../../../../../services/OperationsActionService.js';
-import type { ZavorthBridgeMobileAccessService } from '../../../../../services/ZavorthBridgeMobileAccessService.js';
-import type { AIGatewayProxyService } from '../../../../../services/AIGatewayProxyService.js';
-import type { GatewayCompatibilityDoctorService } from '../../../../../services/GatewayCompatibilityDoctorService.js';
-import type { GatewayUpstreamSyncService } from '../../../../../services/GatewayUpstreamSyncService.js';
-import type { ZavorthGatewayLauncherService } from '../../../../../services/ZavorthGatewayLauncherService.js';
-import type { IntegrationHubService } from '../../../../../services/IntegrationHubService.js';
-import type { ProviderControlPlaneService } from '../../../../../services/ProviderControlPlaneService.js';
-import type { GatewayChannelRegistryService } from '../../../../../services/GatewayChannelRegistryService.js';
 
 // Gateway snapshot input
 interface GatewaySnapshotInput {
@@ -344,6 +311,362 @@ interface MemoryPlaneSnapshot {
   [key: string]: unknown;
 }
 
+// Channel mesh catalog port (structural view of the channel mesh service)
+interface ChannelMeshCatalogApi {
+  buildSnapshot: (options?: { selectedId?: string | null }) => ChannelMeshSnapshot;
+}
+
+// Channel mesh action port (contract execution shared with the mutation planner)
+interface ChannelMeshActionApi {
+  execute: (input: {
+    channelId: string;
+    actionId: string;
+    requestedBy?: string | null;
+  }) => Promise<ChannelMeshActionExecution>;
+}
+
+// Channel setup assistant session fields consumed by the surface routes
+interface ChannelSetupAssistantSessionView {
+  channels: unknown;
+  selected: { channelId?: string } | null;
+}
+
+// Channel setup assistant port (buildSession serves the routes; apply and
+// runDoctor serve the natural setup mutation planner passthrough)
+interface ChannelSetupAssistantApi {
+  buildSession: (input?: {
+    channelId?: string | null;
+    mode?: string | null;
+    intentText?: string | null;
+  }) => ChannelSetupAssistantSessionView;
+  apply: (input: {
+    channelId: string;
+    mode?: string | null;
+    extraEntries?: Array<{ key: string; value: string }>;
+    requestedBy?: string | null;
+  }) => Promise<{ assistant: ChannelSetupAssistantSessionView }>;
+  runDoctor: (input?: {
+    selectedId?: string | null;
+    localOnly?: boolean;
+  }) => Promise<{ assistant: ChannelSetupAssistantSessionView }>;
+}
+
+// Channel install scaffold modes accepted by the scaffold contract
+type ChannelInstallScaffoldMode =
+  | 'native'
+  | 'bridge'
+  | 'local'
+  | 'stub'
+  | 'cloud-api'
+  | 'baileys'
+  | 'signal-cli'
+  | 'mac-bridge'
+  | 'graph-bot'
+  | 'meta-messaging'
+  | 'local-outbox'
+  | 'smtp-imap';
+
+// Channel install report fields consumed by the surface routes
+type ChannelInstallReportEntryView = {
+  channelId?: string;
+  modes?: ChannelInstallScaffoldMode[];
+};
+
+type ChannelInstallReportView = {
+  channels: ChannelInstallReportEntryView[];
+};
+
+// Channel install scaffold port (buildPlanForChannel is optional: the route probes it)
+interface ChannelInstallScaffoldApi {
+  buildReport: () => ChannelInstallReportView;
+  buildPlanForChannel?: (channelId: PlatformKey, mode?: ChannelInstallScaffoldMode | null) => unknown;
+  applyScaffold: (input: {
+    channelId: PlatformKey;
+    mode: ChannelInstallScaffoldMode;
+    extraEntries?: Array<{ key: string; value: string }>;
+  }) => { report?: unknown };
+}
+
+// Channel provider doctor port
+interface ChannelProviderDoctorApi {
+  run: (options?: { localOnly?: boolean }) => Promise<unknown>;
+}
+
+// Gateway channel registry port
+interface GatewayChannelRegistryApi {
+  getChannel: (id: string) => unknown;
+}
+
+// Natural channel setup turn port
+interface NaturalChannelSetupTurnApi {
+  buildTurn: (input: {
+    intentText?: string | null;
+    channelId?: string | null;
+    mode?: string | null;
+    requestedBy?: string | null;
+    autoApply?: boolean;
+    autoDoctor?: boolean;
+    autoTest?: boolean;
+    localOnly?: boolean;
+    previewOnly?: boolean;
+  }) => Promise<{
+    channelId?: string | null;
+    assistant: ChannelSetupAssistantSessionView;
+  }>;
+}
+
+// Remote transport catalog port
+interface RemoteTransportCatalogApi {
+  buildSnapshot: (options?: { selectedId?: string | null }) => { selected: unknown };
+}
+
+// Remote transport action port (readHistory is optional: the route probes it)
+interface RemoteTransportActionApi {
+  execute: (input: {
+    transportId: string;
+    actionId: string;
+    requestedBy?: string | null;
+    workspace?: string | null;
+  }) => Promise<{ ok: boolean }>;
+  readHistory?: (input: { transportId?: string | null; limit?: number | null }) => unknown;
+}
+
+// Remote transport doctor port (readLastReport is optional: the route probes it)
+interface RemoteTransportDoctorApi {
+  run: (input?: { selectedId?: string | null }) => Promise<{ status: unknown }>;
+  readLastReport?: (input?: { selectedId?: string | null }) => unknown;
+}
+
+// Tool surface port (shared by runtimeToolSurface and toolSurface)
+interface ToolSurfaceApi {
+  buildSnapshot: (input?: {
+    sessionId?: string;
+    chatId?: string;
+    userId?: string;
+    query?: string | null;
+    selectedId?: string | null;
+  }) => unknown;
+}
+
+// Plugin registry port
+interface PluginRegistryApi {
+  buildSnapshot: (options?: { selectedId?: string | null; query?: string | null }) => unknown;
+}
+
+// Plugin action port
+interface PluginActionApi {
+  execute: (input: {
+    pluginId: string;
+    actionId: string;
+    requestedBy?: string | null;
+    workspace?: string | null;
+  }) => Promise<unknown>;
+}
+
+// Platform registry port
+interface PlatformRegistryApi {
+  buildSnapshot: (options?: { selectedId?: string | null; query?: string | null }) => unknown;
+}
+
+// Platform action port
+interface PlatformActionApi {
+  execute: (input: {
+    entryId: string;
+    actionId: string;
+    requestedBy?: string | null;
+    workspace?: string | null;
+  }) => Promise<{ snapshot?: unknown }>;
+}
+
+// Platform catalog sync port
+interface PlatformCatalogSyncApi {
+  sync: () => Promise<{ ok: boolean }>;
+}
+
+// Hook plane port
+interface HookPlaneApi {
+  buildSnapshot: () => unknown;
+}
+
+// Hook pipeline port
+interface HookPipelineApi {
+  buildExecutionPlan: (input: { workspace: string; event: string }) => Promise<unknown>;
+  runEvent: (input: { workspace: string; event: string; dryRun?: boolean }) => Promise<{ ok: unknown }>;
+  buildSnapshot: (workspace?: string | null) => Promise<unknown>;
+}
+
+// Workspace extensions port
+interface WorkspaceExtensionsApi {
+  buildSnapshot: (options?: { selectedId?: string | null; query?: string | null }) => unknown;
+}
+
+// Runtime modes port
+interface RuntimeModesApi {
+  buildSnapshot: (options?: { live?: boolean }) => unknown;
+}
+
+// Security mesh port
+interface SecurityMeshApi {
+  buildSnapshot: (options?: { live?: boolean }) => unknown;
+}
+
+// Trust plane port
+interface TrustPlaneApi {
+  buildSnapshot: () => unknown;
+}
+
+// Trust plane action outcome fields consumed by the surface routes
+interface TrustPlaneActionOutcome {
+  ok?: unknown;
+  status?: unknown;
+  snapshot?: unknown;
+}
+
+// Trust plane action port (apply and rollback are optional: the route probes them)
+interface TrustPlaneActionApi {
+  execute: (input: {
+    actionId: string;
+    profile?: string | null;
+    toolName?: string | null;
+    defaultPolicy?: string | null;
+    sourceId?: string | null;
+    mode?: string | null;
+    skillNames?: string[] | null;
+    requestedBy?: string | null;
+    sourceSurface?: string | null;
+    approvalScope?: string | null;
+  }) => Promise<TrustPlaneActionOutcome>;
+  apply?: (input: { planId: string; requestedBy?: string | null }) => Promise<TrustPlaneActionOutcome>;
+  rollback?: (input: {
+    ledgerId: string;
+    requestedBy?: string | null;
+    sourceSurface?: string | null;
+  }) => Promise<TrustPlaneActionOutcome>;
+}
+
+// Team catalog port
+interface TeamCatalogApi {
+  buildSnapshot: (options?: { workspace?: string | null }) => unknown;
+}
+
+// Tenant governance port
+interface TenantGovernanceApi {
+  buildSnapshot: (options?: { limit?: number }) => unknown;
+}
+
+// Tenant governance guided action ids accepted by the governance contract
+type TenantGovernanceGuidedActionId =
+  | 'inspect-tenant'
+  | 'review-teams'
+  | 'review-channels'
+  | 'review-runtime'
+  | 'review-memoryplane'
+  | 'review-sessions'
+  | 'start-onboarding-review'
+  | 'start-tenant-audit';
+
+// Tenant governance action port
+interface TenantGovernanceActionApi {
+  execute: (input: {
+    tenantId: string;
+    actionId: TenantGovernanceGuidedActionId;
+    workspace?: string | null;
+  }) => Promise<{ action?: { status?: unknown } }>;
+}
+
+// Agent operating system port
+interface AgentOperatingSystemApi {
+  buildSnapshot: (options?: { workspace?: string | null }) => unknown;
+}
+
+// Agent operating system action port
+interface AgentOperatingSystemActionApi {
+  execute: (input: {
+    actionId: 'start_loop' | 'resume_loop';
+    teamId?: string | null;
+    objective?: string | null;
+    featureId?: string | null;
+    workflowRunId?: string | null;
+    resumeStageId?: string | null;
+    workspace?: string | null;
+    runtimeUserId?: string | null;
+  }) => Promise<{
+    action?: unknown;
+    agentOs?: unknown;
+    teams?: unknown;
+    capabilities?: unknown;
+  }>;
+}
+
+// Operations action port (positional actionId; status feeds the HTTP status code)
+interface OperationsActionApi {
+  execute: (actionId: string) => { status: unknown };
+}
+
+// ZavorthBridge mobile access port
+interface ZavorthBridgeMobileAccessApi {
+  status: () => Promise<unknown>;
+  guide: () => Promise<unknown>;
+  start: (input?: { requestedBy?: string | null; forceRepair?: boolean }) => Promise<{ ok: unknown }>;
+  stop: (input?: { requestedBy?: string | null }) => Promise<unknown>;
+}
+
+// AIGateway proxy port
+interface AIGatewayProxyApi {
+  readStatus: () => unknown;
+}
+
+// AIGateway compatibility doctor port
+interface AIGatewayCompatibilityDoctorApi {
+  run: () => Promise<unknown>;
+}
+
+// AIGateway upstream sync port
+interface AIGatewayUpstreamSyncApi {
+  sync: () => Promise<unknown>;
+  promote: (options?: { autoRollback?: boolean }) => Promise<unknown>;
+  rollback: () => Promise<unknown>;
+}
+
+// AIGateway launcher port
+interface AIGatewayLauncherApi {
+  ensureStarted: () => Promise<unknown>;
+}
+
+// Integration hub port
+interface IntegrationHubApi {
+  buildCatalogSnapshot: (selectedId?: string | null) => unknown;
+  buildDraft: (input: {
+    requestedId: string;
+    requestedBy?: string | null;
+    nickname?: string | null;
+    selectedMode?: string | null;
+    enabledCapabilities?: string[] | null;
+    answers?: Record<string, string | string[] | boolean> | null;
+    persist?: boolean;
+  }) => IntegrationInstallDraft;
+  getStoredSecretKeys: (id: string) => unknown;
+  executeGuidedAction: (
+    integrationId: string,
+    actionId: string,
+    options?: { requestedBy?: string | null; workspace?: string | null },
+  ) => Promise<{ status: unknown }>;
+}
+
+// Provider control plane port (profile selection result feeds the provider profile payload)
+interface ProviderControlPlaneApi {
+  applyProfileSelection: (profileId: string) => {
+    profile: { id: string; label: string; summary: string; preferredOrder: string[] };
+    selection: {
+      replyLabel: unknown;
+      selectionKind: unknown;
+      effectiveProviderName: unknown;
+      modelName?: unknown;
+    };
+    target: { id: unknown; label: unknown; currentModel?: unknown };
+  };
+}
+
 // WebAppSurfaceRouteDeps with proper types
 export type WebAppSurfaceRouteDeps = {
   // Core functions
@@ -413,44 +736,44 @@ export type WebAppSurfaceRouteDeps = {
   workspaceRoot?: string;
 
   // Channel and transport services
-  channelMesh?: ZavorthChannelMeshService;
-  channelActions?: ZavorthChannelActionService;
-  channelInstall?: ChannelInstallScaffoldService;
-  channelProviderDoctor?: ChannelProviderDoctorService;
-  channelSetupAssistant?: ChannelSetupAssistantService;
-  gatewayChannelRegistry?: GatewayChannelRegistryService;
-  naturalChannelSetupTurn?: NaturalChannelSetupTurnService;
-  remoteTransports?: ZavorthRemoteTransportService;
-  remoteTransportActions?: ZavorthRemoteTransportActionService;
-  remoteTransportDoctor?: RemoteTransportDoctorService;
+  channelMesh?: ChannelMeshCatalogApi;
+  channelActions?: ChannelMeshActionApi;
+  channelInstall?: ChannelInstallScaffoldApi;
+  channelProviderDoctor?: ChannelProviderDoctorApi;
+  channelSetupAssistant?: ChannelSetupAssistantApi;
+  gatewayChannelRegistry?: GatewayChannelRegistryApi;
+  naturalChannelSetupTurn?: NaturalChannelSetupTurnApi;
+  remoteTransports?: RemoteTransportCatalogApi;
+  remoteTransportActions?: RemoteTransportActionApi;
+  remoteTransportDoctor?: RemoteTransportDoctorApi;
 
   // Tooling and platform services
-  runtimeToolSurface?: ZavorthToolSurfaceService;
-  toolSurface?: ZavorthToolSurfaceService;
-  pluginRegistry?: ZavorthPluginRegistryService;
-  pluginActions?: ZavorthPluginActionService;
-  platformRegistry?: ZavorthPlatformRegistryService;
-  platformActions?: ZavorthPlatformActionService;
-  platformCatalogSync?: ZavorthPlatformCatalogSyncService;
+  runtimeToolSurface?: ToolSurfaceApi;
+  toolSurface?: ToolSurfaceApi;
+  pluginRegistry?: PluginRegistryApi;
+  pluginActions?: PluginActionApi;
+  platformRegistry?: PlatformRegistryApi;
+  platformActions?: PlatformActionApi;
+  platformCatalogSync?: PlatformCatalogSyncApi;
   platformPublisher?: ZavorthPackagePublisher;
-  hookPlane?: ZavorthHookPlaneService;
-  hookPipeline?: ZavorthHookPipelineService;
-  workspaceExtensions?: WorkspaceExtensionRegistryService;
-  runtimeModes?: ZavorthRuntimeModesService;
-  securityMesh?: ZavorthSecurityMeshService;
-  trustPlane?: ZavorthTrustPlaneService;
-  trustPlaneActions?: ZavorthTrustPlaneActionService;
-  teamCatalog?: ZavorthTeamCatalogService;
-  tenantGovernance?: ZavorthTenantGovernanceService;
-  tenantGovernanceActions?: ZavorthTenantGovernanceActionService;
-  agentOperatingSystem?: ZavorthAgentOperatingSystemService;
-  agentOperatingSystemActions?: ZavorthAgentOperatingSystemActionService;
-  operationsActions?: OperationsActionService;
-  zavorthBridgeMobileAccess?: ZavorthBridgeMobileAccessService;
-  AIGatewayGateway?: AIGatewayProxyService;
-  AIGatewayCompatibilityDoctor?: GatewayCompatibilityDoctorService;
-  AIGatewayUpstreamSync?: GatewayUpstreamSyncService;
-  AIGatewayGatewayLauncher?: ZavorthGatewayLauncherService;
-  integrationHub?: IntegrationHubService;
-  providerControlPlane?: ProviderControlPlaneService;
+  hookPlane?: HookPlaneApi;
+  hookPipeline?: HookPipelineApi;
+  workspaceExtensions?: WorkspaceExtensionsApi;
+  runtimeModes?: RuntimeModesApi;
+  securityMesh?: SecurityMeshApi;
+  trustPlane?: TrustPlaneApi;
+  trustPlaneActions?: TrustPlaneActionApi;
+  teamCatalog?: TeamCatalogApi;
+  tenantGovernance?: TenantGovernanceApi;
+  tenantGovernanceActions?: TenantGovernanceActionApi;
+  agentOperatingSystem?: AgentOperatingSystemApi;
+  agentOperatingSystemActions?: AgentOperatingSystemActionApi;
+  operationsActions?: OperationsActionApi;
+  zavorthBridgeMobileAccess?: ZavorthBridgeMobileAccessApi;
+  AIGatewayGateway?: AIGatewayProxyApi;
+  AIGatewayCompatibilityDoctor?: AIGatewayCompatibilityDoctorApi;
+  AIGatewayUpstreamSync?: AIGatewayUpstreamSyncApi;
+  AIGatewayGatewayLauncher?: AIGatewayLauncherApi;
+  integrationHub?: IntegrationHubApi;
+  providerControlPlane?: ProviderControlPlaneApi;
 };

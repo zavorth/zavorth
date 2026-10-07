@@ -59,6 +59,10 @@ interface NaturalSetupMutationPlannerLike {
   apply: (input: { planId: string; requestedBy?: string | null }) => Promise<NaturalSetupApplyResult>;
 }
 
+type NaturalSetupMutationPlannerRuntimeDeps = NonNullable<
+  ConstructorParameters<typeof NaturalSetupMutationPlannerService>[0]
+>;
+
 export class WebAppSurfaceChannelTransportRouteService {
   public async handleRequest(
     req: http.IncomingMessage,
@@ -709,7 +713,9 @@ export class WebAppSurfaceChannelTransportRouteService {
       deps.naturalSetupMutationPlanner
       || new NaturalSetupMutationPlannerService({
         controlPlaneService: deps.naturalSetupControlPlane,
-        channelSetupAssistant: deps.channelSetupAssistant || null,
+        // The planner constructor still declares the concrete assistant Pick, while
+        // the deps carry the structural port over the same runtime object; re-narrow here.
+        channelSetupAssistant: (deps.channelSetupAssistant || null) as NaturalSetupMutationPlannerRuntimeDeps['channelSetupAssistant'],
         channelActions: deps.channelActions || null,
       })
     ) as NaturalSetupMutationPlannerLike;
