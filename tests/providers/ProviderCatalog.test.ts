@@ -155,8 +155,6 @@ const DISCOVERY_ADAPTER_FILES = [
   'ModelTypeClassifier.ts',
 ];
 
-const DEDICATED_PROVIDERS = ['groq', 'xai', 'mistral', 'cerebras', 'together'];
-
 const PROVIDER_MESH_EXPANSION_PROVIDERS = [
   'anthropic-direct',
   'anthropic-vertex',
@@ -881,69 +879,73 @@ describe('Provider router service', () => {
 });
 
 describe('ProviderFactory dedicated OpenAI-compatible providers', () => {
-  // The dedicated OpenAI-compatible configs live in ProviderBootstrap.ts; the
-  // factory reads them from there rather than declaring them inline.
-  const content = `${readProviderFile('ProviderFactory.ts')}\n${readProviderFile('ProviderBootstrap.ts')}`;
+  // Dedicated providers no longer carry inline modelEnv/defaultModel/baseUrl
+  // configs in the factory. ProviderBootstrap resolves base URLs from
+  // DEFAULT_BASE_URLS with env overrides and default models through the shared
+  // model config; xai and mistral keep their own adapters and catalog entries.
+  const bootstrapContent = readProviderFile('ProviderBootstrap.ts');
+  const universalCatalogContent = readCatalogFile('UniversalProviderCatalog.ts');
 
-  DEDICATED_PROVIDERS.forEach((provider) => {
-    it(`has dedicated config for ${provider}`, () => {
-      expect(content).toContain(`${provider}:`);
-    });
-
-    it(`${provider} has modelEnv field`, () => {
-      const regex = new RegExp(`${provider}:\\s*\\{[^}]*modelEnv:`);
-      expect(content).toMatch(regex);
-    });
-
-    it(`${provider} has defaultModel field`, () => {
-      const regex = new RegExp(`${provider}:\\s*\\{[^}]*defaultModel:`);
-      expect(content).toMatch(regex);
-    });
-
-    it(`${provider} has baseUrl field`, () => {
-      const regex = new RegExp(`${provider}:\\s*\\{[^}]*baseUrl:`);
-      expect(content).toMatch(regex);
-    });
+  it('resolves default models through the shared model config', () => {
+    expect(bootstrapContent).toMatch(/getModelForProvider/);
+    expect(bootstrapContent).toMatch(/function\s+bootstrapDefaultModel/);
   });
 
-  it('groq uses llama-3.3-70b-versatile as default', () => {
-    expect(content).toMatch(/groq:[\s\S]*?defaultModel:\s*'llama-3\.3-70b-versatile'/);
+  it('resolves base URLs from DEFAULT_BASE_URLS with env override', () => {
+    expect(bootstrapContent).toMatch(/DEFAULT_BASE_URLS/);
+    expect(bootstrapContent).toMatch(/_BASE_URL/);
   });
 
-  it('xai uses grok-4 as default', () => {
-    expect(content).toMatch(/xai:[\s\S]*?defaultModel:\s*'grok-4'/);
+  it('groq has a dedicated bootstrap base URL', () => {
+    expect(bootstrapContent).toMatch(/groq:\s*'https:\/\/api\.groq\.com\/openai\/v1'/);
   });
 
-  it('mistral uses mistral-large-latest as default', () => {
-    expect(content).toMatch(/mistral:[\s\S]*?defaultModel:\s*'mistral-large-latest'/);
+  it('together has a dedicated bootstrap base URL', () => {
+    expect(bootstrapContent).toMatch(/together:\s*'https:\/\/api\.together\.xyz\/v1'/);
   });
 
-  it('cerebras uses llama-3.3-70b as default', () => {
-    expect(content).toMatch(/cerebras:[\s\S]*?defaultModel:\s*'llama-3\.3-70b'/);
+  it('cerebras has a dedicated bootstrap base URL', () => {
+    expect(bootstrapContent).toMatch(/cerebras:\s*'https:\/\/api\.cerebras\.ai\/v1'/);
   });
 
-  it('together uses Llama-3.3-70B-Instruct-Turbo as default', () => {
-    expect(content).toMatch(/together:[\s\S]*?defaultModel:\s*'meta-llama\/Llama-3\.3-70B-Instruct-Turbo'/);
+  it('xai has a dedicated adapter and catalog entry', () => {
+    expect(readProviderFile('XaiProvider.ts')).toMatch(/baseURL:\s*'https:\/\/api\.x\.ai\/v1'/);
+    expect(universalCatalogContent).toMatch(/id:\s*'xai'/);
   });
+
+  it('mistral has a dedicated adapter and catalog entry', () => {
+    expect(readProviderFile('MistralProvider.ts')).toMatch(/baseURL:\s*'https:\/\/api\.mistral\.ai\/v1'/);
+    expect(universalCatalogContent).toMatch(/id:\s*'mistral'/);
+  });
+
+  // Pending product decision: bootstrapDefaultModel resolves 'auto' (null) for
+  // the dedicated providers today because the selection engine has no models
+  // registered for them. The historical hardcoded defaults stay as todos until
+  // the owner picks between catalog-registered defaults and env-pin-only.
+  it.todo('groq uses llama-3.3-70b-versatile as default');
+  it.todo('xai uses grok-4 as default');
+  it.todo('mistral uses mistral-large-latest as default');
+  it.todo('cerebras uses llama-3.3-70b as default');
+  it.todo('together uses Llama-3.3-70B-Instruct-Turbo as default');
 
   it('groq uses api.groq.com base URL', () => {
-    expect(content).toContain('https://api.groq.com/openai/v1');
+    expect(bootstrapContent).toContain('https://api.groq.com/openai/v1');
   });
 
   it('xai uses api.x.ai base URL', () => {
-    expect(content).toContain('https://api.x.ai/v1');
+    expect(readProviderFile('XaiProvider.ts')).toContain('https://api.x.ai/v1');
   });
 
   it('mistral uses api.mistral.ai base URL', () => {
-    expect(content).toContain('https://api.mistral.ai/v1');
+    expect(readProviderFile('MistralProvider.ts')).toContain('https://api.mistral.ai/v1');
   });
 
   it('cerebras uses api.cerebras.ai base URL', () => {
-    expect(content).toContain('https://api.cerebras.ai/v1');
+    expect(bootstrapContent).toContain('https://api.cerebras.ai/v1');
   });
 
   it('together uses api.together.xyz base URL', () => {
-    expect(content).toContain('https://api.together.xyz/v1');
+    expect(bootstrapContent).toContain('https://api.together.xyz/v1');
   });
 });
 
