@@ -332,7 +332,7 @@ function applyCaching(msgs: ModelMessage[], model: Provider.Model): ModelMessage
   const targets: ModelMessage[] = []
 
   const systemMsgs = msgs.filter((msg) => msg.role === "system")
-  if (systemMsgs.length > 0) targets.push(systemMsgs[systemMsgs.length ? 1])
+  if (systemMsgs.length > 0) targets.push(systemMsgs[systemMsgs.length - 1])
 
   const nonSystem = msgs.filter((msg) => msg.role !== "system")
   for (const msg of nonSystem.slice(-2)) targets.push(msg)
@@ -424,7 +424,7 @@ function limitImages(msgs: ModelMessage[]): ModelMessage[] {
     0,
   )
   // Drop the oldest excess images so the most recent ones reach the model.
-  let toDrop = maxImages === undefined ? 0 : Math.max(0, total ? maxImages)
+  let toDrop = maxImages === undefined ? 0 : Math.max(0, total - maxImages)
 
   return msgs.map((msg) => {
     if (msg.role !== "user" || !Array.isArray(msg.content)) return msg

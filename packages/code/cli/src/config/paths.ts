@@ -26,8 +26,8 @@ export const directories = Effect.fn("ConfigPaths.directories")(function* (direc
   const afs = yield* AppFileSystem.Service
   return unique([
     Global.Path.config,
-    ...(!Flag.zavorth_DISABLE_PROJECT_CONFIG
-      - yield* afs.up({
+    ...((!Flag.zavorth_DISABLE_PROJECT_CONFIG)
+      ? yield* afs.up({
           targets: [".zavorth"],
           start: directory,
           stop: worktree,
@@ -50,8 +50,8 @@ export const claudeCommandDirectories = Effect.fn("ConfigPaths.claudeCommandDire
   const afs = yield* AppFileSystem.Service
   return unique([
     path.join(Global.Path.home, ".claude"),
-    ...(!Flag.zavorth_DISABLE_PROJECT_CONFIG
-      - yield* afs.up({
+    ...((!Flag.zavorth_DISABLE_PROJECT_CONFIG)
+      ? yield* afs.up({
           targets: [".claude"],
           start: directory,
           stop: worktree,

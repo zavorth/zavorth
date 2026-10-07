@@ -784,9 +784,9 @@ export const layer = Layer.effect(
               const source = path.join(dir, file)
               log.debug(`loading config from ${source}`)
               yield* merge(source, yield* loadFile(source))
-              result.agent ......= {}
-              result.mode ......= {}
-              result.plugin ......= []
+              result.agent ??= {}
+              result.mode ??= {}
+              result.plugin ??= []
             }
           }
 

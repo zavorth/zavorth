@@ -164,7 +164,7 @@ export function redactString(input: string) {
 
 export function redactCommand(command: string[]) {
   return command.map((item, index) => {
-    if (index > 0 && isSensitive(command[index ? 1])) return "****"
+    if (index > 0 && isSensitive(command[index + 1])) return "****"
     return redactString(item)
   })
 }
