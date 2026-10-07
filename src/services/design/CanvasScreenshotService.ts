@@ -133,10 +133,27 @@ export class CanvasScreenshotService {
   public async renderScreenshotBuffer(html: string, viewport: ViewportConfig): Promise<Buffer> {
     try {
       const { chromium } = await import('playwright-core');
-      const browser = await chromium.launch({
-        headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      });
+      let browser;
+      try {
+        browser = await chromium.launch({
+          headless: true,
+          args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        });
+      } catch {
+        try {
+          browser = await chromium.launch({
+            channel: 'chrome',
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox'],
+          });
+        } catch {
+          browser = await chromium.launch({
+            channel: 'msedge',
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox'],
+          });
+        }
+      }
       try {
         const page = await browser.newPage({
           viewport: { width: viewport.width, height: viewport.height },

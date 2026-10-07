@@ -175,10 +175,27 @@ async function defaultDnsLookup(hostname: string): Promise<string[]> {
 export class DefaultPlaywrightWebCaptureDriver implements WebCaptureDriver {
   public async capture(params: WebCaptureDriverParams): Promise<WebCaptureDriverResult> {
     const { chromium } = await import('playwright-core');
-    const browser = await chromium.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    });
+    let browser;
+    try {
+      browser = await chromium.launch({
+        headless: true,
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      });
+    } catch {
+      try {
+        browser = await chromium.launch({
+          channel: 'chrome',
+          headless: true,
+          args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        });
+      } catch {
+        browser = await chromium.launch({
+          channel: 'msedge',
+          headless: true,
+          args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        });
+      }
+    }
 
     try {
       const context = await browser.newContext({

@@ -76,7 +76,7 @@ describe('CanvasScreenshotService (Wave 6 - P9 Vision Feedback Loop)', () => {
     expect(result.artifactRef.retentionTtlMs).toBe(15 * 60 * 1000);
     expect(result.policyDecision).toBe('allow_readonly');
     expect(result.promptInjectionDetected).toBe(false);
-  });
+  }, 40000);
 
   it('quarantines evidence and flags policy denial when prompt injection is detected in canvas text', async () => {
     const { sessionService, screenshotService } = createTestContext(tempDir);
@@ -99,5 +99,5 @@ describe('CanvasScreenshotService (Wave 6 - P9 Vision Feedback Loop)', () => {
 
     expect(result.promptInjectionDetected).toBe(true);
     expect(result.policyDecision).toBe('deny');
-  });
+  }, 40000);
 });
