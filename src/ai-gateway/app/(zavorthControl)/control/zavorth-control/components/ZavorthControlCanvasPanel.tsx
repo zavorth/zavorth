@@ -1680,7 +1680,7 @@ export function ZavorthControlCanvasPanel({
           </div>
         </div>
 
-        {/* Center: Viewport Switcher [Monitor | Tablet | Smartphone] + Flagship Model + Artboard Layout */}
+        {/* Center: Viewport Switcher [Monitor | Tablet | Smartphone] */}
         <div className="zv-canvas-header-center">
           <div className="zv-canvas-viewport-device-bar" role="toolbar" aria-label="Device Viewport Switcher">
             <button
@@ -1717,35 +1717,6 @@ export function ZavorthControlCanvasPanel({
               <span className="zv-viewport-label">Mobile (375px)</span>
             </button>
           </div>
-
-          {viewportDevice === 'mobile' && (
-            <div className="zv-canvas-flagship-selector" role="radiogroup" aria-label="2026 Flagship Hardware Model">
-              <button
-                type="button"
-                className={`zv-flagship-btn ${mobileDeviceModel === 'iphone-17-pro' ? 'zv-flagship-btn--active' : ''}`}
-                onClick={() => setMobileDeviceModel('iphone-17-pro')}
-                title="Apple iPhone 17 Pro / Air (2026)"
-              >
-                iPhone 17 Pro
-              </button>
-              <button
-                type="button"
-                className={`zv-flagship-btn ${mobileDeviceModel === 'galaxy-s26-ultra' ? 'zv-flagship-btn--active' : ''}`}
-                onClick={() => setMobileDeviceModel('galaxy-s26-ultra')}
-                title="Samsung Galaxy S26 Ultra (2026)"
-              >
-                Galaxy S26 Ultra
-              </button>
-              <button
-                type="button"
-                className={`zv-flagship-btn ${mobileDeviceModel === 'xiaomi-15-pro' ? 'zv-flagship-btn--active' : ''}`}
-                onClick={() => setMobileDeviceModel('xiaomi-15-pro')}
-                title="Xiaomi 15 Pro (2026)"
-              >
-                Xiaomi 15 Pro
-              </button>
-            </div>
-          )}
 
           <div className="zv-canvas-artboard-layout-picker" role="toolbar" aria-label="Artboard Layout Modes">
             <button

@@ -2021,9 +2021,9 @@
 
 /* 2026 HARDWARE CHASSIS VARIANTS */
 .zv-device-frame--iphone-17-pro {
-  border-radius: 46px !important;
+  border-radius: 48px !important;
   border: 7px solid #1c1d22 !important; /* 5.6mm ultra-thin titanium chassis */
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 28px 75px -12px rgba(0, 0, 0, 0.9) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 12px 30px -8px rgba(0, 0, 0, 0.4) !important;
 }
 
 .zv-iphone-dynamic-island--17 {
@@ -2180,10 +2180,9 @@
   border-radius: 48px !important;
   border: 8px solid #1c1d22 !important;
   box-shadow: 
-    0 0 0 1px rgba(255, 255, 255, 0.18),
-    0 0 0 2px rgba(0, 0, 0, 0.75),
-    0 24px 60px -12px rgba(0, 0, 0, 0.9),
-    0 0 35px -8px rgba(59, 130, 246, 0.15) !important;
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 25px 50px -12px rgba(0, 0, 0, 0.5),
+    0 12px 30px -8px rgba(0, 0, 0, 0.35) !important;
   position: relative !important;
   overflow: hidden !important;
   z-index: 2 !important;
@@ -2827,6 +2826,8 @@
 
 /* Studio variants mode header uncluttering (Strict Big Tech Single 48px Header Standard) */
 .zv-canvas-panel[data-active-tab="variants"] .zv-canvas-design-mode-picker,
+.zv-canvas-panel[data-active-tab="variants"] .zv-canvas-artboard-layout-picker,
+.zv-canvas-panel[data-active-tab="variants"] .zv-viewport-label,
 .zv-canvas-panel[data-active-tab="variants"] .zv-btn--studio-comment,
 .zv-canvas-panel[data-active-tab="variants"] .zv-canvas-drawer-toggles,
 .zv-canvas-panel[data-active-tab="variants"] .zv-canvas-viewmode-picker {
