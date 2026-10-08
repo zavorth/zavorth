@@ -138,7 +138,7 @@ describe('TelegramPermissionController telemetry', () => {
     expect(telemetryRuntime.record).toHaveBeenCalledWith(
       expect.objectContaining({
         traceId: 'trace-task-approval-1',
-        source: 'telegram-permission-controller',
+        source: 'task-approval-service',
         eventType: 'task.approval.approve',
         status: 'approved',
         payload: expect.objectContaining({
@@ -185,7 +185,7 @@ describe('TelegramPermissionController telemetry', () => {
     expect(telemetryRuntime.record).toHaveBeenCalledWith(
       expect.objectContaining({
         traceId: 'trace-task-approval-1',
-        source: 'telegram-permission-controller',
+        source: 'task-approval-service',
         eventType: 'task.approval.reject',
         status: 'rejected',
         payload: expect.objectContaining({
@@ -207,7 +207,7 @@ describe('TelegramPermissionController telemetry', () => {
       task,
       'reject',
       '77',
-      {},
+      { surface: 'telegram' },
     );
   });
 });

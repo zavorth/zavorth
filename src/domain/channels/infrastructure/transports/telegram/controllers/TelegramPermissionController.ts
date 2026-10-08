@@ -225,6 +225,15 @@ export class TelegramPermissionController {
     return decisionCtx;
   }
 
+  /**
+   * Marks the originating surface on the incoming context so approval
+   * attribution survives every downstream hop of the decision spine, which
+   * re-enters this controller with the same context instance.
+   */
+  private stampDecisionSurface(ctx: Context): void {
+    (ctx as Context & { surface?: string }).surface = 'telegram';
+  }
+
   private currentChatId(ctx: Context): string {
     return ctx.chat?.id != null ? String(ctx.chat.id) : '';
   }
@@ -259,6 +268,7 @@ export class TelegramPermissionController {
   }
 
   public async handleApproval(ctx: Context, args: string): Promise<void> {
+    this.stampDecisionSurface(ctx);
     await this.resolveTaskDecisionThroughSpine(ctx, {
       decisionType: 'task',
       decisionRef: '',
@@ -271,6 +281,7 @@ export class TelegramPermissionController {
   }
 
   public async handleRejection(ctx: Context, taskId: string): Promise<void> {
+    this.stampDecisionSurface(ctx);
     await this.resolveTaskDecisionThroughSpine(ctx, {
       decisionType: 'task',
       decisionRef: String(taskId ?? '').trim(),
