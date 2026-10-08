@@ -342,7 +342,6 @@ function isObservationOnlyCapabilitySet(capabilities: AgentToolCapability[]): bo
       || capability === 'local-observation'
       || capability === 'network'
       || capability === 'rag'
-      || capability === 'telegram'
       || capability === 'untrusted-input',
     );
 }

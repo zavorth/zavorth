@@ -26,7 +26,6 @@ export type AgentToolCapability =
   | 'sandbox'
   | 'shell'
   | 'skill'
-  | 'telegram'
   | 'untrusted-input'
   | 'webhook'
   | 'unknown';
@@ -34,7 +33,6 @@ export type AgentToolCapability =
 export type AgentSecuritySurface =
   | 'native-tool'
   | 'mcp-tool'
-  | 'telegram'
   | 'webhook'
   | 'rag'
   | 'skill'
@@ -152,7 +150,6 @@ export function inferAgentToolCanExfiltrateData(capabilities: AgentToolCapabilit
     || capability === 'mcp'
     || capability === 'network'
     || capability === 'plugin'
-    || capability === 'telegram'
     || capability === 'webhook',
   );
 }

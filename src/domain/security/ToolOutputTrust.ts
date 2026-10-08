@@ -18,7 +18,6 @@ const UNTRUSTED_OUTPUT_CAPABILITIES = new Set<AgentToolCapability>([
   'sandbox',
   'shell',
   'skill',
-  'telegram',
   'untrusted-input',
   'webhook',
   'unknown',
