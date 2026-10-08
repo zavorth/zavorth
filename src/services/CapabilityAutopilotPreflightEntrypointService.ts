@@ -78,6 +78,8 @@ export type CapabilityAutopilotPreflightEntrypointRuntime = {
   surfaceService?: SurfaceLike;
 };
 
+// Gap: kept by name — default fan-out enumerates the deployed ingress transports
+// (a coverage list), which capability predicates cannot express.
 const DEFAULT_SURFACES: CapabilityAutopilotSurface[] = ['cli', 'web', 'chat', 'telegram', 'api'];
 const VALID_SURFACES = new Set<CapabilityAutopilotSurface>([
   'chat',
@@ -259,6 +261,8 @@ export class CapabilityAutopilotPreflightEntrypointService {
     });
     const surfaces = new Set(input.payloads.map((payload) => payload.surface));
     const missingSurfaces = input.expectedSurfaces.filter((surface) => !surfaces.has(surface));
+    // Gap: kept by name — the 420 contract belongs to telegram/mobile only; plain-text
+    // or maxTextLength predicates would pull chat(700)/api(full) in and fail the check.
     const compactPayloads = input.payloads.filter((payload) => payload.surface === 'telegram' || payload.surface === 'mobile');
 
     return [

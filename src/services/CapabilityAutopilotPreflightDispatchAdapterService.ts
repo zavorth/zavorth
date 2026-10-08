@@ -200,6 +200,8 @@ export class CapabilityAutopilotPreflightDispatchAdapterService {
   private resolveAdapterKind(
     receipt: CapabilityPreflightDispatchReceipt,
   ): CapabilityPreflightDispatchAdapterKind {
+    // Gap: kept by name — adapter kinds are surface-named wire protocols
+    // (cli command / web route / api descriptor / callback acks), not capabilities.
     if (receipt.sourceSurface === 'cli' && receipt.target.command) {
       return 'cli_command_preview';
     }

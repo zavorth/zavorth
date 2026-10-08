@@ -66,6 +66,8 @@ export type CapabilityAutopilotPreflightSurfaceRuntime = {
   hintService?: PreflightHintLike;
 };
 
+// Gap: kept by name — {chat, telegram, mobile} spans plain(3500) + chat-interactive(4096)
+// profile classes while excluding other members (api/system), so no capability predicate is faithful.
 const COMPACT_SURFACES = new Set<CapabilityAutopilotSurface>(['chat', 'telegram', 'mobile']);
 
 export class CapabilityAutopilotPreflightSurfaceService {
@@ -189,6 +191,8 @@ export class CapabilityAutopilotPreflightSurfaceService {
     chunks.push('This preflight is only a safe suggestion.');
 
     const text = chunks.filter(Boolean).join(' ');
+    // Gap: kept by name — mobile(420) and chat(700) share the same plain profile, so
+    // no profile limit distinguishes them; telegram is not plain-text at all.
     if (surface === 'telegram' || surface === 'mobile') {
       return this.truncate(text, 420);
     }
@@ -315,6 +319,8 @@ export class CapabilityAutopilotPreflightSurfaceService {
     hint: CapabilityPreflightHintResult,
     suffix: string | null,
   ): string | null {
+    // Gap: kept by name — mobile resolves to the plain profile yet carries the web-app
+    // route transport; no affordance expresses deep-link route navigation.
     const base = surface === 'api'
       ? `/api/capabilities/${hint.capabilityId}/autopilot/preflight`
       : (surface === 'web' || surface === 'mobile'
@@ -331,6 +337,8 @@ export class CapabilityAutopilotPreflightSurfaceService {
     hint: CapabilityPreflightHintResult,
     action: string,
   ): string | null {
+    // Gap: kept by name — 'chat' carries the callback transport (plain profile says
+    // no buttons), so supportsInlineButtons would strip its deployed callback acks.
     if (surface !== 'telegram' && surface !== 'chat') {
       return null;
     }

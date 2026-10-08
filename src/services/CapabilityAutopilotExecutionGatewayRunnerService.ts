@@ -222,6 +222,7 @@ export class CapabilityAutopilotExecutionGatewayRunnerService implements Capabil
   }
 
   private resolveTaskSource(resumeIntent: OriginalIntentEnvelope | null): TaskSource {
+    // Channel attribution: the task source IS the originating surface name — not a capability decision.
     const surface = resumeIntent?.surface;
     if (surface === 'telegram' || surface === 'web' || surface === 'cli' || surface === 'system') {
       return surface;
