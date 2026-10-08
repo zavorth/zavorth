@@ -4,6 +4,7 @@ import type {
   IntelligenceTrustResolutionSource,
 } from '../contracts/native/IntelligenceFabricContract.js';
 import { IntelligenceRiskGateService } from './IntelligenceRiskGateService.js';
+import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 export type IntelligenceTrustModePolicyInput = {
   requestedTrustMode?: unknown;
@@ -113,10 +114,14 @@ export class IntelligenceTrustModePolicyService {
     };
   }
 
+  /**
+   * Trust default comes from the surface profile declared in the registry
+   * (preset-driven), never from a channel name. The registry fallback profile
+   * covers unregistered surfaces uniformly (chat-basic → local_owner); the
+   * programmatic 'api' surface registers its own 'enterprise' default.
+   */
   private resolveSurfacePolicy(surface: string): IntelligenceTrustMode {
-    if (surface === 'api') return 'enterprise';
-    if (surface === 'telegram' || surface === 'discord') return 'balanced';
-    return 'local_owner';
+    return resolveSurfaceProfileForChannel(surface).defaultTrustMode || 'local_owner';
   }
 }
 

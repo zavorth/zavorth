@@ -68,7 +68,13 @@ describe('sandbox fail-closed execution', () => {
   it.each([
     'telegram',
     'discord',
-  ])('requires microvm for known external channel identifier: %s', (sourceChannel) => {
+    'slack',
+    'email',
+    'whatsapp',
+    'signal',
+    'home-assistant',
+    'custom-channel-installed-later',
+  ])('remote ingress channels resolve to a profile declaring sandbox isolation: %s', (sourceChannel) => {
     const policy = new SandboxPolicyService();
     expect(policy.requiresMicrovmForExecution(executionRequest({
       metadata: { sourceChannel, sourceTrust: 'trusted-user' },
@@ -76,16 +82,21 @@ describe('sandbox fail-closed execution', () => {
   });
 
   it.each([
-    'slack',
-    'email',
-    'home-assistant',
-    'api',
-    'custom-channel-installed-later',
-  ])('does not require microvm for channel source not in the external channel list: %s', (sourceChannel) => {
+    'cli',
+    'web',
+    'desktop',
+  ])('local operator surfaces keep local execution semantics: %s', (sourceChannel) => {
     const policy = new SandboxPolicyService();
     expect(policy.requiresMicrovmForExecution(executionRequest({
       metadata: { sourceChannel, sourceTrust: 'trusted-user' },
     }))).toBe(false);
+  });
+
+  it('api surface keeps remote-ingress isolation (fail closed without a registered profile)', () => {
+    const policy = new SandboxPolicyService();
+    expect(policy.requiresMicrovmForExecution(executionRequest({
+      metadata: { sourceChannel: 'api', sourceTrust: 'system' },
+    }))).toBe(true);
   });
 
   it('requires microvm for untrusted content regardless of channel', () => {

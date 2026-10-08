@@ -83,6 +83,7 @@ export type SurfaceChannelId =
   | 'teams'
   | 'email'
   | 'desktop'
+  | 'api'
   | 'plain';
 
 export type SurfaceProfile = {

@@ -113,6 +113,18 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     preset: 'chat-basic',
     renderTarget: 'plain',
   },
+  {
+    // Programmatic ingress surface: strict posture by default.
+    channel: 'api',
+    label: 'API',
+    preset: 'chat-basic',
+    renderTarget: 'plain',
+    overrides: {
+      defaultTrustMode: 'enterprise',
+      requiresSandbox: true,
+      isSharedPublicSpace: false,
+    },
+  },
 ];
 
 /** Channel aliases used by F2 / callers (`tg` → telegram, `terminal` → cli). */

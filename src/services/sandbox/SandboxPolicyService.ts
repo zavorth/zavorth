@@ -1,6 +1,7 @@
 import type { ExecutionRequest } from '../../contracts/ExecutionContract.js';
 import type { SandboxLanguage, SandboxSecurityLevel } from './ISandboxRuntime.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { resolveSurfaceProfileForChannel } from '../../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 
 
@@ -295,9 +296,14 @@ export class SandboxPolicyService {
       return true;
     }
 
-    // Tasks originating from external users (Discord, Telegram)
-    if (request.metadata?.sourceChannel === 'discord' || request.metadata?.sourceChannel === 'telegram') {
-      return true;
+    // Remote ingress surfaces (chat channels, webhooks...): isolation level is
+    // read from the surface profile the channel is registered under.
+    const sourceChannel = request.metadata?.sourceChannel;
+    if (typeof sourceChannel === 'string' && sourceChannel.length > 0) {
+      const profile = resolveSurfaceProfileForChannel(sourceChannel);
+      if (profile.requiresSandbox === true) {
+        return true;
+      }
     }
 
     // God-Mode autonomous execution (without human supervision)

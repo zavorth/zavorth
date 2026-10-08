@@ -39,6 +39,7 @@ import type {
 import { UNIVERSAL_AGENT_CHANNELS } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
 import { normalizeChannelId } from '../channels/normalizeChannelId.js';
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
+import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 const UNIVERSAL_AGENT_CHANNEL_SET = new Set<string>(UNIVERSAL_AGENT_CHANNELS);
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
@@ -297,14 +298,13 @@ export class CoreOrchestrator implements IMessageBroker {
       composerPayload: ctx.composerPayload || null,
       inlineData: ctx.inlineData,
       identity: this.resolveSurfaceIdentityHints(ctx.platform),
-      surfacePolicy:
-        ctx.platform === 'discord'
-          ? {
-              publicServerMode: this.discordSurfacePolicyService.isPublicServerMode(),
-              forceApprovalForExecution: this.discordSurfacePolicyService.isPublicServerMode() && ctx.isGroup,
-              transport: ctx.transport || null,
-            }
-          : null,
+      surfacePolicy: resolveSurfaceProfileForChannel(ctx.platform).isSharedPublicSpace
+        ? {
+            publicServerMode: this.discordSurfacePolicyService.isPublicServerMode(),
+            forceApprovalForExecution: this.discordSurfacePolicyService.isPublicServerMode() && ctx.isGroup,
+            transport: ctx.transport || null,
+          }
+        : null,
     });
   }
 
@@ -347,8 +347,9 @@ export class CoreOrchestrator implements IMessageBroker {
       };
     }
 
-    if (this.appliesDiscordPublicServerGate(state)) {
-      const reason = 'On public Discord, use Zavorth slash commands in allowed channels.';
+    if (this.appliesSharedPublicSpaceGate(state)) {
+      const profile = resolveSurfaceProfileForChannel(state.ctx.platform);
+      const reason = `On public ${profile.label}, use Zavorth slash commands in allowed channels.`;
       await this.deliverOutput(state.ctx, reason, state.rawText);
       replies.push(reason);
       return { status: 'blocked', action, ref, scope, replies, reason };
@@ -360,9 +361,9 @@ export class CoreOrchestrator implements IMessageBroker {
     return { status: 'boundary-unavailable', action, ref, scope, replies, reason };
   }
 
-  private appliesDiscordPublicServerGate(state: CoreOrchestratorPipelineState): boolean {
+  private appliesSharedPublicSpaceGate(state: CoreOrchestratorPipelineState): boolean {
     return (
-      state.ctx.platform === 'discord' &&
+      resolveSurfaceProfileForChannel(state.ctx.platform).isSharedPublicSpace === true &&
       Boolean(state.ctx.isGroup) &&
       state.ctx.transport === 'text' &&
       this.discordSurfacePolicyService.isPublicServerMode()
@@ -445,7 +446,7 @@ export class CoreOrchestrator implements IMessageBroker {
       {
         id: 'discord-public-server-gate',
         priority: 20,
-        handle: (state: CoreOrchestratorPipelineState) => this.handleDiscordPublicServerGate(state),
+        handle: (state: CoreOrchestratorPipelineState) => this.handleSharedPublicSpaceGate(state),
       },
       {
         id: 'unsupported-slash-command-gate',
@@ -492,11 +493,11 @@ export class CoreOrchestrator implements IMessageBroker {
     return true;
   }
 
-  private async handleDiscordPublicServerGate(state: CoreOrchestratorPipelineState): Promise<boolean> {
+  private async handleSharedPublicSpaceGate(state: CoreOrchestratorPipelineState): Promise<boolean> {
     const { ctx, rawText } = state;
     if (
       !rawText ||
-      ctx.platform !== 'discord' ||
+      resolveSurfaceProfileForChannel(ctx.platform).isSharedPublicSpace !== true ||
       !ctx.isGroup ||
       ctx.transport !== 'text' ||
       !this.discordSurfacePolicyService.isPublicServerMode()
@@ -505,7 +506,8 @@ export class CoreOrchestrator implements IMessageBroker {
     }
 
     if (rawText.startsWith('/')) {
-      await this.deliverOutput(ctx, 'On public Discord, use Zavorth slash commands in allowed channels.', rawText);
+      const profileLabel = resolveSurfaceProfileForChannel(ctx.platform).label;
+      await this.deliverOutput(ctx, `On public ${profileLabel}, use Zavorth slash commands in allowed channels.`, rawText);
     }
     return true;
   }
@@ -663,7 +665,7 @@ export class CoreOrchestrator implements IMessageBroker {
         inlineData: ctx.inlineData,
         identity: this.resolveSurfaceIdentityHints(ctx.platform),
         surfacePolicy:
-          ctx.platform === 'discord'
+          resolveSurfaceProfileForChannel(ctx.platform).isSharedPublicSpace === true
             ? {
                 publicServerMode: this.discordSurfacePolicyService.isPublicServerMode(),
                 forceApprovalForExecution: this.discordSurfacePolicyService.isPublicServerMode() && ctx.isGroup,
