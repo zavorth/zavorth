@@ -93,45 +93,46 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--zv-canvas-text-primary);
-  font-size: 12.5px;
+  color: #f4f4f5;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
 
 .zv-canvas-brand-mark svg {
-  color: var(--zv-canvas-accent-emerald);
+  color: #a1a1aa;
+  width: 14px;
+  height: 14px;
 }
 
-.zv-canvas-title {
-  font-size: 12.5px;
-  font-weight: 550;
-  color: var(--zv-canvas-text-primary);
-  margin: 0;
-  white-space: nowrap;
+.zv-canvas-platform-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f4f4f5;
+  letter-spacing: -0.01em;
 }
 
 .zv-canvas-crumb-sep {
-  color: var(--zv-canvas-text-muted);
-  font-size: 11px;
+  color: #52525b;
+  font-size: 12px;
+  font-weight: 400;
+  user-select: none;
+  padding: 0 1px;
 }
 
-.zv-canvas-session-crumb {
-  font-family: var(--zv-canvas-font-mono);
-  font-size: 10.5px;
-  color: var(--zv-canvas-text-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  padding: 1.5px 6px;
-  border-radius: var(--zv-canvas-radius-sm);
-  border: 1px solid var(--zv-canvas-stroke-hairline);
+.zv-canvas-title {
+  font-size: 13px;
+  font-weight: 400;
+  color: #a1a1aa;
+  margin: 0;
   white-space: nowrap;
-  max-width: 90px;
   overflow: hidden;
   text-overflow: ellipsis;
-  display: inline-block;
-  vertical-align: middle;
-  flex-shrink: 0;
+  max-width: 320px;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
 }
 
 /* Studio Design Mode Segmented Control */

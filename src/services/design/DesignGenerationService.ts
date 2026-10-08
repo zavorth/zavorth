@@ -140,11 +140,15 @@ export class DesignGenerationService {
           },
         ];
 
+        logger.info(`[DesignGenerationService] Invoking LLM for prototype generation ("${title}")...`);
+        const startTime = Date.now();
         const response: LlmResponse = await this.llmProvider.chat(messages, undefined, {
           modelName: input.model,
           temperature: 0.2,
-          maxTokens: 4096,
+          maxTokens: 8192,
         });
+        const elapsed = Date.now() - startTime;
+        logger.info(`[DesignGenerationService] LLM responded in ${elapsed}ms (${response.content?.length ?? 0} chars)`);
 
         if (response.tokens) {
           const promptTokens = response.tokens.input;
@@ -240,37 +244,62 @@ export class DesignGenerationService {
 
   private buildSystemPrompt(tokens: DesignTokenSet): string {
     return [
-      'You are the Zavorth Studio Universal Visual Engine.',
-      'Generate a complete, modern, interactive living HTML prototype that conforms to the following guidelines:',
+      'You are the Zavorth Studio Universal Visual Engine, an elite product designer adhering to world-class standards (Claude Design, Apple HIG, Linear).',
+      'Generate a complete, modern, interactive living HTML prototype following these strict requirements:',
       '1. Return a single complete HTML5 document starting with <!doctype html>.',
       '2. Include the Tailwind browser runtime (<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>).',
-      '3. Embed design tokens in :root CSS custom properties based on this specification:',
+      '3. Viewport & Mobile Safe Areas:',
+      '   - Always include: <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">',
+      '   - Reset box-sizing on all elements: * { box-sizing: border-box; }',
+      '   - Protect iOS Safe Areas: body { overflow-x: hidden; padding-top: max(16px, env(safe-area-inset-top, 47px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 34px)); }',
+      '4. Visual Aesthetics & Big Tech Polish:',
+      '   - Avoid harsh pitch-black with neon clichés. Use refined editorial palettes: warm sandy/paper neutrals (#faf9f6) or rich, velvety dark slates (#0f1117, #161822) paired with subtle borders (border border-white/10 or border-black/5) and noble accents (warm amber #f59e0b, bronze, or muted emerald).',
+      '   - Generous, ergonomic spacing, rounded-2xl cards, crisp typography hierarchy (font-sans, tracking-tight headings, elegant secondary text in zinc-400), and soft layered shadows.',
+      '5. Embed design tokens in :root CSS custom properties based on this specification:',
       `   --zv-bg: ${tokens.color.bg};`,
       `   --zv-surface: ${tokens.color.surface};`,
       `   --zv-border: ${tokens.color.border};`,
       `   --zv-primary: ${tokens.color.primary};`,
       `   --zv-text: ${tokens.color.text};`,
       `   --zv-muted: ${tokens.color.muted};`,
-      '4. Crucial: Every significant interactive, navigation, and content element MUST include a stable anchor attribute: data-zv-id="<unique-semantic-id>" (e.g. data-zv-id="nav-header", data-zv-id="main-action-btn", data-zv-id="card-item-1").',
-      '5. Include working interactive state management via vanilla JavaScript inside a <script> tag (e.g., reactive counter, tab switching, modal/drawer toggle, or filterable list).',
-      '6. Never output conversational pleasantries, explanations, or text outside the code block.',
+      '6. Stable Element Anchors: Every significant interactive, navigation, and content element MUST include a stable anchor attribute: data-zv-id="<unique-semantic-id>" (e.g. data-zv-id="nav-header", data-zv-id="main-action-btn", data-zv-id="service-card-1").',
+      '7. Vanilla JS Interactivity: Include working, delightful interactive state management inside a <script> tag (e.g., card selection, tab switching, modal toggle, booking flow steps).',
+      '8. Reasoning Constraint: Keep internal thoughts under 50 words. Focus 100% of your tokens on immediately producing the complete HTML document.',
+      '9. Output only the HTML document wrapped in a single ```html ``` code block. Never output conversational filler or text outside the code block.',
     ].join('\n');
   }
 
   private extractHtmlFromResponse(content: string, title: string, tokens: DesignTokenSet): string {
-    const trimmed = content.trim();
-    const htmlBlockRegex = /```(?:html)?\s*([\s\S]*?)```/i;
-    const match = trimmed.match(htmlBlockRegex);
-    const candidate = match ? match[1]?.trim() : trimmed;
-
-    if (candidate && candidate.toLowerCase().includes('<!doctype html>')) {
-      return candidate;
+    let candidate = content.trim();
+    const htmlBlockMatch = candidate.match(/```(?:html)?\s*([\s\S]*?)```/i);
+    if (htmlBlockMatch && htmlBlockMatch[1]) {
+      candidate = htmlBlockMatch[1].trim();
+    } else {
+      const openFence = candidate.match(/^```(?:html)?\s*([\s\S]*)/i);
+      if (openFence && openFence[1]) {
+        candidate = openFence[1].trim();
+      }
     }
-    if (candidate && candidate.toLowerCase().includes('<html')) {
-      return `<!doctype html>\n${candidate}`;
+
+    if (candidate.toLowerCase().includes('<!doctype html>')) {
+      return this.ensureDocumentClosed(candidate);
+    }
+    if (candidate.toLowerCase().includes('<html')) {
+      return this.ensureDocumentClosed(`<!doctype html>\n${candidate}`);
     }
 
     return this.wrapFragmentIntoDocument(candidate || '<div>Generated Interface</div>', title, tokens);
+  }
+
+  private ensureDocumentClosed(html: string): string {
+    let result = html.trim();
+    if (!result.toLowerCase().includes('</body>')) {
+      result += '\n</body>';
+    }
+    if (!result.toLowerCase().includes('</html>')) {
+      result += '\n</html>';
+    }
+    return result;
   }
 
   private wrapFragmentIntoDocument(fragment: string, title: string, tokens: DesignTokenSet): string {
@@ -278,10 +307,13 @@ export class DesignGenerationService {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>${title}</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     :root {
       --zv-bg: ${tokens.color.bg};
       --zv-surface: ${tokens.color.surface};
@@ -294,6 +326,9 @@ export class DesignGenerationService {
       background-color: var(--zv-bg);
       color: var(--zv-text);
       font-family: ${tokens.typography.sans};
+      overflow-x: hidden;
+      padding-top: max(16px, env(safe-area-inset-top, 47px));
+      padding-bottom: max(16px, env(safe-area-inset-bottom, 34px));
     }
   </style>
 </head>

@@ -76,7 +76,8 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
         const response = await this.client.chat.completions.create({
           model: options?.modelName || this.defaultModel,
           messages: convertChatMessagesToOpenAI(messages),
-          max_tokens: this.maxTokens,
+          max_tokens: options?.maxTokens ?? this.maxTokens,
+          temperature: options?.temperature,
           tools: mergedTools,
           tool_choice: mergedTools ? 'auto' : undefined,
           ...nativeToolPayload.extraBody,
@@ -90,14 +91,23 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
         }
 
         const toolCalls: ToolCall[] = extractFunctionToolCalls(choice.message.tool_calls);
+        const reasoningContent = (choice.message as unknown as { reasoning_content?: string })?.reasoning_content;
+        const tokens = response.usage
+          ? {
+              input: response.usage.prompt_tokens,
+              output: response.usage.completion_tokens,
+            }
+          : undefined;
+
         return {
-          content: choice.message.content || null,
+          content: choice.message.content || reasoningContent || null,
           toolCalls,
           finishReason: choice.finish_reason || 'stop',
           metadata: {
             ...nativeToolPayload.metadata,
             ...this.providerMetadata,
           },
+          tokens,
         };
       } catch (error: unknown) {
         if (isProviderAbortError(error, options?.signal)) {

@@ -223,6 +223,7 @@ export interface CanvasWorkspaceSnapshot {
 export interface CanvasPanelProps {
   initialTab?: CanvasTabKind | CanvasTabId;
   activeTab?: CanvasTabKind | CanvasTabId;
+  initialSidebarTab?: 'tweaks' | 'inspector' | 'critique';
   initialViewportDevice?: 'desktop' | 'tablet' | 'mobile';
   activeSessionId?: string;
   codeContent?: string;
@@ -809,7 +810,8 @@ function buildDefaultCanvasHtml(isDark = true): string {
 
 export function ZavorthControlCanvasPanel({
   initialViewportDevice = 'desktop',
-  initialTab = 'editor',
+  initialSidebarTab,
+  initialTab = initialSidebarTab ? 'variants' : 'editor',
   activeTab: controlledTab,
   activeSessionId,
   codeContent: controlledCodeContent,
@@ -1080,7 +1082,9 @@ export function ZavorthControlCanvasPanel({
   const [tokenOverrides, setTokenOverrides] = useState<Record<string, string>>({});
   const [isTweaksOpen, setIsTweaksOpen] = useState(true);
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
-  const [sidebarTab, setSidebarTab] = useState<'tweaks' | 'inspector' | 'critique'>('tweaks');
+  const [sidebarTab, setSidebarTab] = useState<'tweaks' | 'inspector' | 'critique'>(
+    initialSidebarTab ?? (initialTab === 'critique' ? 'critique' : 'tweaks')
+  );
   const [isCommentCardOpen, setIsCommentCardOpen] = useState(false);
   const [commentCardText, setCommentCardText] = useState('Add a dark mode toggle');
   const [activeThemeKey, setActiveThemeKey] = useState<'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink'>('stone');
@@ -1623,6 +1627,7 @@ export function ZavorthControlCanvasPanel({
     <section
       className={`zv-canvas-panel zv-canvas-panel--${currentViewMode}`}
       data-testid="zv-canvas-panel"
+      data-session-id={activeSessionId}
       data-active-tab={currentTab}
       data-view-mode={currentViewMode}
       data-canvas-root="true"
@@ -1630,38 +1635,20 @@ export function ZavorthControlCanvasPanel({
     >
       {/* Canvas Top Bar (Unified Single Bar - 48px Height) */}
       <header className="zv-canvas-header" data-testid="zv-canvas-header">
-        {/* Left: Brand + Session Crumb + Status Badge + Mode Picker */}
+        {/* Left: Platform Brand + Screen/Project Title */}
         <div className="zv-canvas-header-left">
           <div className="zv-canvas-brand-mark">
             <StudioBrandIcon />
-            <h2 className="zv-canvas-title">{t('studio.title', 'Interactive Canvas Workspace')}</h2>
+            <span className="zv-canvas-platform-name">Zavorth</span>
           </div>
-          {activeSessionId ? (
-            <>
-              <span className="zv-canvas-crumb-sep">/</span>
-              <span className="zv-canvas-session-crumb" title={`Active Session: ${activeSessionId}`}>
-                {activeSessionId}
-              </span>
-            </>
-          ) : null}
-          <button
-            type="button"
-            className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus} ${effectiveCritiqueDrawerOpen || (isRightSidebarOpen && sidebarTab === 'critique') ? 'zv-verifier-pill--open' : ''}`}
-            data-testid="zv-verifier-pill"
-            title={`Studio Verifier: ${effectiveVerifierLabel}`}
-            onClick={() => {
-              setIsRightSidebarOpen(true);
-              setSidebarTab('critique');
-              toggleCritiqueDrawer();
-            }}
-            aria-expanded={effectiveCritiqueDrawerOpen || (isRightSidebarOpen && sidebarTab === 'critique')}
-            aria-label={`Studio Verifier: ${effectiveVerifierLabel}`}
-          >
-            <span className="zv-verifier-dot" aria-hidden="true" />
-            <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
-          </button>
+          <span className="zv-canvas-crumb-sep">/</span>
+          <h2 className="zv-canvas-title">
+            {(currentTab === 'variants' && activeVariantId && activeVariant)
+              ? activeVariant.label
+              : (activeDoc?.name || activeDoc?.filename || t('studio.title', 'Interactive Canvas Workspace'))}
+          </h2>
           <span className="zv-sr-only" data-testid="zv-view-mode-badge">{currentViewMode.toUpperCase()}</span>
-          <div className="zv-canvas-design-mode-picker" data-testid="zv-canvas-design-mode">
+          <div className="zv-canvas-design-mode-picker zv-sr-only" data-testid="zv-canvas-design-mode">
             {(['draft', 'review', 'publish'] as const).map((mode) => (
               <button
                 key={mode}
@@ -3246,6 +3233,15 @@ export function ZavorthControlCanvasPanel({
                             <h3 className="zv-drawer-title">{t('studio.critique.title', 'UI Review & Quality Governance')}</h3>
                           </div>
                           <div className="zv-drawer-header-actions">
+                            <div
+                              className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus}`}
+                              data-testid="zv-verifier-pill"
+                              title={`Studio Verifier: ${effectiveVerifierLabel}`}
+                              aria-label={`Studio Verifier: ${effectiveVerifierLabel}`}
+                            >
+                              <span className="zv-verifier-dot" aria-hidden="true" />
+                              <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
+                            </div>
                             <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
                             <button
                               type="button"
@@ -3597,6 +3593,15 @@ export function ZavorthControlCanvasPanel({
               <div className="zv-canvas-critique-meta">
                 <span className="zv-canvas-icon"><CritiqueIcon /></span>
                 <strong>{t('studio.critique.title', 'UI Review & Quality Governance')}</strong>
+                <div
+                  className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus}`}
+                  data-testid="zv-verifier-pill"
+                  title={`Studio Verifier: ${effectiveVerifierLabel}`}
+                  aria-label={`Studio Verifier: ${effectiveVerifierLabel}`}
+                >
+                  <span className="zv-verifier-dot" aria-hidden="true" />
+                  <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
+                </div>
                 <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
               </div>
               <div className="zv-canvas-critique-actions">
@@ -4035,6 +4040,15 @@ export function ZavorthControlCanvasPanel({
               <h3 className="zv-drawer-title">{t('studio.critique.title', 'UI Review & Quality Governance')}</h3>
             </div>
             <div className="zv-drawer-header-actions">
+              <div
+                className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus}`}
+                data-testid="zv-verifier-pill"
+                title={`Studio Verifier: ${effectiveVerifierLabel}`}
+                aria-label={`Studio Verifier: ${effectiveVerifierLabel}`}
+              >
+                <span className="zv-verifier-dot" aria-hidden="true" />
+                <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
+              </div>
               <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
               <button
                 type="button"

@@ -3,6 +3,7 @@ import type { ToolDefinition, ILlmProvider } from '../../../providers/ILlmProvid
 import {
   DesignGenerationService,
   type DesignGenerateInput,
+  type DesignGenerationResult,
 } from '../../../services/design/DesignGenerationService.js';
 
 export class DesignGenerateTool extends BaseTool {
@@ -40,7 +41,8 @@ export class DesignGenerateTool extends BaseTool {
     required: ['prompt'],
   };
 
-  private readonly service: DesignGenerationService;
+  public readonly service: DesignGenerationService;
+  public lastResult: DesignGenerationResult | null = null;
 
   public constructor(options?: { service?: DesignGenerationService; llmProvider?: ILlmProvider | null }) {
     super();
@@ -67,6 +69,7 @@ export class DesignGenerateTool extends BaseTool {
     };
 
     const result = await this.service.generate(input);
+    this.lastResult = result;
 
     const costDisplay = result.usage.estimatedCostUsd !== undefined
       ? `$${result.usage.estimatedCostUsd.toFixed(5)} USD`

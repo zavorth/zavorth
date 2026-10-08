@@ -781,9 +781,10 @@ const isCanvasReady = true;
   });
 
   describe('Phase 3: Floating Prompt Composer & Quiet Verifier Pill Suite', () => {
-    it('renders Quiet Verifier Pill with default ready status in header chrome', () => {
+    it('renders Quiet Verifier Pill with default ready status in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
+          initialSidebarTab: 'critique',
           activeSessionId: 'sess-p3-verifier',
         }),
       );
@@ -795,9 +796,10 @@ const isCanvasReady = true;
       expect(html).toContain('Ready');
     });
 
-    it('renders Quiet Verifier Pill in mutating state during active generation', () => {
+    it('renders Quiet Verifier Pill in mutating state during active generation in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
+          initialSidebarTab: 'critique',
           activeSessionId: 'sess-p3-mutating',
           isGenerating: true,
           activeRound: 2,
@@ -808,9 +810,10 @@ const isCanvasReady = true;
       expect(html).toContain('Mutating (Round 2)');
     });
 
-    it('renders Quiet Verifier Pill in evaluating state when verifierStatus is evaluating', () => {
+    it('renders Quiet Verifier Pill in evaluating state when verifierStatus is evaluating in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
+          initialSidebarTab: 'critique',
           activeSessionId: 'sess-p3-eval',
           verifierStatus: 'evaluating',
         }),
@@ -820,9 +823,10 @@ const isCanvasReady = true;
       expect(html).toContain('Evaluating...');
     });
 
-    it('renders Quiet Verifier Pill in attention state when verifierStatus is attention', () => {
+    it('renders Quiet Verifier Pill in attention state when verifierStatus is attention in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
+          initialSidebarTab: 'critique',
           activeSessionId: 'sess-p3-attn',
           verifierStatus: 'attention',
         }),
@@ -832,7 +836,7 @@ const isCanvasReady = true;
       expect(html).toContain('Needs Review');
     });
 
-    it('renders Quiet Verifier Pill in verified state when critique passes', () => {
+    it('renders Quiet Verifier Pill in verified state when critique passes in Review panel', () => {
       const passingCritique: CanvasCritiqueReport = {
         score: 95,
         complianceLevel: 'AA',
@@ -841,6 +845,7 @@ const isCanvasReady = true;
 
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
+          initialSidebarTab: 'critique',
           activeSessionId: 'sess-p3-pass',
           critique: passingCritique,
         }),
@@ -871,6 +876,7 @@ const isCanvasReady = true;
     it('translates Quiet Verifier Pill and Composer placeholder when locale is pt-BR', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
+          initialSidebarTab: 'critique',
           activeSessionId: 'sess-p3-i18n',
           locale: 'pt-BR',
         }),
