@@ -2,7 +2,7 @@
 import crypto from 'crypto';
 import http from 'http';
 import https from 'https';
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import {
   ZAVORTH_PROVIDER_READINESS_MATRIX_CONTRACT_VERSION,
   type ZavorthProviderLiveProbeMode,
@@ -866,6 +866,7 @@ function resolveSecretRef(ref: string): string {
   const normalized = String(ref || '').trim();
   const envValue = process.env[normalized];
   if (envValue) return envValue.trim();
+  const config = readProviderRuntimeConfig();
   const key = normalized.toLowerCase();
   const mapped: Record<string, unknown> = {
     gemini_api_key: (config.geminiApiKeys && config.geminiApiKeys[0]) || config.geminiApiKey,
@@ -877,7 +878,7 @@ function resolveSecretRef(ref: string): string {
     puter_auth_token: config.puterAuthToken,
     opencode_api_key: config.openCodeApiKey,
     aigateway_base_url: config.AIGatewayBaseUrl,
-    aigateway_api_key: (config as typeof config & Record<string, unknown>).AIGatewayApiKey,
+    aigateway_api_key: config.AIGatewayApiKey,
   };
   const value = mapped[key];
   return typeof value === 'string' ? value.trim() : '';

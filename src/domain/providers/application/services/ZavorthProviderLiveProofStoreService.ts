@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
 import type { AccessRouteHealthInput } from '../../../../services/providers/catalog/AccessRouteResolutionService.js';
 import { logger } from '../../../../logger.js';
@@ -49,7 +49,7 @@ export class ZavorthProviderLiveProofStoreService {
   private readonly failedTtlMs: number;
 
   public constructor(runtime: ZavorthProviderLiveProofStoreRuntime = {}) {
-    this.projectRoot = runtime.projectRoot || config.projectRoot;
+    this.projectRoot = runtime.projectRoot || readProviderRuntimeConfig().projectRoot;
     this.now = runtime.now || (() => new Date());
     this.ttlMs = runtime.ttlMs || readPositiveInt(process.env.ZAVORTH_PROVIDER_LIVE_PROOF_TTL_MS) || DEFAULT_TTL_MS;
     this.failedTtlMs = runtime.failedTtlMs || readPositiveInt(process.env.ZAVORTH_PROVIDER_LIVE_PROOF_FAILED_TTL_MS) || DEFAULT_FAILED_TTL_MS;

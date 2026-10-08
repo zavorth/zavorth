@@ -1,7 +1,7 @@
 import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import {
   ZAVORTH_PROVIDER_LIVE_CANARY_VERSION,
   type ZavorthProviderLiveCanaryProviderEntry,
@@ -290,7 +290,7 @@ export class ZavorthProviderLiveCanaryService {
 
   private buildProviderEntries(requestedProviderName?: string | null): ZavorthProviderLiveCanaryProviderEntry[] {
     const requested = normalizeNullable(requestedProviderName);
-    const preferred = normalizeNullable(this.llmRuntime.getPreferredProviderName?.()) || normalizeNullable(config.llmProvider) || '';
+    const preferred = normalizeNullable(this.llmRuntime.getPreferredProviderName?.()) || normalizeNullable(readProviderRuntimeConfig().llmProvider) || '';
     const candidates = unique([
       requested,
       preferred,
