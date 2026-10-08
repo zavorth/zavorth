@@ -39,17 +39,46 @@ export function parseSelfModificationArgs(rawArgs: string):
   };
 }
 
+/** Roles that may apply self-modification changes, on every current or future surface. */
+const SELF_MODIFICATION_ROLES: ReadonlySet<string> = new Set(['owner', 'trusted']);
+
+/**
+ * Strict owner resolution contract matching ActorAccessService.isOwnerOnSurface
+ * (surface, platformActorRef). Injected by the caller so this predicate stays
+ * pure; callers bind it to the unified owner-resolution service.
+ */
+export interface SelfModificationOwnerResolution {
+  isOwnerOnSurface(surface: string, platformActorRef: string): boolean;
+}
+
+/**
+ * Surface-agnostic authority gate for applying self-modification changes.
+ * The actor must be proven owner or trusted on the surface that originated the
+ * request: trusted/owner standing arrives via the surface role table (roles),
+ * and owner standing can additionally be composed through the strict
+ * ActorAccessService.isOwnerOnSurface resolution bound by the caller.
+ * Missing role evidence denies on every surface (fail-closed).
+ */
 export function canApplySelfModification(
-  ctx: Pick<IMessageContext, 'platform' | 'isGroup'>,
-  telegramRoles: string[],
+  ctx: Pick<IMessageContext, 'platform' | 'userId' | 'isGroup'>,
+  roles: readonly string[],
+  ownerResolution?: SelfModificationOwnerResolution | null,
 ): boolean {
   if (ctx.isGroup) {
     return false;
   }
 
-  if (ctx.platform === 'telegram') {
-    return telegramRoles.some((role) => ['owner', 'trusted'].includes(role));
+  const provenRoles = roles.some((role) => SELF_MODIFICATION_ROLES.has(String(role || '').trim().toLowerCase()));
+  if (provenRoles) {
+    return true;
   }
 
-  return true;
+  const surface = String(ctx.platform || '').trim().toLowerCase();
+  const platformActorRef = String(ctx.userId || '').trim();
+  if (ownerResolution && surface && platformActorRef) {
+    return ownerResolution.isOwnerOnSurface(surface, platformActorRef);
+  }
+
+  // Fail closed: unproven authority never applies self-modification changes.
+  return false;
 }

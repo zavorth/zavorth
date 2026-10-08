@@ -618,6 +618,8 @@ export class CoreOrchestrator implements IMessageBroker {
               surface: String(ctx.platform || channel || 'unknown'),
               userId: ctx.userId,
               chatId: ctx.chatId,
+              // Fail-closed: only channel-attested owner/trusted standing proves a writable role.
+              actorRole: ctx.policyContextProvider?.().ownerOrTrusted === true ? 'trusted' : null,
             }),
           },
         },

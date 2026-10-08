@@ -89,10 +89,11 @@ describe('ZavorthLearningLegacyMigration honesty', () => {
       userMessage: 'ok',
       assistantText: 'ok',
       allowLearningWrite: true,
+      actorRole: 'owner',
     });
     expect(write.mode).toBeDefined();
 
-    // whatsapp non-allowlisted chat skips durable write
+    // anonymous actor (no role proof) skips durable write on any surface
     const blocked = await runtime.recordSuccessfulTurn({
       surface: 'whatsapp',
       userId: 'stranger',
@@ -103,7 +104,7 @@ describe('ZavorthLearningLegacyMigration honesty', () => {
     });
     expect(blocked.mode).toBe('skipped-no-write-permission');
 
-    // whatsapp allowlisted chat may write path
+    // any surface with a proven owner/trusted role may write (channel-agnostic)
     const allowed = await runtime.recordSuccessfulTurn({
       surface: 'whatsapp',
       userId: 'wa-chat-1',
@@ -111,6 +112,7 @@ describe('ZavorthLearningLegacyMigration honesty', () => {
       userMessage: 'oi',
       assistantText: 'ola',
       allowLearningWrite: null,
+      actorRole: 'trusted',
     });
     expect(allowed.mode).not.toBe('skipped-no-write-permission');
   });

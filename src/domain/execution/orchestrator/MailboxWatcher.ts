@@ -265,10 +265,13 @@ export class MailboxWatcher {
           args: (step.args && typeof step.args === 'object' ? step.args : {}) as Record<string, unknown>,
         }));
       if (new Set(toolCalls.map((call) => call.name)).size < 3) return;
+      const metadataRole = task.metadata?.actorRole ?? null;
+      const actorRole = typeof metadataRole === 'string' && metadataRole.trim() ? metadataRole : null;
       const allowed = isLearningWriteAllowed({
         surface: task.source,
         userId: task.user_id,
         chatId: task.chat_id,
+        actorRole,
       });
       if (!allowed) return;
       const trajectory: TrajectoryTurn[] = [

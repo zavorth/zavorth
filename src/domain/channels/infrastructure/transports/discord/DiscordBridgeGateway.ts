@@ -560,6 +560,11 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
           surface: 'discord',
           userId: envelope.author.id,
           chatId,
+          actorRole: config.discordOwnerUserIds.includes(String(envelope.author.id))
+            ? 'owner'
+            : config.discordOperatorUserIds.includes(String(envelope.author.id))
+              ? 'trusted'
+              : null,
         }),
       },
     });

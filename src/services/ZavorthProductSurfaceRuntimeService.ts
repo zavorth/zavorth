@@ -43,6 +43,8 @@ export type ProductSurfaceTurnInput = {
   chatId?: string | null;
   /** When false, inject path is unchanged but post-turn durable write is skipped. */
   allowLearningWrite?: boolean | null;
+  /** Role proven by the surface that owns the actor; absent denies durable learning write. */
+  actorRole?: string | null;
 };
 
 export type ProductSurfaceContextInput = {
@@ -182,6 +184,7 @@ export class ZavorthProductSurfaceRuntimeService {
       userId,
       chatId,
       allowLearningWrite: input.allowLearningWrite,
+      actorRole: input.actorRole,
     })) {
       return { ok: false, mode: 'skipped-no-write-permission', appliedPreferences: 0, draftedSkills: 0 };
     }

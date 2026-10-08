@@ -212,6 +212,19 @@ export class TelegramPermissionController {
     return ctx.from?.id?.toString() ?? null;
   }
 
+  /**
+   * Shallow-clones the grammY Context (prototype preserved) carrying the
+   * originating surface for audit attribution in task approval decisions.
+   */
+  private withDecisionSurface(ctx: Context): Context {
+    const decisionCtx: Context = Object.assign(
+      Object.create(Object.getPrototypeOf(ctx)),
+      ctx,
+      { surface: 'telegram' } as const,
+    );
+    return decisionCtx;
+  }
+
   private currentChatId(ctx: Context): string {
     return ctx.chat?.id != null ? String(ctx.chat.id) : '';
   }
@@ -228,12 +241,12 @@ export class TelegramPermissionController {
   ): Promise<boolean> {
     if (parsed.action === 'deny') {
       await ctx.answerCallbackQuery({ text: 'Denying...' }).catch(() => undefined);
-      await this.taskApproval.handleRejection(ctx, parsed.reference);
+      await this.taskApproval.handleRejection(this.withDecisionSurface(ctx), parsed.reference);
       return true;
     }
     const choice = toTaskApprovalChoice(parsed.scope);
     await ctx.answerCallbackQuery({ text: `Allow ${choice}...` }).catch(() => undefined);
-    await this.taskApproval.handleApproval(ctx, `${parsed.reference} ${choice}`);
+    await this.taskApproval.handleApproval(this.withDecisionSurface(ctx), `${parsed.reference} ${choice}`);
     return true;
   }
 
@@ -352,9 +365,9 @@ export class TelegramPermissionController {
     if (!permission) return;
 
     if (permission.choice === 'deny') {
-      await this.taskApproval.handleRejection(ctx, permission.taskId);
+      await this.taskApproval.handleRejection(this.withDecisionSurface(ctx), permission.taskId);
     } else {
-      await this.taskApproval.handleApproval(ctx, `${permission.taskId} ${permission.choice}`);
+      await this.taskApproval.handleApproval(this.withDecisionSurface(ctx), `${permission.taskId} ${permission.choice}`);
     }
     resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(permission.taskId);
   }
@@ -382,7 +395,7 @@ export class TelegramPermissionController {
         try {
           this.assertUserIsAdmin(ctx);
           this.assertHostWritable();
-          await this.taskApproval.handleApproval(ctx, `${pending.approvalId} once`);
+          await this.taskApproval.handleApproval(this.withDecisionSurface(ctx), `${pending.approvalId} once`);
           resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(pending.approvalId);
           return true;
         } catch {
@@ -422,9 +435,9 @@ export class TelegramPermissionController {
       this.assertUserIsAdmin(ctx);
       this.assertHostWritable();
       if (permission.choice === 'deny') {
-        await this.taskApproval.handleRejection(ctx, permission.taskId);
+        await this.taskApproval.handleRejection(this.withDecisionSurface(ctx), permission.taskId);
       } else {
-        await this.taskApproval.handleApproval(ctx, `${permission.taskId} ${permission.choice}`);
+        await this.taskApproval.handleApproval(this.withDecisionSurface(ctx), `${permission.taskId} ${permission.choice}`);
       }
       resolveChannelSurfaceOps().clearPendingApprovalsByApprovalId(permission.taskId);
       return true;

@@ -14,6 +14,19 @@ export interface TaskDecisionContext {
   reply(text: string, options?: Record<string, unknown>): Promise<unknown>;
   from?: { id?: number | string } | null;
   chat?: { id?: number | string | null; type?: string } | null;
+  /** Originating surface for audit attribution; absent resolves to 'system'. */
+  surface?: string | null;
+}
+
+/** Attribution fallback when the decision context carries no originating surface. */
+const UNKNOWN_DECISION_SURFACE = 'system';
+
+/** Never invent a channel name: only a context-provided surface or 'system'. */
+function resolveDecisionSurface(ctx: TaskDecisionContext): string {
+  const surface = String(ctx?.surface || '')
+    .trim()
+    .toLowerCase();
+  return surface || UNKNOWN_DECISION_SURFACE;
 }
 
 export type TaskApprovalServiceDeps = {
@@ -43,6 +56,7 @@ export class TaskApprovalService {
   public async handleApproval(ctx: TaskDecisionContext, args: string): Promise<void> {
     const approvalManager = new ApprovalManager(this.deps.taskManager);
     const userId = ctx.from?.id?.toString() || null;
+    const decisionSurface = resolveDecisionSurface(ctx);
     let taskId = '';
     let choice: 'once' | 'session' | 'always' | 'deny' | 'approve' = 'once';
 
@@ -70,12 +84,12 @@ export class TaskApprovalService {
         workspaceId: currentTask.workspace || null,
         sessionId: currentTask.chat_id || null,
         actorId: userId,
-        surface: 'telegram',
+        surface: decisionSurface,
       });
 
       const requiredHighRiskPin = this.highRiskConfirmation.requiresPin(currentTask);
       const task = approvalManager.processApproval(taskId, 'approve', {
-        surface: 'telegram',
+        surface: decisionSurface,
         actor: userId,
         highRiskConfirmation: this.highRiskConfirmation,
       });
@@ -86,7 +100,7 @@ export class TaskApprovalService {
         actor: userId,
         at: new Date().toISOString(),
         required_high_risk_pin: requiredHighRiskPin,
-        source: 'telegram_approve',
+        source: `${decisionSurface}_approve`,
         permissionChoice: remembered.choice,
         permissionScope: remembered.scope,
       });
@@ -100,6 +114,7 @@ export class TaskApprovalService {
       await this.recordTaskApprovalAudit(task, 'approve', userId, {
         requiredHighRiskPin,
         choice: remembered.choice,
+        surface: decisionSurface,
       });
       this.syncWorkflowApprovalDecision(task, 'approve', `Approval recorded (${remembered.choice}).`);
       await ctx.reply(
@@ -113,6 +128,7 @@ export class TaskApprovalService {
       await this.recordTaskApprovalTelemetry(task, 'approve', 'approved', userId, {
         requiredHighRiskPin,
         choice: remembered.choice,
+        surface: decisionSurface,
       });
       await this.resumeApprovedTaskOrWorkflow(ctx, task);
     } catch (error: unknown) {
@@ -125,6 +141,7 @@ export class TaskApprovalService {
       await this.recordTaskApprovalTelemetry(task, 'approve', 'failed', userId, {
         taskId,
         errorMessage: message,
+        surface: decisionSurface,
       });
       await ctx.reply(`I could not process this approval.\n\nReason: ${message}`);
     }
@@ -133,6 +150,7 @@ export class TaskApprovalService {
   public async handleRejection(ctx: TaskDecisionContext, taskIdOrArgs: string): Promise<void> {
     const approvalManager = new ApprovalManager(this.deps.taskManager);
     const userId = ctx.from?.id?.toString() || null;
+    const decisionSurface = resolveDecisionSurface(ctx);
     let taskId =
       String(taskIdOrArgs || '')
         .trim()
@@ -155,12 +173,14 @@ export class TaskApprovalService {
         action: 'reject',
         actor: userId,
         at: new Date().toISOString(),
-        source: 'telegram_reject',
+        source: `${decisionSurface}_reject`,
       });
       this.deps.persistTask(task);
-      await this.recordTaskApprovalAudit(task, 'reject', userId);
+      await this.recordTaskApprovalAudit(task, 'reject', userId, { surface: decisionSurface });
       this.syncWorkflowApprovalDecision(task, 'reject', 'Approval rejected by the operator.');
-      await this.recordTaskApprovalTelemetry(task, 'reject', 'rejected', userId);
+      await this.recordTaskApprovalTelemetry(task, 'reject', 'rejected', userId, {
+        surface: decisionSurface,
+      });
       await ctx.reply(`Done. Task ${task.task_id.substring(0, 8)} was rejected and I will not continue it.`);
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -168,6 +188,7 @@ export class TaskApprovalService {
       await this.recordTaskApprovalTelemetry(undefined, 'reject', 'failed', userId, {
         taskId,
         errorMessage: message,
+        surface: decisionSurface,
       });
       await ctx.reply(`I could not record this rejection.\n\nReason: ${message}`);
     }
@@ -330,7 +351,7 @@ export class TaskApprovalService {
     try {
       await this.deps.telemetryRuntime.record({
         traceId: this.resolveTaskApprovalTraceId(task, payload.taskId),
-        source: 'telegram-permission-controller',
+        source: 'task-approval-service',
         eventType: `task.approval.${action}`,
         status,
         payload: {

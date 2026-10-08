@@ -66,6 +66,9 @@ function buildContext(): Context & { reply: jest.Mock } {
     from: { id: USER_ID },
     chat: { id: CHAT_ID },
     reply: jest.fn().mockResolvedValue(undefined),
+    // Mirrors production wiring: TelegramPermissionController clones the
+    // transport context with surface: 'telegram' for task approval decisions.
+    surface: 'telegram',
   } as unknown as Context & { reply: jest.Mock };
 }
 

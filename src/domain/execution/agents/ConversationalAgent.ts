@@ -50,7 +50,6 @@ import { ProceduralSkillSynthesizer } from '../../../skills/ProceduralSkillSynth
 import { getProductSurfaceRuntime } from '../../../services/ZavorthProductSurfaceRuntimeService.js';
 import { isLearnedKnowledgeEnabled, buildLearnedKnowledgeInject } from '../../../services/learned-knowledge/index.js';
 import { ToolResultPruningService } from '../../../services/compression/ToolResultPruningService.js';
-import { defaultChannelGatewayRegistry } from '../../../gateways/ChannelGatewayRegistry.js';
 import { AutomaticTrajectoryCompactorService } from '../../../services/compression/AutomaticTrajectoryCompactorService.js';
 import { DynamicModelCatalogService } from '../../../services/providers/catalog/DynamicModelCatalogService.js';
 import { formatAboutYouInject } from '../../../services/learned-knowledge/AboutYouService.js';
@@ -132,6 +131,8 @@ type ConversationalChatOptions = {
   executionEscalation?: ConversationalStructuredEscalation | null;
   /** When false, post-turn durable learning write is skipped (e.g. non-operator Telegram). */
   allowLearningWrite?: boolean | null;
+  /** Role proven by the surface that owns the actor context; absent denies durable learning write. */
+  actorRole?: string | null;
   forceStrong?: boolean | null;
   effortHigh?: boolean | null;
   llmRole?: 'default' | 'strong' | 'background' | null;
@@ -634,14 +635,11 @@ const hallucinationSignals = classifyHallucinationTurn({
         userId: options?.userId,
         chatId: options?.chatId,
         allowLearningWrite: options?.allowLearningWrite,
+        actorRole: options?.actorRole,
       });
     } catch {
-      // Module load failure: fail closed on multi-tenant-looking surfaces; allow only explicit true.
-      const surfaceHint = String(surface || '');
-      const looksPublic = defaultChannelGatewayRegistry.isPublicSurface(surfaceHint);
-      learningWriteAllowed =
-        options?.allowLearningWrite === true ||
-        (options?.allowLearningWrite !== false && !looksPublic && Boolean(String(options?.userId || '').trim()));
+      // Gate failure: fail closed — only the role-governed gate may grant the write.
+      learningWriteAllowed = false;
     }
     try {
       const toolsOk = toolFailures.length === 0;
@@ -723,6 +721,7 @@ const hallucinationSignals = classifyHallucinationTurn({
         options?.surface || 'conversational',
         options?.userId,
         options?.allowLearningWrite,
+        options?.actorRole,
         options?.chatId,
       );
     }
@@ -1110,6 +1109,7 @@ const hallucinationSignals = classifyHallucinationTurn({
     sourceSurface: string,
     userId?: string | null,
     allowLearningWrite?: boolean | null,
+    actorRole?: string | null,
     chatId?: string | null,
   ): void {
     if (!String(assistantText || '').trim()) return;
@@ -1121,6 +1121,7 @@ const hallucinationSignals = classifyHallucinationTurn({
         assistantText: String(assistantText || ''),
         toolCallCount: toolReceiptCount,
         allowLearningWrite,
+        actorRole,
         chatId: chatId || null,
       });
     } catch (error: unknown) { logger.debug('Product surface scheduling skipped', { error: asErrorLike(error) }); }

@@ -22,6 +22,8 @@ export interface MemoryRecallPipelineInput {
   readonly workspaceId?: string | null;
   /** Surface used by the learning write gate. */
   readonly surface?: string | null;
+  /** Actor role proven by the surface that owns the pipeline input; absent denies the write-back. */
+  readonly actorRole?: string | null;
   readonly limit?: number;
   /** Persist the recall summary as a provenance-tracked memory (write-gated). */
   readonly persist?: boolean;
@@ -197,6 +199,7 @@ export class MemoryRecallPipelineService {
       surface: input.surface,
       userId: input.userId,
       chatId: input.chatId,
+      actorRole: input.actorRole,
     });
     if (!authorized) {
       return { requested: true, written: false, memoryId: null, reason: 'learning-write-denied' };

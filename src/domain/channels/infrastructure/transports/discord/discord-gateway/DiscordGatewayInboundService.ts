@@ -25,6 +25,7 @@ import { TypingHeartbeat } from '../../../../../../channels/presence/TypingHeart
 import type { DiscordGatewayInteractionLike, DiscordGatewayMessageLike } from '../../../../../../gateways/channels/discord/DiscordGatewayTypes.js';
 
 import { DiscordGatewayReplyService } from '../../../../../../gateways/channels/discord/discord-gateway/DiscordGatewayReplyService.js';
+import { config } from '../../../../../../config/index.js';
 import { canActorWriteLearning } from '../../../../../../services/ZavorthLearningWriteAuth.js';
 
 type DiscordGatewayInboundServiceOptions = {
@@ -666,6 +667,11 @@ export class DiscordGatewayInboundService {
           surface: 'discord',
           userId: input.userId,
           chatId: input.chatId,
+          actorRole: config.discordOwnerUserIds.includes(String(input.userId))
+            ? 'owner'
+            : config.discordOperatorUserIds.includes(String(input.userId))
+              ? 'trusted'
+              : null,
         }),
       },
     });

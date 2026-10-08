@@ -491,22 +491,16 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     await ctx.reply(previewText);
   }
 
-  private canApplySelfModification(ctx: Pick<IMessageContext, 'platform' | 'userId' | 'isGroup'>): boolean {
+  private canApplySelfModification(
+    ctx: Pick<IMessageContext, 'platform' | 'userId' | 'isGroup' | 'policyContextProvider'>,
+  ): boolean {
     if (ctx.isGroup) {
       return false;
     }
 
-    if (ctx.platform === 'telegram') {
-      const roles = (config.telegramUserRoles[String(ctx.userId || '').trim()] || [])
-        .map((role) =>
-          String(role || '')
-            .trim()
-            .toLowerCase(),
-        )
-        .filter(Boolean);
-      return canApplySelfModification(ctx, roles);
-    }
-
-    return canApplySelfModification(ctx, []);
+    // Role source is the channel-attested policy context (owner/trusted);
+    // no provider means no role evidence, and the gate stays fail-closed.
+    const roles = ctx.policyContextProvider?.().ownerOrTrusted === true ? ['trusted'] : [];
+    return canApplySelfModification(ctx, roles);
   }
 }

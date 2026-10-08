@@ -144,6 +144,8 @@ export class WebAppRuntimeLearningRouteService {
             surface: isLoopback ? 'control' : 'control-api',
             userId,
             allowLearningWrite: isLoopback || Boolean(authUserId) || null,
+            // resolved.ok already proved auth session or loopback local UI identity above.
+            actorRole: 'owner',
           });
           if (!writeAllowed) {
             deps.writeJson(

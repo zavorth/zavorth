@@ -135,6 +135,9 @@ export function wireLegacyUnifiedGatewayAgentCallback(input: {
         surface: resolvedSurface,
         userId,
         chatId,
+        // Legacy gateway callback carries a surface-supplied userId with no
+        // loopback/auth proof here, so no role is claimed and the gate denies.
+        actorRole: null,
       }),
       workspaceContext: resolveLegacyUnifiedGatewayWorkspaceContext(metadata),
       styleHints: [
