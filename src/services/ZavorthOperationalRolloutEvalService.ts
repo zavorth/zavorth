@@ -18,6 +18,8 @@ import type {
 } from '../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type { ZavorthToolOrchestrationVerificationStatus } from '../contracts/ZavorthToolOrchestrationVerificationContract.js';
 import { ZavorthCrossSurfaceRuntimeProjectionService } from './ZavorthCrossSurfaceRuntimeProjectionService.js';
+import { isInteractiveWidgetSurface } from '../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
+import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 type Runtime = {
   now?: () => Date;
@@ -36,8 +38,15 @@ const DEFAULT_SURFACES: ZavorthCrossSurfaceProjectionSurface[] = [
   'command_center',
 ];
 
+// Capability gap (kept by name): plain-text affordances cannot distinguish the
+// messaging fallback channels from cli/api/command_center (plain-text profiles),
+// so isPlainTextSurface is not a faithful replacement for TEXT_FALLBACK_SURFACES.
 const TEXT_FALLBACK_SURFACES = new Set<ZavorthCrossSurfaceProjectionSurface>(['whatsapp', 'signal', 'imessage']);
-const BUTTON_SURFACES = new Set<ZavorthCrossSurfaceProjectionSurface>(['telegram', 'discord', 'web']);
+
+/** Interactive coverage is decided by surface profile affordances, not by channel name. */
+function supportsInteractiveProjection(surface: ZavorthCrossSurfaceProjectionSurface): boolean {
+  return isInteractiveWidgetSurface(resolveSurfaceProfileForChannel(surface));
+}
 
 export class ZavorthOperationalRolloutEvalService {
   private readonly now: () => Date;
@@ -453,7 +462,7 @@ function buildSurfaceCoverage(
       requiredFallbackPresent: TEXT_FALLBACK_SURFACES.has(surface)
         ? surfaceFindings.some((item) => item.code === 'fallback-coverage' && item.severity === 'pass')
         : true,
-      interactiveWhenSupported: BUTTON_SURFACES.has(surface)
+      interactiveWhenSupported: supportsInteractiveProjection(surface)
         ? surfaceFindings.some((item) => item.code === 'semantic-consistency' && item.severity === 'pass')
         : true,
     };

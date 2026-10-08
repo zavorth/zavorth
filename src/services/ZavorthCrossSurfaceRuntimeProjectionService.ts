@@ -20,6 +20,8 @@ import type {
   ZavorthToolRouteKind,
 } from '../contracts/ZavorthToolOrchestrationVerificationContract.js';
 import { ZavorthToolOrchestrationVerificationService } from './ZavorthToolOrchestrationVerificationService.js';
+import { isInteractiveWidgetSurface } from '../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
+import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 type Runtime = {
   now?: () => Date;
@@ -38,8 +40,15 @@ const DEFAULT_SURFACES: ZavorthCrossSurfaceProjectionSurface[] = [
   'command_center',
 ];
 
-const BUTTON_SURFACES = new Set<ZavorthCrossSurfaceProjectionSurface>(['telegram', 'discord', 'web']);
+// Capability gap (kept by name): the messaging fallback channels cannot be derived
+// from plain-text affordances — cli/api/command_center also resolve to plain-text
+// profiles, so isPlainTextSurface is not a faithful replacement for this set.
 const TEXT_FALLBACK_SURFACES = new Set<ZavorthCrossSurfaceProjectionSurface>(['whatsapp', 'signal', 'imessage']);
+
+/** Widget projection is decided by surface profile affordances, not by channel name. */
+function projectsInteractiveWidgets(surface: ZavorthCrossSurfaceProjectionSurface): boolean {
+  return isInteractiveWidgetSurface(resolveSurfaceProfileForChannel(surface));
+}
 
 export class ZavorthCrossSurfaceRuntimeProjectionService {
   private readonly now: () => Date;
@@ -170,7 +179,7 @@ function interactionModes(surface: ZavorthCrossSurfaceProjectionSurface): Zavort
   if (surface === 'cli') return ['table', 'text'];
   if (surface === 'api') return ['json'];
   if (surface === 'command_center') return ['dashboard_projection', 'text'];
-  if (BUTTON_SURFACES.has(surface)) return ['buttons', 'menu', 'text'];
+  if (projectsInteractiveWidgets(surface)) return ['buttons', 'menu', 'text'];
   return ['text'];
 }
 
@@ -368,7 +377,7 @@ function summaryForSurface(
   if (surface === 'cli') return `Operational table ready with ${runtime.summary.routes} routes and ${runtime.summary.verificationItems} verifications.`;
   if (surface === 'api') return `JSON payload ready for status ${runtime.status}.`;
   if (surface === 'command_center') return 'Safe view model for Dashboard, with no automatic visual change.';
-  if (BUTTON_SURFACES.has(surface)) return `Menus and buttons projected for status ${runtime.status}.`;
+  if (projectsInteractiveWidgets(surface)) return `Menus and buttons projected for status ${runtime.status}.`;
   return `Fallback textual equivalente projetado para status ${runtime.status}.`;
 }
 
@@ -381,7 +390,7 @@ function fallbackForSurface(
   if (surface === 'cli') return `Status ${status}. Use: ${actions.map((item) => item.command).join(' | ')}`;
   if (surface === 'api') return `GET /api/runtime/projection retorna status ${status}.`;
   if (surface === 'command_center') return `Dashboard can show status ${status}, waiting for visual approval for new cards.`;
-  if (BUTTON_SURFACES.has(surface)) return `${titleForSurface(surface)}: ${status}. Suggested action: ${primary}.`;
+  if (projectsInteractiveWidgets(surface)) return `${titleForSurface(surface)}: ${status}. Suggested action: ${primary}.`;
   return `${titleForSurface(surface)}: ${status}. Reply with the text command "${actions[0]?.command || '/status'}" to continue.`;
 }
 
