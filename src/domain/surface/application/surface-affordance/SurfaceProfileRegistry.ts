@@ -221,6 +221,10 @@ function buildProfileFromInput(input: RegisterSurfaceProfileInput): SurfaceProfi
     fallbackOrder,
     renderTarget,
     limits,
+    // Governance defaults: preset-declared, optionally overridden per channel.
+    defaultTrustMode: overrides?.defaultTrustMode ?? presetDef.governance.defaultTrustMode,
+    isSharedPublicSpace: overrides?.isSharedPublicSpace ?? presetDef.governance.isSharedPublicSpace,
+    requiresSandbox: overrides?.requiresSandbox ?? presetDef.governance.requiresSandbox,
   };
 }
 

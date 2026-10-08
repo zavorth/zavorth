@@ -4,6 +4,7 @@
  * Does not replace SurfaceResponse — profiles describe what a surface can render.
  */
 
+import type { IntelligenceTrustMode } from '../native/IntelligenceFabricContract.js';
 import type { SurfaceRenderTarget } from './SurfaceResponseContract.js';
 
 export const SURFACE_AFFORDANCE_CONTRACT_VERSION = 'surface-affordance/v1' as const;
@@ -98,6 +99,15 @@ export type SurfaceProfile = {
     maxActionsPerRow: number;
     maxButtons: number;
   };
+  /**
+   * Governance defaults declared per preset. Overridable per channel at
+   * registration; always materialized by the registry. Replaces name-based
+   * trust/approval/sandbox decisions by surface name in business logic.
+   */
+  defaultTrustMode?: IntelligenceTrustMode;
+  isSharedPublicSpace?: boolean;
+  /** Execution requests from this surface run in the sandbox (remote ingress). */
+  requiresSandbox?: boolean;
   /** Optional display alias used by some projection consumers. */
   displayName?: string | null;
   metadata?: Record<string, unknown>;
@@ -113,6 +123,9 @@ export type RegisterSurfaceProfileInput = {
     fallbackOrder: SurfaceAffordanceId[];
     limits: Partial<SurfaceProfile['limits']>;
     renderTarget: SurfaceRenderTarget | string;
+    defaultTrustMode: IntelligenceTrustMode;
+    isSharedPublicSpace: boolean;
+    requiresSandbox: boolean;
   }>;
 };
 

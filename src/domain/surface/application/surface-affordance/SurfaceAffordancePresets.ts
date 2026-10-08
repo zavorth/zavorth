@@ -5,6 +5,13 @@ import {
   type SurfaceAffordanceState,
   type SurfaceProfilePresetId,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
+import type { IntelligenceTrustMode } from '../../../../contracts/native/IntelligenceFabricContract.js';
+
+export type SurfacePresetGovernanceDefaults = {
+  defaultTrustMode: IntelligenceTrustMode;
+  isSharedPublicSpace: boolean;
+  requiresSandbox: boolean;
+};
 
 export type SurfacePresetDefinition = {
   preset: SurfaceProfilePresetId;
@@ -15,6 +22,8 @@ export type SurfacePresetDefinition = {
     maxActionsPerRow: number;
     maxButtons: number;
   };
+  /** Governance defaults for profiles built on this preset. */
+  governance: SurfacePresetGovernanceDefaults;
 };
 
 const DISABLED_BASE: SurfaceAffordanceMap = Object.fromEntries(
@@ -36,6 +45,8 @@ const CHAT_BASIC: SurfacePresetDefinition = {
     maxActionsPerRow: 1,
     maxButtons: 0,
   },
+  // Plain ingress channels chat with untrusted remote content: sandbox on.
+  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false, requiresSandbox: true },
 };
 
 const CHAT_INTERACTIVE: SurfacePresetDefinition = {
@@ -58,6 +69,8 @@ const CHAT_INTERACTIVE: SurfacePresetDefinition = {
     maxActionsPerRow: 2,
     maxButtons: 20,
   },
+  // Interactive chats host groups and public servers.
+  governance: { defaultTrustMode: 'balanced', isSharedPublicSpace: true, requiresSandbox: true },
 };
 
 const RICH_APP: SurfacePresetDefinition = {
@@ -80,6 +93,8 @@ const RICH_APP: SurfacePresetDefinition = {
     maxActionsPerRow: 3,
     maxButtons: 30,
   },
+  // Local operator surfaces are trusted to the owner; no remote ingress.
+  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false, requiresSandbox: false },
 };
 
 const CLI: SurfacePresetDefinition = {
@@ -99,6 +114,7 @@ const CLI: SurfacePresetDefinition = {
     maxActionsPerRow: 1,
     maxButtons: 0,
   },
+  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false, requiresSandbox: false },
 };
 
 const PRESET_DEFINITIONS: Record<SurfaceProfilePresetId, SurfacePresetDefinition> = {
@@ -122,6 +138,7 @@ export function getSurfacePresetDefinition(presetId: SurfaceProfilePresetId): Su
     affordances: { ...definition.affordances },
     fallbackOrder: [...definition.fallbackOrder],
     limits: { ...definition.limits },
+    governance: { ...definition.governance },
   };
 }
 
