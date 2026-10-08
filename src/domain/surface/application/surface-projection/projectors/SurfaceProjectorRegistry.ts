@@ -24,7 +24,15 @@ import { WebSurfaceProjector } from './WebSurfaceProjector.js';
 
 const builtinProjectors = new Map<string, SurfaceProjector>();
 const customProjectors = new Map<string, SurfaceProjector>();
-const plainFallback = new PlainSurfaceProjector();
+let builtinSeeded = false;
+let plainFallback: PlainSurfaceProjector | null = null;
+
+function getPlainFallback(): PlainSurfaceProjector {
+  if (!plainFallback) {
+    plainFallback = new PlainSurfaceProjector();
+  }
+  return plainFallback;
+}
 
 function seedBuiltinProjectors(): void {
   builtinProjectors.clear();
@@ -48,9 +56,21 @@ function seedBuiltinProjectors(): void {
   }
 }
 
-seedBuiltinProjectors();
+/**
+ * Seeds builtin projectors on first registry access instead of at module load:
+ * projector constructors import channel-capability modules that re-enter this
+ * registry, so eager seeding triggered a module-load cycle (TDZ) failure.
+ */
+function ensureSeeded(): void {
+  if (builtinSeeded) {
+    return;
+  }
+  builtinSeeded = true;
+  seedBuiltinProjectors();
+}
 
 export function registerSurfaceProjector(projector: SurfaceProjector): void {
+  ensureSeeded();
   if (!projector?.channel) {
     throw new Error('registerSurfaceProjector requires projector.channel');
   }
@@ -58,6 +78,7 @@ export function registerSurfaceProjector(projector: SurfaceProjector): void {
 }
 
 export function getSurfaceProjector(channel: string): SurfaceProjector {
+  ensureSeeded();
   const key = String(channel || '')
     .trim()
     .toLowerCase();
@@ -67,11 +88,12 @@ export function getSurfaceProjector(channel: string): SurfaceProjector {
     customProjectors.get(normalized) ||
     builtinProjectors.get(normalized) ||
     builtinProjectors.get(key) ||
-    plainFallback
+    getPlainFallback()
   );
 }
 
 export function listSurfaceProjectors(): SurfaceProjector[] {
+  ensureSeeded();
   const byChannel = new Map<string, SurfaceProjector>();
   for (const p of builtinProjectors.values()) {
     byChannel.set(p.channel, p);
@@ -84,6 +106,7 @@ export function listSurfaceProjectors(): SurfaceProjector[] {
 
 export function resetSurfaceProjectorRegistryForTests(): void {
   customProjectors.clear();
+  builtinSeeded = true;
   seedBuiltinProjectors();
 }
 
