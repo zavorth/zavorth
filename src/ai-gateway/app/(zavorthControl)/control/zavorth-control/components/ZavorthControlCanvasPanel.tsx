@@ -72,6 +72,7 @@ export interface CanvasVariantItem {
   id: string;
   label: string;
   name?: string;
+  codeContent?: string;
   previewUrl?: string | null;
   round?: number;
   promptTokens?: number;
@@ -222,6 +223,7 @@ export interface CanvasWorkspaceSnapshot {
 export interface CanvasPanelProps {
   initialTab?: CanvasTabKind | CanvasTabId;
   activeTab?: CanvasTabKind | CanvasTabId;
+  initialViewportDevice?: 'desktop' | 'tablet' | 'mobile';
   activeSessionId?: string;
   codeContent?: string;
   codeLanguage?: string;
@@ -753,695 +755,60 @@ function renderInlineMarkdown(text: string): React.ReactNode {
  * Interactive split-screen canvas workspace with 6 tab modes.
  */
 
-function buildMeditationAppHtml(
-  themeKey: 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' | 'custom' = 'stone',
-  headingScale = 100,
-  bodyScale = 100,
-  fontFamily: 'inter' | 'playfair' | 'jetbrains' | 'syne' = 'inter',
-  isDark = false,
-  customAccentHex?: string,
-): string {
-  const themes: Record<string, { bg: string; text: string; card: string; accent: string; border: string }> = {
-    stone: { bg: isDark ? '#141518' : '#f5f3ee', text: isDark ? '#f3f4f6' : '#18191b', card: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff', accent: '#c85d3e', border: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' },
-    moss: { bg: isDark ? '#131913' : '#f0f4ee', text: isDark ? '#f3f4f6' : '#192018', card: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff', accent: '#5b7553', border: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' },
-    mist: { bg: isDark ? '#14181d' : '#eef2f6', text: isDark ? '#f3f4f6' : '#1c2128', card: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff', accent: '#7b8794', border: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' },
-    clay: { bg: isDark ? '#1c1611' : '#fbf7f1', text: isDark ? '#f3f4f6' : '#231d16', card: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff', accent: '#c99a6b', border: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' },
-    dusk: { bg: '#171822', text: '#f3f4f6', card: 'rgba(255,255,255,0.07)', accent: '#8b8fb3', border: 'rgba(255,255,255,0.12)' },
-    sakura: { bg: isDark ? '#1c1414' : '#fcf5f5', text: isDark ? '#f3f4f6' : '#241a1a', card: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff', accent: '#d4a5a5', border: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' },
-    ink: { bg: '#101114', text: '#f9fafb', card: '#181a20', accent: '#e5e7eb', border: 'rgba(255,255,255,0.14)' },
-  };
-  const activeAccent = (themeKey === 'custom' && customAccentHex) ? customAccentHex : (themes[themeKey]?.accent || '#5b7553');
-  const t = themeKey === 'custom' && customAccentHex
-    ? { bg: isDark ? '#111216' : '#f8f7f5', text: isDark ? '#f3f4f6' : '#18191b', card: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff', accent: customAccentHex, border: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }
-    : (themes[themeKey] || themes.stone);
-
-  const fonts: Record<string, string> = {
-    inter: "'Inter', -apple-system, sans-serif",
-    playfair: "'Playfair Display', Georgia, serif",
-    jetbrains: "'JetBrains Mono', monospace",
-    syne: "'Syne', sans-serif",
-  };
-  const font = fonts[fontFamily] || fonts.inter;
-  const hScale = headingScale / 100;
-  const bScale = bodyScale / 100;
+function buildDefaultCanvasHtml(isDark = true): string {
+  const bg = isDark ? '#090a0f' : '#f8fafc';
+  const text = isDark ? '#f3f4f6' : '#0f172a';
+  const muted = isDark ? '#71717a' : '#64748b';
+  const border = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
 
   return `<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<style>
-*, *::before, *::after {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-}
-:root {
-  --zv-safe-area-top: max(16px, env(safe-area-inset-top, 47px));
-  --zv-safe-area-bottom: max(16px, env(safe-area-inset-bottom, 34px));
-}
-body {
-  padding-top: calc(var(--zv-safe-area-top) + 16px);
-  padding-bottom: calc(var(--zv-safe-area-bottom) + 68px);
-  padding-left: 16px;
-  padding-right: 16px;
-  background: ${t.bg};
-  color: ${t.text};
-  font-family: ${font};
-  -webkit-font-smoothing: antialiased;
-  min-height: 100vh;
-  user-select: none;
-}
-.zv-screen { display: none; }
-.zv-screen.active { display: block; animation: zvScreenFade 0.22s ease-out; }
-@keyframes zvScreenFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-/* App Header */
-.app-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
-.greeting { font-size: ${11 * bScale}px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; }
-.user-name { font-size: ${22 * hScale}px; font-weight: 750; margin: 3px 0 0 0; letter-spacing: -0.02em; }
-.status-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: ${t.card}; border: 1px solid ${t.border}; display: inline-flex; align-items: center; gap: 5px; }
-.status-dot { width: 6px; height: 6px; border-radius: 50%; background: ${t.accent}; display: inline-block; }
-
-/* Intention Card */
-.intention-card {
-  background: ${t.card};
-  border: 1px solid ${t.border};
-  border-radius: 18px;
-  padding: 16px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.03);
-}
-.intention-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: ${t.accent}; margin-bottom: 6px; }
-.intention-quote { font-size: ${13.5 * bScale}px; font-style: italic; line-height: 1.45; opacity: 0.88; }
-
-/* Section Label */
-.section-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.55; margin-bottom: 10px; }
-
-/* Audio Player Card */
-.player-card {
-  background: ${t.card};
-  border: 1px solid ${t.border};
-  border-radius: 20px;
-  padding: 16px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.03);
-}
-.player-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.player-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${t.accent}; }
-.player-title { font-size: ${17 * hScale}px; font-weight: 700; margin: 0 0 12px 0; }
-.player-track { display: flex; align-items: center; gap: 12px; }
-.play-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: ${t.accent};
-  color: #ffffff;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.15s ease, opacity 0.15s ease;
-  flex-shrink: 0;
-}
-.play-btn:active { transform: scale(0.92); }
-.track-info { flex: 1; }
-.track-progress-bg { width: 100%; height: 5px; background: rgba(0,0,0,0.08); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
-.track-progress-fill { width: 45%; height: 100%; background: ${t.accent}; border-radius: 3px; transition: width 0.3s ease; }
-.track-times { display: flex; justify-content: space-between; font-size: 10.5px; opacity: 0.6; }
-
-/* Quick Exercise Chips */
-.chips-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; width: 100%; }
-.chip-btn {
-  min-width: 0;
-  width: 100%;
-  background: ${t.card};
-  border: 1px solid ${t.border};
-  border-radius: 16px;
-  padding: 10px 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  color: ${t.text};
-  box-sizing: border-box;
-}
-.chip-btn:hover, .chip-btn:active { border-color: ${t.accent}; background: ${t.card}; transform: translateY(-1px); }
-.chip-btn svg { color: ${t.accent}; flex-shrink: 0; }
-.chip-label { font-size: 11px; font-weight: 600; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Interactive Meditate Screen */
-.breathe-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 0 20px 0;
-}
-.breathe-visualizer {
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  border: 2px solid ${t.accent};
-  background: radial-gradient(circle, ${t.accent}22 0%, transparent 70%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 20px;
-  transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.breathe-visualizer.breathing {
-  animation: breatheCycle 8s infinite ease-in-out;
-}
-@keyframes breatheCycle {
-  0%, 100% { transform: scale(0.9); }
-  50% { transform: scale(1.35); }
-}
-.breathe-phase { font-size: 13.5px; font-weight: 700; color: ${t.accent}; margin-bottom: 4px; }
-.breathe-timer { font-size: 11px; opacity: 0.65; }
-.breathe-control-btn {
-  background: ${t.accent};
-  color: #fff;
-  border: none;
-  padding: 10px 22px;
-  border-radius: 20px;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-.breathe-control-btn:active { transform: scale(0.96); }
-
-.presets-row { display: flex; gap: 8px; margin: 16px 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.preset-chip {
-  padding: 6px 14px;
-  border-radius: 12px;
-  background: ${t.card};
-  border: 1px solid ${t.border};
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.preset-chip.active { background: ${t.accent}; color: #fff; border-color: ${t.accent}; }
-
-/* Profile Screen */
-.streak-card {
-  background: ${t.card};
-  border: 1px solid ${t.border};
-  border-radius: 18px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-.streak-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: ${t.accent}22;
-  color: ${t.accent};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.streak-title { font-size: 14px; font-weight: 700; }
-.streak-sub { font-size: 11px; opacity: 0.6; margin-top: 2px; }
-
-/* 7-Day Chart */
-.chart-card {
-  background: ${t.card};
-  border: 1px solid ${t.border};
-  border-radius: 18px;
-  padding: 16px;
-  margin-bottom: 16px;
-}
-.chart-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.6; margin-bottom: 12px; }
-.chart-bars { display: flex; justify-content: space-between; align-items: flex-end; height: 90px; padding-top: 10px; }
-.chart-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
-.chart-bar-bg { width: 16px; height: 60px; background: rgba(0,0,0,0.06); border-radius: 8px; display: flex; align-items: flex-end; overflow: hidden; }
-.chart-bar-fill { width: 100%; background: ${t.accent}; border-radius: 8px; transition: height 0.3s; }
-.chart-day { font-size: 10px; font-weight: 600; opacity: 0.65; }
-
-/* Tab Bar (Native iOS HIG Dock) */
-.tab-bar {
-  position: fixed;
-  bottom: max(12px, env(safe-area-inset-bottom, 16px));
-  left: 16px;
-  right: 16px;
-  height: 52px;
-  background: ${isDark ? 'rgba(28, 30, 38, 0.94)' : 'rgba(255, 255, 255, 0.95)'};
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-radius: 26px;
-  border: 1px solid ${t.border};
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  align-items: center;
-  padding: 0 4px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
-  z-index: 99;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-.tab-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: ${isDark ? '#9ca3af' : '#6b7280'};
-  font-size: 11px;
-  font-weight: 550;
-  padding: 6px 0;
-  width: 100%;
-  min-width: 0;
-  border-radius: 18px;
-  transition: all 0.15s ease;
-  box-sizing: border-box;
-}
-.tab-btn span {
-  font-size: 11px;
-  font-weight: 550;
-  letter-spacing: -0.01em;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tab-btn.active {
-  color: ${t.accent};
-  background: ${t.accent}15;
-}
-.tab-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: ${bg}; color: ${text};
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .zv-empty-canvas {
+      text-align: center;
+      padding: 32px 20px;
+      max-width: 320px;
+    }
+    .zv-empty-icon {
+      width: 44px; height: 44px; margin: 0 auto 16px auto;
+      border-radius: 12px;
+      background: ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'};
+      border: 1px solid ${border};
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .zv-empty-title {
+      font-size: 15px; font-weight: 600; margin: 0 0 6px 0;
+      color: ${text};
+    }
+    .zv-empty-subtitle {
+      font-size: 13px; line-height: 1.5; color: ${muted}; margin: 0;
+    }
+  </style>
 </head>
 <body>
-
-<!-- SCREEN 1: HOME -->
-<div id="screen-home" class="zv-screen active">
-  <div class="app-header">
-    <div>
-      <div class="greeting">GOOD MORNING</div>
-      <div class="user-name">Jared</div>
-    </div>
-    <div class="status-badge"><span class="status-dot"></span> Mindful</div>
+  <div class="zv-empty-canvas">
+    <div class="zv-empty-icon">✨</div>
+    <div class="zv-empty-title">Living Canvas Ready</div>
+    <p class="zv-empty-subtitle">Prompt the AI engine or select a variant to render interactive UI components.</p>
   </div>
-
-  <div class="intention-card">
-    <div class="intention-tag">Daily Intention</div>
-    <div class="intention-quote">&ldquo;Let each breath return you to what is already whole.&rdquo;</div>
-  </div>
-
-  <div class="section-label">Soundscape In Focus</div>
-  <div class="player-card">
-    <div class="player-top">
-      <span class="player-tag">Ambient Flow</span>
-      <span style="font-size:11px;opacity:0.65;" id="zv-soundscape-status">Ready</span>
-    </div>
-    <div class="player-title" id="zv-player-title">Forest Rain &amp; Stream</div>
-    <div class="player-track">
-      <button type="button" class="play-btn" id="zv-play-btn" onclick="toggleAudio()" aria-label="Play/Pause Soundscape">
-        <svg id="play-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-      </button>
-      <div class="track-info">
-        <div class="track-progress-bg">
-          <div class="track-progress-fill" id="zv-progress-fill"></div>
-        </div>
-        <div class="track-times">
-          <span id="zv-time-elapsed">12:44</span>
-          <span>17:16 remaining</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="section-label">Quick Practices</div>
-  <div class="chips-grid">
-    <button type="button" class="chip-btn" onclick="switchTab('meditate')">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
-      <span class="chip-label">Breathwork</span>
-    </button>
-    <button type="button" class="chip-btn" onclick="switchTab('meditate')">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      <span class="chip-label">Soundscapes</span>
-    </button>
-    <button type="button" class="chip-btn" onclick="switchTab('profile')">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-      <span class="chip-label">Night Rest</span>
-    </button>
-  </div>
-</div>
-
-<!-- SCREEN 2: MEDITATE -->
-<div id="screen-meditate" class="zv-screen">
-  <div class="app-header">
-    <div>
-      <div class="greeting">BREATH &amp; FOCUS</div>
-      <div class="user-name">Meditate</div>
-    </div>
-  </div>
-
-  <div class="intention-card" style="text-align:center;">
-    <div class="breathe-container">
-      <div class="breathe-visualizer" id="zv-breathe-circle">
-        <div class="breathe-phase" id="zv-breathe-text">Inhale</div>
-        <div class="breathe-timer">4s rhythm</div>
-      </div>
-      <button type="button" class="breathe-control-btn" id="zv-breathe-toggle" onclick="toggleBreathing()">Start Breath Guide</button>
-    </div>
-  </div>
-
-  <div class="section-label">Select Ambient Frequency</div>
-  <div class="presets-row">
-    <button type="button" class="preset-chip active" onclick="selectPreset(this, 'Forest Rain & Stream')">Forest Rain</button>
-    <button type="button" class="preset-chip" onclick="selectPreset(this, 'Ocean Drift & Horizon')">Ocean Drift</button>
-    <button type="button" class="preset-chip" onclick="selectPreset(this, 'Zen Bell & Silence')">Zen Garden</button>
-    <button type="button" class="preset-chip" onclick="selectPreset(this, 'Night Rain Campfire')">Campfire</button>
-  </div>
-</div>
-
-<!-- SCREEN 3: PROFILE -->
-<div id="screen-profile" class="zv-screen">
-  <div class="app-header">
-    <div>
-      <div class="greeting">JOURNEY STATS</div>
-      <div class="user-name">Your Practice</div>
-    </div>
-  </div>
-
-  <div class="streak-card">
-    <div class="streak-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-    </div>
-    <div>
-      <div class="streak-title">7 Days Active Streak</div>
-      <div class="streak-sub">428 total mindful minutes recorded</div>
-    </div>
-  </div>
-
-  <div class="chart-card">
-    <div class="chart-title">Weekly Mindful Minutes</div>
-    <div class="chart-bars">
-      <div class="chart-col"><div class="chart-bar-bg"><div class="chart-bar-fill" style="height:45%;"></div></div><span class="chart-day">M</span></div>
-      <div class="chart-col"><div class="chart-bar-bg"><div class="chart-bar-fill" style="height:70%;"></div></div><span class="chart-day">T</span></div>
-      <div class="chart-col"><div class="chart-bar-bg"><div class="chart-bar-fill" style="height:60%;"></div></div><span class="chart-day">W</span></div>
-      <div class="chart-col"><div class="chart-bar-bg"><div class="chart-bar-fill" style="height:85%;"></div></div><span class="chart-day">T</span></div>
-      <div class="chart-col"><div class="chart-bar-bg"><div class="chart-bar-fill" style="height:50%;"></div></div><span class="chart-day">F</span></div>
-      <div class="chart-col"><div class="chart-bar-bg"><div class="chart-bar-fill" style="height:95%;"></div></div><span class="chart-day">S</span></div>
-      <div class="chart-col"><div class="chart-bar-bg"><div class="chart-bar-fill" style="height:80%;"></div></div><span class="chart-day">S</span></div>
-    </div>
-  </div>
-</div>
-
-<!-- BOTTOM NAVIGATION DOCK -->
-<nav class="tab-bar" aria-label="App Navigation">
-  <button type="button" class="tab-btn active" id="tab-home" onclick="switchTab('home')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-    <span>Home</span>
-  </button>
-  <button type="button" class="tab-btn" id="tab-meditate" onclick="switchTab('meditate')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-    <span>Meditate</span>
-  </button>
-  <button type="button" class="tab-btn" id="tab-profile" onclick="switchTab('profile')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    <span>Profile</span>
-  </button>
-</nav>
-
-<script>
-function switchTab(tabId) {
-  document.querySelectorAll('.zv-screen').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-  const s = document.getElementById('screen-' + tabId);
-  const t = document.getElementById('tab-' + tabId);
-  if (s) s.classList.add('active');
-  if (t) t.classList.add('active');
-}
-
-let isPlaying = false;
-let elapsed = 764;
-let playTimer = null;
-function toggleAudio() {
-  isPlaying = !isPlaying;
-  const btn = document.getElementById('zv-play-btn');
-  const bar = document.getElementById('zv-progress-fill');
-  const time = document.getElementById('zv-time-elapsed');
-  const status = document.getElementById('zv-soundscape-status');
-  if (isPlaying) {
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-    bar.style.width = '72%';
-    if (status) status.textContent = 'Playing';
-    playTimer = setInterval(() => {
-      elapsed++;
-      const m = Math.floor(elapsed / 60);
-      const s = elapsed % 60;
-      if (time) time.textContent = m + ':' + (s < 10 ? '0' : '') + s;
-    }, 1000);
-  } else {
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-    bar.style.width = '45%';
-    if (status) status.textContent = 'Paused';
-    clearInterval(playTimer);
-  }
-}
-
-let isBreathing = false;
-function toggleBreathing() {
-  isBreathing = !isBreathing;
-  const circle = document.getElementById('zv-breathe-circle');
-  const btn = document.getElementById('zv-breathe-toggle');
-  const txt = document.getElementById('zv-breathe-text');
-  if (isBreathing) {
-    circle.classList.add('breathing');
-    btn.textContent = 'Pause Exercise';
-    txt.textContent = 'Deep Inhale...';
-  } else {
-    circle.classList.remove('breathing');
-    btn.textContent = 'Start Breath Guide';
-    txt.textContent = 'Ready';
-  }
-}
-
-function selectPreset(el, name) {
-  document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
-  const pt = document.getElementById('zv-player-title');
-  if (pt) pt.textContent = name;
-}
-</script>
 </body>
 </html>`;
 }
 
-function buildSonicRadarHtml(
-  themeKey: 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' | 'custom' = 'stone',
-  headingScale = 100,
-  bodyScale = 100,
-  fontFamily: 'inter' | 'playfair' | 'jetbrains' | 'syne' = 'inter',
-  isDark = false,
-  customAccentHex?: string,
-): string {
-  const accent = customAccentHex || '#3b82f6';
-  const bg = isDark ? '#0f1117' : '#f4f6fb';
-  const text = isDark ? '#f8fafc' : '#111827';
-  const card = isDark ? 'rgba(255,255,255,0.06)' : '#ffffff';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<style>
-*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; }
-:root {
-  --zv-safe-top: max(16px, env(safe-area-inset-top, 47px));
-  --zv-safe-bottom: max(16px, env(safe-area-inset-bottom, 34px));
-}
-body {
-  padding: calc(var(--zv-safe-top) + 16px) 16px calc(var(--zv-safe-bottom) + 32px) 16px;
-  background: ${bg};
-  color: ${text};
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-  min-height: 100vh;
-  user-select: none;
-}
-.header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
-.title { font-size:22px; font-weight:750; letter-spacing: -0.02em; }
-.sub { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; opacity:0.6; }
-.radar-card { background:${card}; border-radius:18px; padding:18px; border:1px solid rgba(0,0,0,0.06); margin-bottom:16px; text-align:center; }
-.slider-group { display:flex; flex-direction:column; gap:12px; margin-top:14px; text-align:left; }
-.slider-row { display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; margin-bottom:4px; }
-.slider { width:100%; accent-color:${accent}; }
-</style></head><body>
-<div class="header"><div><div class="sub">FREQUENCY MIXER</div><div class="title">Sonic Waves</div></div><span style="font-size:11px;padding:4px 8px;border-radius:10px;background:${accent}22;color:${accent};font-weight:600;">ACTIVE</span></div>
-<div class="radar-card">
-  <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:${accent};">432Hz Binaural Field</div>
-  <div class="slider-group">
-    <div><div class="slider-row"><span>Rainfall</span><span>70%</span></div><input type="range" class="slider" value="70"></div>
-    <div><div class="slider-row"><span>White Noise</span><span>45%</span></div><input type="range" class="slider" value="45"></div>
-    <div><div class="slider-row"><span>Delta Waves</span><span>80%</span></div><input type="range" class="slider" value="80"></div>
-  </div>
-</div>
-</body></html>`;
-}
-
-function buildZenTimerHtml(
-  themeKey: 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' | 'custom' = 'stone',
-  headingScale = 100,
-  bodyScale = 100,
-  fontFamily: 'inter' | 'playfair' | 'jetbrains' | 'syne' = 'inter',
-  isDark = false,
-  customAccentHex?: string,
-): string {
-  const accent = customAccentHex || '#8b5cf6';
-  const bg = isDark ? '#121218' : '#f8f6fc';
-  const text = isDark ? '#f8fafc' : '#181822';
-  const card = isDark ? 'rgba(255,255,255,0.06)' : '#ffffff';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<style>
-*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; }
-:root {
-  --zv-safe-top: max(16px, env(safe-area-inset-top, 47px));
-  --zv-safe-bottom: max(16px, env(safe-area-inset-bottom, 34px));
-}
-body {
-  padding: calc(var(--zv-safe-top) + 16px) 16px calc(var(--zv-safe-bottom) + 32px) 16px;
-  background: ${bg};
-  color: ${text};
-  font-family: Georgia, serif;
-  min-height: 100vh;
-  user-select: none;
-}
-.header { text-align:center; margin-bottom:24px; }
-.title { font-size:22px; font-weight:700; }
-.timer-circle { width:140px; height:140px; border-radius:50%; border:3px solid ${accent}; margin:20px auto; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.time { font-size:32px; font-weight:700; font-family:monospace; }
-.btn { background:${accent}; color:#fff; border:none; padding:10px 24px; border-radius:20px; font-size:12px; cursor:pointer; }
-</style></head><body>
-<div class="header"><div class="title">Zen Silence</div><div style="font-size:12px;opacity:0.6;margin-top:4px;">Pure countdown &amp; stillness</div></div>
-<div class="timer-circle"><div class="time">15:00</div><small style="opacity:0.6;">remaining</small></div>
-<div style="text-align:center;margin-top:20px;"><button class="btn">Begin Bell</button></div>
-</body></html>`;
-}
-function buildPackFeedHtml(
-  themeKey: 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' = 'stone',
-  headingScale = 100,
-  bodyScale = 100,
-  fontFamily: 'inter' | 'playfair' | 'jetbrains' | 'syne' = 'inter',
-  isDark = false,
-): string {
-  const themes = {
-    stone: { bg: isDark ? '#141518' : '#faf8f5', text: isDark ? '#f3f4f6' : '#18191b', card: isDark ? '#1c1e24' : '#ffffff', accent: '#c85d3e' },
-    moss: { bg: isDark ? '#131913' : '#f4f7f2', text: isDark ? '#f3f4f6' : '#192018', card: isDark ? '#1a221b' : '#ffffff', accent: '#5b7553' },
-    mist: { bg: isDark ? '#14181d' : '#f2f5f8', text: isDark ? '#f3f4f6' : '#1c2128', card: isDark ? '#1c222b' : '#ffffff', accent: '#7b8794' },
-    clay: { bg: isDark ? '#1c1611' : '#fdf9f4', text: isDark ? '#f3f4f6' : '#231d16', card: isDark ? '#261f18' : '#ffffff', accent: '#c99a6b' },
-    dusk: { bg: '#1c1d26', text: '#f3f4f6', card: '#252733', accent: '#8b8fb3' },
-    sakura: { bg: isDark ? '#1c1414' : '#fdf5f5', text: isDark ? '#f3f4f6' : '#241a1a', card: isDark ? '#251b1b' : '#ffffff', accent: '#d4a5a5' },
-    ink: { bg: '#121316', text: '#f9fafb', card: '#1a1c22', accent: '#e5e7eb' },
-  };
-  const t = themes[themeKey] || themes.stone;
-  const fonts = {
-    inter: "'Inter', -apple-system, sans-serif",
-    playfair: "'Playfair Display', Georgia, serif",
-    jetbrains: "'JetBrains Mono', monospace",
-    syne: "'Syne', sans-serif",
-  };
-  const font = fonts[fontFamily] || fonts.inter;
-  const hScale = headingScale / 100;
-  const bScale = bodyScale / 100;
-
-  return '<!doctype html><html><head><meta charset="utf-8"><style>' +
-'body{margin:0;background:' + t.bg + ';color:' + t.text + ';font-family:' + font + ';display:flex;height:100vh;overflow:hidden}' +
-'.nav{width:200px;border-right:1px solid rgba(0,0,0,0.08);padding:24px 18px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}' +
-'.nav-brand{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:20px}' +
-'.nav-item{padding:8px 12px;border-radius:10px;font-size:13px;font-weight:550;color:#6b7280;text-decoration:none}' +
-'.nav-item--active{background:rgba(0,0,0,0.06);color:' + t.text + ';font-weight:700}' +
-'.main{flex:1;overflow-y:auto;padding:30px 36px;display:flex;flex-direction:column;gap:20px}' +
-'.feed-header{display:flex;justify-content:space-between;align-items:flex-start}' +
-'.date{font-size:12px;color:#6b7280;font-weight:500}' +
-'.title{font-size:' + (26 * hScale) + 'px;font-weight:750;margin:4px 0 6px 0}' +
-'.subtitle{font-size:' + (13.5 * bScale) + 'px;color:#6b7280}' +
-'.btn-new{background:#111827;color:#fff;padding:8px 16px;border-radius:10px;font-size:12.5px;font-weight:600;border:none;cursor:pointer}' +
-'.composer{background:' + t.card + ';border:1px solid rgba(0,0,0,0.08);border-radius:14px;padding:16px;display:flex;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,0.03)}' +
-'.avatar{width:36px;height:36px;border-radius:50%;background:#d97706;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}' +
-'.input{flex:1;border:none;outline:none;font-size:13.5px;font-family:inherit;background:transparent}' +
-'.post-card{background:' + t.card + ';border:1px solid rgba(0,0,0,0.08);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,0.03)}' +
-'.post-author{display:flex;align-items:center;gap:10px}' +
-'.post-text{font-size:' + (13.5 * bScale) + 'px;line-height:1.5;color:#4b5563}' +
-'.post-media-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:200px}' +
-'.post-media{border-radius:10px;background:repeating-linear-gradient(45deg,#e5e7eb,#e5e7eb 10px,#f3f4f6 10px,#f3f4f6 20px);display:flex;align-items:flex-end;padding:10px;font-size:11px;font-family:monospace;color:#6b7280}' +
-'.sidebar{width:260px;border-left:1px solid rgba(0,0,0,0.08);padding:24px 18px;display:flex;flex-direction:column;gap:18px;flex-shrink:0}' +
-'.side-card{background:' + t.card + ';border:1px solid rgba(0,0,0,0.08);border-radius:14px;padding:14px}' +
-'.side-title{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#6b7280;margin-bottom:10px}' +
-'</style></head><body>' +
-'<div class="nav">' +
-'  <div class="nav-brand">&#x25C9; Pack</div>' +
-'  <div class="nav-item nav-item--active">Feed</div>' +
-'  <div class="nav-item">Nearby</div>' +
-'  <div class="nav-item">Parks</div>' +
-'  <div class="nav-item">Playdates</div>' +
-'  <div class="nav-item">Bulletin <span style="color:#ef4444">&#x25CF;</span></div>' +
-'  <div class="nav-item">Messages</div>' +
-'</div>' +
-'<div class="main">' +
-'  <div class="feed-header">' +
-'    <div>' +
-'      <div class="date">Today &middot; Fri, Apr 17</div>' +
-'      <div class="title">Good morning, Biscuit.</div>' +
-'      <div class="subtitle">7 in your pack posted &middot; 32 dogs nearby &middot; 52&deg;F cloudy, good sniffing weather</div>' +
-'    </div>' +
-'    <button class="btn-new">+ New post</button>' +
-'  </div>' +
-'  <div class="composer">' +
-'    <div class="avatar">B</div>' +
-'    <input class="input" placeholder="What\'s Biscuit up to?">' +
-'  </div>' +
-'  <div class="post-card">' +
-'    <div class="post-author">' +
-'      <div class="avatar" style="background:#1f2937">O</div>' +
-'      <div><strong>Olive</strong> <small style="color:#9ca3af">Border Collie &middot; 14m</small></div>' +
-'    </div>' +
-'    <div class="post-text">Olive found a stick roughly the size of a canoe. She is not letting go. Please send help, snacks, a smaller stick.</div>' +
-'    <div class="post-media-grid">' +
-'      <div class="post-media"><span>olive + giant stick</span></div>' +
-'      <div class="post-media"><span>victory lap</span></div>' +
-'    </div>' +
-'  </div>' +
-'</div>' +
-'<div class="sidebar">' +
-'  <div class="side-card">' +
-'    <div class="side-title">Who\'s out right now &middot; <span style="color:#10b981">Live</span></div>' +
-'    <p style="font-size:13px;margin:0 0 4px 0"><strong>Prospect Park &mdash; Long Meadow</strong></p>' +
-'    <small style="color:#9ca3af">0.4 mi &middot; big dogs, off-leash hrs &middot; 9 dogs</small>' +
-'  </div>' +
-'  <div class="side-card">' +
-'    <div class="side-title">Local alerts</div>' +
-'    <div style="background:rgba(239,68,68,0.1);color:#dc2626;padding:8px;border-radius:8px;font-size:12px">' +
-'      <strong>alert</strong> Lost: senior beagle named Rufus' +
-'    </div>' +
-'  </div>' +
-'</div>' +
-'</body></html>';
-}
-
 export function ZavorthControlCanvasPanel({
+  initialViewportDevice = 'desktop',
   initialTab = 'editor',
   activeTab: controlledTab,
   activeSessionId,
@@ -1777,7 +1144,7 @@ export function ZavorthControlCanvasPanel({
     return () => window.removeEventListener('message', handleWindowMessage);
   }, [onToggleInspectorDrawer]);
 
-  const [viewportDevice, setViewportDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [viewportDevice, setViewportDevice] = useState<'desktop' | 'tablet' | 'mobile'>(initialViewportDevice);
   type MobileDeviceModel = 'iphone-17-pro' | 'galaxy-s26-ultra' | 'xiaomi-15-pro';
   const [mobileDeviceModel, setMobileDeviceModel] = useState<MobileDeviceModel>('iphone-17-pro');
   const [customColorHex, setCustomColorHex] = useState<string>('#5b7553');
@@ -2318,6 +1685,7 @@ export function ZavorthControlCanvasPanel({
           <div className="zv-canvas-viewport-device-bar" role="toolbar" aria-label="Device Viewport Switcher">
             <button
               type="button"
+              data-testid="zv-viewport-btn-desktop"
               className={`zv-viewport-btn ${viewportDevice === 'desktop' ? 'zv-viewport-btn--active' : ''}`}
               onClick={() => setViewportDevice('desktop')}
               aria-label={t('studio.viewport.desktop', 'Desktop 1440px')}
@@ -2328,6 +1696,7 @@ export function ZavorthControlCanvasPanel({
             </button>
             <button
               type="button"
+              data-testid="zv-viewport-btn-tablet"
               className={`zv-viewport-btn ${viewportDevice === 'tablet' ? 'zv-viewport-btn--active' : ''}`}
               onClick={() => setViewportDevice('tablet')}
               aria-label={t('studio.viewport.tablet', 'Tablet 768px')}
@@ -2338,6 +1707,7 @@ export function ZavorthControlCanvasPanel({
             </button>
             <button
               type="button"
+              data-testid="zv-viewport-btn-mobile"
               className={`zv-viewport-btn ${viewportDevice === 'mobile' ? 'zv-viewport-btn--active' : ''}`}
               onClick={() => setViewportDevice('mobile')}
               aria-label={t('studio.viewport.mobile', 'Mobile 375px')}
@@ -3348,7 +2718,7 @@ export function ZavorthControlCanvasPanel({
                                     title={`Preview ${variant.label || variant.name || variant.id}`}
                                     sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
                                     src={variant.previewUrl || previewUrl || undefined}
-                                    srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex)) : undefined}
+                                    srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                   />
                                 </div>
                                 {mobileDeviceModel === 'iphone-17-pro' && (
@@ -3364,7 +2734,7 @@ export function ZavorthControlCanvasPanel({
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
                                   sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
                                   src={variant.previewUrl || previewUrl || undefined}
-                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildPackFeedHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode)) : undefined}
+                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                 />
                               </div>
                             ) : (
@@ -3380,7 +2750,7 @@ export function ZavorthControlCanvasPanel({
                                   className="zv-canvas-variant-iframe"
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
                                   sandbox="allow-scripts"
-                                  srcDoc={controlledCodeContent || (index === 0 ? buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex) : index === 1 ? buildSonicRadarHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex) : buildZenTimerHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex))}
+                                  srcDoc={variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)}
                                 />
                               )
                             )}
@@ -3706,7 +3076,7 @@ export function ZavorthControlCanvasPanel({
                           </div>
 
                           <div className="zv-tweaks-footer-badge">
-                            <Zap size={13} /> <span>Instant Zero-Token Updates</span>
+                            <Zap size={13} /> <span>Live Dynamic Preview</span>
                           </div>
                         </div>
                       </div>
@@ -3887,11 +3257,6 @@ export function ZavorthControlCanvasPanel({
                                 ))}
                               </div>
                             </section>
-
-                            <div className="zv-canvas-zero-token-notice">
-                              <span className="zv-canvas-icon"><Zap size={12} /></span>
-                              <span>{t('studio.inspector.zeroTokenNotice', 'Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.')}</span>
-                            </div>
                           </div>
                         </div>
                       </div>
@@ -4250,11 +3615,6 @@ export function ZavorthControlCanvasPanel({
                   ))}
                 </div>
               </section>
-
-              <div className="zv-canvas-zero-token-notice">
-                <span className="zv-canvas-icon"><ZapIcon /></span>
-                <span>{t('studio.inspector.zeroTokenNotice', 'Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.')}</span>
-              </div>
             </div>
           </div>
         )}
@@ -4685,11 +4045,6 @@ export function ZavorthControlCanvasPanel({
                   ))}
                 </div>
               </section>
-
-              <div className="zv-canvas-zero-token-notice">
-                <span className="zv-canvas-icon"><ZapIcon /></span>
-                <span>{t('studio.inspector.zeroTokenNotice', 'Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.')}</span>
-              </div>
             </div>
           </div>
         </aside>

@@ -503,7 +503,7 @@ const isCanvasReady = true;
       expect(html).toContain('button.zv-cta-primary');
       expect(html).toContain('cta-btn-main');
       expect(html).toContain('148px × 42px');
-      expect(html).toContain('Zero-token instant physics');
+      expect(html).toContain('Active CSS Custom Properties');
     });
 
     it('renders Tab 10: WCAG 2.2 AA Critique and Auto-Fix Panel', () => {
@@ -1032,7 +1032,7 @@ const isCanvasReady = true;
       // Sliders
       expect(html).toContain('Heading Size');
       expect(html).toContain('Body Size');
-      expect(html).toContain('Instant Zero-Token Updates');
+      expect(html).toContain('Live Dynamic Preview');
     });
 
     it('renders toolbar action buttons for Tweaks, Comment, and Share Link', () => {

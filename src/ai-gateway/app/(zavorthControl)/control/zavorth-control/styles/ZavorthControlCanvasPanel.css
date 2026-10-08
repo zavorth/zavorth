@@ -1318,18 +1318,6 @@
   width: 140px;
 }
 
-.zv-canvas-zero-token-notice {
-  font-size: 11px;
-  color: var(--zv-canvas-text-muted);
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed var(--zv-canvas-stroke-hairline);
-  border-radius: var(--zv-canvas-radius-md);
-  padding: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* UI Critique & Scorecard */
 .zv-canvas-critique-scorecard {
   background: var(--zv-canvas-surface-card);
@@ -2182,12 +2170,12 @@
   color: #f3f4f6 !important;
 }
 
-/* AUTHENTIC 2026 MOBILE HARDWARE CHASSIS */
+/* AUTHENTIC 2026 MOBILE HARDWARE CHASSIS (NATIVE 19.5:9 RATIO - 393x852) */
 .zv-device-frame--mobile {
-  width: min(380px, calc(100% - 32px)) !important;
-  max-width: 380px !important;
-  height: min(670px, calc(100vh - 220px)) !important;
-  aspect-ratio: auto !important;
+  height: min(852px, calc(100vh - 180px)) !important;
+  aspect-ratio: 393 / 852 !important;
+  width: calc(min(852px, calc(100vh - 180px)) * (393 / 852)) !important;
+  max-width: calc(100% - 32px) !important;
   background: #000000 !important;
   border-radius: 48px !important;
   border: 8px solid #1c1d22 !important;
