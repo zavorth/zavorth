@@ -2184,12 +2184,12 @@
 
 /* AUTHENTIC 2026 MOBILE HARDWARE CHASSIS */
 .zv-device-frame--mobile {
-  height: min(540px, calc(100vh - 320px)) !important;
-  aspect-ratio: 393 / 820 !important;
-  width: auto !important;
-  max-width: 320px !important;
+  width: min(380px, calc(100% - 32px)) !important;
+  max-width: 380px !important;
+  height: min(670px, calc(100vh - 220px)) !important;
+  aspect-ratio: auto !important;
   background: #000000 !important;
-  border-radius: 46px !important;
+  border-radius: 48px !important;
   border: 8px solid #1c1d22 !important;
   box-shadow: 
     0 0 0 1px rgba(255, 255, 255, 0.18),
@@ -2201,7 +2201,7 @@
   z-index: 2 !important;
   display: flex !important;
   flex-direction: column !important;
-  margin: 16px auto !important;
+  margin: 12px auto !important;
   box-sizing: border-box !important;
 }
 
@@ -2211,12 +2211,12 @@
   top: 0 !important;
   left: 0 !important;
   right: 0 !important;
-  height: 48px !important;
+  height: 44px !important;
   background: transparent !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  padding: 0 24px !important;
+  padding: 0 22px !important;
   z-index: 25 !important;
   user-select: none !important;
   pointer-events: none !important;
@@ -2236,10 +2236,10 @@
   top: 9px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 116px !important;
-  height: 28px !important;
+  width: 96px !important;
+  height: 26px !important;
   background: #000000 !important;
-  border-radius: 18px !important;
+  border-radius: 16px !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
 }
 
@@ -2261,7 +2261,7 @@
   flex: 1 !important;
   width: 100% !important;
   height: 100% !important;
-  border-radius: 43px !important;
+  border-radius: 40px !important;
   overflow: hidden !important;
   background: #ffffff !important;
   position: relative !important;
@@ -2280,6 +2280,11 @@
   border-radius: 3px !important;
   z-index: 30 !important;
   pointer-events: none !important;
+}
+
+.zv-canvas-panel--dark .zv-iphone-home-indicator,
+.zv-iphone-home-indicator--dark {
+  background: rgba(255, 255, 255, 0.45) !important;
 }
 
 /* Live Prototype Iframe */

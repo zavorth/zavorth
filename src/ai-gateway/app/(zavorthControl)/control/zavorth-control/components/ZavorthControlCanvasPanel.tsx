@@ -789,12 +789,28 @@ function buildMeditationAppHtml(
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <style>
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-body {
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
   margin: 0;
-  padding: 56px 18px 90px 18px;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+:root {
+  --zv-safe-area-top: max(16px, env(safe-area-inset-top, 47px));
+  --zv-safe-area-bottom: max(16px, env(safe-area-inset-bottom, 34px));
+}
+body {
+  padding-top: calc(var(--zv-safe-area-top) + 16px);
+  padding-bottom: calc(var(--zv-safe-area-bottom) + 68px);
+  padding-left: 16px;
+  padding-right: 16px;
   background: ${t.bg};
   color: ${t.text};
   font-family: ${font};
@@ -809,7 +825,7 @@ body {
 /* App Header */
 .app-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
 .greeting { font-size: ${11 * bScale}px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; }
-.user-name { font-size: ${26 * hScale}px; font-weight: 750; margin: 3px 0 0 0; letter-spacing: -0.02em; }
+.user-name { font-size: ${22 * hScale}px; font-weight: 750; margin: 3px 0 0 0; letter-spacing: -0.02em; }
 .status-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: ${t.card}; border: 1px solid ${t.border}; display: inline-flex; align-items: center; gap: 5px; }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: ${t.accent}; display: inline-block; }
 
@@ -818,12 +834,12 @@ body {
   background: ${t.card};
   border: 1px solid ${t.border};
   border-radius: 18px;
-  padding: 16px 18px;
-  margin-bottom: 18px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.03);
 }
-.intention-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: ${t.accent}; margin-bottom: 6px; }
-.intention-quote { font-size: ${13 * bScale}px; font-style: italic; line-height: 1.45; opacity: 0.88; }
+.intention-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: ${t.accent}; margin-bottom: 6px; }
+.intention-quote { font-size: ${13.5 * bScale}px; font-style: italic; line-height: 1.45; opacity: 0.88; }
 
 /* Section Label */
 .section-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.55; margin-bottom: 10px; }
@@ -833,13 +849,13 @@ body {
   background: ${t.card};
   border: 1px solid ${t.border};
   border-radius: 20px;
-  padding: 18px;
-  margin-bottom: 18px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.03);
 }
 .player-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.player-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${t.accent}; }
-.player-title { font-size: ${18 * hScale}px; font-weight: 700; margin: 0 0 12px 0; }
+.player-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${t.accent}; }
+.player-title { font-size: ${17 * hScale}px; font-weight: 700; margin: 0 0 12px 0; }
 .player-track { display: flex; align-items: center; gap: 12px; }
 .play-btn {
   width: 40px;
@@ -862,24 +878,27 @@ body {
 .track-times { display: flex; justify-content: space-between; font-size: 10.5px; opacity: 0.6; }
 
 /* Quick Exercise Chips */
-.chips-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.chips-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; width: 100%; }
 .chip-btn {
+  min-width: 0;
+  width: 100%;
   background: ${t.card};
   border: 1px solid ${t.border};
-  border-radius: 14px;
-  padding: 12px 8px;
+  border-radius: 16px;
+  padding: 10px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
   transition: all 0.15s ease;
   color: ${t.text};
+  box-sizing: border-box;
 }
 .chip-btn:hover, .chip-btn:active { border-color: ${t.accent}; background: ${t.card}; transform: translateY(-1px); }
-.chip-btn svg { color: ${t.accent}; }
-.chip-label { font-size: 11px; font-weight: 600; text-align: center; }
+.chip-btn svg { color: ${t.accent}; flex-shrink: 0; }
+.chip-label { font-size: 11px; font-weight: 600; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Interactive Meditate Screen */
 .breathe-container {
@@ -890,8 +909,8 @@ body {
   padding: 24px 0 20px 0;
 }
 .breathe-visualizer {
-  width: 140px;
-  height: 140px;
+  width: 130px;
+  height: 130px;
   border-radius: 50%;
   border: 2px solid ${t.accent};
   background: radial-gradient(circle, ${t.accent}22 0%, transparent 70%);
@@ -915,7 +934,7 @@ body {
   background: ${t.accent};
   color: #fff;
   border: none;
-  padding: 10px 24px;
+  padding: 10px 22px;
   border-radius: 20px;
   font-size: 12.5px;
   font-weight: 600;
@@ -924,7 +943,7 @@ body {
 }
 .breathe-control-btn:active { transform: scale(0.96); }
 
-.presets-row { display: flex; gap: 8px; margin: 16px 0; overflow-x: auto; }
+.presets-row { display: flex; gap: 8px; margin: 16px 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .preset-chip {
   padding: 6px 14px;
   border-radius: 12px;
@@ -977,46 +996,60 @@ body {
 .chart-bar-fill { width: 100%; background: ${t.accent}; border-radius: 8px; transition: height 0.3s; }
 .chart-day { font-size: 10px; font-weight: 600; opacity: 0.65; }
 
-/* Tab Bar (Floating Navigation Dock) */
+/* Tab Bar (Native iOS HIG Dock) */
 .tab-bar {
   position: fixed;
-  bottom: 12px;
-  left: 18px;
-  right: 18px;
-  height: 54px;
-  background: ${isDark ? 'rgba(28, 30, 38, 0.92)' : 'rgba(255, 255, 255, 0.92)'};
+  bottom: max(12px, env(safe-area-inset-bottom, 16px));
+  left: 16px;
+  right: 16px;
+  height: 52px;
+  background: ${isDark ? 'rgba(28, 30, 38, 0.94)' : 'rgba(255, 255, 255, 0.95)'};
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-radius: 28px;
+  border-radius: 26px;
   border: 1px solid ${t.border};
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   align-items: center;
-  justify-content: space-around;
-  padding: 0 8px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  padding: 0 4px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
   z-index: 99;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 .tab-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   background: none;
   border: none;
   cursor: pointer;
   color: ${isDark ? '#9ca3af' : '#6b7280'};
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 6px 16px;
-  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 550;
+  padding: 6px 0;
+  width: 100%;
+  min-width: 0;
+  border-radius: 18px;
   transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+.tab-btn span {
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tab-btn.active {
   color: ${t.accent};
   background: ${t.accent}15;
 }
-.tab-btn svg { width: 17px; height: 17px; }
+.tab-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -1230,12 +1263,26 @@ function buildSonicRadarHtml(
   const bg = isDark ? '#0f1117' : '#f4f6fb';
   const text = isDark ? '#f8fafc' : '#111827';
   const card = isDark ? 'rgba(255,255,255,0.06)' : '#ffffff';
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-* { box-sizing: border-box; }
-body { margin:0; padding:56px 18px 80px 18px; background:${bg}; color:${text}; font-family:-apple-system, sans-serif; }
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; }
+:root {
+  --zv-safe-top: max(16px, env(safe-area-inset-top, 47px));
+  --zv-safe-bottom: max(16px, env(safe-area-inset-bottom, 34px));
+}
+body {
+  padding: calc(var(--zv-safe-top) + 16px) 16px calc(var(--zv-safe-bottom) + 32px) 16px;
+  background: ${bg};
+  color: ${text};
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  min-height: 100vh;
+  user-select: none;
+}
 .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
-.title { font-size:20px; font-weight:750; }
-.sub { font-size:11px; opacity:0.6; }
+.title { font-size:22px; font-weight:750; letter-spacing: -0.02em; }
+.sub { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; opacity:0.6; }
 .radar-card { background:${card}; border-radius:18px; padding:18px; border:1px solid rgba(0,0,0,0.06); margin-bottom:16px; text-align:center; }
 .slider-group { display:flex; flex-direction:column; gap:12px; margin-top:14px; text-align:left; }
 .slider-row { display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; margin-bottom:4px; }
@@ -1265,12 +1312,26 @@ function buildZenTimerHtml(
   const bg = isDark ? '#121218' : '#f8f6fc';
   const text = isDark ? '#f8fafc' : '#181822';
   const card = isDark ? 'rgba(255,255,255,0.06)' : '#ffffff';
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-* { box-sizing: border-box; }
-body { margin:0; padding:56px 18px 80px 18px; background:${bg}; color:${text}; font-family:Georgia, serif; }
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; }
+:root {
+  --zv-safe-top: max(16px, env(safe-area-inset-top, 47px));
+  --zv-safe-bottom: max(16px, env(safe-area-inset-bottom, 34px));
+}
+body {
+  padding: calc(var(--zv-safe-top) + 16px) 16px calc(var(--zv-safe-bottom) + 32px) 16px;
+  background: ${bg};
+  color: ${text};
+  font-family: Georgia, serif;
+  min-height: 100vh;
+  user-select: none;
+}
 .header { text-align:center; margin-bottom:24px; }
 .title { font-size:22px; font-weight:700; }
-.timer-circle { width:150px; height:150px; border-radius:50%; border:3px solid ${accent}; margin:20px auto; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.timer-circle { width:140px; height:140px; border-radius:50%; border:3px solid ${accent}; margin:20px auto; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .time { font-size:32px; font-weight:700; font-family:monospace; }
 .btn { background:${accent}; color:#fff; border:none; padding:10px 24px; border-radius:20px; font-size:12px; cursor:pointer; }
 </style></head><body>
@@ -3290,7 +3351,9 @@ export function ZavorthControlCanvasPanel({
                                     srcDoc={(!variant.previewUrl && !previewUrl) ? (controlledCodeContent || buildMeditationAppHtml(activeThemeKey, headingSizePercent, bodySizePercent, activeFontKey, isDarkMode, customColorHex)) : undefined}
                                   />
                                 </div>
-                                {mobileDeviceModel === 'iphone-17-pro' && <div className="zv-iphone-home-indicator" />}
+                                {mobileDeviceModel === 'iphone-17-pro' && (
+                                  <div className={`zv-iphone-home-indicator ${isDarkMode ? 'zv-iphone-home-indicator--dark' : ''}`} />
+                                )}
                                 {mobileDeviceModel === 'galaxy-s26-ultra' && <div className="zv-samsung-gesture-bar" />}
                                 {mobileDeviceModel === 'xiaomi-15-pro' && <div className="zv-xiaomi-gesture-bar" />}
                               </div>
