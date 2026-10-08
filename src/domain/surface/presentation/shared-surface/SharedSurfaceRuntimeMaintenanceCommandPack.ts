@@ -24,6 +24,14 @@ type SharedSurfaceRuntimeMaintenanceCommandPackDeps = {
 export class SharedSurfaceRuntimeMaintenanceCommandPack {
   constructor(private readonly deps: SharedSurfaceRuntimeMaintenanceCommandPackDeps) {}
 
+  /**
+   * Gap: kept by name — the maintenance notify transport is the Telegram Bot API
+   * push binding (launcher sendMessage); widget capability cannot attest delivery.
+   */
+  private resolveMaintenanceNotifyChatId(ctx: IMessageContext): string | null {
+    return ctx.platform === 'telegram' ? String(ctx.chatId || '').trim() || null : null;
+  }
+
   public async maybeHandle(ctx: IMessageContext, commandType: string, args: string): Promise<boolean> {
     switch (commandType) {
       case '/changes':
@@ -96,7 +104,7 @@ export class SharedSurfaceRuntimeMaintenanceCommandPack {
       reason: force ? `Reload supervised forcado via ${ctx.platform}.`
         : `Supervised reload requested via ${ctx.platform}.`,
       requestedBy: String(ctx.userId || 'unknown').trim() || 'unknown',
-      notifyChatId: ctx.platform === 'telegram' ? String(ctx.chatId || '').trim() || null : null,
+      notifyChatId: this.resolveMaintenanceNotifyChatId(ctx),
       forceRestart: force,
     });
 
@@ -155,7 +163,7 @@ export class SharedSurfaceRuntimeMaintenanceCommandPack {
         : dryRun ? `Autorepair planning requested via ${ctx.platform}.`
           : `Autorepair requested via ${ctx.platform}.`,
       requestedBy: String(ctx.userId || 'unknown').trim() || 'unknown',
-      notifyChatId: ctx.platform === 'telegram' ? String(ctx.chatId || '').trim() || null : null,
+      notifyChatId: this.resolveMaintenanceNotifyChatId(ctx),
       dryRun,
       force,
       goal: improve ? 'improve' : force ? 'repair' : 'auto',

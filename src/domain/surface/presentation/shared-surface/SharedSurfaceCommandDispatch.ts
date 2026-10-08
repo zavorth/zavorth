@@ -90,6 +90,8 @@ export async function preDispatchSharedSurfaceCommand(
   // Resolve command via parse only — free-text natural interceptors removed.
   // Natural packs are not invoked even when agent-first is disabled.
   const resolved = parsed || deps.parse(rawText);
+  // Gap: kept by name — the operational-command owner attest is Discord's policy
+  // service; no surface-agnostic owner proof source is wired into this dispatch.
   if (
     ctx.platform === 'discord' &&
     deps.discordSurfacePolicyService.isOperationalCommand(resolved.command_type) &&

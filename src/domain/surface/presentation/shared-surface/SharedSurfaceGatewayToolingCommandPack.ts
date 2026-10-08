@@ -336,6 +336,8 @@ export class SharedSurfaceGatewayToolingCommandPack {
     ctx: Pick<IMessageContext, 'platform' | 'userId' | 'isGroup'>,
     preferredZavorthBridgeModel: string | null,
   ) {
+    // Gap: kept by name — no surface-agnostic operational-owner attest reaches this
+    // pack (telegram provider proves owner/trusted only, missing the 'admin' operator).
     const isDiscordOperationalOwner =
       ctx.platform === 'discord' &&
       this.deps.discordSurfacePolicyService.canUseOperationalCommand(String(ctx.userId || '').trim(), {

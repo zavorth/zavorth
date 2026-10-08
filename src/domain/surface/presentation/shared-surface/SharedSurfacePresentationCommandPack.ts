@@ -7,6 +7,8 @@ import { getSharedSurfaceCommandContract } from '../../../../services/SharedSurf
 import type { RuntimeMaintenanceIntent } from './SharedSurfaceRuntimeMaintenanceCommandPack.js';
 import { createSurfaceResponse } from '../../application/surface-response/index.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import { resolveSurfaceProfileForChannel } from '../../application/surface-affordance/SurfaceProfileRegistry.js';
+import { isInteractiveWidgetSurface } from '../../application/surface-affordance/SurfaceCapabilityPredicates.js';
 
 export type SharedSurfacePresentationCommandPackDeps = {
   securityMeshService: Pick<ZavorthSecurityMeshService, 'buildSnapshot'>;
@@ -237,6 +239,8 @@ export class SharedSurfacePresentationCommandPack {
    * - `/help natural` → natural-language tips
    */
   public renderHelp(ctx: Pick<IMessageContext, 'platform' | 'userId' | 'isGroup'>, args: string = ''): string {
+    // Gap: kept by name — the operational-owner attest source is Discord's policy
+    // service; no surface-agnostic owner proof reaches this pack at runtime.
     const isDiscordOperationalOwner =
       ctx.platform === 'discord' &&
       this.deps.discordSurfacePolicyService.canUseOperationalCommand(String(ctx.userId || '').trim(), {
@@ -280,7 +284,10 @@ export class SharedSurfacePresentationCommandPack {
       '/learn = skill drafts · /learning = candidates',
       '',
       'Approvals (no long ids):',
-      '  Tap Approve/Reject when buttons appear',
+      // Button-tap hint is a UI detail shown only where buttons can render.
+      ...(isInteractiveWidgetSurface(resolveSurfaceProfileForChannel(ctx.platform))
+        ? ['  Tap Approve/Reject when buttons appear']
+        : []),
       '  /approve · /approve 1 · /reject · /reject 1',
       '  /mode approve · /mode approve 1 [once|session|host]',
       '',
@@ -290,6 +297,7 @@ export class SharedSurfacePresentationCommandPack {
       '  /help natural         natural-language tips',
     ];
 
+    // Gap: kept by name — this block reports Discord's own command-exposure policy.
     if (ctx.platform === 'discord') {
       if (discordExposure === 'minimal' || discordExposure === 'operator') {
         lines.push('', 'On Discord, public commands appear as native slash commands.');
@@ -356,6 +364,7 @@ export class SharedSurfacePresentationCommandPack {
       'Back: /help',
     ];
 
+    // Gap: kept by name — Discord exposure policy is reported by the Discord-owned source.
     if (ctx.platform === 'discord') {
       lines.push(
         '',
@@ -431,6 +440,8 @@ export class SharedSurfacePresentationCommandPack {
     const workerPid = snapshot.runtime.telegramWorker.alive ? snapshot.runtime.telegramWorker.pid : null;
     const discordLabel = snapshot.runtime.discordBridge.mode === 'native' ? 'Native Discord' : 'Discord bridge';
     const lastFailure = snapshot.tasks.recentFailures[0] || null;
+    // Gap: kept by name — operational-owner attest is Discord's policy service; the
+    // telegram provider only proves owner/trusted, not the canonical 'admin' operator.
     const isDiscordOperationalOwner =
       ctx.platform === 'discord' &&
       this.deps.discordSurfacePolicyService.canUseOperationalCommand(String(ctx.userId || '').trim(), {

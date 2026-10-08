@@ -10,6 +10,11 @@ import type {
 import type { ZavorthTenantGovernanceService } from '../../../../services/ZavorthTenantGovernanceService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
+import { resolveSurfaceProfileForChannel } from '../../application/surface-affordance/SurfaceProfileRegistry.js';
+import {
+  isInteractiveWidgetSurface,
+  isRichAppSurface,
+} from '../../application/surface-affordance/SurfaceCapabilityPredicates.js';
 type SharedSurfaceTenantGovernanceCommandPackDeps = {
   teamCatalogService: Pick<ZavorthTeamCatalogService, 'buildSnapshot'>;
 
@@ -369,8 +374,14 @@ export class SharedSurfaceTenantGovernanceCommandPack {
     const normalizedPlatform = String(tenant?.platform || '')
       .trim()
       .toLowerCase();
-    if (['discord', 'telegram', 'web'].includes(normalizedPlatform)) {
-      return normalizedPlatform;
+    if (!normalizedPlatform) {
+      return null;
+    }
+    // Mesh pre-selection follows widget/rich-app capability, not channel names;
+    // the render target is the mesh-resolvable id for the surface.
+    const profile = resolveSurfaceProfileForChannel(normalizedPlatform);
+    if (isInteractiveWidgetSurface(profile) || isRichAppSurface(profile)) {
+      return profile.renderTarget;
     }
     return null;
   }

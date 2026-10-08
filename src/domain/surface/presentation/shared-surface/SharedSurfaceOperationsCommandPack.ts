@@ -32,6 +32,15 @@ type SharedSurfaceOperationsCommandPackDeps = {
 export class SharedSurfaceOperationsCommandPack {
   constructor(private readonly deps: SharedSurfaceOperationsCommandPackDeps) {}
 
+  /**
+   * Gap: ZavorthAutomationActionService.sourceSurface is a closed delivery
+   * union (telegram|app|email|webhook) owned outside this pack, so only the
+   * delivery channels it declares can be attributed; others classify as 'app'.
+   */
+  private resolveAutomationSourceSurface(ctx: IMessageContext): 'telegram' | 'app' | 'email' | 'webhook' {
+    return ctx.platform === 'telegram' ? 'telegram' : 'app';
+  }
+
   public async maybeHandle(ctx: IMessageContext, commandType: string, args: string): Promise<boolean> {
     switch (commandType) {
       case '/hub':
@@ -213,7 +222,7 @@ export class SharedSurfaceOperationsCommandPack {
       const execution = await this.deps.automationActionService.execute({
         actionId: 'maintenance-on',
         requestedBy: String(ctx.userId || '').trim() || null,
-        sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+        sourceSurface: this.resolveAutomationSourceSurface(ctx),
       });
       await ctx.reply(this.formatAutomationActionReply(execution));
       return;
@@ -223,7 +232,7 @@ export class SharedSurfaceOperationsCommandPack {
       const execution = await this.deps.automationActionService.execute({
         actionId: 'maintenance-off',
         requestedBy: String(ctx.userId || '').trim() || null,
-        sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+        sourceSurface: this.resolveAutomationSourceSurface(ctx),
       });
       await ctx.reply(this.formatAutomationActionReply(execution));
       return;
@@ -233,7 +242,7 @@ export class SharedSurfaceOperationsCommandPack {
       const execution = await this.deps.automationActionService.execute({
         actionId: 'maintenance-run',
         requestedBy: String(ctx.userId || '').trim() || null,
-        sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+        sourceSurface: this.resolveAutomationSourceSurface(ctx),
       });
       await ctx.reply(this.formatAutomationActionReply(execution));
       return;
@@ -250,7 +259,7 @@ export class SharedSurfaceOperationsCommandPack {
             : (verb === 'reapprove' || verb === 'renew') ? 'reapprove' : 'remove',
         taskId: String(pauseMatch[2] || '').trim() || null,
         requestedBy: String(ctx.userId || '').trim() || null,
-        sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+        sourceSurface: this.resolveAutomationSourceSurface(ctx),
       });
       await ctx.reply(this.formatAutomationActionReply(execution));
       return;
@@ -260,7 +269,7 @@ export class SharedSurfaceOperationsCommandPack {
       actionId: 'create',
       intentText: normalizedArgs,
       requestedBy: String(ctx.userId || '').trim() || null,
-      sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+      sourceSurface: this.resolveAutomationSourceSurface(ctx),
     });
     await ctx.reply(this.formatAutomationActionReply(execution));
   }
@@ -301,7 +310,7 @@ export class SharedSurfaceOperationsCommandPack {
       actionId: 'create',
       intentText: normalizedArgs,
       requestedBy: String(ctx.userId || '').trim() || null,
-      sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+      sourceSurface: this.resolveAutomationSourceSurface(ctx),
     });
     await ctx.reply(this.formatAutomationActionReply(execution));
   }
@@ -343,7 +352,7 @@ export class SharedSurfaceOperationsCommandPack {
       actionId: 'create',
       intentText,
       requestedBy: String(ctx.userId || '').trim() || null,
-      sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+      sourceSurface: this.resolveAutomationSourceSurface(ctx),
     });
     await ctx.reply(this.formatAutomationActionReply(execution));
   }
@@ -369,7 +378,7 @@ export class SharedSurfaceOperationsCommandPack {
       actionId: 'remove',
       taskId,
       requestedBy: String(ctx.userId || '').trim() || null,
-      sourceSurface: ctx.platform === 'telegram' ? 'telegram' : 'app',
+      sourceSurface: this.resolveAutomationSourceSurface(ctx),
     });
     await ctx.reply(this.formatAutomationActionReply(execution));
   }
