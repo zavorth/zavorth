@@ -1,9 +1,10 @@
 import { logger } from '../../../../logger.js';
-import { ProviderRuntimeRouter } from '../../../../services/ProviderRuntimeRouter.js';
-import { ProviderRuntimeClientFactory, ProviderInvocationResult } from '../../../../services/ProviderRuntimeClientFactory.js';
-import { ProviderRuntimeRequest, ResolvedProviderRuntime } from '../../../../services/ModelSelectionService.js';
-import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
-import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
+import type { ProviderRuntimeRequest } from './ModelSelectionService.js';
+import type { ProviderInvocationResult } from './ProviderRuntimeClientFactory.js';
+import {
+  readProviderControlPlaneOps,
+  type ResolvedProviderRuntimeRoute,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
 export class ProviderInvocationService {
   private static instance: ProviderInvocationService;
@@ -19,8 +20,8 @@ export class ProviderInvocationService {
 
   public async invoke(request: ProviderRuntimeRequest, messages: unknown[]): Promise<ProviderInvocationResult> {
     const startMs = Date.now();
-    let resolved: ResolvedProviderRuntime | null = null;
-    const auditLogger = new SecurityAuditLogger();
+    let resolved: ResolvedProviderRuntimeRoute | null = null;
+    const auditLogger = readProviderControlPlaneOps().createSecurityAuditLogger();
     const wsId = request.workspaceId || 'system';
 
     if (wsId === 'system') {
@@ -28,11 +29,11 @@ export class ProviderInvocationService {
     }
 
     try {
-      const router = ProviderRuntimeRouter.getInstance();
-      resolved = await router.route(request);
+      const router = readProviderControlPlaneOps();
+      resolved = await router.routeProviderRuntime(request);
 
-      const factory = ProviderRuntimeClientFactory.getInstance();
-      const invoker = await factory.createInvoker(resolved);
+      const factory = readProviderControlPlaneOps();
+      const invoker = await factory.createProviderRuntimeInvoker(resolved);
 
       await auditLogger.logWorkspaceEvent({
         event: 'provider_invocation_started',
@@ -62,7 +63,7 @@ export class ProviderInvocationService {
 
       return result;
     } catch (error: unknown) {const durationMs = Date.now() - startMs;
-      const normalized = ErrorNormalizationService.getInstance().normalize(error);
+      const normalized = readProviderControlPlaneOps().getProviderErrorNormalizer().normalize(error);
       const errorCode = normalized.code;
 
       await auditLogger.logWorkspaceEvent({

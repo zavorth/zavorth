@@ -18,14 +18,30 @@ import type {
 } from '../../contracts/ModelPickerContract.js';
 import type {
   AccessRouteHealthInput,
+  CapabilitySourceNormalizer,
+  ConfiguredRuntimeProvider,
+  ContextImageCompressorPort,
+  DialectLearningSink,
   ModelSelectionServiceInput,
   ModelSelectionServiceResult,
   ProviderAccessRouteResolver,
+  ProviderAuditLogger,
   ProviderCatalogContractBuildRequest,
   ProviderControlPlaneOpsPort,
+  ProviderErrorNormalizer,
+  ProviderInvocationOutcome,
+  ProviderLlmRuntimeFacade,
+  ProviderProbeEvidenceStore,
+  ProviderRuntimeChatClient,
+  ProviderRuntimeInvoker,
+  ProviderRuntimeRequestMirror,
   RegisteredProviderCatalogEntry,
+  ResilientRoutePolicyEngine,
+  ResolvedProviderRuntimeRoute,
   ResolveWorkspaceLlmStrategyRequest,
   SelectedProfileBuildRequest,
+  ToolCallingCapabilityTracker,
+  ToolCallingEmulationAdapter,
   WorkspaceLlmStrategyResolution,
   WorkspaceTaskKind,
   WorkspaceTaskSubtype,
@@ -40,6 +56,26 @@ import { providerCatalogRegistry } from '../../services/providers/catalog/Provid
 import { ZavorthProviderLiveProofStoreService } from '../../services/ZavorthProviderLiveProofStoreService.js';
 import { resolveWorkspaceLlmStrategy } from '../../services/WorkspaceLlmProfile.js';
 import { ProviderFactory } from '../../providers/ProviderFactory.js';
+import { SecurityAuditLogger } from '../../services/SecurityAuditLogger.js';
+import { ErrorNormalizationService } from '../../services/ErrorNormalizationService.js';
+import { ResilientRoutePolicyService } from '../../services/ResilientRoutePolicyService.js';
+import { ProviderInvocationService } from '../../services/ProviderInvocationService.js';
+import { ProviderRuntimeRouter } from '../../services/ProviderRuntimeRouter.js';
+import { ProviderRuntimeClientFactory } from '../../services/ProviderRuntimeClientFactory.js';
+import { ProviderConfigService } from '../../services/ProviderConfigService.js';
+import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
+import { CapabilityProbeEvidenceStore } from '../../services/llm/CapabilityProbeEvidenceStore.js';
+import {
+  CapabilityNormalizationService,
+  DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
+} from '../../services/CapabilityNormalizationService.js';
+import {
+  ZavorthUniversalToolCallingAdapterService,
+  hasLikelyToolIntent,
+} from '../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { ModelToolCallingCapabilityTracker } from '../../services/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../services/llm/emulation/DialectLearningService.js';
+import { ContextImageCompressor } from '../../services/llm/compression/ContextImageCompressor.js';
 
 class ProviderControlPlaneOpsBridge implements ProviderControlPlaneOpsPort {
   public createAccessRouteResolver(): ProviderAccessRouteResolver {
@@ -76,6 +112,85 @@ class ProviderControlPlaneOpsBridge implements ProviderControlPlaneOpsPort {
     options: ResolveWorkspaceLlmStrategyRequest = {},
   ): WorkspaceLlmStrategyResolution {
     return resolveWorkspaceLlmStrategy(taskKind, taskSubtype, options);
+  }
+
+  public findRegisteredProvider(id: string): RegisteredProviderCatalogEntry | null {
+    return providerCatalogRegistry.get(id);
+  }
+
+  public normalizeProviderName(input: string): string {
+    return ProviderFactory.normalizeProviderName(input);
+  }
+
+  public createSecurityAuditLogger(): ProviderAuditLogger {
+    return new SecurityAuditLogger();
+  }
+
+  public getProviderErrorNormalizer(): ProviderErrorNormalizer {
+    return ErrorNormalizationService.getInstance();
+  }
+
+  public createResilientRoutePolicyEngine(): ResilientRoutePolicyEngine {
+    return new ResilientRoutePolicyService();
+  }
+
+  public getLlmRuntime(): ProviderLlmRuntimeFacade {
+    return getRuntimeCompositionRoot('service').getLlmRuntimeService();
+  }
+
+  public createProviderRuntimeChatClient(providerName: string): ProviderRuntimeChatClient {
+    return ProviderFactory.create(providerName);
+  }
+
+  public getCapabilityProbeEvidenceStore(): ProviderProbeEvidenceStore {
+    return CapabilityProbeEvidenceStore.getInstance();
+  }
+
+  public createCapabilityNormalizationService(): CapabilitySourceNormalizer {
+    return new CapabilityNormalizationService();
+  }
+
+  public getDefaultPrivateCapabilitySourceModules(): string[] {
+    return DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES;
+  }
+
+  public createToolCallingEmulationAdapter(): ToolCallingEmulationAdapter {
+    return new ZavorthUniversalToolCallingAdapterService();
+  }
+
+  public hasLikelyToolIntent(rawText: string, offeredTools?: readonly string[]): boolean {
+    return hasLikelyToolIntent(rawText, offeredTools);
+  }
+
+  public getToolCallingCapabilityTracker(): ToolCallingCapabilityTracker {
+    return ModelToolCallingCapabilityTracker.getInstance();
+  }
+
+  public getDialectLearningService(): DialectLearningSink {
+    return DialectLearningService.getInstance();
+  }
+
+  public createContextImageCompressor(): ContextImageCompressorPort {
+    return new ContextImageCompressor();
+  }
+
+  public invokeProviderRuntime(
+    request: ProviderRuntimeRequestMirror,
+    messages: unknown[],
+  ): Promise<ProviderInvocationOutcome> {
+    return ProviderInvocationService.getInstance().invoke(request, messages);
+  }
+
+  public routeProviderRuntime(request: ProviderRuntimeRequestMirror): Promise<ResolvedProviderRuntimeRoute> {
+    return ProviderRuntimeRouter.getInstance().route(request);
+  }
+
+  public createProviderRuntimeInvoker(resolved: ResolvedProviderRuntimeRoute): Promise<ProviderRuntimeInvoker> {
+    return ProviderRuntimeClientFactory.getInstance().createInvoker(resolved);
+  }
+
+  public getConfiguredRuntimeProviders(): Promise<ConfiguredRuntimeProvider[]> {
+    return ProviderConfigService.getInstance().getProviders();
   }
 }
 

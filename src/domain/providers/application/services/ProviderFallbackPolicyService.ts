@@ -1,16 +1,13 @@
-import { ProviderInvocationService } from '../../../../services/ProviderInvocationService.js';
-import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
-import { ProviderConfigService } from '../../../../services/ProviderConfigService.js';
-import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
-import type { ProviderRuntimeRequest } from '../../../../services/ModelSelectionService.js';
-import type { ProviderInvocationResult } from '../../../../services/ProviderRuntimeClientFactory.js';
+import type { ProviderRuntimeRequest } from './ModelSelectionService.js';
+import type { ProviderInvocationResult } from './ProviderRuntimeClientFactory.js';
 import {
-  ResilientRouteAttempt,
-  ResilientRouteBudgetDecision,
-  ResilientRoutePolicy,
-  ResilientRoutePolicyService,
-  ResilientRouteTarget,
-} from '../../../../services/ResilientRoutePolicyService.js';
+  readProviderControlPlaneOps,
+  type ProviderAuditLogger,
+  type ResilientRouteAttempt,
+  type ResilientRouteBudgetDecision,
+  type ResilientRoutePolicy,
+  type ResilientRouteTarget,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
 export class ProviderFallbackPolicyService {
   private static instance: ProviderFallbackPolicyService;
@@ -25,8 +22,8 @@ export class ProviderFallbackPolicyService {
   }
 
   public async invokeWithFallback(request: ProviderRuntimeRequest, messages: unknown[]): Promise<ProviderInvocationResult> {
-    const logger = new SecurityAuditLogger();
-    const policyService = new ResilientRoutePolicyService();
+    const logger = readProviderControlPlaneOps().createSecurityAuditLogger();
+    const policyService = readProviderControlPlaneOps().createResilientRoutePolicyEngine();
     const policy = policyService.policyFromRequest(request);
     const workspaceId = request.workspaceId || 'system';
     const routingReceiptId = policyService.buildReceiptId(workspaceId);
@@ -75,14 +72,13 @@ export class ProviderFallbackPolicyService {
         throw originalError;
       }
 
-      const normalized = ErrorNormalizationService.getInstance().normalize(originalError);
+      const normalized = readProviderControlPlaneOps().getProviderErrorNormalizer().normalize(originalError);
       if (!policyService.isRetryableError(normalized.code, policy)) {
         throw originalError;
       }
 
       // Find another provider
-      const configSvc = ProviderConfigService.getInstance();
-      const allProviders = await configSvc.getProviders();
+      const allProviders = await readProviderControlPlaneOps().getConfiguredRuntimeProviders();
       // Use only enabled and configured (has key if required) providers as fallbacks
       const fallbackTargets = this.resolveFallbackTargets(policy, allProviders, primaryRequest.providerId);
 
@@ -142,7 +138,7 @@ export class ProviderFallbackPolicyService {
             fallbackUsed: true,
             budgetDecision: budget.decision,
           });
-        } catch (fallbackError: unknown) {const fallbackNormalized = ErrorNormalizationService.getInstance().normalize(fallbackError);
+        } catch (fallbackError: unknown) {const fallbackNormalized = readProviderControlPlaneOps().getProviderErrorNormalizer().normalize(fallbackError);
           await logger.logWorkspaceEvent({
             event: 'provider_runtime_fallback_failed',
             workspaceId,
@@ -168,7 +164,7 @@ export class ProviderFallbackPolicyService {
     request: ProviderRuntimeRequest;
     messages: unknown[];
     attempts: ResilientRouteAttempt[];
-    logger: SecurityAuditLogger;
+    logger: ProviderAuditLogger;
     workspaceId: string;
     routingReceiptId: string;
     isFallback: boolean;
@@ -212,7 +208,7 @@ export class ProviderFallbackPolicyService {
       });
       return result;
     } catch (error: unknown) {
-      const normalized = ErrorNormalizationService.getInstance().normalize(error);
+      const normalized = readProviderControlPlaneOps().getProviderErrorNormalizer().normalize(error);
       attempt.status = 'failed';
       attempt.durationMs = Date.now() - startedAt;
       attempt.errorCode = normalized.code;
@@ -240,13 +236,13 @@ export class ProviderFallbackPolicyService {
     timeoutMs: number,
   ): Promise<ProviderInvocationResult> {
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-      return ProviderInvocationService.getInstance().invoke(request, messages);
+      return readProviderControlPlaneOps().invokeProviderRuntime(request, messages);
     }
 
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     try {
       return await Promise.race([
-        ProviderInvocationService.getInstance().invoke(request, messages),
+        readProviderControlPlaneOps().invokeProviderRuntime(request, messages),
         new Promise<ProviderInvocationResult>((_, reject) => {
           timeoutHandle = setTimeout(() => reject(new Error('timeout')), timeoutMs);
         }),

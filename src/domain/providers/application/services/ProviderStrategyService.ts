@@ -1,19 +1,19 @@
 import {
-  resolveWorkspaceLlmStrategy,
-  type WorkspaceLlmStrategy,
-} from '../../../../services/WorkspaceLlmProfile.js';
+  readProviderControlPlaneOps,
+  type WorkspaceLlmStrategyResolution,
+  type WorkspaceTaskKind,
+  type WorkspaceTaskSubtype,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import {
   ProviderControlPlaneService,
   type ProviderProfile,
   type ProviderProfileId,
-} from '../../../../services/ProviderControlPlaneService.js';
-import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
+} from './ProviderControlPlaneService.js';
 
 
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../../services/WorkspaceTaskKind.js';
 import type { SelectedModelProfile } from '../../../../contracts/ModelPickerContract.js';
 
-export type ProviderStrategyDecision = WorkspaceLlmStrategy & {
+export type ProviderStrategyDecision = WorkspaceLlmStrategyResolution & {
   profileId: ProviderProfileId | null;
   profileLabel: string | null;
   selectedModelProfile: SelectedModelProfile | null;
@@ -48,8 +48,8 @@ export class ProviderStrategyService {
   }
 
   public resolve(input: ResolveProviderStrategyInput): ProviderStrategyDecision {
-    const configuredProviderName = ProviderFactory.normalizeProviderName((input.configuredProviderName || ''));
-    const strategy = resolveWorkspaceLlmStrategy(input.taskKind, input.taskSubtype, {
+    const configuredProviderName = readProviderControlPlaneOps().normalizeProviderName((input.configuredProviderName || ''));
+    const strategy = readProviderControlPlaneOps().resolveWorkspaceLlmStrategy(input.taskKind, input.taskSubtype, {
       configuredProviderName,
       isProviderUsable: input.isProviderUsable,
       workspaceMemory: input.workspaceMemory,
@@ -69,7 +69,7 @@ export class ProviderStrategyService {
       input.taskSubtype,
     );
     const learnedProviderName = learnedRecommendation?.preferred_provider
-      ? ProviderFactory.normalizeProviderName(learnedRecommendation.preferred_provider)
+      ? readProviderControlPlaneOps().normalizeProviderName(learnedRecommendation.preferred_provider)
       : null;
     const profile = profileRecommendation?.profile || null;
     const selectedModelProfile = profileRecommendation?.selectedModelProfile || null;
@@ -121,7 +121,7 @@ export class ProviderStrategyService {
     profile: ProviderProfile | null,
   ): ProviderStrategyDecision['selectionSource'] {
     const learnedProviderName = learnedRecommendation?.preferred_provider
-      ? ProviderFactory.normalizeProviderName(learnedRecommendation.preferred_provider)
+      ? readProviderControlPlaneOps().normalizeProviderName(learnedRecommendation.preferred_provider)
       : '';
     if (
       learnedProviderName
@@ -136,7 +136,7 @@ export class ProviderStrategyService {
 
     if (
       profile
-      && profile.preferredOrder.some((entry) => ProviderFactory.normalizeProviderName(entry) === providerName)
+      && profile.preferredOrder.some((entry) => readProviderControlPlaneOps().normalizeProviderName(entry) === providerName)
       && providerName !== configuredProviderName
     ) {
       return 'profile';
@@ -149,7 +149,7 @@ export class ProviderStrategyService {
     taskKind: WorkspaceTaskKind;
     taskSubtype: WorkspaceTaskSubtype;
     configuredProviderName: string;
-    strategy: WorkspaceLlmStrategy;
+    strategy: WorkspaceLlmStrategyResolution;
     profile: ProviderProfile | null;
     selectedModelProfile: SelectedModelProfile | null;
     fallbackProfiles: SelectedModelProfile[];

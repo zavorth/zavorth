@@ -1,5 +1,8 @@
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
+import {
+  readProviderControlPlaneOps,
+  type ProviderLlmRuntimeFacade,
+  type ProviderProbeEvidenceStore,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
 import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import {
@@ -9,14 +12,12 @@ import {
   type ZavorthProviderLiveCanaryStatus,
 } from '../../../../contracts/ZavorthProviderLiveCanaryContract.js';
 
-import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
-import { CapabilityProbeEvidenceStore } from '../../../../services/llm/CapabilityProbeEvidenceStore.js';
-import { ZavorthProviderReadinessMatrixService } from '../../../../services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import { ZavorthSubagentRuntimeService } from '../../../../agents/ZavorthSubagentRuntimeService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
-type LlmRuntimeLike = Pick<LlmRuntimeService, 'isProviderAvailable' | 'getPreferredProviderName' | 'resolveRoute'>;
+type LlmRuntimeLike = ProviderLlmRuntimeFacade;
 type SubagentRuntimeLike = Pick<ZavorthSubagentRuntimeService, 'execute'>;
 
 type Runtime = {
@@ -24,7 +25,7 @@ type Runtime = {
   llmRuntime?: LlmRuntimeLike;
   readinessMatrix?: Pick<ZavorthProviderReadinessMatrixService, 'buildLiveSnapshot'>;
   subagentRuntime?: SubagentRuntimeLike;
-  probeStore?: CapabilityProbeEvidenceStore;
+  probeStore?: ProviderProbeEvidenceStore;
 };
 
 export type ZavorthProviderLiveCanaryInput = {
@@ -41,14 +42,14 @@ export class ZavorthProviderLiveCanaryService {
   private readonly llmRuntime: LlmRuntimeLike;
   private readonly readinessMatrix: Pick<ZavorthProviderReadinessMatrixService, 'buildLiveSnapshot'>;
   private readonly subagentRuntime: SubagentRuntimeLike;
-  private readonly probeStore: CapabilityProbeEvidenceStore;
+  private readonly probeStore: ProviderProbeEvidenceStore;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.llmRuntime = runtime.llmRuntime || getRuntimeCompositionRoot('service').getLlmRuntimeService();
+    this.llmRuntime = runtime.llmRuntime || readProviderControlPlaneOps().getLlmRuntime();
     this.readinessMatrix = runtime.readinessMatrix || new ZavorthProviderReadinessMatrixService();
     this.subagentRuntime = runtime.subagentRuntime || new ZavorthSubagentRuntimeService();
-    this.probeStore = runtime.probeStore || CapabilityProbeEvidenceStore.getInstance();
+    this.probeStore = runtime.probeStore || readProviderControlPlaneOps().getCapabilityProbeEvidenceStore();
   }
 
   public async buildSnapshot(
@@ -262,8 +263,8 @@ export class ZavorthProviderLiveCanaryService {
     timeoutMs: number,
   ): Promise<{ status: 'passed' | 'failed'; error: string | null }> {
     try {
-      ProviderFactory.clearCache();
-      const provider = ProviderFactory.create(providerName);
+      readProviderControlPlaneOps().clearProviderFactoryCache();
+      const provider = readProviderControlPlaneOps().createProviderRuntimeChatClient(providerName);
       const response = await withTimeout(provider.chat([
         {
           role: 'user',
@@ -283,8 +284,8 @@ export class ZavorthProviderLiveCanaryService {
         status: 'failed',
         error: error instanceof Error ? err.message : String(error),
       };
-  } finally {
-      ProviderFactory.clearCache();
+   } finally {
+      readProviderControlPlaneOps().clearProviderFactoryCache();
     }
   }
 

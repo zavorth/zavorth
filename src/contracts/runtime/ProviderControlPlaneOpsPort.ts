@@ -26,6 +26,22 @@ import type {
   ModelPickerContract,
   SelectedModelProfile,
 } from '../ModelPickerContract.js';
+import type {
+  CapabilityManifestTemplate,
+  CapabilitySourceMapping,
+} from '../CapabilityNormalizationContract.js';
+import type {
+  ProviderProtocol,
+  ResolvedModelRoute,
+  RuntimeRouteInput,
+} from './model/index.js';
+import type { TaskRouteEffort } from './TaskRouteContract.js';
+import type {
+  ChatMessage,
+  LlmResponse,
+  ProviderChatOptions,
+  ToolDefinition,
+} from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 
 /** Mirror of `WorkspaceTaskKind` from `src/services/WorkspaceTaskKind.ts`. */
 export type WorkspaceTaskKind = 'code' | 'research' | 'design' | 'automation' | 'unknown';
@@ -205,17 +221,23 @@ export type SelectedProfileBuildRequest = {
   modelName: string | null;
 };
 
-/** The slice of `RegisteredProvider` the control plane reads from the registry. */
+/** The slice of `RegisteredProvider` the guarded tier reads from the registry. */
 export type RegisteredProviderCatalogEntry = {
   id: string;
   category: 'cloud' | 'silicon' | 'asian_global' | 'search_rag' | 'local' | 'aggregator';
+  protocol: ProviderProtocol;
 };
 
-/** The slice of `WorkspaceLlmStrategy` the control plane consumes. */
+/** Mirror of `WorkspaceLlmStrategy` from `src/services/WorkspaceLlmProfile.ts`. */
 export type WorkspaceLlmStrategyResolution = {
   providerName: string;
   modelName?: string;
+  allowFallback: boolean;
   fallbackOrder: string[];
+  role?: 'default' | 'strong' | 'background';
+  roleReason?: string;
+  effort?: TaskRouteEffort | null;
+  routeKey?: string | null;
 };
 
 /** The slice of `ResolveWorkspaceLlmStrategyOptions` the control plane feeds. */
@@ -223,6 +245,267 @@ export type ResolveWorkspaceLlmStrategyRequest = {
   configuredProviderName?: string;
   isProviderUsable?: (name: string) => boolean;
   workspaceMemory?: Record<string, unknown> | null | undefined;
+};
+
+/** Audit event names the guarded provider tier emits (subset of the closed audit union). */
+export type ProviderAuditEventName =
+  | 'provider_invocation_started'
+  | 'provider_invocation_succeeded'
+  | 'provider_invocation_failed'
+  | 'provider_runtime_fallback_attempted'
+  | 'provider_runtime_fallback_succeeded'
+  | 'provider_runtime_fallback_failed'
+  | 'provider_route_attempt_started'
+  | 'provider_route_attempt_succeeded'
+  | 'provider_route_attempt_failed'
+  | 'provider_route_fallback_succeeded'
+  | 'provider_route_budget_blocked';
+
+/** Payload slice of `SecurityAuditLogger.logWorkspaceEvent` the provider tier uses. */
+export type ProviderAuditEventPayload = {
+  event: ProviderAuditEventName;
+  workspaceId: string;
+  providerId?: string;
+  durationMs?: number;
+  metadata?: Record<string, string | number | boolean | undefined | Record<string, unknown> | unknown[]>;
+};
+
+/** Structural stand-in for the concrete `SecurityAuditLogger`. */
+export type ProviderAuditLogger = {
+  logWorkspaceEvent(payload: ProviderAuditEventPayload): void;
+};
+
+/** Mirror of `SafeNormalizedError` from `src/services/ErrorNormalizationService.ts`. */
+export type ProviderNormalizedError = {
+  code: string;
+  message: string;
+  severity: 'info' | 'warning' | 'error';
+  recoverable: boolean;
+  details?: Record<string, string | number | boolean>;
+};
+
+/** Structural stand-in for the concrete `ErrorNormalizationService`. */
+export type ProviderErrorNormalizer = {
+  normalize(error: unknown, fallbackCode?: string): ProviderNormalizedError;
+};
+
+/** Mirror of `ResilientRouteTarget` from `src/services/ResilientRoutePolicyService.ts`. */
+export type ResilientRouteTarget = {
+  providerId: string;
+  modelId?: string;
+};
+
+/** Mirror of `ResilientRoutePolicy` from `src/services/ResilientRoutePolicyService.ts`. */
+export type ResilientRoutePolicy = {
+  enabled: boolean;
+  primaryProviderId?: string;
+  primaryModelId?: string;
+  fallbackOrder: ResilientRouteTarget[];
+  timeoutMs: number;
+  maxAttempts: number;
+  dailyBudgetCents?: number;
+  retryableErrorCodes: string[];
+};
+
+/** Mirror of `ResilientRouteAttempt` from `src/services/ResilientRoutePolicyService.ts`. */
+export type ResilientRouteAttempt = {
+  providerId: string;
+  modelId?: string;
+  status: 'started' | 'succeeded' | 'failed' | 'blocked';
+  durationMs: number;
+  errorCode?: string;
+  errorMessage?: string;
+};
+
+/** Mirror of `ResilientRouteBudgetDecision` from `src/services/ResilientRoutePolicyService.ts`. */
+export type ResilientRouteBudgetDecision = 'allowed' | 'warned' | 'blocked';
+
+/** Mirror of `ResilientRouteBudgetEvaluation` from `src/services/ResilientRoutePolicyService.ts`. */
+export type ResilientRouteBudgetEvaluation = {
+  decision: ResilientRouteBudgetDecision;
+  reason: string;
+  dailyBudgetCents?: number;
+  receiptLine?: string;
+};
+
+/**
+ * The slice of `ProviderRuntimeRequest` that flows through the ops bridge.
+ * All fields are optional on the concrete request as well, so the subset is
+ * assignable in both directions.
+ */
+export type ProviderRuntimeRequestMirror = {
+  providerId?: string;
+  modelId?: string;
+  allowFallback?: boolean;
+  workspaceId?: string;
+  resiliencePolicy?: ResilientRoutePolicy;
+};
+
+/** Mirror of `ProviderCapability` from the provider model registry. */
+export type ProviderRuntimeCapability = 'chat' | 'tool_calling' | 'vision' | 'audio' | 'json' | 'reasoning' | 'embedding';
+
+/** Mirror of `ResolvedProviderRuntime` from the provider model selection service. */
+export type ResolvedProviderRuntimeRoute = {
+  providerId: string;
+  providerType: string;
+  displayName: string;
+  modelId: string;
+  baseUrl?: string;
+  capabilities: ProviderRuntimeCapability[];
+  configured: boolean;
+  runtimeReady: boolean;
+};
+
+/** Mirror of `ProviderInvocationResult` from the provider runtime client factory. */
+export type ProviderInvocationOutcome = {
+  text: string;
+  finishReason?: string;
+  routingReceiptId?: string;
+  routingAttempts?: ResilientRouteAttempt[];
+  fallbackUsed?: boolean;
+  budgetDecision?: ResilientRouteBudgetDecision;
+  rawError?: never;
+};
+
+/** Mirror of `ProviderRuntimeInvoker` from the provider runtime client factory. */
+export type ProviderRuntimeInvoker = {
+  invoke(request: { messages: unknown[]; stream?: boolean }): Promise<ProviderInvocationOutcome>;
+};
+
+/** The slice of `ProviderConfig` the fallback policy reads from the config store. */
+export type ConfiguredRuntimeProvider = {
+  providerId: string;
+  enabled: boolean;
+  requiresApiKey: boolean;
+  secretRef?: string;
+};
+
+/** Structural stand-in for the concrete `ResilientRoutePolicyService`. */
+export type ResilientRoutePolicyEngine = {
+  policyFromRequest(request: ProviderRuntimeRequestMirror): ResilientRoutePolicy;
+  buildReceiptId(workspaceId: string, startedAt?: Date): string;
+  evaluateBudget(policy: ResilientRoutePolicy): ResilientRouteBudgetEvaluation;
+  applyPrimaryTarget(request: ProviderRuntimeRequestMirror, policy: ResilientRoutePolicy): ProviderRuntimeRequestMirror;
+  isRetryableError(errorCode: string, policy: ResilientRoutePolicy): boolean;
+};
+
+/**
+ * The slice of the composition-root `LlmRuntimeService` the live canary
+ * consumes. Route input/output reuse the canonical runtime-model contracts.
+ */
+export type ProviderLlmRuntimeFacade = {
+  isProviderAvailable(name: string): boolean;
+  getPreferredProviderName(): string;
+  resolveRoute(input?: RuntimeRouteInput): ResolvedModelRoute;
+};
+
+/** The chat surface of a provider runtime client, mirroring `ILlmProvider.chat`. */
+export type ProviderRuntimeChatClient = {
+  chat(messages: ChatMessage[], tools?: ToolDefinition[], options?: ProviderChatOptions): Promise<LlmResponse>;
+};
+
+/** Mirror of `ProbeEvidenceInput` from the capability probe evidence store. */
+export type ProviderProbeEvidenceInput = {
+  providerId: string;
+  modelId: string;
+  protocol: string;
+  capability: string;
+  value: boolean | string | number;
+  confidence?: number;
+  ttlMs?: number;
+};
+
+/** Structural stand-in for the concrete `CapabilityProbeEvidenceStore`. */
+export type ProviderProbeEvidenceStore = {
+  record(input: ProviderProbeEvidenceInput): void;
+};
+
+/** Structural stand-in for the concrete `CapabilityNormalizationService`. */
+export type CapabilitySourceNormalizer = {
+  resolveSourceModule(sourceName: string | null | undefined): CapabilitySourceMapping;
+  buildManifestTemplate(sourceName: string): CapabilityManifestTemplate;
+};
+
+/** Mirror of `ExtractedToolCall` from the universal tool-calling adapter. */
+export type ExtractedToolCallEntry = {
+  id: string;
+  name: string;
+  parameters: Record<string, unknown>;
+  rawInvocationSnippet: string;
+};
+
+/** Mirror of `ToolCallReceipt` from the universal tool-calling adapter. */
+export type ToolCallExtractionReceipt = {
+  id: string;
+  name: string;
+  dialect: string;
+  coercedFields: readonly string[];
+  schemaViolations: readonly string[];
+  jsonRepaired: boolean;
+};
+
+/** Mirror of `EmulatedToolParsingResult` from the universal tool-calling adapter. */
+export type EmulatedToolParsingOutcome = {
+  hasToolCalls: boolean;
+  toolCalls: readonly ExtractedToolCallEntry[];
+  cleanConversationalText: string;
+  dialects: readonly string[];
+  droppedByGrounding: number;
+  receipts: readonly ToolCallExtractionReceipt[];
+};
+
+/** Mirror of `ExtractionOptions` from the universal tool-calling adapter (pack registry omitted). */
+export type ToolCallExtractionOptions = {
+  offeredTools?: readonly string[];
+  offeredToolSchemas?: ReadonlyMap<string, ToolDefinition['parameters']>;
+};
+
+/** Structural stand-in for the concrete `ZavorthUniversalToolCallingAdapterService`. */
+export type ToolCallingEmulationAdapter = {
+  buildPromptToolSpecifications(tools: readonly ToolDefinition[], format?: 'XML_TAGS' | 'JSON_BLOCKS'): string;
+  extractToolInvocations(rawText: string, options?: ToolCallExtractionOptions): EmulatedToolParsingOutcome;
+};
+
+/** Mirror of `ToolCallingTrack` from the model tool-calling capability tracker. */
+export type ToolCallingCapabilityTrack = 'native' | 'emulated' | 'unknown';
+
+/** Mirror of `ToolCallingObservation` from the model tool-calling capability tracker. */
+export type ToolCallingObservation = {
+  providerName: string;
+  modelName: string | null;
+  hadNativeToolCalls: boolean;
+  hadEmulatedToolCalls: boolean;
+  dialect?: string | null;
+};
+
+/** Structural stand-in for the concrete `ModelToolCallingCapabilityTracker`. */
+export type ToolCallingCapabilityTracker = {
+  getTrack(providerName: string, modelName?: string | null): ToolCallingCapabilityTrack;
+  record(observation: ToolCallingObservation): ToolCallingCapabilityTrack;
+};
+
+/** Structural stand-in for the concrete `DialectLearningService`. */
+export type DialectLearningSink = {
+  recordObservation(input: { providerName: string; modelName: string | null; rawText: string }): string | null;
+};
+
+/** Mirror of `CompressionResult` from the context image compressor. */
+export type ContextImageCompressionResult = {
+  compressedMessages: ChatMessage[];
+  totalBlocksFound: number;
+  totalBlocksCompressed: number;
+  totalTextTokensSaved: number;
+  pagesRendered: number;
+  modelSupported: boolean;
+  bypassReason?: string;
+};
+
+/** Structural stand-in for the concrete `ContextImageCompressor`. */
+export type ContextImageCompressorPort = {
+  compress(
+    messages: ChatMessage[],
+    options?: { modelName?: string; providerId?: string; maxColumns?: number; minSavingsRatio?: number },
+  ): Promise<ContextImageCompressionResult>;
 };
 
 /**
@@ -251,6 +534,44 @@ export interface ProviderControlPlaneOpsPort {
     taskSubtype: WorkspaceTaskSubtype,
     options?: ResolveWorkspaceLlmStrategyRequest,
   ): WorkspaceLlmStrategyResolution;
+  /** Delegates to `providerCatalogRegistry.get`. */
+  findRegisteredProvider(id: string): RegisteredProviderCatalogEntry | null;
+  /** Delegates to `ProviderFactory.normalizeProviderName`. */
+  normalizeProviderName(input: string): string;
+  /** Delegates to `new SecurityAuditLogger()`. */
+  createSecurityAuditLogger(): ProviderAuditLogger;
+  /** Delegates to `ErrorNormalizationService.getInstance()`. */
+  getProviderErrorNormalizer(): ProviderErrorNormalizer;
+  /** Delegates to `new ResilientRoutePolicyService()`. */
+  createResilientRoutePolicyEngine(): ResilientRoutePolicyEngine;
+  /** Delegates to `getRuntimeCompositionRoot('service').getLlmRuntimeService()`. */
+  getLlmRuntime(): ProviderLlmRuntimeFacade;
+  /** Delegates to `ProviderFactory.create(providerName)`. */
+  createProviderRuntimeChatClient(providerName: string): ProviderRuntimeChatClient;
+  /** Delegates to `CapabilityProbeEvidenceStore.getInstance()`. */
+  getCapabilityProbeEvidenceStore(): ProviderProbeEvidenceStore;
+  /** Delegates to `new CapabilityNormalizationService()`. */
+  createCapabilityNormalizationService(): CapabilitySourceNormalizer;
+  /** Delegates to `DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES`. */
+  getDefaultPrivateCapabilitySourceModules(): string[];
+  /** Delegates to `new ZavorthUniversalToolCallingAdapterService()`. */
+  createToolCallingEmulationAdapter(): ToolCallingEmulationAdapter;
+  /** Delegates to `hasLikelyToolIntent`. */
+  hasLikelyToolIntent(rawText: string, offeredTools?: readonly string[]): boolean;
+  /** Delegates to `ModelToolCallingCapabilityTracker.getInstance()`. */
+  getToolCallingCapabilityTracker(): ToolCallingCapabilityTracker;
+  /** Delegates to `DialectLearningService.getInstance()`. */
+  getDialectLearningService(): DialectLearningSink;
+  /** Delegates to `new ContextImageCompressor()`. */
+  createContextImageCompressor(): ContextImageCompressorPort;
+  /** Delegates to `ProviderInvocationService.getInstance().invoke`. */
+  invokeProviderRuntime(request: ProviderRuntimeRequestMirror, messages: unknown[]): Promise<ProviderInvocationOutcome>;
+  /** Delegates to `ProviderRuntimeRouter.getInstance().route`. */
+  routeProviderRuntime(request: ProviderRuntimeRequestMirror): Promise<ResolvedProviderRuntimeRoute>;
+  /** Delegates to `ProviderRuntimeClientFactory.getInstance().createInvoker`. */
+  createProviderRuntimeInvoker(resolved: ResolvedProviderRuntimeRoute): Promise<ProviderRuntimeInvoker>;
+  /** Delegates to `ProviderConfigService.getInstance().getProviders`. */
+  getConfiguredRuntimeProviders(): Promise<ConfiguredRuntimeProvider[]>;
 }
 
 /** Raised when the ops bridge cannot be reached from the current loader. */

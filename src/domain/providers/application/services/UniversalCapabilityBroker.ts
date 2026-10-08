@@ -21,13 +21,11 @@ export {
   ZAVORTH_STRUCTURED_OUTPUT_MARKER,
 };
 import {
-  ZavorthUniversalToolCallingAdapterService,
-  hasLikelyToolIntent,
-  type ExtractionOptions,
-} from '../../../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
-import { ModelToolCallingCapabilityTracker } from '../../../../services/llm/ModelToolCallingCapabilityTracker.js';
-import { DialectLearningService } from '../../../../services/llm/emulation/DialectLearningService.js';
-import { ContextImageCompressor } from '../../../../services/llm/compression/ContextImageCompressor.js';
+  readProviderControlPlaneOps,
+  type DialectLearningSink,
+  type ToolCallExtractionOptions,
+  type ToolCallingCapabilityTracker,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { DynamicModelCatalogService, type ModelDefinition } from '../../catalog/DynamicModelCatalogService.js';
 import type { IVisionDistillerEngine } from '../../domain/ports/IVisionDistillerEngine.js';
 import { UniversalVisionDistillerEngine } from './UniversalVisionDistillerEngine.js';
@@ -68,10 +66,10 @@ function buildMinimalHint(tools: ToolDefinition[]): string {
  */
 export class UniversalCapabilityBroker implements ICapabilityCompensationBroker {
   public readonly name: string;
-  protected readonly emulationAdapter = new ZavorthUniversalToolCallingAdapterService();
-  protected readonly tracker: ModelToolCallingCapabilityTracker;
-  protected readonly compressor = new ContextImageCompressor();
-  protected readonly dialectLearner: DialectLearningService;
+  protected readonly emulationAdapter = readProviderControlPlaneOps().createToolCallingEmulationAdapter();
+  protected readonly tracker: ToolCallingCapabilityTracker;
+  protected readonly compressor = readProviderControlPlaneOps().createContextImageCompressor();
+  protected readonly dialectLearner: DialectLearningSink;
   protected readonly visionDistiller: IVisionDistillerEngine;
   protected lastSummary: CapabilityCompensationSummary | null = null;
   protected readonly interceptors: ICapabilityInterceptor[] = [];
@@ -81,8 +79,8 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     protected readonly runtime: UniversalCapabilityBrokerOptions = {},
   ) {
     this.name = inner.name;
-    this.tracker = ModelToolCallingCapabilityTracker.getInstance();
-    this.dialectLearner = DialectLearningService.getInstance();
+    this.tracker = readProviderControlPlaneOps().getToolCallingCapabilityTracker();
+    this.dialectLearner = readProviderControlPlaneOps().getDialectLearningService();
     this.visionDistiller = runtime.visionDistiller || new UniversalVisionDistillerEngine();
   }
 
@@ -103,7 +101,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     return this.lastSummary;
   }
 
-  protected buildExtractionOptions(tools?: ToolDefinition[]): ExtractionOptions | undefined {
+  protected buildExtractionOptions(tools?: ToolDefinition[]): ToolCallExtractionOptions | undefined {
     if (!tools || tools.length === 0) {
       return undefined;
     }
@@ -184,7 +182,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       tools &&
       tools.length > 0 &&
       this.runtime.repairRetry !== false &&
-      hasLikelyToolIntent(processed.content || rawResponse.content || '', extraction?.offeredTools)
+      readProviderControlPlaneOps().hasLikelyToolIntent(processed.content || rawResponse.content || '', extraction?.offeredTools)
     ) {
       processed = await this.attemptRepairRetry({
         processed,
@@ -545,7 +543,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     response: LlmResponse,
     providerName: string,
     modelName: string | null,
-    extraction?: ExtractionOptions,
+    extraction?: ToolCallExtractionOptions,
     receipts?: CapabilityCompensationReceipt[],
   ): LlmResponse {
     const offeredNames = extraction?.offeredTools;
@@ -565,7 +563,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       dialect: parsed.dialects[0] ?? null,
     });
     if (!hadEmulated) {
-      if (offeredNames && hasLikelyToolIntent(content, offeredNames)) {
+      if (offeredNames && readProviderControlPlaneOps().hasLikelyToolIntent(content, offeredNames)) {
         if (this.runtime.dialectLearning !== false) {
           try {
             this.dialectLearner.recordObservation({ providerName, modelName, rawText: content });
@@ -616,7 +614,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     options?: ProviderChatOptions;
     providerName: string;
     modelName: string | null;
-    extraction?: ExtractionOptions;
+    extraction?: ToolCallExtractionOptions;
   }): Promise<LlmResponse> {
     const toolNames = (args.extraction?.offeredTools || args.tools.map((tool) => tool.name)).join(', ');
     const retryMessages: ChatMessage[] = [

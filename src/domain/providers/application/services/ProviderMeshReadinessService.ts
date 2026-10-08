@@ -9,8 +9,11 @@ import type {
   ProviderMeshReadinessStatus,
 } from '../../../../contracts/ProviderMeshReadinessContract.js';
 import { ZAVORTH_PROVIDER_MESH_READINESS_CONTRACT_VERSION } from '../../../../contracts/ProviderMeshReadinessContract.js';
-import { ProviderIntegrationRegistry } from '../../../../services/providers/catalog/ProviderIntegrationRegistry.js';
-import { providerCatalogRegistry } from '../../../../services/providers/catalog/ProviderCatalogRegistry.js';
+import { ProviderIntegrationRegistry } from '../../catalog/ProviderIntegrationRegistry.js';
+import {
+  readProviderControlPlaneOps,
+  type CapabilitySourceNormalizer,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
 const ANTHROPIC_SOURCE_IDS = new Set([
   'anthropic',
@@ -20,19 +23,18 @@ const ANTHROPIC_SOURCE_IDS = new Set([
   'bedrock-claude',
 ]);
 
-import { CapabilityNormalizationService, DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES } from '../../../../services/CapabilityNormalizationService.js';
-import { ProviderCompatibilityClassifier } from '../../../../services/providers/catalog/ProviderCompatibilityClassifier.js';
-import type { ProviderRuntimeAdapterKind } from '../../../../services/providers/catalog/ProviderCompatibilityClassifier.js';
+import { ProviderCompatibilityClassifier } from '../../catalog/ProviderCompatibilityClassifier.js';
+import type { ProviderRuntimeAdapterKind } from '../../catalog/ProviderCompatibilityClassifier.js';
 import {
   createMinimalProviderIntegrationManifest,
   type ProviderIntegrationManifest,
   type ProviderIntegrationRouteManifest,
-} from '../../../../services/providers/catalog/ProviderIntegrationManifest.js';
+} from '../../catalog/ProviderIntegrationManifest.js';
 
 type ProviderMeshReadinessRuntime = {
   now?: () => Date;
   sourceProviders?: string[];
-  normalizationService?: CapabilityNormalizationService;
+  normalizationService?: CapabilitySourceNormalizer;
   registry?: ProviderIntegrationRegistry;
   classifier?: ProviderCompatibilityClassifier;
 };
@@ -40,14 +42,14 @@ type ProviderMeshReadinessRuntime = {
 export class ProviderMeshReadinessService {
   private readonly now: () => Date;
   private readonly sourceProviders: string[];
-  private readonly normalization: CapabilityNormalizationService;
+  private readonly normalization: CapabilitySourceNormalizer;
   private readonly registry: ProviderIntegrationRegistry;
   private readonly classifier: ProviderCompatibilityClassifier;
 
   constructor(runtime: ProviderMeshReadinessRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.normalization = runtime.normalizationService || new CapabilityNormalizationService();
-    this.sourceProviders = runtime.sourceProviders || DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES
+    this.normalization = runtime.normalizationService || readProviderControlPlaneOps().createCapabilityNormalizationService();
+    this.sourceProviders = runtime.sourceProviders || readProviderControlPlaneOps().getDefaultPrivateCapabilitySourceModules()
       .filter((sourceName) => this.normalization.resolveSourceModule(sourceName).primitiveId === 'provider.call');
     this.registry = runtime.registry || new ProviderIntegrationRegistry();
     this.classifier = runtime.classifier || new ProviderCompatibilityClassifier();
@@ -305,7 +307,7 @@ export class ProviderMeshReadinessService {
     if (ANTHROPIC_SOURCE_IDS.has(id)) {
       return true;
     }
-    const catalogEntry = providerCatalogRegistry.get(id);
+    const catalogEntry = readProviderControlPlaneOps().findRegisteredProvider(id);
     return catalogEntry !== null && (catalogEntry.protocol === 'claude_native' || catalogEntry.protocol === 'anthropic');
   }
 
