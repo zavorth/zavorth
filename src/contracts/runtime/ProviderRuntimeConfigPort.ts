@@ -7,25 +7,64 @@
  * asserts that assignment at compile time, so the mirror cannot drift.
  *
  * The domain never imports the config root: it depends on this port and reads
- * it through `readProviderRuntimeConfig()`.
+ * it through `readProviderRuntimeConfig()` / `readProviderRuntimeModel()`.
  */
 
 export interface ProviderRuntimeConfigPort {
   /** Workspace roots. */
   readonly projectRoot: string;
-  /** Conversational provider pin. */
-  readonly llmProvider: string;
+
+  /**
+   * Conversational provider pin. Deliberately mutable: the control plane
+   * applies selections by writing the live config object through this port,
+   * exactly as it did before the port conversion.
+   */
+  llmProvider: string;
+
+  /**
+   * Gemini model pin. Mutable for the same reason as `llmProvider`.
+   */
+  geminiModel: string;
+  readonly geminiDefaultModel: string;
+
+  /** Hosted Gemma shortcut pin. */
+  readonly gemmaModel: string;
+
+  /** Per-provider conversational model pins. */
+  readonly deepseekModel: string;
+  readonly openaiModel: string;
+  readonly minimaxModel: string;
+  readonly AIGatewayModel: string;
+  readonly openRouterModel: string;
+  readonly openCodeModel: string;
+  readonly qwenModel: string;
+  readonly groqModel: string;
+  readonly xaiModel: string;
+  readonly mistralModel: string;
+  readonly cerebrasModel: string;
+  readonly togetherModel: string;
+  readonly ai21Model: string;
+  readonly inflectionModel: string;
 
   /** AIGateway routing pins. */
   readonly AIGatewayBaseUrl: string;
   readonly AIGatewayApiKey?: string;
+  readonly AIGatewayUpstreamBaseUrl: string;
+  readonly AIGatewayGatewayStatusFile: string;
+  readonly AIGatewayOverlayFile: string;
+  readonly zavorthAIGatewayGatewayEnabled: boolean;
+  readonly zavorthAIGatewayGatewayHost: string;
+  readonly zavorthAIGatewayGatewayPort: number;
+  readonly zavorthAIGatewayGatewayBaseUrl: string;
 
   /** Provider credentials surfaced to the readiness probes. */
   readonly deepseekApiKey: string;
+  readonly deepgramApiKey: string;
   readonly geminiApiKey: string;
   readonly geminiApiKeys: string[];
   readonly minimaxApiKey: string;
   readonly openaiApiKey: string;
+  readonly openaiApiKeys: string[];
   readonly openCodeApiKey: string;
   readonly openRouterApiKey: string;
   readonly puterAuthToken: string;
@@ -39,7 +78,13 @@ export class ProviderRuntimeConfigUnavailableError extends Error {
   }
 }
 
-type ConfigRoot = { config: ProviderRuntimeConfigPort };
+type ConfigRoot = {
+  config: ProviderRuntimeConfigPort;
+  getModelForProvider: (
+    providerId: string,
+    modelType?: 'default' | 'transcription' | 'voice' | 'vision',
+  ) => string;
+};
 
 let cachedRoot: ConfigRoot | null = null;
 
@@ -50,6 +95,18 @@ let cachedRoot: ConfigRoot | null = null;
  */
 export function readProviderRuntimeConfig(): ProviderRuntimeConfigPort {
   return loadConfigRoot().config;
+}
+
+/**
+ * Reads the provider model pin from the config root's model resolver
+ * (`getModelForProvider`) through the same lazily-required root as
+ * `readProviderRuntimeConfig`.
+ */
+export function readProviderRuntimeModel(
+  providerId: string,
+  modelType: 'default' | 'transcription' | 'voice' | 'vision' = 'default',
+): string {
+  return loadConfigRoot().getModelForProvider(providerId, modelType);
 }
 
 function loadConfigRoot(): ConfigRoot {

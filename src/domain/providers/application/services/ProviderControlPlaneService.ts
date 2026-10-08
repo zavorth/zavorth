@@ -1,29 +1,24 @@
-import {
-  AccessRouteResolutionService,
-  type AccessRouteHealthInput,
-  type AccessRouteResolutionResult,
-} from '../../../../services/providers/catalog/AccessRouteResolutionService.js';
-import {
-  buildProviderCatalogContract,
-  toSelectedModelProfile,
-} from '../../../../services/providers/catalog/ProviderCatalogCompat.js';
-import {
-  ModelSelectionService,
-  type ModelSelectionServiceResult,
-} from '../../../../services/providers/catalog/ModelSelectionService.js';
-import { ZavorthProviderLiveProofStoreService } from '../../../../services/ZavorthProviderLiveProofStoreService.js';
 import fs from 'fs';
-import { config, getModelForProvider } from '../../../../config/index.js';
-import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
-import { providerCatalogRegistry } from '../../../../services/providers/catalog/ProviderCatalogRegistry.js';
-import { resolveWorkspaceLlmStrategy } from '../../../../services/WorkspaceLlmProfile.js';
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../../services/WorkspaceTaskKind.js';
-import type { AIGatewayProxyStatus } from '../../../../services/AIGatewayProxyService.js';
 import type {
   ModelCapabilityKind,
   ModelPickerContract,
   SelectedModelProfile,
 } from '../../../../contracts/ModelPickerContract.js';
+import {
+  readProviderRuntimeConfig,
+  readProviderRuntimeModel,
+  type ProviderRuntimeConfigPort,
+} from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import {
+  readProviderControlPlaneOps,
+  type AIGatewayProxyStatus,
+  type AccessRouteHealthInput,
+  type AccessRouteResolutionResult,
+  type ModelSelectionServiceResult,
+  type ProviderAccessRouteResolver,
+  type WorkspaceTaskKind,
+  type WorkspaceTaskSubtype,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
 
 
@@ -103,7 +98,7 @@ export type ProviderProfileSelection = {
 
 type ProviderControlPlaneRuntime = {
   clearProviderCache?: () => void;
-  accessRouteResolutionService?: Pick<AccessRouteResolutionService, 'resolveRoutes'> | null;
+  accessRouteResolutionService?: ProviderAccessRouteResolver | null;
 };
 
 const DEFAULT_AIGateway_GATEWAY_BASE_URL = 'http://127.0.0.1:21128/v1';
@@ -117,7 +112,7 @@ function uniqueStrings(values: string[]): string[] {
 }
 
 function getProfilePreferredOrder(profileId: ProviderProfileId): string[] {
-  const all = providerCatalogRegistry.getAll();
+  const all = readProviderControlPlaneOps().listRegisteredProviders();
   switch (profileId) {
     case 'balanced': {
       const cloud = all.filter((e) => e.category === 'cloud').map((e) => e.id);
@@ -180,11 +175,11 @@ const PROVIDER_PROFILES: Omit<ProviderProfile, 'preferredOrder'>[] = [
 
 export class ProviderControlPlaneService {
   private readonly clearProviderCache: () => void;
-  private readonly accessRouteResolutionService: Pick<AccessRouteResolutionService, 'resolveRoutes'>;
+  private readonly accessRouteResolutionService: ProviderAccessRouteResolver;
 
   constructor(runtime: ProviderControlPlaneRuntime = {}) {
-    this.clearProviderCache = runtime.clearProviderCache || (() => ProviderFactory.clearCache());
-    this.accessRouteResolutionService = runtime.accessRouteResolutionService || new AccessRouteResolutionService();
+    this.clearProviderCache = runtime.clearProviderCache || (() => readProviderControlPlaneOps().clearProviderFactoryCache());
+    this.accessRouteResolutionService = runtime.accessRouteResolutionService || readProviderControlPlaneOps().createAccessRouteResolver();
   }
 
   public listProviders(options: { includeAdvanced?: boolean } = {}): ProviderCatalogEntry[] {
@@ -231,7 +226,7 @@ export class ProviderControlPlaneService {
       profiles,
     });
 
-    return buildProviderCatalogContract({
+    return readProviderControlPlaneOps().buildProviderCatalogContract({
       generatedAt,
       providers,
       profiles,
@@ -260,7 +255,7 @@ export class ProviderControlPlaneService {
       profileId: input.profileId,
     });
 
-    return new ModelSelectionService().resolve({
+    return readProviderControlPlaneOps().resolveModelSelection({
       contract,
       selectedFamilyId,
       selectedRouteId,
@@ -278,7 +273,7 @@ export class ProviderControlPlaneService {
   }
 
   public getCurrentConversationalProvider(): string {
-    const configured = String(config.llmProvider || '').trim().toLowerCase();
+    const configured = String(readProviderRuntimeConfig().llmProvider || '').trim().toLowerCase();
     return configured || '';
   }
 
@@ -291,27 +286,28 @@ export class ProviderControlPlaneService {
   public getCurrentModelForProvider(providerName: string): string | null {
     const provider = String(providerName || '').trim().toLowerCase();
     if (!provider) return null;
+    const runtimeConfig = readProviderRuntimeConfig();
     const configModels: Record<string, string | undefined> = {
-      gemini: config.geminiModel || config.geminiDefaultModel,
-      deepseek: config.deepseekModel,
-      openai: config.openaiModel,
-      minimax: config.minimaxModel,
-      aigateway: config.AIGatewayModel,
-      openrouter: config.openRouterModel,
-      opencode: config.openCodeModel,
-      qwen: config.qwenModel,
-      puter: config.qwenModel,
-      groq: config.groqModel,
-      xai: config.xaiModel,
-      mistral: config.mistralModel,
-      cerebras: config.cerebrasModel,
-      together: config.togetherModel,
-      ai21: config.ai21Model,
-      inflection: config.inflectionModel,
+      gemini: runtimeConfig.geminiModel || runtimeConfig.geminiDefaultModel,
+      deepseek: runtimeConfig.deepseekModel,
+      openai: runtimeConfig.openaiModel,
+      minimax: runtimeConfig.minimaxModel,
+      aigateway: runtimeConfig.AIGatewayModel,
+      openrouter: runtimeConfig.openRouterModel,
+      opencode: runtimeConfig.openCodeModel,
+      qwen: runtimeConfig.qwenModel,
+      puter: runtimeConfig.qwenModel,
+      groq: runtimeConfig.groqModel,
+      xai: runtimeConfig.xaiModel,
+      mistral: runtimeConfig.mistralModel,
+      cerebras: runtimeConfig.cerebrasModel,
+      together: runtimeConfig.togetherModel,
+      ai21: runtimeConfig.ai21Model,
+      inflection: runtimeConfig.inflectionModel,
     };
     const fromConfig = String(configModels[provider] || '').trim();
     if (fromConfig) return fromConfig;
-    const fromEngine = getModelForProvider(provider).trim();
+    const fromEngine = readProviderRuntimeModel(provider).trim();
     return fromEngine || null;
   }
 
@@ -327,7 +323,7 @@ export class ProviderControlPlaneService {
         requestedTarget: normalized,
         replyLabel: 'Gemma 2',
         effectiveProviderName: 'gemini',
-        modelName: config.gemmaModel || 'gemma-2-27b-it',
+        modelName: readProviderRuntimeConfig().gemmaModel || 'gemma-2-27b-it',
       };
     }
 
@@ -356,12 +352,13 @@ export class ProviderControlPlaneService {
 
   public applySelection(selection: ProviderControlPlaneSelection): void {
     this.clearProviderCache();
-    config.llmProvider = selection.effectiveProviderName;
+    const runtimeConfig = readProviderRuntimeConfig();
+    runtimeConfig.llmProvider = selection.effectiveProviderName;
     if (selection.effectiveProviderName === 'gemini') {
       if (selection.selectionKind === 'model' && selection.modelName) {
-        config.geminiModel = selection.modelName;
+        runtimeConfig.geminiModel = selection.modelName;
       } else {
-        config.geminiModel = config.geminiDefaultModel || config.geminiModel;
+        runtimeConfig.geminiModel = runtimeConfig.geminiDefaultModel || runtimeConfig.geminiModel;
       }
     }
   }
@@ -446,7 +443,7 @@ export class ProviderControlPlaneService {
   }
 
   public getUsageTargets(): string[] {
-    const fromCatalog = providerCatalogRegistry.getAll().map((entry) => entry.id);
+    const fromCatalog = readProviderControlPlaneOps().listRegisteredProviders().map((entry) => entry.id);
     return Array.from(new Set(fromCatalog));
   }
 
@@ -459,7 +456,7 @@ export class ProviderControlPlaneService {
       workspaceMemory?: Record<string, unknown> | null | undefined;
     } = {},
   ): ProviderProfileRecommendation {
-    const strategy = resolveWorkspaceLlmStrategy(taskKind, taskSubtype, {
+    const strategy = readProviderControlPlaneOps().resolveWorkspaceLlmStrategy(taskKind, taskSubtype, {
       configuredProviderName: options.configuredProviderName ?? this.getCurrentConversationalProvider(),
       isProviderUsable: options.isProviderUsable ?? ((name) => this.isProviderReady(name)),
       workspaceMemory: options.workspaceMemory,
@@ -582,7 +579,7 @@ export class ProviderControlPlaneService {
       || this.getCurrentModelForProvider(input.selection.effectiveProviderName)
       || provider?.currentModel
       || null;
-    return toSelectedModelProfile({
+    return readProviderControlPlaneOps().toSelectedModelProfile({
       source: input.source,
       selection: input.selection,
       providers: input.providers,
@@ -633,15 +630,16 @@ export class ProviderControlPlaneService {
   }
 
   private buildProviderEntries(): ProviderCatalogEntry[] {
-    const geminiReady = config.geminiApiKeys.length > 0;
+    const runtimeConfig = readProviderRuntimeConfig();
+    const geminiReady = runtimeConfig.geminiApiKeys.length > 0;
     const geminiIssue = geminiReady ? null : 'missing GEMINI_API_KEY configuration.';
-    const AIGatewayBaseUrl = String(config.AIGatewayBaseUrl || '').trim();
+    const AIGatewayBaseUrl = String(runtimeConfig.AIGatewayBaseUrl || '').trim();
     const AIGatewayGatewayStatus = this.readAIGatewayGatewayStatus();
     const AIGatewayUsesDefault = AIGatewayBaseUrl === DEFAULT_AIGateway_GATEWAY_BASE_URL;
     const AIGatewayReady = Boolean(
       AIGatewayBaseUrl
       && (
-        config.zavorthAIGatewayGatewayEnabled
+        runtimeConfig.zavorthAIGatewayGatewayEnabled
           ? AIGatewayGatewayStatus?.ready
           : false
       ),
@@ -649,7 +647,7 @@ export class ProviderControlPlaneService {
     const AIGatewayIssue = !AIGatewayBaseUrl ? 'Missing AIGateway_BASE_URL definition.'
       : AIGatewayReady
         ? null
-        : config.zavorthAIGatewayGatewayEnabled
+        : runtimeConfig.zavorthAIGatewayGatewayEnabled
           ? (
             String(AIGatewayGatewayStatus?.message || '').trim()
             || `AIGateway own gateway is not ready yet (${AIGatewayUsesDefault ? 'Zavorth default local route' : AIGatewayBaseUrl}).`
@@ -666,7 +664,7 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'cloud',
         summary: 'Cloud provider for conversation, summarization, and multimodal capabilities.',
-        currentModel: String(config.geminiModel || config.geminiDefaultModel || '').trim() || null,
+        currentModel: String(runtimeConfig.geminiModel || runtimeConfig.geminiDefaultModel || '').trim() || null,
         requirements: ['GEMINI_API_KEY'],
         readiness: geminiReady ? 'ready' : 'needs_config',
         ready: geminiReady,
@@ -681,7 +679,7 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'alias',
         summary: 'shortcut to run hosted Gemma through the Gemini provider.',
-        currentModel: String(config.gemmaModel || 'gemma-2-27b-it').trim() || null,
+        currentModel: String(runtimeConfig.gemmaModel || 'gemma-2-27b-it').trim() || null,
         requirements: ['GEMINI_API_KEY'],
         readiness: geminiReady ? 'ready' : 'needs_config',
         ready: geminiReady,
@@ -696,11 +694,11 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'cloud',
         summary: 'OpenAI-compatible provider oriented toward cost and general coding.',
-        currentModel: String(config.deepseekModel || '').trim() || null,
+        currentModel: String(runtimeConfig.deepseekModel || '').trim() || null,
         requirements: ['DEEPSEEK_API_KEY'],
-        readiness: config.deepseekApiKey ? 'ready' : 'needs_config',
-        ready: Boolean(config.deepseekApiKey),
-        issue: config.deepseekApiKey ? null : 'missing DEEPSEEK_API_KEY configuration.',
+        readiness: runtimeConfig.deepseekApiKey ? 'ready' : 'needs_config',
+        ready: Boolean(runtimeConfig.deepseekApiKey),
+        issue: runtimeConfig.deepseekApiKey ? null : 'missing DEEPSEEK_API_KEY configuration.',
       },
       {
         id: 'openai',
@@ -711,11 +709,11 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'cloud',
         summary: 'General-purpose provider for coding, review, and more sensitive automation.',
-        currentModel: String(config.openaiModel || '').trim() || null,
+        currentModel: String(runtimeConfig.openaiModel || '').trim() || null,
         requirements: ['OPENAI_API_KEY'],
-        readiness: (config.openaiApiKey || config.openaiApiKeys?.length > 0) ? 'ready' : 'needs_config',
-        ready: Boolean(config.openaiApiKey || config.openaiApiKeys?.length > 0),
-        issue: (config.openaiApiKey || config.openaiApiKeys?.length > 0) ? null : 'missing OPENAI_API_KEY configuration.',
+        readiness: (runtimeConfig.openaiApiKey || runtimeConfig.openaiApiKeys?.length > 0) ? 'ready' : 'needs_config',
+        ready: Boolean(runtimeConfig.openaiApiKey || runtimeConfig.openaiApiKeys?.length > 0),
+        issue: (runtimeConfig.openaiApiKey || runtimeConfig.openaiApiKeys?.length > 0) ? null : 'missing OPENAI_API_KEY configuration.',
       },
       {
         id: 'minimax',
@@ -726,11 +724,11 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'cloud',
         summary: 'Direct OpenAI-compatible MiniMax provider for coding and agentic tasks.',
-        currentModel: String(config.minimaxModel || '').trim() || null,
+        currentModel: String(runtimeConfig.minimaxModel || '').trim() || null,
         requirements: ['MINIMAX_API_KEY'],
-        readiness: config.minimaxApiKey ? 'ready' : 'needs_config',
-        ready: Boolean(config.minimaxApiKey),
-        issue: config.minimaxApiKey ? null : 'missing MINIMAX_API_KEY configuration.',
+        readiness: runtimeConfig.minimaxApiKey ? 'ready' : 'needs_config',
+        ready: Boolean(runtimeConfig.minimaxApiKey),
+        issue: runtimeConfig.minimaxApiKey ? null : 'missing MINIMAX_API_KEY configuration.',
       },
       {
         id: 'AIGateway',
@@ -741,7 +739,7 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'hybrid',
         summary: 'Rota local/hibrida OpenAI-compatible boa para coding e sidecars.',
-        currentModel: String(config.AIGatewayModel || '').trim() || null,
+        currentModel: String(runtimeConfig.AIGatewayModel || '').trim() || null,
         requirements: ['AIGateway_BASE_URL'],
         readiness: !AIGatewayBaseUrl ? 'needs_config' : (AIGatewayReady ? 'ready' : 'needs_probe'),
         ready: AIGatewayReady,
@@ -756,11 +754,11 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'cloud',
         summary: 'Usa a camada OpenAI-compatible da Puter para models Qwen.',
-        currentModel: String(config.qwenModel || '').trim() || null,
+        currentModel: String(runtimeConfig.qwenModel || '').trim() || null,
         requirements: ['PUTER_AUTH_TOKEN'],
-        readiness: config.puterAuthToken ? 'ready' : 'needs_config',
-        ready: Boolean(config.puterAuthToken),
-        issue: config.puterAuthToken ? null : 'missing PUTER_AUTH_TOKEN configuration.',
+        readiness: runtimeConfig.puterAuthToken ? 'ready' : 'needs_config',
+        ready: Boolean(runtimeConfig.puterAuthToken),
+        issue: runtimeConfig.puterAuthToken ? null : 'missing PUTER_AUTH_TOKEN configuration.',
       },
       {
         id: 'openrouter',
@@ -771,11 +769,11 @@ export class ProviderControlPlaneService {
         visibility: 'public',
         mode: 'cloud',
         summary: 'Agrega varios models cloud com fallback amplo e usage forte em research.',
-        currentModel: String(config.openRouterModel || '').trim() || null,
+        currentModel: String(runtimeConfig.openRouterModel || '').trim() || null,
         requirements: ['OPENROUTER_API_KEY'],
-        readiness: config.openRouterApiKey ? 'ready' : 'needs_config',
-        ready: Boolean(config.openRouterApiKey),
-        issue: config.openRouterApiKey ? null : 'missing OPENROUTER_API_KEY configuration.',
+        readiness: runtimeConfig.openRouterApiKey ? 'ready' : 'needs_config',
+        ready: Boolean(runtimeConfig.openRouterApiKey),
+        issue: runtimeConfig.openRouterApiKey ? null : 'missing OPENROUTER_API_KEY configuration.',
       },
       {
         id: 'opencode',
@@ -785,12 +783,12 @@ export class ProviderControlPlaneService {
         aliases: [],
         visibility: 'advanced',
         mode: 'cloud',
-        summary: 'Provider especializado e ainda menos exposto nas superfices principais.',
-        currentModel: String(config.openCodeModel || '').trim() || null,
+        summary: 'Provider especializado e ainda menos exposto nas superfces principais.',
+        currentModel: String(runtimeConfig.openCodeModel || '').trim() || null,
         requirements: ['OPENCODE_API_KEY'],
-        readiness: config.openCodeApiKey ? 'ready' : 'needs_config',
-        ready: Boolean(config.openCodeApiKey),
-        issue: config.openCodeApiKey ? null : 'missing OPENCODE_API_KEY configuration.',
+        readiness: runtimeConfig.openCodeApiKey ? 'ready' : 'needs_config',
+        ready: Boolean(runtimeConfig.openCodeApiKey),
+        issue: runtimeConfig.openCodeApiKey ? null : 'missing OPENCODE_API_KEY configuration.',
       },
     ];
     return this.enrichProviderEntries(entries);
@@ -831,13 +829,14 @@ export class ProviderControlPlaneService {
   }
 
   private buildCredentialReadiness(): Record<string, boolean> {
+    const runtimeConfig = readProviderRuntimeConfig();
     return {
-      GEMINI_API_KEY: config.geminiApiKeys.length > 0 || Boolean(config.geminiApiKey),
-      DEEPSEEK_API_KEY: Boolean(config.deepseekApiKey),
-      OPENAI_API_KEY: Boolean(config.openaiApiKey || config.openaiApiKeys?.length > 0),
-      MINIMAX_API_KEY: Boolean(config.minimaxApiKey),
-      PUTER_AUTH_TOKEN: Boolean(config.puterAuthToken),
-      OPENROUTER_API_KEY: Boolean(config.openRouterApiKey),
+      GEMINI_API_KEY: runtimeConfig.geminiApiKeys.length > 0 || Boolean(runtimeConfig.geminiApiKey),
+      DEEPSEEK_API_KEY: Boolean(runtimeConfig.deepseekApiKey),
+      OPENAI_API_KEY: Boolean(runtimeConfig.openaiApiKey || runtimeConfig.openaiApiKeys?.length > 0),
+      MINIMAX_API_KEY: Boolean(runtimeConfig.minimaxApiKey),
+      PUTER_AUTH_TOKEN: Boolean(runtimeConfig.puterAuthToken),
+      OPENROUTER_API_KEY: Boolean(runtimeConfig.openRouterApiKey),
       GROQ_API_KEY: Boolean(process.env.GROQ_API_KEY),
       COHERE_API_KEY: Boolean(process.env.COHERE_API_KEY || process.env.CO_API_KEY),
       CO_API_KEY: Boolean(process.env.CO_API_KEY || process.env.COHERE_API_KEY),
@@ -850,8 +849,8 @@ export class ProviderControlPlaneService {
       TOGETHER_API_KEY: Boolean(process.env.TOGETHER_API_KEY),
       HUGGINGFACE_API_KEY: Boolean(process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN),
       ELEVENLABS_API_KEY: Boolean(process.env.ELEVENLABS_API_KEY || process.env.XI_API_KEY),
-      OPENCODE_API_KEY: Boolean(config.openCodeApiKey),
-      DEEPGRAM_API_KEY: Boolean(config.deepgramApiKey),
+      OPENCODE_API_KEY: Boolean(runtimeConfig.openCodeApiKey),
+      DEEPGRAM_API_KEY: Boolean(runtimeConfig.deepgramApiKey),
       ANTHROPIC_API_KEY: Boolean(this.readConfigString('anthropicApiKey') || process.env.ANTHROPIC_API_KEY),
       CLAUDE_OAUTH_TOKEN: Boolean(process.env.CLAUDE_OAUTH_TOKEN),
       CUSTOM_OPENAI_COMPATIBLE_API_KEY: Boolean(process.env.CUSTOM_OPENAI_COMPATIBLE_API_KEY),
@@ -863,9 +862,10 @@ export class ProviderControlPlaneService {
   }
 
   private buildBaseUrlReadiness(): Record<string, string> {
+    const runtimeConfig = readProviderRuntimeConfig();
     return {
-      AIGateway_BASE_URL: String(config.AIGatewayBaseUrl || '').trim(),
-      AIGateway_UPSTREAM_BASE_URL: String(config.AIGatewayUpstreamBaseUrl || '').trim(),
+      AIGateway_BASE_URL: String(runtimeConfig.AIGatewayBaseUrl || '').trim(),
+      AIGateway_UPSTREAM_BASE_URL: String(runtimeConfig.AIGatewayUpstreamBaseUrl || '').trim(),
       cohere: String(process.env.COHERE_BASE_URL || 'https://api.cohere.ai/compatibility/v1').trim(),
       COHERE_BASE_URL: String(process.env.COHERE_BASE_URL || 'https://api.cohere.ai/compatibility/v1').trim(),
       sambanova: String(process.env.SAMBANOVA_BASE_URL || 'https://api.sambanova.ai/v1').trim(),
@@ -893,15 +893,16 @@ export class ProviderControlPlaneService {
   }
 
   private buildRouteHealth(): Record<string, AccessRouteHealthInput> {
-    const providerHealth = new ZavorthProviderLiveProofStoreService().readFreshHealthMap();
-    const AIGatewayBaseUrl = String(config.AIGatewayBaseUrl || '').trim();
+    const runtimeConfig = readProviderRuntimeConfig();
+    const providerHealth = readProviderControlPlaneOps().readProviderLiveProofHealthMap();
+    const AIGatewayBaseUrl = String(runtimeConfig.AIGatewayBaseUrl || '').trim();
     if (!AIGatewayBaseUrl) {
       return providerHealth;
     }
 
     const AIGatewayGatewayStatus = this.readAIGatewayGatewayStatus();
     const AIGatewayUsesDefault = AIGatewayBaseUrl === DEFAULT_AIGateway_GATEWAY_BASE_URL;
-    const messageFallback = config.zavorthAIGatewayGatewayEnabled
+    const messageFallback = runtimeConfig.zavorthAIGatewayGatewayEnabled
       ? `AIGateway own gateway is not ready yet (${AIGatewayUsesDefault ? 'Zavorth default local route' : AIGatewayBaseUrl}).`
       : `Runtime probe required (${AIGatewayUsesDefault ? 'endpoint local default' : AIGatewayBaseUrl}).`;
     const health: AccessRouteHealthInput = AIGatewayGatewayStatus?.ready === true
@@ -936,7 +937,7 @@ export class ProviderControlPlaneService {
   private buildCurrentModelMap(): Record<string, string | null> {
     return {
       gemini: this.getCurrentModelForProvider('gemini'),
-      gemma: String(config.gemmaModel || 'gemma-2-27b-it').trim() || null,
+      gemma: String(readProviderRuntimeConfig().gemmaModel || 'gemma-2-27b-it').trim() || null,
       deepseek: this.getCurrentModelForProvider('deepseek'),
       openai: this.getCurrentModelForProvider('openai'),
       minimax: this.getCurrentModelForProvider('minimax'),
@@ -950,7 +951,7 @@ export class ProviderControlPlaneService {
   }
 
   private readConfigString(key: string): string {
-    const value = (config as typeof config & Record<string, unknown>)[key];
+    const value = (readProviderRuntimeConfig() as ProviderRuntimeConfigPort & Record<string, unknown>)[key];
     return typeof value === 'string' ? value.trim() : '';
   }
 
@@ -1002,21 +1003,22 @@ export class ProviderControlPlaneService {
 
   private readAIGatewayGatewayStatus(): AIGatewayProxyStatus | null {
     try {
-      if (!config.AIGatewayGatewayStatusFile || !fs.existsSync(config.AIGatewayGatewayStatusFile)) {
+      const runtimeConfig = readProviderRuntimeConfig();
+      if (!runtimeConfig.AIGatewayGatewayStatusFile || !fs.existsSync(runtimeConfig.AIGatewayGatewayStatusFile)) {
         return null;
       }
-      const parsed = JSON.parse(fs.readFileSync(config.AIGatewayGatewayStatusFile, 'utf8')) as Partial<AIGatewayProxyStatus>;
+      const parsed = JSON.parse(fs.readFileSync(runtimeConfig.AIGatewayGatewayStatusFile, 'utf8')) as Partial<AIGatewayProxyStatus>;
       return {
         enabled: parsed.enabled === true,
         ready: parsed.ready === true,
         running: parsed.running === true,
         pid: typeof parsed.pid === 'number' ? parsed.pid : null,
-        host: String(parsed.host || config.zavorthAIGatewayGatewayHost || '').trim(),
-        port: Number(parsed.port || config.zavorthAIGatewayGatewayPort || 0),
-        baseUrl: String(parsed.baseUrl || config.zavorthAIGatewayGatewayBaseUrl || '').trim(),
-        upstreamBaseUrl: String(parsed.upstreamBaseUrl || config.AIGatewayUpstreamBaseUrl || '').trim(),
+        host: String(parsed.host || runtimeConfig.zavorthAIGatewayGatewayHost || '').trim(),
+        port: Number(parsed.port || runtimeConfig.zavorthAIGatewayGatewayPort || 0),
+        baseUrl: String(parsed.baseUrl || runtimeConfig.zavorthAIGatewayGatewayBaseUrl || '').trim(),
+        upstreamBaseUrl: String(parsed.upstreamBaseUrl || runtimeConfig.AIGatewayUpstreamBaseUrl || '').trim(),
         localOnly: parsed.localOnly !== false,
-        overlayFile: typeof parsed.overlayFile === 'string' ? parsed.overlayFile : config.AIGatewayOverlayFile,
+        overlayFile: typeof parsed.overlayFile === 'string' ? parsed.overlayFile : runtimeConfig.AIGatewayOverlayFile,
         checkedAt: String(parsed.checkedAt || '').trim(),
         message: String(parsed.message || '').trim(),
       };
