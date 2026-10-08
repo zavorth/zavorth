@@ -43,6 +43,7 @@ import {
   Layers,
   Wifi,
   Battery,
+  Download,
 } from 'lucide-react';
 import { ZavorthControlDiffViewer } from './ZavorthControlDiffViewer.js';
 import { ZavorthControlCodeBlock } from './ZavorthControlCodeBlock.js';
@@ -1650,6 +1651,8 @@ export function ZavorthControlCanvasPanel({
 
   const [tokenOverrides, setTokenOverrides] = useState<Record<string, string>>({});
   const [isTweaksOpen, setIsTweaksOpen] = useState(true);
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
+  const [sidebarTab, setSidebarTab] = useState<'tweaks' | 'inspector' | 'critique'>('tweaks');
   const [isCommentCardOpen, setIsCommentCardOpen] = useState(false);
   const [commentCardText, setCommentCardText] = useState('Add a dark mode toggle');
   const [activeThemeKey, setActiveThemeKey] = useState<'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink'>('stone');
@@ -2197,9 +2200,10 @@ export function ZavorthControlCanvasPanel({
       data-canvas-root="true"
       ref={containerRef}
     >
-      {/* Canvas Top Bar */}
+      {/* Canvas Top Bar (Unified Single Bar - 48px Height) */}
       <header className="zv-canvas-header" data-testid="zv-canvas-header">
-        <div className="zv-canvas-header__meta">
+        {/* Left: Brand + Session Crumb + Status Badge + Mode Picker */}
+        <div className="zv-canvas-header-left">
           <div className="zv-canvas-brand-mark">
             <StudioBrandIcon />
             <h2 className="zv-canvas-title">{t('studio.title', 'Interactive Canvas Workspace')}</h2>
@@ -2214,11 +2218,15 @@ export function ZavorthControlCanvasPanel({
           ) : null}
           <button
             type="button"
-            className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus} ${effectiveCritiqueDrawerOpen ? 'zv-verifier-pill--open' : ''}`}
+            className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus} ${effectiveCritiqueDrawerOpen || (isRightSidebarOpen && sidebarTab === 'critique') ? 'zv-verifier-pill--open' : ''}`}
             data-testid="zv-verifier-pill"
             title={`Studio Verifier: ${effectiveVerifierLabel}`}
-            onClick={toggleCritiqueDrawer}
-            aria-expanded={effectiveCritiqueDrawerOpen}
+            onClick={() => {
+              setIsRightSidebarOpen(true);
+              setSidebarTab('critique');
+              toggleCritiqueDrawer();
+            }}
+            aria-expanded={effectiveCritiqueDrawerOpen || (isRightSidebarOpen && sidebarTab === 'critique')}
             aria-label={`Studio Verifier: ${effectiveVerifierLabel}`}
           >
             <span className="zv-verifier-dot" aria-hidden="true" />
@@ -2244,187 +2252,340 @@ export function ZavorthControlCanvasPanel({
           </div>
         </div>
 
-        {/* Tab Switcher Buttons */}
-        <nav className="zv-canvas-tabs" role="tablist" aria-label="Canvas Workspaces">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'editor'}
-            aria-controls="zv-canvas-editor-panel"
-            data-tab="editor"
-            className={`zv-canvas-tab-btn ${currentTab === 'editor' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('editor')}
-          >
-            <span className="zv-canvas-tab-icon"><CodeIcon /></span>
-            <span>{t('studio.tabs.editor', 'Code Editor')}</span>
-          </button>
+        {/* Center: Viewport Switcher [Monitor | Tablet | Smartphone] + Flagship Model + Artboard Layout */}
+        <div className="zv-canvas-header-center">
+          <div className="zv-canvas-viewport-device-bar" role="toolbar" aria-label="Device Viewport Switcher">
+            <button
+              type="button"
+              className={`zv-viewport-btn ${viewportDevice === 'desktop' ? 'zv-viewport-btn--active' : ''}`}
+              onClick={() => setViewportDevice('desktop')}
+              aria-label={t('studio.viewport.desktop', 'Desktop 1440px')}
+              title={t('studio.viewport.desktop', 'Desktop 1440px')}
+            >
+              <Monitor size={14} />
+              <span className="zv-viewport-label">Desktop (1440px)</span>
+            </button>
+            <button
+              type="button"
+              className={`zv-viewport-btn ${viewportDevice === 'tablet' ? 'zv-viewport-btn--active' : ''}`}
+              onClick={() => setViewportDevice('tablet')}
+              aria-label={t('studio.viewport.tablet', 'Tablet 768px')}
+              title={t('studio.viewport.tablet', 'Tablet 768px')}
+            >
+              <Tablet size={14} />
+              <span className="zv-viewport-label">Tablet (768px)</span>
+            </button>
+            <button
+              type="button"
+              className={`zv-viewport-btn ${viewportDevice === 'mobile' ? 'zv-viewport-btn--active' : ''}`}
+              onClick={() => setViewportDevice('mobile')}
+              aria-label={t('studio.viewport.mobile', 'Mobile 375px')}
+              title={t('studio.viewport.mobile', 'Mobile 375px')}
+            >
+              <Smartphone size={14} />
+              <span className="zv-viewport-label">Mobile (375px)</span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'markdown'}
-            aria-controls="zv-canvas-markdown-panel"
-            data-tab="markdown"
-            className={`zv-canvas-tab-btn ${currentTab === 'markdown' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('markdown')}
-          >
-            <span className="zv-canvas-tab-icon"><EyeIcon /></span>
-            <span>{t('studio.tabs.markdown', 'Live Markdown')}</span>
-          </button>
+          {viewportDevice === 'mobile' && (
+            <div className="zv-canvas-flagship-selector" role="radiogroup" aria-label="2026 Flagship Hardware Model">
+              <button
+                type="button"
+                className={`zv-flagship-btn ${mobileDeviceModel === 'iphone-17-pro' ? 'zv-flagship-btn--active' : ''}`}
+                onClick={() => setMobileDeviceModel('iphone-17-pro')}
+                title="Apple iPhone 17 Pro / Air (2026)"
+              >
+                iPhone 17 Pro
+              </button>
+              <button
+                type="button"
+                className={`zv-flagship-btn ${mobileDeviceModel === 'galaxy-s26-ultra' ? 'zv-flagship-btn--active' : ''}`}
+                onClick={() => setMobileDeviceModel('galaxy-s26-ultra')}
+                title="Samsung Galaxy S26 Ultra (2026)"
+              >
+                Galaxy S26 Ultra
+              </button>
+              <button
+                type="button"
+                className={`zv-flagship-btn ${mobileDeviceModel === 'xiaomi-15-pro' ? 'zv-flagship-btn--active' : ''}`}
+                onClick={() => setMobileDeviceModel('xiaomi-15-pro')}
+                title="Xiaomi 15 Pro (2026)"
+              >
+                Xiaomi 15 Pro
+              </button>
+            </div>
+          )}
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'diff'}
-            aria-controls="zv-canvas-diff-panel"
-            data-tab="diff"
-            className={`zv-canvas-tab-btn ${currentTab === 'diff' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('diff')}
-          >
-            <span className="zv-canvas-tab-icon"><DiffIcon /></span>
-            <span>{t('studio.tabs.diff', 'Diff Viewer')}</span>
-          </button>
+          <div className="zv-canvas-artboard-layout-picker" role="toolbar" aria-label="Artboard Layout Modes">
+            <button
+              type="button"
+              className={`zv-artboard-layout-btn ${effectiveArtboardLayout === '1-up' ? 'zv-artboard-layout-btn--active' : ''}`}
+              onClick={() => handleArtboardLayoutChange('1-up')}
+              aria-label={t('studio.artboard.layout1up', 'Focus 1-Up')}
+              title={t('studio.artboard.layout1up', 'Focus 1-Up')}
+            >
+              <Layout1UpIcon size={13} />
+              <span>1-Up</span>
+            </button>
+            <button
+              type="button"
+              className={`zv-artboard-layout-btn ${effectiveArtboardLayout === '3-up' ? 'zv-artboard-layout-btn--active' : ''}`}
+              onClick={() => handleArtboardLayoutChange('3-up')}
+              aria-label={t('studio.artboard.layout3up', 'Comparative 3-Up')}
+              title={t('studio.artboard.layout3up', 'Comparative 3-Up')}
+            >
+              <Layout3UpIcon size={13} />
+              <span>3-Up</span>
+            </button>
+            <button
+              type="button"
+              className={`zv-artboard-layout-btn ${effectiveArtboardLayout === 'grid' ? 'zv-artboard-layout-btn--active' : ''}`}
+              onClick={() => handleArtboardLayoutChange('grid')}
+              aria-label={t('studio.artboard.layoutGrid', 'Gallery Grid')}
+              title={t('studio.artboard.layoutGrid', 'Gallery Grid')}
+            >
+              <LayoutGridIcon size={13} />
+              <span>Grid</span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'nodemap'}
-            aria-controls="zv-canvas-nodemap-panel"
-            data-tab="nodemap"
-            className={`zv-canvas-tab-btn ${currentTab === 'nodemap' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('nodemap')}
-          >
-            <span className="zv-canvas-tab-icon"><NodeMapIcon /></span>
-            <span>{t('studio.tabs.nodemap', '2D Node Map')}</span>
-          </button>
+          {/* Accessible Nav Tabs (preserves tab contracts and full test coverage) */}
+          <nav className={`zv-canvas-tabs ${currentTab === 'variants' ? 'zv-canvas-tabs--studio-nav' : ''}`} role="tablist" aria-label="Canvas Workspaces">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'editor'}
+              aria-controls="zv-canvas-editor-panel"
+              data-tab="editor"
+              className={`zv-canvas-tab-btn ${currentTab === 'editor' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('editor')}
+            >
+              <span className="zv-canvas-tab-icon"><CodeIcon /></span>
+              <span>{t('studio.tabs.editor', 'Code Editor')}</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'artifacts'}
-            aria-controls="zv-canvas-artifacts-panel"
-            data-tab="artifacts"
-            className={`zv-canvas-tab-btn ${currentTab === 'artifacts' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('artifacts')}
-          >
-            <span className="zv-canvas-tab-icon"><ArtifactsIcon /></span>
-            <span>{t('studio.tabs.artifacts', 'Artifacts')}</span>
-            {artifacts.length > 0 ? (
-              <span className="zv-badge zv-badge--xs">{artifacts.length}</span>
-            ) : null}
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'markdown'}
+              aria-controls="zv-canvas-markdown-panel"
+              data-tab="markdown"
+              className={`zv-canvas-tab-btn ${currentTab === 'markdown' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('markdown')}
+            >
+              <span className="zv-canvas-tab-icon"><EyeIcon /></span>
+              <span>{t('studio.tabs.markdown', 'Live Markdown')}</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'logs'}
-            aria-controls="zv-canvas-logs-panel"
-            data-tab="logs"
-            className={`zv-canvas-tab-btn ${currentTab === 'logs' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('logs')}
-          >
-            <span className="zv-canvas-tab-icon"><LogsIcon /></span>
-            <span>{t('studio.tabs.logs', 'Logs')}</span>
-            {logs.length > 0 ? (
-              <span className="zv-badge zv-badge--xs">{logs.length}</span>
-            ) : null}
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'diff'}
+              aria-controls="zv-canvas-diff-panel"
+              data-tab="diff"
+              className={`zv-canvas-tab-btn ${currentTab === 'diff' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('diff')}
+            >
+              <span className="zv-canvas-tab-icon"><DiffIcon /></span>
+              <span>{t('studio.tabs.diff', 'Diff Viewer')}</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'variants'}
-            aria-controls="zv-canvas-variants-panel"
-            data-tab="variants"
-            className={`zv-canvas-tab-btn ${currentTab === 'variants' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('variants')}
-          >
-            <span className="zv-canvas-tab-icon"><VariantsIcon /></span>
-            <span>{t('studio.tabs.variants', 'Variants (3-Up)')}</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'nodemap'}
+              aria-controls="zv-canvas-nodemap-panel"
+              data-tab="nodemap"
+              className={`zv-canvas-tab-btn ${currentTab === 'nodemap' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('nodemap')}
+            >
+              <span className="zv-canvas-tab-icon"><NodeMapIcon /></span>
+              <span>{t('studio.tabs.nodemap', '2D Node Map')}</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'tokens'}
-            aria-controls="zv-canvas-tokens-panel"
-            data-tab="tokens"
-            className={`zv-canvas-tab-btn ${currentTab === 'tokens' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('tokens')}
-          >
-            <span className="zv-canvas-tab-icon"><TokensIcon /></span>
-            <span>{t('studio.tabs.tokens', 'Design Tokens')}</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'artifacts'}
+              aria-controls="zv-canvas-artifacts-panel"
+              data-tab="artifacts"
+              className={`zv-canvas-tab-btn ${currentTab === 'artifacts' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('artifacts')}
+            >
+              <span className="zv-canvas-tab-icon"><ArtifactsIcon /></span>
+              <span>{t('studio.tabs.artifacts', 'Artifacts')}</span>
+              {artifacts.length > 0 ? (
+                <span className="zv-badge zv-badge--xs">{artifacts.length}</span>
+              ) : null}
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'inspector'}
-            aria-controls="zv-canvas-inspector-panel"
-            data-tab="inspector"
-            className={`zv-canvas-tab-btn ${currentTab === 'inspector' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('inspector')}
-          >
-            <span className="zv-canvas-tab-icon"><InspectorIcon /></span>
-            <span>{t('studio.tabs.inspector', 'Inspector')}</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'logs'}
+              aria-controls="zv-canvas-logs-panel"
+              data-tab="logs"
+              className={`zv-canvas-tab-btn ${currentTab === 'logs' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('logs')}
+            >
+              <span className="zv-canvas-tab-icon"><LogsIcon /></span>
+              <span>{t('studio.tabs.logs', 'Logs')}</span>
+              {logs.length > 0 ? (
+                <span className="zv-badge zv-badge--xs">{logs.length}</span>
+              ) : null}
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={currentTab === 'critique'}
-            aria-controls="zv-canvas-critique-panel"
-            data-tab="critique"
-            className={`zv-canvas-tab-btn ${currentTab === 'critique' ? 'zv-canvas-tab-btn--active' : ''}`}
-            onClick={() => handleTabSelect('critique')}
-          >
-            <span className="zv-canvas-tab-icon"><CritiqueIcon /></span>
-            <span>{t('studio.tabs.critique', 'UI Critique')}</span>
-          </button>
-        </nav>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'variants'}
+              aria-controls="zv-canvas-variants-panel"
+              data-tab="variants"
+              className={`zv-canvas-tab-btn ${currentTab === 'variants' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('variants')}
+            >
+              <span className="zv-canvas-tab-icon"><VariantsIcon /></span>
+              <span>{t('studio.tabs.variants', 'Variants (3-Up)')}</span>
+            </button>
 
-        {/* Global Toolbar Controls */}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'tokens'}
+              aria-controls="zv-canvas-tokens-panel"
+              data-tab="tokens"
+              className={`zv-canvas-tab-btn ${currentTab === 'tokens' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('tokens')}
+            >
+              <span className="zv-canvas-tab-icon"><TokensIcon /></span>
+              <span>{t('studio.tabs.tokens', 'Design Tokens')}</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'inspector'}
+              aria-controls="zv-canvas-inspector-panel"
+              data-tab="inspector"
+              className={`zv-canvas-tab-btn ${currentTab === 'inspector' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('inspector')}
+            >
+              <span className="zv-canvas-tab-icon"><InspectorIcon /></span>
+              <span>{t('studio.tabs.inspector', 'Inspector')}</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'critique'}
+              aria-controls="zv-canvas-critique-panel"
+              data-tab="critique"
+              className={`zv-canvas-tab-btn ${currentTab === 'critique' ? 'zv-canvas-tab-btn--active' : ''}`}
+              onClick={() => handleTabSelect('critique')}
+            >
+              <span className="zv-canvas-tab-icon"><CritiqueIcon /></span>
+              <span>{t('studio.tabs.critique', 'UI Critique')}</span>
+            </button>
+          </nav>
+        </div>
+
+        {/* Right: Actions, Share, Export, Sidebar Toggle */}
         <div className="zv-canvas-actions">
+          <button
+            type="button"
+            className="zv-btn zv-btn--xs zv-btn--ghost zv-btn--studio-comment"
+            onClick={() => setIsCommentCardOpen((prev) => !prev)}
+            title="Toggle In-Canvas Comment"
+            aria-label="Toggle In-Canvas Comment"
+          >
+            <CritiqueIcon size={13} />
+            <span>Comment</span>
+          </button>
+          <button
+            type="button"
+            className="zv-btn zv-btn--xs zv-btn--ghost zv-btn--studio-share"
+            onClick={handleShareLink}
+            title="Share Prototype Link"
+            aria-label="Share Prototype Link"
+          >
+            <Share2 size={13} />
+            <span>Share Link</span>
+          </button>
+          <button
+            type="button"
+            className="zv-btn zv-btn--xs zv-btn--primary zv-btn--studio-export"
+            onClick={() => {
+              onExport?.('file');
+              if (!onExport) downloadCanvasExport('file', localCode, localMarkdown, diffText || patchText || '', snapshot);
+            }}
+            title="Export File"
+          >
+            <Download size={13} />
+            <span>Export</span>
+          </button>
+
+          {/* Toggle Sidebar Button */}
+          <button
+            type="button"
+            className={`zv-btn zv-btn--xs ${isRightSidebarOpen && sidebarTab === 'tweaks' ? 'zv-btn--active-tweaks' : 'zv-btn--ghost'}`}
+            onClick={() => {
+              if (isRightSidebarOpen && sidebarTab === 'tweaks') {
+                setIsRightSidebarOpen(false);
+                setIsTweaksOpen(false);
+              } else {
+                setIsRightSidebarOpen(true);
+                setSidebarTab('tweaks');
+                setIsTweaksOpen(true);
+              }
+            }}
+            title="Toggle Tweaks Panel"
+            aria-label="Toggle Tweaks Panel"
+          >
+            <SlidersIcon size={13} />
+            <span>Tweaks</span>
+          </button>
+
           {/* Drawer Toggles */}
           <div className="zv-canvas-drawer-toggles" role="toolbar" aria-label="Inspector and Review Drawers">
             <button
               type="button"
-              className={`zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet ${effectiveInspectorDrawerOpen ? 'zv-canvas-btn-quiet--active' : ''}`}
-              onClick={toggleInspectorDrawer}
-              aria-expanded={effectiveInspectorDrawerOpen}
+              className={`zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet ${isRightSidebarOpen && sidebarTab === 'inspector' ? 'zv-canvas-btn-quiet--active' : ''}`}
+              onClick={() => {
+                if (isRightSidebarOpen && sidebarTab === 'inspector') {
+                  setIsRightSidebarOpen(false);
+                } else {
+                  setIsRightSidebarOpen(true);
+                  setSidebarTab('inspector');
+                }
+                toggleInspectorDrawer();
+              }}
+              aria-expanded={isRightSidebarOpen && sidebarTab === 'inspector'}
               aria-label={t('studio.drawers.toggleInspector', 'Toggle Element Inspector Drawer')}
               title={t('studio.drawers.toggleInspector', 'Toggle Element Inspector Drawer')}
               data-testid="zv-toggle-inspector-drawer"
             >
-              <SlidersIcon />
+              <SlidersIcon size={13} />
               <span>{t('studio.drawers.inspectorBtn', 'Inspect')}</span>
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet ${effectiveCritiqueDrawerOpen ? 'zv-canvas-btn-quiet--active' : ''}`}
-              onClick={toggleCritiqueDrawer}
-              aria-expanded={effectiveCritiqueDrawerOpen}
+              className={`zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet ${isRightSidebarOpen && sidebarTab === 'critique' ? 'zv-canvas-btn-quiet--active' : ''}`}
+              onClick={() => {
+                if (isRightSidebarOpen && sidebarTab === 'critique') {
+                  setIsRightSidebarOpen(false);
+                } else {
+                  setIsRightSidebarOpen(true);
+                  setSidebarTab('critique');
+                }
+                toggleCritiqueDrawer();
+              }}
+              aria-expanded={isRightSidebarOpen && sidebarTab === 'critique'}
               aria-label={t('studio.drawers.toggleCritique', 'Toggle Accessibility Review Drawer')}
               title={t('studio.drawers.toggleCritique', 'Toggle Accessibility Review Drawer')}
               data-testid="zv-toggle-critique-drawer"
             >
-              <CritiqueIcon />
+              <CritiqueIcon size={13} />
               <span>{t('studio.drawers.critiqueBtn', 'Review')}</span>
-            </button>
-          </div>
-
-          {/* Export Actions */}
-          <div className="zv-canvas-export-group">
-            <button
-              type="button"
-              className="zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet"
-              onClick={() => {
-                onExport?.('file');
-                if (!onExport) downloadCanvasExport('file', localCode, localMarkdown, diffText || patchText || '', snapshot);
-              }}
-              title="Export File"
-            >
-              Export
             </button>
           </div>
 
@@ -2468,7 +2629,6 @@ export function ZavorthControlCanvasPanel({
             </button>
           </div>
 
-          {/* Close Button */}
           {onClose ? (
             <button
               type="button"
@@ -3037,153 +3197,16 @@ export function ZavorthControlCanvasPanel({
         {/* TAB 7: 3-UP VARIANTS COMPARATIVE VIEW */}
         {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
           <div id="zv-canvas-variants-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-variants-view" data-testid="zv-canvas-variants-view">
-            <div className="zv-canvas-variants-toolbar">
-              <div className="zv-canvas-variants-meta">
-                <span className="zv-canvas-icon"><VariantsIcon /></span>
-                <strong>Comparative 3-Up Studio Generation</strong>
-                <span className="zv-badge zv-badge--sm">3 VARIANTS</span>
-              </div>
-              <div className="zv-canvas-variants-actions">
-                <div className="zv-canvas-artboard-layout-picker" role="toolbar" aria-label="Artboard Layout Modes">
-                  <button
-                    type="button"
-                    className={`zv-artboard-layout-btn ${effectiveArtboardLayout === '1-up' ? 'zv-artboard-layout-btn--active' : ''}`}
-                    onClick={() => handleArtboardLayoutChange('1-up')}
-                    aria-label={t('studio.artboard.layout1up', 'Focus 1-Up')}
-                    title={t('studio.artboard.layout1up', 'Focus 1-Up')}
-                  >
-                    <Layout1UpIcon />
-                    <span>1-Up</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`zv-artboard-layout-btn ${effectiveArtboardLayout === '3-up' ? 'zv-artboard-layout-btn--active' : ''}`}
-                    onClick={() => handleArtboardLayoutChange('3-up')}
-                    aria-label={t('studio.artboard.layout3up', 'Comparative 3-Up')}
-                    title={t('studio.artboard.layout3up', 'Comparative 3-Up')}
-                  >
-                    <Layout3UpIcon />
-                    <span>3-Up</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`zv-artboard-layout-btn ${effectiveArtboardLayout === 'grid' ? 'zv-artboard-layout-btn--active' : ''}`}
-                    onClick={() => handleArtboardLayoutChange('grid')}
-                    aria-label={t('studio.artboard.layoutGrid', 'Gallery Grid')}
-                    title={t('studio.artboard.layoutGrid', 'Gallery Grid')}
-                  >
-                    <LayoutGridIcon />
-                    <span>Grid</span>
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className={`zv-btn zv-btn--xs ${isTweaksOpen ? 'zv-btn--active-tweaks' : 'zv-btn--ghost'}`}
-                  onClick={() => setIsTweaksOpen((prev) => !prev)}
-                  title="Toggle Tweaks Panel"
-                  aria-label="Toggle Tweaks Panel"
-                >
-                  <span className="zv-btn-icon"><SlidersIcon /></span>
-                  <span>Tweaks</span>
-                </button>
-                <button
-                  type="button"
-                  className={`zv-btn zv-btn--xs ${isCommentCardOpen ? 'zv-btn--active-comment' : 'zv-btn--ghost'}`}
-                  onClick={() => setIsCommentCardOpen((prev) => !prev)}
-                  title="Toggle In-Canvas Comment"
-                  aria-label="Toggle In-Canvas Comment"
-                >
-                  <span className="zv-btn-icon"><CritiqueIcon /></span>
-                  <span>Comment</span>
-                </button>
-                <button
-                  type="button"
-                  className="zv-btn zv-btn--xs zv-btn--studio-share"
-                  onClick={handleShareLink}
-                  title="Share Prototype Link"
-                  aria-label="Share Prototype Link"
-                >
-                  <span className="zv-btn-icon"><ShareLinkIcon /></span>
-                  <span>Share Link</span>
-                </button>
-                <span className="zv-canvas-cost-chip">
-                  Estimated cost: ~${((activeVariant?.estimatedCostUsd || 0.015)).toFixed(3)}
-                </span>
-              </div>
-            </div>
-
-            <div
-              className="zv-canvas-artboard-viewport"
-              role="region"
-              aria-label="Artboard Workspace"
-              onMouseDown={handleCanvasMouseDown}
-              onMouseMove={handleCanvasMouseMove}
-              onMouseUp={handleCanvasMouseUp}
-              onMouseLeave={handleCanvasMouseLeave}
-            >
-              {effectiveArtboardLayout === '1-up' && (
-                <div className="zv-canvas-viewport-device-bar" role="toolbar" aria-label="Device Viewport Switcher">
-                  <button
-                    type="button"
-                    className={`zv-viewport-btn ${viewportDevice === 'desktop' ? 'zv-viewport-btn--active' : ''}`}
-                    onClick={() => setViewportDevice('desktop')}
-                    aria-label={t('studio.viewport.desktop', 'Desktop 1440px')}
-                    title={t('studio.viewport.desktop', 'Desktop 1440px')}
-                  >
-                    <DesktopIcon />
-                    <span>Desktop (1440px)</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`zv-viewport-btn ${viewportDevice === 'tablet' ? 'zv-viewport-btn--active' : ''}`}
-                    onClick={() => setViewportDevice('tablet')}
-                    aria-label={t('studio.viewport.tablet', 'Tablet 768px')}
-                    title={t('studio.viewport.tablet', 'Tablet 768px')}
-                  >
-                    <TabletIcon />
-                    <span>Tablet (768px)</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`zv-viewport-btn ${viewportDevice === 'mobile' ? 'zv-viewport-btn--active' : ''}`}
-                    onClick={() => setViewportDevice('mobile')}
-                    aria-label={t('studio.viewport.mobile', 'Mobile 375px')}
-                    title={t('studio.viewport.mobile', 'Mobile 375px')}
-                  >
-                    <MobileIcon />
-                    <span>Mobile (375px)</span>
-                  </button>
-                </div>
-              )}
-
-              {effectiveArtboardLayout === '1-up' && viewportDevice === 'mobile' && (
-                <div className="zv-canvas-flagship-selector" role="radiogroup" aria-label="2026 Flagship Hardware Model">
-                  <button
-                    type="button"
-                    className={`zv-flagship-btn ${mobileDeviceModel === 'iphone-17-pro' ? 'zv-flagship-btn--active' : ''}`}
-                    onClick={() => setMobileDeviceModel('iphone-17-pro')}
-                    title="Apple iPhone 17 Pro / Air (2026)"
-                  >
-                    iPhone 17 Pro
-                  </button>
-                  <button
-                    type="button"
-                    className={`zv-flagship-btn ${mobileDeviceModel === 'galaxy-s26-ultra' ? 'zv-flagship-btn--active' : ''}`}
-                    onClick={() => setMobileDeviceModel('galaxy-s26-ultra')}
-                    title="Samsung Galaxy S26 Ultra (2026)"
-                  >
-                    Galaxy S26 Ultra
-                  </button>
-                  <button
-                    type="button"
-                    className={`zv-flagship-btn ${mobileDeviceModel === 'xiaomi-15-pro' ? 'zv-flagship-btn--active' : ''}`}
-                    onClick={() => setMobileDeviceModel('xiaomi-15-pro')}
-                    title="Xiaomi 15 Pro (2026)"
-                  >
-                    Xiaomi 15 Pro
-                  </button>
-                </div>
-              )}
+            <div className="zv-studio-workbench">
+              <div
+                className="zv-canvas-artboard-viewport"
+                role="region"
+                aria-label="Artboard Workspace"
+                onMouseDown={handleCanvasMouseDown}
+                onMouseMove={handleCanvasMouseMove}
+                onMouseUp={handleCanvasMouseUp}
+                onMouseLeave={handleCanvasMouseLeave}
+              >
 
               <div
                 className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
@@ -3329,244 +3352,622 @@ export function ZavorthControlCanvasPanel({
                 </AnimatePresence>
               </div>
 
-              {/* Floating Studio Tweaks Panel */}
-              <AnimatePresence>
-                {isTweaksOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                    transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-                    className="zv-floating-tweaks-card"
-                    role="region"
-                    aria-label="Living Tweaks Panel"
-                  >
-                  <header className="zv-tweaks-header">
-                    <div className="zv-tweaks-title-row">
-                      <span className="zv-tweaks-icon"><SlidersIcon /></span>
-                      <strong>Tweaks</strong>
-                    </div>
-                    <div className="zv-tweaks-header-actions">
+                {/* In-Canvas Studio Comment Card */}
+                {isCommentCardOpen && (
+                  <div className="zv-in-canvas-comment-card" role="dialog" aria-label="Add Canvas Comment">
+                    <header className="zv-comment-card-header">
+                      <span className="zv-comment-card-tag"><CritiqueIcon size={13} /> <span>Comment on Canvas</span></span>
                       <button
                         type="button"
-                        className={`zv-tweaks-theme-toggle ${isDarkMode ? 'zv-tweaks-theme-toggle--dark' : ''}`}
-                        onClick={() => {
-                          const next = !isDarkMode;
-                          setIsDarkMode(next);
-                          handleTweakToken('color-scheme', next ? 'dark' : 'light');
-                        }}
-                        title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-                        aria-label="Toggle Light/Dark Theme"
-                      >
-                        <span className="zv-tweaks-theme-icon">{isDarkMode ? <MoonIcon /> : <SunIcon />}</span>
-                        <span>{isDarkMode ? 'Dark' : 'Light'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="zv-tweaks-close-btn"
-                        onClick={() => setIsTweaksOpen(false)}
-                        aria-label="Close Tweaks Panel"
+                        className="zv-comment-card-close"
+                        onClick={() => setIsCommentCardOpen(false)}
+                        aria-label="Close Comment Card"
                       >
                         <CloseIcon />
                       </button>
-                    </div>
-                  </header>
-
-                  <div className="zv-tweaks-body">
-                    {/* Studio Curated Swatches */}
-                    <div className="zv-tweaks-section">
-                      <span className="zv-tweaks-label">Theme Palette</span>
-                      <div className="zv-tweaks-swatches" role="radiogroup" aria-label="Theme Swatches">
-                        {(
-                          [
-                            { id: 'stone', label: 'Stone', hex: '#c85d3e' },
-                            { id: 'moss', label: 'Moss', hex: '#5b7553' },
-                            { id: 'mist', label: 'Mist', hex: '#7b8794' },
-                            { id: 'clay', label: 'Clay', hex: '#c99a6b' },
-                            { id: 'dusk', label: 'Dusk', hex: '#8b8fb3' },
-                            { id: 'sakura', label: 'Sakura', hex: '#d4a5a5' },
-                            { id: 'ink', label: 'Ink', hex: '#121316' },
-                          ] as const
-                        ).map((s) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            className={`zv-tweak-swatch-dot ${activeThemeKey === s.id ? 'zv-tweak-swatch-dot--active' : ''}`}
-                            style={{ backgroundColor: s.hex }}
-                            onClick={() => {
-                              setActiveThemeKey(s.id);
-                              handleTweakToken('--zv-theme-palette', s.id);
-                              handleTweakToken('--zv-color-accent', s.hex);
-                              handleTweakToken('color', s.hex);
-                            }}
-                            title={s.label}
-                            aria-label={`Theme ${s.label}`}
-                          >
-                            <span className="zv-swatch-tooltip">{s.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                      <div className="zv-tweak-custom-picker-row">
-                        <label className="zv-tweak-custom-color-label" title="Pick Any Dynamic Color">
-                          <input
-                            type="color"
-                            value={customColorHex}
-                            onChange={(e) => {
-                              const hex = e.target.value;
-                              setCustomColorHex(hex);
-                              setActiveThemeKey('custom');
-                              handleTweakToken('--zv-theme-palette', 'custom');
-                              handleTweakToken('--zv-color-accent', hex);
-                              handleTweakToken('--zv-color-primary', hex);
-                              handleTweakToken('color', hex);
-                            }}
-                            className="zv-tweak-color-input"
-                            aria-label="Dynamic Brand Color Picker"
-                          />
-                          <span className="zv-tweak-custom-color-badge">Custom Dynamic: {customColorHex}</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Typography Family Pills */}
-                    <div className="zv-tweaks-section">
-                      <span className="zv-tweaks-label">Typography Family</span>
-                      <div className="zv-tweaks-fonts-row" role="radiogroup" aria-label="Font Selection">
-                        {(
-                          [
-                            { id: 'inter', label: 'Inter' },
-                            { id: 'playfair', label: 'Playfair' },
-                            { id: 'jetbrains', label: 'JetBrains' },
-                            { id: 'syne', label: 'Syne' },
-                          ] as const
-                        ).map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            className={`zv-tweak-font-pill ${activeFontKey === f.id ? 'zv-tweak-font-pill--active' : ''}`}
-                            onClick={() => {
-                              setActiveFontKey(f.id);
-                              const fontsMap: Record<string, string> = {
-                                inter: "'Inter', -apple-system, sans-serif",
-                                playfair: "'Playfair Display', Georgia, serif",
-                                jetbrains: "'JetBrains Mono', monospace",
-                                syne: "'Syne', sans-serif",
-                              };
-                              handleTweakToken('--zv-font-sans', fontsMap[f.id] || f.id);
-                              handleTweakToken('font-family', fontsMap[f.id] || f.id);
-                            }}
-                            aria-label={`Select ${f.label} Font`}
-                          >
-                            {f.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Sliders: Heading & Body */}
-                    <div className="zv-tweaks-section">
-                      <div className="zv-tweaks-slider-row">
-                        <div className="zv-tweaks-slider-meta">
-                          <span className="zv-tweaks-label">Heading Size</span>
-                          <span className="zv-tweaks-val">{headingSizePercent}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="70"
-                          max="150"
-                          value={headingSizePercent}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            setHeadingSizePercent(val);
-                            handleTweakToken('heading-scale', `${val}%`);
-                          }}
-                          className="zv-tweak-range"
-                          aria-label="Heading Size Slider"
-                        />
-                      </div>
-
-                      <div className="zv-tweaks-slider-row">
-                        <div className="zv-tweaks-slider-meta">
-                          <span className="zv-tweaks-label">Body Size</span>
-                          <span className="zv-tweaks-val">{bodySizePercent}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="70"
-                          max="150"
-                          value={bodySizePercent}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            setBodySizePercent(val);
-                            handleTweakToken('body-scale', `${val}%`);
-                          }}
-                          className="zv-tweak-range"
-                          aria-label="Body Size Slider"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="zv-tweaks-footer-badge">
-                      <LightningIcon /> <span>Instant Zero-Token Updates</span>
-                    </div>
+                    </header>
+                    <textarea
+                      className="zv-comment-card-textarea"
+                      value={commentCardText}
+                      onChange={(e) => setCommentCardText(e.target.value)}
+                      placeholder="Add design feedback or note on this element..."
+                      rows={3}
+                    />
+                    <footer className="zv-comment-card-actions">
+                      <button
+                        type="button"
+                        className="zv-btn zv-btn--xs zv-btn--ghost"
+                        onClick={() => setIsCommentCardOpen(false)}
+                      >
+                        Discard
+                      </button>
+                      <button
+                        type="button"
+                        className="zv-btn zv-btn--xs zv-btn--secondary"
+                        onClick={() => setIsCommentCardOpen(false)}
+                      >
+                        Queue
+                      </button>
+                      <button
+                        type="button"
+                        className="zv-btn zv-btn--xs zv-btn--studio-send"
+                        onClick={handleCommentSend}
+                      >
+                        Send
+                      </button>
+                    </footer>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                )}
 
-            {/* In-Canvas Studio Comment Card */}
-              {isCommentCardOpen && (
-                <div className="zv-in-canvas-comment-card" role="dialog" aria-label="Add Canvas Comment">
-                  <header className="zv-comment-card-header">
-                    <span className="zv-comment-card-tag"><CommentBubbleIcon /> <span>Comment on Canvas</span></span>
+                {shareLinkToast && (
+                  <div className="zv-studio-toast" role="status" aria-live="polite">
+                    <span className="zv-toast-icon"><CheckIcon /></span>
+                    <span>Share link copied to clipboard:</span>
+                    <code>{shareLinkToast}</code>
+                  </div>
+                )}
+              </div>
+
+              {/* Docked Right Sidebar (320px) */}
+              {isRightSidebarOpen && (
+                <aside className="zv-studio-right-sidebar" aria-label="Studio Workbench Tools">
+                  <header className="zv-sidebar-header">
+                    <div className="zv-sidebar-segmented-tabs" role="tablist" aria-label="Sidebar Panes">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={sidebarTab === 'tweaks'}
+                        className={`zv-sidebar-tab-btn ${sidebarTab === 'tweaks' ? 'zv-sidebar-tab-btn--active' : ''}`}
+                        onClick={() => {
+                          setSidebarTab('tweaks');
+                          setIsTweaksOpen(true);
+                        }}
+                      >
+                        <SlidersIcon size={13} />
+                        <span>Tweaks</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={sidebarTab === 'inspector'}
+                        className={`zv-sidebar-tab-btn ${sidebarTab === 'inspector' ? 'zv-sidebar-tab-btn--active' : ''}`}
+                        onClick={() => {
+                          setSidebarTab('inspector');
+                          setLocalInspectorDrawerOpen(true);
+                        }}
+                        data-testid="zv-sidebar-tab-inspector"
+                      >
+                        <InspectorIcon size={13} />
+                        <span>Inspector</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={sidebarTab === 'critique'}
+                        className={`zv-sidebar-tab-btn ${sidebarTab === 'critique' ? 'zv-sidebar-tab-btn--active' : ''}`}
+                        onClick={() => {
+                          setSidebarTab('critique');
+                          setLocalCritiqueDrawerOpen(true);
+                        }}
+                        data-testid="zv-sidebar-tab-critique"
+                      >
+                        <CritiqueIcon size={13} />
+                        <span>Review</span>
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      className="zv-comment-card-close"
-                      onClick={() => setIsCommentCardOpen(false)}
-                      aria-label="Close Comment Card"
+                      className="zv-sidebar-close-btn"
+                      onClick={() => {
+                        setIsRightSidebarOpen(false);
+                        setIsTweaksOpen(false);
+                        setLocalInspectorDrawerOpen(false);
+                        setLocalCritiqueDrawerOpen(false);
+                      }}
+                      aria-label="Close Sidebar"
+                      title="Close Sidebar"
                     >
                       <CloseIcon />
                     </button>
                   </header>
-                  <textarea
-                    className="zv-comment-card-textarea"
-                    value={commentCardText}
-                    onChange={(e) => setCommentCardText(e.target.value)}
-                    placeholder="Add design feedback or note on this element..."
-                    rows={3}
-                  />
-                  <footer className="zv-comment-card-actions">
-                    <button
-                      type="button"
-                      className="zv-btn zv-btn--xs zv-btn--ghost"
-                      onClick={() => setIsCommentCardOpen(false)}
-                    >
-                      Discard
-                    </button>
-                    <button
-                      type="button"
-                      className="zv-btn zv-btn--xs zv-btn--secondary"
-                      onClick={() => setIsCommentCardOpen(false)}
-                    >
-                      Queue
-                    </button>
-                    <button
-                      type="button"
-                      className="zv-btn zv-btn--xs zv-btn--studio-send"
-                      onClick={handleCommentSend}
-                    >
-                      Send
-                    </button>
-                  </footer>
-                </div>
-              )}
 
-              {shareLinkToast && (
-                <div className="zv-studio-toast" role="status" aria-live="polite">
-                  <span className="zv-toast-icon"><CheckIcon /></span>
-                  <span>Share link copied to clipboard:</span>
-                  <code>{shareLinkToast}</code>
-                </div>
+                  <div className="zv-sidebar-content">
+                    {sidebarTab === 'tweaks' && (
+                      <div
+                        className="zv-floating-tweaks-card zv-sidebar-pane"
+                        role="region"
+                        aria-label="Living Tweaks Panel"
+                      >
+                        <header className="zv-tweaks-header">
+                          <div className="zv-tweaks-title-row">
+                            <span className="zv-tweaks-icon"><SlidersIcon size={14} /></span>
+                            <strong>Tweaks</strong>
+                          </div>
+                          <div className="zv-tweaks-header-actions">
+                            <button
+                              type="button"
+                              className={`zv-tweaks-theme-toggle ${isDarkMode ? 'zv-tweaks-theme-toggle--dark' : ''}`}
+                              onClick={() => {
+                                const next = !isDarkMode;
+                                setIsDarkMode(next);
+                                handleTweakToken('color-scheme', next ? 'dark' : 'light');
+                              }}
+                              title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+                              aria-label="Toggle Light/Dark Theme"
+                            >
+                              <span className="zv-tweaks-theme-icon">{isDarkMode ? <MoonIcon size={12} /> : <SunIcon size={12} />}</span>
+                              <span>{isDarkMode ? 'Dark' : 'Light'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="zv-tweaks-close-btn"
+                              onClick={() => {
+                                setIsTweaksOpen(false);
+                                setIsRightSidebarOpen(false);
+                              }}
+                              aria-label="Close Tweaks Panel"
+                            >
+                              <CloseIcon />
+                            </button>
+                          </div>
+                        </header>
+
+                        <div className="zv-tweaks-body">
+                          {/* Studio Curated Swatches */}
+                          <div className="zv-tweaks-section">
+                            <span className="zv-tweaks-label">Theme Palette</span>
+                            <div className="zv-tweaks-swatches" role="radiogroup" aria-label="Theme Swatches">
+                              {[
+                                { id: 'stone', label: 'Stone', hex: '#c85d3e' },
+                                { id: 'moss', label: 'Moss', hex: '#5b7553' },
+                                { id: 'mist', label: 'Mist', hex: '#7b8794' },
+                                { id: 'clay', label: 'Clay', hex: '#c99a6b' },
+                                { id: 'dusk', label: 'Dusk', hex: '#8b8fb3' },
+                                { id: 'sakura', label: 'Sakura', hex: '#d4a5a5' },
+                                { id: 'ink', label: 'Ink', hex: '#121316' },
+                              ].map((s) => (
+                                <button
+                                  key={s.id}
+                                  type="button"
+                                  className={`zv-tweak-swatch-dot ${activeThemeKey === s.id ? 'zv-tweak-swatch-dot--active' : ''}`}
+                                  style={{ backgroundColor: s.hex }}
+                                  onClick={() => {
+                                    setActiveThemeKey(s.id as any);
+                                    handleTweakToken('--zv-theme-palette', s.id);
+                                    handleTweakToken('--zv-color-accent', s.hex);
+                                    handleTweakToken('color', s.hex);
+                                  }}
+                                  title={s.label}
+                                  aria-label={`Theme ${s.label}`}
+                                >
+                                  <span className="zv-swatch-tooltip">{s.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                            <div className="zv-tweak-custom-picker-row">
+                              <label className="zv-tweak-custom-color-label" title="Pick Any Dynamic Color">
+                                <input
+                                  type="color"
+                                  value={customColorHex}
+                                  onChange={(e) => {
+                                    const hex = e.target.value;
+                                    setCustomColorHex(hex);
+                                    setActiveThemeKey('custom' as any);
+                                    handleTweakToken('--zv-theme-palette', 'custom');
+                                    handleTweakToken('--zv-color-accent', hex);
+                                    handleTweakToken('--zv-color-primary', hex);
+                                    handleTweakToken('color', hex);
+                                  }}
+                                  className="zv-tweak-color-input"
+                                  aria-label="Dynamic Brand Color Picker"
+                                />
+                                <span className="zv-tweak-custom-color-badge">Custom Dynamic: {customColorHex}</span>
+                              </label>
+                            </div>
+                          </div>
+
+                          {/* Typography Family Pills */}
+                          <div className="zv-tweaks-section">
+                            <span className="zv-tweaks-label">Typography Family</span>
+                            <div className="zv-tweaks-fonts-row" role="radiogroup" aria-label="Font Selection">
+                              {[
+                                { id: 'inter', label: 'Inter' },
+                                { id: 'playfair', label: 'Playfair' },
+                                { id: 'jetbrains', label: 'JetBrains' },
+                                { id: 'syne', label: 'Syne' },
+                              ].map((f) => (
+                                <button
+                                  key={f.id}
+                                  type="button"
+                                  className={`zv-tweak-font-pill ${activeFontKey === f.id ? 'zv-tweak-font-pill--active' : ''}`}
+                                  onClick={() => {
+                                    setActiveFontKey(f.id as any);
+                                    const fontsMap: Record<string, string> = {
+                                      inter: "'Inter', -apple-system, sans-serif",
+                                      playfair: "'Playfair Display', Georgia, serif",
+                                      jetbrains: "'JetBrains Mono', monospace",
+                                      syne: "'Syne', sans-serif",
+                                    };
+                                    handleTweakToken('--zv-font-sans', fontsMap[f.id] || f.id);
+                                    handleTweakToken('font-family', fontsMap[f.id] || f.id);
+                                  }}
+                                  aria-label={`Select ${f.label} Font`}
+                                >
+                                  {f.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Sliders: Heading & Body */}
+                          <div className="zv-tweaks-section">
+                            <div className="zv-tweaks-slider-row">
+                              <div className="zv-tweaks-slider-meta">
+                                <span className="zv-tweaks-label">Heading Size</span>
+                                <span className="zv-tweaks-val">{headingSizePercent}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="70"
+                                max="150"
+                                value={headingSizePercent}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setHeadingSizePercent(val);
+                                  handleTweakToken('heading-scale', `${val}%`);
+                                }}
+                                className="zv-tweak-range"
+                                aria-label="Heading Size Slider"
+                              />
+                            </div>
+
+                            <div className="zv-tweaks-slider-row">
+                              <div className="zv-tweaks-slider-meta">
+                                <span className="zv-tweaks-label">Body Size</span>
+                                <span className="zv-tweaks-val">{bodySizePercent}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="70"
+                                max="150"
+                                value={bodySizePercent}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setBodySizePercent(val);
+                                  handleTweakToken('body-scale', `${val}%`);
+                                }}
+                                className="zv-tweak-range"
+                                aria-label="Body Size Slider"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="zv-tweaks-footer-badge">
+                            <Zap size={13} /> <span>Instant Zero-Token Updates</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {sidebarTab === 'inspector' && (
+                      <div
+                        className="zv-canvas-drawer zv-canvas-drawer--inspector zv-sidebar-pane"
+                        role="region"
+                        aria-label="DOM Element Inspector Rail"
+                        data-testid="zv-drawer-inspector"
+                      >
+                        <header className="zv-drawer-header">
+                          <div className="zv-drawer-header-meta">
+                            <span className="zv-drawer-icon"><SlidersIcon size={14} /></span>
+                            <h3 className="zv-drawer-title">{t('studio.inspector.title', 'DOM Element Inspector Rail')}</h3>
+                          </div>
+                          <div className="zv-drawer-header-actions">
+                            <button
+                              type="button"
+                              className="zv-drawer-close-btn"
+                              onClick={() => {
+                                setLocalInspectorDrawerOpen(false);
+                                onToggleInspectorDrawer?.(false);
+                                setSidebarTab('tweaks');
+                              }}
+                              aria-label={t('studio.drawers.close', 'Close Drawer')}
+                              data-testid="zv-drawer-inspector-close"
+                            >
+                              <CloseIcon />
+                            </button>
+                          </div>
+                        </header>
+
+                        <div className="zv-drawer-body">
+                          <div className="zv-canvas-inspector-content">
+                            {/* Live Studio Visual Styling Section */}
+                            <div className="zv-canvas-live-tweak-section" data-testid="zv-canvas-live-tweaks">
+                              <div className="zv-live-tweak-group">
+                                <span className="zv-live-tweak-label">{t('studio.liveEditor.palette', 'Theme Palette & Accents')}</span>
+                                <div className="zv-palette-swatches-row" role="radiogroup" aria-label="Color Palette Swatches">
+                                  {[
+                                    { name: 'Indigo Horizon', hex: '#6366f1' },
+                                    { name: 'Electric Sky', hex: '#38bdf8' },
+                                    { name: 'Emerald Clean', hex: '#10b981' },
+                                    { name: 'Amber Solar', hex: '#f59e0b' },
+                                    { name: 'Rose Luxe', hex: '#f43f5e' },
+                                    { name: 'Violet Iris', hex: '#a855f7' },
+                                  ].map((swatch) => (
+                                    <button
+                                      key={swatch.hex}
+                                      type="button"
+                                      className="zv-palette-swatch-dot"
+                                      style={{ backgroundColor: swatch.hex }}
+                                      title={swatch.name}
+                                      aria-label={swatch.name}
+                                      onClick={() => {
+                                        handleTweakToken('--zv-color-primary', swatch.hex);
+                                        handleTweakToken('color', swatch.hex);
+                                      }}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="zv-live-tweak-group">
+                                <span className="zv-live-tweak-label">{t('studio.liveEditor.typography', 'Typography Engine')}</span>
+                                <div className="zv-typography-pills-row" role="radiogroup" aria-label="Typography Family">
+                                  {[
+                                    { name: 'Inter', font: 'Inter, system-ui, sans-serif' },
+                                    { name: 'Playfair', font: 'Playfair Display, serif' },
+                                    { name: 'JetBrains', font: 'JetBrains Mono, monospace' },
+                                    { name: 'Syne', font: 'Syne, sans-serif' },
+                                  ].map((fontItem) => (
+                                    <button
+                                      key={fontItem.name}
+                                      type="button"
+                                      className="zv-typography-pill"
+                                      title={fontItem.name}
+                                      aria-label={`Font ${fontItem.name}`}
+                                      onClick={() => {
+                                        handleTweakToken('--zv-font-sans', fontItem.font);
+                                        handleTweakToken('font-family', fontItem.font);
+                                      }}
+                                    >
+                                      {fontItem.name}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="zv-live-tweak-group">
+                                <div className="zv-live-slider-row">
+                                  <span className="zv-live-tweak-label">{t('studio.liveEditor.fontSize', 'Font Size')}</span>
+                                  <input
+                                    type="range"
+                                    min="16"
+                                    max="56"
+                                    defaultValue="32"
+                                    className="zv-live-range-slider"
+                                    aria-label="Font Size Slider"
+                                    onChange={(e) => {
+                                      handleTweakToken('font-size', `${e.target.value}px`);
+                                    }}
+                                  />
+                                </div>
+                                <div className="zv-live-slider-row">
+                                  <span className="zv-live-tweak-label">{t('studio.liveEditor.radius', 'Border Radius')}</span>
+                                  <input
+                                    type="range"
+                                    min="0"
+                                    max="24"
+                                    defaultValue="8"
+                                    className="zv-live-range-slider"
+                                    aria-label="Border Radius Slider"
+                                    onChange={(e) => {
+                                      handleTweakToken('border-radius', `${e.target.value}px`);
+                                      handleTweakToken('--zv-radius-md', `${e.target.value}px`);
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="zv-canvas-inspector-card">
+                              <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Active Target Selector')}</span>
+                              <code className="zv-canvas-inspector-selector">
+                                {effectiveInspectedElement?.selector || 'main > header > h1.zv-hero-title'}
+                              </code>
+                              {effectiveInspectedElement?.stableId ? (
+                                <div className="zv-canvas-inspector-anchor">
+                                  <span>{t('studio.inspector.stableAnchor', 'Stable Anchor:')}</span>
+                                  <code>{effectiveInspectedElement.stableId}</code>
+                                </div>
+                              ) : null}
+                            </div>
+
+                            <div className="zv-canvas-inspector-geometry-grid">
+                              <div className="zv-canvas-geometry-box">
+                                <span className="zv-canvas-geometry-label">{t('studio.inspector.boundingBox', 'Bounding Box')}</span>
+                                <strong>
+                                  {effectiveInspectedElement?.dimensions
+                                    ? `${effectiveInspectedElement.dimensions.width}px × ${effectiveInspectedElement.dimensions.height}px`
+                                    : '640px × 56px'}
+                                </strong>
+                              </div>
+                              <div className="zv-canvas-geometry-box">
+                                <span className="zv-canvas-geometry-label">{t('studio.inspector.domTag', 'DOM Tag')}</span>
+                                <code>{effectiveInspectedElement?.tag?.toUpperCase() || 'H1'}</code>
+                              </div>
+                            </div>
+
+                            <section className="zv-canvas-inspector-styles">
+                              <h4 className="zv-canvas-inspector-subtitle">{t('studio.inspector.activeProperties', 'Active CSS Custom Properties')}</h4>
+                              <div className="zv-canvas-rules-list">
+                                {Object.entries(effectiveInspectedElement?.styles || {
+                                  'color': 'var(--zv-color-primary, #00e88f)',
+                                  'font-size': '2.25rem',
+                                  'font-weight': '700',
+                                  'line-height': '1.25',
+                                  'margin-bottom': '1rem',
+                                }).map(([rule, val]) => (
+                                  <div key={rule} className="zv-canvas-rule-row">
+                                    <span className="zv-canvas-rule-name">{rule}:</span>
+                                    <input
+                                      type="text"
+                                      className="zv-canvas-rule-input zv-input zv-input--xs"
+                                      defaultValue={val}
+                                      onBlur={(e) => {
+                                        const newVal = e.target.value.trim();
+                                        if (newVal && newVal !== val) {
+                                          handleTweakToken(rule, newVal);
+                                        }
+                                      }}
+                                      aria-label={`Rule ${rule}`}
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+
+                            <div className="zv-canvas-zero-token-notice">
+                              <span className="zv-canvas-icon"><Zap size={12} /></span>
+                              <span>{t('studio.inspector.zeroTokenNotice', 'Zero-token instant physics: element sliders directly update CSS variables without model turn consumption.')}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {sidebarTab === 'critique' && (
+                      <div
+                        className="zv-canvas-drawer zv-canvas-drawer--critique zv-sidebar-pane"
+                        role="region"
+                        aria-label="UI Critique & Quality Governance"
+                        data-testid="zv-drawer-critique"
+                      >
+                        <header className="zv-drawer-header">
+                          <div className="zv-drawer-header-meta">
+                            <span className="zv-drawer-icon"><CritiqueIcon size={14} /></span>
+                            <h3 className="zv-drawer-title">{t('studio.critique.title', 'UI Review & Quality Governance')}</h3>
+                          </div>
+                          <div className="zv-drawer-header-actions">
+                            <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
+                            <button
+                              type="button"
+                              className="zv-drawer-close-btn"
+                              onClick={() => {
+                                setLocalCritiqueDrawerOpen(false);
+                                onToggleCritiqueDrawer?.(false);
+                                setSidebarTab('tweaks');
+                              }}
+                              aria-label={t('studio.drawers.close', 'Close Drawer')}
+                              data-testid="zv-drawer-critique-close"
+                            >
+                              <CloseIcon />
+                            </button>
+                          </div>
+                        </header>
+
+                        <div className="zv-drawer-body">
+                          <div className="zv-canvas-critique-content">
+                            <div className="zv-canvas-critique-scorecard">
+                              <div className="zv-canvas-score-circle">
+                                <span className="zv-canvas-score-val">{effectiveScore}</span>
+                                <span className="zv-canvas-score-max">/ 100</span>
+                              </div>
+                              <div className="zv-canvas-score-details">
+                                <h3>Compliance: {critique?.complianceLevel ?? 'AA'} (Verified)</h3>
+                                <p>{critique?.summary || 'Contrast ratios, touch bounding boxes, and monotonic headings verified against WCAG 2.2 AA.'}</p>
+                                {effectiveAutoFixApplied ? (
+                                  <span className="zv-badge zv-badge--success">
+                                    {t('studio.critique.autoFixSuccess', 'Auto-fix applied with zero LLM tokens')}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <div className="zv-drawer-actions">
+                              <button
+                                type="button"
+                                className="zv-btn zv-btn--xs zv-btn--primary zv-btn--full"
+                                onClick={() => {
+                                  setLocalAutoFixApplied(true);
+                                  onAutoFixA11y?.();
+                                }}
+                                data-testid="zv-drawer-autofix-btn"
+                              >
+                                <span className="zv-btn-icon"><Zap size={13} /></span>
+                                {t('studio.critique.autoFix', 'Auto-Fix A11y (0 tokens)')}
+                              </button>
+                            </div>
+
+                            <section className="zv-canvas-critique-checklist">
+                              <h4>Heuristic Quality Checks</h4>
+                              <div className="zv-canvas-checklist-items">
+                                <div className={`zv-canvas-check-row ${hasContrastIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                                  <span className="zv-canvas-status-icon">{hasContrastIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                  <div>
+                                    <strong>Text Contrast Ratio</strong>
+                                    <small>
+                                      {hasContrastIssue
+                                        ? 'Contrast issues detected below 4.5:1 ratio (AA standard).'
+                                        : 'All text elements exceed 4.5:1 against background (AA standard).'}
+                                    </small>
+                                  </div>
+                                </div>
+                                <div className={`zv-canvas-check-row ${hasTapTargetIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                                  <span className="zv-canvas-status-icon">{hasTapTargetIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                  <div>
+                                    <strong>Touch Target Dimensions</strong>
+                                    <small>
+                                      {hasTapTargetIssue
+                                        ? 'Interactive buttons or inputs below 44×44px detected.'
+                                        : 'Interactive buttons and inputs exceed 44×44px on mobile viewports.'}
+                                    </small>
+                                  </div>
+                                </div>
+                                <div className={`zv-canvas-check-row ${hasSemanticIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                                  <span className="zv-canvas-status-icon">{hasSemanticIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                  <div>
+                                    <strong>Heading Monotonicity</strong>
+                                    <small>
+                                      {hasSemanticIssue
+                                        ? 'Heading ranks or semantic structure require attention.'
+                                        : 'Heading ranks follow strict sequential hierarchy (H1 → H2 → H3).'}
+                                    </small>
+                                  </div>
+                                </div>
+                                <div className={`zv-canvas-check-row ${hasSecurityIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
+                                  <span className="zv-canvas-status-icon">{hasSecurityIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                  <div>
+                                    <strong>Dual Egress & CSP Guard</strong>
+                                    <small>
+                                      {hasSecurityIssue
+                                        ? 'Unapproved network egress attempt detected.'
+                                        : 'Unapproved external endpoints quarantined by CanvasEgressGuardService.'}
+                                    </small>
+                                  </div>
+                                </div>
+                              </div>
+                            </section>
+
+                            {(critique?.issues && critique.issues.length > 0) ? (
+                              <section className="zv-canvas-critique-issues">
+                                <h4>Identified Issues ({critique.issues.length})</h4>
+                                <ul className="zv-canvas-issues-list">
+                                  {critique.issues.map((issue) => (
+                                    <li key={issue.id} className={`zv-canvas-issue-item zv-canvas-issue-item--${issue.severity}`}>
+                                      <span className={`zv-badge zv-badge--${issue.severity === 'high' ? 'danger' : 'warning'}`}>
+                                        {issue.severity.toUpperCase()}
+                                      </span>
+                                      <span>{issue.label}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </section>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </aside>
               )}
             </div>
           </div>
@@ -3910,7 +4311,7 @@ export function ZavorthControlCanvasPanel({
       </div>
 
       {/* Unified Studio Bottom Dock (Flexbox Container: Variant Nav Pills + Prompt Composer Card) */}
-      <div className="zv-studio-unified-dock" data-testid="zv-studio-unified-dock">
+      <div className={`zv-studio-unified-dock ${isRightSidebarOpen && (currentTab === 'variants' || currentViewMode === 'variants-3up') ? 'zv-studio-unified-dock--with-sidebar' : ''}`} data-testid="zv-studio-unified-dock">
         {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
           <div className="zv-studio-dock-variants zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
             {resolvedVariants.map((variant, index) => {
@@ -4007,7 +4408,7 @@ export function ZavorthControlCanvasPanel({
 
       {/* Floating Canvas Zoom Controls - anchored to canvas panel root bottom-right */}
       {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
-        <div className="zv-canvas-zoom-toolbar" role="toolbar" aria-label="Canvas Zoom Controls">
+        <div className={`zv-canvas-zoom-toolbar ${isRightSidebarOpen ? 'zv-canvas-zoom-toolbar--with-sidebar' : ''}`} role="toolbar" aria-label="Canvas Zoom Controls">
           <button
             type="button"
             className="zv-canvas-zoom-btn"
@@ -4050,7 +4451,7 @@ export function ZavorthControlCanvasPanel({
       )}
 
       {/* Floating Inspector Drawer */}
-      {effectiveInspectorDrawerOpen && (
+      {effectiveInspectorDrawerOpen && currentTab !== 'variants' && currentViewMode !== 'variants-3up' && (
         <aside
           className="zv-canvas-drawer zv-canvas-drawer--inspector"
           role="complementary"
@@ -4232,7 +4633,7 @@ export function ZavorthControlCanvasPanel({
       )}
 
       {/* Floating Critique & WCAG Review Drawer */}
-      {effectiveCritiqueDrawerOpen && (
+      {effectiveCritiqueDrawerOpen && currentTab !== 'variants' && currentViewMode !== 'variants-3up' && (
         <aside
           className="zv-canvas-drawer zv-canvas-drawer--critique"
           role="complementary"
