@@ -5,13 +5,16 @@ import type {
 } from '../../../../contracts/ProviderP0ClosureContract.js';
 import { ZAVORTH_PROVIDER_P0_CLOSURE_CONTRACT_VERSION } from '../../../../contracts/ProviderP0ClosureContract.js';
 
-import { ReleaseCertificationService } from '../../../../services/ReleaseCertificationService.js';
-import { ProviderMeshReadinessService } from '../../../../services/ProviderMeshReadinessService.js';
+import {
+  readProviderControlPlaneOps,
+  type ReleaseCertificationSnapshotBuilder,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
+import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
 
 type ProviderP0ClosureRuntime = {
   now?: () => Date;
   providerMeshReadinessService?: ProviderMeshReadinessService;
-  releaseCertificationService?: ReleaseCertificationService;
+  releaseCertificationService?: ReleaseCertificationSnapshotBuilder;
 };
 
 const CLOSED_PROVIDER_IDS = ['anthropic', 'anthropic-vertex'];
@@ -19,16 +22,15 @@ const CLOSED_PROVIDER_IDS = ['anthropic', 'anthropic-vertex'];
 export class ProviderP0ClosureService {
   private readonly now: () => Date;
   private readonly providerMesh: ProviderMeshReadinessService;
-  private readonly certification: ReleaseCertificationService;
+  private readonly certification: ReleaseCertificationSnapshotBuilder;
 
   constructor(runtime: ProviderP0ClosureRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.providerMesh = runtime.providerMeshReadinessService || new ProviderMeshReadinessService({
       now: this.now,
     });
-    this.certification = runtime.releaseCertificationService || new ReleaseCertificationService({
-      now: this.now,
-    });
+    this.certification = runtime.releaseCertificationService
+      || readProviderControlPlaneOps().createReleaseCertificationSnapshotBuilder(this.now);
   }
 
   public buildSnapshot(): ProviderP0ClosureSnapshot {

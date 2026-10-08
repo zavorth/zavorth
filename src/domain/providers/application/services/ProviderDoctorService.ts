@@ -1,4 +1,4 @@
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../../services/WorkspaceTaskKind.js';
+import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import type { ModelPickerContract } from '../../../../contracts/ModelPickerContract.js';
 import { ModelPickerContractService } from '../../infrastructure/ModelPickerContractService.js';
 import {
@@ -6,7 +6,7 @@ import {
   type ProviderCatalogEntry,
   type ProviderProfile,
   type ProviderProfileRecommendation,
-} from '../../../../services/ProviderControlPlaneService.js';
+} from './ProviderControlPlaneService.js';
 
 export type ProviderDoctorReport = {
   activeProviderName: string;

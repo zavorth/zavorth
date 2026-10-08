@@ -10,12 +10,12 @@ import {
   type ZavorthProviderPreferenceValue,
 } from '../../../../contracts/ZavorthProviderPreferencePersistenceContract.js';
 import type { ZavorthProviderSelectionUxSnapshot } from '../../../../contracts/ZavorthProviderSelectionUxContract.js';
-import { findProjectRoot } from '../../../../config/configHelpers.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import { logger } from '../../../../logger.js';
 import {
 ZavorthProviderSelectionUxService,
   type ZavorthProviderSelectionUxInput,
-} from '../../../../services/ZavorthProviderSelectionUxService.js';
+} from './ZavorthProviderSelectionUxService.js';
 
 export type ZavorthProviderPreferencePersistenceInput = ZavorthProviderSelectionUxInput & {
   providerId?: string | null;
@@ -53,7 +53,7 @@ export class ZavorthProviderPreferencePersistenceService {
 
   constructor(runtime: ZavorthProviderPreferencePersistenceRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.projectRoot = path.resolve(runtime.projectRoot || findProjectRoot());
+    this.projectRoot = path.resolve(runtime.projectRoot || readProviderRuntimeConfig().projectRoot);
     this.selection = runtime.selection || new ZavorthProviderSelectionUxService({ now: this.now });
   }
 

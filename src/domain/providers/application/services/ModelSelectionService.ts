@@ -1,7 +1,27 @@
-import { ProviderConfig, ProviderConfigService } from '../../../../services/ProviderConfigService.js';
-import { ProviderCapability, ProviderModelRegistry } from '../../../../services/ProviderModelRegistry.js';
-import type { ResilientRoutePolicy } from '../../../../services/ResilientRoutePolicyService.js';
+import type { ProviderConfig } from './ProviderConfigService.js';
+import { ProviderCapability, ProviderModelRegistry } from './ProviderModelRegistry.js';
+import type { ResilientRoutePolicy } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { logger } from '../../../../logger.js';
+
+type ProviderConfigModule = typeof import('./ProviderConfigService.js');
+
+/**
+ * Lazy loader for the provider config store. This file sits inside the ops
+ * bridge dependency graph, so it must not route dependencies back through the
+ * ops accessor (that would close a runtime module cycle), and the store keeps
+ * being resolved through the legacy `src/services` shim so existing test
+ * mocks of that path keep intercepting the singleton.
+ */
+function loadProviderConfigService(): ProviderConfigModule['ProviderConfigService'] {
+  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
+    ? require
+    : (globalThis as { require?: NodeRequire }).require;
+  if (typeof dynamicRequire !== 'function') {
+    throw new Error('Provider config store is unavailable: the services root could not be loaded in this process.');
+  }
+  return (dynamicRequire('../../../../services/ProviderConfigService.js') as ProviderConfigModule)
+    .ProviderConfigService;
+}
 
 export interface ProviderRuntimeRequest {
   providerId?: string;
@@ -40,7 +60,7 @@ export class ModelSelectionService {
    * If a providerId is specified, it strictly uses it (or fails).
    */
   public async selectProvider(request: ProviderRuntimeRequest): Promise<ResolvedProviderRuntime> {
-    const configService = ProviderConfigService.getInstance();
+    const configService = loadProviderConfigService().getInstance();
     const allProviders = await configService.getProviders();
 
     if (request.providerId) {

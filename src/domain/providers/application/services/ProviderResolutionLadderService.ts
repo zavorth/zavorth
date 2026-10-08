@@ -6,8 +6,10 @@
  *
  * Eliminates silent fallbacks to arbitrary default vendors.
  */
-import { getProviderSettings } from '../../../../config/sections/providerConfig.js';
-import { loadZavorthYaml } from '../../../../config/zavorthYaml.js';
+import {
+  readZavorthProviderRuntimeSettings,
+  readZavorthYamlRuntimeConfig,
+} from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import { logger } from '../../../../logger.js';
 
 export type ResolutionSource = 'cli' | 'env' | 'config' | 'profile';
@@ -75,7 +77,7 @@ export class ProviderResolutionLadderService {
     }
 
     // 3. Config Store (zavorth.yml)
-    const yamlConfig = loadZavorthYaml(cwd);
+    const yamlConfig = readZavorthYamlRuntimeConfig(cwd);
     const yamlProvider = (
       yamlConfig.agent?.provider ||
       yamlConfig.providers?.default ||
@@ -122,7 +124,7 @@ export class ProviderResolutionLadderService {
     env: NodeJS.ProcessEnv = process.env,
     skipCredentialCheck = false,
   ): ResolvedProviderTarget {
-    const settings = getProviderSettings(providerId, env);
+    const settings = readZavorthProviderRuntimeSettings(providerId, env);
 
     if (!skipCredentialCheck) {
       const isLocalOrDirect =

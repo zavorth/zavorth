@@ -18,14 +18,17 @@ import type {
 } from '../../../../contracts/ProviderLongTailActivationContract.js';
 
 import type { LiveReadinessEntry, LiveReadinessStatus } from '../../../../contracts/LiveReadinessContract.js';
-import { LiveReadinessService } from '../../../../services/LiveReadinessService.js';
-import { ProviderMeshReadinessService } from '../../../../services/ProviderMeshReadinessService.js';
+import {
+  readProviderControlPlaneOps,
+  type LiveReadinessSnapshotBuilder,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
+import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ProviderLongTailActivationRuntime = {
   now?: () => Date;
-  liveReadinessService?: LiveReadinessService;
+  liveReadinessService?: LiveReadinessSnapshotBuilder;
   providerMeshReadinessService?: ProviderMeshReadinessService;
   env?: Record<string, string | undefined>;
   fetchImpl?: typeof fetch;
@@ -76,14 +79,15 @@ const PROVIDER_LONG_TAIL: ProviderLongTailActivationDescriptor[] = [
 
 export class ProviderLongTailActivationService {
   private readonly now: () => Date;
-  private readonly liveReadiness: LiveReadinessService;
+  private readonly liveReadiness: LiveReadinessSnapshotBuilder;
   private readonly providerMesh: ProviderMeshReadinessService;
   private readonly env: Record<string, string | undefined>;
   private readonly fetchImpl: typeof fetch | undefined;
 
   constructor(runtime: ProviderLongTailActivationRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.liveReadiness = runtime.liveReadinessService || new LiveReadinessService({ now: this.now });
+    this.liveReadiness = runtime.liveReadinessService
+      || readProviderControlPlaneOps().createLiveReadinessSnapshotBuilder(this.now);
     this.providerMesh = runtime.providerMeshReadinessService || new ProviderMeshReadinessService({ now: this.now });
     this.env = runtime.env || process.env;
     this.fetchImpl = runtime.fetchImpl;

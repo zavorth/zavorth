@@ -1,4 +1,8 @@
-import { LlmRuntimeService, type LlmRunOptions } from '../../../../services/llm/LlmRuntimeService.js';
+import {
+  readProviderControlPlaneOps,
+  type ZavorthLlmChatRuntime,
+  type ZavorthLlmChatRunOptions,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import type { ChatMessage, LlmResponse } from '../../domain/ports/ILanguageModelProvider.js';
 
 export type ZavorthLlmCallOptions = {
@@ -25,10 +29,10 @@ type LlmUsageMetadata = {
 };
 
 export class ZavorthLlmRuntimeService {
-  private readonly runtime: LlmRuntimeService;
+  private readonly runtime: ZavorthLlmChatRuntime;
 
   constructor(preferredProviderName?: string) {
-    this.runtime = new LlmRuntimeService(preferredProviderName);
+    this.runtime = readProviderControlPlaneOps().createZavorthLlmChatRuntime(preferredProviderName);
   }
 
   async synthesize(
@@ -41,7 +45,7 @@ export class ZavorthLlmRuntimeService {
       { role: 'user', content: userContent },
     ];
 
-    const runOptions: LlmRunOptions = {
+    const runOptions: ZavorthLlmChatRunOptions = {
       ...(options?.providerName ? { providerName: options.providerName } : {}),
       ...(options?.modelName ? { modelName: options.modelName } : {}),
       ...(options?.allowFallback !== undefined ? { allowFallback: options.allowFallback } : {}),
@@ -67,7 +71,7 @@ export class ZavorthLlmRuntimeService {
       content: t.content,
     }));
 
-    const runOptions: LlmRunOptions = {
+    const runOptions: ZavorthLlmChatRunOptions = {
       ...(options?.providerName ? { providerName: options.providerName } : {}),
       ...(options?.modelName ? { modelName: options.modelName } : {}),
       ...(options?.allowFallback !== undefined ? { allowFallback: options.allowFallback } : {}),

@@ -1,8 +1,41 @@
-import { ModelSelectionService, ProviderRuntimeRequest, ResolvedProviderRuntime } from '../../../../services/ModelSelectionService.js';
-import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
-import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
+import type { ProviderRuntimeRequest, ResolvedProviderRuntime } from './ModelSelectionService.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+
+type ModelSelectionModule = typeof import('./ModelSelectionService.js');
+type AgentWorkspaceConfigModule = typeof import('../../../../services/AgentWorkspaceConfigService.js');
+type SecurityAuditModule = typeof import('../../../../services/SecurityAuditLogger.js');
+
+/**
+ * Lazy loader for the concrete services this router depends on. This file sits
+ * inside the ops bridge dependency graph (the bridge imports it through the
+ * `src/services` shim), so routing these dependencies back through the ops
+ * accessor would close a runtime module cycle. The requires stay lazy and keep
+ * resolving through the legacy `src/services` paths so existing test mocks of
+ * those paths keep intercepting the concrete singletons.
+ */
+function loadServicesModule<TModule>(specifier: string): TModule {
+  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
+    ? require
+    : (globalThis as { require?: NodeRequire }).require;
+  if (typeof dynamicRequire !== 'function') {
+    throw new Error('Provider runtime dependencies are unavailable: the services root could not be loaded in this process.');
+  }
+  return dynamicRequire(specifier) as TModule;
+}
+
+function loadModelSelectionService(): ModelSelectionModule['ModelSelectionService'] {
+  return loadServicesModule<ModelSelectionModule>('../../../../services/ModelSelectionService.js').ModelSelectionService;
+}
+
+function loadAgentWorkspaceConfigService(): AgentWorkspaceConfigModule['AgentWorkspaceConfigService'] {
+  return loadServicesModule<AgentWorkspaceConfigModule>('../../../../services/AgentWorkspaceConfigService.js')
+    .AgentWorkspaceConfigService;
+}
+
+function loadSecurityAuditLogger(): SecurityAuditModule['SecurityAuditLogger'] {
+  return loadServicesModule<SecurityAuditModule>('../../../../services/SecurityAuditLogger.js').SecurityAuditLogger;
+}
 
 export class ProviderRuntimeRouter {
   private static instance: ProviderRuntimeRouter;
@@ -23,7 +56,7 @@ export class ProviderRuntimeRouter {
    * Throws strictly normalized errors (e.g., 'missing_key', 'provider_not_found').
    */
   public async route(request: ProviderRuntimeRequest): Promise<ResolvedProviderRuntime> {
-    const configService = AgentWorkspaceConfigService.getInstance();
+    const configService = loadAgentWorkspaceConfigService().getInstance();
     const workspaceId = request.workspaceId || 'global';
     const config = await configService.getConfig(workspaceId);
 
@@ -36,7 +69,7 @@ export class ProviderRuntimeRouter {
         config.allowProviderFallback
     };
 
-    const selector = ModelSelectionService.getInstance();
+    const selector = loadModelSelectionService().getInstance();
 
     let resolved: ResolvedProviderRuntime;
     try {
@@ -60,7 +93,7 @@ export class ProviderRuntimeRouter {
 
     // Ensure we audit if fallback was used
     if (resolved.providerId !== effectiveRequest.providerId) {
-      const auditLogger = new SecurityAuditLogger(new LogRepository());
+      const auditLogger = new (loadSecurityAuditLogger())(new LogRepository());
       await auditLogger.logWorkspaceEvent({
         event: 'provider_runtime_fallback_succeeded',
         workspaceId,

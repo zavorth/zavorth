@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
-import type { AccessRouteHealthInput } from '../../../../services/providers/catalog/AccessRouteResolutionService.js';
+import type { AccessRouteHealthInput } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { logger } from '../../../../logger.js';
 
 export const ZAVORTH_PROVIDER_LIVE_PROOF_STORE_VERSION = 'zavorth-provider-live-proof-store/1' as const;

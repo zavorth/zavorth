@@ -12,7 +12,7 @@ import type {
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
-} from '../../../../services/ZavorthProviderReadinessMatrixService.js';
+} from './ZavorthProviderReadinessMatrixService.js';
 
 export type ZavorthProviderSelectionUxInput = ZavorthProviderReadinessMatrixInput & {
   target?: string | null;

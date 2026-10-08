@@ -42,6 +42,9 @@ import type {
   ProviderChatOptions,
   ToolDefinition,
 } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import type { ChannelMeshConsistencySnapshot } from '../ChannelMeshConsistencyContract.js';
+import type { LiveReadinessSnapshot } from '../LiveReadinessContract.js';
+import type { ReleaseCertificationSnapshot } from '../ReleaseCertificationContract.js';
 
 /** Mirror of `WorkspaceTaskKind` from `src/services/WorkspaceTaskKind.ts`. */
 export type WorkspaceTaskKind = 'code' | 'research' | 'design' | 'automation' | 'unknown';
@@ -508,6 +511,51 @@ export type ContextImageCompressorPort = {
   ): Promise<ContextImageCompressionResult>;
 };
 
+/** Structural stand-in for the concrete `ChannelMeshConsistencyService` snapshot surface. */
+export type ChannelMeshConsistencySnapshotBuilder = {
+  buildSnapshot(input?: { sourceChannels?: string[] }): ChannelMeshConsistencySnapshot;
+};
+
+/** Structural stand-in for the concrete `LiveReadinessService` snapshot surface. */
+export type LiveReadinessSnapshotBuilder = {
+  buildSnapshot(): LiveReadinessSnapshot;
+};
+
+/** Structural stand-in for the concrete `ReleaseCertificationService` snapshot surface. */
+export type ReleaseCertificationSnapshotBuilder = {
+  buildSnapshot(): ReleaseCertificationSnapshot;
+};
+
+/**
+ * Mirror of `LlmRunOptions` from `src/services/llm/LlmRuntimeService.ts`, restricted
+ * to the fields the conversational wrapper feeds into `chat`.
+ */
+export type ZavorthLlmChatRunOptions = {
+  providerName?: string;
+  modelName?: string;
+  allowFallback?: boolean;
+  timeoutMs?: number;
+};
+
+/** Structural stand-in for the chat surface of the concrete `LlmRuntimeService`. */
+export type ZavorthLlmChatRuntime = {
+  chat(messages: ChatMessage[], tools?: unknown, options?: ZavorthLlmChatRunOptions): Promise<LlmResponse>;
+  getPreferredProviderName(): string;
+  isProviderAvailable(name: string): boolean;
+};
+
+/** Mirror of `ProviderConfig` from the provider config store. */
+export type ProviderRuntimeConnectionConfig = {
+  providerId: string;
+  type: 'openai' | 'anthropic' | 'google' | 'openrouter' | 'ollama' | 'openai-compatible';
+  displayName: string;
+  baseUrl?: string;
+  defaultModel?: string;
+  enabled: boolean;
+  requiresApiKey: boolean;
+  secretRef?: string;
+};
+
 /**
  * Ops surface consumed by the guarded control-plane service. Every method is a
  * 1:1 delegation target; see `ProviderControlPlaneOpsBridge` for the concrete
@@ -572,6 +620,18 @@ export interface ProviderControlPlaneOpsPort {
   createProviderRuntimeInvoker(resolved: ResolvedProviderRuntimeRoute): Promise<ProviderRuntimeInvoker>;
   /** Delegates to `ProviderConfigService.getInstance().getProviders`. */
   getConfiguredRuntimeProviders(): Promise<ConfiguredRuntimeProvider[]>;
+  /** Delegates to `new ChannelMeshConsistencyService({ now })`. */
+  createChannelMeshConsistencySnapshotBuilder(now: () => Date): ChannelMeshConsistencySnapshotBuilder;
+  /** Delegates to `new LiveReadinessService({ now })`. */
+  createLiveReadinessSnapshotBuilder(now: () => Date): LiveReadinessSnapshotBuilder;
+  /** Delegates to `new ReleaseCertificationService({ now })`. */
+  createReleaseCertificationSnapshotBuilder(now: () => Date): ReleaseCertificationSnapshotBuilder;
+  /** Delegates to `new LlmRuntimeService(preferredProviderName)`. */
+  createZavorthLlmChatRuntime(preferredProviderName?: string): ZavorthLlmChatRuntime;
+  /** Delegates to `ProviderConfigService.getInstance().getProvider`. */
+  getRuntimeProviderConnectionConfig(providerId: string): Promise<ProviderRuntimeConnectionConfig | null>;
+  /** Delegates to `LocalEncryptedProviderSecretStore.getInstance().getSecret`. */
+  getRuntimeProviderSecret(secretRef: string): Promise<string | null>;
 }
 
 /** Raised when the ops bridge cannot be reached from the current loader. */

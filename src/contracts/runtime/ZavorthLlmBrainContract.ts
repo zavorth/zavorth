@@ -143,3 +143,69 @@ export type ZavorthLlmBrainSnapshot = {
     rawChainOfThoughtSerialized: false;
   };
 };
+
+/**
+ * Shallow structural mirrors of the universal agent runtime run/event types
+ * (`src/runtime/agent/UniversalAgentRuntimeTypes.ts`) restricted to the fields
+ * the LLM brain projection reads. The concrete runtime types remain assignable
+ * to these mirrors, so callers keep passing the canonical run objects.
+ */
+export type ZavorthLlmBrainRunStatus =
+  | 'queued'
+  | 'thinking'
+  | 'running'
+  | 'waiting_approval'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export type ZavorthLlmBrainRunEventKind =
+  | 'input'
+  | 'planning'
+  | 'memory'
+  | 'tool'
+  | 'approval'
+  | 'steering'
+  | 'artifact'
+  | 'reply'
+  | 'error'
+  | 'status';
+
+export type ZavorthLlmBrainRunEventStatus = 'pending' | 'running' | 'done' | 'failed';
+
+export type ZavorthLlmBrainRunEvent = {
+  id: string;
+  runId: string;
+  kind: ZavorthLlmBrainRunEventKind;
+  title: string;
+  detail?: string;
+  status: ZavorthLlmBrainRunEventStatus;
+  createdAt: string;
+  metadata?: Record<string, unknown>;
+};
+
+export type ZavorthLlmBrainRun = {
+  id: string;
+  sessionId: string;
+  channel: string;
+  status: ZavorthLlmBrainRunStatus;
+  summary: string;
+  createdAt: string;
+  updatedAt: string;
+  events: ZavorthLlmBrainRunEvent[];
+  metadata: Record<string, unknown>;
+  modelProfile: {
+    providerLabel: string;
+    routeId?: string;
+    fallbackOrder?: string[];
+  };
+};
+
+export type ZavorthLlmBrainRunRequest = {
+  text: string;
+};
+
+export type ZavorthLlmBrainRunExecutorResult = {
+  summary?: string;
+  replyText?: string;
+};

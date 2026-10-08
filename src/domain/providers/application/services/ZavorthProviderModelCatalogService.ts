@@ -15,14 +15,14 @@ import type {
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
-} from '../../../../services/ZavorthProviderReadinessMatrixService.js';
+} from './ZavorthProviderReadinessMatrixService.js';
 import {
   ModelCatalogAggregationService,
   type AggregatedModelCatalogEntry,
-} from '../../../../services/providers/catalog/ModelCatalogAggregationService.js';
+} from '../../catalog/ModelCatalogAggregationService.js';
 import {
   ZAVORTH_PROVIDER_MODEL_CATALOGS,
-} from '../../../../services/providers/catalog/zavorthProviderCapabilityInventory.js';
+} from '../../catalog/zavorthProviderCapabilityInventory.js';
 
 
 

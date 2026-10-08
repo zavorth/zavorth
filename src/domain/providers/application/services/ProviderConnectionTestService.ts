@@ -1,6 +1,7 @@
-import { ProviderConfigService, ProviderConfig } from '../../../../services/ProviderConfigService.js';
-import { LocalEncryptedProviderSecretStore } from '../../../../services/ProviderSecretStore.js';
-import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
+import {
+  readProviderControlPlaneOps,
+  type ProviderRuntimeConnectionConfig,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { safeFetch } from '../../../../security/SafeFetchService.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 
@@ -25,11 +26,13 @@ export class ProviderConnectionTestService {
   }
 
   public async testConnection(providerId: string): Promise<ProviderConnectionTestResult> {
-    const configService = ProviderConfigService.getInstance();
-    const store = LocalEncryptedProviderSecretStore.getInstance();
+    const ops = readProviderControlPlaneOps();
+    const store = {
+      getSecret: (ref: string) => ops.getRuntimeProviderSecret(ref),
+    };
 
 
-    const config = await configService.getProvider(providerId);
+    const config = await ops.getRuntimeProviderConnectionConfig(providerId);
     if (!config) {
       return this.finishTest(providerId, false, 'unsupported', 'Provider not found');
     }
@@ -60,7 +63,7 @@ export class ProviderConnectionTestService {
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      const normalized = ErrorNormalizationService.getInstance().normalize(err);
+      const normalized = ops.getProviderErrorNormalizer().normalize(err);
       let status: ProviderConnectionTestResult['status'] = 'network_error';
       let message = 'Network error occurred while connecting.';
 
@@ -80,7 +83,7 @@ export class ProviderConnectionTestService {
     return { ok, providerId, status, message };
   }
 
-  private async testOpenAICompatible(providerId: string, config: ProviderConfig, apiKey: string): Promise<ProviderConnectionTestResult> {
+  private async testOpenAICompatible(providerId: string, config: ProviderRuntimeConnectionConfig, apiKey: string): Promise<ProviderConnectionTestResult> {
     let baseUrl = config.baseUrl || 'https://api.openai.com/v1';
     // Remove trailing slash
     if (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
@@ -115,7 +118,7 @@ export class ProviderConnectionTestService {
     }
   }
 
-  private async testAnthropic(providerId: string, config: ProviderConfig, apiKey: string): Promise<ProviderConnectionTestResult> {
+  private async testAnthropic(providerId: string, config: ProviderRuntimeConnectionConfig, apiKey: string): Promise<ProviderConnectionTestResult> {
     const baseUrl = config.baseUrl || 'https://api.anthropic.com/v1';
     const endpoint = `${baseUrl}/messages`;
 
@@ -149,7 +152,7 @@ export class ProviderConnectionTestService {
     }
   }
 
-  private async testGoogle(providerId: string, config: ProviderConfig, apiKey: string): Promise<ProviderConnectionTestResult> {
+  private async testGoogle(providerId: string, config: ProviderRuntimeConnectionConfig, apiKey: string): Promise<ProviderConnectionTestResult> {
     const baseUrl = config.baseUrl || 'https://generativelanguage.googleapis.com/v1beta';
     const endpoint = `${baseUrl}/models...key=${apiKey}`;
 
@@ -179,7 +182,7 @@ export class ProviderConnectionTestService {
     }
   }
 
-  private async testOllama(providerId: string, config: ProviderConfig): Promise<ProviderConnectionTestResult> {
+  private async testOllama(providerId: string, config: ProviderRuntimeConnectionConfig): Promise<ProviderConnectionTestResult> {
     const baseUrl = config.baseUrl || 'http://localhost:11434';
     const endpoint = `${baseUrl}/api/tags`;
 

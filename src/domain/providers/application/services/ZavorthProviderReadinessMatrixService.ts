@@ -16,8 +16,8 @@ import type { AccessRouteCatalogEntry } from '../../../../contracts/ModelPickerC
 import {
   ProviderControlPlaneService,
   type ProviderProfile,
-} from '../../../../services/ProviderControlPlaneService.js';
-import type { ZavorthProviderLiveProofStoreService } from '../../../../services/ZavorthProviderLiveProofStoreService.js';
+} from './ProviderControlPlaneService.js';
+import type { ZavorthProviderLiveProofStoreService } from './ZavorthProviderLiveProofStoreService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

@@ -78,15 +78,37 @@ export class ProviderRuntimeConfigUnavailableError extends Error {
   }
 }
 
+/**
+ * Shallow mirror of the `ZavorthYamlConfig` slice the provider resolution
+ * ladder reads (agent/provider pins and the providers default route).
+ */
+export type ZavorthYamlRuntimeConfigSlice = {
+  agent?: { provider?: string; model?: string };
+  providers?: { default?: string };
+};
+
+/** Mirror of `ProviderSettings` from `src/config/zavorthYaml.ts`. */
+export type ZavorthProviderRuntimeSettings = {
+  apiKey?: string;
+  keyPool?: string[];
+  baseUrl?: string;
+};
+
 type ConfigRoot = {
   config: ProviderRuntimeConfigPort;
   getModelForProvider: (
     providerId: string,
     modelType?: 'default' | 'transcription' | 'voice' | 'vision',
   ) => string;
+  loadZavorthYaml: (projectRoot?: string) => ZavorthYamlRuntimeConfigSlice;
+};
+
+type ProviderConfigSectionModule = {
+  getProviderSettings: (providerId: string, env?: NodeJS.ProcessEnv) => ZavorthProviderRuntimeSettings;
 };
 
 let cachedRoot: ConfigRoot | null = null;
+let cachedProviderConfigSection: ProviderConfigSectionModule | null = null;
 
 /**
  * Reads the runtime config through the port. The concrete root is reached
@@ -109,6 +131,26 @@ export function readProviderRuntimeModel(
   return loadConfigRoot().getModelForProvider(providerId, modelType);
 }
 
+/**
+ * Reads the zavorth.yml provider pins through the config root's yaml loader
+ * (`loadZavorthYaml`), reached lazily exactly like `readProviderRuntimeConfig`.
+ */
+export function readZavorthYamlRuntimeConfig(projectRoot?: string): ZavorthYamlRuntimeConfigSlice {
+  return loadConfigRoot().loadZavorthYaml(projectRoot);
+}
+
+/**
+ * Reads per-provider settings (api key, key pool, base URL) from the config
+ * provider section (`getProviderSettings`), reached lazily so this contract
+ * keeps no static dependency on `src/config`.
+ */
+export function readZavorthProviderRuntimeSettings(
+  providerId: string,
+  env: NodeJS.ProcessEnv,
+): ZavorthProviderRuntimeSettings {
+  return loadProviderConfigSection().getProviderSettings(providerId, env);
+}
+
 function loadConfigRoot(): ConfigRoot {
   if (cachedRoot) {
     return cachedRoot;
@@ -121,4 +163,18 @@ function loadConfigRoot(): ConfigRoot {
   }
   cachedRoot = dynamicRequire('../../config/index.js') as ConfigRoot;
   return cachedRoot;
+}
+
+function loadProviderConfigSection(): ProviderConfigSectionModule {
+  if (cachedProviderConfigSection) {
+    return cachedProviderConfigSection;
+  }
+  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
+    ? require
+    : (globalThis as { require?: NodeRequire }).require;
+  if (typeof dynamicRequire !== 'function') {
+    throw new ProviderRuntimeConfigUnavailableError();
+  }
+  cachedProviderConfigSection = dynamicRequire('../../config/sections/providerConfig.js') as ProviderConfigSectionModule;
+  return cachedProviderConfigSection;
 }

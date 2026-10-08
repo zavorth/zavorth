@@ -11,11 +11,14 @@ import type {
 import { ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/ProviderRuntimeActivationContract.js';
 
 import type { LiveReadinessEntry, LiveReadinessStatus } from '../../../../contracts/LiveReadinessContract.js';
-import { LiveReadinessService } from '../../../../services/LiveReadinessService.js';
+import {
+  readProviderControlPlaneOps,
+  type LiveReadinessSnapshotBuilder,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
 type ProviderRuntimeActivationRuntime = {
   now?: () => Date;
-  liveReadinessService?: LiveReadinessService;
+  liveReadinessService?: LiveReadinessSnapshotBuilder;
 };
 
 type ProviderRuntimeActivationDescriptor = {
@@ -58,11 +61,12 @@ const PROVIDER_RUNTIME_P0: ProviderRuntimeActivationDescriptor[] = [
 
 export class ProviderRuntimeActivationService {
   private readonly now: () => Date;
-  private readonly liveReadiness: LiveReadinessService;
+  private readonly liveReadiness: LiveReadinessSnapshotBuilder;
 
   constructor(runtime: ProviderRuntimeActivationRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.liveReadiness = runtime.liveReadinessService || new LiveReadinessService({ now: this.now });
+    this.liveReadiness = runtime.liveReadinessService
+      || readProviderControlPlaneOps().createLiveReadinessSnapshotBuilder(this.now);
   }
 
   public buildSnapshot(): ProviderRuntimeActivationSnapshot {

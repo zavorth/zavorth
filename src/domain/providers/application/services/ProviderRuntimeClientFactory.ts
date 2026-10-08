@@ -1,10 +1,29 @@
 import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
-import { LocalEncryptedProviderSecretStore } from '../../../../services/ProviderSecretStore.js';
-import { ResolvedProviderRuntime } from '../../../../services/ModelSelectionService.js';
+import type { ResolvedProviderRuntime } from './ModelSelectionService.js';
 import type {
   ResilientRouteAttempt,
   ResilientRouteBudgetDecision,
-} from '../../../../services/ResilientRoutePolicyService.js';
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
+
+type ProviderSecretStoreModule = typeof import('./ProviderSecretStore.js');
+
+/**
+ * Lazy loader for the local encrypted provider secret store. This file sits
+ * inside the ops bridge dependency graph, so it must not route dependencies
+ * back through the ops accessor (that would close a runtime module cycle),
+ * and the store keeps being resolved through the legacy `src/services` shim so
+ * existing test mocks of that path keep intercepting the singleton.
+ */
+function loadLocalEncryptedProviderSecretStore(): ProviderSecretStoreModule['LocalEncryptedProviderSecretStore'] {
+  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
+    ? require
+    : (globalThis as { require?: NodeRequire }).require;
+  if (typeof dynamicRequire !== 'function') {
+    throw new Error('Provider secret store is unavailable: the services root could not be loaded in this process.');
+  }
+  return (dynamicRequire('../../../../services/ProviderSecretStore.js') as ProviderSecretStoreModule)
+    .LocalEncryptedProviderSecretStore;
+}
 
 export interface SanitizedProviderInvocationRequest {
   messages: unknown[];
@@ -42,7 +61,7 @@ export class ProviderRuntimeClientFactory {
 
     // Safely resolve the secret inside the backend boundary
     if (resolved.providerId) {
-      const store = LocalEncryptedProviderSecretStore.getInstance();
+      const store = loadLocalEncryptedProviderSecretStore().getInstance();
       rawKey = await store.getSecret(resolved.providerId);
     }
 

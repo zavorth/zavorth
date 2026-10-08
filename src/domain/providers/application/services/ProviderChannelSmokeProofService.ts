@@ -10,21 +10,24 @@ import { ZAVORTH_PROVIDER_CHANNEL_SMOKE_PROOF_CONTRACT_VERSION } from '../../../
 
 import type { ChannelMeshConsistencyEntry } from '../../../../contracts/ChannelMeshConsistencyContract.js';
 import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/ProviderMeshReadinessContract.js';
-import { ChannelMeshConsistencyService } from '../../../../services/ChannelMeshConsistencyService.js';
-import { ProviderMeshReadinessService } from '../../../../services/ProviderMeshReadinessService.js';
+import {
+  readProviderControlPlaneOps,
+  type ChannelMeshConsistencySnapshotBuilder,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
+import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
 
 type ProviderChannelSmokeProofRuntime = {
   now?: () => Date;
   mode?: ProviderChannelSmokeProofMode;
   providerMeshReadinessService?: ProviderMeshReadinessService;
-  channelMeshConsistencyService?: ChannelMeshConsistencyService;
+  channelMeshConsistencyService?: ChannelMeshConsistencySnapshotBuilder;
 };
 
 export class ProviderChannelSmokeProofService {
   private readonly now: () => Date;
   private readonly mode: ProviderChannelSmokeProofMode;
   private readonly providerMesh: ProviderMeshReadinessService;
-  private readonly channelMesh: ChannelMeshConsistencyService;
+  private readonly channelMesh: ChannelMeshConsistencySnapshotBuilder;
 
   constructor(runtime: ProviderChannelSmokeProofRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -32,9 +35,8 @@ export class ProviderChannelSmokeProofService {
     this.providerMesh = runtime.providerMeshReadinessService || new ProviderMeshReadinessService({
       now: this.now,
     });
-    this.channelMesh = runtime.channelMeshConsistencyService || new ChannelMeshConsistencyService({
-      now: this.now,
-    });
+    this.channelMesh = runtime.channelMeshConsistencyService
+      || readProviderControlPlaneOps().createChannelMeshConsistencySnapshotBuilder(this.now);
   }
 
   public buildSnapshot(): ProviderChannelSmokeProofSnapshot {

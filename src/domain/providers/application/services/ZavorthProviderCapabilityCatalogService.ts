@@ -6,11 +6,11 @@ import {
   ZAVORTH_PROVIDER_MODEL_CATALOGS,
   ZAVORTH_STATIC_PROVIDER_CATALOGS,
   type ZavorthProviderCapabilityModality,
-} from '../../../../services/providers/catalog/zavorthProviderCapabilityInventory.js';
+} from '../../catalog/zavorthProviderCapabilityInventory.js';
 import {
   ZAVORTH_PROVIDER_CAPABILITY_MANIFESTS,
-} from '../../../../services/providers/catalog/manifests/zavorthProviderCapabilityProviders.js';
-import { getDefaultProviderIntegrationRegistry } from '../../../../services/providers/catalog/ProviderIntegrationRegistry.js';
+} from '../../catalog/manifests/zavorthProviderCapabilityProviders.js';
+import { getDefaultProviderIntegrationRegistry } from '../../catalog/ProviderIntegrationRegistry.js';
 
 
 export type ZavorthProviderCapabilityCatalogStatus = 'ready' | 'attention' | 'blocked';

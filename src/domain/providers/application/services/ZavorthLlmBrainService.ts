@@ -1,16 +1,15 @@
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
-import type {
-  UniversalAgentEvent,
-  UniversalAgentExecutorResult,
-  UniversalAgentRequest,
-  UniversalAgentRun,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import {
   ZAVORTH_LLM_BRAIN_CONTRACT_VERSION,
   type ZavorthLlmBrainQaCheck,
   type ZavorthLlmBrainAdapterCoverage,
   type ZavorthLlmBrainHarnessRuntime,
   type ZavorthLlmBrainProviderNativeCapability,
+  type ZavorthLlmBrainRun,
+  type ZavorthLlmBrainRunEvent,
+  type ZavorthLlmBrainRunEventKind,
+  type ZavorthLlmBrainRunExecutorResult,
+  type ZavorthLlmBrainRunRequest,
   type ZavorthLlmBrainSnapshot,
   type ZavorthLlmBrainStatus,
   type ZavorthLlmBrainStreamEvent,
@@ -23,9 +22,9 @@ type Runtime = {
 };
 
 type BuildInput = {
-  run: UniversalAgentRun;
-  request: UniversalAgentRequest;
-  executorResult?: UniversalAgentExecutorResult | null;
+  run: ZavorthLlmBrainRun;
+  request: ZavorthLlmBrainRunRequest;
+  executorResult?: ZavorthLlmBrainRunExecutorResult | null;
 };
 
 type NativeToolStats = {
@@ -167,7 +166,7 @@ export class ZavorthLlmBrainService {
     };
   }
 
-  private buildStreamEvents(run: UniversalAgentRun): ZavorthLlmBrainStreamEvent[] {
+  private buildStreamEvents(run: ZavorthLlmBrainRun): ZavorthLlmBrainStreamEvent[] {
     const events: ZavorthLlmBrainStreamEvent[] = [{
       id: `${run.id}:brain:start`,
       kind: 'lifecycle',
@@ -197,7 +196,7 @@ export class ZavorthLlmBrainService {
     return events.slice(0, 80);
   }
 
-  private mapRunEvent(event: UniversalAgentEvent): ZavorthLlmBrainStreamEvent {
+  private mapRunEvent(event: ZavorthLlmBrainRunEvent): ZavorthLlmBrainStreamEvent {
     return {
       id: `${event.runId}:brain:${event.id}`,
       kind: this.mapKind(event.kind),
@@ -210,7 +209,7 @@ export class ZavorthLlmBrainService {
     };
   }
 
-  private mapKind(kind: UniversalAgentEvent['kind']): ZavorthLlmBrainStreamKind {
+  private mapKind(kind: ZavorthLlmBrainRunEventKind): ZavorthLlmBrainStreamKind {
     if (kind === 'reply') return 'assistant';
     if (kind === 'tool') return 'tool';
     if (kind === 'approval') return 'approval';
@@ -219,7 +218,7 @@ export class ZavorthLlmBrainService {
     return 'lifecycle';
   }
 
-  private mapPhase(event: UniversalAgentEvent): ZavorthLlmBrainStreamPhase {
+  private mapPhase(event: ZavorthLlmBrainRunEvent): ZavorthLlmBrainStreamPhase {
     if (event.status === 'failed') return 'failed';
     if (event.status === 'pending') return event.kind === 'approval' ? 'deferred' : 'progress';
     if (event.status === 'running') return 'progress';
@@ -280,7 +279,7 @@ export class ZavorthLlmBrainService {
     };
   }
 
-  private buildProviderNativeCapabilities(run: UniversalAgentRun): ZavorthLlmBrainProviderNativeCapability {
+  private buildProviderNativeCapabilities(run: ZavorthLlmBrainRun): ZavorthLlmBrainProviderNativeCapability {
     const metadata = recordOrEmpty(run.metadata);
     const runtimeMetadata = recordOrEmpty(metadata.llmRuntimeMetadata);
     const nativeTools = recordOrEmpty(runtimeMetadata.providerNativeTools);
@@ -380,7 +379,7 @@ export class ZavorthLlmBrainService {
   }
 
   private resolveStatus(
-    run: UniversalAgentRun,
+    run: ZavorthLlmBrainRun,
     stats: {
       nativeToolLoopEnabled: boolean;
       requested: number;
@@ -410,7 +409,7 @@ export class ZavorthLlmBrainService {
   }
 
   private buildHarnessRuntime(
-    run: UniversalAgentRun,
+    run: ZavorthLlmBrainRun,
     stats: { sideEffectsDeferred: number },
   ): ZavorthLlmBrainHarnessRuntime {
     const eventMetadata = run.events

@@ -19,9 +19,11 @@ import type {
 import type {
   AccessRouteHealthInput,
   CapabilitySourceNormalizer,
+  ChannelMeshConsistencySnapshotBuilder,
   ConfiguredRuntimeProvider,
   ContextImageCompressorPort,
   DialectLearningSink,
+  LiveReadinessSnapshotBuilder,
   ModelSelectionServiceInput,
   ModelSelectionServiceResult,
   ProviderAccessRouteResolver,
@@ -33,9 +35,11 @@ import type {
   ProviderLlmRuntimeFacade,
   ProviderProbeEvidenceStore,
   ProviderRuntimeChatClient,
+  ProviderRuntimeConnectionConfig,
   ProviderRuntimeInvoker,
   ProviderRuntimeRequestMirror,
   RegisteredProviderCatalogEntry,
+  ReleaseCertificationSnapshotBuilder,
   ResilientRoutePolicyEngine,
   ResolvedProviderRuntimeRoute,
   ResolveWorkspaceLlmStrategyRequest,
@@ -45,6 +49,7 @@ import type {
   WorkspaceLlmStrategyResolution,
   WorkspaceTaskKind,
   WorkspaceTaskSubtype,
+  ZavorthLlmChatRuntime,
 } from '../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { AccessRouteResolutionService } from '../../services/providers/catalog/AccessRouteResolutionService.js';
 import {
@@ -63,6 +68,11 @@ import { ProviderInvocationService } from '../../services/ProviderInvocationServ
 import { ProviderRuntimeRouter } from '../../services/ProviderRuntimeRouter.js';
 import { ProviderRuntimeClientFactory } from '../../services/ProviderRuntimeClientFactory.js';
 import { ProviderConfigService } from '../../services/ProviderConfigService.js';
+import { LocalEncryptedProviderSecretStore } from '../../services/ProviderSecretStore.js';
+import { ChannelMeshConsistencyService } from '../../services/ChannelMeshConsistencyService.js';
+import { LiveReadinessService } from '../../services/LiveReadinessService.js';
+import { ReleaseCertificationService } from '../../services/ReleaseCertificationService.js';
+import { LlmRuntimeService } from '../../services/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
 import { CapabilityProbeEvidenceStore } from '../../services/llm/CapabilityProbeEvidenceStore.js';
 import {
@@ -191,6 +201,30 @@ class ProviderControlPlaneOpsBridge implements ProviderControlPlaneOpsPort {
 
   public getConfiguredRuntimeProviders(): Promise<ConfiguredRuntimeProvider[]> {
     return ProviderConfigService.getInstance().getProviders();
+  }
+
+  public createChannelMeshConsistencySnapshotBuilder(now: () => Date): ChannelMeshConsistencySnapshotBuilder {
+    return new ChannelMeshConsistencyService({ now });
+  }
+
+  public createLiveReadinessSnapshotBuilder(now: () => Date): LiveReadinessSnapshotBuilder {
+    return new LiveReadinessService({ now });
+  }
+
+  public createReleaseCertificationSnapshotBuilder(now: () => Date): ReleaseCertificationSnapshotBuilder {
+    return new ReleaseCertificationService({ now });
+  }
+
+  public createZavorthLlmChatRuntime(preferredProviderName?: string): ZavorthLlmChatRuntime {
+    return new LlmRuntimeService(preferredProviderName);
+  }
+
+  public getRuntimeProviderConnectionConfig(providerId: string): Promise<ProviderRuntimeConnectionConfig | null> {
+    return ProviderConfigService.getInstance().getProvider(providerId);
+  }
+
+  public getRuntimeProviderSecret(secretRef: string): Promise<string | null> {
+    return LocalEncryptedProviderSecretStore.getInstance().getSecret(secretRef);
   }
 }
 
