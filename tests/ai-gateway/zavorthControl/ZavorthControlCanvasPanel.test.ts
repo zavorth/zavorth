@@ -999,15 +999,54 @@ const isCanvasReady = true;
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
           artboardLayout: '1-up',
-          activeSessionId: 'sess-studio-mobile',
+          initialViewportDevice: 'mobile',
+          activeSessionId: 'sess-studio-mobile-iphone',
         }),
       );
 
-      // Verify device bar and desktop default
+      // Verify device bar and mobile flagship chassis
       expect(html).toContain('zv-canvas-viewport-device-bar');
       expect(html).toContain('Desktop (1440px)');
       expect(html).toContain('Mobile (375px)');
-      expect(html).toContain('zv-device-frame--desktop');
+      expect(html).toContain('zv-device-frame--mobile');
+      expect(html).toContain('zv-device-frame--iphone-17-pro');
+      expect(html).toContain('zv-iphone-dynamic-island');
+      expect(html).toContain('zv-dynamic-island-sensor');
+      expect(html).toContain('zv-dynamic-island-camera');
+      expect(html).toContain('zv-iphone-time');
+      expect(html).toContain('9:41');
+      expect(html).toContain('zv-iphone-home-indicator');
+      expect(html).toContain('zv-iphone-body');
+    });
+
+    it('verifies total purge of mock chat column and fake conversation balloons from canvas panel', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          initialViewportDevice: 'mobile',
+          activeSessionId: 'sess-studio-purge-check',
+        }),
+      );
+
+      // Mock chat text and fake balloon classes must be 100% absent
+      expect(html).not.toContain('Crie um card');
+      expect(html).not.toContain('zv-canvas-chat-column');
+      expect(html).not.toContain('zv-canvas-chat-bubble');
+      expect(html).not.toContain('zv-canvas-mock-messages');
+    });
+
+    it('renders anchored bottom-right zoom toolbar with sidebar responsive classes', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          activeSessionId: 'sess-studio-zoom-check',
+        }),
+      );
+
+      expect(html).toContain('zv-canvas-zoom-toolbar');
+      expect(html).toContain('zv-canvas-zoom-toolbar--with-sidebar');
+      expect(html).toContain('zv-zoom-val');
+      expect(html).toContain('100%');
     });
 
     it('renders Floating Tweaks panel with 7 authentic swatches and zero-token sliders', () => {

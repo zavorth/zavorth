@@ -290,8 +290,6 @@ export interface CanvasPanelProps {
   onToggleInspectorDrawer?: (open: boolean) => void;
   isCritiqueDrawerOpen?: boolean;
   onToggleCritiqueDrawer?: (open: boolean) => void;
-  isLeftSidebarOpen?: boolean;
-  onToggleLeftSidebar?: (open: boolean) => void;
   locale?: string;
   t?: (key: string, fallback?: string) => string;
 }
@@ -1016,7 +1014,9 @@ export function ZavorthControlCanvasPanel({
   const [localActiveVariantId, setLocalActiveVariantId] = useState<string | null>(null);
   const effectiveActiveVariantId = activeVariantId ?? localActiveVariantId ?? resolvedVariants[0]?.id;
 
-  const [internalArtboardLayout, setInternalArtboardLayout] = useState<'1-up' | '3-up' | 'grid'>('3-up');
+  const [internalArtboardLayout, setInternalArtboardLayout] = useState<'1-up' | '3-up' | 'grid'>(
+    initialViewportDevice === 'mobile' ? '1-up' : '3-up'
+  );
   const effectiveArtboardLayout = controlledArtboardLayout || internalArtboardLayout;
 
   const [internalZoom, setInternalZoom] = useState<number>(1.0);
@@ -1740,7 +1740,11 @@ export function ZavorthControlCanvasPanel({
               type="button"
               data-testid="zv-viewport-btn-mobile"
               className={`zv-viewport-btn ${viewportDevice === 'mobile' ? 'zv-viewport-btn--active' : ''}`}
-              onClick={() => setViewportDevice('mobile')}
+              onClick={() => {
+                setViewportDevice('mobile');
+                setInternalArtboardLayout('1-up');
+                onArtboardLayoutChange?.('1-up');
+              }}
               aria-label={t('studio.viewport.mobile', 'Mobile 375px')}
               title={t('studio.viewport.mobile', 'Mobile 375px')}
             >
@@ -2663,11 +2667,11 @@ export function ZavorthControlCanvasPanel({
                       return (
                         <motion.article
                           key={variant.id}
-                          initial={{ opacity: 0, scale: 0.98 }}
+                          initial={{ opacity: 1, scale: 1 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.98 }}
                           transition={{ duration: 0.2 }}
-                          className={`zv-canvas-variant-card ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-card--1up' : ''} ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
+                          className={`zv-canvas-variant-card ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-card--1up zv-canvas-artboard-frame' : ''} ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
                           data-variant-id={variant.id}
                         >
                           {effectiveArtboardLayout !== '1-up' && (
@@ -2684,13 +2688,16 @@ export function ZavorthControlCanvasPanel({
                             </header>
                           )}
 
-                          <div className="zv-canvas-variant-preview-wrapper">
-                            {effectiveArtboardLayout === '1-up' && viewportDevice === 'mobile' ? (
+                          <div className={`zv-canvas-variant-preview-wrapper ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-preview-wrapper--1up zv-canvas-artboard-frame' : ''}`}>
+                            {viewportDevice === 'mobile' ? (
                               <div className={`zv-device-frame zv-device-frame--mobile zv-device-frame--${mobileDeviceModel}`}>
                                 {mobileDeviceModel === 'iphone-17-pro' && (
                                   <div className={`zv-iphone-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
                                     <span className="zv-iphone-time">9:41</span>
-                                    <div className="zv-iphone-dynamic-island zv-iphone-dynamic-island--17" />
+                                    <div className="zv-iphone-dynamic-island zv-iphone-dynamic-island--17">
+                                      <div className="zv-dynamic-island-sensor" />
+                                      <div className="zv-dynamic-island-camera" />
+                                    </div>
                                     <div className="zv-iphone-status-icons">
                                       <Wifi size={13} strokeWidth={2} />
                                       <Battery size={15} strokeWidth={2} />
@@ -2846,28 +2853,7 @@ export function ZavorthControlCanvasPanel({
                   </div>
                 )}
 
-                {/* Floating Variant Switcher Pills in 1-Up Mode */}
-                {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
-                  <div className="zv-canvas-floating-variant-pills zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
-                    {resolvedVariants.map((variant, index) => {
-                      const isSelected = variant.id === effectiveActiveVariantId;
-                      return (
-                        <button
-                          key={variant.id}
-                          type="button"
-                          className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
-                          onClick={() => {
-                            setLocalActiveVariantId(variant.id);
-                            onSelectVariant?.(variant.id);
-                          }}
-                        >
-                          <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
-                          <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+
               </div>
 
               {/* Docked Right Sidebar (320px) */}
