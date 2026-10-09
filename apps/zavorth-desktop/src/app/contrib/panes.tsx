@@ -14,6 +14,7 @@ import { atom } from 'nanostores'
 
 import { RightSidebarPane } from '@/app/right-sidebar'
 import { ReviewPane } from '@/app/right-sidebar/review'
+import { StudioPane } from '@/app/right-sidebar/studio/StudioPane'
 import type { GroupSetter } from '@/app/shell/group-setter'
 import type { StatusbarItem } from '@/app/shell/statusbar-controls'
 import type { TitlebarTool } from '@/app/shell/titlebar-controls'
@@ -105,6 +106,18 @@ export function ReviewPaneContent() {
   return (
     <div className={cn(ZONE_CONTENT, 'flex min-h-0 flex-col [&>aside]:min-h-0 [&>aside]:flex-1')}>
       <ReviewPane key={cwd || 'no-cwd'} />
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Studio — living UI/UX design canvas pane
+// ---------------------------------------------------------------------------
+
+export function StudioPaneContent() {
+  return (
+    <div className={cn(ZONE_CONTENT, 'flex min-h-0 flex-col')}>
+      <StudioPane />
     </div>
   )
 }

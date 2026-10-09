@@ -694,23 +694,29 @@ export class DesignSelectionBridge {
       const rawUpdated = (el.textContent || '').trim();
       const updatedText = sanitizePlainText(rawUpdated);
       if (updatedText !== originalText) {
+        const elementId = el.getAttribute('data-zv-id') || null;
+        const selector = buildSelector(el);
         const payload = {
-          type: 'zavorth:design:text-edit',
+          type: 'zavorth:design:direct-edit',
+          elementId,
+          selector,
+          newText: updatedText,
+          previousText: originalText,
           sessionId: currentSessionId,
           attemptId: currentAttemptId,
           round: currentRound,
-          targetAnchor: el.getAttribute('data-zv-id') || buildSelector(el),
-          newText: updatedText,
-          previousText: originalText,
+          targetAnchor: elementId || selector,
           textQuote: getTextQuote(el),
         };
         if (window.parent && window.parent !== window) {
           window.parent.postMessage(payload, '*');
+          window.parent.postMessage({ ...payload, type: 'zavorth:design:text-edit' }, '*');
         }
         try {
+          window.dispatchEvent(new CustomEvent('zavorth:design:direct-edit', { detail: payload }));
           window.dispatchEvent(new CustomEvent('zavorth:design:text-edit', { detail: payload }));
         } catch (err) {
-          console.debug('[DesignSelectionBridge:text-edit]', err);
+          console.debug('[DesignSelectionBridge:direct-edit]', err);
         }
       }
     }
@@ -728,9 +734,8 @@ export class DesignSelectionBridge {
   }
 
   document.addEventListener('dblclick', (e) => {
-    if (!inspectActive) return;
     const target = e.target;
-    if (isIgnored(target)) return;
+    if (!target || isIgnored(target)) return;
     startInlineTextEdit(target);
   }, true);
 

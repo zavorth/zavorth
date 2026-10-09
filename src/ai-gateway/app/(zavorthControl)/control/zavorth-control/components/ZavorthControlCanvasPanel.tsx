@@ -1191,6 +1191,31 @@ export function ZavorthControlCanvasPanel({
         setLocalInspectorDrawerOpen(true);
         onToggleInspectorDrawer?.(true);
       }
+      if (event.data.type === 'zavorth:design:direct-edit' || event.data.type === 'zavorth:design:text-edit') {
+        const payload = event.data as {
+          elementId?: string;
+          selector?: string;
+          newText?: string;
+          sessionId?: string;
+          attemptId?: string;
+        };
+        if (typeof payload.newText === 'string') {
+          void fetch('/api/web/canvas/workspace', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'direct-edit',
+              sessionId: payload.sessionId || activeSessionId,
+              attemptId: payload.attemptId,
+              elementId: payload.elementId,
+              selector: payload.selector,
+              newText: payload.newText,
+            }),
+          }).catch((err: unknown) => {
+            console.error('[ZavorthStudio] Failed to persist direct edit:', err);
+          });
+        }
+      }
     };
     window.addEventListener('message', handleWindowMessage);
     return () => window.removeEventListener('message', handleWindowMessage);

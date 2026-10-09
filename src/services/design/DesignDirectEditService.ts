@@ -112,14 +112,19 @@ export class DesignDirectEditService {
       throw new Error(`No HTML file found in attempt "${activeAttempt.id}".`);
     }
 
-    const selection = this.resolveOrSynthesizeSelection(input.targetAnchor, activeAttempt);
+    const targetAnchor = (input.targetAnchor || input.elementId || input.selector || '').trim();
+    if (!targetAnchor) {
+      throw new Error('A targetAnchor, elementId, or selector is required for direct text edit.');
+    }
+
+    const selection = this.resolveOrSynthesizeSelection(targetAnchor, activeAttempt);
     const targetText = input.previousText ?? selection.textQuote?.match ?? null;
     const previousText = targetText;
 
     const updatedHtml = this.replaceElementText(htmlFile.content, selection, escapedText, targetText);
     if (updatedHtml === htmlFile.content) {
       throw new Error(
-        `Failed to locate target element for text edit: anchor "${input.targetAnchor}".`,
+        `Failed to locate target element for text edit: anchor "${targetAnchor}".`,
       );
     }
 
@@ -579,7 +584,7 @@ export class DesignDirectEditService {
       return existing;
     }
 
-    const trimmed = targetAnchor.trim();
+    const trimmed = (targetAnchor || '').trim();
     let anchor: DesignAnchorKind = 'css-path';
     let stableId: string | null = null;
     let selector = trimmed;

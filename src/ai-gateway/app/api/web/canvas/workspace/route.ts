@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { CanvasWorkspaceService } from "../../../../../../services/CanvasWorkspaceService.js";
 import { ZavorthSandboxActionService } from "../../../../../../services/ZavorthSandboxActionService.js";
 import { SandboxExecutionService } from "../../../../../../services/SandboxExecutionService.js";
+import { getRuntimeEngineApiState } from "../../../../../../services/RuntimeEngineApiStateService.js";
+import { DesignCritiqueService } from "../../../../../../services/design/DesignCritiqueService.js";
+import { DesignDirectEditService } from "../../../../../../services/design/DesignDirectEditService.js";
 import { isUnsafeCrossSiteMutation, readJsonBody } from "../../runtime-engine-state";
 
 export const runtime = "nodejs";
@@ -9,6 +12,14 @@ export const runtime = "nodejs";
 const workspace = new CanvasWorkspaceService();
 const sandbox = new ZavorthSandboxActionService();
 const sandboxExecutor = new SandboxExecutionService();
+
+function getCanvasServices() {
+  const apiState = getRuntimeEngineApiState();
+  const sessionService = apiState.canvasSessions;
+  const critiqueService = new DesignCritiqueService({ sessionService });
+  const directEditService = new DesignDirectEditService({ sessionService });
+  return { sessionService, critiqueService, directEditService };
+}
 
 export async function GET(request: Request) {
   try {
@@ -30,6 +41,8 @@ export async function POST(request: Request) {
   const body = await readJsonBody(request);
   const action = typeof body.action === "string" ? body.action : "";
   const requestedBy = typeof body.requestedBy === "string" ? body.requestedBy : "canvas-operator";
+  const { sessionService, critiqueService, directEditService } = getCanvasServices();
+
   try {
     if (action === "save-layout") {
       const result = await workspace.saveLayout({
@@ -78,15 +91,74 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, result: { applied, execution } });
     }
     if (action === "select-variant") {
-      const variantId = String(body.variantId || "").trim();
-      return NextResponse.json({ ok: true, result: { selectedVariantId: variantId } });
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const variantId = String(body.variantId || body.attemptId || "").trim();
+      if (!variantId) {
+        return NextResponse.json({ ok: false, error: "variantId is required" }, { status: 400 });
+      }
+      const session = await sessionService.getOrCreate(sessionId);
+      const updated = await sessionService.selectAttempt(session.sessionId, variantId);
+      return NextResponse.json({
+        ok: true,
+        result: {
+          selectedVariantId: variantId,
+          sessionId: session.sessionId,
+          session: updated || session,
+        },
+      });
     }
     if (action === "autofix-a11y") {
-      return NextResponse.json({ ok: true, result: { autoFixApplied: true, summary: "Accessibility fixes scheduled" } });
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const attemptId = typeof body.attemptId === "string" && body.attemptId.trim() ? body.attemptId.trim() : undefined;
+      const session = await sessionService.getOrCreate(sessionId);
+      const critiqueResult = await critiqueService.critique({
+        sessionId: session.sessionId,
+        attemptId,
+        autoFix: true,
+      });
+      return NextResponse.json({
+        ok: true,
+        result: {
+          autoFixApplied: critiqueResult.autoFixApplied,
+          attemptId: critiqueResult.autoFixAttemptId || critiqueResult.attemptId,
+          summary: critiqueResult.summary,
+          critiqueResult,
+        },
+      });
     }
     if (action === "set-design-mode") {
-      const mode = String(body.mode || "draft").trim();
-      return NextResponse.json({ ok: true, result: { designMode: mode } });
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const rawMode = String(body.mode || "draft").trim();
+      const mode = rawMode === "review" || rawMode === "publish" ? rawMode : "draft";
+      const session = await sessionService.getOrCreate(sessionId);
+      const updated = await sessionService.setDesignMode(session.sessionId, mode);
+      return NextResponse.json({
+        ok: true,
+        result: {
+          designMode: mode,
+          sessionId: session.sessionId,
+          session: updated || session,
+        },
+      });
+    }
+    if (action === "direct-edit" || action === "edit-text") {
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const newText = typeof body.newText === "string" ? body.newText : "";
+      const elementId = typeof body.elementId === "string" ? body.elementId : undefined;
+      const selector = typeof body.selector === "string" ? body.selector : undefined;
+      const session = await sessionService.getOrCreate(sessionId);
+      const editResult = await directEditService.editText({
+        sessionId: session.sessionId,
+        attemptId: typeof body.attemptId === "string" ? body.attemptId : undefined,
+        elementId,
+        selector,
+        newText,
+        requestedBy,
+      });
+      return NextResponse.json({
+        ok: true,
+        result: editResult,
+      });
     }
     return NextResponse.json({ ok: false, error: "unsupported canvas action" }, { status: 400 });
   } catch (error: unknown) {

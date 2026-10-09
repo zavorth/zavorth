@@ -196,12 +196,16 @@ const TOOL_GROUP_ENTRIES: ToolGroupCatalogEntry[] = [
     group: 'workspace',
     risk: 'safe',
     requiresApproval: false,
-    description: 'Generates responsive design prototypes and code artifacts for Zavorth Studio canvas.',
+    description: 'Generates responsive UI prototypes, mobile screens, landing pages, web applications, and living frontend code artifacts for Zavorth Studio canvas from natural language design briefs.',
     policyTags: [
       'capability:studio-design',
       'group:workspace',
       'risk:safe',
       'design-canvas',
+      'prototyping',
+      'landing-page',
+      'mobile-app',
+      'ui-ux',
     ],
   },
   {

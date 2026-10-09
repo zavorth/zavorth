@@ -95,7 +95,8 @@ import { $terminalTakeover, setTerminalTakeover } from '../right-sidebar/store'
 import { $workspaceIsPage } from '../routes'
 
 import { DEFAULT_TREE, registerLayoutPresets } from './layout-presets'
-import { FilesPane, LogsPane, ReviewPaneContent } from './panes'
+import { FilesPane, LogsPane, ReviewPaneContent, StudioPaneContent } from './panes'
+import { $studioOpen, toggleStudio } from '@/store/studio'
 import { ContribWiring, WiredPane } from './wiring'
 
 /**
@@ -246,6 +247,22 @@ registry.registerMany([
       maxWidth: FILE_BROWSER_MAX_WIDTH
     },
     render: () => idle(<ReviewPaneContent />)
+  },
+  {
+    id: 'studio',
+    area: 'panes',
+    title: 'studio',
+    // Studio living design canvas pane docked right beside chat
+    data: {
+      placement: 'right',
+      collapsible: true,
+      dock: { pane: 'workspace', pos: 'right' },
+      revealAliases: ['studio', 'zavorth-studio', 'canvas'],
+      width: 520,
+      minWidth: 360,
+      maxWidth: 960
+    },
+    render: () => idle(<StudioPaneContent />)
   }
 ])
 
@@ -372,6 +389,15 @@ registry.registerMany([
     // this does to what I can see".
     get: () => Boolean(targetZoneTabStripVisible()),
     set: () => void toggleTargetZoneTabStrip()
+  }),
+  paletteToggle({
+    id: 'view.toggleStudio',
+    label: 'Toggle Studio pane',
+    action: 'view.toggleStudio',
+    icon: LayoutDashboard,
+    keywords: ['studio', 'design', 'canvas', 'prototype', 'ui', 'frontend'],
+    get: () => $studioOpen.get(),
+    set: () => void toggleStudio()
   }),
   // The keybind panel's non-titlebar door (the keyboard icon is gone).
   {

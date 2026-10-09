@@ -52,7 +52,16 @@ export function inferUniversalAgentRequestedTools(input: UniversalAgentToolInfer
 
   for (const capabilityId of input.capabilityIds || []) {
     const id = String(capabilityId || '').trim();
-    if (id) tools.add(id);
+    if (id) {
+      if (id === 'zavorth-studio' || id === 'studio-design' || id === 'design-studio') {
+        tools.add('zavorth_design_generate');
+        tools.add('zavorth_design_tweak');
+        tools.add('zavorth_design_direct_edit');
+        tools.add('zavorth_design_critique');
+      } else {
+        tools.add(id);
+      }
+    }
   }
 
   const fallback = String(input.fallbackTool || '').trim();

@@ -19,12 +19,15 @@ export interface DesignTextEdit {
 
 export interface DesignTextEditInput {
   readonly sessionId: string;
-  readonly targetAnchor: string;
+  readonly targetAnchor?: string;
+  readonly elementId?: string;
+  readonly selector?: string;
   readonly newText: string;
   readonly attemptId?: string;
   readonly previousText?: string | null;
   readonly author?: string;
   readonly summary?: string;
+  readonly requestedBy?: string;
 }
 
 export interface DesignTextEditResult {

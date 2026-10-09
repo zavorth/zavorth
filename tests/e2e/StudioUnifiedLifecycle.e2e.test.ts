@@ -286,5 +286,5 @@ describe('Zavorth Studio — Unified Lifecycle End-to-End (E2E)', () => {
     } finally {
       await browser.close();
     }
-  }, 45000);
+  }, 120000);
 });

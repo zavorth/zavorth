@@ -20,6 +20,7 @@ ZavorthSpeculativeAttempt,
 } from '../autonomy/ZavorthSpeculativeAutonomyService';
 
 export type CanvasSessionCreateInput = {
+  sessionId?: string;
   engineId?: ExecutionEngineId;
   designMode?: 'draft' | 'review' | 'publish';
   sandboxRunId?: string | null;
@@ -120,6 +121,9 @@ export class CanvasSessionService {
     if (sessionId && this.sessions.has(sessionId)) {
       return this.sessions.get(sessionId) as CanvasSessionSnapshot;
     }
+    if (sessionId) {
+      return this.create({ sessionId, engineId: 'lite' });
+    }
     const latest = this.list()
       .sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt))[0];
     if (latest) return latest;
@@ -127,7 +131,7 @@ export class CanvasSessionService {
   }
 
   public async create(input: CanvasSessionCreateInput = {}): Promise<CanvasSessionSnapshot> {
-    const sessionId = `canvas:${randomUUID()}`;
+    const sessionId = input.sessionId || `canvas:${randomUUID()}`;
     const now = new Date().toISOString();
     const attempt = this.createAttemptSnapshot({
       round: 1,
@@ -281,6 +285,26 @@ export class CanvasSessionService {
       engineId: session.engineId,
       status: 'info',
       metadata: { sessionId, attemptId },
+    });
+    return session;
+  }
+
+  public async setDesignMode(
+    sessionId: string,
+    mode: 'draft' | 'review' | 'publish',
+  ): Promise<CanvasSessionSnapshot | null> {
+    const session = this.sessions.get(sessionId) || await this.getOrCreate(sessionId);
+    if (!session) return null;
+    session.designMode = mode;
+    session.updatedAt = new Date().toISOString();
+    this.persistSession(session);
+    this.trace.append({
+      kind: 'canvas',
+      title: 'Canvas design mode updated',
+      detail: `Mode changed to ${mode}.`,
+      engineId: session.engineId,
+      status: 'info',
+      metadata: { sessionId, designMode: mode },
     });
     return session;
   }
