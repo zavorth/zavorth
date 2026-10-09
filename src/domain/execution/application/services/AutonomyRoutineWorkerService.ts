@@ -1,10 +1,10 @@
 import path from 'node:path';
 
 import type { TaskPlaneItem } from '../../../../contracts/TaskPlaneContract.js';
-import type { AgentRunExecutionOptions } from '../../../../runtime/agent/AgentRunService.js';
-import type { UniversalAgentChannel, UniversalAgentRequest } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { UNIVERSAL_AGENT_CHANNELS } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type { TaskPlaneService } from '../../../../services/TaskPlaneService.js';
+import type { AgentRunExecutionOptions, UniversalAgentChannel, UniversalAgentRequest } from '../../../../contracts/runtime/AgentRuntimeTypesContract.js';
+import { UNIVERSAL_AGENT_CHANNELS } from '../../../../contracts/runtime/UniversalAgentChannelsContract.js';
+import type { TaskPlaneService, ZavorthOperationalReceipt, ZavorthOperationalStateDbService } from '../../../../contracts/runtime/ExecutionRuntimePort.js';
+import { createOperationalStateDb } from '../../../../contracts/runtime/ExecutionRuntimePort.js';
 import {
   claimExpired,
   clampInt,
@@ -12,8 +12,7 @@ import {
   resolveTaskStatus,
   summarizeAgentRun,
   type GoalLoopAgentRunner,
-} from '../../../../services/GoalLoopWorkerService.js';
-import { ZavorthOperationalStateDbService, type ZavorthOperationalReceipt } from '../../../../services/ZavorthOperationalStateDbService.js';
+} from '../../../../contracts/runtime/GoalLoopWorkerContract.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type AgentRunSummary = ReturnType<typeof summarizeAgentRun>;
@@ -367,7 +366,7 @@ export class AutonomyRoutineWorkerService {
   private withStateDb<T>(fn: (stateDb: ZavorthOperationalStateDbService) => T, fallback: T): T {
     if (this.stateDb) return fn(this.stateDb);
     if (!this.stateDbPath) return fallback;
-    const stateDb = new ZavorthOperationalStateDbService({ dbPath: this.stateDbPath, now: this.now });
+    const stateDb = createOperationalStateDb({ dbPath: this.stateDbPath, now: this.now });
     try {
       return fn(stateDb);
     } finally {

@@ -13,10 +13,18 @@ import type { GoalPlaneService } from './GoalPlaneService.js';
 import type { TaskPlaneService } from './TaskPlaneService.js';
 import { ZavorthOperationalStateDbService, type ZavorthOperationalReceipt } from './ZavorthOperationalStateDbService.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import {
+  claimExpired,
+  clampInt,
+  normalize,
+  resolveTaskStatus,
+  summarizeAgentRun,
+  type GoalLoopAgentRunner,
+  type GoalLoopWorkerAgentRunSummary,
+} from '../contracts/runtime/GoalLoopWorkerContract.js';
 
-export type GoalLoopAgentRunner = {
-  run(input: UniversalAgentRequest, options?: AgentRunExecutionOptions): Promise<UniversalAgentRunResult>;
-};
+export type { GoalLoopAgentRunner, GoalLoopWorkerAgentRunSummary } from '../contracts/runtime/GoalLoopWorkerContract.js';
+export { claimExpired, clampInt, normalize, resolveTaskStatus, summarizeAgentRun };
 
 export type GoalLoopWorkerRunSnapshot = {
   contractVersion: 'goal-loop-worker-run/1';
@@ -33,15 +41,6 @@ export type GoalLoopWorkerRunSnapshot = {
     budgetForwarded: boolean;
     rejudgedAfterRun: boolean;
   };
-};
-
-type GoalLoopWorkerAgentRunSummary = {
-  ok: boolean;
-  runId: string | null;
-  status: string | null;
-  summary: string | null;
-  replyText: string | null;
-  approvalIds: string[];
 };
 
 export type GoalLoopWorkerDrainSnapshot = {
@@ -384,25 +383,6 @@ export class GoalLoopWorkerService {
   }
 }
 
-export function summarizeAgentRun(result: UniversalAgentRunResult): GoalLoopWorkerAgentRunSummary {
-  const replyText = result.replies[0]?.text || result.run.summary || null;
-  return {
-    ok: result.ok,
-    runId: result.run.id,
-    status: result.run.status,
-    summary: result.run.summary || null,
-    replyText,
-    approvalIds: result.run.approvals.map((approval: { id: string }) => approval.id),
-  };
-}
-
-export function resolveTaskStatus(result: UniversalAgentRunResult): TaskPlaneStatus {
-  if (result.run.status === 'waiting_approval') return 'waiting_approval';
-  if (result.run.status === 'failed') return 'failed';
-  if (result.run.status === 'cancelled') return 'cancelled';
-  return result.ok ? 'done' : 'failed';
-}
-
 function buildTurnSummary(agentRun: GoalLoopWorkerAgentRunSummary | null, task: TaskPlaneItem): string {
   if (!agentRun) return `Task ${task.id} finished without agent run output.`;
   const neutralStatus = agentRun.status === 'completed' ? 'ok' : agentRun.status || 'unknown';
@@ -422,20 +402,4 @@ function payloadForTask(task: TaskPlaneItem, extra: Record<string, unknown>): Re
     taskStatus: task.status,
     ...extra,
   };
-}
-
-export function normalize(value: unknown, fallback = ''): string {
-  const text = String(value ?? '').trim();
-  return text || fallback;
-}
-
-export function clampInt(value: number, min: number, max: number): number {
-  if (!Number.isFinite(value)) return min;
-  return Math.max(min, Math.min(max, Math.floor(value)));
-}
-
-export function claimExpired(task: TaskPlaneItem, now: Date): boolean {
-  if (!task.claim?.leaseUntil) return false;
-  const leaseUntil = Date.parse(task.claim.leaseUntil);
-  return Number.isFinite(leaseUntil) && leaseUntil <= now.getTime();
 }

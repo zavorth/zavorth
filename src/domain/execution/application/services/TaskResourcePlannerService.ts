@@ -1,7 +1,11 @@
-import { CapabilityImpactEstimatorService } from '../../../../services/CapabilityImpactEstimatorService.js';
+import type {
+  CapabilityImpactEstimatorService,
+  CapabilityLifecycleService,
+  CompanionImpactEstimatorService,
+  DesktopResourcePlaneService,
+} from '../../../../contracts/runtime/ExecutionRuntimePort.js';
+import { createCapabilityImpactEstimator, createCompanionImpactEstimator } from '../../../../contracts/runtime/ExecutionRuntimePort.js';
 import type { CompanionActionId, CompanionId } from '../../../../contracts/CompanionControlContract.js';
-import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
-import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import type {
   ZavorthExecutionBudget,
   CapabilityImpactEstimate,
@@ -9,7 +13,6 @@ import type {
   TaskResourceImpact,
 } from '../../../../contracts/TaskResourcePlannerContract.js';
 
-import { CompanionImpactEstimatorService } from '../../../../services/CompanionImpactEstimatorService.js';
 import { logger } from '../../../../logger.js';
 
 type DesktopResourcePort = Pick<DesktopResourcePlaneService, 'readLatest' | 'inspectLive'>;
@@ -37,10 +40,10 @@ export class TaskResourcePlannerService {
   constructor(runtime: TaskResourcePlannerRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.desktopResources = runtime.desktopResources || null;
-    this.capabilityEstimator = runtime.capabilityEstimator || new CapabilityImpactEstimatorService({
+    this.capabilityEstimator = runtime.capabilityEstimator || createCapabilityImpactEstimator({
       capabilityLifecycle: runtime.capabilityLifecycle || null,
     });
-    this.companionEstimator = runtime.companionEstimator || new CompanionImpactEstimatorService();
+    this.companionEstimator = runtime.companionEstimator || createCompanionImpactEstimator();
   }
 
   public async planChatTask(
