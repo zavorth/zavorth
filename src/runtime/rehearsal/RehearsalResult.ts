@@ -1,29 +1,6 @@
-import type { Effect } from '../effects/Effect.js';
-import type { EffectPolicyDecision } from '../effects/EffectDecision.js';
-import type { CommitPlan } from '../commit/CommitPlan.js';
-import type { RollbackPlan } from '../commit/RollbackPlan.js';
-
-export type RehearsalStatus =
-  | 'not_required'
-  | 'prepared'
-  | 'approval_required'
-  | 'blocked';
-
-export type RehearsalResult = {
-  kind: 'effect-rehearsal';
-  version: 1;
-  id: string;
-  status: RehearsalStatus;
-  effect: Effect;
-  decision: EffectPolicyDecision;
-  commitPlan: CommitPlan;
-  rollbackPlan: RollbackPlan;
-  preview: {
-    summary: string;
-    touchedResources: string[];
-    commands: string[];
-    externalTargets: string[];
-  };
-  receipts: string[];
-  blockers: string[];
-};
+/**
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/runtime/rehearsal/RehearsalResult.ts (M9 runtime split); this path keeps
+ * every existing importer working until M13 demolishes the forwarder.
+ */
+export * from '../../shared/runtime/rehearsal/RehearsalResult.js';

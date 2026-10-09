@@ -1,3 +1,6 @@
-export * from './EffectRehearsalEnvelope.js';
-export * from './RehearsalResult.js';
-export * from './RehearsalRunner.js';
+/**
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/runtime/rehearsal/index.ts (M9 runtime split); this path keeps
+ * every existing importer working until M13 demolishes the forwarder.
+ */
+export * from '../../shared/runtime/rehearsal/index.js';

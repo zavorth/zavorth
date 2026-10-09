@@ -1,3 +1,6 @@
-export * from './InstructionAuthority.js';
-export * from './TaintedValue.js';
-export * from './TrustLevel.js';
+/**
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/runtime/taint/index.ts (M9 runtime split); this path keeps
+ * every existing importer working until M13 demolishes the forwarder.
+ */
+export * from '../../shared/runtime/taint/index.js';
