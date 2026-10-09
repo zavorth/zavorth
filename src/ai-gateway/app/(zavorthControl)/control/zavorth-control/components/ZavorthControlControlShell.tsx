@@ -25,6 +25,7 @@ import { ZavorthControlOverviewSector } from './ZavorthControlOverviewSector';
 import { useZavorthControlOperatorWorkbench } from './useZavorthControlOperatorWorkbench';
 import { useZavorthControlSalesPackBusinessMode } from './useZavorthControlSalesPackBusinessMode';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
+import { ZavorthControlResizableSidebar } from './ZavorthControlResizableSidebar';
 import { logger } from '@/shared/utils/logger';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
 
@@ -107,7 +108,7 @@ export function ZavorthControlDock({
   const sectors = [
     { id: 'chat', label: 'Chat' },
     { id: 'studio', label: 'Studio' },
-    { id: 'memory', label: 'Memoria' },
+    { id: 'memory', label: 'Memory' },
     { id: 'skills', label: 'Skills' },
     { id: 'config', label: 'Setup' },
     { id: 'workspace', label: 'Workspace' },
@@ -149,6 +150,7 @@ export function renderZavorthControlFocusedSector({
   onApplyDiffPreview: (preview: ZavorthControlDiffPreview) => unknown;
   onDemoteIntelligenceFabric: (health: ZavorthControlFabricHealth) => unknown;
   salesPackBusinessMode?: ReturnType<typeof useZavorthControlSalesPackBusinessMode>;
+  onSelectSector?: (sectorId: string) => void;
 }) {
   const agentTeamCompiler = viewModel.agentTeamCompiler;
   const dynamicWorkflow = viewModel.dynamicWorkflow;
@@ -158,8 +160,8 @@ export function renderZavorthControlFocusedSector({
     case "studio":
     case "canvas":
       return (
-        <div className="zv-studio-split-shell" data-testid="zv-studio-split-shell">
-          <div className="zv-studio-split-shell__chat">
+        <div className="zv-resizable-split-shell zv-studio-split-shell" data-testid="zv-studio-split-shell">
+          <div className="zv-resizable-split-shell__chat zv-studio-split-shell__chat">
             <ZavorthControlChatSurface
               draft={model.draft}
               sending={model.sending}
@@ -168,9 +170,18 @@ export function renderZavorthControlFocusedSector({
               viewModel={viewModel}
             />
           </div>
-          <div className="zv-studio-split-shell__canvas">
-            <CanvasWorkspaceClient panelProps={{ currentUser: model.operator?.userId || 'operator' }} />
-          </div>
+          <ZavorthControlResizableSidebar
+            initialSlot="studio"
+            onSelectSlot={(slot) => {
+              if (slot === 'terminal') onSelectSector?.('workspace');
+              else if (slot === 'skills') onSelectSector?.('skills');
+              else if (slot === 'inspect') onSelectSector?.('overview');
+            }}
+            onClose={() => onSelectSector?.('chat')}
+            model={model}
+            viewModel={viewModel}
+            nexusWorkbench={nexusWorkbench}
+          />
         </div>
       );
     case "workspace":
@@ -331,6 +342,7 @@ export function ZavorthControlControlShell({ model = {} }: { model?: ZavorthCont
         onApplyDiffPreview,
         onDemoteIntelligenceFabric,
         salesPackBusinessMode,
+        onSelectSector: handleSelectSector,
       })}
       <ZavorthControlCommandPalette onAction={() => {}} />
       <ZavorthControlDock
