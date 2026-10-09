@@ -178,6 +178,14 @@ export class ActorRegistryService {
     );
   }
 
+  public getByRole(role: ActorRole): ActorIdentity[] {
+    return this.store.listActors().filter((actor) => actor.role === role);
+  }
+
+  public getByPermission(permission: ActorPermission): ActorIdentity[] {
+    return this.store.listActors().filter((actor) => actor.permissions.includes(permission));
+  }
+
   public deleteActor(actorId: string): boolean {
     return this.store.deleteActor(actorId);
   }

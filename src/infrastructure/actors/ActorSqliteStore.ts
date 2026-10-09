@@ -234,13 +234,15 @@ export class ActorSqliteStore {
   public upsertActor(actor: ActorIdentity): void {
     const stmt = this.db.prepare(`
       INSERT INTO actors (
-        actor_id, surface, platform_actor_ref, display_name, kind, status, created_at, updated_at, metadata_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        actor_id, surface, platform_actor_ref, display_name, kind, role, permissions_json, status, created_at, updated_at, metadata_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(actor_id) DO UPDATE SET
         surface = excluded.surface,
         platform_actor_ref = excluded.platform_actor_ref,
         display_name = excluded.display_name,
         kind = excluded.kind,
+        role = excluded.role,
+        permissions_json = excluded.permissions_json,
         status = excluded.status,
         updated_at = excluded.updated_at,
         metadata_json = excluded.metadata_json
@@ -252,6 +254,8 @@ export class ActorSqliteStore {
       actor.platformActorRef,
       actor.displayName,
       actor.kind,
+      actor.role,
+      actor.permissions ? JSON.stringify(actor.permissions) : null,
       actor.status,
       actor.createdAt,
       actor.updatedAt,
