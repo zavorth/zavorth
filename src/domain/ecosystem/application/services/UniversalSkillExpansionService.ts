@@ -1,5 +1,7 @@
 import path from 'path';
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+
+const config = readProviderRuntimeConfig();
 import {
   ZAVORTH_UNIVERSAL_SKILL_EXPANSION_CONTRACT_VERSION,
   type ZavorthUniversalSkillExpansionPreset,
@@ -12,11 +14,18 @@ import {
 import { UniversalSkillTrustImportService } from '../../skills/UniversalSkillTrustImportService.js';
 
 import type { ZavorthUniversalSkillImportSnapshot } from '../../../../contracts/ZavorthUniversalSkillImportContract.js';
-import { UniversalSkillBridgeRegistryService } from '../../../../services/UniversalSkillBridgeRegistryService.js';
+import type {
+  SkillSourceRegistryService,
+  SkillTrustPolicyService,
+  UniversalSkillBridgeRegistryService,
+} from '../../../../contracts/runtime/SkillsRuntimePort.js';
+import {
+  createSkillSourceRegistryService,
+  createSkillTrustPolicyService,
+  createUniversalSkillBridgeRegistryService,
+} from '../../../../contracts/runtime/SkillsRuntimePort.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';
 import { SkillLoader } from '../../skills/SkillLoader.js';
-import { SkillSourceRegistryService } from '../../../../services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
 import { UniversalSkillBridgeRuntimeService } from '../../skills/UniversalSkillBridgeRuntimeService.js';
 
 type Runtime = {
@@ -468,9 +477,9 @@ export class UniversalSkillExpansionService {
     if (this.bridgeRegistryService) {
       return this.bridgeRegistryService;
     }
-    const sourceRegistry = new SkillSourceRegistryService({ projectRoot });
-    const trustPolicy = new SkillTrustPolicyService({ projectRoot });
-    return new UniversalSkillBridgeRegistryService({
+    const sourceRegistry = createSkillSourceRegistryService({ projectRoot });
+    const trustPolicy = createSkillTrustPolicyService({ projectRoot });
+    return createUniversalSkillBridgeRegistryService({
       skillCatalogService: new SkillCatalogService({
         skillLoader: new SkillLoader({
           sourceRegistryService: {

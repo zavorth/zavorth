@@ -3,7 +3,9 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+
+const config = readProviderRuntimeConfig();
 import { Database } from '../../../../storage/Database.js';
 import type { SkillCatalogEntry } from '../../skills/SkillCatalogContract.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';

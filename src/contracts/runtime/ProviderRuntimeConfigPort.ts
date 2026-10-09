@@ -13,7 +13,13 @@
 export interface ProviderRuntimeConfigPort {
   /** Workspace roots. */
   readonly projectRoot: string;
+  readonly dataDir: string;
+  readonly skillsDir: string;
   readonly operationalMemoryDir: string;
+
+  /** Skills curation pins. */
+  readonly skillsCurationEnabled: boolean;
+  readonly skillsCurationArchiveAfterDays: number;
 
   /**
    * Conversational provider pin. Deliberately mutable: the control plane

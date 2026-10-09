@@ -1,5 +1,5 @@
 import os from 'os';
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import type { PermissionRequest, PermissionScope } from '../../../../contracts/PermissionRequest.js';
 import type {
   ZavorthApprovalScope,
@@ -7,11 +7,21 @@ import type {
   ZavorthMutationRiskLevel,
   ZavorthResourceImpact,
 } from '../../../../contracts/ZavorthMutationPlaneContract.js';
-import { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
+import type {
+  ApprovalDecisionCacheService,
+  CapabilityLifecycleService,
+  PermissionMetadataValue,
+  PermissionService,
+  RuntimeProfileService,
+} from '../../../../contracts/runtime/TrustDecisionRuntimePort.js';
+import {
+  createApprovalDecisionCacheService,
+  createCapabilityLifecycleService,
+  createPermissionService,
+  createRuntimeProfileService,
+} from '../../../../contracts/runtime/TrustDecisionRuntimePort.js';
 
-import { PermissionService, type PermissionMetadataValue } from '../../../../services/PermissionService.js';
-import { ApprovalDecisionCacheService } from '../../../../services/ApprovalDecisionCacheService.js';
-import { RuntimeProfileService } from '../../../../services/RuntimeProfileService.js';
+const config = readProviderRuntimeConfig();
 
 export type TrustDecision = {
   generatedAt: string;
@@ -87,10 +97,10 @@ export class TrustDecisionService {
   constructor(runtime: TrustDecisionRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.hostId = String(runtime.hostId || process.env.ZAVORTH_HOST_ID || os.hostname() || 'local-host').trim();
-    this.runtimeProfile = runtime.runtimeProfileService || new RuntimeProfileService();
-    this.capabilityLifecycle = runtime.capabilityLifecycleService || new CapabilityLifecycleService();
-    this.permissionService = runtime.permissionService || new PermissionService();
-    this.approvalDecisionCache = runtime.approvalDecisionCacheService || new ApprovalDecisionCacheService();
+    this.runtimeProfile = runtime.runtimeProfileService || createRuntimeProfileService();
+    this.capabilityLifecycle = runtime.capabilityLifecycleService || createCapabilityLifecycleService();
+    this.permissionService = runtime.permissionService || createPermissionService();
+    this.approvalDecisionCache = runtime.approvalDecisionCacheService || createApprovalDecisionCacheService();
   }
 
   public async evaluate(input: TrustDecisionInput): Promise<TrustDecision> {

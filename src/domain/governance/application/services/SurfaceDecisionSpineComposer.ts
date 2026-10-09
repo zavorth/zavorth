@@ -1,10 +1,16 @@
-import { ApprovalCoordinator } from '../../../../services/approvals/ApprovalCoordinator.js';
-import type { ApprovalCoordinatorGatewayPort } from '../../../../services/approvals/ApprovalCoordinator.js';
-import { SmartDecisionAdvisor } from '../../../../services/approvals/SmartDecisionAdvisor.js';
-import { PeerReviewAdvisoryService } from '../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { getAgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
-import type { AgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
-import { SurfaceDecisionSpine } from '../../../../services/approvals/SurfaceDecisionSpine.js';
+import type {
+  AgentPermissionService,
+  ApprovalCoordinatorGatewayPort,
+  SmartDecisionAdvisor,
+  SurfaceDecisionSpine,
+} from '../../../../contracts/runtime/DecisionSpineRuntimePort.js';
+import {
+  createApprovalCoordinator,
+  createPeerReviewAdvisoryService,
+  createSmartDecisionAdvisor,
+  createSurfaceDecisionSpine,
+  resolveAgentPermissionService,
+} from '../../../../contracts/runtime/DecisionSpineRuntimePort.js';
 
 export type SurfaceDecisionAccessGate = (
   input: { userId: string | null },
@@ -33,15 +39,15 @@ function createPassiveApprovalGateway(): ApprovalCoordinatorGatewayPort {
 export function composeSurfaceDecisionSpine(
   input: ComposeSurfaceDecisionSpineInput,
 ): SurfaceDecisionSpine {
-  const scopeMemory = input.scopeMemory ?? getAgentPermissionService({ projectRoot: process.cwd() });
-  const smartAdvisor = input.smartAdvisor ?? new SmartDecisionAdvisor({
+  const scopeMemory = input.scopeMemory ?? resolveAgentPermissionService({ projectRoot: process.cwd() });
+  const smartAdvisor = input.smartAdvisor ?? createSmartDecisionAdvisor({
     permissionService: scopeMemory,
-    peerReviewService: new PeerReviewAdvisoryService(),
+    peerReviewService: createPeerReviewAdvisoryService(),
     enabled: true,
   });
 
-  return new SurfaceDecisionSpine({
-    coordinator: new ApprovalCoordinator(createPassiveApprovalGateway()),
+  return createSurfaceDecisionSpine({
+    coordinator: createApprovalCoordinator(createPassiveApprovalGateway()),
     scopeMemory,
     accessGate: input.accessGate,
     smartAdvisor,
