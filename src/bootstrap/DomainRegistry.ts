@@ -1,15 +1,15 @@
-import { ArtifactsFacade, type ArtifactsDomainSnapshot } from './artifacts';
-import { ChannelsFacade, type ChannelsDomainSnapshot } from './channels';
-import { ExecutionFacade, type ExecutionDomainSnapshot } from './execution';
-import { GatewayFacade, type GatewayDomainSnapshot } from './gateway';
-import { MemoryFacade, type MemoryDomainSnapshot } from './memory';
-import { NodesFacade, type NodesDomainSnapshot } from './nodes';
-import { OpsFacade, type OpsDomainSnapshot } from './ops';
-import { PlatformFacade, type PlatformDomainSnapshot } from './platform';
-import { ProvidersFacade, type ProvidersDomainSnapshot } from './providers';
-import { SecurityFacade, type SecurityDomainSnapshot } from './security';
-import { SessionsFacade, type SessionsDomainSnapshot } from './sessions';
-import { TransportsFacade, type TransportsDomainSnapshot } from './transports';
+import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/artifacts';
+import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/channels';
+import { ExecutionFacade, type ExecutionDomainSnapshot } from '../domain/execution';
+import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/gateway';
+import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/memory';
+import { NodesFacade, type NodesDomainSnapshot } from '../domain/nodes';
+import { OpsFacade, type OpsDomainSnapshot } from '../domain/ops';
+import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/platform';
+import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers';
+import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security';
+import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/sessions';
+import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/transports';
 
 type DomainRegistryRuntime = {
   now?: () => Date;
