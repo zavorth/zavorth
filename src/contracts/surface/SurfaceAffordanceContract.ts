@@ -25,6 +25,7 @@ export type SurfaceAffordanceId =
   | 'progress_live_edit'
   | 'ephemeral_notice'
   | 'attachment'
+  | 'image'
   | 'url_button'
   | 'copy_to_clipboard'
   | 'keyboard_shortcuts'
@@ -46,6 +47,7 @@ export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'progress_live_edit',
   'ephemeral_notice',
   'attachment',
+  'image',
   'url_button',
   'copy_to_clipboard',
   'keyboard_shortcuts',

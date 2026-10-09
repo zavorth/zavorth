@@ -139,6 +139,10 @@ export function supportsAttachment(profile: SurfaceProfile | null | undefined): 
   return isSurfaceAffordanceEnabled(profile, 'attachment');
 }
 
+export function supportsImages(profile: SurfaceProfile | null | undefined): boolean {
+  return isSurfaceAffordanceEnabled(profile, 'image');
+}
+
 export function supportsUrlButton(profile: SurfaceProfile | null | undefined): boolean {
   return isSurfaceAffordanceEnabled(profile, 'url_button');
 }
