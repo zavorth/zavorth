@@ -107,8 +107,6 @@ export type SurfaceProfile = {
    */
   defaultTrustMode?: IntelligenceTrustMode;
   isSharedPublicSpace?: boolean;
-  /** Execution requests from this surface run in the sandbox (remote ingress). */
-  requiresSandbox?: boolean;
   /** Optional display alias used by some projection consumers. */
   displayName?: string | null;
   metadata?: Record<string, unknown>;
@@ -126,7 +124,6 @@ export type RegisterSurfaceProfileInput = {
     renderTarget: SurfaceRenderTarget | string;
     defaultTrustMode: IntelligenceTrustMode;
     isSharedPublicSpace: boolean;
-    requiresSandbox: boolean;
   }>;
 };
 

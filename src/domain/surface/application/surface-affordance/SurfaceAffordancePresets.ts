@@ -10,7 +10,6 @@ import type { IntelligenceTrustMode } from '../../../../contracts/native/Intelli
 export type SurfacePresetGovernanceDefaults = {
   defaultTrustMode: IntelligenceTrustMode;
   isSharedPublicSpace: boolean;
-  requiresSandbox: boolean;
 };
 
 export type SurfacePresetDefinition = {
@@ -45,8 +44,9 @@ const CHAT_BASIC: SurfacePresetDefinition = {
     maxActionsPerRow: 1,
     maxButtons: 0,
   },
-  // Plain ingress channels chat with untrusted remote content: sandbox on.
-  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false, requiresSandbox: true },
+  // Plain ingress channels chat with untrusted remote content.
+  // NOTE: isolation is a harness/execution capability, never a channel-derived obligation.
+  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false },
 };
 
 const CHAT_INTERACTIVE: SurfacePresetDefinition = {
@@ -70,7 +70,8 @@ const CHAT_INTERACTIVE: SurfacePresetDefinition = {
     maxButtons: 20,
   },
   // Interactive chats host groups and public servers.
-  governance: { defaultTrustMode: 'balanced', isSharedPublicSpace: true, requiresSandbox: true },
+  // NOTE: isolation is a harness/execution capability, never a channel-derived obligation.
+  governance: { defaultTrustMode: 'balanced', isSharedPublicSpace: true },
 };
 
 const RICH_APP: SurfacePresetDefinition = {
@@ -94,7 +95,7 @@ const RICH_APP: SurfacePresetDefinition = {
     maxButtons: 30,
   },
   // Local operator surfaces are trusted to the owner; no remote ingress.
-  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false, requiresSandbox: false },
+  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false },
 };
 
 const CLI: SurfacePresetDefinition = {
@@ -114,7 +115,7 @@ const CLI: SurfacePresetDefinition = {
     maxActionsPerRow: 1,
     maxButtons: 0,
   },
-  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false, requiresSandbox: false },
+  governance: { defaultTrustMode: 'local_owner', isSharedPublicSpace: false },
 };
 
 const PRESET_DEFINITIONS: Record<SurfaceProfilePresetId, SurfacePresetDefinition> = {
