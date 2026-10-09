@@ -6,7 +6,7 @@ import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
 } from '../../../../contracts/ChannelMeshContract.js';
-import { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
 
 export type BroadcastCapableGateway = Pick<
   PlatformGatewayContract,

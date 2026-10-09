@@ -30,11 +30,9 @@ import type {
   SurfaceRenderOptions,
   SurfaceResponse,
 } from '../../../../contracts/surface/SurfaceResponseContract.js';
-import type { HeadlessPermissionDecisionService } from '../../../../services/approvals/HeadlessPermissionDecisionService.js';
-import type { SmartDecisionAdvisor } from '../../../../services/approvals/SmartDecisionAdvisor.js';
-import type { SurfaceDecisionSpine } from '../../../../services/approvals/SurfaceDecisionSpine.js';
-import type { TaskDecisionEngine } from '../../../../services/approvals/ports/TaskDecisionPort.js';
-import type { PostApprovalEffectResult } from '../../../../services/PermissionService.js';
+import type { HeadlessPermissionDecisionService, TaskDecisionEngine } from '../../../../contracts/runtime/ApprovalsRuntimePort.js';
+import type { PostApprovalEffectResult } from '../../../../contracts/runtime/ApprovalsRuntimePort.js';
+import type { SmartDecisionAdvisor, SurfaceDecisionSpine } from '../../../../contracts/runtime/DecisionSpineRuntimePort.js';
 
 /** Channel-side mirror of the surface projector output contract. */
 export type ChannelSurfaceProjectorOutput = {

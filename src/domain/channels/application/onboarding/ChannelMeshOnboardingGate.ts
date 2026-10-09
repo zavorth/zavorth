@@ -2,8 +2,11 @@ import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
-import { FirstRunPersonalizationService } from '../../../../services/FirstRunPersonalizationService.js';
-import { ZavorthFirstRunHumanOnboardingService } from '../../../../services/ZavorthFirstRunHumanOnboardingService.js';
+import type { FirstRunPersonalizationService, ZavorthFirstRunHumanOnboardingService } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
+import {
+  createFirstRunPersonalizationService,
+  createZavorthFirstRunHumanOnboardingService,
+} from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 
 export type ChannelMeshPersonaPlatform = string;
 
@@ -49,7 +52,7 @@ export class ChannelMeshOnboardingGate {
     this.onboardingFactory =
       deps.onboardingFactory ||
       ((input) =>
-        new ZavorthFirstRunHumanOnboardingService({
+        createZavorthFirstRunHumanOnboardingService({
           projectRoot: this.projectRoot,
           userId: input.scopedUserId,
           stateFilePath: input.stateFilePath,
@@ -57,7 +60,7 @@ export class ChannelMeshOnboardingGate {
         }));
     this.isGlobalProfileComplete =
       deps.isGlobalProfileComplete ||
-      (() => !new FirstRunPersonalizationService({ projectRoot: this.projectRoot }).getStatus().pending);
+      (() => !createFirstRunPersonalizationService({ projectRoot: this.projectRoot }).getStatus().pending);
   }
 
   public async intercept(target: ChannelMeshOnboardingTarget, text: string): Promise<ChannelMeshOnboardingInterception> {

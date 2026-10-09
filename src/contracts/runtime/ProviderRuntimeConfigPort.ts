@@ -14,8 +14,12 @@ export interface ProviderRuntimeConfigPort {
   /** Workspace roots. */
   readonly projectRoot: string;
   readonly dataDir: string;
+  readonly runtimeDir: string;
   readonly skillsDir: string;
   readonly operationalMemoryDir: string;
+
+  /** Outbound message size pins negotiated per channel platform. */
+  readonly messageCharLimitOverrides: Record<string, number>;
 
   /** Skills curation pins. */
   readonly skillsCurationEnabled: boolean;

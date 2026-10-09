@@ -7,7 +7,8 @@ import {
   readTrimmedSearchParam,
 } from './WebAppSurfaceRouteParsing.js';
 import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteTypes.js';
-import { KanbanSQLiteDispatcherService, type KanbanCard } from '../../../../../services/plugins/KanbanSQLiteDispatcherService.js';
+import type { KanbanCard, KanbanSQLiteDispatcherService } from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
+import { createKanbanSQLiteDispatcherService } from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export async function handleWebAppSurfaceOperationRoutes(
@@ -427,7 +428,7 @@ export async function handleWebAppSurfaceOperationRoutes(
   }
 
   if (pathname === '/api/web/kanban/boards' && req.method === 'GET') {
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const boards = kanban.getBoardsFull();
       deps.writeJson(res, { ok: true, boards }, 200);
@@ -443,7 +444,7 @@ export async function handleWebAppSurfaceOperationRoutes(
       deps.writeJson(res, { ok: false, error: 'boardId required.' }, 400);
       return true;
     }
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const data = kanban.getBoardFull(boardId);
       if (!data) {
@@ -464,7 +465,7 @@ export async function handleWebAppSurfaceOperationRoutes(
       deps.writeJson(res, { ok: false, error: 'name required.' }, 400);
       return true;
     }
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const result = kanban.createBoard(name, body?.columns as string[] | undefined);
       deps.writeJson(res, { ok: !result.startsWith('Error:'), message: result }, 200);
@@ -482,7 +483,7 @@ export async function handleWebAppSurfaceOperationRoutes(
       deps.writeJson(res, { ok: false, error: 'boardId e title sao requireds.' }, 400);
       return true;
     }
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const result = kanban.addCard(boardId, title, {
         description: body?.description ? String(body.description) : undefined,
@@ -509,7 +510,7 @@ export async function handleWebAppSurfaceOperationRoutes(
       deps.writeJson(res, { ok: false, error: 'boardId, cardId e targetColumn sao requireds.' }, 400);
       return true;
     }
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const result = kanban.moveCard(boardId, cardId, targetColumn, body?.reason ? String(body.reason) : undefined);
       deps.writeJson(res, { ok: !result.startsWith('Error:'), message: result }, 200);
@@ -528,7 +529,7 @@ export async function handleWebAppSurfaceOperationRoutes(
       deps.writeJson(res, { ok: false, error: 'cardId, author e content sao requireds.' }, 400);
       return true;
     }
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const result = kanban.addComment(cardId, author, content);
       deps.writeJson(res, { ok: true, message: result }, 200);
@@ -544,7 +545,7 @@ export async function handleWebAppSurfaceOperationRoutes(
       deps.writeJson(res, { ok: false, error: 'cardId required.' }, 400);
       return true;
     }
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const comments = kanban.getComments(cardId);
       deps.writeJson(res, { ok: true, comments }, 200);
@@ -562,7 +563,7 @@ export async function handleWebAppSurfaceOperationRoutes(
       deps.writeJson(res, { ok: false, error: 'cardId required.' }, 400);
       return true;
     }
-    const kanban = new KanbanSQLiteDispatcherService();
+    const kanban = createKanbanSQLiteDispatcherService();
     try {
       const result = kanban.assignSubagent(cardId, subagentId);
       deps.writeJson(res, { ok: true, message: result }, 200);

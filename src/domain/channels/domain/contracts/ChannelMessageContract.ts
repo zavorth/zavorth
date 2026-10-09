@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import type { NormalizedInboundMessage } from '../../../../runtime/agent/contracts/index.js';
+import type { NormalizedInboundMessage } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 
 export type CanonicalChannelPlatform =
   | 'web'

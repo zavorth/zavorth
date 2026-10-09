@@ -1,20 +1,22 @@
 import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
-import { formatPostApprovalEffectReply } from '../../../../services/PermissionService.js';
-import type { PostApprovalEffectResult } from '../../../../services/PermissionService.js';
+import type {
+  HeadlessPermissionDecisionService,
+  PostApprovalEffectResult,
+  SurfaceDecisionReceipt,
+  SurfaceDecisionResolveInput,
+  TaskDecisionEngine,
+} from '../../../../contracts/runtime/ApprovalsRuntimePort.js';
+import {
+  createPermissionRegistryPort,
+  createTaskDecisionPort,
+  formatPostApprovalEffectReplyViaPort,
+  resolveSurfaceChoiceScopeWord,
+} from '../../../../contracts/runtime/ApprovalsRuntimePort.js';
+import type { SurfaceDecisionSpine } from '../../../../contracts/runtime/DecisionSpineRuntimePort.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { composeSurfaceDecisionSpine } from '../../../governance/application/services/SurfaceDecisionSpineComposer.js';
 import type { ComposeSurfaceDecisionSpineInput } from '../../../governance/application/services/SurfaceDecisionSpineComposer.js';
-import { SurfaceDecisionSpine } from '../../../../services/approvals/SurfaceDecisionSpine.js';
-import type {
-  SurfaceDecisionReceipt,
-} from '../../../../services/approvals/SurfaceDecisionContract.js';
-import type { SurfaceDecisionResolveInput } from '../../../../services/approvals/SurfaceDecisionSpine.js';
-import { surfaceChoiceToPermissionScopeWord } from '../../../../services/approvals/HeadlessPermissionDecisionService.js';
-import type { HeadlessPermissionDecisionService } from '../../../../services/approvals/HeadlessPermissionDecisionService.js';
-import { TaskDecisionPort } from '../../../../services/approvals/ports/TaskDecisionPort.js';
-import type { TaskDecisionEngine } from '../../../../services/approvals/ports/TaskDecisionPort.js';
-import { PermissionRegistryPort } from '../../../../services/approvals/ports/PermissionRegistryPort.js';
 import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 
@@ -74,17 +76,17 @@ export class OperatorDecisionSpineService {
 
     spine.registerDecisionPort(
       'task',
-      new TaskDecisionPort(this.deps.taskApproval, {
+      createTaskDecisionPort(this.deps.taskApproval, {
         pendingRefs: () => this.deps.listPendingTaskApprovalRefs(),
       }),
     );
     spine.registerDecisionPort(
       'permission',
-      new PermissionRegistryPort(async ({ reference, action, scope, actorId }) => {
+      createPermissionRegistryPort(async ({ reference, action, scope, actorId }) => {
         const outcome = await this.deps.headlessPermissions.decide({
           reference,
           action,
-          scopeWord: surfaceChoiceToPermissionScopeWord(scope),
+          scopeWord: resolveSurfaceChoiceScopeWord(scope),
           actorId: actorId ?? '',
         });
         if (!outcome.resolved || action !== 'approve') {
@@ -92,7 +94,7 @@ export class OperatorDecisionSpineService {
         }
         // Central post-approval effects (for example selfmod apply/rollback)
         // run right after the approve decision and join the receipt honestly.
-        const effectReply = formatPostApprovalEffectReply(
+        const effectReply = formatPostApprovalEffectReplyViaPort(
           await this.runPostApprovalEffectsForReference(reference),
         );
         return {

@@ -1,4 +1,6 @@
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+
+const config = readProviderRuntimeConfig();
 
 /**
  * Cross-module registry of outbound message size limits declared and

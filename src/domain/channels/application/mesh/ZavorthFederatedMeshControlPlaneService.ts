@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 import os from 'os';
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+
+const config = readProviderRuntimeConfig();
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,

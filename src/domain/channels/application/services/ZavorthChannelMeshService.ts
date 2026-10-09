@@ -10,7 +10,8 @@ import type {
 } from '../../../../contracts/ChannelMeshContract.js';
 import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
 
-import { GatewayChannelAdapterRegistryService } from '../../../../services/GatewayChannelAdapterRegistryService.js';
+import type { GatewayChannelAdapterRegistryService } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
+import { createGatewayChannelAdapterRegistryService } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 
 type ChannelPolicyControlPlane = Pick<ChannelPolicyManager, 'describePolicy' | 'reloadPolicies'>;
 
@@ -35,7 +36,7 @@ export class ZavorthChannelMeshService {
 
   constructor(runtime: ZavorthChannelMeshRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.adapters = runtime.channelAdapterRegistryService || new GatewayChannelAdapterRegistryService({
+    this.adapters = runtime.channelAdapterRegistryService || createGatewayChannelAdapterRegistryService({
       includeLongTailActivationAdapters: true,
     });
     this.policies = runtime.channelPolicyManager === undefined

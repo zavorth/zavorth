@@ -1,9 +1,7 @@
 import type { ChannelFeatureSet } from '../../../../contracts/ChannelMeshContract.js';
 import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
-import {
-  formatChannelApprovalString,
-  type ChannelApprovalMessageKey,
-} from '../../../../services/localization/channelApprovalStrings.js';
+import type { ChannelApprovalMessageKey } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
+import { formatChannelApprovalStringViaPort } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityEvidenceSource,
@@ -179,7 +177,7 @@ export function renderApprovalPromptForSurface(
   const multiple = entries.length > 1;
   const lines = entries.map((entry, index) => {
     const ordinalPrefix = multiple ? `${index + 1}. ` : '';
-    return formatChannelApprovalString(
+    return formatChannelApprovalStringViaPort(
       'prompt.entry',
       {
         ordinal: ordinalPrefix,
@@ -190,7 +188,7 @@ export function renderApprovalPromptForSurface(
       preferredLanguageCode,
     );
   });
-  lines.push(formatChannelApprovalString(NUMBERED_TEXT_HINT_KEY, {}, preferredLanguageCode));
+  lines.push(formatChannelApprovalStringViaPort(NUMBERED_TEXT_HINT_KEY, {}, preferredLanguageCode));
   return lines.join('\n');
 }
 
@@ -212,12 +210,12 @@ export function renderApprovalDecisionReceiptForSurface(
     return null;
   }
   if (!parts.found) {
-    return formatChannelApprovalString('receipt.notFound', { ref: parts.ref }, preferredLanguageCode);
+    return formatChannelApprovalStringViaPort('receipt.notFound', { ref: parts.ref }, preferredLanguageCode);
   }
   if (parts.action === 'deny') {
-    return formatChannelApprovalString('receipt.denied', { ref: parts.ref }, preferredLanguageCode);
+    return formatChannelApprovalStringViaPort('receipt.denied', { ref: parts.ref }, preferredLanguageCode);
   }
-  return formatChannelApprovalString(
+  return formatChannelApprovalStringViaPort(
     'receipt.approved',
     {
       ref: parts.ref,

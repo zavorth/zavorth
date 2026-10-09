@@ -3,10 +3,8 @@
  * One-click approve only — no TOTP / 6-digit codes.
  */
 
-import {
-  HighRiskConfirmationService,
-  type HighRiskGateResult,
-} from '../../../../../services/HighRiskConfirmationService.js';
+import type { HighRiskConfirmationService, HighRiskGateResult } from '../../../../../contracts/runtime/ApprovalsRuntimePort.js';
+import { createHighRiskConfirmationService } from '../../../../../contracts/runtime/ApprovalsRuntimePort.js';
 
 export type SurfaceApproveGateInput = {
   surface?: string | null;
@@ -26,7 +24,7 @@ export type SurfaceApproveGateResult = HighRiskGateResult & {
   surface: string;
 };
 
-const sharedHighRisk = new HighRiskConfirmationService();
+const sharedHighRisk = createHighRiskConfirmationService();
 
 export function assertSurfaceApproveGate(
   input: SurfaceApproveGateInput,

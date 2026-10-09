@@ -1,7 +1,10 @@
-import type { KanbanBoardState } from '../../../../../services/kanban/ZavorthKanbanBoardService.js';
-import type { DiagramRenderResult } from '../../../../../services/diagram/ZavorthDiagramRendererService.js';
-import type { DiffFileSummary } from '../../../../../services/diff/ZavorthDiffPagerService.js';
-import type { SystemPowerStatus, PowerThrottlePolicy } from '../../../../../services/power/ZavorthSystemPowerService.js';
+import type {
+  DiagramRenderResult,
+  DiffFileSummary,
+  KanbanBoardState,
+  PowerThrottlePolicy,
+  SystemPowerStatus,
+} from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
 
 export type SupportedSurfaceKind =
   | 'CLI_TERMINAL'

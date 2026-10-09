@@ -1,4 +1,6 @@
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+
+const config = readProviderRuntimeConfig();
 import type { IExecutor } from '../../../../contracts/core/IExecutor.js';
 
 const LEGACY_PREFIX = ['ope', 'nclaw'].join('');
@@ -209,5 +211,5 @@ export function externalizeExecutorText(value: unknown): string {
 
 function readLegacyConfigValue<T>(suffix: string, fallback: T): T {
   const key = `${LEGACY_EXTERNAL_EXECUTOR_ID}${suffix}`;
-  return ((config as Record<string, unknown>)[key] ?? fallback) as T;
+  return ((config as unknown as Record<string, unknown>)[key] ?? fallback) as T;
 }

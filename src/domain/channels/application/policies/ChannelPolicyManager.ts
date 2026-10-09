@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { resolveZavorthLocalStateFile } from '../../../../config/localStatePaths.js';
+import { resolveZavorthLocalStateFileViaPort } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type {
   ChannelPolicyReloadReceipt,
@@ -174,7 +174,7 @@ export class ChannelPolicyManager {
 
   constructor(options: ChannelPolicyManagerOptions = {}) {
     this.policyFile = path.resolve(
-      options.policyFile || resolveZavorthLocalStateFile('channel-policies.json'),
+      options.policyFile || resolveZavorthLocalStateFileViaPort('channel-policies.json'),
     );
     this.env = options.env || process.env;
     this.now = options.now || (() => new Date());

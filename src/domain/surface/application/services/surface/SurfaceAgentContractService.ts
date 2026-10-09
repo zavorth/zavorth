@@ -13,10 +13,10 @@ import {
   isSurfaceAgentFirstEnabled,
   shouldPassNaturalTextToAgent,
 } from '../../../presentation/shared-surface/SurfaceAgentFirstMode.js';
-import { HighRiskConfirmationService } from '../../../../../services/HighRiskConfirmationService.js';
-import type { HighRiskTask } from '../../../../../services/HighRiskConfirmationService.js';
-import { loadSkillsYaml } from '../../../../../config/skillsGate.js';
-import { yamlFirst } from '../../../../../config/yamlPrecedence.js';
+import type { HighRiskConfirmationService, HighRiskTask } from '../../../../../contracts/runtime/ApprovalsRuntimePort.js';
+import { createHighRiskConfirmationService } from '../../../../../contracts/runtime/ApprovalsRuntimePort.js';
+import { readSkillsYamlGate } from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
+import { isYamlFirstPrecedence } from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
 
 export type SurfaceAgentRouteInput = {
   platform?: string | null;
@@ -48,8 +48,8 @@ export type SurfaceAgentContractServiceRuntime = {
 };
 
 function isForceAllowed(env: NodeJS.ProcessEnv): boolean {
-  return yamlFirst(
-    loadSkillsYaml().allowForce ?? null,
+  return isYamlFirstPrecedence(
+    readSkillsYamlGate().allowForce ?? null,
     env.ZAVORTH_SKILL_ALLOW_FORCE,
     'ZAVORTH_SKILL_ALLOW_FORCE',
     'skills.allowForce',
@@ -62,8 +62,8 @@ function isForceAllowed(env: NodeJS.ProcessEnv): boolean {
 }
 
 function isOperatorMode(env: NodeJS.ProcessEnv): boolean {
-  return yamlFirst(
-    loadSkillsYaml().operatorMode ?? null,
+  return isYamlFirstPrecedence(
+    readSkillsYamlGate().operatorMode ?? null,
     env.ZAVORTH_SKILL_OPERATOR_MODE,
     'ZAVORTH_SKILL_OPERATOR_MODE',
     'skills.operatorMode',
@@ -79,7 +79,7 @@ export class SurfaceAgentContractService {
   private readonly highRisk: HighRiskConfirmationService;
 
   constructor(runtime: SurfaceAgentContractServiceRuntime = {}) {
-    this.highRisk = runtime.highRisk || new HighRiskConfirmationService();
+    this.highRisk = runtime.highRisk || createHighRiskConfirmationService();
   }
 
   public listCanonicalPlatforms(): SurfaceAgentPlatformId[] {

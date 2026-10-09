@@ -1,4 +1,5 @@
-import { NaturalSetupMutationPlannerService } from '../../../../../services/NaturalSetupMutationPlannerService.js';
+import type { NaturalSetupMutationPlannerService } from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
+import { createNaturalSetupMutationPlannerService } from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
 import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteTypes.js';
 
 type NaturalSetupMutationPlannerRuntimeDeps = NonNullable<
@@ -6,7 +7,7 @@ type NaturalSetupMutationPlannerRuntimeDeps = NonNullable<
 >;
 
 export function buildNaturalSetupMutationPlanner(deps: WebAppSurfaceRouteDeps) {
-  return deps.naturalSetupMutationPlanner || new NaturalSetupMutationPlannerService({
+  return deps.naturalSetupMutationPlanner || createNaturalSetupMutationPlannerService({
     controlPlaneService: deps.naturalSetupControlPlane || undefined,
     // The planner constructor still declares the concrete assistant Pick, while the
     // deps carry the structural port over the same runtime object; re-narrow here.

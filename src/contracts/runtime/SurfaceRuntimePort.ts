@@ -1,0 +1,82 @@
+/**
+ * SurfaceRuntimePort
+ *
+ * Identity type re-exports plus lazy factories and call-throughs for the
+ * collaborators the guarded surface domain tier constructs: the kanban
+ * dispatcher, the natural setup mutation planner, the matrix adapter
+ * vocabulary and the skills yaml gate. The re-exported types ARE the
+ * originals (no drift is possible).
+ */
+
+export type { KanbanBoardState } from '../../services/kanban/ZavorthKanbanBoardService.js';
+export type { DiagramRenderResult } from '../../services/diagram/ZavorthDiagramRendererService.js';
+export type { DiffFileSummary } from '../../services/diff/ZavorthDiffPagerService.js';
+export type { SystemPowerStatus, PowerThrottlePolicy } from '../../services/power/ZavorthSystemPowerService.js';
+export type { KanbanCard, KanbanSQLiteDispatcherService } from '../../services/plugins/KanbanSQLiteDispatcherService.js';
+export type { NaturalSetupMutationPlannerService } from '../../services/NaturalSetupMutationPlannerService.js';
+export type { NormalizedComposerPayload } from '../../services/ComposerPayloadService.js';
+
+/** Raised when a lazily reached runtime module cannot be loaded. */
+export class SurfaceRuntimePortUnavailableError extends Error {
+  public constructor(target: string) {
+    super(`Surface runtime port unavailable: ${target} could not be loaded in this process.`);
+    this.name = 'SurfaceRuntimePortUnavailableError';
+  }
+}
+
+type KanbanSQLiteDispatcherModule = typeof import('../../services/plugins/KanbanSQLiteDispatcherService.js');
+
+/** Creates the kanban sqlite dispatcher used by the surface route operations. */
+export function createKanbanSQLiteDispatcherService(): InstanceType<KanbanSQLiteDispatcherModule['KanbanSQLiteDispatcherService']> {
+  const module = lazyRequire(
+    '../../services/plugins/KanbanSQLiteDispatcherService.js',
+    'KanbanSQLiteDispatcherService',
+  ) as KanbanSQLiteDispatcherModule;
+  return new module.KanbanSQLiteDispatcherService();
+}
+
+type NaturalSetupMutationPlannerModule = typeof import('../../services/NaturalSetupMutationPlannerService.js');
+
+/** Creates the natural setup mutation planner used by the surface route actions. */
+export function createNaturalSetupMutationPlannerService(
+  ...args: ConstructorParameters<NaturalSetupMutationPlannerModule['NaturalSetupMutationPlannerService']>
+): InstanceType<NaturalSetupMutationPlannerModule['NaturalSetupMutationPlannerService']> {
+  const module = lazyRequire(
+    '../../services/NaturalSetupMutationPlannerService.js',
+    'NaturalSetupMutationPlannerService',
+  ) as NaturalSetupMutationPlannerModule;
+  return new module.NaturalSetupMutationPlannerService(...args);
+}
+
+type SkillsGateModule = typeof import('../../config/skillsGate.js');
+
+/** Reads the skills yaml gate (call-through over the config loader). */
+export function readSkillsYamlGate(): ReturnType<SkillsGateModule['loadSkillsYaml']> {
+  const module = lazyRequire('../../config/skillsGate.js', 'loadSkillsYaml') as SkillsGateModule;
+  return module.loadSkillsYaml();
+}
+
+type YamlPrecedenceModule = typeof import('../../config/yamlPrecedence.js');
+
+/** Resolves a config pin preferring yaml over env with a fallback (generic call-through). */
+export function isYamlFirstPrecedence<T>(
+  yamlValue: T | null | undefined,
+  envRaw: string | undefined,
+  envVar: string,
+  yamlPath: string,
+  parseEnv: (raw: string) => T,
+  fallback: T,
+): T {
+  const module = lazyRequire('../../config/yamlPrecedence.js', 'yamlFirst') as YamlPrecedenceModule;
+  return module.yamlFirst(yamlValue, envRaw, envVar, yamlPath, parseEnv, fallback);
+}
+
+function lazyRequire(specifier: string, target: string): unknown {
+  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
+    ? require
+    : (globalThis as { require?: NodeRequire }).require;
+  if (typeof dynamicRequire !== 'function') {
+    throw new SurfaceRuntimePortUnavailableError(target);
+  }
+  return dynamicRequire(specifier);
+}
