@@ -303,55 +303,136 @@ export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
 interface GhostRegion {
   id: string;
   label: string;
-  box: { top: number; left: string | number; width: string | number; height: number };
-  cursor: { top: number; left: string | number };
+  box: { top: number; left: number | string; width: number | string; height: number };
+  cursor?: { top: number; left: number | string };
 }
 
 function AIGhostCursor({
+  device = 'mobile',
   region,
 }: {
   device?: 'mobile' | 'desktop';
   region: GhostRegion;
   isGenerating?: boolean;
 }) {
+  const [progress, setProgress] = useState(0);
+  const [isBloomed, setIsBloomed] = useState(false);
+
+  useEffect(() => {
+    let animId: number;
+    const startTime = performance.now();
+    const DRAW_DURATION = 1500;
+    const BLOOM_DURATION = 700;
+    const TOTAL_DURATION = DRAW_DURATION + BLOOM_DURATION;
+
+    const frame = (now: number) => {
+      const elapsed = (now - startTime) % TOTAL_DURATION;
+      if (elapsed < DRAW_DURATION) {
+        const p = elapsed / DRAW_DURATION;
+        const easedP = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        setProgress(easedP);
+        setIsBloomed(false);
+      } else {
+        setProgress(1);
+        setIsBloomed(true);
+      }
+      animId = requestAnimationFrame(frame);
+    };
+
+    animId = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(animId);
+  }, [region.id]);
+
+  const boxLeft = typeof region.box.left === 'number' ? region.box.left : parseFloat(String(region.box.left)) || 18;
+  const boxTop = typeof region.box.top === 'number' ? region.box.top : parseFloat(String(region.box.top)) || 56;
+  const boxWidth = typeof region.box.width === 'number' ? region.box.width : parseFloat(String(region.box.width)) || (device === 'mobile' ? 357 : 720);
+  const boxHeight = typeof region.box.height === 'number' ? region.box.height : parseFloat(String(region.box.height)) || 100;
+
+  const perimeter = Math.max(10, 2 * (boxWidth + boxHeight));
+  const currentDist = progress * perimeter;
+
+  let cursorX = boxLeft;
+  let cursorY = boxTop;
+
+  if (currentDist <= boxWidth) {
+    cursorX = boxLeft + currentDist;
+    cursorY = boxTop;
+  } else if (currentDist <= boxWidth + boxHeight) {
+    cursorX = boxLeft + boxWidth;
+    cursorY = boxTop + (currentDist - boxWidth);
+  } else if (currentDist <= 2 * boxWidth + boxHeight) {
+    cursorX = boxLeft + boxWidth - (currentDist - boxWidth - boxHeight);
+    cursorY = boxTop + boxHeight;
+  } else {
+    cursorX = boxLeft;
+    cursorY = boxTop + boxHeight - (currentDist - 2 * boxWidth - boxHeight);
+  }
+
+  const isNearRight = cursorX > (device === 'mobile' ? 240 : 540);
+
   return (
     <div className="zv-ai-ghost-overlay" aria-hidden="true">
-      <div
-        className="zv-ghost-region-highlight"
-        style={{
-          top: typeof region.box.top === 'number' ? `${region.box.top}px` : region.box.top,
-          left: typeof region.box.left === 'number' ? `${region.box.left}px` : region.box.left,
-          width: typeof region.box.width === 'number' ? `${region.box.width}px` : region.box.width,
-          height: `${region.box.height}px`,
-        }}
-      />
+      <svg
+        className="zv-ghost-draw-canvas"
+        viewBox={`0 0 ${device === 'mobile' ? 393 : 800} ${device === 'mobile' ? 852 : 720}`}
+      >
+        <defs>
+          <linearGradient id="zvStitchNeonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#38bdf8" />
+            <stop offset="50%" stopColor="#818cf8" />
+            <stop offset="100%" stopColor="#c084fc" />
+          </linearGradient>
+        </defs>
+        <rect
+          x={boxLeft}
+          y={boxTop}
+          width={boxWidth}
+          height={boxHeight}
+          rx="16"
+          ry="16"
+          className={`zv-ghost-draw-rect ${isBloomed ? 'zv-ghost-draw-rect--bloomed' : ''}`}
+          stroke="url(#zvStitchNeonGrad)"
+          strokeWidth="1.75"
+          strokeDasharray={perimeter}
+          strokeDashoffset={perimeter * (1 - progress)}
+          fill={isBloomed ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.015)'}
+        />
+      </svg>
+
       <div
         className="zv-ai-ghost-cursor"
         style={{
-          top: typeof region.cursor.top === 'number' ? `${region.cursor.top}px` : region.cursor.top,
-          left: typeof region.cursor.left === 'number' ? `${region.cursor.left}px` : region.cursor.left,
+          transform: `translate3d(${cursorX - 2}px, ${cursorY - 2}px, 0)`,
         }}
       >
+        <div className="zv-ghost-laser-tip" />
         <svg
-          width="24"
-          height="24"
+          width="22"
+          height="22"
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className="zv-ghost-pointer-svg"
         >
           <path
-            d="M3 2L9.5 21.5L13 13L21.5 9.5L3 2Z"
-            fill="#8b5cf6"
+            d="M3 2L10 22L13.5 13.5L22 10L3 2Z"
+            fill="url(#zvStitchPointerGrad)"
             stroke="#ffffff"
-            strokeWidth="1.75"
+            strokeWidth="1.5"
             strokeLinejoin="round"
           />
+          <defs>
+            <linearGradient id="zvStitchPointerGrad" x1="3" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#38bdf8" />
+              <stop offset="0.5" stopColor="#6366f1" />
+              <stop offset="1" stopColor="#a855f7" />
+            </linearGradient>
+          </defs>
         </svg>
-        <div className="zv-ghost-cursor-pill">
-          <span className="zv-ghost-pill-dot" />
-          <span className="zv-ghost-pill-text">{region.label}</span>
-          <span className="zv-ghost-pill-dots">•••</span>
+        <div className={`zv-ghost-stitch-pill ${isNearRight ? 'zv-ghost-stitch-pill--left' : 'zv-ghost-stitch-pill--right'}`}>
+          <span className="zv-ghost-wave-dot zv-ghost-wave-dot--1" />
+          <span className="zv-ghost-wave-dot zv-ghost-wave-dot--2" />
+          <span className="zv-ghost-wave-dot zv-ghost-wave-dot--3" />
         </div>
       </div>
     </div>
@@ -1182,7 +1263,7 @@ export function ZavorthControlCanvasPanel({
     if (!isGhostCursorActive) return;
     const timer = setInterval(() => {
       setGhostRegionIndex((prev) => (prev + 1) % 5);
-    }, 2400);
+    }, 2200);
     return () => clearInterval(timer);
   }, [isGhostCursorActive]);
 
@@ -1190,33 +1271,28 @@ export function ZavorthControlCanvasPanel({
     () => [
       {
         id: 'header',
-        label: 'Zavorth • Saudação',
-        box: { top: 54, left: '16px', width: 'calc(100% - 32px)', height: 95 },
-        cursor: { top: 105, left: '38px' },
+        label: 'Cabeçalho',
+        box: { top: 56, left: 18, width: 357, height: 86 },
       },
       {
         id: 'services',
-        label: 'Zavorth • Serviços',
-        box: { top: 160, left: '16px', width: 'calc(100% - 32px)', height: 95 },
-        cursor: { top: 215, left: '42px' },
+        label: 'Serviços',
+        box: { top: 154, left: 18, width: 357, height: 96 },
       },
       {
         id: 'barbers',
-        label: 'Zavorth • Barbeiros',
-        box: { top: 268, left: '16px', width: 'calc(100% - 32px)', height: 98 },
-        cursor: { top: 325, left: '38px' },
+        label: 'Barbeiros',
+        box: { top: 262, left: 18, width: 357, height: 100 },
       },
       {
         id: 'slots',
-        label: 'Zavorth • Horários',
-        box: { top: 380, left: '16px', width: 'calc(100% - 32px)', height: 160 },
-        cursor: { top: 460, left: '42px' },
+        label: 'Horários',
+        box: { top: 376, left: 18, width: 357, height: 160 },
       },
       {
         id: 'cta',
-        label: 'Zavorth • Confirmar',
-        box: { top: 720, left: '16px', width: 'calc(100% - 32px)', height: 60 },
-        cursor: { top: 745, left: '38px' },
+        label: 'Agendamento',
+        box: { top: 720, left: 18, width: 357, height: 62 },
       },
     ],
     [],
@@ -1226,33 +1302,28 @@ export function ZavorthControlCanvasPanel({
     () => [
       {
         id: 'header',
-        label: 'Zavorth • Cabeçalho',
-        box: { top: 35, left: '35px', width: 'calc(100% - 70px)', height: 80 },
-        cursor: { top: 75, left: '25%' },
+        label: 'Cabeçalho',
+        box: { top: 35, left: 35, width: 730, height: 75 },
       },
       {
         id: 'services',
-        label: 'Zavorth • Grade de Serviços',
-        box: { top: 130, left: '35px', width: '45%', height: 320 },
-        cursor: { top: 260, left: '15%' },
+        label: 'Serviços',
+        box: { top: 125, left: 35, width: 350, height: 320 },
       },
       {
         id: 'barbers',
-        label: 'Zavorth • Especialistas',
-        box: { top: 130, left: '52%', width: '44%', height: 320 },
-        cursor: { top: 260, left: '56%' },
+        label: 'Barbeiros',
+        box: { top: 125, left: 415, width: 350, height: 320 },
       },
       {
         id: 'slots',
-        label: 'Zavorth • Agenda Interativa',
-        box: { top: 465, left: '35px', width: 'calc(100% - 70px)', height: 140 },
-        cursor: { top: 530, left: '30%' },
+        label: 'Horários',
+        box: { top: 465, left: 35, width: 730, height: 140 },
       },
       {
         id: 'cta',
-        label: 'Zavorth • Ação Principal',
-        box: { top: 620, left: '35px', width: 'calc(100% - 70px)', height: 50 },
-        cursor: { top: 645, left: '25%' },
+        label: 'Agendamento',
+        box: { top: 625, left: 35, width: 730, height: 50 },
       },
     ],
     [],
