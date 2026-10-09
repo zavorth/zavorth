@@ -75,13 +75,13 @@ export function formatChannelApprovalStringViaPort(
   return module.formatChannelApprovalString(...args);
 }
 
-type LocalStatePathsModule = typeof import('../../config/localStatePaths.js');
+type LocalStatePathsModule = typeof import('../../shared/config/localStatePaths.js');
 
 /** Resolves a canonical `.zavorth` local state file path (call-through). */
 export function resolveZavorthLocalStateFileViaPort(
   ...args: Parameters<LocalStatePathsModule['resolveZavorthLocalStateFile']>
 ): ReturnType<LocalStatePathsModule['resolveZavorthLocalStateFile']> {
-  const module = lazyRequire('../../config/localStatePaths.js', 'resolveZavorthLocalStateFile') as LocalStatePathsModule;
+  const module = lazyRequire('../../shared/config/localStatePaths.js', 'resolveZavorthLocalStateFile') as LocalStatePathsModule;
   return module.resolveZavorthLocalStateFile(...args);
 }
 

@@ -1,17 +1,7 @@
-import path from 'path';
-
-export function resolveZavorthLocalStateDir(workspaceRoot = process.cwd()): string {
-  const canonicalDir = path.resolve(workspaceRoot, '.zavorth');
-
-  return canonicalDir;
-}
-
-export function resolveZavorthLocalStateFile(
-  fileName: string,
-  workspaceRoot = process.cwd(),
-): string {
-  const canonicalDir = path.resolve(workspaceRoot, '.zavorth');
-  const canonicalFile = path.resolve(canonicalDir, fileName);
-
-  return canonicalFile;
-}
+/**
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/config/localStatePaths.ts (M9 shared kernel extraction);
+ * this path keeps every existing importer working until M13 demolishes
+ * the forwarder.
+ */
+export * from '../shared/config/localStatePaths.js';

@@ -1,12 +1,7 @@
-import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
-
-export function parseEnvInt(value: string | undefined, defaultValue: number): number {
-  if (value === undefined || value === '') return defaultValue;
-  return safeParseInt(value, defaultValue);
-}
-
-export function parseEnvFloat(value: string | undefined, defaultValue: number): number {
-  if (value === undefined || value === '') return defaultValue;
-  const parsed = parseFloat(value);
-  return isNaN(parsed) ? defaultValue : parsed;
-}
+/**
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/config/envParsers.ts (M9 shared kernel extraction);
+ * this path keeps every existing importer working until M13 demolishes
+ * the forwarder.
+ */
+export * from '../shared/config/envParsers.js';

@@ -1,21 +1,24 @@
-import { buildZavorthConfig } from './sections/configFactory';
-export type { ZavorthConfig } from './sections/configFactory';
+/**
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/config/index.ts (M9 shared kernel extraction); this path keeps
+ * every existing importer working until M13 demolishes the forwarder. The
+ * named re-exports preserve the tracked public surface of this barrel.
+ */
 export {
-  getLiveProviderDefaults,
-  getFirstClassProvidersSet,
-  getAnthropicRouteIdsSet,
-  getOpenAiCompatibleRouteIdsSet,
-  getModelForProvider,
-} from './sections/modelsConfig';
-export type {
-  LiveProviderFamily,
-  LiveProviderDefaults,
-} from './sections/modelsConfig';
-export {
-  loadZavorthYaml,
-  getDefaultChannelTarget,
   ProviderSettingsSchema,
-} from './zavorthYaml';
-export type { ProviderSettings, ZavorthYamlConfig } from './zavorthYaml';
-
-export const config = buildZavorthConfig();
+  config,
+  getAnthropicRouteIdsSet,
+  getDefaultChannelTarget,
+  getFirstClassProvidersSet,
+  getLiveProviderDefaults,
+  getModelForProvider,
+  getOpenAiCompatibleRouteIdsSet,
+  loadZavorthYaml,
+} from '../shared/config/index.js';
+export type {
+  LiveProviderDefaults,
+  LiveProviderFamily,
+  ProviderSettings,
+  ZavorthConfig,
+  ZavorthYamlConfig,
+} from '../shared/config/index.js';

@@ -49,15 +49,15 @@ export function createNaturalSetupMutationPlannerService(
   return new module.NaturalSetupMutationPlannerService(...args);
 }
 
-type SkillsGateModule = typeof import('../../config/skillsGate.js');
+type SkillsGateModule = typeof import('../../shared/config/skillsGate.js');
 
 /** Reads the skills yaml gate (call-through over the config loader). */
 export function readSkillsYamlGate(): ReturnType<SkillsGateModule['loadSkillsYaml']> {
-  const module = lazyRequire('../../config/skillsGate.js', 'loadSkillsYaml') as SkillsGateModule;
+  const module = lazyRequire('../../shared/config/skillsGate.js', 'loadSkillsYaml') as SkillsGateModule;
   return module.loadSkillsYaml();
 }
 
-type YamlPrecedenceModule = typeof import('../../config/yamlPrecedence.js');
+type YamlPrecedenceModule = typeof import('../../shared/config/yamlPrecedence.js');
 
 /** Resolves a config pin preferring yaml over env with a fallback (generic call-through). */
 export function isYamlFirstPrecedence<T>(
@@ -68,7 +68,7 @@ export function isYamlFirstPrecedence<T>(
   parseEnv: (raw: string) => T,
   fallback: T,
 ): T {
-  const module = lazyRequire('../../config/yamlPrecedence.js', 'yamlFirst') as YamlPrecedenceModule;
+  const module = lazyRequire('../../shared/config/yamlPrecedence.js', 'yamlFirst') as YamlPrecedenceModule;
   return module.yamlFirst(yamlValue, envRaw, envVar, yamlPath, parseEnv, fallback);
 }
 

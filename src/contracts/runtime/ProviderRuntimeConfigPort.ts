@@ -172,7 +172,7 @@ function loadConfigRoot(): ConfigRoot {
   if (typeof dynamicRequire !== 'function') {
     throw new ProviderRuntimeConfigUnavailableError();
   }
-  cachedRoot = dynamicRequire('../../config/index.js') as ConfigRoot;
+  cachedRoot = dynamicRequire('../../shared/config/index.js') as ConfigRoot;
   return cachedRoot;
 }
 
@@ -186,6 +186,6 @@ function loadProviderConfigSection(): ProviderConfigSectionModule {
   if (typeof dynamicRequire !== 'function') {
     throw new ProviderRuntimeConfigUnavailableError();
   }
-  cachedProviderConfigSection = dynamicRequire('../../config/sections/providerConfig.js') as ProviderConfigSectionModule;
+  cachedProviderConfigSection = dynamicRequire('../../shared/config/sections/providerConfig.js') as ProviderConfigSectionModule;
   return cachedProviderConfigSection;
 }
