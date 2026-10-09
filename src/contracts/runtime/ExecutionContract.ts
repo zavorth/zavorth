@@ -1,5 +1,21 @@
 import { ArtifactInput } from '../ArtifactContract.js';
 
+/**
+ * Execution isolation requirement declared by the producer of an
+ * ExecutionRequest. Isolation is a harness/execution-tools concern: it exists
+ * to protect the host when Zavorth runs arbitrary code (Python, Bash,
+ * scripts, system tools). It is NEVER derived from the transport surface that
+ * happened to deliver the request.
+ */
+export type ExecutionIsolationRequirement = 'none' | 'container' | 'microvm';
+
+export type ExecutionIsolation = {
+  /** Producer-declared requirement. Absent means unknown, which fails closed. */
+  requirement?: ExecutionIsolationRequirement;
+  /** Provenance, e.g. 'ingress:api' | 'tool:shell' | 'operator-override'. */
+  basis?: string;
+};
+
 export interface ExecutionRequest {
   execution_id: string;
   task_id: string;

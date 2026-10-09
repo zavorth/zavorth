@@ -1,7 +1,6 @@
-import type { ExecutionRequest } from '../../contracts/ExecutionContract.js';
+import type { ExecutionIsolation, ExecutionRequest } from '../../contracts/ExecutionContract.js';
 import type { SandboxLanguage, SandboxSecurityLevel } from './ISandboxRuntime.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { resolveSurfaceProfileForChannel } from '../../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 
 
@@ -222,22 +221,116 @@ export class SandboxPolicyService {
   }
 
   /**
+   * Reads the producer-declared isolation envelope from the request metadata.
+   * Metadata is an untyped record, so the shape is validated before use.
+   */
+  private readDeclaredIsolation(request: ExecutionRequest): ExecutionIsolation | null {
+    const raw = request.metadata?.isolation;
+    if (!raw || typeof raw !== 'object') {
+      return null;
+    }
+    const candidate = raw as ExecutionIsolation;
+    const requirement = candidate.requirement;
+    if (
+      requirement !== 'microvm' &&
+      requirement !== 'container' &&
+      requirement !== 'none'
+    ) {
+      return null;
+    }
+    return {
+      requirement,
+      basis: typeof candidate.basis === 'string' ? candidate.basis : undefined,
+    };
+  }
+
+  private isLocalExecutor(executor: string): boolean {
+    return executor === 'local' || executor === 'local_executor';
+  }
+
+  /**
+   * Resolves the isolation tier an ExecutionRequest requires.
+   *
+   * Isolation is a harness/execution-tools concern: it protects the host when
+   * Zavorth runs arbitrary code. It is deliberately NOT derived from the
+   * transport surface (chat channel, web, api) that delivered the request —
+   * a chat channel must never impose an isolation requirement.
+   *
+   * Fails closed: an undeterminable requirement resolves to `container`, never
+   * to `null` (no isolation). `null` requires every instruction to be strictly
+   * safe and a local executor.
+   */
+  public resolveIsolationForExecution(request: ExecutionRequest): {
+    level: 'microvm' | 'container' | null;
+    reason: string;
+  } {
+    const metadata = request.metadata;
+
+    // Untrusted content and unsupervised autonomous execution always demand
+    // maximum isolation, whatever the producer declared.
+    if (metadata?.untrustedContent === true) {
+      return { level: 'microvm', reason: 'execution carries untrusted content' };
+    }
+    if (metadata?.godModeAutonomous === true) {
+      return { level: 'microvm', reason: 'autonomous execution without human supervision' };
+    }
+
+    const declared = this.readDeclaredIsolation(request);
+    if (declared?.requirement === 'microvm') {
+      return {
+        level: 'microvm',
+        reason: `producer declared microvm isolation${declared.basis ? ` (${declared.basis})` : ''}`,
+      };
+    }
+    if (declared?.requirement === 'container') {
+      return {
+        level: 'container',
+        reason: `producer declared container isolation${declared.basis ? ` (${declared.basis})` : ''}`,
+      };
+    }
+    // `none` is a scheduling hint, never a security barrier: fall through to
+    // the content checks below instead of trusting it.
+
+    // High-risk command content always demands maximum isolation.
+    if (request.instructions.some((instruction) =>
+      HIGH_RISK_CODE_PATTERNS.some((pattern) => pattern.test(instruction)),
+    )) {
+      return { level: 'microvm', reason: 'instructions match high-risk execution patterns' };
+    }
+
+    // Explicit harness escalation.
+    if (metadata?.sandboxRequired === true) {
+      return { level: 'container', reason: 'execution is marked as requiring a sandbox' };
+    }
+
+    // Local isolation tiers do not apply to remote executors.
+    if (!this.isLocalExecutor(request.executor)) {
+      return {
+        level: null,
+        reason: 'execution is delegated to a remote executor; local isolation tiers do not apply',
+      };
+    }
+
+    // Fail closed on dynamic code: anything not positively proven strictly
+    // safe stays in a container. Pattern checks are not a security boundary.
+    const allStrictlySafe = request.instructions.every((instruction) =>
+      this.isStrictlySafeCommand(instruction),
+    );
+    if (allStrictlySafe) {
+      return { level: null, reason: 'all instructions are strictly safe read-only commands' };
+    }
+
+    return {
+      level: 'container',
+      reason: 'dynamic code without known risk still requires a container; pattern checks are not a security boundary',
+    };
+  }
+
+  /**
    * Determines whether an ExecutionRequest requires a container or MicroVM.
    */
   public requiresContainerForExecution(request: ExecutionRequest): boolean {
-    if (request.metadata?.sandboxRequired === true) {
-      return true;
-    }
-
-    if (request.metadata?.untrustedContent === true) {
-      return true;
-    }
-
-    if (request.executor !== 'local' && request.executor !== 'local_executor') {
-      return false;
-    }
-
-    return request.instructions.some((instruction) => !this.isStrictlySafeCommand(instruction));
+    return this.resolveIsolationForExecution(request).level === 'container';
   }
 
   private isStrictlySafeCommand(command: string): boolean {
@@ -288,33 +381,11 @@ export class SandboxPolicyService {
 
   /**
    * Determines whether an ExecutionRequest needs the MAXIMUM isolation level (MicroVM).
-   * Returns true for untrusted content or autonomous God-Mode tasks.
+   * Returns true for untrusted content, autonomous God-Mode tasks, or high-risk
+   * command content — never because of the transport surface it arrived on.
    */
   public requiresMicrovmForExecution(request: ExecutionRequest): boolean {
-    // Content explicitly marked as untrusted
-    if (request.metadata?.untrustedContent === true) {
-      return true;
-    }
-
-    // Remote ingress surfaces (chat channels, webhooks...): isolation level is
-    // read from the surface profile the channel is registered under.
-    const sourceChannel = request.metadata?.sourceChannel;
-    if (typeof sourceChannel === 'string' && sourceChannel.length > 0) {
-      const profile = resolveSurfaceProfileForChannel(sourceChannel);
-      if (profile.requiresSandbox === true) {
-        return true;
-      }
-    }
-
-    // God-Mode autonomous execution (without human supervision)
-    if (request.metadata?.godModeAutonomous === true) {
-      return true;
-    }
-
-    // Check for high-risk patterns in command content
-    return request.instructions.some((instruction) =>
-      HIGH_RISK_CODE_PATTERNS.some((pattern) => pattern.test(instruction)),
-    );
+    return this.resolveIsolationForExecution(request).level === 'microvm';
   }
 
   /**
