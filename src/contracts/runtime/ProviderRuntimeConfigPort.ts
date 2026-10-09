@@ -13,6 +13,7 @@
 export interface ProviderRuntimeConfigPort {
   /** Workspace roots. */
   readonly projectRoot: string;
+  readonly operationalMemoryDir: string;
 
   /**
    * Conversational provider pin. Deliberately mutable: the control plane

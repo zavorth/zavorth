@@ -1,6 +1,9 @@
 import type { ChatMessage } from '../../../../adapters/llm/LLMAdapterContract.js';
-import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../../../../observability/governanceMetrics.js';
-import { IntraTurnCompactor } from '../../../../runtime/agent/IntraTurnCompactor.js';
+import {
+  compactIntraTurnMessages,
+  readSharedGovernanceMetrics,
+  type GovernanceMetricsLedgerPort,
+} from '../../../../contracts/runtime/MemoryRuntimePort.js';
 import { OutputCondenser } from '../../../../context/outputCondenser.js';
 import { parseExecutionOutput, type CondensedOutput } from '../../../../context/outputCondenserTypes.js';
 
@@ -16,7 +19,7 @@ export type CorrectionValidationLike = {
 
 export type ContextPlaneOptions = {
   condenser?: OutputCondenser | null;
-  metrics?: GovernanceMetricsLedger | null;
+  metrics?: GovernanceMetricsLedgerPort | null;
   maxBudgetTokens?: number;
   preservedRecentTurns?: number;
 };
@@ -29,13 +32,13 @@ export type ContextPlaneOptions = {
  */
 export class ContextPlane {
   private readonly condenser: OutputCondenser;
-  private readonly metrics: GovernanceMetricsLedger;
+  private readonly metrics: GovernanceMetricsLedgerPort;
   private readonly maxBudgetTokens: number;
   private readonly preservedRecentTurns: number;
 
   constructor(options: ContextPlaneOptions = {}) {
     this.condenser = options.condenser || new OutputCondenser();
-    this.metrics = options.metrics || sharedGovernanceMetrics();
+    this.metrics = options.metrics || readSharedGovernanceMetrics();
     this.maxBudgetTokens = options.maxBudgetTokens || 64000;
     this.preservedRecentTurns = options.preservedRecentTurns || 2;
   }
@@ -66,7 +69,7 @@ export class ContextPlane {
   }
 
   public compactMessages(messages: ChatMessage[]): { compactedMessages: ChatMessage[]; clearedToolOutputs: number } {
-    const outcome = IntraTurnCompactor.compact(messages, {
+    const outcome = compactIntraTurnMessages(messages, {
       maxBudgetTokens: this.maxBudgetTokens,
       preservedRecentTurns: this.preservedRecentTurns,
     });

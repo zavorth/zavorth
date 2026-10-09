@@ -11,7 +11,7 @@
  * sending requests to the LLM.
  */
 
-import type { ChatMessage, ToolDefinition } from '../../../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../../../../contracts/runtime/ModelConversationContract.js';
 import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
 import { CognitiveFirewall, type FirewallDecision } from '../../../../cognitive-firewall/index.js';
 import { ToolUsageTracker } from '../../../../cognitive-firewall/ToolUsageTracker.js';
@@ -20,7 +20,7 @@ import { ContextAwareInjector } from '../../../../cognitive-firewall/ContextAwar
 import { EpisodicMemoryBridge } from '../../../../context-engine/EpisodicMemoryBridge.js';
 import { AdaptivePersonaEngine } from '../../../../context-engine/AdaptivePersonaEngine.js';
 
-import { sanitizeTrustPlaneText } from '../../../../runtime/agent/security/index.js';
+import { sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
 import { wrapUntrustedContent } from '../../../../security/UntrustedContent.js';
 import { countTokens } from '../../../../utils/tokenCounter.js';
 import { createLogger } from '../../../../logger.js';

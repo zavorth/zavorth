@@ -8,9 +8,12 @@
  */
 
 import type { ContextEvent } from '../../../../context-engine/ContextEngine.js';
-import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../runtime/agent/security/index.js';
-import type { MemoryService } from '../../../../services/MemoryService.js';
-import type { MemoryWriteDrainReport, MemoryWriteWorker } from '../../../../services/memory/MemoryWriteWorker.js';
+import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
+import type {
+  MemoryStorePort,
+  MemoryWriteDrainReportMirror,
+  MemoryWriteWorkerPort,
+} from '../../../../contracts/runtime/MemoryRuntimePort.js';
 import { logger } from '../../../../logger.js';
 
 /** Bridge configuration. */
@@ -70,8 +73,8 @@ export interface RecallResult {
 
 export class EpisodicMemoryBridge {
   private readonly config: EpisodicMemoryBridgeConfig;
-  private memoryService: MemoryService | null = null;
-  private backgroundWriter: MemoryWriteWorker | null = null;
+  private memoryService: MemoryStorePort | null = null;
+  private backgroundWriter: MemoryWriteWorkerPort | null = null;
   private persistedEpisodeCount = 0;
   private recallCount = 0;
 
@@ -83,7 +86,7 @@ export class EpisodicMemoryBridge {
    * Connects the bridge to MemoryService.
    * Called during bootstrap when MemoryService is available.
    */
-  public attach(memoryService: MemoryService): void {
+  public attach(memoryService: MemoryStorePort): void {
     this.memoryService = memoryService;
     logger.info('[EpisodicMemoryBridge] Connected to MemoryService.');
   }
@@ -92,7 +95,7 @@ export class EpisodicMemoryBridge {
    * Routes episode persistence through the serialized background write worker
    * (bounded timeout + shutdown drain) instead of awaiting the store inline.
    */
-  public attachBackgroundWriter(worker: MemoryWriteWorker): void {
+  public attachBackgroundWriter(worker: MemoryWriteWorkerPort): void {
     this.backgroundWriter = worker;
     logger.info('[EpisodicMemoryBridge] Background memory write pipeline connected.', {
       backend: worker.backendName,
@@ -103,7 +106,7 @@ export class EpisodicMemoryBridge {
    * Shutdown primitive: drains the background write pipeline and reports
    * abandoned writes. Resolves an empty report when no writer is attached.
    */
-  public drainBackgroundWrites(drainWindowMs?: number): Promise<MemoryWriteDrainReport> {
+  public drainBackgroundWrites(drainWindowMs?: number): Promise<MemoryWriteDrainReportMirror> {
     if (!this.backgroundWriter) {
       return Promise.resolve({ completed: 0, failed: 0, timedOut: 0, abandoned: 0 });
     }

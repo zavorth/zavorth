@@ -2,11 +2,10 @@ import { createHash } from 'node:crypto';
 import type {
   HybridMemoryRecallSource,
 } from '../../../../contracts/HybridMemoryContract.js';
-import type { HybridMemoryService } from '../../../../services/HybridMemoryService.js';
+import type { HybridMemoryRecallPort, ProvenanceWritePort } from '../../../../contracts/runtime/MemoryRuntimePort.js';
+import { canActorWriteLearning } from '../../../../contracts/security/LearningWriteAuthContract.js';
 import type { GraphTraversalEngine } from '../../../../memory/graph/GraphTraversalEngine.js';
 import type { GraphNode } from '../../../../memory/graph/types.js';
-import type { AgentProvenanceMemoryService } from '../../../../services/AgentProvenanceMemoryService.js';
-import { canActorWriteLearning } from '../../../../services/ZavorthLearningWriteAuth.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export const MEMORY_RECALL_PIPELINE_CONTRACT_VERSION = 'memory-recall-pipeline/1' as const;
@@ -67,10 +66,10 @@ export interface MemoryRecallPipelineReceipt {
 
 export interface MemoryRecallPipelineRuntime {
   readonly now?: () => Date;
-  readonly hybridMemory: Pick<HybridMemoryService, 'previewRecall' | 'mergeSources' | 'composeContext'>;
+  readonly hybridMemory: HybridMemoryRecallPort;
   readonly graphTraversal?: Pick<GraphTraversalEngine, 'search'> | null;
   readonly summarizer?: MemoryRecallSummarizer | null;
-  readonly provenanceStore?: Pick<AgentProvenanceMemoryService, 'write'> | null;
+  readonly provenanceStore?: ProvenanceWritePort | null;
   readonly writeAuth?: typeof canActorWriteLearning;
 }
 
@@ -84,7 +83,7 @@ export class MemoryRecallPipelineService {
   private readonly hybridMemory: MemoryRecallPipelineRuntime['hybridMemory'];
   private readonly graphTraversal: Pick<GraphTraversalEngine, 'search'> | null;
   private readonly summarizer: MemoryRecallSummarizer | null;
-  private readonly provenanceStore: Pick<AgentProvenanceMemoryService, 'write'> | null;
+  private readonly provenanceStore: ProvenanceWritePort | null;
   private readonly writeAuth: typeof canActorWriteLearning;
 
   constructor(runtime: MemoryRecallPipelineRuntime) {

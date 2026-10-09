@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { Task } from '../../../../contracts/TaskContract.js';
-import { config } from '../../../../config/index.js';
+import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
-import { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
+import { createWorkflowRunLister, type WorkflowRunListerPort } from '../../../../contracts/runtime/MemoryRuntimePort.js';
 import { WorkspaceOperationalMemoryNotesBuilder } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryNotesBuilder.js';
 import type { PermissionServiceLike, TaskManagerLike, WorkspaceOperationalMemory } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryTypes.js';
 import { buildWorkspaceOperationalMemoryMetadata, type WorkspaceOperationalMemoryMetadata } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemorySerialization.js';
@@ -32,13 +32,13 @@ export type {
 export class WorkspaceOperationalMemoryService {
   private readonly notesBuilder = new WorkspaceOperationalMemoryNotesBuilder();
 
-  private readonly workflowAnalytics: Pick<WorkflowRunService, 'listRuns'>;
+  private readonly workflowAnalytics: WorkflowRunListerPort;
 
   constructor(
     private readonly taskManager?: TaskManagerLike,
     private readonly permissionService?: PermissionServiceLike,
-    private readonly memoryDir = config.operationalMemoryDir,
-    private readonly workflowRunService: Pick<WorkflowRunService, 'listRuns'> = new WorkflowRunService(),
+    private readonly memoryDir = readProviderRuntimeConfig().operationalMemoryDir,
+    private readonly workflowRunService: WorkflowRunListerPort = createWorkflowRunLister(),
   ) {
     this.workflowAnalytics = this.workflowRunService;
   }
