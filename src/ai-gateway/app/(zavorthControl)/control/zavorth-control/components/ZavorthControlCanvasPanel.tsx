@@ -940,6 +940,10 @@ export function ZavorthControlCanvasPanel({
     'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
     'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
     'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
+    'studio.sidebar.critiqueTitle': 'Revisão & Qualidade',
+    'studio.sidebar.autoFix': 'Auto-Fix',
+    'studio.sidebar.inspectorTitle': 'Inspetor de Elementos',
+    'studio.sidebar.activeSelector': 'Seletor Ativo',
     'studio.assembly.layout': 'Criando layout...',
     'studio.assembly.tokens': 'Aplicando tokens...',
     'studio.assembly.a11y': 'Validando acessibilidade...',
@@ -3107,7 +3111,7 @@ export function ZavorthControlCanvasPanel({
                         <header className="zv-drawer-header">
                           <div className="zv-drawer-header-meta">
                             <span className="zv-drawer-icon"><SlidersIcon size={14} /></span>
-                            <h3 className="zv-drawer-title">{t('studio.inspector.title', 'DOM Element Inspector Rail')}</h3>
+                            <h3 className="zv-drawer-title">{t('studio.inspector.title', 'Element Inspector')}</h3>
                           </div>
                           <div className="zv-drawer-header-actions">
                             <button
@@ -3217,7 +3221,7 @@ export function ZavorthControlCanvasPanel({
                             </div>
 
                             <div className="zv-canvas-inspector-card">
-                              <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Active Target Selector')}</span>
+                              <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Target Selector')}</span>
                               <code className="zv-canvas-inspector-selector">
                                 {effectiveInspectedElement?.selector || 'main > header > h1.zv-hero-title'}
                               </code>
@@ -3287,7 +3291,7 @@ export function ZavorthControlCanvasPanel({
                         <header className="zv-drawer-header">
                           <div className="zv-drawer-header-meta">
                             <span className="zv-drawer-icon"><CritiqueIcon size={14} /></span>
-                            <h3 className="zv-drawer-title">{t('studio.critique.title', 'UI Review & Quality Governance')}</h3>
+                            <h3 className="zv-drawer-title">{t('studio.critique.title', 'Review & Quality')}</h3>
                           </div>
                           <div className="zv-drawer-header-actions">
                             <div
@@ -3299,7 +3303,6 @@ export function ZavorthControlCanvasPanel({
                               <span className="zv-verifier-dot" aria-hidden="true" />
                               <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
                             </div>
-                            <span className="zv-badge zv-badge--success zv-badge--sm">WCAG 2.2 AA</span>
                             <button
                               type="button"
                               className="zv-drawer-close-btn"
@@ -3325,19 +3328,18 @@ export function ZavorthControlCanvasPanel({
                               </div>
                               <div className="zv-canvas-score-details">
                                 <h3>Compliance: {critique?.complianceLevel ?? 'AA'} (Verified)</h3>
-                                <p>{critique?.summary || 'Contrast ratios, touch bounding boxes, and monotonic headings verified against WCAG 2.2 AA.'}</p>
-                                {effectiveAutoFixApplied ? (
-                                  <span className="zv-badge zv-badge--success">
-                                    {t('studio.critique.autoFixSuccess', 'Auto-fix applied with zero LLM tokens')}
-                                  </span>
-                                ) : null}
+                                <p className="zv-canvas-score-caption">
+                                  {effectiveAutoFixApplied
+                                    ? 'Optimized touch targets & contrast ratios.'
+                                    : 'Verified contrast, touch targets, and semantic structure.'}
+                                </p>
                               </div>
                             </div>
 
                             <div className="zv-drawer-actions">
                               <button
                                 type="button"
-                                className="zv-btn zv-btn--xs zv-btn--primary zv-btn--full"
+                                className="zv-btn zv-btn--xs zv-btn--primary zv-btn--full zv-btn--subtle"
                                 onClick={() => {
                                   setLocalAutoFixApplied(true);
                                   onAutoFixA11y?.();
@@ -3345,56 +3347,40 @@ export function ZavorthControlCanvasPanel({
                                 data-testid="zv-drawer-autofix-btn"
                               >
                                 <span className="zv-btn-icon"><Zap size={13} /></span>
-                                {t('studio.critique.autoFix', 'Auto-Fix A11y (0 tokens)')}
+                                {t('studio.critique.autoFix', 'Auto-Fix')}
                               </button>
                             </div>
 
                             <section className="zv-canvas-critique-checklist">
-                              <h4>Heuristic Quality Checks</h4>
+                              <h4>Verification Checklist</h4>
                               <div className="zv-canvas-checklist-items">
                                 <div className={`zv-canvas-check-row ${hasContrastIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <span className="zv-canvas-status-icon">{hasContrastIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                  <div>
-                                    <strong>Text Contrast Ratio</strong>
-                                    <small>
-                                      {hasContrastIssue
-                                        ? 'Contrast issues detected below 4.5:1 ratio (AA standard).'
-                                        : 'All text elements exceed 4.5:1 against background (AA standard).'}
-                                    </small>
+                                  <div className="zv-check-left">
+                                    <span className="zv-canvas-status-icon">{hasContrastIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                    <span className="zv-check-label">Color Contrast (AA)</span>
                                   </div>
+                                  <span className="zv-check-value">4.5:1</span>
                                 </div>
                                 <div className={`zv-canvas-check-row ${hasTapTargetIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <span className="zv-canvas-status-icon">{hasTapTargetIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                  <div>
-                                    <strong>Touch Target Dimensions</strong>
-                                    <small>
-                                      {hasTapTargetIssue
-                                        ? 'Interactive buttons or inputs below 44×44px detected.'
-                                        : 'Interactive buttons and inputs exceed 44×44px on mobile viewports.'}
-                                    </small>
+                                  <div className="zv-check-left">
+                                    <span className="zv-canvas-status-icon">{hasTapTargetIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                    <span className="zv-check-label">Touch Targets</span>
                                   </div>
+                                  <span className="zv-check-value">≥ 44px</span>
                                 </div>
                                 <div className={`zv-canvas-check-row ${hasSemanticIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <span className="zv-canvas-status-icon">{hasSemanticIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                  <div>
-                                    <strong>Heading Monotonicity</strong>
-                                    <small>
-                                      {hasSemanticIssue
-                                        ? 'Heading ranks or semantic structure require attention.'
-                                        : 'Heading ranks follow strict sequential hierarchy (H1 → H2 → H3).'}
-                                    </small>
+                                  <div className="zv-check-left">
+                                    <span className="zv-canvas-status-icon">{hasSemanticIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                    <span className="zv-check-label">Heading Hierarchy</span>
                                   </div>
+                                  <span className="zv-check-value">H1 → H3</span>
                                 </div>
                                 <div className={`zv-canvas-check-row ${hasSecurityIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <span className="zv-canvas-status-icon">{hasSecurityIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                  <div>
-                                    <strong>Dual Egress & CSP Guard</strong>
-                                    <small>
-                                      {hasSecurityIssue
-                                        ? 'Unapproved network egress attempt detected.'
-                                        : 'Unapproved external endpoints quarantined by CanvasEgressGuardService.'}
-                                    </small>
+                                  <div className="zv-check-left">
+                                    <span className="zv-canvas-status-icon">{hasSecurityIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
+                                    <span className="zv-check-label">Resource Security</span>
                                   </div>
+                                  <span className="zv-check-value">Isolated</span>
                                 </div>
                               </div>
                             </section>
