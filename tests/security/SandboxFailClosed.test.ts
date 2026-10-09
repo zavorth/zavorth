@@ -73,29 +73,76 @@ describe('sandbox fail-closed execution', () => {
     'whatsapp',
     'signal',
     'home-assistant',
+    'api',
     'custom-channel-installed-later',
-  ])('remote ingress channels resolve to a profile declaring sandbox isolation: %s', (sourceChannel) => {
+  ])('transport surface imposes no isolation on its own: %s', (sourceChannel) => {
+    // Isolation is a harness/execution capability. A channel only carries
+    // messages; it must never force the host into a sandbox.
     const policy = new SandboxPolicyService();
     expect(policy.requiresMicrovmForExecution(executionRequest({
       metadata: { sourceChannel, sourceTrust: 'trusted-user' },
-    }))).toBe(true);
-  });
-
-  it.each([
-    'cli',
-    'web',
-    'desktop',
-  ])('local operator surfaces keep local execution semantics: %s', (sourceChannel) => {
-    const policy = new SandboxPolicyService();
-    expect(policy.requiresMicrovmForExecution(executionRequest({
-      metadata: { sourceChannel, sourceTrust: 'trusted-user' },
+      instructions: ['git status'],
     }))).toBe(false);
   });
 
-  it('api surface keeps remote-ingress isolation (fail closed without a registered profile)', () => {
+  it('a chat channel running arbitrary code still resolves to an isolation tier', () => {
+    const policy = new SandboxPolicyService();
+    const request = executionRequest({
+      metadata: { sourceChannel: 'whatsapp', sourceTrust: 'trusted-user' },
+      instructions: ['python3 -c "print(1)"'],
+    });
+    expect(policy.requiresMicrovmForExecution(request)).toBe(false);
+    expect(policy.requiresContainerForExecution(request)).toBe(true);
+  });
+
+  it('fails closed to container when isolation cannot be determined', () => {
+    const policy = new SandboxPolicyService();
+    const request = executionRequest({
+      metadata: {},
+      instructions: ['python3 deploy.py'],
+    });
+    expect(policy.requiresMicrovmForExecution(request)).toBe(false);
+    expect(policy.requiresContainerForExecution(request)).toBe(true);
+  });
+
+  it('grants no isolation only for strictly safe local read-only commands', () => {
+    const policy = new SandboxPolicyService();
+    const request = executionRequest({
+      metadata: {},
+      instructions: ['git status'],
+    });
+    expect(policy.requiresMicrovmForExecution(request)).toBe(false);
+    expect(policy.requiresContainerForExecution(request)).toBe(false);
+  });
+
+  it('honours a producer-declared microvm requirement regardless of transport', () => {
     const policy = new SandboxPolicyService();
     expect(policy.requiresMicrovmForExecution(executionRequest({
-      metadata: { sourceChannel: 'api', sourceTrust: 'system' },
+      metadata: { isolation: { requirement: 'microvm', basis: 'ingress:api' } },
+      instructions: ['git status'],
+    }))).toBe(true);
+  });
+
+  it('a declared none requirement cannot downgrade untrusted content', () => {
+    const policy = new SandboxPolicyService();
+    expect(policy.requiresMicrovmForExecution(executionRequest({
+      metadata: { isolation: { requirement: 'none' }, untrustedContent: true },
+    }))).toBe(true);
+  });
+
+  it('a declared none requirement cannot downgrade high-risk content', () => {
+    const policy = new SandboxPolicyService();
+    expect(policy.requiresMicrovmForExecution(executionRequest({
+      metadata: { isolation: { requirement: 'none' } },
+      instructions: ['sudo rm -rf /'],
+    }))).toBe(true);
+  });
+
+  it('a declared none requirement cannot downgrade dynamic code to no isolation', () => {
+    const policy = new SandboxPolicyService();
+    expect(policy.requiresContainerForExecution(executionRequest({
+      metadata: { isolation: { requirement: 'none' } },
+      instructions: ['python3 deploy.py'],
     }))).toBe(true);
   });
 
