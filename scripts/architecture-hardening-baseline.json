@@ -4,6 +4,9 @@
     "note":  "Per-module ceilings for src/bootstrap composition roots, measured 2026-10-05 after re-splitting bootstrapFoundation and bootstrapToolRuntime.Core following the scheduler consolidation integration. Ceilings may only decrease. A module absent from this file is held to globalCeiling until measured, so a new composition root cannot escape the audit by not being registered here.",
     "globalCeiling":  35,
     "modules":  {
+                    "src/bootstrap/DomainRegistry.ts":  {
+                                                          "wiringImports":  12
+                                                      },
                     "src/bootstrap/bootstrapChannelGateways.ts":  {
                                                                       "wiringImports":  3
                                                                   },
