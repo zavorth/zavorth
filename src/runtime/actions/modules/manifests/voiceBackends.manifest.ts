@@ -1,16 +1,1 @@
-/** Voice backend catalog data (id <-> env conventions). Data, not behavior. */
-export type VoiceBackendEntry = {
-  id: string;
-  env: string;
-  kind: 'local-cli' | 'network-provider' | 'local-or-network-endpoint';
-};
-
-export const VOICE_BACKENDS: readonly VoiceBackendEntry[] = [
-  { id: 'edge', env: 'msedge-tts (bundled dependency)', kind: 'local-cli' },
-  { id: 'elevenlabs', env: 'ELEVENLABS_API_KEY', kind: 'network-provider' },
-  { id: 'minimax', env: 'MINIMAX_API_KEY', kind: 'network-provider' },
-  { id: 'neutts', env: 'ZAVORTH_NEUTTS_ENDPOINT', kind: 'local-or-network-endpoint' },
-  { id: 'gemini', env: 'GEMINI_API_KEY', kind: 'network-provider' },
-];
-
-export const GEMINI_BACKEND_ID = 'gemini';
+export * from '../../../../domain/execution/infrastructure/actions/modules/manifests/voiceBackends.manifest.js';
