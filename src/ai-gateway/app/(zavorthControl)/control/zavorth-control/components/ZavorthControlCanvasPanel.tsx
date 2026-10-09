@@ -292,178 +292,39 @@ export interface CanvasPanelProps {
   onToggleCritiqueDrawer?: (open: boolean) => void;
   isLeftSidebarOpen?: boolean;
   onToggleLeftSidebar?: (open: boolean) => void;
-  showGhostCursor?: boolean;
-  chatMessages?: Array<{ role: 'user' | 'assistant'; text: string; time?: string; tools?: string[]; artifactTitle?: string }>;
   locale?: string;
   t?: (key: string, fallback?: string) => string;
 }
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
 
-interface GhostRegion {
-  id: string;
-  label: string;
-  box: { top: number; left: number | string; width: number | string; height: number };
-  cursor?: { top: number; left: number | string };
+interface StudioAssemblyPillProps {
+  status: 'assembling' | 'tokens' | 'ready';
+  locale?: string;
+  t?: (key: string, fallback: string) => string;
 }
 
-function AIGhostCursor({
-  device = 'mobile',
-  allRegions,
-  currentRegionIndex = 0,
-  region: singleRegion,
-  isDarkMode = true,
-}: {
-  device?: 'mobile' | 'desktop';
-  allRegions?: GhostRegion[];
-  currentRegionIndex?: number;
-  region?: GhostRegion;
-  isDarkMode?: boolean;
-  isGenerating?: boolean;
-}) {
-  const [progress, setProgress] = useState(0);
-  const [isBloomed, setIsBloomed] = useState(false);
-
-  const effectiveRegions: GhostRegion[] = (allRegions && allRegions.length > 0)
-    ? allRegions
-    : singleRegion
-      ? [singleRegion]
-      : [{ id: 'default', label: 'Section', box: { top: 56, left: 18, width: 357, height: 86 } }];
-
-  const safeIndex = Math.min(Math.max(0, currentRegionIndex), effectiveRegions.length - 1);
-  const region = effectiveRegions[safeIndex] || effectiveRegions[0];
-
-  useEffect(() => {
-    let animId: number;
-    const startTime = performance.now();
-    const DRAW_DURATION = 1500;
-    const BLOOM_DURATION = 700;
-    const TOTAL_DURATION = DRAW_DURATION + BLOOM_DURATION;
-
-    const frame = (now: number) => {
-      const elapsed = (now - startTime) % TOTAL_DURATION;
-      if (elapsed < DRAW_DURATION) {
-        const p = elapsed / DRAW_DURATION;
-        const easedP = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-        setProgress(easedP);
-        setIsBloomed(false);
-      } else {
-        setProgress(1);
-        setIsBloomed(true);
-      }
-      animId = requestAnimationFrame(frame);
-    };
-
-    animId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(animId);
-  }, [region.id]);
-
-  const boxLeft = typeof region.box.left === 'number' ? region.box.left : parseFloat(String(region.box.left)) || 18;
-  const boxTop = typeof region.box.top === 'number' ? region.box.top : parseFloat(String(region.box.top)) || 56;
-  const boxWidth = typeof region.box.width === 'number' ? region.box.width : parseFloat(String(region.box.width)) || (device === 'mobile' ? 357 : 720);
-  const boxHeight = typeof region.box.height === 'number' ? region.box.height : parseFloat(String(region.box.height)) || 100;
-
-  const perimeter = Math.max(10, 2 * (boxWidth + boxHeight));
-  const currentDist = progress * perimeter;
-
-  let cursorX = boxLeft;
-  let cursorY = boxTop;
-
-  if (currentDist <= boxWidth) {
-    cursorX = boxLeft + currentDist;
-    cursorY = boxTop;
-  } else if (currentDist <= boxWidth + boxHeight) {
-    cursorX = boxLeft + boxWidth;
-    cursorY = boxTop + (currentDist - boxWidth);
-  } else if (currentDist <= 2 * boxWidth + boxHeight) {
-    cursorX = boxLeft + boxWidth - (currentDist - boxWidth - boxHeight);
-    cursorY = boxTop + boxHeight;
-  } else {
-    cursorX = boxLeft;
-    cursorY = boxTop + boxHeight - (currentDist - 2 * boxWidth - boxHeight);
-  }
-
-  const isNearRight = cursorX > (device === 'mobile' ? 240 : 540);
+/**
+ * Minimalist, elegant stage indicator following Claude Design and Linear principles.
+ * Replaces un-synchronized cursor animation with an honest, non-blocking stage status.
+ */
+function StudioAssemblyPill({ status, locale, t }: StudioAssemblyPillProps) {
+  const isPt = locale?.toLowerCase().startsWith('pt');
+  const label =
+    status === 'assembling'
+      ? (t?.('studio.assembly.layout', isPt ? 'Criando layout...' : 'Assembling layout...') ?? (isPt ? 'Criando layout...' : 'Assembling layout...'))
+      : status === 'tokens'
+      ? (t?.('studio.assembly.tokens', isPt ? 'Aplicando tokens...' : 'Applying tokens...') ?? (isPt ? 'Aplicando tokens...' : 'Applying tokens...'))
+      : (t?.('studio.assembly.ready', isPt ? 'Concluído' : 'Ready') ?? (isPt ? 'Concluído' : 'Ready'));
 
   return (
-    <div className="zv-ai-ghost-overlay" aria-hidden="true">
-      {/* Progressive Wireframe Skeleton Masks: Cover unrevealed regions until the AI finishes drawing them */}
-      {effectiveRegions.map((r, idx) => {
-        const isRevealed = idx < currentRegionIndex || (idx === currentRegionIndex && isBloomed);
-        const isDrawing = idx === currentRegionIndex && !isBloomed;
-        const rLeft = typeof r.box.left === 'number' ? r.box.left : parseFloat(String(r.box.left)) || 18;
-        const rTop = typeof r.box.top === 'number' ? r.box.top : parseFloat(String(r.box.top)) || 56;
-        const rWidth = typeof r.box.width === 'number' ? r.box.width : parseFloat(String(r.box.width)) || (device === 'mobile' ? 357 : 720);
-        const rHeight = typeof r.box.height === 'number' ? r.box.height : parseFloat(String(r.box.height)) || 100;
-
-        return (
-          <div
-            key={r.id}
-            className={`zv-ghost-skeleton-block ${isRevealed ? 'zv-ghost-skeleton-block--revealed' : ''} ${isDrawing ? 'zv-ghost-skeleton-block--drawing' : ''} ${isDarkMode ? 'zv-ghost-skeleton-block--dark' : 'zv-ghost-skeleton-block--light'}`}
-            style={{
-              top: `${rTop}px`,
-              left: `${rLeft}px`,
-              width: `${rWidth}px`,
-              height: `${rHeight}px`,
-            }}
-          >
-            <div className="zv-ghost-skeleton-indicator">
-              <span className="zv-ghost-skeleton-line" />
-            </div>
-          </div>
-        );
-      })}
-
-      {/* SVG Bounding Box Demarcation - Subtle 1.25px stroke, no neon glare */}
-      <svg
-        className="zv-ghost-draw-canvas"
-        viewBox={`0 0 ${device === 'mobile' ? 393 : 800} ${device === 'mobile' ? 852 : 720}`}
-      >
-        <rect
-          x={boxLeft}
-          y={boxTop}
-          width={boxWidth}
-          height={boxHeight}
-          rx="16"
-          ry="16"
-          className="zv-ghost-draw-rect"
-          stroke="rgba(167, 139, 250, 0.55)"
-          strokeWidth="1.25"
-          strokeDasharray={perimeter}
-          strokeDashoffset={perimeter * (1 - progress)}
-          fill="rgba(139, 92, 246, 0.02)"
-        />
-      </svg>
-
-      {/* Minimalist Google Stitch Cursor: Precision Figma-style arrow + compact 3-dot capsule, NO laser */}
-      <div
-        className="zv-ai-ghost-cursor"
-        style={{
-          transform: `translate3d(${cursorX - 2.5}px, ${cursorY - 1.5}px, 0)`,
-        }}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 18 18"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="zv-ghost-pointer-svg"
-        >
-          <path
-            d="M2.5 1.5L14 8.5L8.5 10L6 15.5L2.5 1.5Z"
-            fill="#8b5cf6"
-            stroke="#ffffff"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <div className={`zv-ghost-stitch-pill ${isNearRight ? 'zv-ghost-stitch-pill--left' : 'zv-ghost-stitch-pill--right'}`}>
-          <span className="zv-ghost-wave-dot" />
-          <span className="zv-ghost-wave-dot" />
-          <span className="zv-ghost-wave-dot" />
-        </div>
-      </div>
+    <div className={`zv-studio-assembly-pill zv-studio-assembly-pill--${status}`} role="status" aria-live="polite">
+      {status !== 'ready' ? (
+        <span className="zv-assembly-spinner" aria-hidden="true" />
+      ) : (
+        <span className="zv-assembly-dot" aria-hidden="true" />
+      )}
+      <span className="zv-assembly-label">{label}</span>
     </div>
   );
 }
@@ -1050,7 +911,6 @@ export function ZavorthControlCanvasPanel({
   onToggleInspectorDrawer,
   isCritiqueDrawerOpen: controlledCritiqueDrawerOpen,
   onToggleCritiqueDrawer,
-  showGhostCursor = true,
   locale,
   t: customT,
 }: ZavorthControlCanvasPanelProps) {
@@ -1082,9 +942,10 @@ export function ZavorthControlCanvasPanel({
     'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
     'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
     'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
-    'studio.chat.title': 'Assistente Zavorth',
-    'studio.chat.toolsUsed': 'Usou 2 ferramentas',
-    'studio.chat.toolsRunning': 'Executando ferramentas...',
+    'studio.assembly.layout': 'Criando layout...',
+    'studio.assembly.tokens': 'Aplicando tokens...',
+    'studio.assembly.a11y': 'Validando acessibilidade...',
+    'studio.assembly.ready': 'Concluído',
   };
 
   const t = useCallback(
@@ -1271,78 +1132,12 @@ export function ZavorthControlCanvasPanel({
   const [activeFontKey, setActiveFontKey] = useState<'inter' | 'playfair' | 'jetbrains' | 'syne'>('inter');
   const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
 
-  const [isGhostCursorActive, setIsGhostCursorActive] = useState<boolean>(showGhostCursor);
-  const [ghostRegionIndex, setGhostRegionIndex] = useState<number>(0);
-
-  useEffect(() => {
-    if (!isGhostCursorActive) return;
-    const timer = setInterval(() => {
-      setGhostRegionIndex((prev) => (prev + 1) % 5);
-    }, 2200);
-    return () => clearInterval(timer);
-  }, [isGhostCursorActive]);
-
-  const mobileGhostRegions: GhostRegion[] = useMemo(
-    () => [
-      {
-        id: 'header',
-        label: 'Cabeçalho',
-        box: { top: 56, left: 18, width: 357, height: 86 },
-      },
-      {
-        id: 'services',
-        label: 'Serviços',
-        box: { top: 154, left: 18, width: 357, height: 96 },
-      },
-      {
-        id: 'barbers',
-        label: 'Barbeiros',
-        box: { top: 262, left: 18, width: 357, height: 100 },
-      },
-      {
-        id: 'slots',
-        label: 'Horários',
-        box: { top: 376, left: 18, width: 357, height: 260 },
-      },
-      {
-        id: 'cta',
-        label: 'Agendamento',
-        box: { top: 650, left: 18, width: 357, height: 64 },
-      },
-    ],
-    [],
-  );
-
-  const desktopGhostRegions: GhostRegion[] = useMemo(
-    () => [
-      {
-        id: 'header',
-        label: 'Cabeçalho',
-        box: { top: 35, left: 35, width: 730, height: 75 },
-      },
-      {
-        id: 'services',
-        label: 'Serviços',
-        box: { top: 125, left: 35, width: 350, height: 320 },
-      },
-      {
-        id: 'barbers',
-        label: 'Barbeiros',
-        box: { top: 125, left: 415, width: 350, height: 320 },
-      },
-      {
-        id: 'slots',
-        label: 'Horários',
-        box: { top: 465, left: 35, width: 730, height: 140 },
-      },
-      {
-        id: 'cta',
-        label: 'Agendamento',
-        box: { top: 625, left: 35, width: 730, height: 50 },
-      },
-    ],
-    [],
-  );
+  const effectiveAssemblyStatus: 'assembling' | 'tokens' | 'ready' = useMemo(() => {
+    if (isGenerating || isSubmittingPrompt) {
+      return (activeRound ?? 1) % 2 === 0 ? 'tokens' : 'assembling';
+    }
+    return 'ready';
+  }, [isGenerating, isSubmittingPrompt, activeRound]);
 
   const handleShareLink = useCallback(() => {
     const token = 'zvsh_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -2845,6 +2640,10 @@ export function ZavorthControlCanvasPanel({
                 onMouseUp={handleCanvasMouseUp}
                 onMouseLeave={handleCanvasMouseLeave}
               >
+                {/* Claude Design Minimalist Assembly Stage Indicator */}
+                <div className="zv-studio-assembly-container" data-testid="zv-studio-assembly-container">
+                  <StudioAssemblyPill status={effectiveAssemblyStatus} locale={locale} t={t} />
+                </div>
 
               <div
                 className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
@@ -2927,16 +2726,6 @@ export function ZavorthControlCanvasPanel({
                                     src={variant.previewUrl || previewUrl || undefined}
                                     srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                   />
-                                  {isGhostCursorActive && (
-                                    <AIGhostCursor
-                                      device="mobile"
-                                      allRegions={mobileGhostRegions}
-                                      currentRegionIndex={ghostRegionIndex}
-                                      region={mobileGhostRegions[ghostRegionIndex]}
-                                      isGenerating={isGenerating}
-                                      isDarkMode={isDarkMode}
-                                    />
-                                  )}
                                 </div>
                                 {mobileDeviceModel === 'iphone-17-pro' && (
                                   <div className={`zv-iphone-home-indicator ${isDarkMode ? 'zv-iphone-home-indicator--dark' : ''}`} />
@@ -2953,16 +2742,6 @@ export function ZavorthControlCanvasPanel({
                                   src={variant.previewUrl || previewUrl || undefined}
                                   srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                 />
-                                {isGhostCursorActive && (
-                                  <AIGhostCursor
-                                    device="desktop"
-                                    allRegions={desktopGhostRegions}
-                                    currentRegionIndex={ghostRegionIndex}
-                                    region={desktopGhostRegions[ghostRegionIndex]}
-                                    isGenerating={isGenerating}
-                                    isDarkMode={isDarkMode}
-                                  />
-                                )}
                               </div>
                             ) : (
                               variant.previewUrl || previewUrl ? (

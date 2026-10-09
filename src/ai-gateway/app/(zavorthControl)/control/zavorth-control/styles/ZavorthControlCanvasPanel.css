@@ -3023,149 +3023,77 @@
 }
 
 /* ==========================================================================
-   AI GHOST CURSOR & PROGRESSIVE WIREFRAME REVEAL ENGINE (GOOGLE STITCH)
+   CLAUDE DESIGN WORKBENCH: MINIMALIST ASSEMBLY STAGE INDICATOR
    ========================================================================== */
 
-.zv-ai-ghost-overlay {
+.zv-studio-assembly-container {
   position: absolute;
-  inset: 0;
+  top: 14px;
+  right: 18px;
+  z-index: 35;
   pointer-events: none;
-  z-index: 40;
-  overflow: hidden;
-}
-
-/* Progressive Wireframe Skeleton Masks */
-.zv-ghost-skeleton-block {
-  position: absolute;
-  border-radius: 16px;
-  pointer-events: none;
-  z-index: 38;
-  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s ease;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.zv-ghost-skeleton-block--dark {
-  background: #0e0f14;
-  border: 1px dashed rgba(255, 255, 255, 0.08);
-}
-
-.zv-ghost-skeleton-block--light {
-  background: #faf9f6;
-  border: 1px dashed rgba(0, 0, 0, 0.08);
-}
-
-.zv-ghost-skeleton-block--drawing.zv-ghost-skeleton-block--dark {
-  background: rgba(18, 19, 26, 0.96);
-  border-color: rgba(167, 139, 250, 0.35);
-}
-
-.zv-ghost-skeleton-block--drawing.zv-ghost-skeleton-block--light {
-  background: rgba(250, 249, 246, 0.98);
-  border-color: rgba(139, 92, 246, 0.3);
-}
-
-.zv-ghost-skeleton-block--revealed {
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
-.zv-ghost-skeleton-indicator {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
 }
 
-.zv-ghost-skeleton-line {
-  width: 36px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.zv-ghost-skeleton-block--light .zv-ghost-skeleton-line {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-/* SVG Demarcation Box */
-.zv-ghost-draw-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 42;
-}
-
-.zv-ghost-draw-rect {
-  fill: rgba(139, 92, 246, 0.02);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: all 0.2s ease;
-}
-
-/* Minimalist Stitch Cursor */
-.zv-ai-ghost-cursor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
+.zv-studio-assembly-pill {
+  display: inline-flex;
   align-items: center;
-  pointer-events: none;
-  z-index: 55;
-  will-change: transform;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  border-radius: 9999px;
+  background: rgba(18, 19, 24, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #a1a1aa;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.zv-ghost-pointer-svg {
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
+.zv-studio-assembly-pill--assembling,
+.zv-studio-assembly-pill--tokens {
+  color: #f4f4f5;
+  border-color: rgba(167, 139, 250, 0.25);
+}
+
+.zv-studio-assembly-pill--ready {
+  color: #71717a;
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.zv-assembly-spinner {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid rgba(167, 139, 250, 0.25);
+  border-top-color: #a78bfa;
+  border-radius: 50%;
+  animation: zvAssemblySpin 0.75s linear infinite;
   flex-shrink: 0;
 }
 
-.zv-ghost-stitch-pill {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 0 6px;
-  height: 18px;
-  border-radius: 9999px;
-  background: rgba(24, 25, 32, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  pointer-events: none;
+@keyframes zvAssemblySpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.zv-ghost-stitch-pill--right {
-  left: 16px;
-  top: 12px;
-}
-
-.zv-ghost-stitch-pill--left {
-  right: 16px;
-  top: 12px;
-}
-
-.zv-ghost-wave-dot {
-  width: 3px;
-  height: 3px;
+.zv-assembly-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #c4b5fd;
-  animation: zvGhostDotsPulse 1.4s ease-in-out infinite;
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
+  flex-shrink: 0;
 }
 
-@keyframes zvGhostDotsPulse {
-  0%, 100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.95;
-  }
+.zv-assembly-label {
+  line-height: 1;
 }
 
 /* Floating Variant Switcher Pills in Artboard Viewport (1-Up Mode) */
