@@ -1,7 +1,7 @@
 import type { RuntimeAgentToolGroup, ToolGroupCatalogEntry } from './ToolGroupCatalog.js';
 import { ToolGroupCatalog } from './ToolGroupCatalog.js';
 import type { UniversalToolRiskLevel } from '../UniversalAgentRuntimeTypes.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../domain/commands/index.js';
+import { globalCommandRegistry } from '../../../domain/commands/UniversalCommandRegistry.js';
 import type { CommandParameterSchema } from '../../../contracts/commands/UniversalCommandContract.js';
 import { LocalEmbeddingService } from '../../../services/LocalEmbeddingService.js';
 
@@ -275,7 +275,17 @@ export class UnifiedToolSearchEngine {
       return;
     }
 
-    initializeBuiltinCommands();
+    if (globalCommandRegistry.listAll().length === 0) {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const mod = require('../../../domain/commands/index.js') as { initializeBuiltinCommands?: () => void };
+        if (typeof mod.initializeBuiltinCommands === 'function') {
+          mod.initializeBuiltinCommands();
+        }
+      } catch {
+        /* no-op */
+      }
+    }
     const entries = this.catalog.list();
     const records: IndexedToolRecord[] = [];
 

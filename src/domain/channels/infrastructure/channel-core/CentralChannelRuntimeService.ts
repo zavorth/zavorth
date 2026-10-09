@@ -1159,7 +1159,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       const actor =
         this.actorRegistry.getActorByPlatformRef(intent.requestedBy.surface, intent.requestedBy.channelUserId) ||
         this.actorRegistry.getActorById(intent.requestedBy.actorId);
-      if (actor?.kind === 'owner') {
+      if (actor?.role === 'owner') {
         const consult = harness.consultTrustedOperator({
           policy: {
             approved: intent.riskLevel < 5,

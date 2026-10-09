@@ -1,8 +1,16 @@
-export type ActorKind = 'owner' | 'guest' | 'peer-agent';
+export type ActorKind = 'user' | 'guest' | 'peer-agent';
 export type ActorStatus = 'active' | 'paused' | 'blocked' | 'revoked';
 export type ActorInteractionScope = 'local' | 'house' | 'federated' | 'global';
 export type ActorRole = 'owner' | 'admin' | 'member';
-export type ActorPermission = 'execute_tool' | 'manage_system' | 'manage_actors' | 'manage_surfaces';
+
+export type KnownActorPermission = 
+  | 'execute_tool' 
+  | 'manage_system' 
+  | 'manage_actors' 
+  | 'manage_surfaces' 
+  | '*';
+
+export type ActorPermission = KnownActorPermission | (string & {});
 
 export interface ActorTopologyMetadata {
   readonly uri: string;

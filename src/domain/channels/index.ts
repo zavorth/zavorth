@@ -14,7 +14,6 @@ export * from '../../gateways/channels/email/EmailChannelAdapter.js';
 export * from '../../channels/contracts/ChannelMessageContract.js';
 export * from '../../channels/ledger/ChannelDeliveryLedgerService.js';
 export * from '../../channels/policies/ChannelPolicyManager.js';
-export * from '../../channels/policies/AuthorizedChatRegistry.js';
 export * from '../../channels/commands/ChannelCommandCatalog.js';
 export * from '../../channels/commands/ChannelCommandParser.js';
 export * from '../../channels/commands/ExternalExecutorIdentity.js';

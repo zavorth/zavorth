@@ -37,12 +37,13 @@ export function createToolSearchCommandDescriptor(
 ): UniversalCommandDescriptor<ToolSearchCommandArgs, ToolSearchCommandResultData> {
   let lazyEngine: UnifiedToolSearchEngine | null = providedEngine || null;
 
-  const resolveEngine = async (): Promise<UnifiedToolSearchEngine> => {
+  const resolveEngine = (): UnifiedToolSearchEngine => {
     if (!lazyEngine) {
-      const { UnifiedToolSearchEngine } = await import(
-        '../../../runtime/agent/tools/UnifiedToolSearchEngine.js'
-      );
-      lazyEngine = new UnifiedToolSearchEngine();
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require('../../../runtime/agent/tools/UnifiedToolSearchEngine.js') as {
+        UnifiedToolSearchEngine: new () => UnifiedToolSearchEngine;
+      };
+      lazyEngine = new mod.UnifiedToolSearchEngine();
     }
     return lazyEngine;
   };
@@ -95,7 +96,7 @@ export function createToolSearchCommandDescriptor(
       const limit = typeof args.limit === 'number' ? Math.max(1, Math.min(15, args.limit)) : 5;
       const group = args.group;
 
-      const engine = await resolveEngine();
+      const engine = resolveEngine();
       const results = engine.search(query, {
         limit,
         group,

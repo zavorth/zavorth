@@ -40,11 +40,14 @@ interface VaultDecryptedData {
   readonly secrets: Record<string, string>; // grantId -> rawSecret
 }
 
+import type { ActorRegistryService } from '../actors/ActorRegistryService.js';
+
 export interface AgentCredentialGrantServiceRuntime {
   readonly now?: () => Date;
   readonly projectRoot?: string;
   readonly masterKey?: string;
   readonly vaultBaseDir?: string;
+  readonly actorRegistry?: ActorRegistryService;
 }
 
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -56,6 +59,7 @@ export class AgentCredentialGrantService {
   private readonly projectRoot: string;
   private readonly vaultBaseDir: string;
   private readonly masterKey: string;
+  private readonly actorRegistry: ActorRegistryService | undefined;
   private readonly inMemoryGrants = new Map<string, AgentCredentialGrant>();
   private readonly inMemorySecrets = new Map<string, string>(); // grantId -> rawSecret
   private readonly tokenToGrantId = new Map<string, string>(); // ephemeralToken -> grantId
@@ -67,6 +71,7 @@ export class AgentCredentialGrantService {
       runtime.vaultBaseDir ??
       path.join(this.projectRoot, 'data', 'runtime', 'external-agent-credentials');
     this.masterKey = runtime.masterKey ?? this.resolveMasterKey();
+    this.actorRegistry = runtime.actorRegistry;
     this.loadAllVaults();
   }
 
@@ -243,18 +248,23 @@ export class AgentCredentialGrantService {
       throw new Error('Missing required grant parameters: profileId, providerId, rawSecret.');
     }
 
-    const isOwner = input.actorKind === 'owner';
+    const isOwner = this.actorRegistry
+      ? this.actorRegistry.getActorById(input.profileId)?.role === 'owner'
+      : false;
     const isExplicitlyApproved = input.approvalGranted === true;
 
     if (!isOwner && !isExplicitlyApproved) {
+      const actorRole = this.actorRegistry
+        ? this.actorRegistry.getActorById(input.profileId)?.role ?? 'member'
+        : 'member';
       const decision = AccessDecisionPolicy.evaluate({
         actor: {
           actorId: input.profileId,
           surface: 'external-agent-gateway',
           platformActorRef: input.profileId,
           displayName: input.profileId,
-          kind: input.actorKind || 'peer-agent',
-          role: 'member',
+          kind: 'peer-agent',
+          role: actorRole,
           permissions: [],
           status: 'active',
           createdAt: this.now().toISOString(),

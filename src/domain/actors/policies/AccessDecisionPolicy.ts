@@ -35,7 +35,7 @@ export class AccessDecisionPolicy {
       };
     }
 
-    if (input.actor.kind === 'owner') {
+    if (input.actor.role === 'owner') {
       return {
         decision: 'allow',
         actorId: input.actor.actorId,

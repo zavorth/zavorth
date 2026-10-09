@@ -41,7 +41,7 @@ export class ActorAccessService {
     if (this.store.isBlocked(platformActorRef, surface)) {
       return false;
     }
-    return actor.kind === 'owner';
+    return actor.role === 'owner';
   }
 
   public evaluateAccess(input: EvaluateActorAccessInput): AccessPolicyDecision {
@@ -72,7 +72,7 @@ export class ActorAccessService {
       };
     }
 
-    if (actor.kind === 'owner') {
+    if (actor.role === 'owner') {
       return {
         decision: 'allow',
         actorId: actor.actorId,

@@ -22,6 +22,9 @@
     "sourceMap": true,
     "isolatedModules": true,
     "paths": {
+      "@zavorth/logger": [
+        "./src/logger.ts"
+      ],
       "@zavorth/services/*.js": [
         "./src/services/*.ts",
         "./src/services/*.tsx"

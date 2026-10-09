@@ -13,7 +13,7 @@ export class ActorMenuRenderer {
    * Invariant: What the actor sees is strictly what the actor is permitted to do.
    */
   public static renderActorMenu(actor: ActorIdentity, bundle: CapabilityBundle): SurfaceResponse {
-    const isOwner = actor.kind === 'owner';
+    const isOwner = actor.role === 'owner';
     const title = isOwner ? 'Casa Owner Dashboard' : `Casa Menu: ${bundle.label}`;
     const summary = `Resident: ${actor.displayName} (${actor.kind}) | Surface: ${actor.surface}`;
 

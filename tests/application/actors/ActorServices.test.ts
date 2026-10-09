@@ -35,7 +35,8 @@ describe('Actor Application Services', () => {
       });
 
       expect(actor.actorId).toMatch(/^act_/);
-      expect(actor.kind).toBe('guest');
+      expect(actor.kind).toBe('user');
+      expect(actor.role).toBe('member');
       expect(actor.status).toBe('active');
 
       const resolvedAgain = registry.resolveOrCreateActor({
@@ -52,7 +53,8 @@ describe('Actor Application Services', () => {
         displayName: 'Master Owner',
       });
 
-      expect(owner.kind).toBe('owner');
+      expect(owner.kind).toBe('user');
+      expect(owner.role).toBe('owner');
 
       const bundle = registry.getActorBundle(owner.actorId);
       expect(bundle?.bundleId).toBe('bundle_owner_unrestricted');

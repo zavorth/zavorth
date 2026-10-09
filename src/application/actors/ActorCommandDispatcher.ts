@@ -56,7 +56,7 @@ export class ActorCommandDispatcher {
             surface: input.surface,
             platformActorRef: input.actor.channelUserId,
             displayName: input.actor.channelUserId,
-            kind: input.actor.roles.includes('owner') ? 'owner' : 'guest',
+            kind: input.actor.roles.includes('owner') ? 'user' : 'guest',
             role: input.actor.roles.includes('owner') ? 'owner' : 'member',
             permissions: input.actor.roles.includes('owner')
               ? ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces']
@@ -183,7 +183,7 @@ export class ActorCommandDispatcher {
     // ==========================================
     // 3. Owner Administrative Commands
     // ==========================================
-    if (actor.kind === 'owner') {
+    if (actor.role === 'owner') {
       if (firstToken === '/actors' || firstToken === 'actors') {
         const actors = this.registry.listActors();
         return OwnerActorAdminRenderer.renderActorList(actors);
@@ -282,7 +282,7 @@ export class ActorCommandDispatcher {
   }
 
   private resolveActorEffectiveBundle(actor: ActorIdentity): CapabilityBundle {
-    if (actor.kind === 'owner') {
+    if (actor.role === 'owner') {
       return OWNER_CAPABILITY_BUNDLE;
     }
     return this.registry.getActorBundle(actor.actorId) || DEFAULT_PUBLIC_GUEST_BUNDLE;

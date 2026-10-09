@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   ActorIdentity,
   ActorKind,
@@ -13,6 +15,7 @@ import {
 } from '../../domain/actors/CapabilityBundle.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
 import { ScopedCapabilityGrantService } from '../../security/ScopedCapabilityGrantService.js';
+import { logger } from '@zavorth/logger';
 
 export type SessionInviteRole = 'shared' | 'read-only' | 'suggest' | 'draft';
 
@@ -82,9 +85,9 @@ export class ActorRegistryService {
       surface,
       platformActorRef,
       displayName,
-      kind,
-      role: kind === 'owner' ? 'owner' : 'member',
-      permissions: kind === 'owner' ? ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'] : [],
+      kind: 'user',
+      role: 'member',
+      permissions: [],
       status: 'active',
       createdAt: now,
       updatedAt: now,
@@ -94,7 +97,7 @@ export class ActorRegistryService {
     this.store.upsertActor(newActor);
 
     // Default bundle assignment
-    const bundleId = kind === 'owner' ? OWNER_CAPABILITY_BUNDLE_ID : DEFAULT_PUBLIC_GUEST_BUNDLE_ID;
+    const bundleId = DEFAULT_PUBLIC_GUEST_BUNDLE_ID;
     this.store.bindActorToBundle(actorId, bundleId, true);
 
     return newActor;
@@ -110,7 +113,7 @@ export class ActorRegistryService {
     if (existing) {
       const updated: ActorIdentity = {
         ...existing,
-        kind: 'owner',
+        kind: 'user',
         role: 'owner',
         permissions: ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'],
         status: 'active',
@@ -129,7 +132,7 @@ export class ActorRegistryService {
       surface,
       platformActorRef,
       displayName: input.displayName?.trim() || `Owner (${surface})`,
-      kind: 'owner',
+      kind: 'user',
       role: 'owner',
       permissions: ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'],
       status: 'active',
@@ -168,7 +171,7 @@ export class ActorRegistryService {
   }
 
   public getOwners(): ActorIdentity[] {
-    return this.store.listActors().filter((actor) => actor.kind === 'owner' && actor.role === 'owner');
+    return this.store.listActors().filter((actor) => actor.role === 'owner');
   }
 
   public getBySurfaceAndPermission(surface: string, permission: ActorPermission): ActorIdentity[] {
@@ -236,5 +239,106 @@ export class ActorRegistryService {
 
   public revokeSessionInvite(inviteToken: string): boolean {
     return this.grantService.revokeGrant(inviteToken);
+  }
+
+  /**
+   * Migrates legacy telegram-authorized-chats.json to ActorRegistry.
+   * Called during bootstrap to migrate legacy Telegram authorized chats to the universal ActorRegistry.
+   * Each chat/user pair becomes an ActorIdentity with role='owner' and full permissions.
+   */
+  public async migrateLegacyTelegramAuthorizedChats(): Promise<number> {
+    const legacyPath = path.resolve(process.cwd(), 'data', 'runtime', 'telegram-authorized-chats.json');
+    
+    if (!fs.existsSync(legacyPath)) {
+      logger.info('[ActorRegistry] No legacy telegram-authorized-chats.json found, skipping migration');
+      return 0;
+    }
+
+    let migrated = 0;
+    let skipped = 0;
+
+    try {
+      const content = fs.readFileSync(legacyPath, 'utf8');
+      const snapshot = JSON.parse(fs.readFileSync(legacyPath, 'utf8')) as {
+        version: number;
+        updatedAt: string;
+        chats: Array<{
+          channelId: string;
+          chatId: string;
+          chatType: string;
+          userId: string;
+          username: string | null;
+          firstName: string | null;
+          lastSeenAt: string;
+          source: string;
+        }>;
+      };
+
+      for (const chat of snapshot.chats) {
+        if (chat.channelId !== 'telegram') {
+          skipped++;
+          continue;
+        }
+
+        const existing = this.store.getActorByPlatformRef('telegram', chat.userId);
+        
+        if (existing) {
+          // Update existing actor to ensure owner role and permissions
+          if (existing.role !== 'owner' || !existing.permissions.includes('manage_system')) {
+            const updated: ActorIdentity = {
+              ...existing,
+              kind: 'user',
+              role: 'owner',
+              permissions: ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'],
+              updatedAt: new Date().toISOString(),
+            };
+            this.store.upsertActor(updated);
+            this.store.bindActorToBundle(existing.actorId, OWNER_CAPABILITY_BUNDLE_ID, true);
+            migrated++;
+          } else {
+            skipped++;
+          }
+        } else {
+          // Create new owner actor
+          const now = new Date().toISOString();
+          const actorId = `act_owner_${crypto.randomBytes(6).toString('hex')}`;
+          const newOwner: ActorIdentity = {
+            actorId,
+            surface: 'telegram',
+            platformActorRef: chat.userId,
+            displayName: chat.firstName || `Telegram User ${chat.userId}`,
+            kind: 'user',
+            role: 'owner',
+            permissions: ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'],
+            status: 'active',
+            createdAt: chat.lastSeenAt,
+            updatedAt: new Date().toISOString(),
+            metadata: {
+              legacyChatId: chat.chatId,
+              legacyChatType: chat.chatType,
+              legacyUsername: chat.username,
+              legacyFirstName: chat.firstName,
+              legacySource: chat.source,
+              migratedAt: new Date().toISOString(),
+            },
+          };
+
+          this.store.upsertActor(newOwner);
+          this.store.bindActorToBundle(actorId, OWNER_CAPABILITY_BUNDLE_ID, true);
+          migrated++;
+        }
+      }
+
+      // Backup and remove legacy file after successful migration
+      const backupPath = `${legacyPath}.backup.${Date.now()}`;
+      fs.copyFileSync(legacyPath, backupPath);
+      fs.unlinkSync(legacyPath);
+      
+      logger.info(`[ActorRegistry] Migrated ${migrated} legacy Telegram authorized chats, skipped ${skipped}, backed up to ${backupPath}`);
+      return migrated;
+    } catch (error) {
+      logger.error('[ActorRegistry] Failed to migrate legacy telegram-authorized-chats.json', error);
+      throw error;
+    }
   }
 }
