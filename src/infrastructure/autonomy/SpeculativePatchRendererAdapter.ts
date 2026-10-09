@@ -1,13 +1,7 @@
-import type { SpeculativePatchRendererPort } from '../../autonomy/domain/SpeculativePorts.js';
-import { applyHunkReplacement } from '../../autonomy/Type2SpeculativeReflectionService.js';
-
 /**
- * Domain-port facade over the canonical single-occurrence patch renderer.
- * Keeps patch semantics single-sourced in the autonomy module while
- * exposing them through the injectable domain port.
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/infrastructure/autonomy/SpeculativePatchRendererAdapter.ts (M9 shared kernel
+ * extraction); this path keeps every existing importer working until
+ * M13 demolishes the forwarder.
  */
-export class SpeculativePatchRendererAdapter implements SpeculativePatchRendererPort {
-  public applyHunk(content: string, search: string, replace: string): string {
-    return applyHunkReplacement(content, search, replace);
-  }
-}
+export * from '../../shared/infrastructure/autonomy/SpeculativePatchRendererAdapter.js';

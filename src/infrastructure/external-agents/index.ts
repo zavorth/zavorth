@@ -1,6 +1,18 @@
-export { CliTransportProbe } from './CliTransportProbe.js';
-export { HttpTransportProbe, isLoopbackOrPrivateHostname } from './HttpTransportProbe.js';
-export { McpTransportProbe } from './McpTransportProbe.js';
-export { AcpTransportProbe } from './AcpTransportProbe.js';
-export { isWindows, withProbeTimeout, readBodyCapped } from './TransportRuntime.js';
-export { UnifiedReceiptMapper } from './UnifiedReceiptMapper.js';
+/**
+ * Temporary forwarder barrel. The implementation moved to
+ * src/shared/infrastructure/external-agents/index.ts (M9 shared kernel
+ * extraction); this path keeps every existing importer working until M13
+ * demolishes the forwarder. The named re-exports preserve the tracked
+ * public surface of this barrel.
+ */
+export {
+  AcpTransportProbe,
+  CliTransportProbe,
+  HttpTransportProbe,
+  McpTransportProbe,
+  UnifiedReceiptMapper,
+  isLoopbackOrPrivateHostname,
+  isWindows,
+  readBodyCapped,
+  withProbeTimeout,
+} from '../../shared/infrastructure/external-agents/index.js';
