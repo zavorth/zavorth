@@ -15,6 +15,7 @@ export type { SystemPowerStatus, PowerThrottlePolicy } from '../../services/powe
 export type { KanbanCard, KanbanSQLiteDispatcherService } from '../../services/plugins/KanbanSQLiteDispatcherService.js';
 export type { NaturalSetupMutationPlannerService } from '../../services/NaturalSetupMutationPlannerService.js';
 export type { NormalizedComposerPayload } from '../../services/ComposerPayloadService.js';
+export type { TaskLifecycleState } from '../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
 export class SurfaceRuntimePortUnavailableError extends Error {
@@ -69,6 +70,21 @@ export function isYamlFirstPrecedence<T>(
 ): T {
   const module = lazyRequire('../../config/yamlPrecedence.js', 'yamlFirst') as YamlPrecedenceModule;
   return module.yamlFirst(yamlValue, envRaw, envVar, yamlPath, parseEnv, fallback);
+}
+
+type TaskLifecycleAffordanceModule = typeof import('../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js');
+
+/**
+ * Reads the surface-owned task lifecycle affordance singleton (call-through).
+ * The orchestrator layer consults anchors and transitions through this port
+ * instead of reaching into the surface domain directly.
+ */
+export function readTaskLifecycleAffordanceOps(): InstanceType<TaskLifecycleAffordanceModule['TaskLifecycleAffordanceService']> {
+  const module = lazyRequire(
+    '../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js',
+    'TaskLifecycleAffordanceService',
+  ) as TaskLifecycleAffordanceModule;
+  return module.TaskLifecycleAffordanceService.getInstance();
 }
 
 function lazyRequire(specifier: string, target: string): unknown {

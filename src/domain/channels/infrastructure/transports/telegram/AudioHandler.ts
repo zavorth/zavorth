@@ -4,7 +4,8 @@ import * as path from 'path';
 import { config } from '../../../../../config/index.js';
 import { GeminiVoiceService } from '../../../../../providers/GeminiVoiceService.js';
 
-import { EchoVoiceTelemetryService } from '../../../../observability/infrastructure/EchoVoiceTelemetryService.js';
+import type { EchoVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
+import { createEchoVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
 import type {
   AudioSynthesisOptions,
   MsEdgeTTSModule,
@@ -64,7 +65,7 @@ export class AudioHandler {
     }
 
     this.geminiVoiceService = deps.geminiVoiceService || new GeminiVoiceService();
-    const voiceTelemetryService = deps.voiceTelemetryService || new EchoVoiceTelemetryService();
+    const voiceTelemetryService = deps.voiceTelemetryService || createEchoVoiceTelemetryService();
     this.audioSynthesisService = new AudioSynthesisService({
       geminiVoiceService: this.geminiVoiceService,
       loadEdgeTts: deps.loadEdgeTts,

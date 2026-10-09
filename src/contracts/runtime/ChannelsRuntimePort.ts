@@ -13,6 +13,7 @@ export type { ZavorthFirstRunHumanOnboardingService } from '../../services/Zavor
 export type { GatewayChannelAdapterRegistryService } from '../../services/GatewayChannelAdapterRegistryService.js';
 export type { ChannelApprovalMessageKey } from '../../services/localization/channelApprovalStrings.js';
 export type { NormalizedInboundMessage } from '../../runtime/agent/contracts/index.js';
+export type { EchoVoiceTelemetryService } from '../../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
 export class ChannelsRuntimePortUnavailableError extends Error {
@@ -82,6 +83,17 @@ export function resolveZavorthLocalStateFileViaPort(
 ): ReturnType<LocalStatePathsModule['resolveZavorthLocalStateFile']> {
   const module = lazyRequire('../../config/localStatePaths.js', 'resolveZavorthLocalStateFile') as LocalStatePathsModule;
   return module.resolveZavorthLocalStateFile(...args);
+}
+
+type EchoVoiceTelemetryModule = typeof import('../../domain/observability/infrastructure/EchoVoiceTelemetryService.js');
+
+/** Creates the voice telemetry service used by the telegram audio handler. */
+export function createEchoVoiceTelemetryService(): InstanceType<EchoVoiceTelemetryModule['EchoVoiceTelemetryService']> {
+  const module = lazyRequire(
+    '../../domain/observability/infrastructure/EchoVoiceTelemetryService.js',
+    'EchoVoiceTelemetryService',
+  ) as EchoVoiceTelemetryModule;
+  return new module.EchoVoiceTelemetryService();
 }
 
 function lazyRequire(specifier: string, target: string): unknown {

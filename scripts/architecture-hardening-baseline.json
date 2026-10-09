@@ -188,7 +188,13 @@
                                                                       "wiringImports":  29
                                                                   },
                     "src/bootstrap/surfaceRuntimeGovernanceFactories.ts":  {
-                                                                               "wiringImports":  4
-                                                                           }
+                                                                               "wiringImports":  2
+                                                                           },
+                    "src/bootstrap/surfaceRuntimeCoreGovernanceFactories.ts":  {
+                                                                                   "wiringImports":  6
+                                                                               },
+                    "src/bootstrap/surfaceRuntimeDistributedRelayFactories.ts":  {
+                                                                                      "wiringImports":  8
+                                                                                  }
                 }
 }

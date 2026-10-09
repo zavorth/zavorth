@@ -8,10 +8,8 @@ import { DurableProgressCardService } from '../../../services/progress/DurablePr
 import { ArtifactPipelineService } from '../../../runtime/artifacts/ArtifactPipelineService.js';
 import { TaskSecurityPostureService } from '../../../services/TaskSecurityPostureService.js';
 import { asRecordLike, readString } from '../../../utils/metadataAccess.js';
-import {
-  TaskLifecycleAffordanceService,
-  type TaskLifecycleState,
-} from '../../surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
+import type { TaskLifecycleState } from '../../../contracts/runtime/SurfaceRuntimePort.js';
+import { readTaskLifecycleAffordanceOps } from '../../../contracts/runtime/SurfaceRuntimePort.js';
 import {
   ICompletionNotifier,
   OriginMetadata,
@@ -254,7 +252,7 @@ export class TaskManager {
       this.logRepo.log('warn', 'TaskManager', `Durable progress card update failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
-      const lifecycleService = TaskLifecycleAffordanceService.getInstance();
+      const lifecycleService = readTaskLifecycleAffordanceOps();
       if (lifecycleService.hasAnchor(task.task_id)) {
         const stateMap: Partial<Record<TaskStatus, TaskLifecycleState>> = {
           running: 'in_progress',
