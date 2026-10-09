@@ -309,14 +309,29 @@ interface GhostRegion {
 
 function AIGhostCursor({
   device = 'mobile',
-  region,
+  allRegions,
+  currentRegionIndex = 0,
+  region: singleRegion,
+  isDarkMode = true,
 }: {
   device?: 'mobile' | 'desktop';
-  region: GhostRegion;
+  allRegions?: GhostRegion[];
+  currentRegionIndex?: number;
+  region?: GhostRegion;
+  isDarkMode?: boolean;
   isGenerating?: boolean;
 }) {
   const [progress, setProgress] = useState(0);
   const [isBloomed, setIsBloomed] = useState(false);
+
+  const effectiveRegions: GhostRegion[] = (allRegions && allRegions.length > 0)
+    ? allRegions
+    : singleRegion
+      ? [singleRegion]
+      : [{ id: 'default', label: 'Section', box: { top: 56, left: 18, width: 357, height: 86 } }];
+
+  const safeIndex = Math.min(Math.max(0, currentRegionIndex), effectiveRegions.length - 1);
+  const region = effectiveRegions[safeIndex] || effectiveRegions[0];
 
   useEffect(() => {
     let animId: number;
@@ -372,17 +387,38 @@ function AIGhostCursor({
 
   return (
     <div className="zv-ai-ghost-overlay" aria-hidden="true">
+      {/* Progressive Wireframe Skeleton Masks: Cover unrevealed regions until the AI finishes drawing them */}
+      {effectiveRegions.map((r, idx) => {
+        const isRevealed = idx < currentRegionIndex || (idx === currentRegionIndex && isBloomed);
+        const isDrawing = idx === currentRegionIndex && !isBloomed;
+        const rLeft = typeof r.box.left === 'number' ? r.box.left : parseFloat(String(r.box.left)) || 18;
+        const rTop = typeof r.box.top === 'number' ? r.box.top : parseFloat(String(r.box.top)) || 56;
+        const rWidth = typeof r.box.width === 'number' ? r.box.width : parseFloat(String(r.box.width)) || (device === 'mobile' ? 357 : 720);
+        const rHeight = typeof r.box.height === 'number' ? r.box.height : parseFloat(String(r.box.height)) || 100;
+
+        return (
+          <div
+            key={r.id}
+            className={`zv-ghost-skeleton-block ${isRevealed ? 'zv-ghost-skeleton-block--revealed' : ''} ${isDrawing ? 'zv-ghost-skeleton-block--drawing' : ''} ${isDarkMode ? 'zv-ghost-skeleton-block--dark' : 'zv-ghost-skeleton-block--light'}`}
+            style={{
+              top: `${rTop}px`,
+              left: `${rLeft}px`,
+              width: `${rWidth}px`,
+              height: `${rHeight}px`,
+            }}
+          >
+            <div className="zv-ghost-skeleton-indicator">
+              <span className="zv-ghost-skeleton-line" />
+            </div>
+          </div>
+        );
+      })}
+
+      {/* SVG Bounding Box Demarcation - Subtle 1.25px stroke, no neon glare */}
       <svg
         className="zv-ghost-draw-canvas"
         viewBox={`0 0 ${device === 'mobile' ? 393 : 800} ${device === 'mobile' ? 852 : 720}`}
       >
-        <defs>
-          <linearGradient id="zvStitchNeonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38bdf8" />
-            <stop offset="50%" stopColor="#818cf8" />
-            <stop offset="100%" stopColor="#c084fc" />
-          </linearGradient>
-        </defs>
         <rect
           x={boxLeft}
           y={boxTop}
@@ -390,49 +426,42 @@ function AIGhostCursor({
           height={boxHeight}
           rx="16"
           ry="16"
-          className={`zv-ghost-draw-rect ${isBloomed ? 'zv-ghost-draw-rect--bloomed' : ''}`}
-          stroke="url(#zvStitchNeonGrad)"
-          strokeWidth="1.75"
+          className="zv-ghost-draw-rect"
+          stroke="rgba(167, 139, 250, 0.55)"
+          strokeWidth="1.25"
           strokeDasharray={perimeter}
           strokeDashoffset={perimeter * (1 - progress)}
-          fill={isBloomed ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.015)'}
+          fill="rgba(139, 92, 246, 0.02)"
         />
       </svg>
 
+      {/* Minimalist Google Stitch Cursor: Precision Figma-style arrow + compact 3-dot capsule, NO laser */}
       <div
         className="zv-ai-ghost-cursor"
         style={{
-          transform: `translate3d(${cursorX - 2}px, ${cursorY - 2}px, 0)`,
+          transform: `translate3d(${cursorX - 2.5}px, ${cursorY - 1.5}px, 0)`,
         }}
       >
-        <div className="zv-ghost-laser-tip" />
         <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          viewBox="0 0 18 18"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className="zv-ghost-pointer-svg"
         >
           <path
-            d="M3 2L10 22L13.5 13.5L22 10L3 2Z"
-            fill="url(#zvStitchPointerGrad)"
+            d="M2.5 1.5L14 8.5L8.5 10L6 15.5L2.5 1.5Z"
+            fill="#8b5cf6"
             stroke="#ffffff"
-            strokeWidth="1.5"
+            strokeWidth="1.2"
             strokeLinejoin="round"
           />
-          <defs>
-            <linearGradient id="zvStitchPointerGrad" x1="3" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#38bdf8" />
-              <stop offset="0.5" stopColor="#6366f1" />
-              <stop offset="1" stopColor="#a855f7" />
-            </linearGradient>
-          </defs>
         </svg>
         <div className={`zv-ghost-stitch-pill ${isNearRight ? 'zv-ghost-stitch-pill--left' : 'zv-ghost-stitch-pill--right'}`}>
-          <span className="zv-ghost-wave-dot zv-ghost-wave-dot--1" />
-          <span className="zv-ghost-wave-dot zv-ghost-wave-dot--2" />
-          <span className="zv-ghost-wave-dot zv-ghost-wave-dot--3" />
+          <span className="zv-ghost-wave-dot" />
+          <span className="zv-ghost-wave-dot" />
+          <span className="zv-ghost-wave-dot" />
         </div>
       </div>
     </div>
@@ -1021,10 +1050,7 @@ export function ZavorthControlCanvasPanel({
   onToggleInspectorDrawer,
   isCritiqueDrawerOpen: controlledCritiqueDrawerOpen,
   onToggleCritiqueDrawer,
-  isLeftSidebarOpen: controlledLeftSidebarOpen,
-  onToggleLeftSidebar,
   showGhostCursor = true,
-  chatMessages,
   locale,
   t: customT,
 }: ZavorthControlCanvasPanelProps) {
@@ -1244,18 +1270,7 @@ export function ZavorthControlCanvasPanel({
   const [bodySizePercent, setBodySizePercent] = useState(100);
   const [activeFontKey, setActiveFontKey] = useState<'inter' | 'playfair' | 'jetbrains' | 'syne'>('inter');
   const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
-  const [leftRailTab, setLeftRailTab] = useState<'chat' | 'comments' | 'dev'>('chat');
 
-  const [internalLeftSidebarOpen, setInternalLeftSidebarOpen] = useState(true);
-  const isLeftSidebarOpen = controlledLeftSidebarOpen !== undefined ? controlledLeftSidebarOpen : internalLeftSidebarOpen;
-  const toggleLeftSidebar = useCallback((open?: boolean) => {
-    const next = open !== undefined ? open : !isLeftSidebarOpen;
-    setInternalLeftSidebarOpen(next);
-    onToggleLeftSidebar?.(next);
-  }, [isLeftSidebarOpen, onToggleLeftSidebar]);
-
-  const [isExecutionDetailsOpen, setIsExecutionDetailsOpen] = useState(true);
-  const [submittedPromptText, setSubmittedPromptText] = useState('Crie um card moderno e minimalista de agendamento para uma barbearia');
   const [isGhostCursorActive, setIsGhostCursorActive] = useState<boolean>(showGhostCursor);
   const [ghostRegionIndex, setGhostRegionIndex] = useState<number>(0);
 
@@ -1287,12 +1302,12 @@ export function ZavorthControlCanvasPanel({
       {
         id: 'slots',
         label: 'Horários',
-        box: { top: 376, left: 18, width: 357, height: 160 },
+        box: { top: 376, left: 18, width: 357, height: 260 },
       },
       {
         id: 'cta',
         label: 'Agendamento',
-        box: { top: 720, left: 18, width: 357, height: 62 },
+        box: { top: 650, left: 18, width: 357, height: 64 },
       },
     ],
     [],
@@ -1881,16 +1896,6 @@ export function ZavorthControlCanvasPanel({
               ? activeVariant.label
               : (activeDoc?.name || activeDoc?.filename || t('studio.title', 'Interactive Canvas Workspace'))}
           </h2>
-          <button
-            type="button"
-            className={`zv-btn zv-btn--xs zv-btn--ghost zv-btn--sidebar-toggle ${isLeftSidebarOpen ? 'zv-btn--active-sidebar' : ''}`}
-            onClick={() => toggleLeftSidebar()}
-            title={isLeftSidebarOpen ? 'Collapse Assistant' : 'Open Assistant'}
-            aria-label="Toggle Assistant Chat Panel"
-          >
-            <Sparkles size={13} />
-            <span>Assistant</span>
-          </button>
           <span className="zv-sr-only" data-testid="zv-view-mode-badge">{currentViewMode.toUpperCase()}</span>
           <div className="zv-canvas-design-mode-picker zv-sr-only" data-testid="zv-canvas-design-mode">
             {(['draft', 'review', 'publish'] as const).map((mode) => (
@@ -2831,149 +2836,6 @@ export function ZavorthControlCanvasPanel({
         {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
           <div id="zv-canvas-variants-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-variants-view" data-testid="zv-canvas-variants-view">
             <div className="zv-studio-workbench">
-              {/* Left Conversation & Execution Sidebar (Claude Design 360px split column) */}
-              {isLeftSidebarOpen && (
-                <aside className="zv-studio-chat-sidebar" aria-label="Studio Assistant & Conversation">
-                  <header className="zv-chat-sidebar-header">
-                    <div className="zv-chat-sidebar-title-group">
-                      <Sparkles size={14} className="zv-chat-sidebar-sparkle" />
-                      <span className="zv-chat-sidebar-title">{t('studio.chat.title', 'Zavorth Assistant')}</span>
-                      <span className="zv-badge zv-badge--success zv-badge--xs">Live Engine</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="zv-chat-sidebar-collapse-btn"
-                      onClick={() => toggleLeftSidebar(false)}
-                      title="Collapse Assistant Panel"
-                      aria-label="Collapse Assistant Panel"
-                    >
-                      <ChevronDown size={14} style={{ transform: 'rotate(90deg)' }} />
-                    </button>
-                  </header>
-
-                  <div className="zv-chat-sidebar-messages">
-                    {/* User Prompt Message Bubble */}
-                    <div className="zv-chat-msg zv-chat-msg--user">
-                      <div className="zv-chat-msg-header">
-                        <span className="zv-chat-msg-author">You</span>
-                        <span className="zv-chat-msg-time">Just now</span>
-                      </div>
-                      <div className="zv-chat-msg-bubble">
-                        {submittedPromptText || 'Crie um card moderno e minimalista de agendamento para uma barbearia'}
-                      </div>
-                    </div>
-
-                    {/* Assistant Response & Execution Card */}
-                    <div className="zv-chat-msg zv-chat-msg--assistant">
-                      <div className="zv-chat-msg-header">
-                        <span className="zv-chat-msg-author">Zavorth</span>
-                        <span className="zv-chat-msg-time">Active</span>
-                      </div>
-
-                      {/* Tools Execution Progress Disclosure (Claude Design standard) */}
-                      <div className="zv-chat-execution-steps">
-                        <button
-                          type="button"
-                          className="zv-execution-steps-toggle"
-                          onClick={() => setIsExecutionDetailsOpen((prev) => !prev)}
-                        >
-                          <span className="zv-execution-steps-icon"><Zap size={12} /></span>
-                          <span className="zv-execution-steps-label">
-                            {isGenerating ? t('studio.chat.toolsRunning', 'Executando ferramentas...') : t('studio.chat.toolsUsed', 'Usou 2 ferramentas')}
-                          </span>
-                          <ChevronDown
-                            size={12}
-                            className={`zv-execution-steps-arrow ${isExecutionDetailsOpen ? 'zv-execution-steps-arrow--open' : ''}`}
-                          />
-                        </button>
-                        {isExecutionDetailsOpen && (
-                          <div className="zv-execution-steps-list">
-                            <div className="zv-execution-step-item">
-                              <Check size={11} className="zv-step-check" />
-                              <span>DesignGenerationService.buildSystemPrompt(tokens)</span>
-                            </div>
-                            <div className="zv-execution-step-item">
-                              <Check size={11} className="zv-step-check" />
-                              <span>DesignGenerateTool.execute(viewport: mobile, dark: true)</span>
-                            </div>
-                            <div className="zv-execution-step-item">
-                              <Check size={11} className="zv-step-check" />
-                              <span>TailwindCSS v4 runtime & iOS Safe Areas injected</span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="zv-chat-msg-bubble zv-chat-msg-bubble--assistant">
-                        Layout minimalista gerado seguindo as diretrizes do Google Stitch e Claude Design, com proporção nativa iPhone 17 Pro, tipografia controlada em Sentence case e paleta dark slate com detalhes em âmbar.
-                      </div>
-
-                      {/* Artifact Pill Card */}
-                      <div className="zv-chat-artifact-card">
-                        <div className="zv-artifact-card-icon">
-                          <Code2 size={14} />
-                        </div>
-                        <div className="zv-artifact-card-meta">
-                          <strong className="zv-artifact-card-name">barbershop-clean-card.html</strong>
-                          <span className="zv-artifact-card-sub">Interactive Mobile Artifact</span>
-                        </div>
-                        <span className="zv-badge zv-badge--sm zv-badge--neutral">Active</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Docked Composer Card at Bottom of Left Sidebar */}
-                  <div className="zv-chat-docked-composer">
-                    <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer" data-testid="zv-canvas-composer">
-                      <div className="zv-composer-chips" role="toolbar" aria-label="Quick Commands">
-                        <button
-                          type="button"
-                          className="zv-composer-chip"
-                          onClick={() => handleInsertCommand('/variant')}
-                        >
-                          /variant
-                        </button>
-                        <button
-                          type="button"
-                          className="zv-composer-chip"
-                          onClick={() => handleInsertCommand('/tweak')}
-                        >
-                          /tweak
-                        </button>
-                        <button
-                          type="button"
-                          className="zv-composer-chip"
-                          onClick={() => handleInsertCommand('/critique')}
-                        >
-                          /critique
-                        </button>
-                      </div>
-                      <form className="zv-composer-input-row" onSubmit={handleComposerSubmit}>
-                        <input
-                          type="text"
-                          className="zv-composer-input"
-                          placeholder={t('studio.composer.placeholder', 'Ask Zavorth to generate variants, tweak styles, or run critique...')}
-                          value={composerInput}
-                          onChange={(e) => setComposerInput(e.target.value)}
-                          disabled={isSubmittingPrompt || isGenerating}
-                          aria-label="Prompt Composer Input"
-                          data-testid="zv-composer-input"
-                        />
-                        <button
-                          type="submit"
-                          className="zv-composer-submit-btn"
-                          disabled={!composerInput.trim() || isSubmittingPrompt || isGenerating}
-                          aria-label={t('studio.composer.send', 'Send Command')}
-                          data-testid="zv-composer-submit"
-                        >
-                          <SubmitArrowIcon />
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                </aside>
-              )}
-
               <div
                 className="zv-canvas-artboard-viewport"
                 role="region"
@@ -3068,8 +2930,11 @@ export function ZavorthControlCanvasPanel({
                                   {isGhostCursorActive && (
                                     <AIGhostCursor
                                       device="mobile"
+                                      allRegions={mobileGhostRegions}
+                                      currentRegionIndex={ghostRegionIndex}
                                       region={mobileGhostRegions[ghostRegionIndex]}
                                       isGenerating={isGenerating}
+                                      isDarkMode={isDarkMode}
                                     />
                                   )}
                                 </div>
@@ -3091,8 +2956,11 @@ export function ZavorthControlCanvasPanel({
                                 {isGhostCursorActive && (
                                   <AIGhostCursor
                                     device="desktop"
+                                    allRegions={desktopGhostRegions}
+                                    currentRegionIndex={ghostRegionIndex}
                                     region={desktopGhostRegions[ghostRegionIndex]}
                                     isGenerating={isGenerating}
+                                    isDarkMode={isDarkMode}
                                   />
                                 )}
                               </div>
@@ -4133,79 +4001,77 @@ export function ZavorthControlCanvasPanel({
         )}
       </div>
 
-      {/* Unified Studio Bottom Dock (for non-variants tabs: Code Editor, Diff, etc.) */}
-      {currentTab !== 'variants' && currentViewMode !== 'variants-3up' && (
-        <div className={`zv-studio-unified-dock ${isRightSidebarOpen ? 'zv-studio-unified-dock--with-sidebar' : ''}`} data-testid="zv-studio-unified-dock">
-          {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
-            <div className="zv-studio-dock-variants zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
-              {resolvedVariants.map((variant, index) => {
-                const isSelected = variant.id === effectiveActiveVariantId;
-                return (
-                  <button
-                    key={variant.id}
-                    type="button"
-                    className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
-                    onClick={() => {
-                      setLocalActiveVariantId(variant.id);
-                      onSelectVariant?.(variant.id);
-                    }}
-                  >
-                    <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
-                    <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer" data-testid="zv-canvas-composer">
-            <div className="zv-composer-chips" role="toolbar" aria-label="Quick Commands">
-              <button
-                type="button"
-                className="zv-composer-chip"
-                onClick={() => handleInsertCommand('/variant')}
-              >
-                /variant
-              </button>
-              <button
-                type="button"
-                className="zv-composer-chip"
-                onClick={() => handleInsertCommand('/tweak')}
-              >
-                /tweak
-              </button>
-              <button
-                type="button"
-                className="zv-composer-chip"
-                onClick={() => handleInsertCommand('/critique')}
-              >
-                /critique
-              </button>
-            </div>
-            <form className="zv-composer-input-row" onSubmit={handleComposerSubmit}>
-              <input
-                type="text"
-                className="zv-composer-input"
-                placeholder={t('studio.composer.placeholder', 'Ask Zavorth to generate variants, tweak styles, or run critique...')}
-                value={composerInput}
-                onChange={(e) => setComposerInput(e.target.value)}
-                disabled={isSubmittingPrompt || isGenerating}
-                aria-label="Prompt Composer Input"
-                data-testid="zv-composer-input"
-              />
-              <button
-                type="submit"
-                className="zv-composer-submit-btn"
-                disabled={!composerInput.trim() || isSubmittingPrompt || isGenerating}
-                aria-label={t('studio.composer.send', 'Send Command')}
-                data-testid="zv-composer-submit"
-              >
-                <SubmitArrowIcon />
-              </button>
-            </form>
+      {/* Unified Studio Bottom Dock */}
+      <div className={`zv-studio-unified-dock ${isRightSidebarOpen ? 'zv-studio-unified-dock--with-sidebar' : ''}`} data-testid="zv-studio-unified-dock">
+        {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
+          <div className="zv-studio-dock-variants zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
+            {resolvedVariants.map((variant, index) => {
+              const isSelected = variant.id === effectiveActiveVariantId;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  className={`zv-variant-nav-pill ${isSelected ? 'zv-variant-nav-pill--active' : ''}`}
+                  onClick={() => {
+                    setLocalActiveVariantId(variant.id);
+                    onSelectVariant?.(variant.id);
+                  }}
+                >
+                  <span className="zv-variant-pill-badge">{String.fromCharCode(65 + index)}</span>
+                  <span className="zv-variant-pill-label">{variant.label || variant.name || variant.id}</span>
+                </button>
+              );
+            })}
           </div>
+        )}
+
+        <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer" data-testid="zv-canvas-composer">
+          <div className="zv-composer-chips" role="toolbar" aria-label="Quick Commands">
+            <button
+              type="button"
+              className="zv-composer-chip"
+              onClick={() => handleInsertCommand('/variant')}
+            >
+              /variant
+            </button>
+            <button
+              type="button"
+              className="zv-composer-chip"
+              onClick={() => handleInsertCommand('/tweak')}
+            >
+              /tweak
+            </button>
+            <button
+              type="button"
+              className="zv-composer-chip"
+              onClick={() => handleInsertCommand('/critique')}
+            >
+              /critique
+            </button>
+          </div>
+          <form className="zv-composer-input-row" onSubmit={handleComposerSubmit}>
+            <input
+              type="text"
+              className="zv-composer-input"
+              placeholder={t('studio.composer.placeholder', 'Ask Zavorth to generate variants, tweak styles, or run critique...')}
+              value={composerInput}
+              onChange={(e) => setComposerInput(e.target.value)}
+              disabled={isSubmittingPrompt || isGenerating}
+              aria-label="Prompt Composer Input"
+              data-testid="zv-composer-input"
+            />
+            <button
+              type="submit"
+              className="zv-composer-submit-btn"
+              disabled={!composerInput.trim() || isSubmittingPrompt || isGenerating}
+              aria-label={t('studio.composer.send', 'Send Command')}
+              data-testid="zv-composer-submit"
+            >
+              <SubmitArrowIcon />
+            </button>
+          </form>
         </div>
-      )}
+      </div>
 
       {/* Floating Canvas Navigation Tools (Pointer & Pan) - anchored to canvas panel root */}
       {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (

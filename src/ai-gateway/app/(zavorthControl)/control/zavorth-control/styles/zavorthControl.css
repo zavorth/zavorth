@@ -30,6 +30,35 @@
     display: grid;
 }
 
+/* Studio & Canvas Split-Screen Shell (Real Platform Chat + Visual Workbench) */
+.zv-studio-split-shell {
+  display: flex !important;
+  flex-direction: row !important;
+  width: 100% !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+}
+
+.zv-studio-split-shell__chat {
+  width: 380px !important;
+  min-width: 320px !important;
+  max-width: 440px !important;
+  height: 100% !important;
+  border-right: 1px solid var(--bcc-border, rgba(255, 255, 255, 0.08)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  background: var(--bcc-panel, #121318) !important;
+  flex-shrink: 0 !important;
+}
+
+.zv-studio-split-shell__canvas {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
 .bcc-chat-surface {
     min-width: 0;
 }

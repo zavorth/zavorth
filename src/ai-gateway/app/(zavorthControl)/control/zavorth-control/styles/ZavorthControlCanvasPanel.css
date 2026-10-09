@@ -3023,344 +3023,7 @@
 }
 
 /* ==========================================================================
-   LEFT CONVERSATION & EXECUTION SIDEBAR (CLAUDE DESIGN 360PX SPLIT COLUMN)
-   ========================================================================== */
-
-.zv-studio-chat-sidebar {
-  width: 360px !important;
-  min-width: 360px !important;
-  max-width: 360px !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  flex-shrink: 0 !important;
-  background: rgba(15, 16, 21, 0.96);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex !important;
-  flex-direction: column !important;
-  z-index: 35;
-  box-shadow: 10px 0 32px rgba(0, 0, 0, 0.45);
-  overflow: hidden !important;
-  position: relative !important;
-}
-
-.zv-chat-sidebar-header {
-  height: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--zv-canvas-stroke-hairline);
-  background: rgba(0, 0, 0, 0.25);
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.zv-chat-sidebar-title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.zv-chat-sidebar-sparkle {
-  color: #a78bfa;
-}
-
-.zv-chat-sidebar-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #f4f4f5;
-  letter-spacing: -0.01em;
-}
-
-.zv-chat-sidebar-collapse-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--zv-canvas-radius-sm);
-  background: transparent;
-  border: none;
-  color: var(--zv-canvas-text-muted);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.zv-chat-sidebar-collapse-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-.zv-chat-sidebar-messages {
-  flex: 1 1 0%;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.zv-chat-msg {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.zv-chat-msg-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 2px;
-}
-
-.zv-chat-msg-author {
-  font-size: 11px;
-  font-weight: 600;
-  color: #a1a1aa;
-}
-
-.zv-chat-msg-time {
-  font-size: 10px;
-  color: #71717a;
-}
-
-.zv-chat-msg-bubble {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 10px 14px;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: #e4e4e7;
-}
-
-.zv-chat-msg--user .zv-chat-msg-bubble {
-  background: rgba(99, 102, 241, 0.12);
-  border-color: rgba(99, 102, 241, 0.25);
-  color: #f1f5f9;
-}
-
-.zv-chat-msg-bubble--assistant {
-  background: rgba(24, 25, 32, 0.85);
-  border-color: rgba(255, 255, 255, 0.07);
-}
-
-/* Tool execution steps disclosure (Claude Design standard) */
-.zv-chat-execution-steps {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 2px;
-}
-
-.zv-execution-steps-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 10px;
-  background: transparent;
-  border: none;
-  color: #a1a1aa;
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.zv-execution-steps-toggle:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
-}
-
-.zv-execution-steps-icon {
-  color: #38bdf8;
-  display: flex;
-  align-items: center;
-  margin-right: 6px;
-}
-
-.zv-execution-steps-label {
-  flex: 1;
-  text-align: left;
-}
-
-.zv-execution-steps-arrow {
-  color: #71717a;
-  transition: transform 0.2s ease;
-}
-
-.zv-execution-steps-arrow--open {
-  transform: rotate(180deg);
-}
-
-.zv-execution-steps-list {
-  padding: 8px 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  background: rgba(0, 0, 0, 0.2);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.zv-execution-step-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10.5px;
-  color: #94a3b8;
-  font-family: var(--zv-canvas-font-mono, monospace);
-}
-
-.zv-step-check {
-  color: #10b981;
-  flex-shrink: 0;
-}
-
-/* Artifact Card */
-.zv-chat-artifact-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-  padding: 8px 12px;
-  margin-top: 4px;
-}
-
-.zv-artifact-card-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: rgba(167, 139, 250, 0.12);
-  border: 1px solid rgba(167, 139, 250, 0.25);
-  color: #c4b5fd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.zv-artifact-card-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.zv-artifact-card-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #f4f4f5;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--zv-canvas-font-mono, monospace);
-}
-
-.zv-artifact-card-sub {
-  font-size: 10px;
-  color: #71717a;
-}
-
-/* Docked Composer Card at Bottom of Left Sidebar */
-.zv-chat-docked-composer {
-  padding: 10px 14px !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
-  background: rgba(11, 12, 16, 0.98) !important;
-  flex-shrink: 0 !important;
-  z-index: 10 !important;
-}
-
-.zv-chat-docked-composer .zv-canvas-composer-card {
-  position: static !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-  border-radius: 12px !important;
-  padding: 8px 10px !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 6px !important;
-}
-
-.zv-chat-docked-composer .zv-composer-chips {
-  display: flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-}
-
-.zv-chat-docked-composer .zv-composer-chip {
-  padding: 2px 7px !important;
-  font-size: 10px !important;
-  border-radius: 6px !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #a1a1aa !important;
-  cursor: pointer !important;
-  transition: all 0.15s ease !important;
-}
-
-.zv-chat-docked-composer .zv-composer-chip:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #ffffff !important;
-}
-
-.zv-chat-docked-composer .zv-composer-input-row {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-}
-
-.zv-chat-docked-composer .zv-composer-input {
-  flex: 1 1 0% !important;
-  min-width: 0 !important;
-  height: 32px !important;
-  padding: 0 10px !important;
-  background: rgba(0, 0, 0, 0.3) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 8px !important;
-  color: #f4f4f5 !important;
-  font-size: 11.5px !important;
-  outline: none !important;
-}
-
-.zv-chat-docked-composer .zv-composer-input:focus {
-  border-color: rgba(167, 139, 250, 0.5) !important;
-}
-
-.zv-chat-docked-composer .zv-composer-submit-btn {
-  width: 32px !important;
-  height: 32px !important;
-  border-radius: 8px !important;
-  background: #3b82f6 !important;
-  border: none !important;
-  color: #ffffff !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  flex-shrink: 0 !important;
-}
-
-.zv-btn--active-sidebar {
-  background: rgba(167, 139, 250, 0.15) !important;
-  color: #c4b5fd !important;
-  border-color: rgba(167, 139, 250, 0.3) !important;
-}
-
-/* ==========================================================================
-   AI GHOST CURSOR (STITCH LIVE SYNTHESIS PERIMETER DRAWING ENGINE)
+   AI GHOST CURSOR & PROGRESSIVE WIREFRAME REVEAL ENGINE (GOOGLE STITCH)
    ========================================================================== */
 
 .zv-ai-ghost-overlay {
@@ -3371,6 +3034,62 @@
   overflow: hidden;
 }
 
+/* Progressive Wireframe Skeleton Masks */
+.zv-ghost-skeleton-block {
+  position: absolute;
+  border-radius: 16px;
+  pointer-events: none;
+  z-index: 38;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s ease;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.zv-ghost-skeleton-block--dark {
+  background: #0e0f14;
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.zv-ghost-skeleton-block--light {
+  background: #faf9f6;
+  border: 1px dashed rgba(0, 0, 0, 0.08);
+}
+
+.zv-ghost-skeleton-block--drawing.zv-ghost-skeleton-block--dark {
+  background: rgba(18, 19, 26, 0.96);
+  border-color: rgba(167, 139, 250, 0.35);
+}
+
+.zv-ghost-skeleton-block--drawing.zv-ghost-skeleton-block--light {
+  background: rgba(250, 249, 246, 0.98);
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+.zv-ghost-skeleton-block--revealed {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.zv-ghost-skeleton-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.zv-ghost-skeleton-line {
+  width: 36px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.zv-ghost-skeleton-block--light .zv-ghost-skeleton-line {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* SVG Demarcation Box */
 .zv-ghost-draw-canvas {
   position: absolute;
   inset: 0;
@@ -3382,32 +3101,13 @@
 }
 
 .zv-ghost-draw-rect {
-  fill: rgba(99, 102, 241, 0.02);
+  fill: rgba(139, 92, 246, 0.02);
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5)) drop-shadow(0 0 16px rgba(56, 189, 248, 0.3));
-  transition: fill 0.35s ease, filter 0.35s ease;
+  transition: all 0.2s ease;
 }
 
-.zv-ghost-draw-rect--bloomed {
-  animation: zvGhostCardBloom 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes zvGhostCardBloom {
-  0% {
-    fill: rgba(99, 102, 241, 0.02);
-    filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
-  }
-  50% {
-    fill: rgba(129, 140, 248, 0.16);
-    filter: drop-shadow(0 0 24px rgba(129, 140, 248, 0.8)) drop-shadow(0 0 36px rgba(56, 189, 248, 0.6));
-  }
-  100% {
-    fill: rgba(99, 102, 241, 0.05);
-    filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.4));
-  }
-}
-
+/* Minimalist Stitch Cursor */
 .zv-ai-ghost-cursor {
   position: absolute;
   top: 0;
@@ -3417,38 +3117,12 @@
   pointer-events: none;
   z-index: 55;
   will-change: transform;
-  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.6));
-}
-
-.zv-ghost-laser-tip {
-  position: absolute;
-  top: 2px;
-  left: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 8px 3px #38bdf8, 0 0 16px 5px rgba(99, 102, 241, 0.85);
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  animation: zvGhostLaserPulse 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes zvGhostLaserPulse {
-  0% {
-    transform: translate(-50%, -50%) scale(0.8);
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1.25);
-    opacity: 1;
-  }
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
 
 .zv-ghost-pointer-svg {
-  filter: drop-shadow(0 2px 8px rgba(99, 102, 241, 0.75));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
   flex-shrink: 0;
-  transform: rotate(-2deg);
 }
 
 .zv-ghost-stitch-pill {
@@ -3456,59 +3130,41 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3.5px;
-  padding: 3px 8px;
-  height: 20px;
+  gap: 3px;
+  padding: 0 6px;
+  height: 18px;
   border-radius: 9999px;
-  background: rgba(15, 17, 23, 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(129, 140, 248, 0.45);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 10px rgba(99, 102, 241, 0.3);
+  background: rgba(24, 25, 32, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(167, 139, 250, 0.35);
   pointer-events: none;
 }
 
 .zv-ghost-stitch-pill--right {
-  left: 18px;
-  top: 14px;
+  left: 16px;
+  top: 12px;
 }
 
 .zv-ghost-stitch-pill--left {
-  right: 18px;
-  top: 14px;
+  right: 16px;
+  top: 12px;
 }
 
 .zv-ghost-wave-dot {
-  width: 3.5px;
-  height: 3.5px;
+  width: 3px;
+  height: 3px;
   border-radius: 50%;
-  background: #c084fc;
-  box-shadow: 0 0 4px #818cf8;
-  animation: zvGhostDotWave 1.2s ease-in-out infinite;
+  background: #c4b5fd;
+  animation: zvGhostDotsPulse 1.4s ease-in-out infinite;
 }
 
-.zv-ghost-wave-dot--1 {
-  animation-delay: 0s;
-}
-
-.zv-ghost-wave-dot--2 {
-  animation-delay: 0.2s;
-}
-
-.zv-ghost-wave-dot--3 {
-  animation-delay: 0.4s;
-}
-
-@keyframes zvGhostDotWave {
+@keyframes zvGhostDotsPulse {
   0%, 100% {
-    transform: translateY(0);
-    opacity: 0.4;
+    opacity: 0.35;
   }
   50% {
-    transform: translateY(-2px);
-    opacity: 1;
-    background: #38bdf8;
-    box-shadow: 0 0 6px #38bdf8;
+    opacity: 0.95;
   }
 }
 

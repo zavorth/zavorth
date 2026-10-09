@@ -157,7 +157,22 @@ export function renderZavorthControlFocusedSector({
   switch (activeSectorId) {
     case "studio":
     case "canvas":
-      return <CanvasWorkspaceClient panelProps={{ currentUser: model.operator?.userId || 'operator' }} />;
+      return (
+        <div className="zv-studio-split-shell" data-testid="zv-studio-split-shell">
+          <div className="zv-studio-split-shell__chat">
+            <ZavorthControlChatSurface
+              draft={model.draft}
+              sending={model.sending}
+              onSend={model.handleSend}
+              onDraftChange={model.setDraft}
+              viewModel={viewModel}
+            />
+          </div>
+          <div className="zv-studio-split-shell__canvas">
+            <CanvasWorkspaceClient panelProps={{ currentUser: model.operator?.userId || 'operator' }} />
+          </div>
+        </div>
+      );
     case "workspace":
       return <ZavorthControlDeveloperWorkspace model={model} />;
     case "gateway":
