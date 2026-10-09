@@ -5,6 +5,7 @@ export * from './BuiltinWaveCommandDescriptors.js';
 export * from './builtin/RedeemCommandDescriptor.js';
 export * from './builtin/ResourceBudgetCommandDescriptor.js';
 export * from './builtin/AutomationSchedulerCommandDescriptor.js';
+export * from './builtin/ToolSearchToolDescriptor.js';
 
 import { globalCommandRegistry } from './UniversalCommandRegistry.js';
 import { getBuiltinWaveCommandDescriptors } from './BuiltinWaveCommandDescriptors.js';

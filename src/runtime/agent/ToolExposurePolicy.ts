@@ -52,6 +52,7 @@ const DEFAULT_SAFE_TOOLS = new Set([
   'session_search_fts5',
   'zavorth_action',
   'zavorth_delegate',
+  'tool_search',
   'zavorth_macro',
   'zavorth_checkpoint',
   'zavorth_bm25_search',

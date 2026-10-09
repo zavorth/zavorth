@@ -9,46 +9,8 @@ export type UniversalAgentToolInferenceInput = {
   fallbackTool?: string | null;
 };
 
-const CANONICAL_TECHNICAL_TOOL_IDS = [
-  'write_file',
-  'read_file',
-  'workspace.read',
-  'filesystem.write',
-  'shell.exec',
-  'network_fetch',
-  'web.search',
-  'pdf.generate',
-  'get_datetime',
-  'memory.read',
-  'swarm.run',
-  'swarm.scale',
-  'agent_consensus_engine',
-  'echo_hands',
-  'watchmode.control',
-  'selfmod.preview',
-  'selfmod.apply',
-  'selfmod.rollback',
-  'zavorth_action',
-  'zavorth_delegate',
-  'zavorth_design_generate',
-  'zavorth_design_comment',
-  'zavorth_design_tweak',
-  'zavorth_design_direct_edit',
-  'zavorth_design_critique',
-  'zavorth_design_share',
-  'zavorth_design_tokens',
-  'zavorth_sandbox_serve',
-] as const;
-
 export function inferUniversalAgentRequestedTools(input: UniversalAgentToolInferenceInput): string[] {
   const tools = new Set<string>();
-  const normalizedText = String(input.text || '').toLowerCase();
-
-  for (const toolId of CANONICAL_TECHNICAL_TOOL_IDS) {
-    if (normalizedText.includes(toolId)) {
-      tools.add(toolId);
-    }
-  }
 
   for (const capabilityId of input.capabilityIds || []) {
     const id = String(capabilityId || '').trim();

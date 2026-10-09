@@ -17,6 +17,7 @@ import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescripto
 import { defaultResourceBudgetCommandDescriptor } from './builtin/ResourceBudgetCommandDescriptor.js';
 import { defaultAutomationSchedulerCommandDescriptor } from './builtin/AutomationSchedulerCommandDescriptor.js';
 import { defaultDistributedRelayCommandDescriptor } from './builtin/DistributedRelayCommandDescriptor.js';
+import { defaultToolSearchCommandDescriptor } from './builtin/ToolSearchToolDescriptor.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -776,6 +777,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
     defaultResourceBudgetCommandDescriptor,
     defaultAutomationSchedulerCommandDescriptor,
     defaultDistributedRelayCommandDescriptor,
+    defaultToolSearchCommandDescriptor,
   ];
 }
 
