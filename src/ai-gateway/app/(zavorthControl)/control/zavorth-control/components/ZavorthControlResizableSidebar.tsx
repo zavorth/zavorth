@@ -104,6 +104,13 @@ export function ZavorthControlResizableSidebar({
     setIsExpanded((prev) => !prev);
   };
 
+  /**
+   * Renders the active content pane based on the selected slot.
+   * - 'studio': Live Zavorth Studio Canvas connected via CanvasWorkspaceClient to /api/web/canvas/workspace.
+   * - 'terminal': UI host shell for developer workspace / PTY terminal sessions (no simulated docker telemetry).
+   * - 'skills': Modular skill ecosystem catalog rendered via ZavorthControlSkillCatalog.
+   * - 'inspect': Live runtime telemetry and context rail via ZavorthControlContextRail.
+   */
   const renderActiveContent = () => {
     switch (currentSlot) {
       case 'studio':

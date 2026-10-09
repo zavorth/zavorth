@@ -1,5 +1,12 @@
 import React from 'react';
 
+/**
+ * ZavorthControlDeveloperWorkspace
+ *
+ * UI host shell for developer workspaces, PTY terminal sessions, and host processes.
+ * Note: Terminal sessions and PTY streaming are wired via PtyTransportAdapter.
+ * This component acts as the visual container slot within the dashboard sidebar.
+ */
 export function ZavorthControlDeveloperWorkspace({ model = {} }: { model?: Record<string, unknown> }) {
   function handleDeveloperWorkspaceAction(action: Record<string, unknown> | null | undefined) {
     return action?.risk === 'mutation' ? 'approval_required' : 'preview';
@@ -25,3 +32,4 @@ export function ZavorthControlDeveloperWorkspace({ model = {} }: { model?: Recor
     </section>
   );
 }
+

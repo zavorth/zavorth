@@ -40,6 +40,9 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
       affordances: {
         inline_buttons: { maxPerRow: 5, maxTotal: 25, callbackBytes: 100 },
         select_menu: true,
+        // Discord declares its own unified gateway ingress; any future channel
+        // enables the same flow by declaring this affordance in its profile.
+        unified_gateway_ingress: true,
       },
       limits: {
         maxActionsPerRow: 5,

@@ -29,7 +29,8 @@ export type SurfaceAffordanceId =
   | 'url_button'
   | 'copy_to_clipboard'
   | 'keyboard_shortcuts'
-  | 'voice_reply';
+  | 'voice_reply'
+  | 'unified_gateway_ingress';
 
 export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'text',
@@ -52,6 +53,7 @@ export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'copy_to_clipboard',
   'keyboard_shortcuts',
   'voice_reply',
+  'unified_gateway_ingress',
 ] as const;
 
 export type SurfaceAffordanceLimit = {

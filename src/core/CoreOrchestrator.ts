@@ -40,6 +40,7 @@ import { UNIVERSAL_AGENT_CHANNELS } from '../runtime/agent/UniversalAgentRuntime
 import { normalizeChannelId } from '../channels/normalizeChannelId.js';
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
 import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { supportsUnifiedGatewayIngress } from '../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
 
 const UNIVERSAL_AGENT_CHANNEL_SET = new Set<string>(UNIVERSAL_AGENT_CHANNELS);
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
@@ -531,14 +532,16 @@ export class CoreOrchestrator implements IMessageBroker {
       return false;
     }
 
-    if (process.env.ZAVORTH_LEGACY_DISCORD_INGRESS === '0') {
+    if (process.env.ZAVORTH_LEGACY_UNIFIED_GATEWAY_INGRESS === '0') {
       return false;
     }
 
     const platform = String(ctx.platform || '')
       .trim()
       .toLowerCase();
-    return platform === 'discord';
+    // Channel-agnostic: the surface profile declares whether this transport
+    // supports the unified gateway ingress. The orchestrator never names a channel.
+    return supportsUnifiedGatewayIngress(resolveSurfaceProfileForChannel(platform));
   }
 
   private async tryHandleNaturalMessageThroughAgentGateway(ctx: IMessageContext, rawText: string): Promise<boolean> {

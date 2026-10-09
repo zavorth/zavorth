@@ -158,3 +158,12 @@ export function supportsKeyboardShortcuts(profile: SurfaceProfile | null | undef
 export function supportsVoiceReply(profile: SurfaceProfile | null | undefined): boolean {
   return isSurfaceAffordanceEnabled(profile, 'voice_reply');
 }
+
+/**
+ * Channel declares that its raw (non-slash-command) messages may enter through
+ * the unified gateway ingress. The adapter/profile declares this affordance,
+ * so the orchestrator never needs to know a channel by name.
+ */
+export function supportsUnifiedGatewayIngress(profile: SurfaceProfile | null | undefined): boolean {
+  return isSurfaceAffordanceEnabled(profile, 'unified_gateway_ingress');
+}
