@@ -165,20 +165,22 @@
     "src/**/*",
     "devtools/**/*"
   ],
-  "exclude": [
+"exclude": [
     "node_modules",
     "dist",
     "src/ai-gateway",
     "src/domain/surface/presentation/web-app",
     "src/gateways/channels/telegram",
-      "src/presentation/zavorth-control",
-      "src/zavorth-control",
-      "src/presentation/cli/ink-test-env",
-      "src/presentation/cli/test-ink-visuals.tsx",
-      "src/cli/test-ink-visuals.tsx",
+    "src/presentation/zavorth-control",
+    "src/zavorth-control",
+    "src/presentation/cli/ink-test-env",
+    "src/presentation/cli/test-ink-visuals.tsx",
+    "src/cli/test-ink-visuals.tsx",
     "src/runtime/supervised-launcher.ts",
     "src/runtime/supervised-launcher.ts.tmp.ts",
-      "src/presentation/web",
-      "src/web"
+    "src/presentation/web",
+    "src/web",
+    ".slim/worktrees/**/*",
+    ".zavorth/worktrees/**/*"
   ]
 }

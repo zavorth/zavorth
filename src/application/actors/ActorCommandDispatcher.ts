@@ -57,6 +57,10 @@ export class ActorCommandDispatcher {
             platformActorRef: input.actor.channelUserId,
             displayName: input.actor.channelUserId,
             kind: input.actor.roles.includes('owner') ? 'owner' : 'guest',
+            role: input.actor.roles.includes('owner') ? 'owner' : 'member',
+            permissions: input.actor.roles.includes('owner')
+              ? ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces']
+              : [],
             status: 'active',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -104,38 +108,49 @@ export class ActorCommandDispatcher {
         };
       }
 
-      const execResult = await globalCommandRegistry.executeByAlias(
-        firstToken,
-        {
-          code,
-          actorId: actor.actorId,
-          surface: input.surface,
-        },
-        {
-          userId: actor.actorId,
-          channel: input.surface,
-          locale,
-        },
-      );
+      const result = this.coupons.redeemCoupon({
+        code,
+        actorId: actor.actorId,
+        surface: input.surface,
+      });
 
-      if (!execResult.success) {
+      if (!result.success) {
+        const failedMsg = t('commands.redeem.failed', {
+          fallback: `Redemption failed: ${result.reason}`,
+          vars: { reason: result.reason },
+        });
         return {
           version: SURFACE_RESPONSE_CONTRACT_VERSION,
           id: `resp_redeem_fail_${Date.now()}`,
           intent: 'receipt',
           title: t('commands.redeem.failed_title', { fallback: 'Redemption Failed' }),
-          summary: execResult.message,
+          summary: failedMsg,
           tone: 'danger',
           blocks: [
             {
               kind: 'text',
               title: t('common.error', { fallback: 'Error' }),
-              text: execResult.message,
+              text: failedMsg,
               tone: 'danger',
             },
           ],
         };
       }
+
+      if (this.audit) {
+        this.audit.recordEvent({
+          eventType: 'coupon_redeemed',
+          actorId: actor.actorId,
+          surface: input.surface,
+          details: { bundleId: result.bundle?.bundleId, label: result.bundle?.label },
+        });
+      }
+
+      const bundleLabel = result.bundle?.label || result.bundle?.bundleId || 'Privilege Pass';
+      const successMsg = t('commands.redeem.success', {
+        fallback: `Coupon "${bundleLabel}" redeemed successfully. Permissions updated.`,
+        vars: { bundle: bundleLabel },
+      });
 
       const updatedBundle = this.resolveActorEffectiveBundle(actor);
       return {
@@ -143,13 +158,13 @@ export class ActorCommandDispatcher {
         id: `resp_redeem_ok_${Date.now()}`,
         intent: 'receipt',
         title: t('commands.redeem.success_title', { fallback: 'Coupon Successfully Redeemed!' }),
-        summary: execResult.message,
+        summary: successMsg,
         tone: 'success',
         blocks: [
           {
             kind: 'text',
             title: t('commands.redeem.permissions_granted', { fallback: 'Permissions Granted' }),
-            text: execResult.formattedOutput || execResult.message,
+            text: successMsg,
             tone: 'success',
           },
         ],

@@ -254,6 +254,8 @@ export class AgentCredentialGrantService {
           platformActorRef: input.profileId,
           displayName: input.profileId,
           kind: input.actorKind || 'peer-agent',
+          role: 'member',
+          permissions: [],
           status: 'active',
           createdAt: this.now().toISOString(),
           updatedAt: this.now().toISOString(),

@@ -1,6 +1,8 @@
 export type ActorKind = 'owner' | 'guest' | 'peer-agent';
 export type ActorStatus = 'active' | 'paused' | 'blocked' | 'revoked';
 export type ActorInteractionScope = 'local' | 'house' | 'federated' | 'global';
+export type ActorRole = 'owner' | 'admin' | 'member';
+export type ActorPermission = 'execute_tool' | 'manage_system' | 'manage_actors' | 'manage_surfaces';
 
 export interface ActorTopologyMetadata {
   readonly uri: string;
@@ -18,9 +20,15 @@ export interface ActorIdentity {
   readonly platformActorRef: string;
   readonly displayName: string;
   readonly kind: ActorKind;
+  readonly role: ActorRole;
+  readonly permissions: readonly ActorPermission[];
   readonly status: ActorStatus;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly topology?: ActorTopologyMetadata;
+  readonly context?: {
+    readonly chatType?: 'private' | 'group' | 'channel';
+    readonly groupId?: string;
+  };
   readonly metadata?: Readonly<Record<string, unknown>>;
 }

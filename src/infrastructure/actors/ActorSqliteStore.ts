@@ -40,6 +40,8 @@ interface ActorRow {
   platform_actor_ref: string;
   display_name: string;
   kind: string;
+  role: string;
+  permissions_json: string | null;
   status: string;
   created_at: string;
   updated_at: string;
@@ -129,6 +131,8 @@ export class ActorSqliteStore {
         platform_actor_ref TEXT NOT NULL,
         display_name TEXT NOT NULL,
         kind TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'member',
+        permissions_json TEXT,
         status TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
@@ -137,6 +141,19 @@ export class ActorSqliteStore {
 
       CREATE UNIQUE INDEX IF NOT EXISTS idx_actors_surface_ref
         ON actors (surface, platform_actor_ref);
+
+    `);
+
+    const actorColumns = this.db.prepare('PRAGMA table_info(actors)').all() as Array<{ name: string }>;
+    const columnNames = new Set(actorColumns.map((col) => col.name));
+    if (!columnNames.has('role')) {
+      this.db.exec("ALTER TABLE actors ADD COLUMN role TEXT NOT NULL DEFAULT 'member';");
+    }
+    if (!columnNames.has('permissions_json')) {
+      this.db.exec('ALTER TABLE actors ADD COLUMN permissions_json TEXT;');
+    }
+
+    this.db.exec(`
 
       CREATE TABLE IF NOT EXISTS capability_bundles (
         bundle_id TEXT PRIMARY KEY,
@@ -298,12 +315,23 @@ export class ActorSqliteStore {
       }
     }
 
+    let permissions: string[] = [];
+    if (row.permissions_json) {
+      try {
+        permissions = JSON.parse(row.permissions_json) as string[];
+      } catch {
+        permissions = [];
+      }
+    }
+
     return {
       actorId: row.actor_id,
       surface: row.surface,
       platformActorRef: row.platform_actor_ref,
       displayName: row.display_name,
       kind: row.kind as ActorKind,
+      role: row.role as 'owner' | 'admin' | 'member',
+      permissions: permissions as readonly ('execute_tool' | 'manage_system' | 'manage_actors' | 'manage_surfaces')[],
       status: row.status as ActorStatus,
       createdAt: row.created_at,
       updatedAt: row.updated_at,

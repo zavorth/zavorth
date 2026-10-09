@@ -3,6 +3,8 @@ import type {
   ActorIdentity,
   ActorKind,
   ActorStatus,
+  ActorRole,
+  ActorPermission,
 } from '../../domain/actors/ActorIdentity.js';
 import {
   DEFAULT_PUBLIC_GUEST_BUNDLE_ID,
@@ -81,6 +83,8 @@ export class ActorRegistryService {
       platformActorRef,
       displayName,
       kind,
+      role: kind === 'owner' ? 'owner' : 'member',
+      permissions: kind === 'owner' ? ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'] : [],
       status: 'active',
       createdAt: now,
       updatedAt: now,
@@ -107,6 +111,8 @@ export class ActorRegistryService {
       const updated: ActorIdentity = {
         ...existing,
         kind: 'owner',
+        role: 'owner',
+        permissions: ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'],
         status: 'active',
         displayName: input.displayName?.trim() || existing.displayName,
         updatedAt: now,
@@ -124,6 +130,8 @@ export class ActorRegistryService {
       platformActorRef,
       displayName: input.displayName?.trim() || `Owner (${surface})`,
       kind: 'owner',
+      role: 'owner',
+      permissions: ['execute_tool', 'manage_system', 'manage_actors', 'manage_surfaces'],
       status: 'active',
       createdAt: now,
       updatedAt: now,
@@ -157,6 +165,17 @@ export class ActorRegistryService {
 
   public listActors(): ActorIdentity[] {
     return this.store.listActors();
+  }
+
+  public getOwners(): ActorIdentity[] {
+    return this.store.listActors().filter((actor) => actor.kind === 'owner' && actor.role === 'owner');
+  }
+
+  public getBySurfaceAndPermission(surface: string, permission: ActorPermission): ActorIdentity[] {
+    const normalizedSurface = surface.trim().toLowerCase();
+    return this.store.listActors().filter(
+      (actor) => actor.surface === normalizedSurface && actor.permissions.includes(permission),
+    );
   }
 
   public deleteActor(actorId: string): boolean {

@@ -37,7 +37,6 @@ const CHAT_BASIC: SurfacePresetDefinition = {
     slash_commands: true,
     inline_buttons: false,
     voice_reply: false,
-    image: false,
   },
   fallbackOrder: ['slash_commands', 'text'],
   limits: {
