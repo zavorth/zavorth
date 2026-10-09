@@ -102,6 +102,7 @@ const NEW_FILE_LINE_ALLOWLIST = new Set([
   'src/autonomy/ZavorthSpeculativeAutonomyService.ts',
   'src/canvas/CanvasWorkspaceService.ts',
   'src/domain/execution/infrastructure/SwarmScalePlaneService.ts',
+  'src/domain/execution/infrastructure/sessions/SessionPersistenceStore.ts',
   'src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts',
   'src/hardware/ZavorthAndroidAdbBridgeService.ts',
   'src/hardware/ZavorthHardwareActionPlaneService.ts',
