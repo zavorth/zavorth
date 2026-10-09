@@ -28,6 +28,7 @@ import type {
 import type {
   SurfaceRenderedResponse,
   SurfaceRenderOptions,
+  SurfaceRenderTarget,
   SurfaceResponse,
 } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import type { HeadlessPermissionDecisionService, TaskDecisionEngine } from '../../../../contracts/runtime/ApprovalsRuntimePort.js';
@@ -548,4 +549,20 @@ export interface ChannelSurfaceOpsPort {
     userId?: string | null;
     rawText: string;
   }): ChannelMessagingPermissionConsumption | null;
+
+  /** Render a surface response for a target surface (= renderSurfaceResponseForTarget). */
+  renderSurfaceResponseForTarget(
+    target: SurfaceRenderTarget,
+    response: SurfaceResponse,
+    options?: SurfaceRenderOptions,
+  ): SurfaceRenderedResponse;
+
+  /** Parse a persona pipeline string into stages with prompts (= parsePipelineChainWithPrompts). */
+  parsePipelineChainWithPrompts(input: string, validPersonaIds?: Set<string>): ChannelParsedPipelineStage[] | null;
 }
+
+/** Channel-side mirror of a parsed persona pipeline stage. */
+export type ChannelParsedPipelineStage = {
+  personaId: string;
+  stagePrompt: string;
+};

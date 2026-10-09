@@ -45,8 +45,15 @@ import type {
   ChannelSurfaceProjectorOutput,
   ChannelSurfaceTelemetryEvent,
   ChannelTaskAnchorRegistration,
+  ChannelParsedPipelineStage,
   ChannelSurfaceOpsPort,
 } from '../../../../domain/channels/application/surface-ports/ChannelSurfaceOpsPort.js';
+import type {
+  SurfaceRenderedResponse,
+  SurfaceRenderOptions,
+  SurfaceRenderTarget,
+  SurfaceResponse,
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { ChannelSurfaceOpsRegistry } from '../../../../domain/channels/application/surface-ports/ChannelSurfaceOpsRegistry.js';
 import {
   getAffordanceLimits,
@@ -78,6 +85,8 @@ import {
 } from '../../../../domain/surface/application/surface-projection/interaction/SurfaceReactions.js';
 import { processVoiceReply } from '../../../../domain/surface/application/surface-projection/interaction/VoiceReplyPipeline.js';
 import { tryConsumeMessagingPermissionText } from '../../../../domain/surface/application/surface-projection/MessagingSurfaceResponseSender.js';
+import { renderSurfaceResponseForTarget } from '../../../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
+import { parsePipelineChainWithPrompts } from '../../../../domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
 import { InboundReactionResolutionService } from '../../../../domain/surface/application/surface-projection/interaction/InboundReactionResolutionService.js';
 import {
   applySurfaceLifecycleOp,
@@ -271,6 +280,23 @@ export class ChannelSurfaceOpsAdapter implements ChannelSurfaceOpsPort {
     rawText: string;
   }): ChannelMessagingPermissionConsumption | null {
     return tryConsumeMessagingPermissionText(input);
+  }
+
+  /** Render a surface response for a target surface (= renderSurfaceResponseForTarget). */
+  public renderSurfaceResponseForTarget(
+    target: SurfaceRenderTarget,
+    response: SurfaceResponse,
+    options?: SurfaceRenderOptions,
+  ): SurfaceRenderedResponse {
+    return renderSurfaceResponseForTarget(target, response, options ?? {});
+  }
+
+  /** Parse a persona pipeline string into stages with prompts (= parsePipelineChainWithPrompts). */
+  public parsePipelineChainWithPrompts(
+    input: string,
+    validPersonaIds?: Set<string>,
+  ): ChannelParsedPipelineStage[] | null {
+    return parsePipelineChainWithPrompts(input, validPersonaIds);
   }
 }
 
