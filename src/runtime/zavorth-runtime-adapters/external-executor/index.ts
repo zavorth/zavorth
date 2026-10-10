@@ -1,11 +1,9 @@
 export {
   QUARANTINED_EXTERNAL_EXECUTOR_SIDECAR_LIFECYCLE,
   QuarantinedExternalExecutorSidecarAdapter,
-} from './QuarantinedExternalExecutorSidecarAdapter.js';
+  FixtureExternalExecutorSidecarClient,
+} from '../../../shared/runtime/adapters/external-executor/index.js';
 export type {
   QuarantinedExternalExecutorSidecarAdapterOptions,
   QuarantinedExternalExecutorSidecarClient,
-} from './QuarantinedExternalExecutorSidecarAdapter.js';
-export {
-  FixtureExternalExecutorSidecarClient,
-} from './FixtureExternalExecutorSidecarClient.js';
+} from '../../../shared/runtime/adapters/external-executor/index.js';
