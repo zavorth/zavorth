@@ -36,9 +36,11 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
         callback_action_payloads: { protocolId: 'telegram_callback_ack' },
         first_class_task_source: true,
       },
-      metadata: {
-        identityHints: { linkedBy: 'telegram-gateway', verificationMethod: 'telegram-auth-guard' },
-      },
+        metadata: {
+          identityHints: { linkedBy: 'telegram-gateway', verificationMethod: 'telegram-auth-guard' },
+          dispatchLinkedBy: 'telegram-auth',
+          dispatchVerificationMethod: 'telegram-auth-guard',
+        },
     },
   },
   {
@@ -58,9 +60,11 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
         maxActionsPerRow: 5,
         maxButtons: 25,
       },
-      metadata: {
-        identityHints: { linkedBy: 'discord-gateway', verificationMethod: 'discord-runtime' },
-      },
+        metadata: {
+          identityHints: { linkedBy: 'discord-gateway', verificationMethod: 'discord-runtime' },
+          dispatchLinkedBy: 'discord-bridge',
+          dispatchVerificationMethod: 'discord-bridge-signature',
+        },
     },
   },
   {
@@ -69,9 +73,11 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     preset: 'chat-basic',
     renderTarget: 'whatsapp',
     overrides: {
-      metadata: {
-        identityHints: { linkedBy: 'whatsapp-gateway', verificationMethod: 'whatsapp-session' },
-      },
+        metadata: {
+          identityHints: { linkedBy: 'whatsapp-gateway', verificationMethod: 'whatsapp-session' },
+          dispatchLinkedBy: 'whatsapp-gateway',
+          dispatchVerificationMethod: 'whatsapp-session',
+        },
     },
   },
   {
@@ -110,9 +116,11 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
         deep_link_routes: { routePrefix: '/capabilities' },
         first_class_task_source: true,
       },
-      metadata: {
-        identityHints: { linkedBy: 'web-session', verificationMethod: 'zavorthControl-auth' },
-      },
+        metadata: {
+          identityHints: { linkedBy: 'web-session', verificationMethod: 'zavorthControl-auth' },
+          dispatchLinkedBy: 'web-session',
+          dispatchVerificationMethod: 'zavorthControl-auth',
+        },
     },
   },
   {

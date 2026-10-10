@@ -1,4 +1,5 @@
 import { SurfaceIdentityService } from '../../../services/SurfaceIdentityService.js';
+import { surfaceDispatchLinkedBy, surfaceDispatchVerificationMethod } from '../../../services/SurfaceDispatchDefaultsService.js';
 import { TenantContextService } from '../../../services/TenantContextService.js';
 import { TenantRegistryService } from '../../../services/TenantRegistryService.js';
 import type {
@@ -91,32 +92,12 @@ export class SurfaceTaskDispatchService {
   }
 
   private defaultLinkedBy(platform: string): string {
-    switch (String(platform || '').trim().toLowerCase()) {
-      case 'telegram':
-        return 'telegram-auth';
-      case 'web':
-        return 'web-session';
-      case 'discord':
-        return 'discord-bridge';
-      case 'whatsapp':
-        return 'whatsapp-gateway';
-      default:
-        return `${platform}-runtime`;
-    }
+    // Channel-agnostic: the surface profile declares the dispatch identity
+    // vocabulary; this orchestrator never names a channel.
+    return surfaceDispatchLinkedBy(platform);
   }
 
   private defaultVerificationMethod(platform: string): string {
-    switch (String(platform || '').trim().toLowerCase()) {
-      case 'telegram':
-        return 'telegram-auth-guard';
-      case 'web':
-        return 'zavorthControl-auth';
-      case 'discord':
-        return 'discord-bridge-signature';
-      case 'whatsapp':
-        return 'whatsapp-session';
-      default:
-        return 'runtime-trust';
-    }
+    return surfaceDispatchVerificationMethod(platform);
   }
 }
