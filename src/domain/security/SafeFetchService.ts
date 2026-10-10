@@ -1,3 +1,4 @@
+import type { LookupAddress } from 'node:dns';
 import { Agent, fetch as undiciFetch } from 'undici';
 import { assertPublicHttpTargetAllowed } from '../../ai-gateway/lib/security/egressGuard.js';
 import { decideSecurityPolicy, formatSecurityPolicyReceipt } from './SecurityPolicyBroker.js';
@@ -109,7 +110,11 @@ async function safeFetchInternal(
         lookup: (
           _hostname: string,
           options: unknown,
-          callback: (err: Error | null, addressOrAddresses: unknown, family?: number) => void,
+          callback: (
+            err: NodeJS.ErrnoException | null,
+            address: string | LookupAddress[],
+            family?: number,
+          ) => void,
         ) => {
           if (options && typeof options === 'object' && (options as { all?: boolean }).all) {
             callback(null, [{ address: lockedTarget.address, family: lockedTarget.family }]);

@@ -12,11 +12,15 @@ import { promisify } from "util";
 import { requireManagementAuth, requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';
 import {
-ensureGitTagExists,
+  ensureGitTagExists,
   getAutoUpdateConfig,
+  isShallowRepository,
+  isWorktreeClean,
   launchAutoUpdate,
+  unshallowRepositoryIfNeeded,
   validateAutoUpdateRuntime,
 } from "@/lib/system/autoUpdate";
+import { ZavorthResilientUpdateSupervisor } from "../../../../../shared/runtime/updater/ZavorthResilientUpdateSupervisor.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -137,7 +141,54 @@ export async function POST(req: NextRequest) {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
         };
 
+        const supervisor = new ZavorthResilientUpdateSupervisor({
+          baseDir: process.cwd(),
+          currentVersion: current,
+        });
+        let capturedSnapshot: {
+          snapshotId: string;
+          createdAt: number;
+          backupPath: string;
+          filesCaptured: string[];
+          previousVersion: string;
+        } | null = null;
+
         try {
+          // Preflight worktree cleanliness check
+          const clean = await isWorktreeClean(execFileAsync, process.cwd());
+          if (!clean) {
+            send({
+              step: "error",
+              status: "failed",
+              message: "Refusing update: git worktree has uncommitted local changes. Commit or clean worktree before updating.",
+            });
+            controller.close();
+            return;
+          }
+
+          // Preflight snapshot of critical configurations and package manifest
+          send({
+            step: "snapshot",
+            status: "running",
+            message: "Capturing pre-flight resilient snapshot...",
+          });
+          capturedSnapshot = await supervisor.createPreflightSnapshot([".env", "package.json"]);
+          send({
+            step: "snapshot",
+            status: "done",
+            message: `Snapshot secured (${capturedSnapshot.snapshotId})`,
+          });
+
+          // Unshallow clone if repository is shallow
+          if (await isShallowRepository(execFileAsync, process.cwd())) {
+            send({
+              step: "install",
+              status: "running",
+              message: `Shallow clone detected. Unshallowing from ${config.gitRemote}...`,
+            });
+            await unshallowRepositoryIfNeeded(execFileAsync, process.cwd(), config.gitRemote);
+          }
+
           send({
             step: "install",
             status: "running",
@@ -166,14 +217,6 @@ export async function POST(req: NextRequest) {
             status: "running",
             message: `Checking out ${resolvedTargetTag}...`,
           });
-          try {
-            await execFileAsync("git", ["stash", "--include-untracked"], {
-              timeout: 30_000,
-              cwd: process.cwd(),
-            });
-          } catch (error: unknown) {// No local changes to stash.
-      logger.warn('[route] process execution failed', error);
-    }
 
           const shortHead = (
             await execFileAsync("git", ["rev-parse", "--short", "HEAD"], {
@@ -188,9 +231,9 @@ export async function POST(req: NextRequest) {
               timeout: 10_000,
               cwd: process.cwd(),
             });
-          } catch (error: unknown) {// Backup branch is best-effort only.
-      logger.warn('[route] process execution failed', error);
-    }
+          } catch (error: unknown) {
+            logger.warn('[route] process execution failed', error);
+          }
 
           await execFileAsync("git", ["checkout", resolvedTargetTag], {
             timeout: 30_000,
@@ -214,9 +257,9 @@ export async function POST(req: NextRequest) {
               timeout: 15_000,
               cwd: process.cwd(),
             });
-          } catch (error: unknown) {// .env sync is non-fatal during update.
-      logger.warn('[route] process execution failed', error);
-    }
+          } catch (error: unknown) {
+            logger.warn('[route] process execution failed', error);
+          }
 
           send({
             step: "rebuild",
@@ -236,12 +279,29 @@ export async function POST(req: NextRequest) {
               cwd: process.cwd(),
             });
             send({ step: "restart", status: "done", message: "Service restarted" });
-          } catch (error: unknown) {send({
+          } catch (error: unknown) {
+            send({
               step: "restart",
               status: "skipped",
               message: "PM2 not available — manual restart needed",
             });
           }
+
+          // Post-flight health verification
+          send({
+            step: "health",
+            status: "running",
+            message: "Running post-flight health verification...",
+          });
+          const health = await supervisor.verifyPostflightHealth();
+          if (!health.healthy) {
+            throw new Error("Post-flight health verification failed.");
+          }
+          send({
+            step: "health",
+            status: "done",
+            message: "Post-flight health verification passed",
+          });
 
           send({
             step: "complete",
@@ -254,6 +314,26 @@ export async function POST(req: NextRequest) {
         } catch (error: unknown) {
           const err = asErrorLike(error);
           const errMsg = err?.stderr || err?.message || String(err);
+
+          // Automatic rollback to pre-flight snapshot on failure
+          if (capturedSnapshot) {
+            try {
+              send({
+                step: "rollback",
+                status: "running",
+                message: `Update failure encountered: rolling back to snapshot ${capturedSnapshot.snapshotId}...`,
+              });
+              await supervisor.rollbackToSnapshot(capturedSnapshot);
+              send({
+                step: "rollback",
+                status: "done",
+                message: `Safely rolled back to snapshot ${capturedSnapshot.snapshotId}`,
+              });
+            } catch (rbErr: unknown) {
+              logger.error("[AutoUpdate] Snapshot rollback failed:", rbErr);
+            }
+          }
+
           send({ step: "error", status: "failed", message: errMsg });
           logger.error("[AutoUpdate] Source update failed:", err);
         } finally {

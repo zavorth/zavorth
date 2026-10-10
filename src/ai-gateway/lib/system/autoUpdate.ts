@@ -203,6 +203,58 @@ export async function ensureGitTagExists(
   }
 }
 
+export async function isWorktreeClean(
+  execFileImpl: ExecFileLike = execFileAsync,
+  cwd = process.cwd()
+): Promise<boolean> {
+  try {
+    const { stdout } = await execFileImpl("git", ["status", "--porcelain"], {
+      timeout: 10_000,
+      cwd,
+    });
+    return stdout.trim().length === 0;
+  } catch (error: unknown) {
+    logger.warn('[autoUpdate] worktree cleanliness check failed', error);
+    return false;
+  }
+}
+
+export async function isShallowRepository(
+  execFileImpl: ExecFileLike = execFileAsync,
+  cwd = process.cwd()
+): Promise<boolean> {
+  try {
+    const { stdout } = await execFileImpl("git", ["rev-parse", "--is-shallow-repository"], {
+      timeout: 10_000,
+      cwd,
+    });
+    return stdout.trim() === "true";
+  } catch (error: unknown) {
+    logger.warn('[autoUpdate] shallow repository check failed', error);
+    return false;
+  }
+}
+
+export async function unshallowRepositoryIfNeeded(
+  execFileImpl: ExecFileLike = execFileAsync,
+  cwd = process.cwd(),
+  gitRemote = "origin"
+): Promise<boolean> {
+  const shallow = await isShallowRepository(execFileImpl, cwd);
+  if (!shallow) return false;
+
+  try {
+    await execFileImpl("git", ["fetch", "--unshallow", gitRemote], {
+      timeout: 60_000,
+      cwd,
+    });
+    return true;
+  } catch (error: unknown) {
+    logger.warn('[autoUpdate] unshallow fetch failed', error);
+    return false;
+  }
+}
+
 export function buildNpmUpdateScript(latest: string): string {
   return [
     "set -eu",
@@ -219,7 +271,14 @@ export function buildSourceUpdateScript(latest: string, gitRemote = "origin"): s
 
   return [
     "set -eu",
-    "git stash --include-untracked 2>/dev/null || true",
+    'if [ -n "$(git status --porcelain)" ]; then',
+    '  echo "[AutoUpdate] Refusing update: git worktree has local changes. Commit or clean worktree before updating." >&2',
+    "  exit 1",
+    "fi",
+    'if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then',
+    `  echo "[AutoUpdate] Shallow repository detected; unshallowing from ${gitRemote}..."`,
+    `  git fetch --unshallow ${shellQuote(gitRemote)} 2>/dev/null || true`,
+    "fi",
     `git fetch --tags ${shellQuote(gitRemote)}`,
     `if ! git rev-parse -q --verify "refs/tags/${targetTag}" >/dev/null 2>&1; then`,
     `  echo "[AutoUpdate] Tag ${targetTag} not found." >&2`,
@@ -268,8 +327,12 @@ export function buildDockerComposeUpdateScript({
     'cd "$REPO_DIR"',
     'git config --global --add safe.directory "$REPO_DIR" >/dev/null 2>&1 || true',
     'if [ -n "$(git status --porcelain)" ]; then',
-    '  echo "[AutoUpdate] Refusing update: git worktree has local changes." >&2',
+    '  echo "[AutoUpdate] Refusing update: git worktree has local changes. Commit or clean worktree before updating." >&2',
     "  exit 1",
+    "fi",
+    'if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then',
+    '  echo "[AutoUpdate] Shallow repository detected; unshallowing from $REMOTE..."',
+    '  git fetch --unshallow "$REMOTE" 2>/dev/null || true',
     "fi",
     'git fetch --tags "$REMOTE"',
     'if ! git rev-parse -q --verify "refs/tags/$TARGET_TAG" >/dev/null 2>&1; then',
@@ -286,19 +349,25 @@ export function buildDockerComposeUpdateScript({
   ].join("\n");
 }
 
+export interface LaunchAutoUpdateOptions {
+  latest: string;
+  env?: NodeJS.ProcessEnv;
+  execFileImpl?: ExecFileLike;
+  spawnImpl?: SpawnLike;
+  existsImpl?: (targetPath: string) => Promise<boolean>;
+  supervisor?: ZavorthResilientUpdateSupervisor;
+  criticalSnapshotFiles?: string[];
+}
+
 export async function launchAutoUpdate({
   latest,
   env = process.env,
   execFileImpl = execFileAsync,
   spawnImpl = spawn,
   existsImpl = pathExists,
-}: {
-  latest: string;
-  env?: NodeJS.ProcessEnv;
-  execFileImpl?: ExecFileLike;
-  spawnImpl?: SpawnLike;
-  existsImpl?: (targetPath: string) => Promise<boolean>;
-}): Promise<AutoUpdateLaunchResult> {
+  supervisor,
+  criticalSnapshotFiles,
+}: LaunchAutoUpdateOptions): Promise<AutoUpdateLaunchResult> {
   const config = getAutoUpdateConfig(env);
   const validation = await validateAutoUpdateRuntime(config, execFileImpl, existsImpl);
 
@@ -310,6 +379,31 @@ export async function launchAutoUpdate({
       composeCommand: validation.composeCommand,
       error: validation.reason || "Auto-update runtime is not available.",
     };
+  }
+
+  // Preflight worktree hygiene check for git-based updates
+  if (config.mode === "source" || config.mode === "docker-compose") {
+    const isClean = await isWorktreeClean(execFileImpl, config.repoDir);
+    if (!isClean) {
+      return {
+        started: false,
+        channel: config.mode,
+        logPath: config.logPath,
+        composeCommand: validation.composeCommand,
+        error: "Refusing update: git worktree has uncommitted local changes.",
+      };
+    }
+
+    // Unshallow clone if running in shallow container / CI environment
+    await unshallowRepositoryIfNeeded(execFileImpl, config.repoDir, config.gitRemote);
+  }
+
+  // Preflight critical snapshot via ZavorthResilientUpdateSupervisor
+  const updateSupervisor = supervisor ?? new ZavorthResilientUpdateSupervisor({ baseDir: config.repoDir });
+  try {
+    await updateSupervisor.createPreflightSnapshot(criticalSnapshotFiles ?? [".env", "package.json"]);
+  } catch (error: unknown) {
+    logger.warn('[autoUpdate] Pre-flight snapshot warning', error);
   }
 
   const script =
@@ -338,5 +432,90 @@ export async function launchAutoUpdate({
     channel: config.mode,
     logPath: config.logPath,
     composeCommand: validation.composeCommand,
+  };
+}
+
+export interface ResilientAutoUpdateOptions {
+  targetVersion: string;
+  repoDir?: string;
+  gitRemote?: string;
+  supervisor?: ZavorthResilientUpdateSupervisor;
+  criticalSnapshotFiles?: string[];
+  execFileImpl?: ExecFileLike;
+  applyFn?: () => Promise<{ ok: boolean; newVersion?: string; error?: string }>;
+  healthChecks?: Array<() => Promise<{ name: string; ok: boolean; message?: string }>>;
+}
+
+export interface ResilientAutoUpdateResult {
+  success: boolean;
+  applied: boolean;
+  previousVersion: string;
+  targetVersion: string;
+  snapshotId: string | null;
+  rolledBack: boolean;
+  health?: ZavorthHealthCheckResult;
+  error?: string;
+}
+
+export async function executeResilientAutoUpdate(
+  options: ResilientAutoUpdateOptions
+): Promise<ResilientAutoUpdateResult> {
+  const repoDir = options.repoDir || process.cwd();
+  const execFileImpl = options.execFileImpl || execFileAsync;
+  const supervisor =
+    options.supervisor ||
+    new ZavorthResilientUpdateSupervisor({
+      baseDir: repoDir,
+      currentVersion: process.env.npm_package_version || "2.0.0",
+    });
+
+  // 1. Hygiene check
+  const isClean = await isWorktreeClean(execFileImpl, repoDir);
+  if (!isClean) {
+    return {
+      success: false,
+      applied: false,
+      previousVersion: process.env.npm_package_version || "2.0.0",
+      targetVersion: options.targetVersion,
+      snapshotId: null,
+      rolledBack: false,
+      error: "Refusing update: git worktree has uncommitted local changes.",
+    };
+  }
+
+  // 2. Unshallow if needed
+  await unshallowRepositoryIfNeeded(execFileImpl, repoDir, options.gitRemote || "origin");
+
+  // 3. Execution with preflight snapshot and automatic rollback on health or application failure
+  const execution = await supervisor.executeResilientUpdate(
+    {
+      targetVersion: options.targetVersion,
+      autoRollbackOnError: true,
+      criticalFiles: options.criticalSnapshotFiles || [".env", "package.json"],
+    },
+    {
+      applyFn: options.applyFn
+        ? async () => {
+            const res = await options.applyFn!();
+            return {
+              ok: res.ok,
+              newVersion: res.newVersion || options.targetVersion,
+              error: res.error,
+            };
+          }
+        : undefined,
+      healthChecks: options.healthChecks,
+    }
+  );
+
+  return {
+    success: execution.ok,
+    applied: execution.applied,
+    previousVersion: execution.previousVersion,
+    targetVersion: execution.newVersion,
+    snapshotId: execution.snapshotId,
+    rolledBack: !!execution.rolledBack,
+    health: execution.health,
+    error: execution.ok ? undefined : execution.message,
   };
 }

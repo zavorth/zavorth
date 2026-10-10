@@ -20,6 +20,7 @@ export interface ZavorthUpdateExecutionOptions {
   targetVersion?: string;
   autoRollbackOnError?: boolean;
   dryRun?: boolean;
+  criticalFiles?: string[];
 }
 
 export interface ZavorthUpdateExecutionResult {
@@ -238,6 +239,7 @@ export class ZavorthResilientUpdateSupervisor {
     hooks?: {
       applyFn?: () => Promise<{ ok: boolean; newVersion: string; error?: string }>;
       healthChecks?: Array<() => Promise<{ name: string; ok: boolean; message?: string }>>;
+      criticalFiles?: string[];
     },
   ): Promise<ZavorthUpdateExecutionResult> {
     const start = Date.now();
@@ -256,7 +258,9 @@ export class ZavorthResilientUpdateSupervisor {
     }
 
     // 1. Create Pre-flight Snapshot
-    const snapshot = await this.createPreflightSnapshot();
+    const snapshot = await this.createPreflightSnapshot(
+      options.criticalFiles || hooks?.criticalFiles || []
+    );
 
     // 2. Enable live daemon handoff buffering
     if (this.handoffBuffer instanceof ZavorthLiveDaemonHandoffBuffer) {
