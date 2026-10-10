@@ -39,18 +39,13 @@ export function normalizeTenantPlatform(platform: unknown, chatId: string | null
     return normalized;
   }
 
+  // Channel-agnostic: chat ids follow the '<channel>:<id>' mesh convention, so
+  // the segment before the first separator self-identifies the channel. Any
+  // channel — current or future — is recognized without a name branch here.
   const chat = String(chatId || '').trim().toLowerCase();
-  if (chat.startsWith('discord:')) {
-    return 'discord';
-  }
-  if (chat.startsWith('web:')) {
-    return 'web';
-  }
-  if (chat.startsWith('whatsapp:')) {
-    return 'whatsapp';
-  }
-  if (chat.startsWith('cli:')) {
-    return 'cli';
+  const separatorIndex = chat.indexOf(':');
+  if (separatorIndex > 0) {
+    return chat.substring(0, separatorIndex);
   }
   return 'telegram';
 }
@@ -112,23 +107,21 @@ export function normalizeTenantOnboardingStatus(
     return 'internal';
   }
 
-  const platform = String(context.platform || '').trim().toLowerCase();
-  if (platform === 'discord') {
-    if (context.publicServerMode) {
-      if (!context.guildId) {
-        return 'pending_onboarding';
-      }
-      if (context.allowedGuildIds.length > 0 && !context.allowedGuildIds.includes(context.guildId)) {
-        return 'pending_onboarding';
-      }
-      if (context.allowedChannelIds.length === 0) {
-        return 'pending_onboarding';
-      }
-      if (context.channelId && !context.allowedChannelIds.includes(context.channelId)) {
-        return 'pending_onboarding';
-      }
+  // Channel-agnostic: any surface declaring public-server semantics gates its
+  // onboarding on guild/channel allowlisting — the platform is never named.
+  if (context.publicServerMode) {
+    if (!context.guildId) {
+      return 'pending_onboarding';
     }
-    return 'ready';
+    if (context.allowedGuildIds.length > 0 && !context.allowedGuildIds.includes(context.guildId)) {
+      return 'pending_onboarding';
+    }
+    if (context.allowedChannelIds.length === 0) {
+      return 'pending_onboarding';
+    }
+    if (context.channelId && !context.allowedChannelIds.includes(context.channelId)) {
+      return 'pending_onboarding';
+    }
   }
 
   return 'ready';

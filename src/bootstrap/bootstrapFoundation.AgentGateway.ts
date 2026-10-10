@@ -8,14 +8,16 @@ import {
   createDefaultAgentWorkflowQueueStore,
 } from '../runtime/agent/index.js';
 import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
+import { ChatStreamRuntimeBridgeService } from '../services/ChatStreamRuntimeBridgeService.js';
 import { LearnedKnowledgePlaneService } from '../services/learned-knowledge/index.js';
 import type { ToolRuntimeService } from '../services/tools/ToolRuntimeService.js';
 
 /**
  * The Zavorth agent gateway: provider/model labels resolved from config,
  * the model picker contract, the composition-root LLM runtime, the default
- * run and workflow queue stores, the learned knowledge plane and the
- * channel progress runtime bridge on the gateway's event bus.
+ * run and workflow queue stores, the learned knowledge plane, the
+ * channel progress runtime bridge and the real-time chat stream bridge
+ * on the gateway's event bus.
  */
 export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): ZavorthAgentGateway {
   const agentGateway = new ZavorthAgentGateway({
@@ -35,5 +37,6 @@ export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): Z
     learnedKnowledgePlaneService: new LearnedKnowledgePlaneService({ projectRoot: config.projectRoot }),
   });
   agentGateway.addRuntimeEventBus(new ChannelProgressRuntimeBridgeService());
+  agentGateway.addRuntimeEventBus(new ChatStreamRuntimeBridgeService());
   return agentGateway;
 }
