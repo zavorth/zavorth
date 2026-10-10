@@ -6,7 +6,7 @@
 
 import { KnowledgeGraphStore } from '../../../../memory/graph/KnowledgeGraphStore.js';
 import type { GraphNode, GraphEdge, SubgraphResult, GraphSearchQuery } from '../../../../memory/graph/types.js';
-import { MemoryRecallScorer } from '../../../../services/memory/MemoryRecallScorer.js';
+import { MemoryRecallScorer } from '../../application/scoring/MemoryRecallScorer.js';
 import { normalizeText } from '../../../../shared/infrastructure/memory/normalizeText.js';
 
 interface AdjacencyEdge {

@@ -6,7 +6,7 @@ import type { HybridMemoryRecallPort, ProvenanceWritePort } from '../../../../co
 import { canActorWriteLearning } from '../../../../contracts/security/LearningWriteAuthContract.js';
 import type { GraphTraversalEngine } from '../../../../memory/graph/GraphTraversalEngine.js';
 import type { GraphNode } from '../../../../memory/graph/types.js';
-import { MemoryRecallScorer } from '../../../../services/memory/MemoryRecallScorer.js';
+import { MemoryRecallScorer } from '../scoring/MemoryRecallScorer.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export const MEMORY_RECALL_PIPELINE_CONTRACT_VERSION = 'memory-recall-pipeline/1' as const;

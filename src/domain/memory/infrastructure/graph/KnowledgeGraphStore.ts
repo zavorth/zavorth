@@ -16,7 +16,7 @@ import type {
   GraphFactStatus,
   GraphSearchQuery,
 } from '../../../../memory/graph/types.js';
-import { MemoryRecallScorer } from '../../../../services/memory/MemoryRecallScorer.js';
+import { MemoryRecallScorer } from '../../application/scoring/MemoryRecallScorer.js';
 import { toSafeNodeId, getEquivalentNodeIds } from '../../../../shared/infrastructure/memory/graphNodeId.js';
 import { logger } from '../../../../logger.js';
 

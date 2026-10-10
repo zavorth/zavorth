@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { MemoryRecallScorer } from '../../src/services/memory/MemoryRecallScorer.js';
+import { MemoryRecallScorer } from '../../src/domain/memory/application/scoring/MemoryRecallScorer.js';
 import { KnowledgeGraphStore } from '../../src/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
 import { GraphTraversalEngine } from '../../src/domain/memory/infrastructure/graph/GraphTraversalEngine.js';
 import { MemoryRecallPipelineService } from '../../src/domain/memory/application/services/MemoryRecallPipelineService.js';
