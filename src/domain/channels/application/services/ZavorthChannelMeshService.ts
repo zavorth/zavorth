@@ -9,6 +9,9 @@ import type {
   ChannelMeshSnapshotEntry,
 } from '../../../../contracts/ChannelMeshContract.js';
 import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
+import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
+import { getChannelSetupGuidanceRegistry } from '../setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { getChannelSetupActionHint } from '../setup-guidance/ChannelSetupGuidanceContract.js';
 
 import type { GatewayChannelAdapterRegistryService } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { createGatewayChannelAdapterRegistryService } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
@@ -313,51 +316,11 @@ export class ZavorthChannelMeshService {
 
   private buildActionHint(entry: ChannelAdapterStatus, policy: ChannelPolicySummary | null): string {
     const suffix = this.buildPolicyActionSuffix(policy);
-    switch (entry.id) {
-      case 'web':
-        return 'Open the remote app or use /sessionspawn web to open a derived session.';
-      case 'telegram':
-        return `Use /help in Telegram to navigate commands and keep the session alive.${suffix}`;
-      case 'discord':
-        return `Review the Discord policy and the adapter runtime before expanding rollout.${suffix}`;
-      case 'whatsapp':
-        if (entry.transport === 'webhook') {
-          return `${entry.readiness === 'ready'
-            ? 'Use /channels broadcast-test whatsapp and confirm the callback at /api/webhooks/whatsapp.'
-            : 'Complete verify token, allowed chats, and the /api/webhooks/whatsapp callback before expanding rollout.'}${suffix}`;
-        }
-        return `${entry.readiness === 'ready'
-          ? 'Use /channels broadcast-test whatsapp to validate the supervised local WhatsApp runtime.'
-          : 'Configure allowed chats and supervised local bootstrap before promising real WhatsApp operation.'}${suffix}`;
-      case 'instagram':
-        if (entry.transport === 'webhook') {
-          return `${entry.readiness === 'ready'
-            ? 'Use /channels broadcast-test instagram and confirm the callback at /api/webhooks/instagram.'
-            : 'Complete business account, verify token, allowed recipients, and the /api/webhooks/instagram callback before rollout.'}${suffix}`;
-        }
-        return `${entry.readiness === 'ready'
-          ? 'Use /channels broadcast-test instagram to validate the supervised local Instagram outbox.'
-          : 'Prepare the Meta Instagram Messaging API or allowed recipients before promising real DM delivery.'}${suffix}`;
-      case 'slack':
-        if (entry.transport === 'native') {
-          return `${entry.readiness === 'ready'
-            ? 'Use /channels broadcast-test slack and point Slack to /api/webhooks/slack.'
-            : 'Confirm bot token, allowed channels, and webhook /api/webhooks/slack before expanding rollout.'}${suffix}`;
-        }
-        return `${entry.readiness === 'ready'
-          ? 'Use /channels broadcast-test slack to validate the supervised local Slack runtime.'
-          : 'Configure allowed channels and supervised local bootstrap before promising real Slack operation.'}${suffix}`;
-      case 'signal':
-        return `Prepare signal-cli/JSON-RPC, SIGNAL_ACCOUNT_NUMBER e SIGNAL_ALLOWED_RECIPIENTS; after run /channels doctor signal.${suffix}`;
-      case 'imessage':
-        return `Start a macOS Node Host, keep it read-only, and validate IMESSAGE_ALLOWED_RECIPIENTS before allowing send.${suffix}`;
-      case 'teams':
-        return `Prepare TEAMS_APP_ID, TEAMS_TENANT_ID, secret and allowed conversations before publishing o webhook /api/webhooks/teams.${suffix}`;
-      case 'email':
-        return `Configure EMAIL_ALLOWED_RECIPIENTS for supervised local outbox; SMTP/IMAP can be added later for outbound delivery and approvals by reply.${suffix}`;
-      default:
-        return `review a readiness do channel e o adapter correspondente.${suffix}`;
-    }
+    const guidance = getChannelSetupGuidanceRegistry().get(normalizeChannelId(entry.id));
+    const hint = getChannelSetupActionHint(guidance, entry.transport, entry.readiness);
+    return hint
+      ? `${hint}${suffix}`
+      : `review a readiness do channel e o adapter correspondente.${suffix}`;
   }
 
   private buildTags(entry: ChannelAdapterStatus, policy: ChannelPolicySummary | null): string[] {

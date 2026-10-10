@@ -7,6 +7,9 @@ import type {
   ChannelMeshSnapshotEntry,
 } from '../../../../contracts/ChannelMeshContract.js';
 import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
+import { getChannelSetupGuidanceRegistry } from '../setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { getChannelSetupPrepareChecklist } from '../setup-guidance/ChannelSetupGuidanceContract.js';
 
 export type BroadcastCapableGateway = Pick<
   PlatformGatewayContract,
@@ -425,79 +428,14 @@ export class ZavorthChannelActionService {
   }
 
   private buildPrepareChecklist(selected: ChannelMeshSnapshotEntry): string[] {
-    const channelId = this.normalizeChannelId(selected.id);
-    switch (channelId) {
-      case 'slack':
-        if (selected.transport === 'native' || (selected.notes || []).some((note) => /slack web api|slack nactive|slack nativo/i.test(String(note || '')))) {
-          return [
-            'Confirm SLACK_BOT_TOKEN and SLACK_SIGNING_SECRET before receiving real events.',
-            'Point Slack to /api/webhooks/slack and validate the webhook signature.',
-            'Review SLACK_ALLOWED_CHANNEL_IDS and the target workspace before opening mesh rollout.',
-            'Use /channels broadcast-test slack to validate real outbound delivery after bootstrap.',
-          ];
-        }
-        return [
-          'Set the initial Slack transport before opening sessions_send in the mesh.',
-          'Map workspace/channel/thread policy and attachments before rollout.',
-          'Promote the Slack adapter to supervised runtime only after credential bootstrap.',
-        ];
-      case 'whatsapp':
-        if (selected.transport === 'webhook' || (selected.notes || []).some((note) => /cloud api|meta cloud api/i.test(String(note || '')))) {
-          return [
-            'Confirm WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN, and WHATSAPP_WEBHOOK_VERIFY_TOKEN.',
-            'Register /api/webhooks/whatsapp as the Cloud API callback and validate the hub.challenge.',
-            'Keep WHATSAPP_ALLOWED_CHAT_IDS aligned with chats that will receive mesh rollout.',
-            'Use /channels broadcast-test whatsapp to validate real outbound delivery after the webhook is ready.',
-          ];
-        }
-        return [
-          'Confirm WHATSAPP_ALLOWED_CHAT_IDS for chats that will receive tests.',
-          'Validate the supervised local runtime with /channels broadcast-test whatsapp before expanding rollout.',
-          'Keep the adapter in controlled local mode until promoting an official provider or dedicated bridge.',
-        ];
-      case 'instagram':
-        if (selected.transport === 'webhook' || (selected.notes || []).some((note) => /instagram messaging|meta graph|meta instagram/i.test(String(note || '')))) {
-          return [
-            'Confirm INSTAGRAM_BUSINESS_ACCOUNT_ID, INSTAGRAM_ACCESS_TOKEN, and INSTAGRAM_WEBHOOK_VERIFY_TOKEN.',
-            'Register /api/webhooks/instagram as a callback of the Meta Instagram Messaging API and validate the hub.challenge.',
-            'Keep INSTAGRAM_ALLOWED_RECIPIENT_IDS aligned with approved recipients before rollout.',
-            'Use /channels broadcast-test instagram to validate real outbound delivery after the webhook is ready.',
-          ];
-        }
-        return [
-          'Confirm INSTAGRAM_ALLOWED_RECIPIENT_IDS for recipients that will receive tests.',
-          'Set INSTAGRAM_PROVIDER=meta-messaging to activate real Meta DM.',
-          'Validate the supervised local outbox with /channels broadcast-test instagram before connecting official credentials.',
-        ];
-      case 'discord':
-        return [
-          'Review allowed guilds/channels and slash-command exposure before expanding rollout.',
-        ];
-      case 'signal':
-        return [
-          'Confirm signal-cli/JSON-RPC and a dedicated account before activating inbound/outbound.',
-          'Keep ZAVORTH_CHANNEL_POLICY_SIGNAL_OPEN=false and use a recipient allowlist.',
-          'Validate the local doctor and supervised outbox before real sending.',
-        ];
-      case 'imessage':
-        return [
-          'Start a macOS Node Host and confirm the Mac bridge snapshot.',
-          'Start with IMESSAGE_READ_ONLY=true and require approval/trust before sending.',
-          'Use a recipient allowlist to prevent invisible automation in personal conversations.',
-        ];
-      case 'teams':
-        return [
-          'Configure tenant, app id, and Teams secret before publishing the webhook.',
-          'Use allowlist by conversation id before exposing the bot to a real tenant.',
-        ];
-      case 'email':
-        return [
-          'Configure SMTP and recipient allowlist for outbound notifications.',
-          'Add IMAP only when approvals by email reply are needed.',
-        ];
-      default:
-        return ['Review policy, transport, and channel prerequisites before expanding operation.'];
-    }
+    const guidance = getChannelSetupGuidanceRegistry().get(normalizeChannelId(selected.id));
+    const declared = getChannelSetupPrepareChecklist(guidance, {
+      transport: selected.transport,
+      notes: selected.notes,
+    });
+    return declared.length > 0
+      ? declared
+      : ['Review policy, transport, and channel prerequisites before expanding operation.'];
   }
 
   private renderStatusRows(selected: ChannelMeshSnapshotEntry): string[] {

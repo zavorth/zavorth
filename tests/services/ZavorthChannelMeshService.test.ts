@@ -1,4 +1,14 @@
 ﻿import { ZavorthChannelMeshService } from '../../src/services/ZavorthChannelMeshService.js';
+import { getChannelSetupGuidanceRegistry } from '../../src/domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { slackSetupGuidance } from '../../src/domain/channels/infrastructure/transports/slack/slackSetupGuidance.js';
+import { whatsappSetupGuidance } from '../../src/domain/channels/infrastructure/transports/whatsapp/whatsappSetupGuidance.js';
+import { instagramSetupGuidance } from '../../src/domain/channels/infrastructure/transports/instagram/instagramSetupGuidance.js';
+
+// The mesh consults per-channel setup guidance declared by each channel's
+// own transport; register the declarations this suite exercises.
+getChannelSetupGuidanceRegistry().register(slackSetupGuidance);
+getChannelSetupGuidanceRegistry().register(whatsappSetupGuidance);
+getChannelSetupGuidanceRegistry().register(instagramSetupGuidance);
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
