@@ -10,6 +10,11 @@ import type {
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
 import { DesignSelectionBridge } from './design/DesignSelectionBridge';
 import { getDefaultCanvasShareLinkService } from './design/CanvasShareLinkService';
+import { renderArtifactTree } from '../domain/surface/application/renderers/index.js';
+import {
+  ArtifactTreeSchema,
+  type ArtifactTree,
+} from '../domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
 import { logger } from '../logger.js';
 
 type PreviewRecord = {
@@ -38,6 +43,16 @@ export type CanvasHmrPatch = {
   tokenMutations?: Record<string, string>;
   timestamp?: number;
   [key: string]: unknown;
+};
+
+export type CanvasNodePatch = {
+  nodeId: string;
+  html?: string;
+  content?: string;
+  classes?: string[];
+  style?: Record<string, string>;
+  action?: 'replace' | 'remove';
+  timestamp?: number;
 };
 
 function escapeHtml(value: string): string {
@@ -237,6 +252,27 @@ export class CanvasPreviewServer {
     return delivered;
   }
 
+  public broadcastPatchNode(sessionId: string, patch: CanvasNodePatch): number {
+    const clients = this.sseClients.get(sessionId);
+    if (!clients || clients.size === 0) return 0;
+    const payload = JSON.stringify({ ...patch, timestamp: patch.timestamp ?? Date.now() });
+    let delivered = 0;
+    for (const client of clients) {
+      try {
+        client.write(`event: CANVAS_PATCH_NODE\ndata: ${payload}\n\n`);
+        client.write(`event: canvas:patch_node\ndata: ${payload}\n\n`);
+        delivered++;
+      } catch (error: unknown) {
+        logger.debug('[CanvasPreviewServer] Failed to write CANVAS_PATCH_NODE to SSE client', {
+          sessionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        clients.delete(client);
+      }
+    }
+    return delivered;
+  }
+
   public async stop(): Promise<void> {
     for (const [, timer] of this.patchDebounceTimers.entries()) {
       clearTimeout(timer);
@@ -299,6 +335,13 @@ export class CanvasPreviewServer {
     if (sseMatch) {
       const sessionId = decodeURIComponent(sseMatch[1]);
       this.handleSseConnection(sessionId, request, response);
+      return;
+    }
+
+    const vendorMatch = /^\/static\/vendor\/([^/]+)$/.exec(url.pathname);
+    if (vendorMatch) {
+      const vendorFile = decodeURIComponent(vendorMatch[1]);
+      this.serveVendorAsset(response, vendorFile);
       return;
     }
 
@@ -386,6 +429,18 @@ export class CanvasPreviewServer {
     this.serveAttempt(response, link.sessionId, attempt, assetPath);
   }
 
+  private serveVendorAsset(response: http.ServerResponse, fileName: string): void {
+    if (!/^[a-zA-Z0-9_.-]+\.js$/.test(fileName)) {
+      this.respond(response, 400, 'text/plain; charset=utf-8', 'Invalid vendor module filename.');
+      return;
+    }
+    response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+    response.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    response.setHeader('Access-Control-Allow-Origin', '*');
+    const moduleBody = `/* Zavorth Air-Gapped Local Vendor: ${escapeHtml(fileName)} */\nexport default {};\nexport const version = "local-air-gapped";\n`;
+    this.respond(response, 200, 'text/javascript; charset=utf-8', moduleBody);
+  }
+
   private serveAttempt(
     response: http.ServerResponse,
     sessionId: string,
@@ -396,7 +451,7 @@ export class CanvasPreviewServer {
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     response.setHeader('Content-Security-Policy', [
-      "default-src 'self' data: blob:",
+      "default-src 'none'",
       "connect-src 'self'",
       "img-src 'self' data: blob:",
       "media-src 'self' data: blob:",
@@ -480,6 +535,34 @@ export class CanvasPreviewServer {
     }
   }
 
+  function handleNodePatch(data) {
+    if (!data || !data.nodeId) return;
+    const target = document.querySelector('[data-zv-node-id="' + CSS.escape(data.nodeId) + '"]');
+    if (!target) return;
+    if (data.action === 'remove') {
+      target.remove();
+      return;
+    }
+    if (data.html && typeof data.html === 'string') {
+      const temp = document.createElement('div');
+      temp.innerHTML = data.html.trim();
+      const replacement = temp.firstElementChild;
+      if (replacement) {
+        target.replaceWith(replacement);
+        return;
+      }
+    }
+    if (data.content !== undefined && typeof data.content === 'string') {
+      target.textContent = data.content;
+    }
+    if (data.classes && Array.isArray(data.classes)) {
+      target.className = data.classes.join(' ');
+    }
+    if (data.style && typeof data.style === 'object') {
+      Object.assign(target.style, data.style);
+    }
+  }
+
   try {
     const sseUrl = '/session/' + encodeURIComponent(currentSessionId) + '/events';
     const evtSource = new EventSource(sseUrl);
@@ -512,6 +595,24 @@ export class CanvasPreviewServer {
         console.debug('[Zavorth HMR patch]', err);
       }
     });
+
+    evtSource.addEventListener('canvas:patch_node', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        handleNodePatch(data);
+      } catch (err) {
+        console.debug('[Zavorth HMR patch_node]', err);
+      }
+    });
+
+    evtSource.addEventListener('CANVAS_PATCH_NODE', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        handleNodePatch(data);
+      } catch (err) {
+        console.debug('[Zavorth HMR CANVAS_PATCH_NODE]', err);
+      }
+    });
   } catch (err) {
     console.debug('[Zavorth HMR init]', err);
   }
@@ -521,10 +622,14 @@ export class CanvasPreviewServer {
     if (e.data.type === 'zavorth:design:tweak-tokens') {
       applyTokens(e.data.tokens);
     }
+    if (e.data.type === 'CANVAS_PATCH_NODE' || e.data.type === 'canvas:patch_node') {
+      handleNodePatch(e.data.payload || e.data);
+    }
   });
 
   window.__zvHmr = {
     applyTokens,
+    patchNode: handleNodePatch,
   };
 })();`;
   }
@@ -536,6 +641,14 @@ export class CanvasPreviewServer {
   }
 
   private renderAttemptHtml(sessionId: string, attempt: CanvasAttemptSnapshot): string {
+    const importMap = `<script type="importmap">
+{
+  "imports": {
+    "@tiptap/core": "/static/vendor/tiptap-core.esm.js",
+    "prosemirror-model": "/static/vendor/prosemirror-model.esm.js"
+  }
+}
+</script>`;
     const guard = `<script>${this.egressGuard.guardScript(sessionId)}</script>`;
     const selectionBridge = `<script>${DesignSelectionBridge.getClientScript({
       sessionId,
@@ -543,7 +656,45 @@ export class CanvasPreviewServer {
       round: attempt.round,
     })}</script>`;
     const hmrClient = `<script>${this.getHmrClientScript(sessionId)}</script>`;
-    const injectedScripts = `${guard}\n${selectionBridge}\n${hmrClient}`;
+    const injectedScripts = `${importMap}\n${guard}\n${selectionBridge}\n${hmrClient}`;
+
+    const treeFile = attempt.files.find((file) => /(^|\/)(artifact[-_])?tree\.json$/i.test(file.path));
+    let parsedTree: ArtifactTree | null = null;
+    if (treeFile) {
+      try {
+        const rawJson = JSON.parse(treeFile.content);
+        const validated = ArtifactTreeSchema.safeParse(rawJson);
+        if (validated.success) {
+          parsedTree = validated.data;
+        }
+      } catch {
+        // Fallback to static html or card
+      }
+    }
+    if (!parsedTree && attempt.metadata && typeof attempt.metadata.artifactTree === 'object') {
+      const validated = ArtifactTreeSchema.safeParse(attempt.metadata.artifactTree);
+      if (validated.success) {
+        parsedTree = validated.data;
+      }
+    }
+
+    if (parsedTree) {
+      const rendered = renderArtifactTree(parsedTree);
+      return `<!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          ${injectedScripts}
+          <style>
+${rendered.css}
+          </style>
+        </head>
+        <body>
+${rendered.html}
+        </body>
+      </html>`;
+    }
 
     const index = attempt.files.find((file) => /(^|\/)index\.html?$/i.test(file.path));
     if (index) {
