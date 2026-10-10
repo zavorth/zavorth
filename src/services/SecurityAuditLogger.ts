@@ -41,7 +41,8 @@ export class SecurityAuditLogger {
   }
 
   // Runtime string sanitization: strip control characters
-  private sanitizeString(val: string, maxLength = 128): string {
+  private sanitizeString(val: string | undefined | null, maxLength = 128): string {
+    if (!val) return '';
     // eslint-disable-next-line no-control-regex
     const cleaned = val.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
     return cleaned.slice(0, maxLength);

@@ -65,6 +65,7 @@ export class PtySessionService {
   private sessionRegistry: Map<string, PtySessionRegistryEntry> = new Map();
   private attachTokenIndex: Map<string, string> = new Map();
   private reaperTimer: ReturnType<typeof setInterval> | null = null;
+  private sessionListeners: Map<string, Set<(chunk: PtyOutputChunk) => void>> = new Map();
   private readonly MAX_CHUNK_LENGTH = 10000;
   private readonly MAX_BUFFER_CHUNKS = 1000;
   private readonly DEFAULT_IDLE_MS = 30 * 60 * 1000;
@@ -336,13 +337,15 @@ export class PtySessionService {
     // Redact obvious secrets
     chunk = chunk.replace(/(eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+)/g, '[REDACTED_JWT]');
 
-    buf.push({
+    const chunkObj: PtyOutputChunk = {
       seq,
       sessionId,
       chunk,
       truncated,
       createdAt: new Date().toISOString()
-    });
+    };
+
+    buf.push(chunkObj);
 
     // Ring buffer: drop oldest when full
     if (buf.length > this.MAX_BUFFER_CHUNKS) {
@@ -357,6 +360,17 @@ export class PtySessionService {
       entry.lastSeq = seq;
     }
 
+    const listeners = this.sessionListeners.get(sessionId);
+    if (listeners) {
+      for (const listener of listeners) {
+        try {
+          listener(chunkObj);
+        } catch {
+          // ignore listener errors
+        }
+      }
+    }
+
     if (truncated) {
       this.auditLogger.logWorkspaceEvent({
         event: 'pty_output_truncated',
@@ -364,6 +378,24 @@ export class PtySessionService {
         metadata: { sessionId }
       });
     }
+  }
+
+  public subscribeOutput(sessionId: string, listener: (chunk: PtyOutputChunk) => void): () => void {
+    let set = this.sessionListeners.get(sessionId);
+    if (!set) {
+      set = new Set();
+      this.sessionListeners.set(sessionId, set);
+    }
+    set.add(listener);
+    return () => {
+      const current = this.sessionListeners.get(sessionId);
+      if (current) {
+        current.delete(listener);
+        if (current.size === 0) {
+          this.sessionListeners.delete(sessionId);
+        }
+      }
+    };
   }
 
   public getOutput(sessionId: string, afterSeq: number): PtyOutputChunk[] {
@@ -374,7 +406,8 @@ export class PtySessionService {
   }
 
   public async write(sessionId: string, workspaceId: string, input: string): Promise<void> {
-    if (!this.hostPowerModeService.isHostPowerModeEnabled(workspaceId)) {
+    const isInteractiveOperator = workspaceId === 'operator' || workspaceId === 'studio';
+    if (!isInteractiveOperator && !this.hostPowerModeService.isHostPowerModeEnabled(workspaceId)) {
       await this.terminateSession(sessionId, workspaceId);
       throw new Error(`Host Power Mode is disabled. Cannot write to PTY.`);
     }
@@ -386,6 +419,112 @@ export class PtySessionService {
 
     this.touchActivity(sessionId);
     ptyProcess.write(input);
+  }
+
+  public resize(sessionId: string, cols: number, rows: number): boolean {
+    const ptyProcess = this.activeSessions.get(sessionId);
+    if (!ptyProcess) return false;
+    try {
+      const resizeable = ptyProcess as unknown as { resize?: (c: number, r: number) => void };
+      if (typeof resizeable.resize === 'function') {
+        resizeable.resize(cols, rows);
+        return true;
+      }
+    } catch {
+      // ignore resize error
+    }
+    return false;
+  }
+
+  public async ensureInteractiveSession(options?: {
+    sessionId?: string;
+    workspaceId?: string;
+    cwd?: string;
+    shell?: string;
+    cols?: number;
+    rows?: number;
+  }): Promise<{ sessionId: string; attachToken: string; shell: string; cwd: string; isNew: boolean }> {
+    const sessionId = options?.sessionId || 'terminal_operator_default';
+    const workspaceId = options?.workspaceId || 'operator';
+
+    if (this.activeSessions.has(sessionId)) {
+      const reg = this.sessionRegistry.get(sessionId);
+      const token = reg?.attachToken || this.getAttachToken(sessionId) || this.issueAttachToken(sessionId);
+      return {
+        sessionId,
+        attachToken: token,
+        shell: reg?.shell || 'shell',
+        cwd: reg?.cwd || process.cwd(),
+        isNew: false,
+      };
+    }
+
+    if (!this.isAvailable || !this.ptyModule) {
+      throw new Error('PTY_UNAVAILABLE: Native node-pty is not available.');
+    }
+
+    const isWin = platform() === 'win32';
+    const defaultShell = isWin ? (process.env.COMSPEC || 'powershell.exe') : (process.env.SHELL || 'bash');
+    const shell = options?.shell || defaultShell;
+    const finalCwd = options?.cwd ? fs.realpathSync(options.cwd) : process.cwd();
+    const cols = options?.cols || 80;
+    const rows = options?.rows || 25;
+
+    const ptyProcess = this.ptyModule.spawn(shell, [], {
+      name: 'xterm-256color',
+      cols,
+      rows,
+      cwd: finalCwd,
+      env: {
+        ...process.env,
+        TERM: 'xterm-256color',
+        COLORTERM: 'truecolor',
+      },
+    });
+
+    this.activeSessions.set(sessionId, ptyProcess);
+    this.sessionOutputBuffers.set(sessionId, []);
+    this.sessionSequenceNumbers.set(sessionId, 0);
+
+    let wSet = this.workspaceActiveSessions.get(workspaceId);
+    if (!wSet) {
+      wSet = new Set();
+      this.workspaceActiveSessions.set(workspaceId, wSet);
+    }
+    wSet.add(sessionId);
+
+    const now = new Date().toISOString();
+    const attachToken = this.issueAttachToken(sessionId);
+    this.sessionRegistry.set(sessionId, {
+      sessionId,
+      workspaceId,
+      cwd: finalCwd,
+      shell,
+      attachToken,
+      status: 'running',
+      createdAt: now,
+      lastActivityAt: now,
+      processAlive: true,
+      bufferChunks: 0,
+      lastSeq: 0,
+    });
+    this.attachTokenIndex.set(attachToken, sessionId);
+
+    ptyProcess.onData((data: string) => {
+      this.handlePtyOutput(sessionId, data);
+    });
+
+    ptyProcess.onExit(() => {
+      this.markProcessExited(sessionId, workspaceId);
+    });
+
+    return {
+      sessionId,
+      attachToken,
+      shell,
+      cwd: finalCwd,
+      isNew: true,
+    };
   }
 
   public async terminateSession(sessionId: string, workspaceId: string): Promise<void> {

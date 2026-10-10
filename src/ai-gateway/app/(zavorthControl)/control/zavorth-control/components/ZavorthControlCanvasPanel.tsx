@@ -55,8 +55,9 @@ import {
   ZavorthGhostCursor,
   type ZavorthGhostCursorState,
 } from './ZavorthGhostCursor.js';
+import { ZavorthControlTerminal } from './ZavorthControlTerminal.js';
 
-export { ZavorthGhostCursor, type ZavorthGhostCursorState };
+export { ZavorthGhostCursor, type ZavorthGhostCursorState, ZavorthControlTerminal };
 
 export interface CanvasDesignPin {
   readonly id: string;
@@ -2536,14 +2537,14 @@ export function ZavorthControlCanvasPanel({
 
                          <div className="zv-canvas-runner-body" aria-live="polite">
                         {executionOutput ? (
-                          <pre className={`zv-canvas-terminal-output zv-canvas-terminal-output--${executionStatus}`}>
-                            <code>{executionOutput}</code>
-                          </pre>
-                        ) : (
-                          <div className="zv-canvas-runner-placeholder">
-                            <span className="zv-canvas-runner-icon"><TerminalIcon /></span>
-                            <p>Terminal output will appear here after clicking &quot;Run in Terminal&quot;.</p>
+                          <div className="flex flex-col gap-2">
+                            <pre className={`zv-canvas-terminal-output zv-canvas-terminal-output--${executionStatus}`}>
+                              <code>{executionOutput}</code>
+                            </pre>
+                            <ZavorthControlTerminal height={220} sessionId="canvas_runner_terminal" title="Host PTY Session" />
                           </div>
+                        ) : (
+                          <ZavorthControlTerminal height={240} sessionId="canvas_runner_terminal" title="Live Host PTY Shell" />
                         )}
                       </div>
                     </div>
