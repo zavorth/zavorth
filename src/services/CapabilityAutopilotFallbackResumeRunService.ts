@@ -7,12 +7,17 @@ import type { ExecutionResult } from '../contracts/ExecutionContract.js';
 import type { Plan, PlanStep } from '../contracts/PlanContract.js';
 import type { Task } from '../contracts/TaskContract.js';
 import type { TaskSource } from '../contracts/PlatformContract.js';
+import { isTaskSource } from '../contracts/PlatformContract.js';
 import type { GatewayDecision } from '../execution/ExecutionGateway.js';
 import type {
   CapabilityFallbackHandoffResult,
   CapabilityFallbackHandoffStatus,
 } from './CapabilityAutopilotFallbackHandoffService.js';
 import type { CapabilityAutopilotExecutionGatewayLike } from './CapabilityAutopilotExecutionGatewayRunnerService.js';
+import {
+  isAffordanceEnabled,
+  resolveSurfaceProfileForChannel,
+} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 export type CapabilityFallbackResumeRunStatus =
   | 'blocked'
@@ -500,12 +505,18 @@ export class CapabilityAutopilotFallbackResumeRunService {
   }
 
   private resolveTaskSource(resumeIntent: OriginalIntentEnvelope): TaskSource {
-    // Channel attribution: the task source IS the originating surface name — not a capability decision.
+    // Task attribution: surfaces that declare first-class task source record the
+    // originating surface as the task source; everything else is attributed to
+    // the bridge. The surface name itself is data, not a branch decision.
     const surface = resumeIntent.surface;
-    if (surface === 'telegram' || surface === 'web' || surface === 'cli' || surface === 'system') {
-      return surface;
+    if (!surface) {
+      return 'bridge';
     }
-    return 'bridge';
+    const profile = resolveSurfaceProfileForChannel(surface);
+    if (!isAffordanceEnabled(profile, 'first_class_task_source')) {
+      return 'bridge';
+    }
+    return isTaskSource(surface) ? surface : 'bridge';
   }
 
   private safeId(value: string): string {

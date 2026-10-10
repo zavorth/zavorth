@@ -10,6 +10,7 @@ import { PlatformCapabilityService } from './PlatformCapabilityService.js';
 import { WebRuntimeChannelAdapter } from './GatewayRuntimeChannelAdapters.js';
 import { ChannelLongTailActivationService } from './ChannelLongTailActivationService.js';
 import { getChannelFeatureProfile } from '../channels/ChannelFeatureProfile.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../domain/channels/infrastructure/transports/registerBuiltinChannels.js';
 import { logger } from '../logger.js';
 import type {
 ChannelLongTailActivationEntry,
@@ -169,28 +170,13 @@ export class GatewayChannelAdapterRegistryService {
   }
 
   private labelFor(id: string): string {
-    switch (id) {
-      case 'telegram':
-        return 'Telegram';
-      case 'discord':
-        return 'Discord';
-      case 'whatsapp':
-        return 'WhatsApp';
-      case 'instagram':
-        return 'Instagram';
-      case 'slack':
-        return 'Slack';
-      case 'signal':
-        return 'Signal';
-      case 'imessage':
-        return 'iMessage';
-      case 'teams':
-        return 'Microsoft Teams';
-      case 'email':
-        return 'Email';
-      default:
-        return id;
-    }
+    // Channels declare their own labels in their surface descriptors; the
+    // registry consults the declaration by id and never names a channel.
+    const normalized = this.normalizeId(id);
+    const declared = BUILTIN_SURFACE_DESCRIPTORS.find(
+      (descriptor) => this.normalizeId(descriptor.id) === normalized,
+    );
+    return declared?.label || id;
   }
 
   private buildChannelMetadata(id: string, entry: PlatformCapability): Partial<ChannelAdapterStatus> {

@@ -12,6 +12,7 @@ import type {
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
 
 import { IntegrationProbeService } from './IntegrationProbeService.js';
+import { getChannelSetupGuidanceRegistry } from '../domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { SidecarStatusService } from './SidecarStatusService.js';
 import {
@@ -434,6 +435,13 @@ export class IntegrationHealthService {
       return this.looksUsableCommand(this.resolveExternalExecutorCliPath());
     }
 
+    // Channels declare their own runtime readiness predicate in their setup
+    // guidance declaration; the hub consults it and never names a channel.
+    const channelGuidance = getChannelSetupGuidanceRegistry().get(manifest.id);
+    if (channelGuidance?.isRuntimeReady) {
+      return channelGuidance.isRuntimeReady();
+    }
+
     switch (manifest.id) {
       case 'oracle-cloudflare-gemma':
         return Boolean(
@@ -457,44 +465,6 @@ export class IntegrationHealthService {
         return Boolean(this.sidecarStatusService.readSummary().ZavorthTerminal.ready);
       case 'ollama':
         return Boolean(this.resolveOllamaHost());
-      case 'telegram':
-        return Boolean(String(config.telegramBotToken || '').trim() && (config.allowedUserIds || []).length > 0);
-      case 'discord':
-        return Boolean(
-          String(config.discordBotToken || '').trim()
-          && (
-            config.discordPublicServerMode
-            || ((config.discordAllowedGuildIds || []).length > 0 && (config.discordOwnerUserIds || []).length > 0)
-          ),
-        );
-      case 'slack':
-        if (!config.slackEnabled) {
-          return false;
-        }
-        if (config.slackTransport === 'local' || String(config.slackTransport) === 'stub') {
-          return true;
-        }
-        return Boolean(
-          config.slackTransport === 'native'
-          && String(config.slackBotToken || '').trim()
-          && String(config.slackSigningSecret || '').trim()
-          && (config.slackAllowedChannelIds || []).length > 0,
-        );
-      case 'whatsapp':
-        if (!config.whatsappEnabled) {
-          return false;
-        }
-        if (config.whatsappProvider === 'local') {
-          return true;
-        }
-        if (config.whatsappProvider === 'baileys') {
-          return Boolean(String(config.whatsappSessionDir || '').trim());
-        }
-        return Boolean(
-          String(config.whatsappPhoneNumberId || '').trim()
-          && String(config.whatsappAccessToken || '').trim()
-          && String(config.whatsappWebhookVerifyToken || '').trim(),
-        );
       case 'composio':
         return Boolean(String(process.env.COMPOSIO_API_KEY || '').trim());
       case 'nango':

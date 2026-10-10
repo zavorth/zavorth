@@ -19,6 +19,10 @@ import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptS
 import type { CapabilityPreflightHintResult } from './CapabilityAutopilotPreflightHintService.js';
 import { CapabilityAutopilotPreflightHintService } from './CapabilityAutopilotPreflightHintService.js';
 import {
+  isAffordanceEnabled,
+  resolveSurfaceProfileForChannel,
+} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import {
   CapabilityAutopilotPreflightSurfaceService,
   type CapabilityPreflightSurfacePayload,
 } from './CapabilityAutopilotPreflightSurfaceService.js';
@@ -261,9 +265,12 @@ export class CapabilityAutopilotPreflightEntrypointService {
     });
     const surfaces = new Set(input.payloads.map((payload) => payload.surface));
     const missingSurfaces = input.expectedSurfaces.filter((surface) => !surfaces.has(surface));
-    // Gap: kept by name — the 420 contract belongs to telegram/mobile only; plain-text
-    // or maxTextLength predicates would pull chat(700)/api(full) in and fail the check.
-    const compactPayloads = input.payloads.filter((payload) => payload.surface === 'telegram' || payload.surface === 'mobile');
+    // The 420 contract is enforced on every surface that declared a compact
+    // body limit within it (the payload metadata carries the declared limit).
+    const compactPayloads = input.payloads.filter(
+      (payload) => typeof payload.metadata.compactBodyLimit === 'number'
+        && payload.metadata.compactBodyLimit <= 420,
+    );
 
     return [
       this.check(
@@ -398,7 +405,11 @@ export class CapabilityAutopilotPreflightEntrypointService {
   }
 
   private resolveReceiptSurface(surfaces: CapabilityAutopilotSurface[]): CapabilityAutopilotSurface {
-    return surfaces.includes('cli') ? 'cli' : surfaces[0] || 'cli';
+    // Prefer the first surface that declared terminal command actions; fall
+    // back to the first surface in the caller's list, then to the terminal.
+    const terminalSurface = surfaces.find((surface) =>
+      isAffordanceEnabled(resolveSurfaceProfileForChannel(surface), 'terminal_command_actions'));
+    return terminalSurface ?? surfaces[0] ?? 'cli';
   }
 
   private containsProbe(serialized: string, value: string | null): boolean {

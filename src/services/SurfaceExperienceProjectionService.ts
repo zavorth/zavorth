@@ -3,6 +3,7 @@ import type {
   SurfaceExperienceBundle,
   SurfaceExperienceProjection,
 } from '../contracts/ProfileManifestContract.js';
+import { resolveSurfaceExperiencePresentation } from '../domain/surface/application/surface-affordance/SurfaceExperiencePresentationCatalog.js';
 import { ProfileEnforcementReceiptService } from './ProfileEnforcementReceiptService.js';
 
 export type SurfaceExperienceProjectionInput = {
@@ -55,18 +56,11 @@ export class SurfaceExperienceProjectionService {
   }
 
   private guidanceFor(surface: string, bundle: SurfaceExperienceBundle): string {
-    switch (surface) {
-      case 'telegram':
-        return 'Keep messages compact, actionable and approval-first.';
-      case 'zavorthControl':
-      case 'web':
-        return 'Show visual state, receipts, approvals and history without blocking conversation.';
-      case 'api':
-        return 'Return stable structured data and avoid presentation-only wording.';
-      case 'cli':
-      default:
-        return `${bundle.description || 'Use the terminal as the primary conversational control surface.'}`;
+    const declared = resolveSurfaceExperiencePresentation(surface);
+    if (declared?.guidance) {
+      return declared.guidance;
     }
+    return `${bundle.description || 'Use the terminal as the primary conversational control surface.'}`;
   }
 }
 
@@ -80,17 +74,5 @@ function unique(values: string[]): string[] {
 }
 
 function labelForSurface(surface: string): string {
-  switch (surface) {
-    case 'cli':
-      return 'Terminal';
-    case 'zavorthControl':
-    case 'web':
-      return 'ZavorthControl';
-    case 'telegram':
-      return 'Telegram';
-    case 'api':
-      return 'API';
-    default:
-      return surface;
-  }
+  return resolveSurfaceExperiencePresentation(surface)?.label ?? surface;
 }

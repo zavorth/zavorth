@@ -4,6 +4,11 @@ import type {
   CapabilityPreflightDispatchReceipt,
   CapabilityPreflightDispatchReceiptSnapshot,
 } from './CapabilityAutopilotPreflightDispatchReceiptService.js';
+import {
+  getAffordanceLimits,
+  isAffordanceEnabled,
+  resolveSurfaceProfileForChannel,
+} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 export type CapabilityPreflightDispatchAdapterKind =
   | 'cli_command_preview'
@@ -200,22 +205,24 @@ export class CapabilityAutopilotPreflightDispatchAdapterService {
   private resolveAdapterKind(
     receipt: CapabilityPreflightDispatchReceipt,
   ): CapabilityPreflightDispatchAdapterKind {
-    // Gap: kept by name — adapter kinds are surface-named wire protocols
-    // (cli command / web route / api descriptor / callback acks), not capabilities.
-    if (receipt.sourceSurface === 'cli' && receipt.target.command) {
+    // Adapter kinds are resolved from the surface's declared affordances: the
+    // surfaces declare their action transports (terminal commands, programmatic
+    // descriptors, deep-link routes, callback protocols) in their profiles.
+    const profile = resolveSurfaceProfileForChannel(receipt.sourceSurface);
+    if (isAffordanceEnabled(profile, 'terminal_command_actions') && receipt.target.command) {
       return 'cli_command_preview';
     }
-    if (receipt.sourceSurface === 'web' || receipt.sourceSurface === 'mobile') {
-      return 'web_route_intent';
-    }
-    if (receipt.sourceSurface === 'api') {
+    if (isAffordanceEnabled(profile, 'programmatic_operator_actions')) {
       return 'api_operation_descriptor';
     }
-    if (receipt.sourceSurface === 'chat') {
-      return 'chat_callback_ack';
+    if (isAffordanceEnabled(profile, 'deep_link_routes')) {
+      return 'web_route_intent';
     }
-    if (receipt.sourceSurface === 'telegram') {
-      return 'telegram_callback_ack';
+    const callbackProtocol = getAffordanceLimits(profile, 'callback_action_payloads')?.protocolId;
+    if (isAffordanceEnabled(profile, 'callback_action_payloads') && callbackProtocol) {
+      if (callbackProtocol === 'chat_callback_ack' || callbackProtocol === 'telegram_callback_ack') {
+        return callbackProtocol;
+      }
     }
     return 'manual_operator_prompt';
   }

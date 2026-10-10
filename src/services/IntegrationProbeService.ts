@@ -13,6 +13,7 @@ import type {
 } from '../contracts/IntegrationHubContract.js';
 import type { ChannelProviderDoctorReport } from './ChannelProviderDoctorService.js';
 import { ChannelProviderDoctorService } from './ChannelProviderDoctorService.js';
+import { getChannelSetupGuidanceRegistry } from '../domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { IntegrationConnectorMeshService } from './IntegrationConnectorMeshService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { SidecarStatusService } from './SidecarStatusService.js';
@@ -102,6 +103,12 @@ export class IntegrationProbeService {
   }
 
   private async runProbeForManifest(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
+    // Channels that declare a provider probe are probed through the channel
+    // provider doctor instead of a transport-specific probe.
+    const channelGuidance = getChannelSetupGuidanceRegistry().get(manifest.id);
+    if (channelGuidance?.channelProviderProbe) {
+      return this.runChannelProviderProbe(manifest);
+    }
     switch (manifest.id) {
       case 'oracle-cloudflare-gemma':
         return this.runOracleCloudflareGemmaProbe(manifest);
@@ -122,11 +129,6 @@ export class IntegrationProbeService {
         return this.runExternalExecutorProbe(manifest);
       case 'ollama':
         return this.runOllamaProbe(manifest);
-      case 'telegram':
-      case 'discord':
-      case 'slack':
-      case 'whatsapp':
-        return this.runChannelProviderProbe(manifest);
       case 'composio':
       case 'nango':
       case 'pipedream':
@@ -642,28 +644,14 @@ export class IntegrationProbeService {
     mode: ChannelProviderDoctorReport['items'][number]['mode'],
     report: ChannelProviderDoctorReport,
   ): string | null {
-    switch (integrationId) {
-      case 'telegram':
-        return String(config.telegramBotToken || '').trim() ? 'https://api.telegram.org/bot<token>/getMe'
-          : report.command;
-      case 'discord':
-        return String(config.discordBotToken || '').trim() ? 'https://discord.com/api/v10/users/@me'
-          : report.command;
-      case 'slack':
-        return mode === 'native'
-          ? `${String(config.slackApiBaseUrl || 'https://slack.com/api').trim().replace(/\/+$/, '')}/auth.test`
-          : String(config.slackStatusFile || '').trim() || report.command;
-      case 'whatsapp':
-        if (mode === 'cloud-api') {
-          return `https://graph.facebook.com/${String(config.whatsappCloudApiVersion || 'v20.0').trim()}/<phone-number-id>`;
-        }
-        if (mode === 'baileys') {
-          return String(config.whatsappSessionDir || '').trim() || report.command;
-        }
-        return String(config.whatsappStatusFile || '').trim() || report.command;
-      default:
-        return report.command;
+    const guidance = getChannelSetupGuidanceRegistry().get(integrationId);
+    if (guidance?.resolveProbeCheckedTarget) {
+      return guidance.resolveProbeCheckedTarget({
+        mode: String(mode || ''),
+        fallbackTarget: report.command,
+      });
     }
+    return report.command;
   }
 
   private persist(snapshot: IntegrationProbeSnapshot): void {

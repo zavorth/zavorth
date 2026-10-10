@@ -7,6 +7,11 @@ import type {
   CapabilitySurfaceUxPayload,
 } from '../contracts/CapabilityAutopilotContract.js';
 import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
+import {
+  getAffordanceLimits,
+  isAffordanceEnabled,
+  resolveSurfaceProfileForChannel,
+} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 type CapabilityAutopilotReceiptLike = Pick<CapabilityAutopilotReceiptService, 'buildCapabilityReceipt'>;
 
@@ -20,10 +25,6 @@ export type CapabilityAutopilotSurfaceUxRuntime = {
   now?: () => Date;
   receiptService?: CapabilityAutopilotReceiptLike;
 };
-
-// Gap: kept by name — {chat, telegram, mobile} spans plain(3500) + chat-interactive(4096)
-// profile classes while excluding other members (api/system), so no capability predicate is faithful.
-const COMPACT_SURFACES = new Set<CapabilityAutopilotSurface>(['chat', 'telegram', 'mobile']);
 
 export class CapabilityAutopilotSurfaceUxService {
   private readonly now: () => Date;
@@ -65,7 +66,7 @@ export class CapabilityAutopilotSurfaceUxService {
       tone: this.resolveTone(stage, input.receipt),
       headline: this.buildHeadline(input.receipt, surface, audience),
       body: this.buildBody(input.receipt, surface, audience),
-      technicalBody: audience === 'technical_operator' || surface === 'api'
+      technicalBody: audience === 'technical_operator' || this.isProgrammaticOperatorActions(surface)
         ? input.receipt.technicalSummary
         : null,
       permissionSummary: permissionCount > 0
@@ -82,7 +83,7 @@ export class CapabilityAutopilotSurfaceUxService {
         sourceReceiptId: input.receipt.receiptId,
         permissionCount,
         fallbackCount,
-        compact: COMPACT_SURFACES.has(surface),
+        compact: this.isCompactPresentation(surface),
       },
     };
   }
@@ -93,6 +94,22 @@ export class CapabilityAutopilotSurfaceUxService {
     audience: CapabilityAutopilotAudience = receipt.audience,
   ): CapabilitySurfaceUxPayload[] {
     return surfaces.map((surface) => this.buildPayload({ receipt, surface, audience }));
+  }
+
+  private isCompactPresentation(surface: CapabilityAutopilotSurface): boolean {
+    return isAffordanceEnabled(resolveSurfaceProfileForChannel(surface), 'compact_presentation');
+  }
+
+  private isProgrammaticOperatorActions(surface: CapabilityAutopilotSurface): boolean {
+    return isAffordanceEnabled(resolveSurfaceProfileForChannel(surface), 'programmatic_operator_actions');
+  }
+
+  private isTerminalCommandActions(surface: CapabilityAutopilotSurface): boolean {
+    return isAffordanceEnabled(resolveSurfaceProfileForChannel(surface), 'terminal_command_actions');
+  }
+
+  private compactBodyLimit(surface: CapabilityAutopilotSurface): number | null {
+    return getAffordanceLimits(resolveSurfaceProfileForChannel(surface), 'compact_presentation')?.maxTextLength ?? null;
   }
 
   private resolveTone(
@@ -116,13 +133,13 @@ export class CapabilityAutopilotSurfaceUxService {
     surface: CapabilityAutopilotSurface,
     audience: CapabilityAutopilotAudience,
   ): string {
-    if (surface === 'api') {
+    if (this.isProgrammaticOperatorActions(surface)) {
       return `${receipt.capabilityId}:${receipt.stage}`;
     }
     if (audience === 'technical_operator') {
       return receipt.headline;
     }
-    if (COMPACT_SURFACES.has(surface) && receipt.stage === 'permission') {
+    if (this.isCompactPresentation(surface) && receipt.stage === 'permission') {
       return `${receipt.capabilityLabel} needs permission.`;
     }
     return receipt.headline;
@@ -144,13 +161,9 @@ export class CapabilityAutopilotSurfaceUxService {
     }
 
     const text = chunks.filter(Boolean).join(' ');
-    // Gap: kept by name — mobile(420) and chat(700) share the same plain profile, so
-    // no profile limit distinguishes them; telegram is not plain-text at all.
-    if (surface === 'telegram' || surface === 'mobile') {
-      return this.truncate(text, 420);
-    }
-    if (surface === 'chat') {
-      return this.truncate(text, 700);
+    const compactLimit = this.compactBodyLimit(surface);
+    if (compactLimit !== null) {
+      return this.truncate(text, compactLimit);
     }
     return text;
   }
@@ -159,7 +172,7 @@ export class CapabilityAutopilotSurfaceUxService {
     receipt: CapabilityReceipt,
     surface: CapabilityAutopilotSurface,
   ): string[] {
-    const entries = COMPACT_SURFACES.has(surface)
+    const entries = this.isCompactPresentation(surface)
       ? receipt.timeline.slice(-3)
       : receipt.timeline;
     return entries.map((entry) => `${entry.stage}:${entry.status}:${entry.summary}`);
@@ -169,6 +182,8 @@ export class CapabilityAutopilotSurfaceUxService {
     receipt: CapabilityReceipt,
     surface: CapabilityAutopilotSurface,
   ): CapabilitySurfaceUxAction[] {
+    const machineLabels = this.isProgrammaticOperatorActions(surface);
+    const terminalCommands = this.isTerminalCommandActions(surface);
     const actions: CapabilitySurfaceUxAction[] = [];
     const routeBase = this.routeBase(surface, receipt);
     const commandBase = `npm run capability-autopilot -- --capability=${receipt.capabilityId}`;
@@ -176,9 +191,9 @@ export class CapabilityAutopilotSurfaceUxService {
     actions.push(this.action({
       id: 'view-details',
       kind: 'view_details',
-      label: surface === 'api' ? 'view_details' : 'Ver detalhes',
+      label: machineLabels ? 'view_details' : 'Ver detalhes',
       description: 'Open readiness, diagnostics, plan, and timeline.',
-      command: surface === 'cli' ? commandBase : null,
+      command: terminalCommands ? commandBase : null,
       route: routeBase,
       callbackData: this.callback(surface, receipt, 'details'),
     }));
@@ -187,16 +202,16 @@ export class CapabilityAutopilotSurfaceUxService {
       actions.push(this.action({
         id: 'approve-permission',
         kind: 'approve_permission',
-        label: surface === 'api' ? 'approve_permission' : 'Approve',
+        label: machineLabels ? 'approve_permission' : 'Approve',
         description: 'Approve only the scopes listed in the repair plan.',
-        command: surface === 'cli' ? `npm run capability-autopilot:runner -- --capability=${receipt.capabilityId}` : null,
+        command: terminalCommands ? `npm run capability-autopilot:runner -- --capability=${receipt.capabilityId}` : null,
         route: this.appendRoute(routeBase, 'approve'),
         callbackData: this.callback(surface, receipt, 'approve'),
       }));
       actions.push(this.action({
         id: 'reject-permission',
         kind: 'reject_permission',
-        label: surface === 'api' ? 'reject_permission' : 'Rejeitar',
+        label: machineLabels ? 'reject_permission' : 'Rejeitar',
         description: 'Reject repair and keep the capability blocked.',
         command: null,
         route: this.appendRoute(routeBase, 'reject'),
@@ -208,9 +223,9 @@ export class CapabilityAutopilotSurfaceUxService {
       actions.push(this.action({
         id: 'run-validation',
         kind: 'run_validation',
-        label: surface === 'api' ? 'run_validation' : 'validate',
+        label: machineLabels ? 'run_validation' : 'validate',
         description: 'Recalcular readiness before resume o request original.',
-        command: surface === 'cli' ? `npm run capability-autopilot:resume -- --capability=${receipt.capabilityId}` : null,
+        command: terminalCommands ? `npm run capability-autopilot:resume -- --capability=${receipt.capabilityId}` : null,
         route: this.appendRoute(routeBase, 'validate'),
         callbackData: this.callback(surface, receipt, 'validate'),
       }));
@@ -220,7 +235,7 @@ export class CapabilityAutopilotSurfaceUxService {
       actions.push(this.action({
         id: `fallback-${fallback.id}`,
         kind: 'choose_fallback',
-        label: surface === 'api' ? `fallback:${fallback.id}` : fallback.label,
+        label: machineLabels ? `fallback:${fallback.id}` : fallback.label,
         description: fallback.reason,
         route: this.appendRoute(routeBase, `fallback/${fallback.id}`),
         callbackData: this.callback(surface, receipt, `fallback:${fallback.id}`),
@@ -237,9 +252,9 @@ export class CapabilityAutopilotSurfaceUxService {
       actions.push(this.action({
         id: 'resume-intent',
         kind: 'resume_intent',
-        label: surface === 'api' ? 'resume_intent' : 'Resume request',
+        label: machineLabels ? 'resume_intent' : 'Resume request',
         description: 'resumes the original request preserved in the receipt.',
-        command: surface === 'cli' ? `npm run capability-autopilot:resume -- --capability=${receipt.capabilityId}` : null,
+        command: terminalCommands ? `npm run capability-autopilot:resume -- --capability=${receipt.capabilityId}` : null,
         route: this.appendRoute(routeBase, 'resume'),
         callbackData: this.callback(surface, receipt, 'resume'),
       }));
@@ -274,15 +289,11 @@ export class CapabilityAutopilotSurfaceUxService {
   }
 
   private routeBase(surface: CapabilityAutopilotSurface, receipt: CapabilityReceipt): string | null {
-    // Gap: kept by name — mobile resolves to the plain profile yet carries the
-    // web-app route transport; no affordance expresses deep-link route navigation.
-    if (surface === 'api') {
-      return `/api/capabilities/${receipt.capabilityId}/autopilot`;
-    }
-    if (surface === 'web' || surface === 'mobile') {
-      return `/capabilities/${receipt.capabilityId}/autopilot`;
-    }
-    return null;
+    const routePrefix = getAffordanceLimits(
+      resolveSurfaceProfileForChannel(surface),
+      'deep_link_routes',
+    )?.routePrefix;
+    return routePrefix ? `${routePrefix}/${receipt.capabilityId}/autopilot` : null;
   }
 
   private appendRoute(routeBase: string | null, suffix: string): string | null {
@@ -297,9 +308,7 @@ export class CapabilityAutopilotSurfaceUxService {
     receipt: CapabilityReceipt,
     action: string,
   ): string | null {
-    // Gap: kept by name — 'chat' carries the callback transport (plain profile says
-    // no buttons), so supportsInlineButtons would strip its deployed callback acks.
-    if (surface !== 'telegram' && surface !== 'chat') {
+    if (!isAffordanceEnabled(resolveSurfaceProfileForChannel(surface), 'callback_action_payloads')) {
       return null;
     }
     return `capability_autopilot:${receipt.capabilityId}:${receipt.receiptId}:${action}`;
