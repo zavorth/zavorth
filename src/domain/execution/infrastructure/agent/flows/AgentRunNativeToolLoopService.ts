@@ -1,0 +1,1089 @@
+import { AgentRunToolCallRepair, COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME, type ToolCallRepair, type ToolCatalogState } from './AgentRunToolCallRepair.js';
+import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolResolver.js';
+import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
+import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../providers/ILlmProvider.js';
+import { ContextCompactionService } from '../../../../../services/ContextCompactionService.js';
+import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../services/llm/LlmRuntimeService.js';
+import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentLlmRuntime } from './AgentRunLlmRuntimeExecutor.js';
+import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
+import type { CreateZavorthMutationPlanInput } from '../../../../../services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../services/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
+import { containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../security/UntrustedContent.js';
+import {
+  isSafeObservationTool,
+  mapToolCallToEffectDecision,
+  ToolEffectRegistry,
+  type ToolEffectMapping,
+} from '../../../../../tools/governance/index.js';
+import type { RuntimePolicyBundle } from '../../../../../contracts/ProfileManifestContract.js';
+import { ProfileEnforcementReceiptService } from '../../../../../services/ProfileEnforcementReceiptService.js';
+import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/index.js';
+import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
+import {
+  buildSpeculativeAutonomyReceipt,
+  ZavorthSpeculativeAutonomyService,
+  type PrepareZavorthSpeculativeAutonomyInput,
+  type ZavorthSpeculativeAutonomyResult,
+} from '../../../../../autonomy/ZavorthSpeculativeAutonomyService.js';
+import { Type2SpeculativeReflectionService } from '../../../../../autonomy/Type2SpeculativeReflectionService.js';
+
+import {
+  resolveCanvasSessionServiceForRuntime,
+  syncSpeculativeAutonomyToCanvas,
+  type CanvasSpeculativeAutonomySyncService,
+  type CanvasSpeculativeAutonomySyncSnapshot,
+} from '../../../../../services/CanvasRuntimeSyncService.js';
+import { ZavorthTerminalBackendsService } from '../../../../../services/ZavorthTerminalBackendsService.js';
+import { buildStructuredToolFailurePlan } from './StructuredToolFailurePlan.js';
+import {
+  clampText,
+  delay,
+  estimateMessagesChars,
+  isTransientToolError,
+  matchesAnyAlias,
+  normalizeText,
+  normalizeToolArguments,
+  normalizeToolKey,
+  numberFromUnknown,
+  recordOrNull,
+  similarityScore,
+  summarizeToolDefinition,
+  truthy,
+  uniqueToolDefinitions,
+} from './AgentRunNativeToolLoopUtils.js';
+import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
+import { logger } from '../../../../../logger.js';
+import {
+  OperatorContinuityKernel,
+  decisionFromEffectBoundary,
+  resultFromToolOutcome,
+} from '../../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../security/AgentToolSecurityCatalog.js';
+import {
+  isDestructiveExposureTool,
+  isFullProfileSecurityExposable,
+  isProfileAlwaysExpose,
+  isWriteLikeExposureTool,
+  rankingBoostForProfile,
+  resolveExposureProfile,
+  resolveMaxExposedTools,
+  type ToolExposureProfileName,
+} from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
+import {
+  applyDynamicSchemaOverrides,
+  isToolAvailable,
+} from '../../../../../services/ToolAvailabilityService.js';
+import { filterToolsByPolicy } from '../../../../../services/ToolPolicyPipeline.js';
+import { withLlmAbortSource } from './LlmAbortSource.js';
+import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
+import {
+  buildDeferredToolEffectMessage,
+  buildMutationPlanMetadata,
+  buildProviderNativeFallbackToolCalls,
+  buildToolEffectBoundaryMetadata,
+  buildToolEvent,
+  buildToolMessage,
+  enrichNativeToolArgs,
+  extractCommandsFromToolArgs,
+  extractWorkspaceWritesFromToolArgs,
+  resolveMutationDomain,
+  resolveSpeculativeSandboxIsolation,
+  resolveTerminalBackend,
+  resolveToolAliases,
+} from './AgentRunNativeToolLoopHelpers.js';
+import { ZavorthUniversalToolCallingAdapterService } from '../../../../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { ZavorthTokenEconomyPipeline } from '../../../../../application/tokens/ZavorthTokenEconomyPipeline.js';
+
+export type NativeToolLoopStats = {
+  requested: number;
+  executed: number;
+  nativeExecuted: number;
+  denied: number;
+  failed: number;
+  rounds: number;
+  maxRounds: number;
+  safeObservations: number;
+  effectBoundaryDenied: number;
+  sideEffectsDeferred: number;
+  repairedToolCalls: number;
+  unknownToolCalls: number;
+  catalogSearches: number;
+  catalogMaterializedTools: number;
+  planningCalls: number;
+  compactions: number;
+  truncatedToolMessages: number;
+  retriedToolCalls: number;
+  successfulRetries: number;
+  stopReasonRecoveries: number;
+  emulatedExtracted: number;
+  emulatedExecuted: number;
+};
+
+/** How a single tool call inside a native tool-loop round ended. */
+export type AgentRoundToolOutcome =
+  | 'executed'
+  | 'denied'
+  | 'failed'
+  | 'deferred'
+  | 'unknown_tool'
+  | 'catalog'
+  | 'planning';
+
+export type AgentRoundReceiptCall = {
+  toolCallId: string;
+  name: string;
+  status: AgentRoundToolOutcome;
+  repaired: boolean;
+  durationMs?: number;
+};
+
+/** One receipt per governed tool-loop round: calls, outcomes and provenance. */
+export type AgentRoundReceipt = {
+  round: number;
+  source: 'declared' | 'provider_native_fallback' | 'emulated';
+  startedAt: string;
+  endedAt: string;
+  durationMs: number;
+  calls: AgentRoundReceiptCall[];
+};
+
+/** Normalized end-of-turn state for the official agent loop. */
+export type AgentTurnState = {
+  contractVersion: 'agent-turn-state/v1';
+  rounds: number;
+  maxRounds: number;
+  requested: number;
+  executed: number;
+  nativeExecuted: number;
+  emulatedExecuted: number;
+  emulatedExtracted: number;
+  denied: number;
+  failed: number;
+  repairedToolCalls: number;
+  retriedToolCalls: number;
+  successfulRetries: number;
+  compactions: number;
+  truncatedToolMessages: number;
+  stopReasonRecoveries: number;
+  safeObservations: number;
+  effectBoundaryDenied: number;
+  sideEffectsDeferred: number;
+  approvalDeferred: boolean;
+  aborted: boolean;
+};
+
+export type NativeToolLoopResult = {
+  result: LlmRuntimeResult;
+  evidenceTexts: string[];
+  toolReceiptCount: number;
+  stats: NativeToolLoopStats;
+  roundReceipts: AgentRoundReceipt[];
+  turnState: AgentTurnState;
+  events: Array<
+    Omit<UniversalAgentEvent, 'runId' | 'createdAt' | 'id'> & Partial<Pick<UniversalAgentEvent, 'id' | 'createdAt'>>
+  >;
+};
+
+type Runtime = {
+  llmRuntime: UniversalAgentLlmRuntime | null;
+  toolRuntime: UniversalAgentToolRuntime | null;
+  requestBuilder: AgentRunLlmRequestBuilder;
+  mutationPlaneService?: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
+  speculativeAutonomyService?: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
+  canvasSessionService?: CanvasSpeculativeAutonomySyncService | null;
+  terminalBackendsService?: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
+  continuityKernel?: OperatorContinuityKernel;
+  emulationAdapter?: ZavorthUniversalToolCallingAdapterService | null;
+};
+
+const MAX_NATIVE_TOOL_ROUNDS = 5;
+const HARD_NATIVE_TOOL_ROUNDS = 12;
+const MAX_NATIVE_TOOL_CALLS_PER_ROUND = 8;
+
+const MAX_CATALOG_MATERIALIZED_TOOLS = 4;
+const NATIVE_TOOL_CONTEXT_CHARS = 60_000;
+
+
+const TOOL_EFFECT_REGISTRY = new ToolEffectRegistry();
+
+
+
+
+
+
+
+
+
+
+
+type ExecuteToolAttemptResult = {
+  output: string;
+  attempts: number;
+};
+
+export class AgentRunNativeToolLoopService {
+  private readonly llmRuntime: UniversalAgentLlmRuntime | null;
+  private readonly toolRuntime: UniversalAgentToolRuntime | null;
+  private readonly requestBuilder: AgentRunLlmRequestBuilder;
+  private readonly mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
+  private readonly speculativeAutonomy: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
+  private readonly canvasSessions: CanvasSpeculativeAutonomySyncService | null;
+  private readonly terminalBackends: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
+  private readonly continuityKernel: OperatorContinuityKernel;
+  private readonly profileReceipts = new ProfileEnforcementReceiptService();
+  private readonly toolCatalogByRun = new Map<string, ToolCatalogState>();
+  private readonly compactionService = new ContextCompactionService();
+  private readonly emulationAdapter: ZavorthUniversalToolCallingAdapterService | null;
+  private readonly tokenEconomyPipeline: ZavorthTokenEconomyPipeline;
+  private readonly toolCallRepair: AgentRunToolCallRepair;
+  private readonly toolResolver: AgentRunToolResolver;
+  private readonly speculativeExecutor: AgentRunSpeculativeExecutor;
+
+  constructor(runtime: Runtime) {
+    this.llmRuntime = runtime.llmRuntime;
+    this.toolRuntime = runtime.toolRuntime;
+    this.requestBuilder = runtime.requestBuilder;
+    this.mutationPlane =
+      runtime.mutationPlaneService === null ? null : runtime.mutationPlaneService || new ZavorthMutationPlaneService();
+    this.speculativeAutonomy =
+      runtime.speculativeAutonomyService === null
+        ? null
+        : runtime.speculativeAutonomyService || new ZavorthSpeculativeAutonomyService();
+    this.canvasSessions =
+      runtime.canvasSessionService === null
+        ? null
+        : runtime.canvasSessionService || resolveCanvasSessionServiceForRuntime();
+    this.terminalBackends =
+      runtime.terminalBackendsService === null
+        ? null
+        : runtime.terminalBackendsService || new ZavorthTerminalBackendsService();
+    this.continuityKernel = runtime.continuityKernel || new OperatorContinuityKernel();
+    this.tokenEconomyPipeline = new ZavorthTokenEconomyPipeline({
+      compactionService: this.compactionService,
+    });
+    this.emulationAdapter = runtime.emulationAdapter === null
+      ? null
+      : runtime.emulationAdapter || new ZavorthUniversalToolCallingAdapterService();
+    this.toolCallRepair = new AgentRunToolCallRepair(this.toolCatalogByRun);
+    this.toolResolver = new AgentRunToolResolver({
+      toolRuntime: this.toolRuntime,
+      requestBuilder: this.requestBuilder,
+      toolEffectRegistry: TOOL_EFFECT_REGISTRY,
+      toolCatalogByRun: this.toolCatalogByRun,
+    });
+    this.speculativeExecutor = new AgentRunSpeculativeExecutor({
+      mutationPlane: this.mutationPlane,
+      speculativeAutonomy: this.speculativeAutonomy,
+      canvasSessions: this.canvasSessions,
+      terminalBackends: this.terminalBackends,
+      continuityKernel: this.continuityKernel,
+      toolRuntime: this.toolRuntime,
+    });
+  }
+  public maxRounds(): number {
+    return MAX_NATIVE_TOOL_ROUNDS;
+  }
+  public maxRoundsFor(run: UniversalAgentRun, request?: UniversalAgentRequest): number {
+    const profileLimit = this.toolResolver.resolveRuntimePolicyBundle(run)?.maxToolRounds;
+    const requestedLimit =
+      numberFromUnknown(request?.metadata?.nativeToolMaxRounds) ||
+      numberFromUnknown(run.metadata.nativeToolMaxRounds) ||
+      numberFromUnknown(process.env.ZAVORTH_NATIVE_TOOL_MAX_ROUNDS);
+    const raw = profileLimit || requestedLimit || this.inferAdaptiveRoundBudget(run, request);
+    const max = Math.max(MAX_NATIVE_TOOL_ROUNDS, raw || MAX_NATIVE_TOOL_ROUNDS);
+    return Math.min(HARD_NATIVE_TOOL_ROUNDS, max);
+  }
+  public resolveNativeTools(run: UniversalAgentRun, request: UniversalAgentRequest): ToolDefinition[] {
+    return this.toolResolver.resolveNativeTools(run, request);
+  }
+
+  public async run(input: {
+    messages: ChatMessage[];
+    initialResult: LlmRuntimeResult;
+    tools: ToolDefinition[];
+    options: LlmRunOptions;
+    run: UniversalAgentRun;
+    request?: UniversalAgentRequest;
+  }): Promise<NativeToolLoopResult> {
+    const stats: NativeToolLoopStats = {
+      requested: 0,
+      executed: 0,
+      nativeExecuted: 0,
+      denied: 0,
+      failed: 0,
+      rounds: 0,
+      maxRounds: this.maxRoundsFor(input.run, input.request),
+      safeObservations: 0,
+      effectBoundaryDenied: 0,
+      sideEffectsDeferred: 0,
+      repairedToolCalls: 0,
+      unknownToolCalls: 0,
+      catalogSearches: 0,
+      catalogMaterializedTools: 0,
+      planningCalls: 0,
+      compactions: 0,
+      truncatedToolMessages: 0,
+      retriedToolCalls: 0,
+      successfulRetries: 0,
+      stopReasonRecoveries: 0,
+      emulatedExtracted: 0,
+      emulatedExecuted: 0,
+    };
+    const evidenceTexts: string[] = [];
+    const events: NativeToolLoopResult['events'] = [];
+    const roundReceipts: AgentRoundReceipt[] = [];
+    let result = input.initialResult;
+
+    if (!this.llmRuntime || !this.toolRuntime || input.tools.length === 0) {
+      return {
+        result,
+        evidenceTexts,
+        toolReceiptCount: 0,
+        stats,
+        roundReceipts,
+        turnState: this.buildTurnState(stats, input.options.signal?.aborted === true),
+        events,
+      };
+    }
+
+    let knownToolNames = new Set(input.tools.map((tool) => tool.name));
+    let stopReasonRecoveryUsed = false;
+
+    try {
+      for (let round = 0; round < stats.maxRounds; round += 1) {
+        const roundStartedAt = Date.now();
+        const roundCalls: AgentRoundReceiptCall[] = [];
+        if (input.options.signal?.aborted) {
+          break;
+        }
+        const recovery = await this.recoverStopReasonIfNeeded({
+          input,
+          result,
+          stopReasonRecoveryUsed,
+        });
+        if (recovery.recovered) {
+          result = recovery.result;
+          stopReasonRecoveryUsed = true;
+          stats.stopReasonRecoveries += 1;
+          events.push(
+            buildToolEvent(
+              input.run,
+              'llm.stop_reason_recovery',
+              'Continuation requested after an incomplete provider stop reason.',
+              'done',
+              {
+                reason: 'stop-reason-recovery',
+                finishReason: recovery.previousFinishReason,
+              },
+            ),
+          );
+        }
+        const declaredToolCalls = result.response.toolCalls || [];
+        const fallbackToolCalls =
+          declaredToolCalls.length === 0
+            ? buildProviderNativeFallbackToolCalls({
+                result,
+                run: input.run,
+                request: input.request,
+                knownToolNames,
+              })
+            : [];
+        let emulatedToolCalls: ToolCall[] = [];
+        let emulatedCleanContent = result.response.content || '';
+        if (declaredToolCalls.length === 0 && fallbackToolCalls.length === 0 && this.emulationAdapter) {
+          const parsed = this.emulationAdapter.extractToolInvocations(result.response.content || '', {
+            offeredTools: [...knownToolNames],
+            offeredToolSchemas: new Map(input.tools.map((tool) => [tool.name.toLowerCase(), tool.parameters])),
+          });
+          if (parsed.hasToolCalls) {
+            emulatedToolCalls = parsed.toolCalls.map((invocation) => ({
+              id: invocation.id,
+              name: invocation.name,
+              arguments: invocation.parameters,
+            }));
+            emulatedCleanContent = parsed.cleanConversationalText || emulatedCleanContent;
+            stats.emulatedExtracted += emulatedToolCalls.length;
+            events.push(
+              buildToolEvent(
+                input.run,
+                'llm.emulated_tool_extraction',
+                `Extracted ${emulatedToolCalls.length} emulated tool invocation(s) from model text output.`,
+                'done',
+                {
+                  reason: 'emulated-tool-calling',
+                  toolNames: emulatedToolCalls.map((call) => call.name),
+                },
+              ),
+            );
+          }
+        }
+        const rawToolCalls = declaredToolCalls.length > 0
+          ? declaredToolCalls
+          : fallbackToolCalls.length > 0
+            ? fallbackToolCalls
+            : emulatedToolCalls;
+        const roundSource: AgentRoundReceipt['source'] = declaredToolCalls.length > 0
+          ? 'declared'
+          : fallbackToolCalls.length > 0
+            ? 'provider_native_fallback'
+            : 'emulated';
+        const repairs = rawToolCalls.map((toolCall) => this.toolCallRepair.repairToolCall(toolCall, knownToolNames));
+        const toolCalls = repairs.map((repair) => repair.toolCall);
+        stats.repairedToolCalls += repairs.filter((repair) => repair.repaired).length;
+        if (toolCalls.length === 0) break;
+        stats.rounds += 1;
+        if (emulatedToolCalls.length > 0) {
+          stats.emulatedExecuted += toolCalls.length;
+        }
+        input.messages.push({
+          role: 'assistant',
+          content: emulatedCleanContent,
+          toolCalls,
+        });
+
+        const toolMessages: ChatMessage[] = [];
+        for (const [index, toolCall] of toolCalls.slice(0, MAX_NATIVE_TOOL_CALLS_PER_ROUND).entries()) {
+          if (input.options.signal?.aborted) {
+            break;
+          }
+          stats.requested += 1;
+          const repair = repairs[index];
+          if (toolCall.name === COMPACT_TOOL_CATALOG_NAME) {
+            const catalogResult = this.toolCallRepair.handleToolCatalogCall({
+              run: input.run,
+              request: input.request,
+              toolCall,
+              tools: input.tools,
+              knownToolNames,
+            });
+            stats.catalogSearches += 1;
+            stats.catalogMaterializedTools += catalogResult.materializedTools;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'catalog',
+              repaired: repair?.repaired === true,
+            });
+            if (catalogResult.materializedTools > 0) {
+              knownToolNames = new Set(input.tools.map((tool) => tool.name));
+            }
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, catalogResult.output));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, catalogResult.output, 'done', {
+                reason: 'compact-tool-catalog',
+                toolCallId: toolCall.id,
+                materializedTools: catalogResult.materializedTools,
+              }),
+            );
+            continue;
+          }
+          if (toolCall.name === TOOL_PLANNER_NAME) {
+            const plan = this.toolCallRepair.handleToolPlanningCall({
+              run: input.run,
+              request: input.request,
+              toolCall,
+              knownToolNames,
+            });
+            stats.planningCalls += 1;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'planning',
+              repaired: repair?.repaired === true,
+            });
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, plan));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, plan, 'done', {
+                reason: 'agent-run-tool-planning',
+                toolCallId: toolCall.id,
+              }),
+            );
+            continue;
+          }
+          if (!knownToolNames.has(toolCall.name)) {
+            stats.denied += 1;
+            stats.unknownToolCalls += 1;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'unknown_tool',
+              repaired: repair?.repaired === true,
+            });
+            const denied = `Tool ${toolCall.name} is not exposed for this run.${repair?.reason ? ` ${repair.reason}` : ''}`;
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, denied));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, denied, 'failed', {
+                reason: 'tool-not-exposed',
+                toolCallId: toolCall.id,
+                candidates: this.toolCallRepair.findToolCandidates(toolCall.name, knownToolNames).slice(0, 5),
+              }),
+            );
+            continue;
+          }
+
+          const influencedByUntrustedContent =
+            containsUntrustedContentMarker(input.messages) || containsUntrustedContentMarker(toolCall.arguments);
+          const sourceTrust = influencedByUntrustedContent ? 'untrusted-content' : 'trusted-user';
+          const effectMapping = mapToolCallToEffectDecision({
+            toolCall,
+            registry: TOOL_EFFECT_REGISTRY,
+            sourceTrust,
+            policyContext: {
+              surface: 'agent-native-tool-loop',
+              workspace: input.run.workspace || null,
+              sandboxAvailable: true,
+            },
+          });
+          const safeObservation =
+            effectMapping.decision.action === 'allow' &&
+            effectMapping.analysis.readOnly &&
+            isSafeObservationTool(toolCall.name, TOOL_EFFECT_REGISTRY);
+          if (safeObservation) {
+            stats.safeObservations += 1;
+          } else if (effectMapping.decision.action === 'deny') {
+            stats.denied += 1;
+            stats.effectBoundaryDenied += 1;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'denied',
+              repaired: repair?.repaired === true,
+            });
+            const denied = `Tool ${toolCall.name} blocked by effect boundary: ${effectMapping.decision.reasons.join(' ')}`;
+            const continuity = this.speculativeExecutor.finalizeEffectBoundaryContinuity({
+              run: input.run,
+              toolCall,
+              mapping: effectMapping,
+              status: 'blocked',
+              summary: denied,
+            });
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, denied));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, denied, 'failed', {
+                reason: 'effect-boundary-deny',
+                toolCallId: toolCall.id,
+                sourceTrust,
+                effectBoundary: buildToolEffectBoundaryMetadata(effectMapping),
+                operatorContinuity: this.continuityKernel.toPublicView(continuity),
+              }),
+            );
+            continue;
+          } else {
+            stats.denied += 1;
+            stats.sideEffectsDeferred += 1;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'deferred',
+              repaired: repair?.repaired === true,
+            });
+            const rehearsalEnvelope = buildEffectRehearsalEnvelope({
+              id: `${input.run.id}:${toolCall.id}:effect-boundary`,
+              mapping: effectMapping,
+            });
+            const deferredPlan = await this.speculativeExecutor.createPlanForDeferredEffect({
+              run: input.run,
+              toolName: toolCall.name,
+              mapping: effectMapping,
+              rehearsalEnvelope,
+            });
+            const deferred = buildDeferredToolEffectMessage(toolCall.name, effectMapping);
+            const continuity = this.speculativeExecutor.finalizeEffectBoundaryContinuity({
+              run: input.run,
+              toolCall,
+              mapping: effectMapping,
+              status: 'deferred',
+              summary: deferred,
+              mutationPlanId: deferredPlan.mutationPlan?.id || null,
+            });
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, deferred));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, deferred, 'failed', {
+                reason: 'effect-boundary-deferred',
+                toolCallId: toolCall.id,
+                sourceTrust,
+                effectBoundary: buildToolEffectBoundaryMetadata(effectMapping),
+                effectRehearsal: rehearsalEnvelope,
+                operatorContinuity: this.continuityKernel.toPublicView(continuity),
+                ...(deferredPlan.mutationPlan
+                  ? { mutationPlan: buildMutationPlanMetadata(deferredPlan.mutationPlan) }
+                  : {}),
+                ...(deferredPlan.speculativeAutonomy
+                  ? {
+                      superZavorthSpeculativeAutonomy: buildSpeculativeAutonomyReceipt(
+                        deferredPlan.speculativeAutonomy,
+                      ),
+                    }
+                  : {}),
+                ...(deferredPlan.zCanvasSession ? { zCanvasSession: deferredPlan.zCanvasSession } : {}),
+                ...(deferredPlan.terminalBackendPlan ? { terminalBackendPlan: deferredPlan.terminalBackendPlan } : {}),
+              }),
+            );
+            continue;
+          }
+
+          const continuitySeed = this.continuityKernel.begin({
+            correlation: {
+              runId: input.run.id,
+              sessionId: String(input.run.sessionId || input.run.metadata?.sessionId || '').trim() || null,
+              toolCallId: toolCall.id,
+            },
+          });
+          const rawToolArgs = influencedByUntrustedContent
+            ? withUntrustedInputMetadata(toolCall.arguments, 'agent-run-llm-native-loop-contained-untrusted-evidence')
+            : toolCall.arguments;
+          const toolArgs = enrichNativeToolArgs({
+            toolName: toolCall.name,
+            args: rawToolArgs,
+            providerName: result.providerName,
+            modelName: result.modelName,
+            continuity: {
+              continuityId: continuitySeed.ids.continuityId,
+              runId: input.run.id,
+              toolCallId: toolCall.id,
+              sourceSurface: 'agent-native-tool-loop',
+            },
+          });
+          const toolStartedAt = Date.now();
+          const runtimePolicy = this.toolResolver.resolveRuntimePolicyBundle(input.run);
+          const execPosture = resolveAgentJudgmentOps().resolveApprovalPosture({
+            toolName: toolCall.name,
+            profile: runtimePolicy ? {
+              profileId: runtimePolicy.profileId || 'personal',
+              approvalMode: runtimePolicy.approvalMode === 'always' ? 'always' : 'risk-based',
+              allowedCapabilities: runtimePolicy.allow || [],
+              requireApprovalCapabilities: runtimePolicy.requireApproval || [],
+            } : undefined,
+            currentTimeIso: new Date().toISOString(),
+          });
+
+          if (execPosture.decision === 'blocked') {
+            const blockedOutput = `Execution blocked by ApprovalPostureResolver [${execPosture.source}]: ${execPosture.reason}`;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'failed',
+              repaired: false,
+              durationMs: 0,
+            });
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, blockedOutput));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, blockedOutput, 'failed', {
+                toolCallId: toolCall.id,
+                sourceTrust,
+                postureReceipt: execPosture.receiptId,
+              }),
+            );
+            continue;
+          }
+
+          try {
+            const execution = await this.executeToolWithRetry(toolCall.name, toolArgs);
+            const toolResult = execution.output;
+            if (execution.attempts > 1) {
+              stats.retriedToolCalls += 1;
+              stats.successfulRetries += 1;
+            }
+            stats.executed += 1;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'executed',
+              repaired: repair?.repaired === true,
+              durationMs: Math.max(0, Date.now() - toolStartedAt),
+            });
+            evidenceTexts.push(`${toolCall.name}:\n${clampText(toolResult, 6000)}`);
+            const sanitizedResult = this.tokenEconomyPipeline.filterToolOutput(toolResult).text;
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, sanitizedResult));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, toolResult, 'done', {
+                toolCallId: toolCall.id,
+                sourceTrust,
+                ...(repair?.repaired ? { toolCallRepair: repair.reason || 'normalized-tool-call' } : {}),
+                effectBoundary: buildToolEffectBoundaryMetadata(effectMapping),
+                operatorContinuity: this.speculativeExecutor.buildAppliedToolContinuityView({
+                  seed: continuitySeed,
+                  toolName: toolCall.name,
+                  ok: true,
+                  summary: `${toolCall.name} applied`,
+                }),
+                ...(toolCall.arguments?.providerNativeFallback
+                  ? { providerNativeFallback: toolCall.arguments.providerNativeFallback }
+                  : {}),
+              }),
+            );
+          } catch (error: unknown) {
+            const err = asErrorLike(error);
+            stats.failed += 1;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'failed',
+              repaired: repair?.repaired === true,
+              durationMs: Math.max(0, Date.now() - toolStartedAt),
+            });
+            if (isTransientToolError(error)) {
+              stats.retriedToolCalls += 1;
+            }
+            const failureMessage = clampText(error instanceof Error ? err.message : String(error), 400);
+            const recoveryPlan = buildStructuredToolFailurePlan({
+              toolName: toolCall.name,
+              errorMessage: failureMessage,
+              availableAlternatives: this.listAlternateToolNames(toolCall.name),
+            });
+            const message = [
+              `Tool ${toolCall.name} failed: ${failureMessage}`,
+              `recovery.shouldRetry=${recoveryPlan.shouldRetry}`,
+              `recovery.nextActions=${recoveryPlan.nextActions.join(',')}`,
+              recoveryPlan.preferredAlternative ? `recovery.preferredAlternative=${recoveryPlan.preferredAlternative}`
+                : null,
+              recoveryPlan.userVisibleSummary,
+            ]
+              .filter(Boolean)
+              .join('\n');
+            evidenceTexts.push(`${toolCall.name}:\n${message}`);
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, message));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, message, 'failed', {
+                toolCallId: toolCall.id,
+                sourceTrust,
+                effectBoundary: buildToolEffectBoundaryMetadata(effectMapping),
+                operatorContinuity: this.speculativeExecutor.buildAppliedToolContinuityView({
+                  seed: continuitySeed,
+                  toolName: toolCall.name,
+                  ok: false,
+                  summary: message,
+                }),
+                recoveryPlan,
+              }),
+            );
+          }
+        }
+
+        if (toolMessages.length === 0) break;
+        input.messages.push(...toolMessages);
+        if (input.options.signal?.aborted) {
+          break;
+        }
+        const compaction = await this.compactMessagesForNextTurn(
+          input.messages,
+          this.resolveContextBudgetChars(input.run, input.request),
+          input.options,
+        );
+        stats.compactions += compaction.compacted ? 1 : 0;
+        stats.truncatedToolMessages += compaction.truncatedToolMessages;
+        roundReceipts.push({
+          round: stats.rounds,
+          source: roundSource,
+          startedAt: new Date(roundStartedAt).toISOString(),
+          endedAt: new Date().toISOString(),
+          durationMs: Math.max(0, Date.now() - roundStartedAt),
+          calls: roundCalls,
+        });
+        result = await this.llmRuntime.chatDetailed(input.messages, input.tools, input.options).catch(
+          (error: unknown) => {
+            throw withLlmAbortSource(error, {
+              externalSignalAborted: input.options.signal?.aborted === true,
+            });
+          },
+        );
+      }
+    } finally {
+      if (input.options.signal?.aborted) {
+        if (input.messages.length > 0 && input.messages[input.messages.length - 1].role === 'tool') {
+          input.messages.push({ role: 'assistant', content: 'Operation interrupted.' });
+        }
+      }
+    }
+
+    stats.nativeExecuted = Math.max(0, stats.executed - stats.emulatedExecuted);
+    return {
+      result,
+      evidenceTexts,
+      toolReceiptCount: stats.executed,
+      stats,
+      roundReceipts,
+      turnState: this.buildTurnState(stats, input.options.signal?.aborted === true),
+      events,
+    };
+  }
+
+  /** Normalized end-of-turn state: one shape for every surface. */
+  private buildTurnState(stats: NativeToolLoopStats, aborted: boolean): AgentTurnState {
+    return {
+      contractVersion: 'agent-turn-state/v1',
+      rounds: stats.rounds,
+      maxRounds: stats.maxRounds,
+      requested: stats.requested,
+      executed: stats.executed,
+      nativeExecuted: Math.max(0, stats.executed - stats.emulatedExecuted),
+      emulatedExecuted: stats.emulatedExecuted,
+      emulatedExtracted: stats.emulatedExtracted,
+      denied: stats.denied,
+      failed: stats.failed,
+      repairedToolCalls: stats.repairedToolCalls,
+      retriedToolCalls: stats.retriedToolCalls,
+      successfulRetries: stats.successfulRetries,
+      compactions: stats.compactions,
+      truncatedToolMessages: stats.truncatedToolMessages,
+      stopReasonRecoveries: stats.stopReasonRecoveries,
+      safeObservations: stats.safeObservations,
+      effectBoundaryDenied: stats.effectBoundaryDenied,
+      sideEffectsDeferred: stats.sideEffectsDeferred,
+      approvalDeferred: stats.sideEffectsDeferred > 0,
+      aborted,
+    };
+  }
+
+  private async recoverStopReasonIfNeeded(input: {
+    input: {
+      messages: ChatMessage[];
+      tools: ToolDefinition[];
+      options: LlmRunOptions;
+    };
+    result: LlmRuntimeResult;
+    stopReasonRecoveryUsed: boolean;
+  }): Promise<{ recovered: boolean; result: LlmRuntimeResult; previousFinishReason?: string }> {
+    if (input.stopReasonRecoveryUsed || !this.llmRuntime) {
+      return { recovered: false, result: input.result };
+    }
+    const finishReason = normalizeText(input.result.response.finishReason).toLowerCase();
+    if (!/(length|max_tokens|incomplete|truncated|content_filter)/.test(finishReason)) {
+      return { recovered: false, result: input.result };
+    }
+    input.input.messages.push({
+      role: 'assistant',
+      content: input.result.response.content || '',
+    });
+    input.input.messages.push({
+      role: 'user',
+      content:
+        'Continue exactly from the interrupted response. If you intended to call a tool, emit only the valid governed tool call; otherwise finish the answer concisely.',
+    });
+    const recovered = await this.llmRuntime.chatDetailed(input.input.messages, input.input.tools, input.input.options).catch(
+      (error: unknown) => {
+        throw withLlmAbortSource(error, {
+          externalSignalAborted: input.input.options.signal?.aborted === true,
+        });
+      },
+    );
+    return {
+      recovered: true,
+      result: recovered,
+      previousFinishReason: input.result.response.finishReason,
+    };
+  }
+
+  private async executeToolWithRetry(
+    toolName: string,
+    args: Record<string, unknown>,
+  ): Promise<ExecuteToolAttemptResult> {
+    if (!this.toolRuntime) {
+      throw new Error('Tool runtime unavailable.');
+    }
+    try {
+      return {
+        output: await this.toolRuntime.executeTool(toolName, args),
+        attempts: 1,
+      };
+    } catch (error: unknown) {
+      if (!isTransientToolError(error)) {
+        throw error;
+      }
+      await delay(120);
+      return {
+        output: await this.toolRuntime.executeTool(toolName, args),
+        attempts: 2,
+      };
+    }
+  }
+
+  private listAlternateToolNames(failedToolName: string): string[] {
+    const failed = normalizeToolKey(failedToolName);
+    const definitions = Array.isArray(
+      (this.toolRuntime as { listTools?: () => ToolDefinition[] } | null)?.listTools?.(),
+    )
+      ? (this.toolRuntime as unknown as { listTools: () => ToolDefinition[] }).listTools() || []
+      : [];
+    if (definitions.length > 0) {
+      return definitions
+        .map((entry) => normalizeText(entry.name))
+        .filter((name) => name && normalizeToolKey(name) !== failed)
+        .slice(0, 4);
+    }
+    const defaults = ['list_directory', 'read_file', 'web_search', 'get_datetime'];
+    return defaults.filter((name) => normalizeToolKey(name) !== failed).slice(0, 3);
+  }
+
+  private async compactMessagesForNextTurn(
+    messages: ChatMessage[],
+    maxChars: number,
+    options?: LlmRunOptions,
+  ): Promise<{ compacted: boolean; truncatedToolMessages: number }> {
+    if (estimateMessagesChars(messages) <= maxChars) {
+      return { compacted: false, truncatedToolMessages: 0 };
+    }
+    let truncatedToolMessages = 0;
+    const pipelineResult = this.tokenEconomyPipeline.compactTurnMessages(messages, maxChars, {
+      preservedRecentTurns: 4,
+    });
+    if (pipelineResult.compacted) {
+      truncatedToolMessages += pipelineResult.clearedToolOutputs + pipelineResult.compactedOlderMessages;
+    }
+
+    const toCompactionMessages = () =>
+      messages.map((m, index) => ({
+        id: `native-msg-${index + 1}`,
+        role: m.role as never,
+        content: m.content || '',
+        toolName: m.toolName || null,
+        toolCallId: m.toolCallId || null,
+        toolCalls: m.toolCalls || null,
+      })) as import('../../../../../services/ContextCompactionService.js').ContextCompactionMessage[];
+
+    const applyCompactionMessages = (
+      compacted: import('../../../../../services/ContextCompactionService.js').ContextCompactionMessage[],
+    ) => {
+      const originalsByToolCallId = new Map<string, ChatMessage>();
+      for (const original of messages) {
+        if (original.toolCallId) {
+          originalsByToolCallId.set(original.toolCallId, original);
+        }
+      }
+      const mappedMessages: ChatMessage[] = compacted
+        .map((entry) => {
+          const prior = entry.toolCallId ? originalsByToolCallId.get(entry.toolCallId) : undefined;
+          const role =
+            entry.role === 'system' || entry.role === 'user' || entry.role === 'assistant' || entry.role === 'tool'
+              ? entry.role
+              : prior?.role || 'system';
+          const mapped: ChatMessage = {
+            role,
+            content: typeof entry.content === 'string' ? entry.content : (prior?.content ?? ''),
+          };
+          const toolName = entry.toolName || prior?.toolName;
+          const toolCallId = entry.toolCallId || prior?.toolCallId;
+          const toolCalls = entry.toolCalls || prior?.toolCalls;
+          if (toolName) mapped.toolName = toolName;
+          if (toolCallId) mapped.toolCallId = toolCallId;
+          if (toolCalls) mapped.toolCalls = toolCalls;
+          if (prior?.inlineData) mapped.inlineData = prior.inlineData;
+          return mapped;
+        })
+        .filter((message) => Boolean(message.content) || Boolean(message.toolCalls?.length));
+      if (mappedMessages.length === 0) {
+        return;
+      }
+      messages.length = 0;
+      messages.push(...mappedMessages);
+    };
+
+    const runStructuralCompact = (): number => {
+      try {
+        const structural = this.compactionService.compact({
+          messages: toCompactionMessages(),
+          now: new Date(),
+          lastActivityAt: new Date(0),
+          usableContextTokens: Math.max(1_000, Math.floor(maxChars / 4)),
+          reservedTokenBuffer: 0,
+          recentVerbatimTurns: 4,
+        });
+        if (
+          structural.triggered &&
+          Array.isArray(structural.compactedMessages) &&
+          structural.compactedMessages.length > 0
+        ) {
+          applyCompactionMessages(structural.compactedMessages);
+          return Number(structural.clearedToolOutputs || 0) + Number(structural.compactedOlderMessages || 0);
+        }
+      } catch (err) {
+        logger.debug(`Structural compaction failed, falling back to semantic/static compaction: ${asErrorLike(err).message}`);
+      }
+      return 0;
+    };
+
+    truncatedToolMessages += runStructuralCompact();
+
+    if (this.llmRuntime && estimateMessagesChars(messages) > maxChars) {
+      const providerAdapter: ILlmProvider = {
+        name: this.llmRuntime.getPreferredProviderName?.() || 'active-provider',
+        chat: async (msgs, tools, opts) => {
+          const runResult = await this.llmRuntime!.chatDetailed(msgs, tools, {
+            modelName: opts?.modelName,
+            allowFallback: false,
+          }).catch((error: unknown) => {
+            throw withLlmAbortSource(error, {});
+          });
+          return runResult.response;
+        },
+      };
+
+      try {
+        const result = await this.compactionService.compactSemanticAsync(
+          toCompactionMessages(),
+          providerAdapter,
+          8,
+          options?.modelName,
+        );
+
+        if (result.clearedToolOutputs > 0) {
+          applyCompactionMessages(result.messages);
+          truncatedToolMessages += result.clearedToolOutputs;
+        }
+      } catch (err) {
+        logger.debug(`Semantic compaction failed, falling back to structural re-pass: ${asErrorLike(err).message}`);
+      }
+    }
+
+    if (estimateMessagesChars(messages) > maxChars) {
+      truncatedToolMessages += runStructuralCompact();
+    }
+
+    if (estimateMessagesChars(messages) > maxChars) {
+      const protectedStart = 1;
+      const protectedTail = Math.max(0, messages.length - 8);
+      for (let index = protectedStart; index < protectedTail; index += 1) {
+        const message = messages[index];
+        if (!message?.content) continue;
+        if (message.role === 'tool' && message.content.length > 1600) {
+          message.content = `${message.content.slice(0, 1500).trim()}\n[tool result compacted before next round]`;
+          truncatedToolMessages += 1;
+        } else if (message.role === 'assistant' && message.content.length > 2400) {
+          message.content = `${message.content.slice(0, 2200).trim()}\n[assistant turn compacted before next round]`;
+        }
+      }
+    }
+
+    if (estimateMessagesChars(messages) > maxChars) {
+      const compactNotice: ChatMessage = {
+        role: 'system',
+        content:
+          'Earlier native tool-loop context was compacted. Preserve user intent, receipts, approvals and latest tool observations; request catalog search again if you need a hidden tool.',
+      };
+      messages.splice(1, 0, compactNotice);
+    }
+    return { compacted: true, truncatedToolMessages };
+  }
+
+  private resolveContextBudgetChars(run: UniversalAgentRun, request?: UniversalAgentRequest): number {
+    return Math.max(
+      12_000,
+      numberFromUnknown(request?.metadata?.nativeToolContextChars) ||
+        numberFromUnknown(run.metadata.nativeToolContextChars) ||
+        numberFromUnknown(process.env.ZAVORTH_NATIVE_TOOL_CONTEXT_CHARS) ||
+        NATIVE_TOOL_CONTEXT_CHARS,
+    );
+  }
+
+  private inferAdaptiveRoundBudget(run: UniversalAgentRun, request?: UniversalAgentRequest): number {
+    let rounds = MAX_NATIVE_TOOL_ROUNDS;
+    if ((request?.requestedTools || []).length >= 3 || run.toolExposure.tools.length >= 8) {
+      rounds = Math.max(rounds, 8);
+    }
+    return rounds;
+  }
+
+}

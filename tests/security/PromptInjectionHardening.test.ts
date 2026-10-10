@@ -24,11 +24,11 @@ describe('Prompt injection hardening', () => {
   it('wires the same firewall helper into agent loops that create system prompts', () => {
     expect(source('src/domain/execution/agents/ConversationalAgent.ts')).toContain('buildUntrustedContentFirewallInstruction');
     expect(source('src/services/EchoExecutionLoop.ts')).toContain('buildUntrustedContentFirewallInstruction');
-    expect(source('src/runtime/agent/AgentRunLlmRequestBuilder.ts')).toContain('buildUntrustedContentFirewallInstruction');
+    expect(source('src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder.ts')).toContain('buildUntrustedContentFirewallInstruction');
   });
 
   it('keeps retrieved memory and imported skill summaries inside explicit trust boundaries', () => {
-    expect(source('src/runtime/agent/security/TrustPlaneTextSanitizer.ts')).toContain('untrusted_rag_evidence');
-    expect(source('src/runtime/agent/context/SkillSnapshotAssembler.ts')).toContain('untrusted_skill_content');
+    expect(source('src/contracts/security/TrustPlaneTextContract.ts')).toContain('untrusted_rag_evidence');
+    expect(source('src/domain/execution/infrastructure/agent/context/SkillSnapshotAssembler.ts')).toContain('untrusted_skill_content');
   });
 });
