@@ -31,6 +31,11 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     preset: 'chat-interactive',
     renderTarget: 'telegram',
     overrides: {
+      affordances: {
+        compact_presentation: { maxTextLength: 420 },
+        callback_action_payloads: { protocolId: 'telegram_callback_ack' },
+        first_class_task_source: true,
+      },
       metadata: {
         identityHints: { linkedBy: 'telegram-gateway', verificationMethod: 'telegram-auth-guard' },
       },
@@ -86,7 +91,13 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'CLI',
     preset: 'cli',
     renderTarget: 'cli',
-    overrides: { displayName: 'Terminal' },
+    overrides: {
+      displayName: 'Terminal',
+      affordances: {
+        terminal_command_actions: true,
+        first_class_task_source: true,
+      },
+    },
   },
   {
     channel: 'web',
@@ -95,6 +106,10 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     renderTarget: 'web',
     overrides: {
       displayName: 'ZavorthControl',
+      affordances: {
+        deep_link_routes: { routePrefix: '/capabilities' },
+        first_class_task_source: true,
+      },
       metadata: {
         identityHints: { linkedBy: 'web-session', verificationMethod: 'zavorthControl-auth' },
       },
@@ -145,6 +160,48 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     overrides: {
       defaultTrustMode: 'enterprise',
       isSharedPublicSpace: false,
+      affordances: {
+        programmatic_operator_actions: true,
+        deep_link_routes: { routePrefix: '/api/capabilities' },
+      },
+    },
+  },
+  {
+    // Generic chat surface: compact chat copy with its own callback protocol.
+    channel: 'chat',
+    label: 'Chat',
+    preset: 'chat-basic',
+    renderTarget: 'plain',
+    overrides: {
+      affordances: {
+        compact_presentation: { maxTextLength: 700 },
+        callback_action_payloads: { protocolId: 'chat_callback_ack' },
+      },
+    },
+  },
+  {
+    // Mobile companion surface: compact copy plus web-app deep-link routes.
+    channel: 'mobile',
+    label: 'Mobile',
+    preset: 'chat-basic',
+    renderTarget: 'plain',
+    overrides: {
+      affordances: {
+        compact_presentation: { maxTextLength: 420 },
+        deep_link_routes: { routePrefix: '/capabilities' },
+      },
+    },
+  },
+  {
+    // Internal system surface: direct task-source attribution.
+    channel: 'system',
+    label: 'System',
+    preset: 'chat-basic',
+    renderTarget: 'plain',
+    overrides: {
+      affordances: {
+        first_class_task_source: true,
+      },
     },
   },
 ];

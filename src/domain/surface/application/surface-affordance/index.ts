@@ -33,6 +33,11 @@ export {
 
 export { surfaceProfileToLegacySupport } from './channelCapabilityBridge.js';
 
+export {
+  resolveSurfaceExperiencePresentation,
+  type SurfaceExperiencePresentation,
+} from './SurfaceExperiencePresentationCatalog.js';
+
 export type {
   SurfaceAffordanceId,
   SurfaceAffordanceLimit,

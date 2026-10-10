@@ -30,7 +30,13 @@ export type SurfaceAffordanceId =
   | 'copy_to_clipboard'
   | 'keyboard_shortcuts'
   | 'voice_reply'
-  | 'unified_gateway_ingress';
+  | 'unified_gateway_ingress'
+  | 'programmatic_operator_actions'
+  | 'terminal_command_actions'
+  | 'deep_link_routes'
+  | 'callback_action_payloads'
+  | 'compact_presentation'
+  | 'first_class_task_source';
 
 export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'text',
@@ -54,6 +60,12 @@ export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'keyboard_shortcuts',
   'voice_reply',
   'unified_gateway_ingress',
+  'programmatic_operator_actions',
+  'terminal_command_actions',
+  'deep_link_routes',
+  'callback_action_payloads',
+  'compact_presentation',
+  'first_class_task_source',
 ] as const;
 
 export type SurfaceAffordanceLimit = {
@@ -61,6 +73,10 @@ export type SurfaceAffordanceLimit = {
   maxTotal?: number;
   callbackBytes?: number;
   maxTextLength?: number;
+  /** Declared base path prefix for deep-link route actions (deep_link_routes). */
+  routePrefix?: string;
+  /** Declared callback wire-protocol id (callback_action_payloads). */
+  protocolId?: string;
 };
 
 /** false = disabled; true = enabled without special limits; object = enabled with limits */
@@ -88,7 +104,10 @@ export type SurfaceChannelId =
   | 'email'
   | 'desktop'
   | 'api'
-  | 'plain';
+  | 'plain'
+  | 'chat'
+  | 'mobile'
+  | 'system';
 
 export type SurfaceProfile = {
   id: string;
