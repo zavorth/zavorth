@@ -1,0 +1,28 @@
+version: 1
+description: "ACE-1.3 — approval gate triggers goal pause, approve resumes atomically"
+
+llm:
+  - match:
+      message: "execute script"
+      toolNames: ["shell_exec"]
+    response:
+      content: null
+      toolCalls:
+        - id: "tc_001"
+          name: "shell_exec"
+          arguments:
+            command: "rm -rf /tmp/old"
+      finishReason: "tool_calls"
+      tokens:
+        input: 42
+        output: 18
+    once: true
+
+  - match:
+      message: "approved, continue"
+    response:
+      content: "Script executed successfully."
+      finishReason: "stop"
+      tokens:
+        input: 20
+        output: 8
