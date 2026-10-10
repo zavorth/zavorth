@@ -1,6 +1,5 @@
 import { config, getModelForProvider } from '../config/index.js';
 import { ModelPickerContractService } from '../domain/providers/index.js';
-import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import {
   ZavorthAgentGateway,
@@ -27,7 +26,7 @@ export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): Z
       config.openaiModel ||
       config.AIGatewayModel ||
       config.openRouterModel ||
-      getModelForProvider(config.llmProvider || GEMINI_PROVIDER_ID) ||
+      getModelForProvider(config.llmProvider || 'gemini') ||
       'current model',
     modelPickerContractService: new ModelPickerContractService(),
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),

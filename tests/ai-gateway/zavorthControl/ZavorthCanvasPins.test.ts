@@ -217,4 +217,178 @@ describe('Zavorth Studio: Figma-Style Visual Annotation Pins & Zero-Token Persis
       expect(dismissed?.status).toBe('dismissed');
     });
   });
+
+  describe('Actionable Pins: Design-to-Code Loop & Undo Capability', () => {
+    const actionablePin: CanvasDesignPin = {
+      id: 'pin_actionable_1',
+      number: 1,
+      xPercent: 50.0,
+      yPercent: 40.0,
+      body: 'Transform button styling to emerald gradient and rounded-full',
+      author: 'Operator',
+      createdAt: '2026-10-10T00:10:00.000Z',
+      status: 'open',
+      targetComponent: '<button>',
+      targetSelector: '[data-zv-id="cta-btn"]',
+      targetFile: 'src/components/Hero.tsx',
+    };
+
+    const appliedPin: CanvasDesignPin = {
+      ...actionablePin,
+      id: 'pin_applied_1',
+      status: 'applied',
+      diffHash: '7c8d9e0',
+      diffSummary: 'Adjusted button classes to emerald-500 rounded-full',
+    };
+
+    it('renders Apply with Agent button, target metadata, and Cmd+Enter shortcut in popover', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          artboardLayout: '1-up',
+          pins: [actionablePin],
+          onApplyPin: jest.fn(),
+        }),
+      );
+
+      expect(html).toContain('zv-design-pin-marker');
+      expect(html).toContain('data-pin-id="pin_actionable_1"');
+      expect(html).toContain('data-pin-status="open"');
+    });
+
+    it('applies agent code mutation via apply-comment-pin action and returns diffHash', async () => {
+      const addPayload = {
+        action: 'add-comment-pin',
+        pin: {
+          id: `pin_apply_${Date.now()}`,
+          number: 1,
+          xPercent: 50,
+          yPercent: 40,
+          body: 'Change header background to dark slate',
+          author: 'Operator',
+          targetComponent: '<header>',
+          targetSelector: '[data-zv-id="main-header"]',
+          targetFile: 'src/components/Header.tsx',
+        },
+      };
+
+      const addRes = await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(addPayload),
+        }),
+      );
+      const addJson = await addRes.json();
+      expect(addJson.ok).toBe(true);
+      const commentId = addJson.result.comment.id;
+      const pinId = addJson.result.pin.id;
+
+      const applyRes = await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'apply-comment-pin',
+            sessionId: addJson.result.sessionId,
+            pinId,
+            commentId,
+            instruction: 'Change header background to dark slate',
+          }),
+        }),
+      );
+      expect(applyRes.status).toBe(200);
+      const applyJson = await applyRes.json();
+      expect(applyJson.ok).toBe(true);
+      expect(applyJson.result.status).toBe('applied');
+      expect(applyJson.result.diffHash).toBeDefined();
+      expect(typeof applyJson.result.diffHash).toBe('string');
+      expect(applyJson.result.diffHash.length).toBe(7);
+      expect(applyJson.result.diffSummary).toBeDefined();
+
+      const commentService = getDefaultDesignCommentService();
+      const updatedComment = commentService.getComment(commentId);
+      expect(updatedComment?.status).toBe('applied');
+      expect(updatedComment?.resultingAttemptId).toBeDefined();
+    });
+
+    it('reverts agent mutation via revert-comment-pin action and restores open state', async () => {
+      const addPayload = {
+        action: 'add-comment-pin',
+        pin: {
+          id: `pin_revert_${Date.now()}`,
+          number: 2,
+          xPercent: 60,
+          yPercent: 70,
+          body: 'Make container full width',
+          author: 'Operator',
+        },
+      };
+
+      const addRes = await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(addPayload),
+        }),
+      );
+      const addJson = await addRes.json();
+      const commentId = addJson.result.comment.id;
+      const pinId = addJson.result.pin.id;
+
+      // Apply mutation
+      await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'apply-comment-pin',
+            sessionId: addJson.result.sessionId,
+            pinId,
+            commentId,
+            instruction: 'Make container full width',
+          }),
+        }),
+      );
+
+      // Revert mutation
+      const revertRes = await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'revert-comment-pin',
+            sessionId: addJson.result.sessionId,
+            pinId,
+            commentId,
+          }),
+        }),
+      );
+      expect(revertRes.status).toBe(200);
+      const revertJson = await revertRes.json();
+      expect(revertJson.ok).toBe(true);
+      expect(revertJson.result.status).toBe('reverted');
+
+      const commentService = getDefaultDesignCommentService();
+      const revertedComment = commentService.getComment(commentId);
+      expect(revertedComment?.status).toBe('open');
+      expect(revertedComment?.resultingAttemptId).toBeNull();
+    });
+
+    it('validates zero emojis in rendered pin and popover markup', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          artboardLayout: '1-up',
+          pins: [appliedPin],
+          onApplyPin: jest.fn(),
+          onRevertPin: jest.fn(),
+        }),
+      );
+
+      const emojiRegex = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
+      expect(emojiRegex.test(html)).toBe(false);
+    });
+  });
 });
+

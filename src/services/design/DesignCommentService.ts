@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import type {
   CanvasAttemptSnapshot,
   CanvasAttemptUsage,
@@ -48,6 +48,8 @@ export interface DesignCommentRefinementResult {
   readonly usage: CanvasAttemptUsage;
   readonly modifiedFile: string;
   readonly summary: string;
+  readonly diffHash?: string;
+  readonly diffSummary?: string;
 }
 
 export interface DesignCommentServiceOptions {
@@ -241,6 +243,11 @@ export class DesignCommentService {
     this.comments.set(comment.id, updatedComment);
     this.persistCommentsToDisk();
 
+    const diffHash = createHash('sha256')
+      .update(replacement.updatedHtml || summary)
+      .digest('hex')
+      .slice(0, 7);
+
     return {
       comment: updatedComment,
       sessionId: session.sessionId,
@@ -252,6 +259,53 @@ export class DesignCommentService {
       usage,
       modifiedFile: htmlFile.path,
       summary,
+      diffHash,
+      diffSummary: summary,
+    };
+  }
+
+  public async revertCommentRefinement(
+    commentId: string,
+    sessionId: string,
+  ): Promise<{ ok: boolean; comment: DesignComment; previousAttemptId: string | null; activeAttemptId: string | null }> {
+    const comment = this.comments.get(commentId);
+    if (!comment) {
+      throw new Error(`DesignComment with ID "${commentId}" was not found.`);
+    }
+
+    const session = await this.sessionService.getOrCreate(sessionId);
+    let targetAttemptId: string | null = null;
+
+    if (comment.resultingAttemptId) {
+      const idx = session.attempts.findIndex((a) => a.id === comment.resultingAttemptId);
+      if (idx > 0) {
+        targetAttemptId = session.attempts[idx - 1]!.id;
+      } else if (session.attempts.length > 1) {
+        targetAttemptId = session.attempts[0]!.id;
+      }
+    } else if (session.attempts.length > 1) {
+      targetAttemptId = session.attempts[session.attempts.length - 2]!.id;
+    }
+
+    if (targetAttemptId) {
+      await this.sessionService.selectAttempt(sessionId, targetAttemptId);
+    }
+
+    const revertedComment: DesignComment = {
+      ...comment,
+      status: 'open',
+      resolvedAt: null,
+      resultingAttemptId: null,
+    };
+
+    this.comments.set(commentId, revertedComment);
+    this.persistCommentsToDisk();
+
+    return {
+      ok: true,
+      comment: revertedComment,
+      previousAttemptId: targetAttemptId,
+      activeAttemptId: targetAttemptId || session.activeAttemptId,
     };
   }
 

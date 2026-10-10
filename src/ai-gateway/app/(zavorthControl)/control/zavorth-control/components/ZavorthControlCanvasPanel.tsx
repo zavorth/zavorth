@@ -44,6 +44,9 @@ import {
   Wifi,
   Battery,
   Download,
+  Undo2,
+  Loader2,
+  CheckCircle2,
 } from 'lucide-react';
 import { ZavorthControlDiffViewer } from './ZavorthControlDiffViewer.js';
 import { ZavorthControlCodeBlock } from './ZavorthControlCodeBlock.js';
@@ -59,6 +62,8 @@ import { ZavorthControlTerminal } from './ZavorthControlTerminal.js';
 
 export { ZavorthGhostCursor, type ZavorthGhostCursorState, ZavorthControlTerminal };
 
+export type CanvasDesignPinStatus = 'open' | 'applying' | 'applied' | 'reverted' | 'dismissed';
+
 export interface CanvasDesignPin {
   readonly id: string;
   readonly number: number;
@@ -67,9 +72,16 @@ export interface CanvasDesignPin {
   readonly body: string;
   readonly author: string;
   readonly createdAt: string;
-  readonly status?: 'open' | 'applied' | 'dismissed';
+  readonly status?: CanvasDesignPinStatus;
   readonly selectionId?: string;
   readonly commentId?: string;
+  readonly targetSelector?: string | null;
+  readonly targetComponent?: string | null;
+  readonly targetFile?: string | null;
+  readonly diffHash?: string | null;
+  readonly diffSummary?: string | null;
+  readonly previousAttemptId?: string | null;
+  readonly resultingAttemptId?: string | null;
 }
 
 export type CanvasTabKind =
@@ -319,6 +331,8 @@ export interface CanvasPanelProps {
   pins?: CanvasDesignPin[];
   onAddPin?: (pin: CanvasDesignPin) => void | Promise<void>;
   onDeletePin?: (pinId: string) => void | Promise<void>;
+  onApplyPin?: (pinId: string) => void | Promise<void>;
+  onRevertPin?: (pinId: string) => void | Promise<void>;
   isCommentMode?: boolean;
   onToggleCommentMode?: (active: boolean) => void;
 }
@@ -860,7 +874,6 @@ function buildDefaultCanvasHtml(isDark = true): string {
 </head>
 <body>
   <div class="zv-empty-canvas">
-    <div class="zv-empty-icon">✨</div>
     <div class="zv-empty-title">Living Canvas Ready</div>
     <p class="zv-empty-subtitle">Prompt the AI engine or select a variant to render interactive UI components.</p>
   </div>
@@ -944,6 +957,8 @@ export function ZavorthControlCanvasPanel({
   pins: controlledPins,
   onAddPin,
   onDeletePin,
+  onApplyPin,
+  onRevertPin,
   isCommentMode: controlledCommentMode,
   onToggleCommentMode,
 }: ZavorthControlCanvasPanelProps) {
@@ -1132,6 +1147,9 @@ export function ZavorthControlCanvasPanel({
   const [internalPins, setInternalPins] = useState<CanvasDesignPin[]>([]);
   const effectivePins = controlledPins ?? internalPins;
 
+  const [inspectedSelection, setInspectedSelection] = useState<CanvasInspectedElement | null>(null);
+  const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
+
   const [internalCommentMode, setInternalCommentMode] = useState<boolean>(false);
   const isCommentModeActive = controlledCommentMode !== undefined ? controlledCommentMode : internalCommentMode;
 
@@ -1178,6 +1196,12 @@ export function ZavorthControlCanvasPanel({
 
   const handleCreatePin = useCallback(async () => {
     if (!pendingPin || !pendingCommentText.trim()) return;
+    const targetComp = effectiveInspectedElement?.tag
+      ? `<${effectiveInspectedElement.tag.toLowerCase()}>`
+      : (effectiveInspectedElement?.stableId || null);
+    const targetSel = effectiveInspectedElement?.selector || null;
+    const targetFl = diffFilename || 'src/components/CanvasPreview.tsx';
+
     const newPin: CanvasDesignPin = {
       id: `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       number: pendingPin.number,
@@ -1187,6 +1211,9 @@ export function ZavorthControlCanvasPanel({
       author: currentUser || 'Operator',
       createdAt: new Date().toISOString(),
       status: 'open',
+      targetComponent: targetComp,
+      targetSelector: targetSel,
+      targetFile: targetFl,
     };
     if (onAddPin) {
       await onAddPin(newPin);
@@ -1195,7 +1222,7 @@ export function ZavorthControlCanvasPanel({
     }
     setPendingPin(null);
     setPendingCommentText('');
-  }, [pendingPin, pendingCommentText, currentUser, onAddPin]);
+  }, [pendingPin, pendingCommentText, currentUser, onAddPin, effectiveInspectedElement, diffFilename]);
 
   const handleDeletePin = useCallback(
     async (pinId: string) => {
@@ -1211,15 +1238,71 @@ export function ZavorthControlCanvasPanel({
     [onDeletePin, selectedPinId]
   );
 
+  const [applyingPinId, setApplyingPinId] = useState<string | null>(null);
+
+  const handleApplyPin = useCallback(
+    async (pinId: string) => {
+      if (applyingPinId) return;
+      setApplyingPinId(pinId);
+      try {
+        if (onApplyPin) {
+          await onApplyPin(pinId);
+        } else {
+          setInternalPins((prev) =>
+            prev.map((p) =>
+              p.id === pinId
+                ? {
+                    ...p,
+                    status: 'applied',
+                    diffHash: 'a1b2c3d',
+                    diffSummary: 'Adjusted visual styling and typography tokens',
+                  }
+                : p,
+            ),
+          );
+        }
+      } catch (err) {
+        console.error('[ZavorthControlCanvasPanel] Failed to apply pin mutation:', err);
+      } finally {
+        setApplyingPinId(null);
+      }
+    },
+    [applyingPinId, onApplyPin],
+  );
+
+  const handleRevertPin = useCallback(
+    async (pinId: string) => {
+      if (applyingPinId) return;
+      setApplyingPinId(pinId);
+      try {
+        if (onRevertPin) {
+          await onRevertPin(pinId);
+        } else {
+          setInternalPins((prev) =>
+            prev.map((p) => (p.id === pinId ? { ...p, status: 'reverted' } : p)),
+          );
+        }
+      } catch (err) {
+        console.error('[ZavorthControlCanvasPanel] Failed to revert pin mutation:', err);
+      } finally {
+        setApplyingPinId(null);
+      }
+    },
+    [applyingPinId, onRevertPin],
+  );
+
   const renderPinsLayer = () => (
     <div className="zv-design-pins-layer" aria-label="Visual Annotations">
       {effectivePins.map((pin) => {
         const isSelected = selectedPinId === pin.id;
+        const isPinApplying = applyingPinId === pin.id || pin.status === 'applying';
         const flipLeft = pin.xPercent > 65;
         return (
           <div
             key={pin.id}
-            className={`zv-design-pin-marker ${isSelected ? 'zv-design-pin-marker--selected' : ''}`}
+            className={`zv-design-pin-marker ${isSelected ? 'zv-design-pin-marker--selected' : ''} ${
+              pin.status === 'applied' ? 'zv-design-pin-marker--applied' : ''
+            }`}
             style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
             onClick={(e) => {
               e.stopPropagation();
@@ -1229,6 +1312,7 @@ export function ZavorthControlCanvasPanel({
             title={`Pin #${pin.number}: ${pin.body}`}
             data-pin-id={pin.id}
             data-pin-number={pin.number}
+            data-pin-status={pin.status || 'open'}
           >
             <span className="zv-design-pin-badge">{pin.number}</span>
             {isSelected && (
@@ -1242,6 +1326,23 @@ export function ZavorthControlCanvasPanel({
                   <div className="zv-popover-meta">
                     <span className="zv-popover-pin-num">#{pin.number}</span>
                     <span className="zv-popover-author">{pin.author || 'Operator'}</span>
+                    {pin.status === 'applied' && (
+                      <span className="zv-popover-status-badge zv-popover-status-badge--applied" title={pin.diffSummary || 'Diff applied'}>
+                        <CheckCircle2 size={11} strokeWidth={1.5} />
+                        {pin.diffHash ? `patch ${pin.diffHash}` : 'applied'}
+                      </span>
+                    )}
+                    {pin.status === 'reverted' && (
+                      <span className="zv-popover-status-badge zv-popover-status-badge--reverted">
+                        reverted
+                      </span>
+                    )}
+                    {isPinApplying && (
+                      <span className="zv-popover-status-badge zv-popover-status-badge--applying">
+                        <Loader2 size={11} className="zv-spin" strokeWidth={1.5} />
+                        synthesizing
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -1252,19 +1353,78 @@ export function ZavorthControlCanvasPanel({
                     <CloseIcon size={12} />
                   </button>
                 </header>
+
+                {(pin.targetComponent || pin.targetFile || pin.targetSelector) && (
+                  <div className="zv-popover-target-context">
+                    {pin.targetComponent && (
+                      <span className="zv-popover-target-component">
+                        <code>{pin.targetComponent}</code>
+                      </span>
+                    )}
+                    {pin.targetFile && (
+                      <span className="zv-popover-target-file" title={pin.targetFile}>
+                        {pin.targetFile.split('/').pop() || pin.targetFile}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <p className="zv-popover-body">{pin.body}</p>
+
+                {pin.diffSummary && pin.status === 'applied' && (
+                  <div className="zv-popover-diff-summary" title={pin.diffSummary}>
+                    <span className="zv-popover-diff-label">Mutation:</span> {pin.diffSummary}
+                  </div>
+                )}
+
                 <footer className="zv-popover-footer">
                   <span className="zv-popover-time">
                     {pin.createdAt ? new Date(pin.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                   </span>
-                  <button
-                    type="button"
-                    className="zv-popover-resolve-btn"
-                    onClick={() => void handleDeletePin(pin.id)}
-                    aria-label="Resolve comment"
-                  >
-                    Resolve
-                  </button>
+                  <div className="zv-popover-actions">
+                    {pin.status === 'applied' ? (
+                      <button
+                        type="button"
+                        className="zv-popover-revert-btn"
+                        disabled={isPinApplying}
+                        onClick={() => void handleRevertPin(pin.id)}
+                        aria-label="Undo mutation"
+                        title="Revert mutation to previous state"
+                      >
+                        <Undo2 size={12} strokeWidth={1.5} />
+                        <span>Undo</span>
+                      </button>
+                    ) : null}
+
+                    {pin.status !== 'applied' ? (
+                      <button
+                        type="button"
+                        className="zv-popover-apply-btn"
+                        disabled={isPinApplying}
+                        onClick={() => void handleApplyPin(pin.id)}
+                        aria-label="Apply with Agent"
+                        title="Synthesize and apply code mutation with Agent (Cmd+Enter / Ctrl+Enter)"
+                      >
+                        {isPinApplying ? (
+                          <Loader2 size={12} className="zv-spin" strokeWidth={1.5} />
+                        ) : (
+                          <Sparkles size={12} strokeWidth={1.5} />
+                        )}
+                        <span>Apply with Agent</span>
+                        <kbd className="zv-popover-kbd">⌘↵</kbd>
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      className="zv-popover-resolve-btn"
+                      disabled={isPinApplying}
+                      onClick={() => void handleDeletePin(pin.id)}
+                      aria-label="Resolve comment"
+                    >
+                      Resolve
+                    </button>
+                  </div>
                 </footer>
               </div>
             )}
@@ -1345,6 +1505,18 @@ export function ZavorthControlCanvasPanel({
           return;
         }
       }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        if (selectedPinId) {
+          const target = e.target as HTMLElement | null;
+          const tagName = target?.tagName?.toLowerCase();
+          const isEditing = tagName === 'input' || tagName === 'textarea' || target?.isContentEditable;
+          if (!isEditing) {
+            e.preventDefault();
+            void handleApplyPin(selectedPinId);
+            return;
+          }
+        }
+      }
       if (e.key === 'Escape') {
         if (pendingPin) {
           setPendingPin(null);
@@ -1379,6 +1551,7 @@ export function ZavorthControlCanvasPanel({
     toggleCommentMode,
     pendingPin,
     selectedPinId,
+    handleApplyPin,
   ]);
 
   const [localDesignMode, setLocalDesignMode] = useState<'draft' | 'review' | 'publish' | null>(null);
@@ -1386,9 +1559,6 @@ export function ZavorthControlCanvasPanel({
 
   const [localAutoFixApplied, setLocalAutoFixApplied] = useState(false);
   const effectiveAutoFixApplied = Boolean(localAutoFixApplied || critique?.autoFixApplied);
-
-  const [inspectedSelection, setInspectedSelection] = useState<CanvasInspectedElement | null>(null);
-  const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
 
   const [tokenOverrides, setTokenOverrides] = useState<Record<string, string>>({});
   const [isTweaksOpen, setIsTweaksOpen] = useState(true);

@@ -189,6 +189,100 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
     }
   };
 
+  const handleApplyPin = async (pinId: string) => {
+    setPins((prev) =>
+      prev.map((p) => (p.id === pinId ? { ...p, status: 'applying' as const } : p)),
+    );
+    const pin = pins.find((p) => p.id === pinId);
+    try {
+      const response = await fetch('/api/web/canvas/workspace', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'apply-comment-pin',
+          sessionId: panelProps.activeSessionId,
+          requestedBy: currentUser,
+          pinId,
+          commentId: pin?.commentId,
+          instruction: pin?.body,
+          targetSelector: pin?.targetSelector,
+          targetComponent: pin?.targetComponent,
+          targetFile: pin?.targetFile,
+          xPercent: pin?.xPercent,
+          yPercent: pin?.yPercent,
+        }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        result?: {
+          diffHash?: string;
+          diffSummary?: string;
+          newAttemptId?: string;
+          previousAttemptId?: string;
+        };
+        error?: string;
+      };
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || 'Failed to apply pin mutation');
+      }
+      setPins((prev) =>
+        prev.map((p) =>
+          p.id === pinId
+            ? {
+                ...p,
+                status: 'applied' as const,
+                diffHash: data.result?.diffHash,
+                diffSummary: data.result?.diffSummary,
+                resultingAttemptId: data.result?.newAttemptId,
+                previousAttemptId: data.result?.previousAttemptId,
+              }
+            : p,
+        ),
+      );
+      await refresh();
+      panelProps.onApplyPin?.(pinId);
+    } catch (error: unknown) {
+      console.warn('[CanvasWorkspaceClient] apply-comment-pin mutation failed', error);
+      setPins((prev) =>
+        prev.map((p) => (p.id === pinId ? { ...p, status: 'open' as const } : p)),
+      );
+    }
+  };
+
+  const handleRevertPin = async (pinId: string) => {
+    setPins((prev) =>
+      prev.map((p) => (p.id === pinId ? { ...p, status: 'applying' as const } : p)),
+    );
+    const pin = pins.find((p) => p.id === pinId);
+    try {
+      const response = await fetch('/api/web/canvas/workspace', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'revert-comment-pin',
+          sessionId: panelProps.activeSessionId,
+          requestedBy: currentUser,
+          pinId,
+          commentId: pin?.commentId,
+        }),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || 'Failed to revert pin mutation');
+      }
+      setPins((prev) =>
+        prev.map((p) => (p.id === pinId ? { ...p, status: 'reverted' as const } : p)),
+      );
+      await refresh();
+      panelProps.onRevertPin?.(pinId);
+    } catch (error: unknown) {
+      console.warn('[CanvasWorkspaceClient] revert-comment-pin mutation failed', error);
+      setPins((prev) =>
+        prev.map((p) => (p.id === pinId ? { ...p, status: 'applied' as const } : p)),
+      );
+    }
+  };
+
   const snapshotMeta = asRecord((snapshot as Record<string, unknown> | null)?.metadata);
   const studioMeta = asRecord(snapshotMeta.studio || (snapshot as Record<string, unknown> | null)?.summary);
 
@@ -274,6 +368,8 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
         }}
         onAddPin={handleAddPin}
         onDeletePin={handleDeletePin}
+        onApplyPin={handleApplyPin}
+        onRevertPin={handleRevertPin}
         onSelectVariant={handleSelectVariant}
         onAutoFixA11y={handleAutoFixA11y}
         onDesignModeChange={handleDesignModeChange}

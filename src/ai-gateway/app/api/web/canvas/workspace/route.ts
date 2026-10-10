@@ -205,7 +205,7 @@ export async function POST(request: Request) {
         author,
       });
 
-      const pin = {
+        const pin = {
         id: pinId,
         number: typeof rawPin.number === "number" ? rawPin.number : 1,
         xPercent,
@@ -216,11 +216,103 @@ export async function POST(request: Request) {
         status: "open" as const,
         selectionId,
         commentId: comment.id,
+        targetSelector: typeof rawPin.targetSelector === "string" ? rawPin.targetSelector : undefined,
+        targetComponent: typeof rawPin.targetComponent === "string" ? rawPin.targetComponent : undefined,
+        targetFile: typeof rawPin.targetFile === "string" ? rawPin.targetFile : undefined,
       };
 
       return NextResponse.json({
         ok: true,
         result: { pin, comment, sessionId: session.sessionId },
+      });
+    }
+    if (action === "apply-comment-pin" || action === "apply-pin") {
+      let commentId = String(body.commentId || "");
+      let comment = commentId ? commentService.getComment(commentId) : null;
+      const rawSessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const sessionId = rawSessionId || comment?.sessionId || null;
+      const session = await sessionService.getOrCreate(sessionId);
+      const pinId = String(body.pinId || "");
+      const instruction = String(body.instruction || body.body || body.note || "").trim();
+
+      if (!comment) {
+        const xPercent = typeof body.xPercent === "number" ? body.xPercent : 50;
+        const yPercent = typeof body.yPercent === "number" ? body.yPercent : 50;
+        const selector = typeof body.targetSelector === "string" && body.targetSelector ? body.targetSelector : `geometry(${xPercent}%,${yPercent}%)`;
+        const selectionId = `sel_geo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        selectionBridge.registerSelection({
+          id: selectionId,
+          attemptId: session.currentAttemptId || session.activeAttemptId || "initial",
+          round: session.currentRound || 1,
+          anchor: "geometry",
+          selector,
+          stableId: typeof body.targetComponent === "string" ? body.targetComponent : null,
+          textQuote: null,
+          rect: { x: xPercent, y: yPercent, width: 24, height: 24 },
+          tagName: "pin",
+          computedStyles: {},
+          capturedAt: new Date().toISOString(),
+        });
+
+        comment = await commentService.createComment({
+          sessionId: session.sessionId,
+          selectionId,
+          body: instruction || "Apply visual adjustment",
+          author: requestedBy,
+        });
+        commentId = comment.id;
+      }
+
+      const refinementResult = await commentService.applyCommentRefinement({
+        sessionId: session.sessionId,
+        commentId: comment.id,
+        instruction: instruction || comment.body,
+        author: requestedBy,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        result: {
+          pinId,
+          commentId: comment.id,
+          status: "applied",
+          diffHash: refinementResult.diffHash,
+          diffSummary: refinementResult.summary,
+          modifiedFile: refinementResult.modifiedFile,
+          previousAttemptId: refinementResult.previousAttemptId,
+          newAttemptId: refinementResult.newAttemptId,
+          sessionId: session.sessionId,
+          refinementResult,
+        },
+      });
+    }
+    if (action === "revert-comment-pin" || action === "revert-pin") {
+      let commentId = String(body.commentId || "");
+      let comment = commentId ? commentService.getComment(commentId) : null;
+      const rawSessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const sessionId = rawSessionId || comment?.sessionId || null;
+      const session = await sessionService.getOrCreate(sessionId);
+      const pinId = String(body.pinId || "");
+
+      if (!commentId && !comment) {
+        const sessionComments = commentService.listComments().filter((c) => c.sessionId === session.sessionId);
+        if (sessionComments.length > 0) {
+          comment = sessionComments[sessionComments.length - 1]!;
+          commentId = comment.id;
+        }
+      }
+
+      const targetCommentId = commentId || (comment ? comment.id : "");
+      const revertResult = await commentService.revertCommentRefinement(targetCommentId, session.sessionId);
+      return NextResponse.json({
+        ok: true,
+        result: {
+          pinId,
+          commentId: targetCommentId,
+          status: "reverted",
+          sessionId: session.sessionId,
+          revertResult,
+        },
       });
     }
     if (action === "remove-comment-pin" || action === "dismiss-comment") {

@@ -265,6 +265,46 @@ export class DesignSelectionBridge {
       }
     }
 
+    if (selection.tagName && selection.tagName !== 'pin') {
+      const tagPattern = new RegExp(`<(${escapeRegExp(selection.tagName)})\\b[^>]*>`, 'i');
+      const match = tagPattern.exec(html);
+      if (match) {
+        const tagName = match[1]!.toLowerCase();
+        const startOffset = match.index;
+        const openEnd = match.index + match[0].length;
+        if (isVoidTag(tagName) || match[0].endsWith('/>')) {
+          return { found: true, outerHtml: html.slice(startOffset, openEnd), startOffset, endOffset: openEnd, anchorKind: selection.anchor, tagName };
+        }
+        const closeEnd = this.scanMatchingClosingTag(html, tagName, openEnd);
+        if (closeEnd !== -1) {
+          return { found: true, outerHtml: html.slice(startOffset, closeEnd), startOffset, endOffset: closeEnd, anchorKind: selection.anchor, tagName };
+        }
+      }
+    }
+
+    if (selection.anchor === 'geometry') {
+      for (const fallbackTag of ['main', 'section', 'article', 'header', 'div', 'body']) {
+        const fallbackPattern = new RegExp(`<(${fallbackTag})\\b[^>]*>`, 'i');
+        const match = fallbackPattern.exec(html);
+        if (match) {
+          const tagName = match[1]!.toLowerCase();
+          const startOffset = match.index;
+          const openEnd = match.index + match[0].length;
+          const closeEnd = this.scanMatchingClosingTag(html, tagName, openEnd);
+          if (closeEnd !== -1) {
+            return {
+              found: true,
+              outerHtml: html.slice(startOffset, closeEnd),
+              startOffset,
+              endOffset: closeEnd,
+              anchorKind: 'geometry',
+              tagName,
+            };
+          }
+        }
+      }
+    }
+
     return { found: false, anchorKind: selection.anchor };
   }
 
