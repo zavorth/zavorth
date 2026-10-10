@@ -30,6 +30,11 @@ import {
   ZavorthControlToastContainer,
   type ToastMessage,
 } from './ZavorthControlToastContainer.js';
+import { Package } from 'lucide-react';
+import {
+  ZavorthControlToolCallCard,
+  type ToolCallModel,
+} from './ZavorthControlToolCallCard.js';
 
 export interface ZavorthControlChatContextStripProps {
   viewModel?: Record<string, unknown>;
@@ -60,7 +65,8 @@ export function ZavorthControlChatContextStrip({
           onClick={onOpenArtifacts}
           title="View session artifacts"
         >
-          📦 {artifactsCount} artifact(s)
+          <Package size={13} strokeWidth={1.5} className="zv-chip-icon" />
+          <span>{artifactsCount} artifact(s)</span>
         </button>
       ) : null}
       {approvalCount > 0 ? (
@@ -260,6 +266,12 @@ export interface ZavorthControlChatSurfaceProps {
   onAddAttachment?: (file: File | ComposerAttachment) => void;
   onAddAttachments?: (files: FileList | File[]) => void;
   onRemoveAttachment?: (attachmentId: string) => void;
+  sessionId?: string;
+  enableStreaming?: boolean;
+  streamUrl?: string;
+  streamingText?: string;
+  activeToolCalls?: ToolCallModel[];
+  onToolCall?: (toolCall: ToolCallModel) => void;
 }
 
 export function ZavorthControlChatSurface({
@@ -271,6 +283,12 @@ export function ZavorthControlChatSurface({
   reasoningEffort,
   availableModels = DEFAULT_AVAILABLE_MODELS,
   attachments = [],
+  sessionId,
+  enableStreaming = false,
+  streamUrl,
+  streamingText,
+  activeToolCalls = [],
+  onToolCall,
   onSend,
   onDraftChange = () => {},
   onStop,
@@ -328,6 +346,57 @@ export function ZavorthControlChatSurface({
   useEffect(() => {
     setInternalAttachments(attachments);
   }, [attachments]);
+
+  const [internalStreamingText, setInternalStreamingText] = useState<string>('');
+  const [internalLiveToolCalls, setInternalLiveToolCalls] = useState<ToolCallModel[]>([]);
+
+  // SSE Stream listener for real-time tokens & tool-calls
+  useEffect(() => {
+    if (!sessionId || !enableStreaming || typeof window === 'undefined') return;
+
+    const targetUrl = streamUrl || `/api/system/chat/stream?sessionId=${encodeURIComponent(sessionId)}`;
+    const eventSource = new EventSource(targetUrl);
+
+    eventSource.addEventListener('token', (evt: MessageEvent) => {
+      try {
+        const data = JSON.parse(evt.data);
+        if (typeof data.token === 'string') {
+          setInternalStreamingText((prev) => prev + data.token);
+        }
+      } catch {
+        // ignore parse error
+      }
+    });
+
+    eventSource.addEventListener('tool_call', (evt: MessageEvent) => {
+      try {
+        const data = JSON.parse(evt.data);
+        if (data.toolCall) {
+          setInternalLiveToolCalls((prev) => {
+            const existingIndex = prev.findIndex((t) => t.id === data.toolCall.id);
+            if (existingIndex >= 0) {
+              const updated = [...prev];
+              updated[existingIndex] = data.toolCall;
+              return updated;
+            }
+            return [...prev, data.toolCall];
+          });
+          onToolCall?.(data.toolCall);
+        }
+      } catch {
+        // ignore parse error
+      }
+    });
+
+    eventSource.addEventListener('done', () => {
+      setInternalStreamingText('');
+      setInternalLiveToolCalls([]);
+    });
+
+    return () => {
+      eventSource.close();
+    };
+  }, [sessionId, enableStreaming, streamUrl, onToolCall]);
 
   const record = (value: unknown): Record<string, unknown> =>
     value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -557,10 +626,33 @@ export function ZavorthControlChatSurface({
                     return (
                       <span key={segIdx} className="zv-message__text-chunk">
                         {segment.content}
+                        {message.isStreaming && segIdx === parsedSegments.length - 1 ? (
+                          <span className="zv-streaming-cursor" />
+                        ) : null}
                       </span>
                     );
                   })}
                 </div>
+
+                {/* Embedded Tool Calls */}
+                {Array.isArray(message.toolCalls) && message.toolCalls.length > 0 ? (
+                  <div className="zv-message__tool-calls">
+                    {(message.toolCalls as ToolCallModel[]).map((tc, tcIdx) => (
+                      <ZavorthControlToolCallCard
+                        key={tc.id || `tc-${index}-${tcIdx}`}
+                        toolCall={tc}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+
+                {message.toolCall && typeof message.toolCall === 'object' ? (
+                  <div className="zv-message__tool-calls">
+                    <ZavorthControlToolCallCard
+                      toolCall={message.toolCall as ToolCallModel}
+                    />
+                  </div>
+                ) : null}
 
                 {/* Explicit In-Chat Code Block */}
                 {explicitCode ? (
@@ -615,6 +707,33 @@ export function ZavorthControlChatSurface({
             </article>
           );
         })}
+
+        {/* Live Continuous Streaming Turn */}
+        {(internalStreamingText || streamingText) ? (
+          <article
+            className="bcc-message zv-message zv-message--assistant zv-message--streaming"
+            data-role="assistant"
+            data-testid="zv-message-streaming"
+            key="streaming-turn"
+          >
+            <div className="zv-message__avatar-wrapper">
+              <span className="bcc-message__avatar zv-avatar">Z</span>
+            </div>
+            <div className="zv-message__content">
+              {(internalLiveToolCalls.length > 0 || (activeToolCalls && activeToolCalls.length > 0)) && (
+                <div className="zv-message__tool-calls">
+                  {[...internalLiveToolCalls, ...(activeToolCalls || [])].map((tc) => (
+                    <ZavorthControlToolCallCard key={tc.id} toolCall={tc} />
+                  ))}
+                </div>
+              )}
+              <div className="zv-message__body">
+                <span className="zv-message__text-chunk">{internalStreamingText || streamingText}</span>
+                <span className="zv-streaming-cursor" />
+              </div>
+            </div>
+          </article>
+        ) : null}
 
         {/* 5. Animated Reasoning & Thinking Indicator */}
         {sending || thinkingTrace ? (

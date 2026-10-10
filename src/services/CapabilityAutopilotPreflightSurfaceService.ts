@@ -8,6 +8,11 @@ import type {
   CapabilityPreflightHintStatus,
 } from './CapabilityAutopilotPreflightHintService.js';
 import { CapabilityAutopilotPreflightHintService } from './CapabilityAutopilotPreflightHintService.js';
+import {
+  getAffordanceLimits,
+  isAffordanceEnabled,
+  resolveSurfaceProfileForChannel,
+} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 type PreflightHintLike = Pick<CapabilityAutopilotPreflightHintService, 'buildPreflightHint'>;
 
@@ -66,10 +71,6 @@ export type CapabilityAutopilotPreflightSurfaceRuntime = {
   hintService?: PreflightHintLike;
 };
 
-// Gap: kept by name — {chat, telegram, mobile} spans plain(3500) + chat-interactive(4096)
-// profile classes while excluding other members (api/system), so no capability predicate is faithful.
-const COMPACT_SURFACES = new Set<CapabilityAutopilotSurface>(['chat', 'telegram', 'mobile']);
-
 export class CapabilityAutopilotPreflightSurfaceService {
   private readonly now: () => Date;
   private readonly hintService: PreflightHintLike;
@@ -102,6 +103,9 @@ export class CapabilityAutopilotPreflightSurfaceService {
   public buildPayload(input: CapabilityPreflightSurfaceInput): CapabilityPreflightSurfacePayload {
     const surface = input.surface || 'cli';
     const audience = input.audience || 'everyday_user';
+    const profile = resolveSurfaceProfileForChannel(surface);
+    const programmatic = isAffordanceEnabled(profile, 'programmatic_operator_actions');
+    const compactLimit = getAffordanceLimits(profile, 'compact_presentation')?.maxTextLength ?? null;
 
     return {
       generatedAt: this.now().toISOString(),
@@ -111,9 +115,9 @@ export class CapabilityAutopilotPreflightSurfaceService {
       status: input.hint.status,
       hintKind: input.hint.hintKind,
       tone: this.resolveTone(input.hint),
-      headline: this.buildHeadline(input.hint, surface, audience),
-      body: this.buildBody(input.hint, surface, audience),
-      technicalBody: audience === 'technical_operator' || surface === 'api'
+      headline: this.buildHeadline(input.hint, audience, programmatic),
+      body: this.buildBody(input.hint, audience, compactLimit),
+      technicalBody: audience === 'technical_operator' || programmatic
         ? input.hint.technicalSummary
         : null,
       readinessSummary: `${input.hint.readiness.status}: ${input.hint.readiness.summary}`,
@@ -126,7 +130,8 @@ export class CapabilityAutopilotPreflightSurfaceService {
       hint: input.hint,
       metadata: {
         gate: 'capability-autopilot-preflight-surface',
-        compact: COMPACT_SURFACES.has(surface),
+        compact: compactLimit !== null,
+        compactBodyLimit: compactLimit,
         sourceHintStatus: input.hint.status,
         sourceHintKind: input.hint.hintKind,
         autoExecute: false,
@@ -162,10 +167,10 @@ export class CapabilityAutopilotPreflightSurfaceService {
 
   private buildHeadline(
     hint: CapabilityPreflightHintResult,
-    surface: CapabilityAutopilotSurface,
     audience: CapabilityAutopilotAudience,
+    programmatic: boolean,
   ): string {
-    if (surface === 'api') {
+    if (programmatic) {
       return `${hint.capabilityId}:preflight:${hint.status}:${hint.hintKind}`;
     }
     if (audience === 'technical_operator') {
@@ -176,8 +181,8 @@ export class CapabilityAutopilotPreflightSurfaceService {
 
   private buildBody(
     hint: CapabilityPreflightHintResult,
-    surface: CapabilityAutopilotSurface,
     audience: CapabilityAutopilotAudience,
+    compactLimit: number | null,
   ): string {
     const chunks = [
       audience === 'technical_operator' ? hint.technicalSummary : hint.userSummary,
@@ -191,13 +196,8 @@ export class CapabilityAutopilotPreflightSurfaceService {
     chunks.push('This preflight is only a safe suggestion.');
 
     const text = chunks.filter(Boolean).join(' ');
-    // Gap: kept by name — mobile(420) and chat(700) share the same plain profile, so
-    // no profile limit distinguishes them; telegram is not plain-text at all.
-    if (surface === 'telegram' || surface === 'mobile') {
-      return this.truncate(text, 420);
-    }
-    if (surface === 'chat') {
-      return this.truncate(text, 700);
+    if (compactLimit !== null) {
+      return this.truncate(text, compactLimit);
     }
     return text;
   }
@@ -206,13 +206,16 @@ export class CapabilityAutopilotPreflightSurfaceService {
     hint: CapabilityPreflightHintResult,
     surface: CapabilityAutopilotSurface,
   ): CapabilityPreflightSurfaceAction[] {
+    const profile = resolveSurfaceProfileForChannel(surface);
+    const machineLabels = isAffordanceEnabled(profile, 'programmatic_operator_actions');
+    const terminalCommands = isAffordanceEnabled(profile, 'terminal_command_actions');
     const actions: CapabilityPreflightSurfaceAction[] = [
       this.action({
         id: 'view-preflight',
         kind: 'view_preflight',
-        label: surface === 'api' ? 'view_preflight' : 'Ver preflight',
+        label: machineLabels ? 'view_preflight' : 'Ver preflight',
         description: 'View readiness, found memory, and recommendation reason.',
-        command: surface === 'cli' ? `npm run capability-autopilot -- --capability=${hint.capabilityId}` : null,
+        command: terminalCommands ? `npm run capability-autopilot -- --capability=${hint.capabilityId}` : null,
         route: this.route(surface, hint, null),
         callbackData: this.callback(surface, hint, 'preflight'),
       }),
@@ -222,9 +225,9 @@ export class CapabilityAutopilotPreflightSurfaceService {
       actions.push(this.action({
         id: 'run-diagnosis',
         kind: 'run_diagnosis',
-        label: surface === 'api' ? 'run_diagnosis' : 'run diagnostic',
+        label: machineLabels ? 'run_diagnosis' : 'run diagnostic',
         description: 'Follow the normal readiness, diagnostic, and repair-plan flow.',
-        command: surface === 'cli' ? `npm run capability-autopilot -- --capability=${hint.capabilityId}` : null,
+        command: terminalCommands ? `npm run capability-autopilot -- --capability=${hint.capabilityId}` : null,
         route: this.route(surface, hint, 'diagnosis'),
         callbackData: this.callback(surface, hint, 'diagnosis'),
       }));
@@ -234,7 +237,7 @@ export class CapabilityAutopilotPreflightSurfaceService {
     actions.push(this.action({
       id: 'open-memory-hint',
       kind: 'open_memory_hint',
-      label: surface === 'api' ? 'open_memory_hint' : 'View memory',
+      label: machineLabels ? 'open_memory_hint' : 'View memory',
       description: 'Open the safe summary of procedural memory used as a hint.',
       command: null,
       route: this.route(surface, hint, 'memory'),
@@ -245,7 +248,7 @@ export class CapabilityAutopilotPreflightSurfaceService {
       actions.push(this.action({
         id: 'show-fallbacks',
         kind: 'show_fallbacks',
-        label: surface === 'api' ? 'show_fallbacks' : 'Mostrar alternativas',
+        label: machineLabels ? 'show_fallbacks' : 'Mostrar alternativas',
         description: 'Show fallback(s) for explicit user choice.',
         command: null,
         route: this.route(surface, hint, 'fallbacks'),
@@ -257,7 +260,7 @@ export class CapabilityAutopilotPreflightSurfaceService {
       actions.push(this.action({
         id: 'request-permission',
         kind: 'request_permission',
-        label: surface === 'api' ? 'request_permission' : 'Prepare permission',
+        label: machineLabels ? 'request_permission' : 'Prepare permission',
         description: 'Prepare contextual approval before any repair or fallback.',
         command: null,
         route: this.route(surface, hint, 'permission'),
@@ -269,18 +272,18 @@ export class CapabilityAutopilotPreflightSurfaceService {
       actions.push(this.action({
         id: 'run-validation',
         kind: 'run_validation',
-        label: surface === 'api' ? 'run_validation' : 'validate de novo',
+        label: machineLabels ? 'run_validation' : 'validate de novo',
         description: 'Revalidar readiness before resume o request original.',
-        command: surface === 'cli' ? `npm run capability-autopilot:resume -- --capability=${hint.capabilityId}` : null,
+        command: terminalCommands ? `npm run capability-autopilot:resume -- --capability=${hint.capabilityId}` : null,
         route: this.route(surface, hint, 'validate'),
         callbackData: this.callback(surface, hint, 'validate'),
       }));
       actions.push(this.action({
         id: 'resume-after-check',
         kind: 'resume_after_check',
-        label: surface === 'api' ? 'resume_after_check' : 'Resume after check',
+        label: machineLabels ? 'resume_after_check' : 'Resume after check',
         description: 'resume only after governed validation.',
-        command: surface === 'cli' ? `npm run capability-autopilot:resume -- --capability=${hint.capabilityId}` : null,
+        command: terminalCommands ? `npm run capability-autopilot:resume -- --capability=${hint.capabilityId}` : null,
         route: this.route(surface, hint, 'resume'),
         callbackData: this.callback(surface, hint, 'resume'),
       }));
@@ -319,14 +322,15 @@ export class CapabilityAutopilotPreflightSurfaceService {
     hint: CapabilityPreflightHintResult,
     suffix: string | null,
   ): string | null {
-    // Gap: kept by name — mobile resolves to the plain profile yet carries the web-app
-    // route transport; no affordance expresses deep-link route navigation.
-    const base = surface === 'api'
-      ? `/api/capabilities/${hint.capabilityId}/autopilot/preflight`
-      : (surface === 'web' || surface === 'mobile'
-        ? `/capabilities/${hint.capabilityId}/autopilot/preflight`
-        : null);
-    if (!base || !suffix) {
+    const routePrefix = getAffordanceLimits(
+      resolveSurfaceProfileForChannel(surface),
+      'deep_link_routes',
+    )?.routePrefix;
+    if (!routePrefix) {
+      return null;
+    }
+    const base = `${routePrefix}/${hint.capabilityId}/autopilot/preflight`;
+    if (!suffix) {
       return base;
     }
     return `${base}/${suffix}`;
@@ -337,9 +341,7 @@ export class CapabilityAutopilotPreflightSurfaceService {
     hint: CapabilityPreflightHintResult,
     action: string,
   ): string | null {
-    // Gap: kept by name — 'chat' carries the callback transport (plain profile says
-    // no buttons), so supportsInlineButtons would strip its deployed callback acks.
-    if (surface !== 'telegram' && surface !== 'chat') {
+    if (!isAffordanceEnabled(resolveSurfaceProfileForChannel(surface), 'callback_action_payloads')) {
       return null;
     }
     return `capability_autopilot_preflight:${hint.capabilityId}:${action}`;

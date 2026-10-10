@@ -1919,3 +1919,206 @@
   to { opacity: 1; transform: scale(1); }
 }
 
+/* Tool Call Expandable Cards */
+.zv-tool-call-card {
+  margin: 8px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 18, 22, 0.65);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  font-family: inherit;
+}
+
+.zv-tool-call-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.zv-tool-call-card--running {
+  border-color: rgba(245, 181, 27, 0.25);
+}
+
+.zv-tool-call-card--error {
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.zv-tool-card-header {
+  width: 100%;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font-size: 12.5px;
+  user-select: none;
+}
+
+.zv-tool-card-header:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.zv-tool-card-header__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.zv-tool-name {
+  font-family: var(--zv-font-mono, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  color: #e4e4e7;
+}
+
+.zv-tool-latency {
+  font-family: var(--zv-font-mono, monospace);
+  font-size: 10.5px;
+  color: #71717a;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.zv-tool-card-header__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zv-tool-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.zv-tool-status--running {
+  background: rgba(245, 181, 27, 0.12);
+  color: #f5b51b;
+}
+
+.zv-tool-status--success {
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+}
+
+.zv-tool-status--error {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+
+.zv-tool-status--pending {
+  background: rgba(113, 113, 122, 0.15);
+  color: #a1a1aa;
+}
+
+.zv-tool-chevron {
+  color: #71717a;
+  display: flex;
+  align-items: center;
+}
+
+.zv-tool-card-body {
+  padding: 8px 12px 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zv-tool-payload-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zv-tool-payload-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 500;
+  color: #a1a1aa;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.zv-tool-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  color: #a1a1aa;
+  font-size: 10.5px;
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zv-tool-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #e4e4e7;
+}
+
+.zv-tool-code-preview {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: rgba(10, 10, 12, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  font-family: var(--zv-font-mono, monospace);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #d4d4d8;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.zv-tool-output-preview {
+  color: #a1a1aa;
+}
+
+.zv-tool-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+/* Streaming Blinking Cursor */
+.zv-streaming-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: middle;
+  background-color: var(--zv-accent, #f5b51b);
+  border-radius: 1px;
+  animation: zv-cursor-blink 0.8s infinite;
+}
+
+@keyframes zv-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+
