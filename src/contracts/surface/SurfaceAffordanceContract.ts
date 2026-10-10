@@ -128,6 +128,10 @@ export type RegisterSurfaceProfileInput = {
     renderTarget: SurfaceRenderTarget | string;
     defaultTrustMode: IntelligenceTrustMode;
     isSharedPublicSpace: boolean;
+    /** Display alias declared by the channel (presentation identity). */
+    displayName: string | null;
+    /** Adapter-declared metadata consulted by consumers (e.g. identityHints). */
+    metadata: Record<string, unknown>;
   }>;
 };
 

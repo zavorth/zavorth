@@ -755,30 +755,9 @@ export class CoreOrchestrator implements IMessageBroker {
     const normalized = String(platform || '')
       .trim()
       .toLowerCase();
-    switch (normalized) {
-      case 'discord':
-        return 'Discord';
-      case 'telegram':
-        return 'Telegram';
-      case 'whatsapp':
-        return 'WhatsApp';
-      case 'slack':
-        return 'Slack';
-      case 'signal':
-        return 'Signal';
-      case 'imessage':
-        return 'iMessage';
-      case 'teams':
-        return 'Teams';
-      case 'email':
-        return 'Email';
-      case 'web':
-        return 'ZavorthControl';
-      case 'cli':
-        return 'Terminal';
-      default:
-        return 'Origin channel';
-    }
+    if (!normalized) return 'Origin channel';
+    // Channel-agnostic: the surface profile declares its presentation label.
+    return resolveSurfaceProfileForChannel(normalized).displayName || 'Origin channel';
   }
 
   private hasAttachmentPayload(ctx: IMessageContext): boolean {
@@ -811,33 +790,20 @@ export class CoreOrchestrator implements IMessageBroker {
       return gatewayHints;
     }
 
-    switch (normalizedPlatform) {
-      case 'discord':
-        return {
-          linkedBy: 'discord-gateway',
-          verificationMethod: 'discord-runtime',
-        };
-      case 'telegram':
-        return {
-          linkedBy: 'telegram-gateway',
-          verificationMethod: 'telegram-auth-guard',
-        };
-      case 'web':
-        return {
-          linkedBy: 'web-session',
-          verificationMethod: 'zavorthControl-auth',
-        };
-      case 'whatsapp':
-        return {
-          linkedBy: 'whatsapp-gateway',
-          verificationMethod: 'whatsapp-session',
-        };
-      default:
-        return {
-          linkedBy: `${platform}-gateway`,
-          verificationMethod: 'gateway-runtime',
-        };
+    // Channel-agnostic: the surface profile declares its identity hints; the
+    // generic fallback is a template, never a channel-name branch.
+    const profile = resolveSurfaceProfileForChannel(normalizedPlatform);
+    const declared = profile.metadata?.identityHints as
+      | { linkedBy?: string; verificationMethod?: string }
+      | undefined;
+    if (declared?.linkedBy && declared?.verificationMethod) {
+      return { linkedBy: declared.linkedBy, verificationMethod: declared.verificationMethod };
     }
+
+    return {
+      linkedBy: `${platform}-gateway`,
+      verificationMethod: 'gateway-runtime',
+    };
   }
 
   private async deliverOutput(ctx: IMessageContext, text: string, rawInput: string): Promise<void> {

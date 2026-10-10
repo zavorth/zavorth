@@ -6,6 +6,7 @@
  * F2: semantic card + ProjectionPolicy projection while keeping callback formats stable.
  */
 
+import { normalizeChannelId } from '../../domain/channels/domain/normalizeChannelId.js';
 import {
   SURFACE_RESPONSE_CONTRACT_VERSION,
   type SurfaceResponse,
@@ -68,26 +69,7 @@ const CHOICE_STYLES: Record<
 /** Map SurfaceRenderTarget → channel id for profile resolution. */
 export function mapSurfaceTargetToChannel(target: SurfaceRenderTarget | string): string {
   const t = String(target || '').trim().toLowerCase();
-  switch (t) {
-    case 'telegram':
-    case 'discord':
-    case 'cli':
-    case 'plain':
-    case 'web':
-    case 'slack':
-    case 'signal':
-    case 'whatsapp':
-    case 'instagram':
-    case 'imessage':
-    case 'teams':
-    case 'email':
-    case 'desktop':
-      return t;
-    case 'terminal':
-      return 'cli';
-    default:
-      return t || 'plain';
-  }
+  return normalizeChannelId(t) || t || 'plain';
 }
 
 /** callback_data safe for Telegram (≤64 bytes with uuid). */

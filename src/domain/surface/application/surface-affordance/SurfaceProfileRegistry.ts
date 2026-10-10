@@ -30,6 +30,11 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'Telegram',
     preset: 'chat-interactive',
     renderTarget: 'telegram',
+    overrides: {
+      metadata: {
+        identityHints: { linkedBy: 'telegram-gateway', verificationMethod: 'telegram-auth-guard' },
+      },
+    },
   },
   {
     channel: 'discord',
@@ -48,6 +53,9 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
         maxActionsPerRow: 5,
         maxButtons: 25,
       },
+      metadata: {
+        identityHints: { linkedBy: 'discord-gateway', verificationMethod: 'discord-runtime' },
+      },
     },
   },
   {
@@ -55,6 +63,11 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'WhatsApp',
     preset: 'chat-basic',
     renderTarget: 'whatsapp',
+    overrides: {
+      metadata: {
+        identityHints: { linkedBy: 'whatsapp-gateway', verificationMethod: 'whatsapp-session' },
+      },
+    },
   },
   {
     channel: 'signal',
@@ -73,12 +86,19 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'CLI',
     preset: 'cli',
     renderTarget: 'cli',
+    overrides: { displayName: 'Terminal' },
   },
   {
     channel: 'web',
     label: 'Web',
     preset: 'rich-app',
     renderTarget: 'web',
+    overrides: {
+      displayName: 'ZavorthControl',
+      metadata: {
+        identityHints: { linkedBy: 'web-session', verificationMethod: 'zavorthControl-auth' },
+      },
+    },
   },
   {
     channel: 'desktop',
@@ -221,23 +241,25 @@ function buildProfileFromInput(input: RegisterSurfaceProfileInput): SurfaceProfi
     ...presetDef.limits,
     ...(overrides?.limits ?? {}),
   };
-  const renderTarget = coerceRenderTarget(overrides?.renderTarget, channel);
-  const label = input.label ?? channel.charAt(0).toUpperCase() + channel.slice(1);
-
-  return {
-    id: input.id,
-    channel,
-    label,
-    displayName: label,
-    contractVersion: SURFACE_AFFORDANCE_CONTRACT_VERSION,
-    preset,
-    affordances,
-    fallbackOrder,
-    renderTarget,
-    limits,
-    // Governance defaults: preset-declared, optionally overridden per channel.
-    defaultTrustMode: overrides?.defaultTrustMode ?? presetDef.governance.defaultTrustMode,
-    isSharedPublicSpace: overrides?.isSharedPublicSpace ?? presetDef.governance.isSharedPublicSpace,
+    const renderTarget = coerceRenderTarget(overrides?.renderTarget, channel);
+    const label = input.label ?? channel.charAt(0).toUpperCase() + channel.slice(1);
+    const displayName = overrides?.displayName ?? label;
+  
+    return {
+      id: input.id,
+      channel,
+      label,
+      displayName,
+      contractVersion: SURFACE_AFFORDANCE_CONTRACT_VERSION,
+      preset,
+      affordances,
+      fallbackOrder,
+      renderTarget,
+      limits,
+      // Governance defaults: preset-declared, optionally overridden per channel.
+      defaultTrustMode: overrides?.defaultTrustMode ?? presetDef.governance.defaultTrustMode,
+      isSharedPublicSpace: overrides?.isSharedPublicSpace ?? presetDef.governance.isSharedPublicSpace,
+      metadata: overrides?.metadata,
   };
 }
 

@@ -24,6 +24,7 @@ const ALIAS_TO_CANONICAL: Record<string, string> = {
   signal: 'signal',
   imessage: 'imessage',
   'i-message': 'imessage',
+  'ios-imessage': 'imessage',
   email: 'email',
   mail: 'email',
   instagram: 'instagram',
@@ -34,7 +35,9 @@ const ALIAS_TO_CANONICAL: Record<string, string> = {
   lark: 'feishu',
   web: 'web',
   cli: 'cli',
+  terminal: 'cli',
   api: 'api',
+  zavorthcontrol: 'web',
 };
 
 export function normalizeChannelId(value: unknown, fallback = ''): string {

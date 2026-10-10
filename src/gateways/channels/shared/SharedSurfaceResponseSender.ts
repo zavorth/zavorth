@@ -11,54 +11,17 @@ import {
   registerPendingSurfaceApproval,
   type SurfaceProjectorOutput,
 } from '../../../domain/surface/application/surface-projection/index.js';
+import { normalizeChannelId } from '../../../domain/channels/domain/normalizeChannelId.js';
 
 export function resolveSharedSurfaceRenderTarget(platform: unknown): SurfaceRenderTarget {
-  const normalized = String(platform || '').trim().toLowerCase();
-  switch (normalized) {
-    case 'telegram':
-      return 'telegram';
-    case 'discord':
-      return 'discord';
-    case 'slack':
-      return 'slack';
-    case 'whatsapp':
-      return 'whatsapp';
-    case 'instagram':
-      return 'instagram';
-    case 'teams':
-      return 'teams';
-    case 'email':
-      return 'email';
-    case 'signal':
-      return 'signal';
-    case 'imessage':
-    case 'ios-imessage':
-      return 'imessage';
-    case 'cli':
-    case 'terminal':
-      return 'cli';
-    case 'web':
-    case 'zavorthControl':
-      return 'web';
-    case 'desktop':
-      return 'web';
-    default:
-      return 'plain';
-  }
+  const normalized = normalizeChannelId(String(platform || '')) || 'plain';
+  // Channel-agnostic: the surface profile declares the render target; the
+  // sender never names a channel.
+  return resolveSurfaceProfileForChannel(normalized).renderTarget;
 }
 
 export function resolveSharedSurfaceChannel(platform: unknown): string {
-  const normalized = String(platform || '').trim().toLowerCase();
-  switch (normalized) {
-    case 'ios-imessage':
-      return 'imessage';
-    case 'terminal':
-      return 'cli';
-    case 'zavorthControl':
-      return 'web';
-    default:
-      return normalized || 'plain';
-  }
+  return normalizeChannelId(String(platform || '')) || 'plain';
 }
 
 /**
