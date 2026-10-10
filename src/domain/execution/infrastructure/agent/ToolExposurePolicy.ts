@@ -1,4 +1,4 @@
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type {
   UniversalBlockedToolExposure,
   UniversalToolExposure,
@@ -6,14 +6,14 @@ import type {
   UniversalToolExposureProfile,
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
-import { resolveToolGroupCatalogEntry } from './tools/ToolGroupCatalog.js';
+import { resolveToolGroupCatalogEntry } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
 
-import { SecurityAuditLogger } from '../../services/SecurityAuditLogger.js';
-import { LogRepository } from '../../storage/LogRepository.js';
-import { capabilityTierFromExposureMode } from '../../contracts/runtime/CapabilityTierPresentation.js';
-import { isToolAvailable } from '../../services/ToolAvailabilityService.js';
-import { filterToolsByPolicy } from '../../services/ToolPolicyPipeline.js';
-import { logger } from '../../logger.js';
+import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
+import { LogRepository } from '../../../../storage/LogRepository.js';
+import { capabilityTierFromExposureMode } from '../../../../contracts/runtime/CapabilityTierPresentation.js';
+import { isToolAvailable } from '../../../../services/ToolAvailabilityService.js';
+import { filterToolsByPolicy } from '../../../../services/ToolPolicyPipeline.js';
+import { logger } from '../../../../logger.js';
 
 export type ToolExposurePolicyInput = {
   requestedTools?: string[];
