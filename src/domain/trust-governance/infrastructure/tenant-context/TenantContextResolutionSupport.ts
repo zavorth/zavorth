@@ -8,6 +8,7 @@ import {
   optionalTenantString,
 } from './TenantContextNormalizationSupport.js';
 import { normalizeTenantContextRecord } from './TenantContextMetadataSupport.js';
+import { getTenantContextResolverRegistry } from './TenantContextResolverRegistry.js';
 
 const DISCORD_GUILD_CHAT_PATTERN = /^discord:guild:([^:]+):channel:([^:]+)(?::thread:([^:]+))?$/i;
 const DISCORD_DM_CHAT_PATTERN = /^discord:dm:([^:]+)$/i;
@@ -25,27 +26,20 @@ export function resolveTenantContext(
   const composerPayload = asTenantContextRecord(input.composerPayload);
   const publicServerMode = input.publicServerMode === true;
 
-  switch (platform) {
-    case 'discord':
-      return resolveDiscordTenantContext(
-        chatId,
-        sourceUserId,
-        runtimeUserId,
-        sessionId,
-        composerPayload,
-        publicServerMode,
-        runtime,
-      );
-    case 'telegram':
-      return resolveTelegramTenantContext(chatId, sourceUserId, runtimeUserId, threadId);
-    case 'web':
-      return resolveWebTenantContext(chatId, sourceUserId, runtimeUserId, sessionId);
-    case 'whatsapp':
-      return resolveWhatsAppTenantContext(chatId, sourceUserId, runtimeUserId);
-    case 'cli':
-      return resolveCliTenantContext(chatId, sourceUserId, runtimeUserId, sessionId);
-    default:
-      break;
+  // Channel-agnostic: each channel declares its own tenant context resolver;
+  // unknown platforms fall through to the generic personal-context fallback.
+  const declaredResolver = getTenantContextResolverRegistry().get(platform);
+  if (declaredResolver) {
+    return declaredResolver({
+      chatId,
+      sourceUserId,
+      runtimeUserId,
+      sessionId,
+      threadId,
+      composerPayload,
+      publicServerMode,
+      runtime,
+    });
   }
 
   const fallbackId = sourceUserId || runtimeUserId || chatId;
@@ -370,3 +364,42 @@ function resolveCliTenantContext(
     metadata: {},
   });
 }
+
+/** Self-seeds the builtin per-channel resolvers into the shared registry. */
+function registerBuiltinTenantContextResolvers(): void {
+  const registry = getTenantContextResolverRegistry();
+  registry.register('discord', (input) => resolveDiscordTenantContext(
+    input.chatId,
+    input.sourceUserId,
+    input.runtimeUserId,
+    input.sessionId,
+    input.composerPayload,
+    input.publicServerMode,
+    input.runtime,
+  ));
+  registry.register('telegram', (input) => resolveTelegramTenantContext(
+    input.chatId,
+    input.sourceUserId,
+    input.runtimeUserId,
+    input.threadId,
+  ));
+  registry.register('web', (input) => resolveWebTenantContext(
+    input.chatId,
+    input.sourceUserId,
+    input.runtimeUserId,
+    input.sessionId,
+  ));
+  registry.register('whatsapp', (input) => resolveWhatsAppTenantContext(
+    input.chatId,
+    input.sourceUserId,
+    input.runtimeUserId,
+  ));
+  registry.register('cli', (input) => resolveCliTenantContext(
+    input.chatId,
+    input.sourceUserId,
+    input.runtimeUserId,
+    input.sessionId,
+  ));
+}
+
+registerBuiltinTenantContextResolvers();
