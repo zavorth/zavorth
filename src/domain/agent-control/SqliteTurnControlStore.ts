@@ -192,6 +192,18 @@ export class SqliteTurnControlStore implements TurnControlStore {
     return approvalId;
   }
 
+  /** Returns the pending approval id for a session, or null. Observability + test helper. */
+  getPendingApprovalId(sessionId: string): string | null {
+    const row = this.db
+      .prepare(
+        `SELECT approval_id FROM agent_approval_requests
+         WHERE session_id = ? AND status = 'pending'
+         ORDER BY proposed_at DESC LIMIT 1`,
+      )
+      .get(sessionId) as { approval_id: string } | undefined;
+    return row?.approval_id ?? null;
+  }
+
   async recordDecision(
     approvalId: string,
     decision: ApprovalDecision,
