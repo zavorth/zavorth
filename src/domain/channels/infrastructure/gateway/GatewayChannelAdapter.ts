@@ -1,9 +1,17 @@
 import type { ChannelCapabilities } from '../../../../services/ZavorthChannelCapabilitiesService.js';
+import type { ChannelSetupGuidance } from '../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 export interface GatewayChannelAdapter {
   id: string; // e.g., 'telegram', 'web', 'whatsapp', 'cli', 'acp-generic'
   name: string;
   type: 'sync' | 'async' | 'duplex';
+
+  /**
+   * Declared setup guidance for this channel (env vars, apply summary, next
+   * steps). The adapter declares what its transport requires; central setup
+   * services consult the declaration and never name a channel.
+   */
+  readonly setupGuidance?: ChannelSetupGuidance;
 
   /**
    * Declared capabilities of the channel (buttons, rich embeds, audio, media, markdown).
