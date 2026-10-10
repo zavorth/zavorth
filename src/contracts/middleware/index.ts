@@ -1,2 +1,1 @@
-export * from './ZavorthMiddlewareChainContract.js';
-export * from './ZavorthDistributedInterceptorContract.js';
+export * from '../../domain/ecosystem/application/contracts/MiddlewareContractsIndex.js';

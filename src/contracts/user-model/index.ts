@@ -1,3 +1,1 @@
-export * from './UserModelConfigContract.js';
-export * from './UserModelFactContract.js';
-export * from './UserModelMnemosBridgeContract.js';
+export * from '../../domain/ecosystem/application/contracts/UserModelContractsIndex.js';

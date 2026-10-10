@@ -1,42 +1,10 @@
-import type { CanvasFileSnapshot } from '../runtime/ExecutionEngineContract.js';
-
-export const ZAVORTH_DESIGN_CONTRACT_VERSION = '2026-05-12.z-design-1' as const;
-
-export type DesignArtifactKind =
-  | 'design.screen'
-  | 'design.component'
-  | 'design.tokens'
-  | 'design.slide'
-  | 'design.export';
-
-export type DesignViewport = {
-  readonly name: string;
-  readonly width: number;
-  readonly height: number;
-};
-
-export type DesignTokenSet = {
-  readonly id: string;
-  readonly name: string;
-  readonly color: Record<string, string>;
-  readonly spacing: Record<string, string>;
-  readonly typography: Record<string, string>;
-  readonly radius: Record<string, string>;
-  readonly shadow: Record<string, string>;
-};
-
-export type DesignVariant = {
-  readonly id: string;
-  readonly label: string;
-  readonly rationale: string;
-  readonly tokens: DesignTokenSet;
-  readonly files: CanvasFileSnapshot[];
-};
-
-export type DesignCritique = {
-  readonly variantId: string;
-  readonly severity: 'blocker' | 'major' | 'minor';
-  readonly observation: string;
-  readonly evidenceRef: string;
-  readonly proposedDelta: string;
-};
+export {
+  ZAVORTH_DESIGN_CONTRACT_VERSION,
+} from '../../domain/ecosystem/application/contracts/DesignArtifactContract.js';
+export type {
+  DesignArtifactKind,
+  DesignViewport,
+  DesignTokenSet,
+  DesignVariant,
+  DesignCritique,
+} from '../../domain/ecosystem/application/contracts/DesignArtifactContract.js';
