@@ -72,6 +72,25 @@ export type ChannelSetupGuidance = {
   resolvePrepareChecklistKey?: (input: { transport: string; notes: string[] }) => string;
   /** Operator-facing action hint per transport ('*' fallback), readiness-variant. */
   actionHint?: Partial<Record<string, ChannelSetupActionHintVariant>>;
+  /**
+   * Declares that this channel's integration-hub probe runs through the
+   * channel provider doctor instead of a transport-specific probe.
+   */
+  channelProviderProbe?: boolean;
+  /**
+   * Channel-declared probe checked target (integration hub). Receives the
+   * doctor-resolved transport mode and the report fallback target; returns
+   * the checked target or null to keep the fallback.
+   */
+  resolveProbeCheckedTarget?: (input: {
+    mode: string;
+    fallbackTarget: string | null;
+  }) => string | null;
+  /**
+   * Channel-declared runtime readiness predicate consulted by the
+   * integration hub doctor (own credentials, transport, and policy).
+   */
+  isRuntimeReady?: () => boolean;
 };
 
 export function getChannelSetupEnvVarValue(

@@ -10,6 +10,7 @@
  */
 
 import path from 'path';
+import { config } from '../../../../../config/index.js';
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 export const whatsappSetupGuidance: ChannelSetupGuidance = {
@@ -117,5 +118,31 @@ export const whatsappSetupGuidance: ChannelSetupGuidance = {
       ready: 'Use /channels broadcast-test whatsapp to validate the supervised local WhatsApp runtime.',
       fallback: 'Configure allowed chats and supervised local bootstrap before promising real WhatsApp operation.',
     },
+  },
+  channelProviderProbe: true,
+  resolveProbeCheckedTarget: ({ mode, fallbackTarget }) => {
+    if (mode === 'cloud-api') {
+      return `https://graph.facebook.com/${String(config.whatsappCloudApiVersion || 'v20.0').trim()}/<phone-number-id>`;
+    }
+    if (mode === 'baileys') {
+      return String(config.whatsappSessionDir || '').trim() || fallbackTarget;
+    }
+    return String(config.whatsappStatusFile || '').trim() || fallbackTarget;
+  },
+  isRuntimeReady: () => {
+    if (!config.whatsappEnabled) {
+      return false;
+    }
+    if (config.whatsappProvider === 'local') {
+      return true;
+    }
+    if (config.whatsappProvider === 'baileys') {
+      return Boolean(String(config.whatsappSessionDir || '').trim());
+    }
+    return Boolean(
+      String(config.whatsappPhoneNumberId || '').trim()
+      && String(config.whatsappAccessToken || '').trim()
+      && String(config.whatsappWebhookVerifyToken || '').trim(),
+    );
   },
 };

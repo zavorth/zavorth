@@ -6,6 +6,17 @@ import { PLATFORM_KEYS, type PlatformKey } from '../../../contracts/core/Platfor
  * channel added to PLATFORM_KEYS and CHANNEL_MANIFEST is fully functional
  * without editing feature arrays scattered across services.
  */
+/**
+ * Outbound markdown style declared by a channel: how the channel send
+ * pipeline rewrites generic markdown (**bold**, *italic*, [label](url),
+ * # headings) into the flavor the channel actually renders.
+ */
+export type ChannelOutboundMarkdown =
+  | 'asterisk-bold-angle-links'
+  | 'asterisk-bold-headings'
+  | 'html-inline-tags'
+  | 'plain-no-markdown';
+
 export interface ChannelFeatureProfile {
   attachments: boolean;
   threads: boolean;
@@ -18,6 +29,8 @@ export interface ChannelFeatureProfile {
   richReplies: boolean;
   /** How this channel delivers events into the runtime — data for transport decisions. */
   transport: 'native' | 'webhook' | 'bridge' | 'polling' | 'local';
+  /** Declared outbound markdown rewrite style; omitted channels pass copy through. */
+  outboundMarkdown?: ChannelOutboundMarkdown;
 }
 
 const ALL_FALSE: ChannelFeatureProfile = {
@@ -60,20 +73,20 @@ const MESSAGING_FEATURES: ChannelFeatureProfile = {
 };
 
 const CHANNEL_FEATURE_PROFILES: Readonly<Record<string, ChannelFeatureProfile>> = {
-  telegram: { ...RICH_CHAT_FEATURES, transport: 'native' },
-  discord: { ...RICH_CHAT_FEATURES, transport: 'native' },
-  slack: { ...RICH_CHAT_FEATURES, transport: 'webhook' },
-  teams: { ...RICH_CHAT_FEATURES, transport: 'webhook' },
-  whatsapp: { ...MESSAGING_FEATURES, localBridge: false, rateLimit: true, transport: 'webhook' },
+  telegram: { ...RICH_CHAT_FEATURES, transport: 'native', outboundMarkdown: 'asterisk-bold-headings' },
+  discord: { ...RICH_CHAT_FEATURES, transport: 'native', outboundMarkdown: 'asterisk-bold-angle-links' },
+  slack: { ...RICH_CHAT_FEATURES, transport: 'webhook', outboundMarkdown: 'asterisk-bold-angle-links' },
+  teams: { ...RICH_CHAT_FEATURES, transport: 'webhook', outboundMarkdown: 'html-inline-tags' },
+  whatsapp: { ...MESSAGING_FEATURES, localBridge: false, rateLimit: true, transport: 'webhook', outboundMarkdown: 'asterisk-bold-headings' },
   instagram: { ...MESSAGING_FEATURES, localBridge: false, approvals: false, slashCommands: false, transport: 'webhook' },
   signal: { ...MESSAGING_FEATURES, localBridge: true, transport: 'bridge' },
   imessage: { ...MESSAGING_FEATURES, localBridge: true, transport: 'bridge' },
-  email: { attachments: true, threads: true, groupPolicy: true, approvals: true, rateLimit: true, localBridge: false, interactiveControls: false, slashCommands: false, richReplies: true, transport: 'bridge' },
-  matrix: { ...RICH_CHAT_FEATURES, transport: 'webhook' },
+  email: { attachments: true, threads: true, groupPolicy: true, approvals: true, rateLimit: true, localBridge: false, interactiveControls: false, slashCommands: false, richReplies: true, transport: 'bridge', outboundMarkdown: 'html-inline-tags' },
+  matrix: { ...RICH_CHAT_FEATURES, transport: 'webhook', outboundMarkdown: 'plain-no-markdown' },
   line: { ...MESSAGING_FEATURES, transport: 'bridge' },
   'google-chat': { ...RICH_CHAT_FEATURES, threads: false, transport: 'webhook' },
   feishu: { ...RICH_CHAT_FEATURES, transport: 'bridge' },
-  irc: { ...ALL_FALSE, groupPolicy: true, slashCommands: false, localBridge: true, transport: 'bridge' },
+  irc: { ...ALL_FALSE, groupPolicy: true, slashCommands: false, localBridge: true, transport: 'bridge', outboundMarkdown: 'plain-no-markdown' },
   qq: { ...MESSAGING_FEATURES, transport: 'bridge' },
   zalo: { ...MESSAGING_FEATURES, transport: 'bridge' },
   wecom: { ...RICH_CHAT_FEATURES, transport: 'bridge' },

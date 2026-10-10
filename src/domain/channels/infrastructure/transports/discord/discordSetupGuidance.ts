@@ -9,6 +9,7 @@
  */
 
 import path from 'path';
+import { config } from '../../../../../config/index.js';
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 /**
@@ -119,4 +120,17 @@ export const discordSetupGuidance: ChannelSetupGuidance = {
       ready: 'Review the Discord policy and the adapter runtime before expanding rollout.',
     },
   },
+  channelProviderProbe: true,
+  resolveProbeCheckedTarget: ({ fallbackTarget }) =>
+    String(config.discordBotToken || '').trim()
+      ? 'https://discord.com/api/v10/users/@me'
+      : fallbackTarget,
+  isRuntimeReady: () =>
+    Boolean(
+      String(config.discordBotToken || '').trim()
+      && (
+        config.discordPublicServerMode
+        || ((config.discordAllowedGuildIds || []).length > 0 && (config.discordOwnerUserIds || []).length > 0)
+      ),
+    ),
 };

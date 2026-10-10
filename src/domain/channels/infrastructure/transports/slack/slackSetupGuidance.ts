@@ -8,6 +8,7 @@
  * setup guidance registry and never name the channel.
  */
 
+import { config } from '../../../../../config/index.js';
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 export const slackSetupGuidance: ChannelSetupGuidance = {
@@ -91,5 +92,24 @@ export const slackSetupGuidance: ChannelSetupGuidance = {
       ready: 'Use /channels broadcast-test slack to validate the supervised local Slack runtime.',
       fallback: 'Configure allowed channels and supervised local bootstrap before promising real Slack operation.',
     },
+  },
+  channelProviderProbe: true,
+  resolveProbeCheckedTarget: ({ mode, fallbackTarget }) =>
+    mode === 'native'
+      ? `${String(config.slackApiBaseUrl || 'https://slack.com/api').trim().replace(/\/+$/, '')}/auth.test`
+      : String(config.slackStatusFile || '').trim() || fallbackTarget,
+  isRuntimeReady: () => {
+    if (!config.slackEnabled) {
+      return false;
+    }
+    if (config.slackTransport === 'local' || String(config.slackTransport) === 'stub') {
+      return true;
+    }
+    return Boolean(
+      config.slackTransport === 'native'
+      && String(config.slackBotToken || '').trim()
+      && String(config.slackSigningSecret || '').trim()
+      && (config.slackAllowedChannelIds || []).length > 0,
+    );
   },
 };

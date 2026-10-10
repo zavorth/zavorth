@@ -7,6 +7,7 @@
  * name the channel.
  */
 
+import { config } from '../../../../../config/index.js';
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 export const telegramSetupGuidance: ChannelSetupGuidance = {
@@ -44,4 +45,14 @@ export const telegramSetupGuidance: ChannelSetupGuidance = {
       ready: 'Use /help in Telegram to navigate commands and keep the session alive.',
     },
   },
+  channelProviderProbe: true,
+  resolveProbeCheckedTarget: ({ fallbackTarget }) =>
+    String(config.telegramBotToken || '').trim()
+      ? 'https://api.telegram.org/bot<token>/getMe'
+      : fallbackTarget,
+  isRuntimeReady: () =>
+    Boolean(
+      String(config.telegramBotToken || '').trim()
+      && (config.allowedUserIds || []).length > 0,
+    ),
 };
