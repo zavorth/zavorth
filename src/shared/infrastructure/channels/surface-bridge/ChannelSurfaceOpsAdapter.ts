@@ -55,6 +55,7 @@ import type {
   SurfaceResponse,
 } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { ChannelSurfaceOpsRegistry } from '../../../../domain/channels/application/surface-ports/ChannelSurfaceOpsRegistry.js';
+export { resolveChannelSurfaceOps } from '../../../../domain/channels/application/surface-ports/ChannelSurfaceOpsResolver.js';
 import {
   getAffordanceLimits,
   isAffordanceEnabled,

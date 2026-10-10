@@ -1,11 +1,150 @@
-export { MemoryAgentRunStore, JsonAgentRunStore, createDefaultAgentRunStore } from './AgentRunStore.js';
-export type { AgentRunStore, JsonAgentRunStoreOptions } from './AgentRunStore.js';
 export {
+  MemoryAgentRunStore,
+  JsonAgentRunStore,
+  createDefaultAgentRunStore,
   MemoryAgentWorkflowQueueStore,
   JsonAgentWorkflowQueueStore,
   createDefaultAgentWorkflowQueueStore,
-} from './AgentWorkflowQueueStore.js';
+  resolveAgentGatewayTraceId,
+  withAgentGatewayTraceMetadata,
+  RUN_OBSERVATORY_CONTRACT_VERSION,
+  queryUniversalAgentRuns,
+  AgentRunService,
+  AgentRunAutomaticSkillInvocationService,
+  NaturalFirstRunClassifier,
+  NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION,
+  NaturalFirstApprovalSafetyService,
+  NATURAL_FIRST_LLM_RUNTIME_CONTRACT_VERSION,
+  NaturalFirstLlmFallbackService,
+  buildNaturalFirstLlmRuntimeSnapshot,
+  isNaturalFirstLlmReplyRun,
+  NATURAL_FIRST_MEMORY_CONTINUITY_CONTRACT_VERSION,
+  NaturalFirstMemoryContinuityService,
+  AgentRunEvidencePipeline,
+  AgentRunEvidenceStore,
+  AgentRunPolicyKernel,
+  AgentRunExecutorBoundary,
+  AgentRunCorePipeline,
+  AgentRunSteeringStream,
+  AgentRunIntelligenceFabricCanary,
+  AgentRunIntelligenceFabricDraftWorkspaceExecutor,
+  renderIntelligenceFabricDiffReceipt,
+  ExecutionEscalationPolicy,
+  createStructuredAgentRunAction,
+  isStructuredAgentRunAction,
+  STRUCTURED_AGENT_RUN_ACTION_TYPE,
+  createGovernedExecutorAdapter,
+  GovernedExecutorAdapter,
+  GOVERNED_EXECUTOR_BOUNDARY,
+  FailureSemanticsRegistry,
+  ZavorthAgentGateway,
+  renderUniversalApprovalIntentDecisionResult,
+  UniversalApprovalIntentResolver,
+  presentUniversalApprovalIntentDecision,
+  buildMultiApprovalPickerResponse,
+  buildMultiApprovalPickerSemanticCard,
+  buildSingleApprovalResponse,
+  buildSingleApprovalSemanticCard,
+  buildWaitingApprovalCard,
+  decorateResultWithWaitingApprovalCard,
+  tryBuildMultiApprovalPickerFromResolution,
+  tryBuildSingleApprovalFromResolution,
+  type UniversalApprovalPresentation,
+  type SingleApprovalBuildResult,
+  ToolExposurePolicy,
+  resolveToolGroupCatalogEntry,
+  ToolGroupCatalog,
+  ToolExecutionSemantics,
+  ToolChainBudgetGuard,
+  CapabilityLoopGovernanceService,
+  RuntimePromotionGovernanceService,
+  RunBudgetPolicy,
+  NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION,
+  NaturalCapabilityDiscoveryService,
+  UNIVERSAL_PREVIEW_MODE_CONTRACT_VERSION,
+  UniversalPreviewModeService,
+  SAFETY_NARRATIVE_CONTRACT_VERSION,
+  SafetyNarrativeService,
+  MEMORY_WITH_RECEIPTS_CONTRACT_VERSION,
+  MemoryWithReceiptsService,
+  SKILL_MCP_QUARANTINE_CONTRACT_VERSION,
+  SkillMcpQuarantineService,
+  CAPABILITY_NEGOTIATION_CONTRACT_VERSION,
+  CapabilityNegotiationService,
+  TOOL_REHEARSAL_CONTRACT_VERSION,
+  ToolRehearsalService,
+  AGENT_SELF_CONFIG_CONTRACT_VERSION,
+  AgentSelfConfigService,
+  ARTIFACT_MEMORY_CONTRACT_VERSION,
+  ArtifactMemoryService,
+  CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
+  CapabilityAutopilotService,
+  AGENT_TEAM_COMPILER_CONTRACT_VERSION,
+  AgentTeamCompilerService,
+  CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION,
+  CrossChannelContinuityService,
+  ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION,
+  AskBeforeAssumptionPolicyService,
+  PROVIDER_MESH_CONSOLIDATION_CONTRACT_VERSION,
+  ProviderMeshConsolidationService,
+  UNIVERSAL_INTENT_TRUST_ENFORCEMENT_CONTRACT_VERSION,
+  UniversalIntentTrustEnforcementService,
+  RUN_ARTIFACT_RECEIPT_REPLAY_CONTRACT_VERSION,
+  RunArtifactReceiptReplayService,
+  PRODUCTIZATION_EVIDENCE_CONTRACT_VERSION,
+  ProductizationEvidenceService,
+  PRODUCT_ENTRY_RUNTIME_CONTRACT_VERSION,
+  ProductEntryRuntimeService,
+  RELEASE_INSTALLER_ROLLBACK_PATH_CONTRACT_VERSION,
+  ReleaseInstallerRollbackPathService,
+  PUBLIC_SITE_DOCS_DEMO_SYNC_CONTRACT_VERSION,
+  PUBLIC_SITE_DOCS_DEMO_SYNC_METADATA_KEY,
+  PublicSiteDocsDemoSyncService,
+  FEEDBACK_TELEMETRY_PRODUCT_LOOP_CONTRACT_VERSION,
+  FEEDBACK_TELEMETRY_PRODUCT_LOOP_METADATA_KEY,
+  FeedbackTelemetryProductLoopService,
+  PUBLIC_ADOPTION_PILOT_LOOP_CONTRACT_VERSION,
+  PUBLIC_ADOPTION_PILOT_LOOP_METADATA_KEY,
+  PublicAdoptionPilotLoopService,
+  INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION,
+  INTEGRATION_SHOWCASE_PARTNER_SURFACE_METADATA_KEY,
+  IntegrationShowcasePartnerSurfaceService,
+  RELEASE_ADOPTION_READINESS_CONTRACT_VERSION,
+  RELEASE_ADOPTION_READINESS_METADATA_KEY,
+  ReleaseAdoptionReadinessService,
+  RELEASE_CANDIDATE_PRE_CANARY_GATE_CONTRACT_VERSION,
+  RELEASE_CANDIDATE_PRE_CANARY_GATE_METADATA_KEY,
+  ReleaseCandidatePreCanaryGateService,
+  BLUEPRINT_COMPLETION_GATE_CONTRACT_VERSION,
+  BLUEPRINT_COMPLETION_GATE_METADATA_KEY,
+  BlueprintCompletionGateService,
+  PROVIDER_EVALUATION_CONTRACT_VERSION,
+  PROVIDER_ARENA_CONTRACT_VERSION,
+  ProviderEvaluationService,
+  ProviderEvaluationService as ProviderArenaService,
+  inferUniversalAgentRequestedTools,
+  CanonicalSessionContextAssembler,
+  ColdContextResolver,
+  ContextBudgetPolicy,
+  HotContextAssembler,
+  LightweightRunProfileClassifier,
+  MemoryContextAssembler,
+  McpSnapshotAssembler,
+  SkillSnapshotAssembler,
+  WarmContextAssembler,
+  WorkspaceIdentityContextAssembler,
+  resolveRunContextProfile,
+  PUBLIC_ECOSYSTEM_CONTRACT_VERSION,
+  PUBLIC_ECOSYSTEM_CONTRACTS,
+  createImportedCapabilityRiskReport,
+  McpQuarantinePolicy,
+  normalizeImportedCapabilityTrustState,
+  SkillQuarantinePolicy,
+  summarizeImportedCapabilityTrust,
+} from '../../domain/execution/infrastructure/agent/index.js';
 export type {
+  AgentRunStore,
+  JsonAgentRunStoreOptions,
   AgentWorkflowQueueAdapterKind,
   AgentWorkflowQueueClaimOptions,
   AgentWorkflowQueueHeartbeatOptions,
@@ -16,11 +155,7 @@ export type {
   AgentWorkflowQueueStoreDescriptor,
   AgentWorkflowQueueUpsertOptions,
   JsonAgentWorkflowQueueStoreOptions,
-} from './AgentWorkflowQueueStore.js';
-export { resolveAgentGatewayTraceId, withAgentGatewayTraceMetadata } from './AgentGatewayTelemetry.js';
-export type { AgentGatewayTraceInput } from './AgentGatewayTelemetry.js';
-export { RUN_OBSERVATORY_CONTRACT_VERSION, queryUniversalAgentRuns } from './RunObservatory.js';
-export type {
+  AgentGatewayTraceInput,
   UniversalAgentRunObservatoryHealth,
   UniversalAgentRunObservatoryHealthStatus,
   UniversalAgentRunObservatoryQuery,
@@ -35,25 +170,6 @@ export type {
   UniversalAgentRunObservatorySurface,
   UniversalAgentRunObservatorySidecars,
   UniversalAgentRunObservatoryTimelineEvent,
-} from './RunObservatory.js';
-export { AgentRunService } from './AgentRunService.js';
-export { AgentRunAutomaticSkillInvocationService } from './AgentRunAutomaticSkillInvocationService.js';
-export { NaturalFirstRunClassifier } from './NaturalFirstRunClassifier.js';
-export {
-  NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION,
-  NaturalFirstApprovalSafetyService,
-} from './NaturalFirstApprovalSafetyService.js';
-export {
-  NATURAL_FIRST_LLM_RUNTIME_CONTRACT_VERSION,
-  NaturalFirstLlmFallbackService,
-  buildNaturalFirstLlmRuntimeSnapshot,
-  isNaturalFirstLlmReplyRun,
-} from './NaturalFirstLlmFallbackService.js';
-export {
-  NATURAL_FIRST_MEMORY_CONTINUITY_CONTRACT_VERSION,
-  NaturalFirstMemoryContinuityService,
-} from './NaturalFirstMemoryContinuityService.js';
-export type {
   NaturalFirstCostTier,
   NaturalFirstIntentKind,
   NaturalFirstRiskLevel,
@@ -64,26 +180,11 @@ export type {
   NaturalFirstRunIntent,
   NaturalFirstRunRisk,
   NaturalFirstRuntimeContext,
-} from './NaturalFirstRunClassifier.js';
-export type {
   NaturalFirstApprovalSafetySnapshot,
   NaturalFirstApprovalSafetyStatus,
-} from './NaturalFirstApprovalSafetyService.js';
-export type { NaturalFirstLlmRuntimeSnapshot } from './NaturalFirstLlmFallbackService.js';
-export type {
+  NaturalFirstLlmRuntimeSnapshot,
   NaturalFirstMemoryContinuitySnapshot,
   NaturalFirstMemoryContinuityStatus,
-} from './NaturalFirstMemoryContinuityService.js';
-export { AgentRunEvidencePipeline } from './AgentRunEvidencePipeline.js';
-export { AgentRunEvidenceStore } from './AgentRunEvidenceStore.js';
-export { AgentRunPolicyKernel } from './AgentRunPolicyKernel.js';
-export { AgentRunExecutorBoundary } from './AgentRunExecutorBoundary.js';
-export { AgentRunCorePipeline } from './AgentRunCorePipeline.js';
-export { AgentRunSteeringStream } from './AgentRunSteeringStream.js';
-export { AgentRunIntelligenceFabricCanary } from './AgentRunIntelligenceFabricCanary.js';
-export { AgentRunIntelligenceFabricDraftWorkspaceExecutor } from './AgentRunIntelligenceFabricDraftWorkspaceExecutor.js';
-export { renderIntelligenceFabricDiffReceipt } from './AgentRunIntelligenceFabricDiffReceiptRenderer.js';
-export type {
   AgentRunEvidenceCollector,
   AgentRunEvidenceCollectorId,
   AgentRunEvidenceStage,
@@ -93,43 +194,33 @@ export type {
   AgentRunEvidenceStepId,
   AgentRunEvidenceWorker,
   AgentRunEvidenceWorkerJob,
-} from './AgentRunEvidencePipeline.js';
-export type {
   AgentRunEvidenceSnapshotRef,
   AgentRunEvidenceSerializedRecord,
   AgentRunEvidenceStoreRecord,
   AgentRunEvidenceStoreSnapshot,
-} from './AgentRunEvidenceStore.js';
-export type {
   AgentRunPolicyKernelApproval,
   AgentRunPolicyKernelBudgetReview,
   AgentRunPolicyKernelOptions,
   AgentRunPolicyKernelPreExecutionReview,
   AgentRunPolicyKernelTrustReview,
-} from './AgentRunPolicyKernel.js';
-export type { AgentRunExecutorBoundaryInput, AgentRunExecutorBoundaryOptions } from './AgentRunExecutorBoundary.js';
-export type {
+  AgentRunExecutorBoundaryInput,
+  AgentRunExecutorBoundaryOptions,
   AgentRunCorePipelineEventType,
   AgentRunCorePipelineOptions,
   AgentRunCorePrepareResult,
-} from './AgentRunCorePipeline.js';
-export type { AgentRunSteeringStreamAction, AgentRunSteeringStreamFrame } from './AgentRunSteeringStream.js';
-export type {
+  AgentRunSteeringStreamAction,
+  AgentRunSteeringStreamFrame,
   AgentRunIntelligenceFabricCanaryMetadata,
   AgentRunIntelligenceFabricCompactSnapshot,
   AgentRunIntelligenceFabricMode,
   AgentRunIntelligenceFabricDraftApplyResult,
   AgentRunIntelligenceFabricDraftGuidance,
-} from './AgentRunIntelligenceFabricCanary.js';
-export type {
   AgentRunIntelligenceFabricDraftExecutionResult,
   AgentRunIntelligenceFabricDraftWorkspacePatch,
   AgentRunIntelligenceFabricDraftWorkspacePatchHunk,
   AgentRunIntelligenceFabricDraftWorkspacePatchPreview,
   AgentRunIntelligenceFabricDraftWorkspaceDiffReceipt,
   AgentRunIntelligenceFabricDraftWorkspaceWrite,
-} from './AgentRunIntelligenceFabricDraftWorkspaceExecutor.js';
-export type {
   AgentRunExecutionOptions,
   AgentRunRuntimeEventBus,
   AgentRunRuntimeEventType,
@@ -138,9 +229,6 @@ export type {
   UniversalAgentLlmRuntime,
   UniversalAgentToolRuntime,
   WatchModeRuntime,
-} from './AgentRunService.js';
-export { ExecutionEscalationPolicy } from './ExecutionEscalationPolicy.js';
-export type {
   ExecutionEscalationAction,
   ExecutionEscalationDecision,
   ExecutionEscalationInput,
@@ -148,28 +236,14 @@ export type {
   ExecutionEscalationReason,
   ExecutionEscalationSource,
   ExecutionEscalationTarget,
-} from './ExecutionEscalationPolicy.js';
-export {
-  createStructuredAgentRunAction,
-  isStructuredAgentRunAction,
-  STRUCTURED_AGENT_RUN_ACTION_TYPE,
-} from '../../contracts/runtime/StructuredAgentRunContract.js';
-export type {
   AgentRunAction,
   StructuredAgentRunAction,
   StructuredAgentRunActionType,
-} from '../../contracts/runtime/StructuredAgentRunContract.js';
-export {
-  createGovernedExecutorAdapter,
-  GovernedExecutorAdapter,
-  GOVERNED_EXECUTOR_BOUNDARY,
-} from './executors/index.js';
-export type { GovernedExecutorAdapterOptions, GovernedExecutorBoundary } from './executors/index.js';
-export * from './subagents/index.js';
-export { FailureSemanticsRegistry } from './FailureSemanticsRegistry.js';
-export type { FailureSemantics, FailureSemanticsInput, FailureSemanticsSeverity } from './FailureSemanticsRegistry.js';
-export { ZavorthAgentGateway } from './ZavorthAgentGateway.js';
-export type {
+  GovernedExecutorAdapterOptions,
+  GovernedExecutorBoundary,
+  FailureSemantics,
+  FailureSemanticsInput,
+  FailureSemanticsSeverity,
   ZavorthAgentGatewayApprovalIntentInput,
   ZavorthAgentGatewayRuntime,
   ZavorthAgentGatewaySnapshotOptions,
@@ -177,25 +251,6 @@ export type {
   ChannelMeshBridgeSubscription,
   ChannelMeshEventBusLike,
   ChannelMeshGatewayEventHandler,
-} from './ZavorthAgentGateway.js';
-export {
-  renderUniversalApprovalIntentDecisionResult,
-  UniversalApprovalIntentResolver,
-} from './UniversalApprovalIntentResolver.js';
-export {
-  presentUniversalApprovalIntentDecision,
-  buildMultiApprovalPickerResponse,
-  buildMultiApprovalPickerSemanticCard,
-  buildSingleApprovalResponse,
-  buildSingleApprovalSemanticCard,
-  buildWaitingApprovalCard,
-  decorateResultWithWaitingApprovalCard,
-  tryBuildMultiApprovalPickerFromResolution,
-  tryBuildSingleApprovalFromResolution,
-  type UniversalApprovalPresentation,
-  type SingleApprovalBuildResult,
-} from './UniversalApprovalPickerPresentation.js';
-export type {
   UniversalApprovalIntentCandidate,
   UniversalApprovalIntentChannel,
   UniversalApprovalIntentDecisionResult,
@@ -203,26 +258,17 @@ export type {
   UniversalApprovalIntentResolveInput,
   UniversalApprovalIntentSource,
   UniversalApprovalIntentStatus,
-} from './UniversalApprovalIntentResolver.js';
-export { ToolExposurePolicy } from './ToolExposurePolicy.js';
-export type { ToolExposurePolicyHintProfile, ToolExposurePolicyInput } from './ToolExposurePolicy.js';
-export { resolveToolGroupCatalogEntry, ToolGroupCatalog } from './tools/ToolGroupCatalog.js';
-export type { RuntimeAgentToolGroup, ToolGroupCatalogEntry } from './tools/ToolGroupCatalog.js';
-export { ToolExecutionSemantics } from './ToolExecutionSemantics.js';
-export type {
+  ToolExposurePolicyHintProfile,
+  ToolExposurePolicyInput,
+  RuntimeAgentToolGroup,
+  ToolGroupCatalogEntry,
   ToolExecutionSemanticsDecision,
   ToolExecutionSemanticsInput,
   ToolExecutionSemanticsTool,
-} from './ToolExecutionSemantics.js';
-export { ToolChainBudgetGuard } from './ToolChainBudgetGuard.js';
-export type {
   ToolChainBudgetCall,
   ToolChainBudgetGuardDecision,
   ToolChainBudgetGuardInput,
   ToolChainBudgetGuardOptions,
-} from './ToolChainBudgetGuard.js';
-export { CapabilityLoopGovernanceService } from './CapabilityLoopGovernanceService.js';
-export type {
   CapabilityLoopGovernanceInput,
   StrongCapabilityId,
   StrongCapabilityLoopEntry,
@@ -231,9 +277,6 @@ export type {
   StrongCapabilityLoopSnapshot,
   StrongCapabilityPolicyMode,
   StrongCapabilityStatus,
-} from './CapabilityLoopGovernanceService.js';
-export { RuntimePromotionGovernanceService } from './RuntimePromotionGovernanceService.js';
-export type {
   RuntimePromotionDecision,
   RuntimePromotionEntry,
   RuntimePromotionGovernanceInput,
@@ -242,55 +285,32 @@ export type {
   RuntimePromotionPublicStatus,
   RuntimePromotionReadiness,
   RuntimePromotionReceipt,
-} from './RuntimePromotionGovernanceService.js';
-export { RunBudgetPolicy } from './RunBudgetPolicy.js';
-export type { RunBudgetPolicyDecision, RunBudgetPolicyInput, RunBudgetPolicyOptions } from './RunBudgetPolicy.js';
-export {
-  NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION,
-  NaturalCapabilityDiscoveryService,
-} from './NaturalCapabilityDiscoveryService.js';
-export type {
+  RunBudgetPolicyDecision,
+  RunBudgetPolicyInput,
+  RunBudgetPolicyOptions,
   NaturalCapabilityDiscoveryInput,
   NaturalCapabilityDiscoveryIntentCategory,
   NaturalCapabilityDiscoveryRecommendation,
   NaturalCapabilityDiscoverySnapshot,
-} from './NaturalCapabilityDiscoveryService.js';
-export { UNIVERSAL_PREVIEW_MODE_CONTRACT_VERSION, UniversalPreviewModeService } from './UniversalPreviewModeService.js';
-export type {
   UniversalPreviewModeInput,
   UniversalPreviewModePlanStep,
   UniversalPreviewModePlanStepKind,
   UniversalPreviewModeSnapshot,
-} from './UniversalPreviewModeService.js';
-export { SAFETY_NARRATIVE_CONTRACT_VERSION, SafetyNarrativeService } from './SafetyNarrativeService.js';
-export type {
   SafetyNarrativeAlternative,
   SafetyNarrativeInput,
   SafetyNarrativeReason,
   SafetyNarrativeReasonKind,
   SafetyNarrativeSnapshot,
   SafetyNarrativeStatus,
-} from './SafetyNarrativeService.js';
-export { MEMORY_WITH_RECEIPTS_CONTRACT_VERSION, MemoryWithReceiptsService } from './MemoryWithReceiptsService.js';
-export type {
   MemoryWithReceipt,
   MemoryWithReceiptConfidenceLabel,
   MemoryWithReceiptOriginKind,
   MemoryWithReceiptsInput,
   MemoryWithReceiptsSnapshot,
   MemoryWithReceiptSourceType,
-} from './MemoryWithReceiptsService.js';
-export { SKILL_MCP_QUARANTINE_CONTRACT_VERSION, SkillMcpQuarantineService } from './SkillMcpQuarantineService.js';
-export type {
   SkillMcpQuarantineEntry,
   SkillMcpQuarantineInput,
   SkillMcpQuarantineSnapshot,
-} from './SkillMcpQuarantineService.js';
-export {
-  CAPABILITY_NEGOTIATION_CONTRACT_VERSION,
-  CapabilityNegotiationService,
-} from './CapabilityNegotiationService.js';
-export type {
   CapabilityNegotiationCapability,
   CapabilityNegotiationDecisionSource,
   CapabilityNegotiationInput,
@@ -298,19 +318,10 @@ export type {
   CapabilityNegotiationScope,
   CapabilityNegotiationSnapshot,
   CapabilityNegotiationStatus,
-} from './CapabilityNegotiationService.js';
-export { TOOL_REHEARSAL_CONTRACT_VERSION, ToolRehearsalService } from './ToolRehearsalService.js';
-export type {
   ToolRehearsalCall,
   ToolRehearsalInput,
   ToolRehearsalSnapshot,
   ToolRehearsalStatus,
-} from './ToolRehearsalService.js';
-export {
-  AGENT_SELF_CONFIG_CONTRACT_VERSION,
-  AgentSelfConfigService,
-} from './AgentSelfConfigService.js';
-export type {
   AgentSelfConfigCard,
   AgentSelfConfigInput,
   AgentSelfConfigReceipt,
@@ -318,27 +329,18 @@ export type {
   AgentSelfConfigSnapshot,
   AgentSelfConfigStatus,
   AgentSelfConfigSuggestion,
-} from './AgentSelfConfigService.js';
-export { ARTIFACT_MEMORY_CONTRACT_VERSION, ArtifactMemoryService } from './ArtifactMemoryService.js';
-export type {
   ArtifactMemoryCategory,
   ArtifactMemoryEntry,
   ArtifactMemoryInput,
   ArtifactMemoryReceipt,
   ArtifactMemorySnapshot,
   ArtifactMemoryStatus,
-} from './ArtifactMemoryService.js';
-export { CAPABILITY_AUTOPILOT_CONTRACT_VERSION, CapabilityAutopilotService } from './CapabilityAutopilotService.js';
-export type {
   CapabilityAutopilotCategory,
   CapabilityAutopilotInput,
   CapabilityAutopilotReceipt,
   CapabilityAutopilotSnapshot,
   CapabilityAutopilotStatus,
   CapabilityAutopilotSuggestion,
-} from './CapabilityAutopilotService.js';
-export { AGENT_TEAM_COMPILER_CONTRACT_VERSION, AgentTeamCompilerService } from './AgentTeamCompilerService.js';
-export type {
   AgentTeamCompilerInput,
   AgentTeamCompilerLaunchResult,
   AgentTeamCompilerLaunchRole,
@@ -350,24 +352,12 @@ export type {
   AgentTeamCompilerSnapshot,
   AgentTeamCompilerStatus,
   AgentTeamCompilerTopology,
-} from './AgentTeamCompilerService.js';
-export {
-  CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION,
-  CrossChannelContinuityService,
-} from './CrossChannelContinuityService.js';
-export type {
   CrossChannelContinuityChannel,
   CrossChannelContinuityHandoff,
   CrossChannelContinuityInput,
   CrossChannelContinuityReceipt,
   CrossChannelContinuitySnapshot,
   CrossChannelContinuityStatus,
-} from './CrossChannelContinuityService.js';
-export {
-  ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION,
-  AskBeforeAssumptionPolicyService,
-} from './AskBeforeAssumptionPolicyService.js';
-export type {
   AskBeforeAssumption,
   AskBeforeAssumptionCategory,
   AskBeforeAssumptionPolicyInput,
@@ -375,12 +365,6 @@ export type {
   AskBeforeAssumptionPolicyStatus,
   AskBeforeAssumptionQuestion,
   AskBeforeAssumptionReceipt,
-} from './AskBeforeAssumptionPolicyService.js';
-export {
-  PROVIDER_MESH_CONSOLIDATION_CONTRACT_VERSION,
-  ProviderMeshConsolidationService,
-} from './ProviderMeshConsolidationService.js';
-export type {
   ProviderMeshConsolidatedFamily,
   ProviderMeshConsolidatedRoute,
   ProviderMeshConsolidatedSelection,
@@ -388,12 +372,6 @@ export type {
   ProviderMeshConsolidationReceipt,
   ProviderMeshConsolidationSnapshot,
   ProviderMeshConsolidationStatus,
-} from './ProviderMeshConsolidationService.js';
-export {
-  UNIVERSAL_INTENT_TRUST_ENFORCEMENT_CONTRACT_VERSION,
-  UniversalIntentTrustEnforcementService,
-} from './UniversalIntentTrustEnforcementService.js';
-export type {
   UniversalIntentTrustDecisionSummary,
   UniversalIntentTrustEnforcementInput,
   UniversalIntentTrustEnforcementSnapshot,
@@ -402,12 +380,6 @@ export type {
   UniversalIntentTrustGateStatus,
   UniversalIntentTrustPermissionSummary,
   UniversalIntentTrustReceipt,
-} from './UniversalIntentTrustEnforcementService.js';
-export {
-  RUN_ARTIFACT_RECEIPT_REPLAY_CONTRACT_VERSION,
-  RunArtifactReceiptReplayService,
-} from './RunArtifactReceiptReplayService.js';
-export type {
   RunArtifactReceiptReplayArtifactLink,
   RunArtifactReceiptReplayFeatureCoverage,
   RunArtifactReceiptReplayFeatureId,
@@ -418,12 +390,6 @@ export type {
   RunArtifactReceiptReplayReceiptStatus,
   RunArtifactReceiptReplaySnapshot,
   RunArtifactReceiptReplayStatus,
-} from './RunArtifactReceiptReplayService.js';
-export {
-  PRODUCTIZATION_EVIDENCE_CONTRACT_VERSION,
-  ProductizationEvidenceService,
-} from './ProductizationEvidenceService.js';
-export type {
   ProductizationEvidenceGate,
   ProductizationEvidenceGateStatus,
   ProductizationEvidenceInput,
@@ -431,9 +397,6 @@ export type {
   ProductizationEvidenceSnapshot,
   ProductizationEvidenceStatus,
   ProductizationEvidenceSurface,
-} from './ProductizationEvidenceService.js';
-export { PRODUCT_ENTRY_RUNTIME_CONTRACT_VERSION, ProductEntryRuntimeService } from './ProductEntryRuntimeService.js';
-export type {
   ProductEntryRuntimeGate,
   ProductEntryRuntimeGateStatus,
   ProductEntryRuntimeInput,
@@ -442,12 +405,6 @@ export type {
   ProductEntryRuntimeStatus,
   ProductEntryRuntimeSurface,
   ProductEntryRuntimeSurfaceId,
-} from './ProductEntryRuntimeService.js';
-export {
-  RELEASE_INSTALLER_ROLLBACK_PATH_CONTRACT_VERSION,
-  ReleaseInstallerRollbackPathService,
-} from './ReleaseInstallerRollbackPathService.js';
-export type {
   ReleaseInstallerRollbackPathGate,
   ReleaseInstallerRollbackPathGateStatus,
   ReleaseInstallerRollbackPathInput,
@@ -455,13 +412,6 @@ export type {
   ReleaseInstallerRollbackPathSnapshot,
   ReleaseInstallerRollbackPathStatus,
   ReleaseInstallerRollbackPathSurface,
-} from './ReleaseInstallerRollbackPathService.js';
-export {
-  PUBLIC_SITE_DOCS_DEMO_SYNC_CONTRACT_VERSION,
-  PUBLIC_SITE_DOCS_DEMO_SYNC_METADATA_KEY,
-  PublicSiteDocsDemoSyncService,
-} from './PublicSiteDocsDemoSyncService.js';
-export type {
   PublicSiteDocsDemoSyncGate,
   PublicSiteDocsDemoSyncGateStatus,
   PublicSiteDocsDemoSyncInput,
@@ -469,13 +419,6 @@ export type {
   PublicSiteDocsDemoSyncSnapshot,
   PublicSiteDocsDemoSyncStatus,
   PublicSiteDocsDemoSyncSurface,
-} from './PublicSiteDocsDemoSyncService.js';
-export {
-  FEEDBACK_TELEMETRY_PRODUCT_LOOP_CONTRACT_VERSION,
-  FEEDBACK_TELEMETRY_PRODUCT_LOOP_METADATA_KEY,
-  FeedbackTelemetryProductLoopService,
-} from './FeedbackTelemetryProductLoopService.js';
-export type {
   FeedbackTelemetryProductLoopGate,
   FeedbackTelemetryProductLoopGateStatus,
   FeedbackTelemetryProductLoopInput,
@@ -483,13 +426,6 @@ export type {
   FeedbackTelemetryProductLoopSnapshot,
   FeedbackTelemetryProductLoopStatus,
   FeedbackTelemetryProductLoopSurface,
-} from './FeedbackTelemetryProductLoopService.js';
-export {
-  PUBLIC_ADOPTION_PILOT_LOOP_CONTRACT_VERSION,
-  PUBLIC_ADOPTION_PILOT_LOOP_METADATA_KEY,
-  PublicAdoptionPilotLoopService,
-} from './PublicAdoptionPilotLoopService.js';
-export type {
   PublicAdoptionPilotLoopGate,
   PublicAdoptionPilotLoopGateStatus,
   PublicAdoptionPilotLoopInput,
@@ -497,13 +433,6 @@ export type {
   PublicAdoptionPilotLoopSnapshot,
   PublicAdoptionPilotLoopStatus,
   PublicAdoptionPilotLoopSurface,
-} from './PublicAdoptionPilotLoopService.js';
-export {
-  INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION,
-  INTEGRATION_SHOWCASE_PARTNER_SURFACE_METADATA_KEY,
-  IntegrationShowcasePartnerSurfaceService,
-} from './IntegrationShowcasePartnerSurfaceService.js';
-export type {
   IntegrationShowcasePartnerSurfaceGate,
   IntegrationShowcasePartnerSurfaceGateStatus,
   IntegrationShowcasePartnerSurfaceInput,
@@ -511,13 +440,6 @@ export type {
   IntegrationShowcasePartnerSurfaceSnapshot,
   IntegrationShowcasePartnerSurfaceStatus,
   IntegrationShowcasePartnerSurfaceSurface,
-} from './IntegrationShowcasePartnerSurfaceService.js';
-export {
-  RELEASE_ADOPTION_READINESS_CONTRACT_VERSION,
-  RELEASE_ADOPTION_READINESS_METADATA_KEY,
-  ReleaseAdoptionReadinessService,
-} from './ReleaseAdoptionReadinessService.js';
-export type {
   ReleaseAdoptionReadinessGate,
   ReleaseAdoptionReadinessGateStatus,
   ReleaseAdoptionReadinessInput,
@@ -525,13 +447,6 @@ export type {
   ReleaseAdoptionReadinessSnapshot,
   ReleaseAdoptionReadinessStatus,
   ReleaseAdoptionReadinessSurface,
-} from './ReleaseAdoptionReadinessService.js';
-export {
-  RELEASE_CANDIDATE_PRE_CANARY_GATE_CONTRACT_VERSION,
-  RELEASE_CANDIDATE_PRE_CANARY_GATE_METADATA_KEY,
-  ReleaseCandidatePreCanaryGateService,
-} from './ReleaseCandidatePreCanaryGateService.js';
-export type {
   ReleaseCandidatePreCanaryAutopilot,
   ReleaseCandidatePreCanaryEcosystem,
   ReleaseCandidatePreCanaryEvidencePack,
@@ -542,26 +457,11 @@ export type {
   ReleaseCandidatePreCanaryGateStatusLevel,
   ReleaseCandidatePreCanaryReceipt,
   ReleaseCandidatePreCanarySurface,
-} from './ReleaseCandidatePreCanaryGateService.js';
-export {
-  BLUEPRINT_COMPLETION_GATE_CONTRACT_VERSION,
-  BLUEPRINT_COMPLETION_GATE_METADATA_KEY,
-  BlueprintCompletionGateService,
-} from './BlueprintCompletionGateService.js';
-export type {
   BlueprintCompletionGate,
   BlueprintCompletionGateInput,
   BlueprintCompletionGateLevel,
   BlueprintCompletionGateSnapshot,
   BlueprintCompletionGateStatus,
-} from './BlueprintCompletionGateService.js';
-export {
-  PROVIDER_EVALUATION_CONTRACT_VERSION,
-  PROVIDER_ARENA_CONTRACT_VERSION,
-  ProviderEvaluationService,
-  ProviderEvaluationService as ProviderArenaService,
-} from './ProviderEvaluationService.js';
-export type {
   ProviderEvaluationCandidate,
   ProviderEvaluationCandidate as ProviderArenaCandidate,
   ProviderEvaluationDecisionSource,
@@ -574,23 +474,7 @@ export type {
   ProviderEvaluationReceipt as ProviderArenaReceipt,
   ProviderEvaluationSnapshot,
   ProviderEvaluationSnapshot as ProviderArenaSnapshot,
-} from './ProviderEvaluationService.js';
-export { inferUniversalAgentRequestedTools } from './UniversalAgentRequestHeuristics.js';
-export type { UniversalAgentToolInferenceInput } from './UniversalAgentRequestHeuristics.js';
-export {
-  CanonicalSessionContextAssembler,
-  ColdContextResolver,
-  ContextBudgetPolicy,
-  HotContextAssembler,
-  LightweightRunProfileClassifier,
-  MemoryContextAssembler,
-  McpSnapshotAssembler,
-  SkillSnapshotAssembler,
-  WarmContextAssembler,
-  WorkspaceIdentityContextAssembler,
-  resolveRunContextProfile,
-} from './context/index.js';
-export type {
+  UniversalAgentToolInferenceInput,
   CanonicalColdContextInput,
   CanonicalColdContextSnapshot,
   CanonicalHotContextInput,
@@ -648,8 +532,6 @@ export type {
   WorkspaceIdentityContextInput,
   WorkspaceIdentityContextResolver,
   WorkspaceIdentityContextSnapshot,
-} from './context/index.js';
-export type {
   AgentGatewaySnapshot,
   AgentReplyPacket,
   AgentReplyPort,
@@ -677,24 +559,12 @@ export type {
   ZavorthContextSnapshot,
   ZavorthReplyPort,
   ZavorthToolExposureProfile,
-} from './contracts/index.js';
-export { PUBLIC_ECOSYSTEM_CONTRACT_VERSION, PUBLIC_ECOSYSTEM_CONTRACTS } from './contracts/index.js';
-export {
-  createImportedCapabilityRiskReport,
-  McpQuarantinePolicy,
-  normalizeImportedCapabilityTrustState,
-  SkillQuarantinePolicy,
-  summarizeImportedCapabilityTrust,
-} from './security/index.js';
-export type {
   ImportedCapabilityKind,
   ImportedCapabilityRiskLevel,
   ImportedCapabilityRiskReport,
   ImportedCapabilityRiskReportInput,
   ImportedCapabilityTrustState,
   ImportedCapabilityTrustSummary,
-} from './security/index.js';
-export type {
   UniversalAgentChannel,
   UniversalAgentEvent,
   UniversalAgentEventKind,
@@ -724,4 +594,5 @@ export type {
   UniversalToolExposureMode,
   UniversalToolExposureProfile,
   UniversalToolRiskLevel,
-} from './UniversalAgentRuntimeTypes.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
+export * from '../../domain/execution/infrastructure/agent/index.js';
