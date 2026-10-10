@@ -51,6 +51,12 @@ import {
   ZavorthControlArtifactsDrawer,
   type SessionArtifactItem,
 } from './ZavorthControlArtifactsDrawer.js';
+import {
+  ZavorthGhostCursor,
+  type ZavorthGhostCursorState,
+} from './ZavorthGhostCursor.js';
+
+export { ZavorthGhostCursor, type ZavorthGhostCursorState };
 
 export type CanvasTabKind =
   | 'editor'
@@ -286,6 +292,7 @@ export interface CanvasPanelProps {
   verifierLabel?: string;
   activeRound?: number;
   isGenerating?: boolean;
+  ghostCursor?: ZavorthGhostCursorState;
   isInspectorDrawerOpen?: boolean;
   onToggleInspectorDrawer?: (open: boolean) => void;
   isCritiqueDrawerOpen?: boolean;
@@ -905,6 +912,7 @@ export function ZavorthControlCanvasPanel({
   verifierLabel,
   activeRound,
   isGenerating = false,
+  ghostCursor,
   isInspectorDrawerOpen: controlledInspectorDrawerOpen,
   onToggleInspectorDrawer,
   isCritiqueDrawerOpen: controlledCritiqueDrawerOpen,
@@ -2673,10 +2681,13 @@ export function ZavorthControlCanvasPanel({
                 onMouseUp={handleCanvasMouseUp}
                 onMouseLeave={handleCanvasMouseLeave}
               >
-                {/* Claude Design Minimalist Assembly Stage Indicator */}
+                {/* Zavorth Assembly Stage Indicator */}
                 <div className="zv-studio-assembly-container" data-testid="zv-studio-assembly-container">
                   <StudioAssemblyPill status={effectiveAssemblyStatus} locale={locale} t={t} />
                 </div>
+
+                {/* Living GhostCursor Presence */}
+                <ZavorthGhostCursor state={ghostCursor} />
 
               <div
                 className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
@@ -2719,13 +2730,22 @@ export function ZavorthControlCanvasPanel({
 
                           <div className={`zv-canvas-variant-preview-wrapper ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-preview-wrapper--1up zv-canvas-artboard-frame' : ''}`}>
                             {viewportDevice === 'mobile' ? (
-                              <div className={`zv-device-frame zv-device-frame--mobile zv-device-frame--${mobileDeviceModel}`}>
+                              <div className={`zv-device-frame zv-device-frame--mobile zv-device-frame--${mobileDeviceModel} ${isGenerating ? 'zv-device-frame--generating' : ''}`}>
+                                {isGenerating && <div className="zv-border-beam" aria-hidden="true" />}
                                 {mobileDeviceModel === 'iphone-17-pro' && (
                                   <div className={`zv-iphone-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
                                     <span className="zv-iphone-time">9:41</span>
-                                    <div className="zv-iphone-dynamic-island zv-iphone-dynamic-island--17">
+                                    <div className={`zv-iphone-dynamic-island zv-iphone-dynamic-island--17 ${isGenerating ? 'zv-dynamic-island--active' : ''}`}>
                                       <div className="zv-dynamic-island-sensor" />
                                       <div className="zv-dynamic-island-camera" />
+                                      {isGenerating && (
+                                        <div className="zv-dynamic-island-waveform" aria-hidden="true">
+                                          <span className="zv-wave-bar" />
+                                          <span className="zv-wave-bar" />
+                                          <span className="zv-wave-bar" />
+                                          <span className="zv-wave-bar" />
+                                        </div>
+                                      )}
                                     </div>
                                     <div className="zv-iphone-status-icons">
                                       <Wifi size={13} strokeWidth={2} />
@@ -2755,6 +2775,21 @@ export function ZavorthControlCanvasPanel({
                                   </div>
                                 )}
                                 <div className="zv-iphone-body">
+                                  {isGenerating && (
+                                    <div className="zv-studio-shimmer-skeleton" aria-live="polite" aria-busy="true">
+                                      <div className="zv-skeleton-hero" />
+                                      <div className="zv-skeleton-row">
+                                        <div className="zv-skeleton-bar zv-skeleton-bar--w60" />
+                                        <div className="zv-skeleton-bar zv-skeleton-bar--w40" />
+                                      </div>
+                                      <div className="zv-skeleton-card" />
+                                      <div className="zv-skeleton-row">
+                                        <div className="zv-skeleton-bar zv-skeleton-bar--w80" />
+                                        <div className="zv-skeleton-bar zv-skeleton-bar--w50" />
+                                      </div>
+                                      <div className="zv-skeleton-shimmer-sweep" />
+                                    </div>
+                                  )}
                                   <iframe
                                     className="zv-canvas-variant-iframe zv-studio-prototype-iframe"
                                     title={`Preview ${variant.label || variant.name || variant.id}`}
@@ -2770,7 +2805,19 @@ export function ZavorthControlCanvasPanel({
                                 {mobileDeviceModel === 'xiaomi-15-pro' && <div className="zv-xiaomi-gesture-bar" />}
                               </div>
                             ) : effectiveArtboardLayout === '1-up' ? (
-                              <div className="zv-device-frame zv-device-frame--desktop">
+                              <div className={`zv-device-frame zv-device-frame--desktop ${isGenerating ? 'zv-device-frame--generating' : ''}`}>
+                                {isGenerating && <div className="zv-border-beam" aria-hidden="true" />}
+                                {isGenerating && (
+                                  <div className="zv-studio-shimmer-skeleton zv-studio-shimmer-skeleton--desktop" aria-live="polite" aria-busy="true">
+                                    <div className="zv-skeleton-hero" />
+                                    <div className="zv-skeleton-row">
+                                      <div className="zv-skeleton-bar zv-skeleton-bar--w60" />
+                                      <div className="zv-skeleton-bar zv-skeleton-bar--w40" />
+                                    </div>
+                                    <div className="zv-skeleton-card" />
+                                    <div className="zv-skeleton-shimmer-sweep" />
+                                  </div>
+                                )}
                                 <iframe
                                   className="zv-canvas-variant-iframe zv-studio-prototype-iframe"
                                   title={`Preview ${variant.label || variant.name || variant.id}`}

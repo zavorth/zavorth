@@ -4,8 +4,10 @@
 
 :root {
   --zv-canvas-bg: #09090b;
-  --zv-stitch-dots: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1.25px, transparent 1.25px);
-  --zv-stitch-dot-size: 24px 24px;
+  --zv-canvas-grid-dots: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1.25px, transparent 1.25px);
+  --zv-canvas-grid-dot-size: 24px 24px;
+  --zv-stitch-dots: var(--zv-canvas-grid-dots);
+  --zv-stitch-dot-size: var(--zv-canvas-grid-dot-size);
   --zv-canvas-chrome: #111216;
   --zv-canvas-surface-low: #14151b;
   --zv-canvas-surface-card: #18181b;
@@ -742,10 +744,10 @@
   position: relative;
   background-color: var(--zv-canvas-bg);
   background-image:
-    radial-gradient(460px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(59, 130, 246, 0.12), rgba(56, 189, 248, 0.06) 45%, transparent 75%),
-    radial-gradient(380px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(255, 255, 255, 0.4) 1.5px, transparent 1.5px),
-    var(--zv-stitch-dots);
-  background-size: auto, var(--zv-stitch-dot-size), var(--zv-stitch-dot-size);
+    radial-gradient(560px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(59, 130, 246, 0.14), rgba(129, 140, 248, 0.05) 45%, transparent 75%),
+    radial-gradient(380px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(255, 255, 255, 0.45) 1.5px, transparent 1.5px),
+    var(--zv-canvas-grid-dots);
+  background-size: auto, var(--zv-canvas-grid-dot-size), var(--zv-canvas-grid-dot-size);
   padding: 16px 20px calc(var(--zv-dock-safe-inset-bottom) + 24px) 20px;
   display: flex;
   flex-direction: column;
@@ -2219,7 +2221,12 @@
 .zv-device-frame--iphone-17-pro {
   border-radius: 48px !important;
   border: 8px solid #1c1d22 !important;
-  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.65) !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 10px 24px -6px rgba(0, 0, 0, 0.6),
+    0 30px 60px -15px rgba(0, 0, 0, 0.8),
+    0 60px 110px -25px rgba(0, 0, 0, 0.95) !important;
+  position: relative !important;
 }
 
 .zv-iphone-dynamic-island--17 {
@@ -2227,6 +2234,7 @@
   height: 35px !important;
   border-radius: 20px !important;
   top: 11px !important;
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease !important;
 }
 
 /* Samsung Galaxy S26 Ultra (2026) */
@@ -3381,3 +3389,320 @@
   z-index: 30;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
+
+/* ==========================================================================
+   PILLAR 1: LIVING GHOST CURSOR PRESENCE & MOTION PHYSICS
+   ========================================================================== */
+
+.zv-ghost-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 100;
+  will-change: transform;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-ghost-cursor__pointer-wrap {
+  position: relative;
+  display: inline-flex;
+  transform-origin: 5px 3px;
+  transition: transform 0.12s ease-out;
+}
+
+.zv-ghost-cursor__svg {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+.zv-ghost-cursor__ripple {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  margin-left: -12px;
+  border-radius: 50%;
+  border: 2px solid #38bdf8;
+  pointer-events: none;
+  animation: zv-cursor-ripple 0.65s cubic-bezier(0, 0.2, 0.8, 1) forwards;
+}
+
+@keyframes zv-cursor-ripple {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.zv-ghost-cursor__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  margin-left: 14px;
+  background: rgba(15, 17, 23, 0.82);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 3px 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
+}
+
+.zv-ghost-cursor__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+  animation: zv-pulse-dot 1.8s infinite ease-in-out;
+  flex-shrink: 0;
+}
+
+@keyframes zv-pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 1;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 1);
+  }
+}
+
+.zv-ghost-cursor__info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.zv-ghost-cursor__operator-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.zv-ghost-cursor__action-text {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #38bdf8;
+  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
+}
+
+.zv-ghost-cursor__role-text {
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+/* ==========================================================================
+   PILLAR 3: ACTIVE GENERATION LASER BEAM, NEURAL WAVEFORM & SHIMMER SKELETON
+   ========================================================================== */
+
+/* Active Conic-Gradient Laser Beam Boundary */
+.zv-device-frame--generating {
+  position: relative;
+}
+
+.zv-border-beam {
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
+  padding: 3px;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+}
+
+.zv-border-beam::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg,
+    transparent 280deg,
+    rgba(56, 189, 248, 0.95) 325deg,
+    rgba(129, 140, 248, 0.9) 350deg,
+    transparent 360deg
+  );
+  animation: zv-beam-spin 2.6s linear infinite;
+}
+
+@keyframes zv-beam-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dynamic Island Active Neural Waveform */
+.zv-dynamic-island--active {
+  width: 136px !important;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.35), 0 0 4px rgba(129, 140, 248, 0.4) !important;
+}
+
+.zv-dynamic-island-waveform {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  margin-left: 8px;
+  height: 12px;
+}
+
+.zv-wave-bar {
+  width: 2.5px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #38bdf8 0%, #818cf8 100%);
+  animation: zv-wave-pulse 0.9s infinite ease-in-out;
+}
+
+.zv-wave-bar:nth-child(1) {
+  animation-delay: 0s;
+  height: 6px;
+}
+.zv-wave-bar:nth-child(2) {
+  animation-delay: 0.2s;
+  height: 11px;
+}
+.zv-wave-bar:nth-child(3) {
+  animation-delay: 0.4s;
+  height: 8px;
+}
+.zv-wave-bar:nth-child(4) {
+  animation-delay: 0.15s;
+  height: 5px;
+}
+
+@keyframes zv-wave-pulse {
+  0%, 100% {
+    transform: scaleY(0.4);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scaleY(1.2);
+    opacity: 1;
+  }
+}
+
+/* Organic Shimmer Skeletons */
+.zv-studio-shimmer-skeleton {
+  position: absolute;
+  inset: 0;
+  background: #090a0f;
+  z-index: 6;
+  padding: 48px 18px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.zv-studio-shimmer-skeleton--desktop {
+  padding: 24px 28px;
+}
+
+.zv-skeleton-hero {
+  width: 100%;
+  height: 140px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.zv-skeleton-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.zv-skeleton-bar {
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.zv-skeleton-bar--w40 { width: 40%; }
+.zv-skeleton-bar--w50 { width: 50%; }
+.zv-skeleton-bar--w60 { width: 60%; }
+.zv-skeleton-bar--w80 { width: 80%; }
+
+.zv-skeleton-card {
+  width: 100%;
+  height: 95px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.zv-skeleton-shimmer-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 45%,
+    rgba(56, 189, 248, 0.08) 50%,
+    rgba(255, 255, 255, 0.06) 55%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: zv-shimmer-sweep 1.8s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+@keyframes zv-shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* ==========================================================================
+   PILLAR 4: TYPOGRAPHY, DARK GLASSMORPHISM & RESTRAINT
+   ========================================================================== */
+
+.zv-canvas-variant-title,
+.zv-canvas-panel-header__title,
+.zv-studio-right-sidebar__header {
+  letter-spacing: -0.022em;
+}
+
+.zv-canvas-zoom-badge,
+.zv-studio-meta-code,
+.zv-iphone-time,
+.zv-samsung-time,
+.zv-xiaomi-time {
+  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', 'Geist Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.zv-flagship-btn:active,
+.zv-viewport-btn:active,
+.zv-canvas-btn-quiet:active {
+  transform: scale(0.96);
+  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+

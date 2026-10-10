@@ -192,7 +192,20 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
         activeVariantId={activeVariantId}
         tokens={rawTokens}
         critique={critique}
-        inspectedElement={rawInspectedElement}
+        isGenerating={panelProps.isGenerating ?? (status === 'loading')}
+        ghostCursor={
+          panelProps.ghostCursor ??
+          (localInspectedElement?.dimensions
+            ? {
+                visible: true,
+                x: (localInspectedElement.dimensions.x ?? 180) + (localInspectedElement.dimensions.width / 2),
+                y: (localInspectedElement.dimensions.y ?? 240) + 16,
+                action: 'inspecting',
+                targetElementId: localInspectedElement.selector || localInspectedElement.tag,
+                operatorLabel: 'Zavorth Inspector',
+              }
+            : undefined)
+        }
         onSelectVariant={handleSelectVariant}
         onAutoFixA11y={handleAutoFixA11y}
         onDesignModeChange={handleDesignModeChange}

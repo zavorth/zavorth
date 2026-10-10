@@ -1093,6 +1093,62 @@ const isCanvasReady = true;
       expect(html).toContain('aria-label="Share Prototype Link"');
       expect(html).toContain('Share Link');
     });
+
+    it('renders the living GhostCursor presence when ghostCursor state is supplied', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          ghostCursor: {
+            visible: true,
+            x: 280,
+            y: 450,
+            action: 'inspecting',
+            targetElementId: 'cta-primary',
+            operatorLabel: 'Zavorth Copilot',
+          },
+        }),
+      );
+
+      expect(html).toContain('zv-ghost-cursor');
+      expect(html).toContain('Zavorth Copilot');
+      expect(html).toContain('Inspecting #cta-primary');
+      expect(html).toContain('data-action="inspecting"');
+    });
+
+    it('renders laser border beam, dynamic island neural waveform, and shimmer skeletons during active generation', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          initialViewportDevice: 'mobile',
+          artboardLayout: '1-up',
+          isGenerating: true,
+        }),
+      );
+
+      expect(html).toContain('zv-device-frame--generating');
+      expect(html).toContain('zv-border-beam');
+      expect(html).toContain('zv-dynamic-island--active');
+      expect(html).toContain('zv-dynamic-island-waveform');
+      expect(html).toContain('zv-wave-bar');
+      expect(html).toContain('zv-studio-shimmer-skeleton');
+      expect(html).toContain('zv-skeleton-shimmer-sweep');
+    });
+
+    it('renders laser border beam and desktop shimmer skeleton in desktop 1-up mode during generation', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          initialViewportDevice: 'desktop',
+          artboardLayout: '1-up',
+          isGenerating: true,
+        }),
+      );
+
+      expect(html).toContain('zv-device-frame--desktop');
+      expect(html).toContain('zv-device-frame--generating');
+      expect(html).toContain('zv-border-beam');
+      expect(html).toContain('zv-studio-shimmer-skeleton--desktop');
+    });
   });
 });
 
