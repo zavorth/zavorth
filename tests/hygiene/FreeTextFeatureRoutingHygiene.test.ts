@@ -32,7 +32,7 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   {
     label: 'team/swarm free-text intent regex',
     re: /equipe de agentes|multi-?agent team|\\bswarm\\b.*\\.test\(|isTeamIntent.*\.test\(/i,
-    files: ['src/runtime/agent/AgentTeamCompilerService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/AgentTeamCompilerService.ts'],
   },
   {
     label: 'free-text bare approve phrase dictionary',
@@ -66,7 +66,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
     ],
   },
   {
-    file: 'src/runtime/agent/AgentTeamCompilerService.ts',
+    file: 'src/domain/execution/infrastructure/agent/AgentTeamCompilerService.ts',
     markers: [
       { label: 'structured team intent only', re: /Structured signals only|structural only/i },
       { label: 'no free-text regex comment', re: /no free-text regex/i },
@@ -118,7 +118,7 @@ const EN_CRITICAL_FILES: Array<{ file: string; forbidden: RegExp; allowlist?: Re
     ],
   },
   {
-    file: 'src/runtime/agent/AgentTeamCompilerService.ts',
+    file: 'src/domain/execution/infrastructure/agent/AgentTeamCompilerService.ts',
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]|\b(Lancar|intencao|pedido da run|Acoes de equipe|Sem intencao)\b/,
   },
   {

@@ -123,6 +123,7 @@ const NEW_FILE_LINE_ALLOWLIST = new Set([
   'src/shared/runtime/adapters/ZavorthNativeIntegrationRegistry.ts',
   'src/shared/runtime/adapters/ZavorthNativeSessionHistoryRegistry.ts',
   'src/shared/runtime/adapters/ZavorthNativeZavorthControlViewModelRegistry.ts',
+  'src/domain/execution/infrastructure/agent/AgentTeamCompilerService.ts',
   'src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts',
   'src/hardware/ZavorthAndroidAdbBridgeService.ts',
   'src/hardware/ZavorthHardwareActionPlaneService.ts',
