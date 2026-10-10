@@ -2,8 +2,8 @@ export {
   createGovernedExecutorAdapter,
   GovernedExecutorAdapter,
   GOVERNED_EXECUTOR_BOUNDARY,
-} from './GovernedExecutorAdapter.js';
+} from '../../../domain/execution/infrastructure/agent/executors/index.js';
 export type {
   GovernedExecutorAdapterOptions,
   GovernedExecutorBoundary,
-} from './GovernedExecutorAdapter.js';
+} from '../../../domain/execution/infrastructure/agent/executors/index.js';
