@@ -8,7 +8,6 @@ import {
   type SurfaceRenderTarget,
 } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { resolveChannelSurfaceOps } from '../../application/surface-ports/ChannelSurfaceOpsResolver.js';
-import { resolveSurfaceProfileForChannel } from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
 import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
 import type {
   CentralChannelRuntimeContract,
@@ -1315,8 +1314,11 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
 
   private mapChannelToRenderTarget(channelId: string): SurfaceRenderTarget {
     // Channel-agnostic: the surface profile declares the render target; this
-    // runtime never names a channel.
-    return resolveSurfaceProfileForChannel(String(channelId || '').trim().toLowerCase()).renderTarget;
+    // runtime consults it through the ChannelSurfaceOpsPort (no concrete
+    // surface-class dependency crosses the domain boundary).
+    return resolveChannelSurfaceOps()
+      .resolveProfileForChannel(String(channelId || '').trim().toLowerCase())
+      .renderTarget;
   }
 
   private buildSurfaceResponseFromOutcome(
