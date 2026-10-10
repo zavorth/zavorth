@@ -6,6 +6,7 @@
 
 import { KnowledgeGraphStore } from '../../../../memory/graph/KnowledgeGraphStore.js';
 import type { ExtractedFact, ConsolidationResult } from '../../../../memory/graph/types.js';
+export type { ExtractedFact, ConsolidationResult };
 import { z } from 'zod';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

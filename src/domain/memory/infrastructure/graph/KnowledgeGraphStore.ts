@@ -269,6 +269,11 @@ export class KnowledgeGraphStore {
     return Array.from(this.edgesMap.values());
   }
 
+  public getEdge(id: string): GraphEdge | undefined {
+    this.ensureLoaded();
+    return this.edgesMap.get(id);
+  }
+
   public deleteNode(id: string): boolean {
     this.ensureLoaded();
     const targetNode = this.getNode(id);
