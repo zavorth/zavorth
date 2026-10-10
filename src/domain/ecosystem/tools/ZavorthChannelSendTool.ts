@@ -2,6 +2,7 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { PLATFORM_KEYS } from '../../../contracts/core/PlatformContract.js';
+import { getChannelFeatureProfile } from '../../channels/domain/ChannelFeatureProfile.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -173,27 +174,25 @@ export class ZavorthChannelSendTool extends BaseTool {
   private formatMessageForChannel(message: string, channel: string, format: string): string {
     if (format !== 'auto') return message;
 
-    switch (channel) {
-      case 'discord':
-      case 'slack':
+    // Channels declare their outbound markdown style in the channel feature
+    // profile; the tool applies the declared style and never names a channel.
+    switch (getChannelFeatureProfile(channel).outboundMarkdown) {
+      case 'asterisk-bold-angle-links':
         return message
           .replace(/\*\*(.*?)\*\*/gu, '*$1*')
           .replace(/\[(.*?)\]\((.*?)\)/gu, '<$2|$1>');
 
-      case 'whatsapp':
-      case 'telegram':
+      case 'asterisk-bold-headings':
         return message
           .replace(/\*\*(.*?)\*\*/gu, '*$1*')
           .replace(/#{1,3}\s(.*)/gu, '*$1*');
 
-      case 'email':
-      case 'teams':
+      case 'html-inline-tags':
         return message
           .replace(/\*\*(.*?)\*\*/gu, '<strong>$1</strong>')
           .replace(/\*(.*?)\*/gu, '<em>$1</em>');
 
-      case 'irc':
-      case 'matrix':
+      case 'plain-no-markdown':
         return message.replace(/\*\*(.*?)\*\*/gu, '$1');
 
       default:
