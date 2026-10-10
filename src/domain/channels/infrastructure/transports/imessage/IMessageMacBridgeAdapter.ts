@@ -12,6 +12,8 @@ import {
   extractChannelMeshTypingEvent,
 } from '../../../../../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { imessageSetupGuidance } from './imessageSetupGuidance.js';
 
 import { logger } from '../../../../../logger.js';
 
@@ -27,6 +29,14 @@ export class IMessageMacBridgeAdapter implements GatewayChannelAdapter {
   name = 'iMessage macOS Node Host Bridge';
   type = 'async' as const;
   readonly messageCharLimit = 4096;
+
+  /**
+   * Declared setup guidance for this channel (env vars, apply copy,
+   * checklist, hints). Registered in the constructor so the central
+   * setup services consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = imessageSetupGuidance;
+
   public get isLocalOutboxOnly(): boolean {
     return !(this.nodeHostId || process.env.IMESSAGE_BRIDGE_URL || process.env.IMESSAGE_SCRIPT_PATH);
   }
@@ -41,6 +51,7 @@ export class IMessageMacBridgeAdapter implements GatewayChannelAdapter {
     private nodeHostId: string,
     runtime: IMessageMacBridgeAdapterRuntime = {},
   ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
     this.outboxDir = path.resolve(runtime.outboxDir || process.env.IMESSAGE_OUTBOX_DIR || path.join(config.projectRoot, 'data', 'imessage-bridge', 'outbox'));
     this.now = runtime.now || (() => new Date());
     this.requireApproval = runtime.requireApproval !== false;

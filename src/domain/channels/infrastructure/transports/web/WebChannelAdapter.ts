@@ -2,16 +2,27 @@ import { logger } from '../../../../../logger.js';
 import type { GatewayChannelAdapter } from '../../../../../gateways/GatewayChannelAdapter.js';
 import type { GatewayEventBus } from '../../../../../gateways/events/GatewayEventBus.js';
 import type { PublicApiRouter } from '../../../../../api/public/PublicApiRouter.js';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { webSetupGuidance } from './webSetupGuidance.js';
 
 export class WebChannelAdapter implements GatewayChannelAdapter {
   public readonly id = 'web';
   public readonly name = 'REST/SSE/WS Web App';
   public readonly type = 'duplex' as const;
 
+  /**
+   * Declared setup guidance for this channel (action hints; the web
+   * surface has no setup env vars). Registered in the constructor so the
+   * central setup services consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = webSetupGuidance;
+
   constructor(
     private readonly eventBus: GatewayEventBus,
     private readonly apiRouter: PublicApiRouter,
-  ) {}
+  ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
+  }
 
   public async initialize(): Promise<void> {
     logger.info('[Gateway] Web Channel initialized (HTTP/WS endpoints routed).');

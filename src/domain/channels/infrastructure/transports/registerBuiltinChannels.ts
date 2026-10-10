@@ -2,6 +2,17 @@ import type { ChannelGatewayRegistry, SurfacePlatformDescriptor, SurfaceReadines
 import { config } from '../../../../config/index.js';
 import { DiscordBootPolicyService } from '../../../../services/DiscordBootPolicyService.js';
 import { startWhatsAppBridgeSupervisorSidecar } from './whatsappBridgeAutostart.js';
+import { getChannelSetupGuidanceRegistry } from '../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { telegramSetupGuidance } from './telegram/telegramSetupGuidance.js';
+import { discordSetupGuidance } from './discord/discordSetupGuidance.js';
+import { whatsappSetupGuidance } from './whatsapp/whatsappSetupGuidance.js';
+import { slackSetupGuidance } from './slack/slackSetupGuidance.js';
+import { signalSetupGuidance } from './signal/signalSetupGuidance.js';
+import { imessageSetupGuidance } from './imessage/imessageSetupGuidance.js';
+import { teamsSetupGuidance } from './teams/teamsSetupGuidance.js';
+import { emailSetupGuidance } from './email/emailSetupGuidance.js';
+import { instagramSetupGuidance } from './instagram/instagramSetupGuidance.js';
+import { webSetupGuidance } from './web/webSetupGuidance.js';
 
 const discordBootPolicy = new DiscordBootPolicyService();
 
@@ -44,6 +55,9 @@ export const telegramDescriptor: SurfacePlatformDescriptor = {
     } as SurfaceReadinessResult & { impact?: string };
   },
 };
+
+// Telegram declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(telegramSetupGuidance);
 
 export const discordDescriptor: SurfacePlatformDescriptor = {
   id: 'discord',
@@ -90,6 +104,9 @@ export const discordDescriptor: SurfacePlatformDescriptor = {
   },
 };
 
+// Discord declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(discordSetupGuidance);
+
 export const whatsappDescriptor: SurfacePlatformDescriptor = {
   id: 'whatsapp',
   label: 'WhatsApp',
@@ -124,6 +141,9 @@ export const whatsappDescriptor: SurfacePlatformDescriptor = {
   },
 };
 
+// WhatsApp declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(whatsappSetupGuidance);
+
 export const slackDescriptor: SurfacePlatformDescriptor = {
   id: 'slack',
   label: 'Slack',
@@ -151,6 +171,9 @@ export const slackDescriptor: SurfacePlatformDescriptor = {
   },
 };
 
+// Slack declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(slackSetupGuidance);
+
 export const signalDescriptor: SurfacePlatformDescriptor = {
   id: 'signal',
   label: 'Signal',
@@ -176,6 +199,9 @@ export const signalDescriptor: SurfacePlatformDescriptor = {
   },
 };
 
+// Signal declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(signalSetupGuidance);
+
 export const imessageDescriptor: SurfacePlatformDescriptor = {
   id: 'imessage',
   label: 'iMessage',
@@ -200,6 +226,9 @@ export const imessageDescriptor: SurfacePlatformDescriptor = {
     };
   },
 };
+
+// iMessage declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(imessageSetupGuidance);
 
 export const teamsDescriptor: SurfacePlatformDescriptor = {
   id: 'teams',
@@ -227,6 +256,9 @@ export const teamsDescriptor: SurfacePlatformDescriptor = {
   },
 };
 
+// Teams declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(teamsSetupGuidance);
+
 export const emailDescriptor: SurfacePlatformDescriptor = {
   id: 'email',
   label: 'Email',
@@ -252,6 +284,9 @@ export const emailDescriptor: SurfacePlatformDescriptor = {
   },
 };
 
+// Email declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(emailSetupGuidance);
+
 export const instagramDescriptor: SurfacePlatformDescriptor = {
   id: 'instagram',
   label: 'Instagram',
@@ -276,6 +311,9 @@ export const instagramDescriptor: SurfacePlatformDescriptor = {
     };
   },
 };
+
+// Instagram declares its own setup guidance (env vars, apply copy, hints).
+getChannelSetupGuidanceRegistry().register(instagramSetupGuidance);
 
 export const cliDescriptor: SurfacePlatformDescriptor = {
   id: 'cli',
@@ -318,6 +356,9 @@ export const webDescriptor: SurfacePlatformDescriptor = {
     fixCommand: null,
   }),
 };
+
+// Web declares its own setup guidance (action hints; no setup env vars).
+getChannelSetupGuidanceRegistry().register(webSetupGuidance);
 
 export const BUILTIN_SURFACE_DESCRIPTORS: readonly SurfacePlatformDescriptor[] = [
   telegramDescriptor,

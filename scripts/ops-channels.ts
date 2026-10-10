@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 
+// Loads the builtin channel transport boot so every channel has declared
+// its own setup guidance before the catalog/apply flows below consult
+// the setup guidance registry.
+import '../src/domain/channels/infrastructure/transports/registerBuiltinChannels.js';
+
 import {
   ChannelSetupGuideService,
   type ChannelSetupApplyInput,

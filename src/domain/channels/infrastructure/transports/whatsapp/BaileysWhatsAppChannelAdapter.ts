@@ -11,6 +11,8 @@ import { ChannelPolicyManager } from '../../../../../channels/policies/ChannelPo
 import { SecurityAuditLogger } from '../../../../../services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
 
 export type WhatsAppConnectionStatus =
   | 'uninitialized'
@@ -55,6 +57,13 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
   public readonly type = 'duplex' as const;
   public readonly messageCharLimit = 4096;
 
+  /**
+   * Declared setup guidance for this channel (env vars, apply copy,
+   * hints). Registered in the constructor so the central setup services
+   * consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = whatsappSetupGuidance;
+
   private status: WhatsAppConnectionStatus = 'uninitialized';
   private latestQr: QrCodePayload | null = null;
   private readonly authDir: string;
@@ -79,6 +88,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
     config: BaileysAdapterConfig = {},
     auditLogger?: SecurityAuditLogger,
   ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
     this.id = config.channelId || 'whatsapp-baileys';
     this.authDir = path.resolve(config.authDir || 'data/baileys-auth');
     this.printQr = config.printQrInTerminal ?? true;

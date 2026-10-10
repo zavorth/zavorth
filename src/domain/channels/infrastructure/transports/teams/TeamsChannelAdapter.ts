@@ -12,6 +12,8 @@ import {
   extractChannelMeshTypingEvent,
 } from '../../../../../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { teamsSetupGuidance } from './teamsSetupGuidance.js';
 
 import { logger } from '../../../../../logger.js';
 
@@ -25,6 +27,14 @@ export class TeamsChannelAdapter implements GatewayChannelAdapter {
   name = 'Microsoft Teams Graph/Bot Bridge';
   type = 'async' as const;
   readonly messageCharLimit = 4096;
+
+  /**
+   * Declared setup guidance for this channel (env vars, apply copy,
+   * checklist, hints). Registered in the constructor so the central
+   * setup services consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = teamsSetupGuidance;
+
   public get isLocalOutboxOnly(): boolean {
     return !(process.env.TEAMS_WEBHOOK_URL || process.env.MSTEAMS_WEBHOOK_URL || process.env.TEAMS_APP_ID);
   }
@@ -37,6 +47,7 @@ export class TeamsChannelAdapter implements GatewayChannelAdapter {
     private providerHint: string,
     runtime: TeamsChannelAdapterRuntime = {},
   ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
     this.outboxDir = path.resolve(runtime.outboxDir || config.teamsOutboxDir);
     this.now = runtime.now || (() => new Date());
   }

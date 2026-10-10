@@ -12,6 +12,8 @@ import {
   persistChannelOutboxEnvelope,
 } from '../../../../../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { signalSetupGuidance } from './signalSetupGuidance.js';
 
 import { logger } from '../../../../../logger.js';
 
@@ -25,6 +27,14 @@ export class SignalChannelAdapter implements GatewayChannelAdapter {
   name = 'Signal signal-cli Bridge';
   type = 'async' as const;
   readonly messageCharLimit = 4096;
+
+  /**
+   * Declared setup guidance for this channel (env vars, apply copy,
+   * checklist, hints). Registered in the constructor so the central
+   * setup services consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = signalSetupGuidance;
+
   public get isLocalOutboxOnly(): boolean {
     return !(this.bridgeTarget || process.env.SIGNAL_JSONRPC_URL || process.env.SIGNAL_CLI_PATH);
   }
@@ -48,6 +58,7 @@ export class SignalChannelAdapter implements GatewayChannelAdapter {
     private bridgeTarget: string,
     runtime: SignalChannelAdapterRuntime = {},
   ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
     this.outboxDir = path.resolve(runtime.outboxDir || process.env.SIGNAL_OUTBOX_DIR || path.join(config.projectRoot, 'data', 'signal-bridge', 'outbox'));
     this.now = runtime.now || (() => new Date());
   }

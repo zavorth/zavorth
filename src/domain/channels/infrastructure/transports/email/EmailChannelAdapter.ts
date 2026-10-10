@@ -12,6 +12,8 @@ import {
   extractChannelMeshTypingEvent,
 } from '../../../../../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { emailSetupGuidance } from './emailSetupGuidance.js';
 
 import { logger } from '../../../../../logger.js';
 
@@ -25,6 +27,14 @@ export class EmailChannelAdapter implements GatewayChannelAdapter {
   name = 'Email SMTP/IMAP Bridge';
   type = 'async' as const;
   readonly messageCharLimit = 4096;
+
+  /**
+   * Declared setup guidance for this channel (env vars, apply copy,
+   * checklist, hints). Registered in the constructor so the central
+   * setup services consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = emailSetupGuidance;
+
   public get isLocalOutboxOnly(): boolean {
     return !(process.env.EMAIL_SMTP_HOST || process.env.SMTP_HOST);
   }
@@ -37,6 +47,7 @@ export class EmailChannelAdapter implements GatewayChannelAdapter {
     private providerHint: string,
     runtime: EmailChannelAdapterRuntime = {},
   ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
     this.outboxDir = path.resolve(runtime.outboxDir || config.emailOutboxDir);
     this.now = runtime.now || (() => new Date());
   }

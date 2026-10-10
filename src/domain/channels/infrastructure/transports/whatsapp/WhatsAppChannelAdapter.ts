@@ -11,6 +11,8 @@ import {
   extractChannelMeshTypingEvent,
 } from '../../../../../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
 
 import { SecurityAuditLogger } from '../../../../../services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
@@ -61,6 +63,14 @@ export class WhatsAppChannelAdapter implements GatewayChannelAdapter {
   name = 'WhatsApp Cloud API';
   type = 'async' as const;
   readonly messageCharLimit = 4096;
+
+  /**
+   * Declared setup guidance for this channel (env vars, apply copy,
+   * hints). Registered in the constructor so the central setup services
+   * consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = whatsappSetupGuidance;
+
   public get isLocalOutboxOnly(): boolean {
     return !(this.apiKey || process.env.WHATSAPP_BRIDGE_URL || process.env.WHATSAPP_WEBHOOK_URL);
   }
@@ -74,6 +84,7 @@ export class WhatsAppChannelAdapter implements GatewayChannelAdapter {
     private apiKey: string,
     runtime: WhatsAppChannelAdapterRuntime = {},
   ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
     this.outboxDir = path.resolve(runtime.outboxDir || config.whatsappOutboxDir);
     this.now = runtime.now || (() => new Date());
     this.auditLogger = runtime.auditLogger || new SecurityAuditLogger(runtime.logRepo || new LogRepository());

@@ -12,6 +12,8 @@ import {
   extractChannelMeshTypingEvent,
 } from '../../../../../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
+import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { slackSetupGuidance } from './slackSetupGuidance.js';
 
 import { truncateSlackText } from '../../../../../utils/text.js';
 import { logger } from '../../../../../logger.js';
@@ -28,6 +30,14 @@ export class SlackChannelAdapter implements GatewayChannelAdapter {
   name = 'Slack Enterprise Grid / Workspace';
   type = 'async' as const;
   readonly messageCharLimit = 4000;
+
+  /**
+   * Declared setup guidance for this channel (env vars, apply copy,
+   * checklist, hints). Registered in the constructor so the central
+   * setup services consult the declaration, never channel names.
+   */
+  public readonly setupGuidance = slackSetupGuidance;
+
   private readonly outboxDir: string;
   private readonly now: () => Date;
   private readonly claimedEvents = new Map<string, number>();
@@ -39,6 +49,7 @@ export class SlackChannelAdapter implements GatewayChannelAdapter {
     private botToken: string,
     runtime: SlackChannelAdapterRuntime = {},
   ) {
+    getChannelSetupGuidanceRegistry().register(this.setupGuidance);
     this.outboxDir = path.resolve(runtime.outboxDir || config.slackOutboxDir);
     this.now = runtime.now || (() => new Date());
     this.claimTtlMs = runtime.claimTtlMs ?? 60_000;
