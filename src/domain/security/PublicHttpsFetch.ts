@@ -85,7 +85,7 @@ export async function fetchPublicHttpsBuffer(
   });
 }
 
-async function resolvePublicTarget(raw: string): Promise<{
+export async function resolvePublicTarget(raw: string): Promise<{
   url: URL;
   address: string;
   family: 4 | 6;

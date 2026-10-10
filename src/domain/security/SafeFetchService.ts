@@ -1,7 +1,13 @@
+import { Agent, fetch as undiciFetch } from 'undici';
 import { assertPublicHttpTargetAllowed } from '../../ai-gateway/lib/security/egressGuard.js';
 import { decideSecurityPolicy, formatSecurityPolicyReceipt } from './SecurityPolicyBroker.js';
 import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { resolvePublicTarget } from './PublicHttpsFetch.js';
+import {
+  ProviderCertificatePinRegistry,
+  type PeerCertificateLike,
+} from './ProviderCertificatePinRegistry.js';
 
 interface ReadableStreamLike {
   getReader(): ReadableStreamDefaultReader<Uint8Array>;
@@ -18,6 +24,9 @@ export type SafeFetchOptions = {
   allowLoopback?: boolean;
   maxRedirects?: number;
   fetchImpl?: typeof fetch;
+  ca?: string | Buffer | Array<string | Buffer>;
+  pinRegistry?: ProviderCertificatePinRegistry;
+  forceHttps?: boolean;
 };
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -33,7 +42,10 @@ export async function safeFetch(
     allowPrivateEnvVar: options.allowPrivateEnvVar,
     allowLoopback: options.allowLoopback === true,
     maxRedirects: options.maxRedirects ?? 3,
-    fetchImpl: options.fetchImpl || fetch,
+    fetchImpl: options.fetchImpl,
+    ca: options.ca,
+    pinRegistry: options.pinRegistry || ProviderCertificatePinRegistry.getDefaultRegistry(),
+    forceHttps: options.forceHttps ?? true,
     seen: new Set<string>(),
   });
 }
@@ -41,26 +53,93 @@ export async function safeFetch(
 async function safeFetchInternal(
   rawUrl: string,
   init: RequestInit,
-  context: Required<Pick<SafeFetchOptions, 'serviceName' | 'allowLoopback' | 'maxRedirects' | 'fetchImpl'>> & {
+  context: Required<Pick<SafeFetchOptions, 'serviceName' | 'allowLoopback' | 'maxRedirects' | 'forceHttps'>> & {
     allowPrivateEnvVar?: string;
+    fetchImpl?: typeof fetch;
+    ca?: string | Buffer | Array<string | Buffer>;
+    pinRegistry: ProviderCertificatePinRegistry;
     seen: Set<string>;
   },
 ): Promise<Response> {
+  const isHttpsRequired = context.forceHttps && !context.allowLoopback && !context.allowPrivateEnvVar;
   const parsed = await assertSafeHttpTargetAllowed(rawUrl, {
     allowLoopback: context.allowLoopback,
     allowPrivateEnvVar: context.allowPrivateEnvVar,
     serviceName: context.serviceName,
   });
+
+  if (isHttpsRequired && parsed.protocol !== 'https:') {
+    const decision = decideSecurityPolicy({
+      surface: 'web-fetch',
+      operation: 'validate_scheme',
+      target: parsed.toString(),
+      blocked: true,
+      rule: 'NON_HTTPS_TARGET_BLOCKED',
+      reasons: [`${context.serviceName} must use HTTPS (received ${parsed.protocol}).`],
+    });
+    throw new Error(
+      `${context.serviceName} must use HTTPS (received ${parsed.protocol}). ${formatSecurityPolicyReceipt(decision.receipt)}`,
+    );
+  }
+
   const normalizedUrl = parsed.toString();
   if (context.seen.has(normalizedUrl)) {
     throw new Error(`${context.serviceName} redirect loop blocked`);
   }
   context.seen.add(normalizedUrl);
 
-  const response = await context.fetchImpl(normalizedUrl, {
-    ...init,
-    redirect: 'manual',
-  });
+  let response: Response;
+  if (context.fetchImpl) {
+    response = await context.fetchImpl(normalizedUrl, {
+      ...init,
+      redirect: 'manual',
+    });
+  } else if (parsed.protocol === 'https:' && !context.allowLoopback) {
+    // Lock DNS resolution to eliminate TOCTOU rebinding vulnerability
+    const lockedTarget = await resolvePublicTarget(normalizedUrl);
+    const agent = new Agent({
+      connect: {
+        ca: context.ca,
+        checkServerIdentity: (hostname: string, cert: unknown) => {
+          return context.pinRegistry.verifyServerIdentity(
+            hostname,
+            cert as PeerCertificateLike,
+          );
+        },
+        lookup: (
+          _hostname: string,
+          options: unknown,
+          callback: (err: Error | null, addressOrAddresses: unknown, family?: number) => void,
+        ) => {
+          if (options && typeof options === 'object' && (options as { all?: boolean }).all) {
+            callback(null, [{ address: lockedTarget.address, family: lockedTarget.family }]);
+          } else {
+            callback(null, lockedTarget.address, lockedTarget.family);
+          }
+        },
+      },
+    });
+
+    const undiciOpts = {
+      ...(init as unknown as Parameters<typeof undiciFetch>[1]),
+      dispatcher: agent,
+      redirect: 'manual' as const,
+    };
+    response = (await undiciFetch(normalizedUrl, undiciOpts)) as unknown as Response;
+  } else {
+    // Loopback / testing targets:
+    const agent = new Agent({
+      connect: {
+        ca: context.ca,
+      },
+    });
+    const undiciOpts = {
+      ...(init as unknown as Parameters<typeof undiciFetch>[1]),
+      dispatcher: agent,
+      redirect: 'manual' as const,
+    };
+    response = (await undiciFetch(normalizedUrl, undiciOpts)) as unknown as Response;
+  }
 
   if (!REDIRECT_STATUSES.has(response.status)) {
     return response;

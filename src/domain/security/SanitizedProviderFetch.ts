@@ -1,6 +1,11 @@
 import { assertProviderRequestTargetAllowed } from './EgressGuard.js';
+import { safeFetch, type SafeFetchOptions } from './SafeFetchService.js';
 
-export async function sanitizedProviderFetch(url: string, init?: RequestInit): Promise<Response> {
+export async function sanitizedProviderFetch(
+  url: string,
+  init?: RequestInit,
+  options?: SafeFetchOptions,
+): Promise<Response> {
   await assertProviderRequestTargetAllowed(url);
-  return fetch(url, init);
+  return safeFetch(url, init, { serviceName: 'Provider fetch', ...options });
 }
