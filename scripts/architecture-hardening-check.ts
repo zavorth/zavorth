@@ -132,6 +132,8 @@ const NEW_FILE_LINE_ALLOWLIST = new Set([
   'src/domain/execution/infrastructure/agent/CapabilityLoopGovernanceService.ts',
   'src/domain/execution/infrastructure/agent/ProviderEvaluationService.ts',
   'src/domain/execution/infrastructure/agent/ZavorthAgentGateway.ts',
+  'src/shared/runtime/core/CoreOrchestrator.ts',
+  'src/shared/runtime/core/MinimalRuntimeRetentionService.ts',
   'src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts',
   'src/hardware/ZavorthAndroidAdbBridgeService.ts',
   'src/hardware/ZavorthHardwareActionPlaneService.ts',
