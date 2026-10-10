@@ -8,6 +8,7 @@ import {
   type CanvasVariantItem,
   type CanvasCritiqueReport,
   type CanvasInspectedElement,
+  type CanvasDesignPin,
 } from './ZavorthControlCanvasPanel.js';
 
 type CanvasWorkspaceClientProps = {
@@ -32,6 +33,8 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(panelProps.activeVariantId || null);
   const [critiqueState, setCritiqueState] = useState<CanvasCritiqueReport | null>(panelProps.critique || null);
   const [localInspectedElement, setLocalInspectedElement] = useState<CanvasInspectedElement | null>(panelProps.inspectedElement || null);
+  const [pins, setPins] = useState<CanvasDesignPin[]>(panelProps.pins || []);
+  const [isCommentMode, setIsCommentMode] = useState<boolean>(panelProps.isCommentMode || false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -129,6 +132,63 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
     }
   };
 
+  useEffect(() => {
+    let isMounted = true;
+    const fetchComments = async () => {
+      try {
+        const response = await fetch('/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'list-comments', sessionId: panelProps.activeSessionId }),
+        });
+        const payload = (await response.json()) as { ok?: boolean; result?: { comments?: unknown[] } };
+        if (isMounted && payload.ok && Array.isArray(payload.result?.comments)) {
+          const loadedPins: CanvasDesignPin[] = (payload.result.comments as Array<Record<string, unknown>>).map((c, i) => ({
+            id: String(c.id || `pin_${i}`),
+            number: i + 1,
+            xPercent: typeof c.xPercent === 'number' ? c.xPercent : 50,
+            yPercent: typeof c.yPercent === 'number' ? c.yPercent : 30 + ((i * 12) % 40),
+            body: String(c.body || ''),
+            author: String(c.author || 'Operator'),
+            createdAt: String(c.createdAt || new Date().toISOString()),
+            status: 'open',
+            selectionId: typeof c.selectionId === 'string' ? c.selectionId : undefined,
+            commentId: String(c.id || ''),
+          }));
+          if (loadedPins.length > 0 && pins.length === 0) {
+            setPins(loadedPins);
+          }
+        }
+      } catch (err: unknown) {
+        console.warn('[CanvasWorkspaceClient] Failed to fetch comments', err);
+      }
+    };
+    void fetchComments();
+    return () => {
+      isMounted = false;
+    };
+  }, [panelProps.activeSessionId]);
+
+  const handleAddPin = async (pin: CanvasDesignPin) => {
+    setPins((prev) => [...prev, pin]);
+    panelProps.onAddPin?.(pin);
+    try {
+      await mutate('add-comment-pin', { pin, sessionId: panelProps.activeSessionId });
+    } catch (error: unknown) {
+      console.warn('[CanvasWorkspaceClient] add-comment-pin mutation failed', error);
+    }
+  };
+
+  const handleDeletePin = async (pinId: string) => {
+    setPins((prev) => prev.filter((p) => p.id !== pinId));
+    panelProps.onDeletePin?.(pinId);
+    try {
+      await mutate('remove-comment-pin', { pinId, sessionId: panelProps.activeSessionId });
+    } catch (error: unknown) {
+      console.warn('[CanvasWorkspaceClient] remove-comment-pin mutation failed', error);
+    }
+  };
+
   const snapshotMeta = asRecord((snapshot as Record<string, unknown> | null)?.metadata);
   const studioMeta = asRecord(snapshotMeta.studio || (snapshot as Record<string, unknown> | null)?.summary);
 
@@ -206,6 +266,14 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
               }
             : undefined)
         }
+        pins={panelProps.pins ?? pins}
+        isCommentMode={panelProps.isCommentMode ?? isCommentMode}
+        onToggleCommentMode={(active) => {
+          setIsCommentMode(active);
+          panelProps.onToggleCommentMode?.(active);
+        }}
+        onAddPin={handleAddPin}
+        onDeletePin={handleDeletePin}
         onSelectVariant={handleSelectVariant}
         onAutoFixA11y={handleAutoFixA11y}
         onDesignModeChange={handleDesignModeChange}

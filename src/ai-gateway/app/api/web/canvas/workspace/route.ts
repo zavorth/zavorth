@@ -5,6 +5,14 @@ import { SandboxExecutionService } from "../../../../../../services/SandboxExecu
 import { getRuntimeEngineApiState } from "../../../../../../services/RuntimeEngineApiStateService.js";
 import { DesignCritiqueService } from "../../../../../../services/design/DesignCritiqueService.js";
 import { DesignDirectEditService } from "../../../../../../services/design/DesignDirectEditService.js";
+import {
+  DesignCommentService,
+  getDefaultDesignCommentService,
+} from "../../../../../../services/design/DesignCommentService.js";
+import {
+  DesignSelectionBridge,
+  getDefaultDesignSelectionBridge,
+} from "../../../../../../services/design/DesignSelectionBridge.js";
 import { isUnsafeCrossSiteMutation, readJsonBody } from "../../runtime-engine-state";
 
 export const runtime = "nodejs";
@@ -18,7 +26,9 @@ function getCanvasServices() {
   const sessionService = apiState.canvasSessions;
   const critiqueService = new DesignCritiqueService({ sessionService });
   const directEditService = new DesignDirectEditService({ sessionService });
-  return { sessionService, critiqueService, directEditService };
+  const selectionBridge = getDefaultDesignSelectionBridge();
+  const commentService = getDefaultDesignCommentService();
+  return { sessionService, critiqueService, directEditService, selectionBridge, commentService };
 }
 
 export async function GET(request: Request) {
@@ -41,7 +51,7 @@ export async function POST(request: Request) {
   const body = await readJsonBody(request);
   const action = typeof body.action === "string" ? body.action : "";
   const requestedBy = typeof body.requestedBy === "string" ? body.requestedBy : "canvas-operator";
-  const { sessionService, critiqueService, directEditService } = getCanvasServices();
+  const { sessionService, critiqueService, directEditService, selectionBridge, commentService } = getCanvasServices();
 
   try {
     if (action === "save-layout") {
@@ -158,6 +168,80 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         result: editResult,
+      });
+    }
+    if (action === "add-comment-pin" || action === "comment") {
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const session = await sessionService.getOrCreate(sessionId);
+      const rawPin = body.pin && typeof body.pin === "object" ? (body.pin as Record<string, unknown>) : body;
+      const pinId = String(rawPin.id || `pin_${Date.now()}`);
+      const bodyText = String(rawPin.body || "").trim();
+      if (!bodyText) {
+        return NextResponse.json({ ok: false, error: "Comment body is required" }, { status: 400 });
+      }
+      const xPercent = typeof rawPin.xPercent === "number" ? rawPin.xPercent : 50;
+      const yPercent = typeof rawPin.yPercent === "number" ? rawPin.yPercent : 50;
+      const author = typeof rawPin.author === "string" && rawPin.author ? rawPin.author : requestedBy;
+
+      const selectionId = `sel_geo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      selectionBridge.registerSelection({
+        id: selectionId,
+        attemptId: session.currentAttemptId || session.activeAttemptId || "initial",
+        round: session.currentRound || 1,
+        anchor: "geometry",
+        selector: `geometry(${xPercent}%,${yPercent}%)`,
+        stableId: null,
+        textQuote: null,
+        rect: { x: xPercent, y: yPercent, width: 24, height: 24 },
+        tagName: "pin",
+        computedStyles: {},
+        capturedAt: new Date().toISOString(),
+      });
+
+      const comment = await commentService.createComment({
+        sessionId: session.sessionId,
+        selectionId,
+        body: bodyText,
+        author,
+      });
+
+      const pin = {
+        id: pinId,
+        number: typeof rawPin.number === "number" ? rawPin.number : 1,
+        xPercent,
+        yPercent,
+        body: bodyText,
+        author,
+        createdAt: comment.createdAt || new Date().toISOString(),
+        status: "open" as const,
+        selectionId,
+        commentId: comment.id,
+      };
+
+      return NextResponse.json({
+        ok: true,
+        result: { pin, comment, sessionId: session.sessionId },
+      });
+    }
+    if (action === "remove-comment-pin" || action === "dismiss-comment") {
+      const commentId = String(body.commentId || body.pinId || "").trim();
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const session = await sessionService.getOrCreate(sessionId);
+      if (commentId) {
+        await commentService.dismissComment(commentId);
+      }
+      return NextResponse.json({
+        ok: true,
+        result: { dismissedId: commentId, sessionId: session.sessionId },
+      });
+    }
+    if (action === "list-comments") {
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const session = await sessionService.getOrCreate(sessionId);
+      const comments = commentService.listComments();
+      return NextResponse.json({
+        ok: true,
+        result: { comments, sessionId: session.sessionId },
       });
     }
     return NextResponse.json({ ok: false, error: "unsupported canvas action" }, { status: 400 });

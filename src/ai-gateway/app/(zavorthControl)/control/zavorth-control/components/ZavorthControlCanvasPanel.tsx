@@ -58,6 +58,19 @@ import {
 
 export { ZavorthGhostCursor, type ZavorthGhostCursorState };
 
+export interface CanvasDesignPin {
+  readonly id: string;
+  readonly number: number;
+  readonly xPercent: number;
+  readonly yPercent: number;
+  readonly body: string;
+  readonly author: string;
+  readonly createdAt: string;
+  readonly status?: 'open' | 'applied' | 'dismissed';
+  readonly selectionId?: string;
+  readonly commentId?: string;
+}
+
 export type CanvasTabKind =
   | 'editor'
   | 'markdown'
@@ -73,6 +86,9 @@ export type CanvasTabKind =
 export type CanvasTabId = CanvasTabKind | 'code' | 'preview' | 'spatial';
 
 export type CanvasViewMode = 'split' | 'full' | 'collapsed' | 'variants-3up' | 'spatial';
+
+export type CanvasThemeKey = 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' | 'custom';
+export type CanvasFontKey = 'inter' | 'playfair' | 'jetbrains' | 'syne';
 
 export interface CanvasVariantItem {
   id: string;
@@ -299,6 +315,11 @@ export interface CanvasPanelProps {
   onToggleCritiqueDrawer?: (open: boolean) => void;
   locale?: string;
   t?: (key: string, fallback?: string) => string;
+  pins?: CanvasDesignPin[];
+  onAddPin?: (pin: CanvasDesignPin) => void | Promise<void>;
+  onDeletePin?: (pinId: string) => void | Promise<void>;
+  isCommentMode?: boolean;
+  onToggleCommentMode?: (active: boolean) => void;
 }
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
@@ -919,6 +940,11 @@ export function ZavorthControlCanvasPanel({
   onToggleCritiqueDrawer,
   locale,
   t: customT,
+  pins: controlledPins,
+  onAddPin,
+  onDeletePin,
+  isCommentMode: controlledCommentMode,
+  onToggleCommentMode,
 }: ZavorthControlCanvasPanelProps) {
   const studioPtTranslations: Record<string, string> = {
     'studio.title': 'Bancada Zavorth Studio',
@@ -1102,10 +1128,235 @@ export function ZavorthControlCanvasPanel({
     onToggleCritiqueDrawer?.(next);
   }, [effectiveCritiqueDrawerOpen, onToggleCritiqueDrawer]);
 
+  const [internalPins, setInternalPins] = useState<CanvasDesignPin[]>([]);
+  const effectivePins = controlledPins ?? internalPins;
+
+  const [internalCommentMode, setInternalCommentMode] = useState<boolean>(false);
+  const isCommentModeActive = controlledCommentMode !== undefined ? controlledCommentMode : internalCommentMode;
+
+  const [pendingPin, setPendingPin] = useState<{ xPercent: number; yPercent: number; number: number } | null>(null);
+  const [pendingCommentText, setPendingCommentText] = useState('');
+  const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
+
+  const toggleCommentMode = useCallback(() => {
+    const next = !isCommentModeActive;
+    if (onToggleCommentMode) {
+      onToggleCommentMode(next);
+    } else {
+      setInternalCommentMode(next);
+    }
+    if (!next) {
+      setPendingPin(null);
+      setSelectedPinId(null);
+    }
+  }, [isCommentModeActive, onToggleCommentMode]);
+
+  const handleMockupClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!isCommentModeActive) return;
+      const target = e.target as HTMLElement;
+      if (target.closest('.zv-design-pin-marker') || target.closest('.zv-linear-comment-popover')) {
+        return;
+      }
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const rawX = ((e.clientX - rect.left) / rect.width) * 100;
+      const rawY = ((e.clientY - rect.top) / rect.height) * 100;
+      const xPercent = Math.max(2, Math.min(98, Math.round(rawX * 10) / 10));
+      const yPercent = Math.max(2, Math.min(98, Math.round(rawY * 10) / 10));
+      setPendingPin({
+        xPercent,
+        yPercent,
+        number: effectivePins.length + 1,
+      });
+      setPendingCommentText('');
+      setSelectedPinId(null);
+    },
+    [isCommentModeActive, effectivePins.length]
+  );
+
+  const handleCreatePin = useCallback(async () => {
+    if (!pendingPin || !pendingCommentText.trim()) return;
+    const newPin: CanvasDesignPin = {
+      id: `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      number: pendingPin.number,
+      xPercent: pendingPin.xPercent,
+      yPercent: pendingPin.yPercent,
+      body: pendingCommentText.trim(),
+      author: currentUser || 'Operator',
+      createdAt: new Date().toISOString(),
+      status: 'open',
+    };
+    if (onAddPin) {
+      await onAddPin(newPin);
+    } else {
+      setInternalPins((prev) => [...prev, newPin]);
+    }
+    setPendingPin(null);
+    setPendingCommentText('');
+  }, [pendingPin, pendingCommentText, currentUser, onAddPin]);
+
+  const handleDeletePin = useCallback(
+    async (pinId: string) => {
+      if (onDeletePin) {
+        await onDeletePin(pinId);
+      } else {
+        setInternalPins((prev) => prev.filter((p) => p.id !== pinId));
+      }
+      if (selectedPinId === pinId) {
+        setSelectedPinId(null);
+      }
+    },
+    [onDeletePin, selectedPinId]
+  );
+
+  const renderPinsLayer = () => (
+    <div className="zv-design-pins-layer" aria-label="Visual Annotations">
+      {effectivePins.map((pin) => {
+        const isSelected = selectedPinId === pin.id;
+        const flipLeft = pin.xPercent > 65;
+        return (
+          <div
+            key={pin.id}
+            className={`zv-design-pin-marker ${isSelected ? 'zv-design-pin-marker--selected' : ''}`}
+            style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedPinId(isSelected ? null : pin.id);
+              setPendingPin(null);
+            }}
+            title={`Pin #${pin.number}: ${pin.body}`}
+            data-pin-id={pin.id}
+            data-pin-number={pin.number}
+          >
+            <span className="zv-design-pin-badge">{pin.number}</span>
+            {isSelected && (
+              <div
+                className={`zv-linear-comment-popover ${flipLeft ? 'zv-linear-comment-popover--flip-left' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-label={`Comment #${pin.number}`}
+              >
+                <header className="zv-popover-header">
+                  <div className="zv-popover-meta">
+                    <span className="zv-popover-pin-num">#{pin.number}</span>
+                    <span className="zv-popover-author">{pin.author || 'Operator'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="zv-popover-close-btn"
+                    onClick={() => setSelectedPinId(null)}
+                    aria-label="Close comment"
+                  >
+                    <CloseIcon size={12} />
+                  </button>
+                </header>
+                <p className="zv-popover-body">{pin.body}</p>
+                <footer className="zv-popover-footer">
+                  <span className="zv-popover-time">
+                    {pin.createdAt ? new Date(pin.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
+                  </span>
+                  <button
+                    type="button"
+                    className="zv-popover-resolve-btn"
+                    onClick={() => void handleDeletePin(pin.id)}
+                    aria-label="Resolve comment"
+                  >
+                    Resolve
+                  </button>
+                </footer>
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {pendingPin && (
+        <div
+          className="zv-design-pin-marker zv-design-pin-marker--pending zv-design-pin-marker--selected"
+          style={{ left: `${pendingPin.xPercent}%`, top: `${pendingPin.yPercent}%` }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="zv-design-pin-badge">{pendingPin.number}</span>
+          <div
+            className={`zv-linear-comment-popover zv-linear-comment-popover--new ${pendingPin.xPercent > 65 ? 'zv-linear-comment-popover--flip-left' : ''}`}
+            role="dialog"
+            aria-label="New visual annotation"
+          >
+            <header className="zv-popover-header">
+              <span className="zv-popover-pin-num">Pin #{pendingPin.number}</span>
+              <span className="zv-popover-coords">{pendingPin.xPercent}% · {pendingPin.yPercent}%</span>
+            </header>
+            <textarea
+              className="zv-popover-textarea"
+              autoFocus
+              value={pendingCommentText}
+              onChange={(e) => setPendingCommentText(e.target.value)}
+              placeholder="Leave design feedback on this element..."
+              rows={2}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  void handleCreatePin();
+                } else if (e.key === 'Escape') {
+                  setPendingPin(null);
+                }
+              }}
+            />
+            <footer className="zv-popover-footer">
+              <button
+                type="button"
+                className="zv-popover-cancel-btn"
+                onClick={() => setPendingPin(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="zv-popover-submit-btn"
+                disabled={!pendingCommentText.trim()}
+                onClick={() => void handleCreatePin()}
+              >
+                Post Note
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        (e.key === 'c' || e.key === 'C') &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        const target = e.target as HTMLElement | null;
+        const tagName = target?.tagName?.toLowerCase();
+        const isEditing = tagName === 'input' || tagName === 'textarea' || target?.isContentEditable;
+        if (!isEditing) {
+          e.preventDefault();
+          toggleCommentMode();
+          return;
+        }
+      }
       if (e.key === 'Escape') {
+        if (pendingPin) {
+          setPendingPin(null);
+          return;
+        }
+        if (selectedPinId) {
+          setSelectedPinId(null);
+          return;
+        }
+        if (isCommentModeActive) {
+          toggleCommentMode();
+          return;
+        }
         if (effectiveInspectorDrawerOpen) {
           setLocalInspectorDrawerOpen(false);
           onToggleInspectorDrawer?.(false);
@@ -1118,7 +1369,16 @@ export function ZavorthControlCanvasPanel({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [effectiveInspectorDrawerOpen, effectiveCritiqueDrawerOpen, onToggleInspectorDrawer, onToggleCritiqueDrawer]);
+  }, [
+    effectiveInspectorDrawerOpen,
+    effectiveCritiqueDrawerOpen,
+    onToggleInspectorDrawer,
+    onToggleCritiqueDrawer,
+    isCommentModeActive,
+    toggleCommentMode,
+    pendingPin,
+    selectedPinId,
+  ]);
 
   const [localDesignMode, setLocalDesignMode] = useState<'draft' | 'review' | 'publish' | null>(null);
   const effectiveDesignMode = localDesignMode ?? designMode ?? 'draft';
@@ -1137,11 +1397,11 @@ export function ZavorthControlCanvasPanel({
   );
   const [isCommentCardOpen, setIsCommentCardOpen] = useState(false);
   const [commentCardText, setCommentCardText] = useState('Add a dark mode toggle');
-  const [activeThemeKey, setActiveThemeKey] = useState<'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink'>('stone');
+  const [activeThemeKey, setActiveThemeKey] = useState<CanvasThemeKey>('stone');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [headingSizePercent, setHeadingSizePercent] = useState(100);
   const [bodySizePercent, setBodySizePercent] = useState(100);
-  const [activeFontKey, setActiveFontKey] = useState<'inter' | 'playfair' | 'jetbrains' | 'syne'>('inter');
+  const [activeFontKey, setActiveFontKey] = useState<CanvasFontKey>('inter');
   const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
 
   const effectiveAssemblyStatus: 'assembling' | 'tokens' | 'ready' = useMemo(() => {
@@ -1706,7 +1966,7 @@ export function ZavorthControlCanvasPanel({
 
   return (
     <section
-      className={`zv-canvas-panel zv-canvas-panel--${currentViewMode}`}
+      className={`zv-canvas-panel zv-canvas-panel--${currentViewMode} ${isCommentModeActive ? 'zv-canvas-panel--comment-mode' : ''}`}
       data-testid="zv-canvas-panel"
       data-session-id={activeSessionId}
       data-active-tab={currentTab}
@@ -1967,13 +2227,17 @@ export function ZavorthControlCanvasPanel({
         <div className="zv-canvas-actions">
           <button
             type="button"
-            className="zv-btn zv-btn--xs zv-btn--ghost zv-btn--studio-comment"
-            onClick={() => setIsCommentCardOpen((prev) => !prev)}
-            title="Toggle In-Canvas Comment"
+            className={`zv-btn zv-btn--xs ${isCommentModeActive ? 'zv-btn--active zv-btn--studio-comment-active' : 'zv-btn--ghost'} zv-btn--studio-comment`}
+            onClick={toggleCommentMode}
+            title={isCommentModeActive ? 'Exit Comments Mode (C)' : 'Enter Comments Mode (C)'}
             aria-label="Toggle In-Canvas Comment"
+            aria-pressed={isCommentModeActive}
           >
-            <CritiqueIcon size={13} />
-            <span>Comment</span>
+            <CommentBubbleIcon size={13} />
+            <span>Comments</span>
+            {effectivePins.length > 0 && (
+              <span className="zv-comment-count-badge">{effectivePins.length}</span>
+            )}
           </button>
           <button
             type="button"
@@ -2728,9 +2992,15 @@ export function ZavorthControlCanvasPanel({
                             </header>
                           )}
 
-                          <div className={`zv-canvas-variant-preview-wrapper ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-preview-wrapper--1up zv-canvas-artboard-frame' : ''}`}>
+                          <div
+                            className={`zv-canvas-variant-preview-wrapper ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-preview-wrapper--1up zv-canvas-artboard-frame' : ''} ${isCommentModeActive ? 'zv-canvas-variant-preview-wrapper--comment-mode' : ''}`}
+                            onClick={effectiveArtboardLayout !== '1-up' ? handleMockupClick : undefined}
+                          >
                             {viewportDevice === 'mobile' ? (
-                              <div className={`zv-device-frame zv-device-frame--mobile zv-device-frame--${mobileDeviceModel} ${isGenerating ? 'zv-device-frame--generating' : ''}`}>
+                              <div
+                                className={`zv-device-frame zv-device-frame--mobile zv-device-frame--${mobileDeviceModel} ${isGenerating ? 'zv-device-frame--generating' : ''} ${isCommentModeActive ? 'zv-device-frame--comment-mode' : ''}`}
+                                onClick={handleMockupClick}
+                              >
                                 {isGenerating && <div className="zv-border-beam" aria-hidden="true" />}
                                 {mobileDeviceModel === 'iphone-17-pro' && (
                                   <div className={`zv-iphone-header ${isDarkMode ? 'zv-iphone-header--dark' : 'zv-iphone-header--light'}`}>
@@ -2803,9 +3073,13 @@ export function ZavorthControlCanvasPanel({
                                 )}
                                 {mobileDeviceModel === 'galaxy-s26-ultra' && <div className="zv-samsung-gesture-bar" />}
                                 {mobileDeviceModel === 'xiaomi-15-pro' && <div className="zv-xiaomi-gesture-bar" />}
+                                {renderPinsLayer()}
                               </div>
                             ) : effectiveArtboardLayout === '1-up' ? (
-                              <div className={`zv-device-frame zv-device-frame--desktop ${isGenerating ? 'zv-device-frame--generating' : ''}`}>
+                              <div
+                                className={`zv-device-frame zv-device-frame--desktop ${isGenerating ? 'zv-device-frame--generating' : ''} ${isCommentModeActive ? 'zv-device-frame--comment-mode' : ''}`}
+                                onClick={handleMockupClick}
+                              >
                                 {isGenerating && <div className="zv-border-beam" aria-hidden="true" />}
                                 {isGenerating && (
                                   <div className="zv-studio-shimmer-skeleton zv-studio-shimmer-skeleton--desktop" aria-live="polite" aria-busy="true">
@@ -2825,6 +3099,7 @@ export function ZavorthControlCanvasPanel({
                                   src={variant.previewUrl || previewUrl || undefined}
                                   srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                 />
+                                {renderPinsLayer()}
                               </div>
                             ) : (
                               variant.previewUrl || previewUrl ? (
@@ -2843,6 +3118,7 @@ export function ZavorthControlCanvasPanel({
                                 />
                               )
                             )}
+                            {effectiveArtboardLayout !== '1-up' && isActive && renderPinsLayer()}
                           </div>
 
                           {effectiveArtboardLayout !== '1-up' && (
@@ -3056,7 +3332,7 @@ export function ZavorthControlCanvasPanel({
                                   className={`zv-tweak-swatch-dot ${activeThemeKey === s.id ? 'zv-tweak-swatch-dot--active' : ''}`}
                                   style={{ backgroundColor: s.hex }}
                                   onClick={() => {
-                                    setActiveThemeKey(s.id as any);
+                                    setActiveThemeKey(s.id as CanvasThemeKey);
                                     handleTweakToken('--zv-theme-palette', s.id);
                                     handleTweakToken('--zv-color-accent', s.hex);
                                     handleTweakToken('color', s.hex);
@@ -3076,7 +3352,7 @@ export function ZavorthControlCanvasPanel({
                                   onChange={(e) => {
                                     const hex = e.target.value;
                                     setCustomColorHex(hex);
-                                    setActiveThemeKey('custom' as any);
+                                    setActiveThemeKey('custom');
                                     handleTweakToken('--zv-theme-palette', 'custom');
                                     handleTweakToken('--zv-color-accent', hex);
                                     handleTweakToken('--zv-color-primary', hex);
@@ -3105,7 +3381,7 @@ export function ZavorthControlCanvasPanel({
                                   type="button"
                                   className={`zv-tweak-font-pill ${activeFontKey === f.id ? 'zv-tweak-font-pill--active' : ''}`}
                                   onClick={() => {
-                                    setActiveFontKey(f.id as any);
+                                    setActiveFontKey(f.id as CanvasFontKey);
                                     const fontsMap: Record<string, string> = {
                                       inter: "'Inter', -apple-system, sans-serif",
                                       playfair: "'Playfair Display', Georgia, serif",
