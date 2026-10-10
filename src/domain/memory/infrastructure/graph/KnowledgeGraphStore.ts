@@ -16,6 +16,7 @@ import type {
   GraphFactStatus,
   GraphSearchQuery,
 } from '../../../../memory/graph/types.js';
+import { MemoryRecallScorer } from '../../../../services/memory/MemoryRecallScorer.js';
 import { logger } from '../../../../logger.js';
 
 export class KnowledgeGraphStore {
@@ -105,7 +106,13 @@ export class KnowledgeGraphStore {
       if (metadata.actorId) existing.actorId = metadata.actorId;
       if (metadata.scope) existing.scope = metadata.scope;
       if (metadata.status) existing.status = metadata.status;
-      existing.weight += weightDelta;
+      const decayMultiplier = MemoryRecallScorer.calculateTemporalDecay(
+        existing.updatedAt || existing.createdAt,
+        MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS,
+        Date.parse(now),
+      );
+      const decayedWeight = existing.weight * decayMultiplier;
+      existing.weight = Math.round((decayedWeight + weightDelta) * 10000) / 10000;
       existing.updatedAt = now;
       this.saveToDisk();
       return { node: existing, isNew: false };
@@ -188,9 +195,20 @@ export class KnowledgeGraphStore {
 
     const edgeId = `${sourceId}:${relation}:${targetId}`;
     const existing = this.edgesMap.get(edgeId);
+    const now = new Date().toISOString();
 
     if (existing) {
-      existing.weight += weightDelta;
+      const halfLife = existing.decayHalfLifeDays ?? MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS;
+      const decayMultiplier = MemoryRecallScorer.calculateTemporalDecay(
+        existing.lastReinforcedAt || existing.updatedAt || existing.createdAt,
+        halfLife,
+        Date.parse(now),
+      );
+      const decayedWeight = existing.weight * decayMultiplier;
+      existing.weight = Math.round((decayedWeight + weightDelta) * 10000) / 10000;
+      existing.lastReinforcedAt = now;
+      existing.updatedAt = now;
+      existing.accessCount = (existing.accessCount ?? 1) + 1;
       if (metadata) {
         existing.metadata = { ...existing.metadata, ...metadata };
       }
@@ -205,7 +223,11 @@ export class KnowledgeGraphStore {
       relation,
       weight: Math.max(1, weightDelta),
       metadata,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
+      lastReinforcedAt: now,
+      accessCount: 1,
+      decayHalfLifeDays: MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS,
     };
 
     this.edgesMap.set(edgeId, newEdge);

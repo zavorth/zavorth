@@ -42,6 +42,30 @@ export interface MemoryRecallScorerOptions {
 }
 
 export class MemoryRecallScorer implements IMemoryRecallScorer {
+  public static readonly DEFAULT_HALF_LIFE_DAYS = DEFAULT_WEIGHTS.halfLifeDays;
+
+  /**
+   * Canonical half-life temporal decay formula shared across all memory subsystems.
+   * Half-life default is 90 days.
+   */
+  public static calculateTemporalDecay(
+    timestampOrDate: string | Date | number,
+    halfLifeDays: number = DEFAULT_WEIGHTS.halfLifeDays,
+    nowMs: number = Date.now(),
+  ): number {
+    const targetMs =
+      typeof timestampOrDate === 'number'
+        ? timestampOrDate
+        : timestampOrDate instanceof Date
+          ? timestampOrDate.getTime()
+          : Date.parse(String(timestampOrDate));
+    if (Number.isNaN(targetMs) || targetMs > nowMs) {
+      return 1.0;
+    }
+    const ageInDays = (nowMs - targetMs) / (1000 * 60 * 60 * 24);
+    return Math.pow(0.5, ageInDays / Math.max(1, halfLifeDays));
+  }
+
   private readonly weights: MemoryRecallWeights;
   private readonly trustLedger: IMemoryTrustLedger | null;
   private readonly clock: () => Date;
@@ -162,15 +186,12 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       let temporalDecayMultiplier = 1.0;
 
       if (candidate.createdAt) {
-        const createdMs = Date.parse(candidate.createdAt);
-        if (!Number.isNaN(createdMs) && createdMs <= now) {
-          const ageInDays = (now - createdMs) / (1000 * 60 * 60 * 24);
-          temporalDecayMultiplier = Math.pow(
-            0.5,
-            ageInDays / Math.max(1, this.weights.halfLifeDays),
-          );
-          recency = temporalDecayMultiplier;
-        }
+        temporalDecayMultiplier = MemoryRecallScorer.calculateTemporalDecay(
+          candidate.createdAt,
+          this.weights.halfLifeDays,
+          now,
+        );
+        recency = temporalDecayMultiplier;
       }
 
       let consolidation = 0.7;
@@ -276,15 +297,12 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       let temporalDecayMultiplier = 1.0;
 
       if (candidate.createdAt) {
-        const createdMs = Date.parse(candidate.createdAt);
-        if (!Number.isNaN(createdMs) && createdMs <= now) {
-          const ageInDays = (now - createdMs) / (1000 * 60 * 60 * 24);
-          temporalDecayMultiplier = Math.pow(
-            0.5,
-            ageInDays / Math.max(1, this.weights.halfLifeDays),
-          );
-          recency = temporalDecayMultiplier;
-        }
+        temporalDecayMultiplier = MemoryRecallScorer.calculateTemporalDecay(
+          candidate.createdAt,
+          this.weights.halfLifeDays,
+          now,
+        );
+        recency = temporalDecayMultiplier;
       }
 
       let consolidation = 0.7;

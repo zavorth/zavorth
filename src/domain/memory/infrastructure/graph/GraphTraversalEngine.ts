@@ -6,6 +6,8 @@
 
 import { KnowledgeGraphStore } from '../../../../memory/graph/KnowledgeGraphStore.js';
 import type { GraphNode, GraphEdge, SubgraphResult, GraphSearchQuery } from '../../../../memory/graph/types.js';
+import { MemoryRecallScorer } from '../../../../services/memory/MemoryRecallScorer.js';
+import { normalizeText } from '../../../../shared/infrastructure/memory/normalizeText.js';
 
 interface AdjacencyEdge {
   readonly neighborId: string;
@@ -25,13 +27,13 @@ export interface GraphNodeMatcher {
 
 export class FuzzySemanticNodeMatcher implements GraphNodeMatcher {
   public match(node: GraphNode, query: GraphSearchQuery): MatchScoreResult {
-    const keyword = query.keyword?.trim().toLowerCase();
+    const keyword = normalizeText(query.keyword);
     if (!keyword) {
       return { matched: true, score: 1.0 };
     }
 
-    const labelLower = node.label.toLowerCase();
-    const descLower = node.description ? node.description.toLowerCase() : '';
+    const labelLower = normalizeText(node.label);
+    const descLower = normalizeText(node.description);
 
     if (labelLower === keyword) {
       return { matched: true, score: 1.0 };
@@ -137,7 +139,25 @@ export class GraphTraversalEngine {
     const matchedEdges = new Map<string, GraphEdge>();
     const limit = query.limit || 20;
 
-    scoredCandidates.sort((a, b) => b.score - a.score);
+    const nowMs = Date.now();
+    scoredCandidates.sort((a, b) => {
+      const decayA = MemoryRecallScorer.calculateTemporalDecay(
+        a.node.updatedAt || a.node.createdAt,
+        MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS,
+        nowMs,
+      );
+      const decayB = MemoryRecallScorer.calculateTemporalDecay(
+        b.node.updatedAt || b.node.createdAt,
+        MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS,
+        nowMs,
+      );
+      const weightScoreA = Math.min(1.0, Math.log1p(Math.max(0, a.node.weight || 1)) / Math.log1p(10));
+      const weightScoreB = Math.min(1.0, Math.log1p(Math.max(0, b.node.weight || 1)) / Math.log1p(10));
+
+      const compositeA = a.score * 0.6 + weightScoreA * decayA * 0.25 + decayA * 0.15;
+      const compositeB = b.score * 0.6 + weightScoreB * decayB * 0.25 + decayB * 0.15;
+      return compositeB - compositeA;
+    });
 
     for (const item of scoredCandidates) {
       matchedNodes.set(item.node.id, item.node);
@@ -197,7 +217,8 @@ export class GraphTraversalEngine {
 
   /**
    * Performs Breadth-First Search (BFS) starting from a specific node up to maxDepth hops.
-   * Leverages pre-indexed adjacency map for O(V + E) traversal complexity.
+   * Leverages pre-indexed adjacency map for O(V + E) traversal complexity,
+   * prioritizing neighbors by edge weight, temporal decay, and access frequency.
    */
   public getNeighborhood(startNodeId: string, maxDepth = 1): SubgraphResult {
     const startNode = this.store.getNode(startNodeId);
@@ -209,6 +230,7 @@ export class GraphTraversalEngine {
     const adj = this.buildAdjacencyIndex(allEdges);
     const visitedNodes = new Map<string, GraphNode>([[startNode.id, startNode]]);
     const visitedEdges = new Map<string, GraphEdge>();
+    const nowMs = Date.now();
 
     let currentLevel = [startNode.id];
 
@@ -216,7 +238,23 @@ export class GraphTraversalEngine {
       const nextLevel: string[] = [];
 
       for (const nodeId of currentLevel) {
-        const neighbors = adj.get(nodeId) || [];
+        const neighbors = (adj.get(nodeId) || []).slice();
+        neighbors.sort((a, b) => {
+          const decayA = MemoryRecallScorer.calculateTemporalDecay(
+            a.edge.lastReinforcedAt || a.edge.updatedAt || a.edge.createdAt,
+            a.edge.decayHalfLifeDays ?? MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS,
+            nowMs,
+          );
+          const decayB = MemoryRecallScorer.calculateTemporalDecay(
+            b.edge.lastReinforcedAt || b.edge.updatedAt || b.edge.createdAt,
+            b.edge.decayHalfLifeDays ?? MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS,
+            nowMs,
+          );
+          const scoreA = a.edge.weight * decayA * Math.log1p(a.edge.accessCount ?? 1);
+          const scoreB = b.edge.weight * decayB * Math.log1p(b.edge.accessCount ?? 1);
+          return scoreB - scoreA;
+        });
+
         for (const { neighborId, edge } of neighbors) {
           visitedEdges.set(edge.id, edge);
           if (!visitedNodes.has(neighborId)) {

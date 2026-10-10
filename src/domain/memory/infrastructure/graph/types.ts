@@ -59,6 +59,10 @@ export interface GraphEdge {
   weight: number;
   metadata?: Record<string, string | number | boolean>;
   createdAt: string;
+  updatedAt?: string;
+  lastReinforcedAt?: string;
+  accessCount?: number;
+  decayHalfLifeDays?: number;
 }
 
 export interface KnowledgeGraphData {

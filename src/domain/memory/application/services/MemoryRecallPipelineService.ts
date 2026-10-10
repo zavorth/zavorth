@@ -6,6 +6,7 @@ import type { HybridMemoryRecallPort, ProvenanceWritePort } from '../../../../co
 import { canActorWriteLearning } from '../../../../contracts/security/LearningWriteAuthContract.js';
 import type { GraphTraversalEngine } from '../../../../memory/graph/GraphTraversalEngine.js';
 import type { GraphNode } from '../../../../memory/graph/types.js';
+import { MemoryRecallScorer } from '../../../../services/memory/MemoryRecallScorer.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export const MEMORY_RECALL_PIPELINE_CONTRACT_VERSION = 'memory-recall-pipeline/1' as const;
@@ -151,6 +152,16 @@ export class MemoryRecallPipelineService {
   }
 
   private fromGraphNode(node: GraphNode): HybridMemoryRecallSource {
+    const nowMs = this.now().getTime();
+    const decay = MemoryRecallScorer.calculateTemporalDecay(
+      node.updatedAt || node.createdAt,
+      MemoryRecallScorer.DEFAULT_HALF_LIFE_DAYS,
+      nowMs,
+    );
+    // Continuous composite score preserving continuous resolution [0, 1] without blind clamping:
+    const normalizedWeight = 1 / (1 + Math.exp(-((node.weight ?? 1) - 1)));
+    const continuousScore = Math.round(normalizedWeight * decay * 10000) / 10000;
+
     return {
       id: `graph:${node.id}`,
       type: 'recall',
@@ -158,12 +169,14 @@ export class MemoryRecallPipelineService {
       label: node.label,
       summary: node.description?.trim() || node.label,
       source: 'KnowledgeGraphStore',
-      score: Math.max(0, Math.min(node.weight ?? 0, 1)),
+      score: continuousScore,
       reason: `Recalled from the knowledge graph as ${node.category}.`,
       lastValidatedAt: node.updatedAt || null,
       metadata: {
         nodeId: node.id,
         category: node.category,
+        weight: node.weight,
+        temporalDecayMultiplier: Math.round(decay * 10000) / 10000,
       },
     };
   }
