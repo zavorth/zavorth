@@ -263,5 +263,86 @@ describe('Marco 0 — Frente 1: Memory Graph Decay & Unicode Normalization', () 
       expect(descResult.matched).toBe(true);
       expect(descResult.score).toBeGreaterThan(0.5);
     });
+
+    it('seamlessly deserializes legacy graph JSON with non-NFKD underscore IDs and resolves them', () => {
+      const tempLegacyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zv-legacy-graph-'));
+      const legacyGraphJsonPath = path.join(tempLegacyDir, 'knowledge-graph.json');
+
+      // Emulate legacy persisted graph where "São Paulo" became "s_o_paulo" and "café" became "caf_"
+      const legacyData = {
+        version: '1.0.0',
+        nodes: [
+          {
+            id: 'caf_',
+            label: 'Café',
+            category: 'concept',
+            description: 'Legacy node ID without NFKD decomposition',
+            properties: { origin: 'Brazil' },
+            weight: 1.8,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+            scope: 'shared',
+            status: 'active',
+          },
+          {
+            id: 's_o_paulo',
+            label: 'São Paulo',
+            category: 'entity',
+            description: 'Legacy entity ID',
+            properties: { tier: 3 },
+            weight: 2.5,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+            scope: 'shared',
+            status: 'active',
+          },
+        ],
+        edges: [
+          {
+            id: 'caf_:located_in:s_o_paulo',
+            sourceId: 'caf_',
+            targetId: 's_o_paulo',
+            relation: 'related_to',
+            weight: 1,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+
+      fs.writeFileSync(legacyGraphJsonPath, JSON.stringify(legacyData, null, 2), 'utf-8');
+
+      const legacyStore = new KnowledgeGraphStore(tempLegacyDir);
+
+      // Verify deserialization succeeded without errors
+      expect(legacyStore.getAllNodes().length).toBe(2);
+      expect(legacyStore.getAllEdges().length).toBe(1);
+
+      // Resolves by direct legacy ID
+      const byLegacy = legacyStore.getNode('caf_');
+      expect(byLegacy).toBeDefined();
+      expect(byLegacy?.label).toBe('Café');
+
+      // Resolves by raw natural term ('Café') or canonical NFKD term ('cafe') via equivalent IDs
+      const byRaw = legacyStore.getNode('Café');
+      expect(byRaw).toBeDefined();
+      expect(byRaw?.id).toBe('caf_');
+
+      const byCanonical = legacyStore.getNode('cafe');
+      expect(byCanonical).toBeDefined();
+      expect(byCanonical?.id).toBe('caf_');
+
+      const bySaoPaulo = legacyStore.getNode('São Paulo');
+      expect(bySaoPaulo).toBeDefined();
+      expect(bySaoPaulo?.id).toBe('s_o_paulo');
+
+      const bySaoPauloCanonical = legacyStore.getNode('sao_paulo');
+      expect(bySaoPauloCanonical).toBeDefined();
+      expect(bySaoPauloCanonical?.id).toBe('s_o_paulo');
+
+      fs.rmSync(tempLegacyDir, { recursive: true, force: true });
+    });
   });
 });
+

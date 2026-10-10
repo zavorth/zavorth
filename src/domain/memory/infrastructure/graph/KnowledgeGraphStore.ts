@@ -17,6 +17,7 @@ import type {
   GraphSearchQuery,
 } from '../../../../memory/graph/types.js';
 import { MemoryRecallScorer } from '../../../../services/memory/MemoryRecallScorer.js';
+import { toSafeNodeId, getEquivalentNodeIds } from '../../../../shared/infrastructure/memory/graphNodeId.js';
 import { logger } from '../../../../logger.js';
 
 export class KnowledgeGraphStore {
@@ -237,7 +238,25 @@ export class KnowledgeGraphStore {
 
   public getNode(id: string): GraphNode | undefined {
     this.ensureLoaded();
-    return this.nodesMap.get(id);
+    const direct = this.nodesMap.get(id);
+    if (direct) return direct;
+
+    const equivalents = getEquivalentNodeIds(id);
+    for (const altId of equivalents) {
+      const alt = this.nodesMap.get(altId);
+      if (alt) return alt;
+    }
+
+    const targetCanonical = toSafeNodeId(id);
+    if (targetCanonical) {
+      for (const node of this.nodesMap.values()) {
+        if (toSafeNodeId(node.label) === targetCanonical) {
+          return node;
+        }
+      }
+    }
+
+    return undefined;
   }
 
   public getAllNodes(): GraphNode[] {
@@ -252,11 +271,15 @@ export class KnowledgeGraphStore {
 
   public deleteNode(id: string): boolean {
     this.ensureLoaded();
-    const deleted = this.nodesMap.delete(id);
+    const targetNode = this.getNode(id);
+    if (!targetNode) return false;
+    const resolvedId = targetNode.id;
+
+    const deleted = this.nodesMap.delete(resolvedId);
     if (!deleted) return false;
 
     for (const [edgeId, edge] of this.edgesMap.entries()) {
-      if (edge.sourceId === id || edge.targetId === id) {
+      if (edge.sourceId === resolvedId || edge.targetId === resolvedId) {
         this.edgesMap.delete(edgeId);
       }
     }
