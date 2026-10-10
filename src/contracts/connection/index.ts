@@ -3,4 +3,4 @@ export type {
   ConnectionHealthStatus,
   PluginConnectionDescriptor,
   ConnectionCardDescriptor,
-} from './PluginConnectionDescriptor.js';
+} from '../../domain/surface/application/contracts/PluginConnectionIndex.js';
