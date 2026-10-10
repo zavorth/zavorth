@@ -8,6 +8,7 @@ import {
   type SurfaceRenderTarget,
 } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { resolveChannelSurfaceOps } from '../../application/surface-ports/ChannelSurfaceOpsResolver.js';
+import { resolveSurfaceProfileForChannel } from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
 import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
 import type {
   CentralChannelRuntimeContract,
@@ -1313,33 +1314,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   }
 
   private mapChannelToRenderTarget(channelId: string): SurfaceRenderTarget {
-    const key = String(channelId || '').trim().toLowerCase();
-    switch (key) {
-      case 'telegram':
-        return 'telegram';
-      case 'discord':
-        return 'discord';
-      case 'slack':
-        return 'slack';
-      case 'whatsapp':
-        return 'whatsapp';
-      case 'cli':
-        return 'cli';
-      case 'web':
-        return 'web';
-      case 'teams':
-        return 'teams';
-      case 'instagram':
-        return 'instagram';
-      case 'signal':
-        return 'signal';
-      case 'imessage':
-        return 'imessage';
-      case 'email':
-        return 'email';
-      default:
-        return 'plain';
-    }
+    // Channel-agnostic: the surface profile declares the render target; this
+    // runtime never names a channel.
+    return resolveSurfaceProfileForChannel(String(channelId || '').trim().toLowerCase()).renderTarget;
   }
 
   private buildSurfaceResponseFromOutcome(
