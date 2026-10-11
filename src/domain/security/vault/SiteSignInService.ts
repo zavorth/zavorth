@@ -1,14 +1,14 @@
 import type { Page } from 'playwright-core';
-import { logger } from '../../logger.js';
+import { logger } from '../../../logger.js';
 import {
   UserCredentialVaultService,
   LoginCredentialItem,
-} from '../../vault/UserCredentialVaultService.js';
+} from './UserCredentialVaultService.js';
 import {
   VaultAuditReceiptService,
   VaultAuditReceipt,
-} from '../../vault/VaultAuditReceiptService.js';
-import { PlaywrightActionTool } from '../../tool-runtime/tools/browser/PlaywrightActionTool.js';
+} from './VaultAuditReceiptService.js';
+import { PlaywrightActionTool } from '../../../tool-runtime/tools/browser/PlaywrightActionTool.js';
 
 export interface SiteSignInOptions {
   domain: string;
