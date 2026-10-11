@@ -14,3 +14,7 @@ export {
   ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
   ZAVORTH_STRUCTURED_OUTPUT_MARKER,
 } from './domain/ports/ICapabilityCompensationBroker.js';
+
+// Absorbed from domain/ai-routing (M10.6 fold)
+export * from './domain/PromptCachePrefixOptimizerService.js';
+export * from './domain/ProviderMeshFailoverRouterService.js';
