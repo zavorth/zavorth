@@ -37,6 +37,7 @@ export class SqliteEventJournal {
   private readonly dbPath: string;
   private readonly appendStatement: Database.Statement;
   private readonly replayStatement: Database.Statement;
+  private readonly replayTypedStatement: Database.Statement;
   private readonly latestStatement: Database.Statement;
 
   constructor(options: SqliteEventJournalOptions = {}) {
@@ -69,6 +70,14 @@ export class SqliteEventJournal {
       FROM agent_event_journal
       WHERE session_id = ? AND sequence_id > ?
       ORDER BY sequence_id ASC
+      LIMIT ?
+    `);
+    this.replayTypedStatement = this.db.prepare(`
+      SELECT sequence_id, timestamp, trace_id, run_id, causal_parent_id, type, payload
+      FROM agent_event_journal
+      WHERE session_id = ? AND sequence_id > ? AND type = ?
+      ORDER BY sequence_id ASC
+      LIMIT ?
     `);
     this.latestStatement = this.db.prepare(`
       SELECT MAX(sequence_id) AS latest FROM agent_event_journal WHERE session_id = ?
@@ -99,9 +108,19 @@ export class SqliteEventJournal {
    * L2 cursor replay: every persisted event for the session with sequenceId
    * strictly greater than the cursor, in dispatch order — available even
    * after the producing instance was disposed or the process restarted.
+   * Optional pagination (limit) and event-type filtering for audit reads;
+   * omitting the options replays the full retained history.
    */
-  getEventsAfter(sessionId: string, sequenceId: number): AgentControlEventEnvelope[] {
-    const rows = this.replayStatement.all(sessionId, sequenceId) as JournalRow[];
+  getEventsAfter(
+    sessionId: string,
+    sequenceId: number,
+    options?: { limit?: number; eventType?: string },
+  ): AgentControlEventEnvelope[] {
+    // SQLite LIMIT -1 means no limit.
+    const limit = options?.limit ?? -1;
+    const rows = options?.eventType !== undefined
+      ? (this.replayTypedStatement.all(sessionId, sequenceId, options.eventType, limit) as JournalRow[])
+      : (this.replayStatement.all(sessionId, sequenceId, limit) as JournalRow[]);
     return rows.map((row) => ({
       sequenceId: row.sequence_id,
       timestamp: row.timestamp,
