@@ -4158,4 +4158,103 @@
   cursor: not-allowed;
 }
 
+/* Technical Neutral Selection Bounding Box & Contextual Micro-Input (PLANO-N Frente 3 - Passo 2) */
+.zv-technical-bounding-box {
+  position: absolute;
+  pointer-events: none;
+  z-index: 45;
+  box-sizing: border-box;
+}
+
+.zv-bounding-box-frame {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 1px;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.zv-bounding-box-header {
+  position: absolute;
+  top: -24px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(9, 9, 11, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--zv-canvas-font-mono, monospace);
+  font-size: 11px;
+  color: #d4d4d8;
+  pointer-events: auto;
+  user-select: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+.zv-selection-trigger-pin {
+  margin-left: 4px;
+  padding: 1px 4px;
+  background: transparent;
+  border: none;
+  color: #a1a1aa;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.zv-selection-trigger-pin:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zv-contextual-micro-input {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 280px;
+  max-width: 340px;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(9, 9, 11, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+  pointer-events: auto;
+  z-index: 50;
+  user-select: text;
+}
+
+.zv-micro-input-field {
+  width: 100%;
+  padding: 6px 8px;
+  background: rgba(24, 24, 27, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  font-family: var(--zv-canvas-font-mono, monospace);
+  font-size: 11px;
+  color: #ffffff;
+  box-sizing: border-box;
+}
+
+.zv-micro-input-field:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.zv-micro-input-field::placeholder {
+  color: #71717a;
+}
+
+
 

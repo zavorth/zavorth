@@ -474,6 +474,8 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
         activeVariantId={activeVariantId}
         tokens={rawTokens}
         critique={critique}
+        inspectedElement={rawInspectedElement}
+        onClearSelection={() => setLocalInspectedElement(null)}
         isGenerating={panelProps.isGenerating ?? (status === 'loading')}
         ghostCursor={
           panelProps.ghostCursor ??

@@ -346,6 +346,9 @@ export interface CanvasPanelProps {
   onRevertPin?: (pinId: string) => void | Promise<void>;
   isCommentMode?: boolean;
   onToggleCommentMode?: (active: boolean) => void;
+  isMicroInputOpen?: boolean;
+  onToggleMicroInput?: (open: boolean) => void;
+  onClearSelection?: () => void;
 }
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
@@ -973,6 +976,9 @@ export function ZavorthControlCanvasPanel({
   onRevertPin,
   isCommentMode: controlledCommentMode,
   onToggleCommentMode,
+  isMicroInputOpen: controlledMicroInputOpen,
+  onToggleMicroInput,
+  onClearSelection,
 }: ZavorthControlCanvasPanelProps) {
   const studioPtTranslations: Record<string, string> = {
     'studio.title': 'Bancada Zavorth Studio',
@@ -1162,6 +1168,34 @@ export function ZavorthControlCanvasPanel({
   const [inspectedSelection, setInspectedSelection] = useState<CanvasInspectedElement | null>(null);
   const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
 
+  const [internalMicroInputOpen, setInternalMicroInputOpen] = useState<boolean>(false);
+  const isMicroInputOpen = controlledMicroInputOpen !== undefined ? controlledMicroInputOpen : internalMicroInputOpen;
+  const [microInputText, setMicroInputText] = useState<string>('');
+
+  const setIsMicroInputOpen = useCallback(
+    (open: boolean) => {
+      if (onToggleMicroInput) {
+        onToggleMicroInput(open);
+      } else {
+        setInternalMicroInputOpen(open);
+      }
+    },
+    [onToggleMicroInput],
+  );
+
+  const prevSelectedNodeRef = useRef<string | null>(null);
+  const currentNodeKey = effectiveInspectedElement
+    ? (effectiveInspectedElement.stableId || effectiveInspectedElement.selector || effectiveInspectedElement.tag || 'selected')
+    : null;
+
+  useEffect(() => {
+    if (prevSelectedNodeRef.current !== currentNodeKey) {
+      setIsMicroInputOpen(false);
+      setMicroInputText('');
+      prevSelectedNodeRef.current = currentNodeKey;
+    }
+  }, [currentNodeKey, setIsMicroInputOpen]);
+
   const [internalCommentMode, setInternalCommentMode] = useState<boolean>(false);
   const isCommentModeActive = controlledCommentMode !== undefined ? controlledCommentMode : internalCommentMode;
 
@@ -1235,6 +1269,49 @@ export function ZavorthControlCanvasPanel({
     setPendingPin(null);
     setPendingCommentText('');
   }, [pendingPin, pendingCommentText, currentUser, onAddPin, effectiveInspectedElement, diffFilename]);
+
+  const handleCommitMicroInput = useCallback(
+    async (text: string) => {
+      if (!text.trim() || !effectiveInspectedElement) return;
+
+      const targetComp = effectiveInspectedElement?.tag
+        ? `<${effectiveInspectedElement.tag.toLowerCase()}>`
+        : (effectiveInspectedElement?.stableId || null);
+      const targetSel = effectiveInspectedElement?.selector || null;
+      const targetFl = diffFilename || 'src/components/CanvasPreview.tsx';
+
+      const xPercent = effectiveInspectedElement.dimensions?.x !== undefined
+        ? Math.max(2, Math.min(98, Math.round(((effectiveInspectedElement.dimensions.x + ((effectiveInspectedElement.dimensions.width || 100) / 2)) / 800) * 100)))
+        : 50;
+      const yPercent = effectiveInspectedElement.dimensions?.y !== undefined
+        ? Math.max(2, Math.min(98, Math.round(((effectiveInspectedElement.dimensions.y + ((effectiveInspectedElement.dimensions.height || 40) / 2)) / 600) * 100)))
+        : 30;
+
+      const newPin: CanvasDesignPin = {
+        id: `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        number: effectivePins.length + 1,
+        xPercent,
+        yPercent,
+        body: text.trim(),
+        author: currentUser || 'Operator',
+        createdAt: new Date().toISOString(),
+        status: 'open',
+        targetComponent: targetComp,
+        targetSelector: targetSel,
+        targetFile: targetFl,
+      };
+
+      if (onAddPin) {
+        await onAddPin(newPin);
+      } else {
+        setInternalPins((prev) => [...prev, newPin]);
+      }
+
+      setIsMicroInputOpen(false);
+      setMicroInputText('');
+    },
+    [effectiveInspectedElement, diffFilename, effectivePins.length, currentUser, onAddPin, setIsMicroInputOpen],
+  );
 
   const handleDeletePin = useCallback(
     async (pinId: string) => {
@@ -1496,6 +1573,115 @@ export function ZavorthControlCanvasPanel({
           </div>
         </div>
       )}
+
+      {effectiveInspectedElement && (
+        <div
+          className="zv-technical-bounding-box"
+          data-testid="zv-technical-bounding-box"
+          data-node-id={effectiveInspectedElement.stableId || effectiveInspectedElement.selector || 'selected-node'}
+          data-micro-input-open={isMicroInputOpen ? 'true' : 'false'}
+          style={{
+            position: 'absolute',
+            left: `${effectiveInspectedElement.dimensions?.x ?? 24}px`,
+            top: `${effectiveInspectedElement.dimensions?.y ?? 48}px`,
+            width: `${effectiveInspectedElement.dimensions?.width ?? 280}px`,
+            height: `${effectiveInspectedElement.dimensions?.height ?? 44}px`,
+            pointerEvents: 'none',
+            zIndex: 45,
+          }}
+        >
+          {/* Technical subtle border-white/20 */}
+          <div
+            className="zv-bounding-box-frame absolute inset-0 border border-white/20 rounded-[1px] pointer-events-none"
+            data-testid="zv-bounding-box-frame"
+          />
+
+          {/* Node badge & dimensions header */}
+          <div
+            className="zv-bounding-box-header absolute -top-6 left-0 flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zinc-950/95 border border-white/10 backdrop-blur-md text-[11px] font-mono text-zinc-300 pointer-events-auto select-none shadow-sm"
+            data-testid="zv-bounding-box-badge"
+          >
+            <span className="text-zinc-400 font-semibold uppercase">
+              {effectiveInspectedElement.tag || 'NODE'}
+            </span>
+            {effectiveInspectedElement.stableId && (
+              <span className="text-zinc-500 text-[10px]">
+                #{effectiveInspectedElement.stableId}
+              </span>
+            )}
+            <span className="text-zinc-500 text-[10px] pl-1 border-l border-white/10 tabular-nums">
+              {effectiveInspectedElement.dimensions?.width ?? 280} × {effectiveInspectedElement.dimensions?.height ?? 44}
+            </span>
+
+            {/* Vector micro-icon trigger ⟡ attached to top */}
+            <button
+              type="button"
+              className="zv-selection-trigger-pin ml-1 p-0.5 text-zinc-400 hover:text-white transition-colors cursor-pointer rounded hover:bg-white/10"
+              data-testid="zv-selection-trigger-pin"
+              title="Add instruction pin (Enter / Cmd+K)"
+              aria-label="Add instruction pin"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsMicroInputOpen(true);
+              }}
+            >
+              <span className="text-[12px] leading-none select-none font-bold">⟡</span>
+            </button>
+          </div>
+
+          {/* Contextual Micro-Input for Instruction (Opens EXCLUSIVELY on intentional trigger) */}
+          {isMicroInputOpen && (
+            <div
+              className="zv-contextual-micro-input absolute top-[calc(100%+6px)] left-0 min-w-[280px] max-w-[340px] p-2 rounded-md bg-zinc-950/95 border border-white/10 backdrop-blur-md shadow-2xl pointer-events-auto z-50 select-text"
+              data-testid="zv-contextual-micro-input"
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-white/10">
+                <div className="flex items-center gap-1 text-[10px] font-mono text-zinc-400">
+                  <span className="text-[11px]">⟡</span>
+                  <span>INSTRUCTION</span>
+                  <span className="text-zinc-600">·</span>
+                  <span className="text-zinc-500 truncate max-w-[120px]">
+                    {effectiveInspectedElement.stableId || effectiveInspectedElement.tag}
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-zinc-500">Esc to cancel</span>
+              </div>
+
+              <input
+                type="text"
+                autoFocus
+                className="zv-micro-input-field w-full px-2 py-1.5 bg-zinc-900/80 border border-white/10 rounded text-[11px] font-mono text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30"
+                data-testid="zv-micro-input-field"
+                placeholder="Type design instruction... (Enter to commit)"
+                value={microInputText}
+                onChange={(e) => setMicroInputText(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setIsMicroInputOpen(false);
+                    setMicroInputText('');
+                  } else if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (microInputText.trim()) {
+                      void handleCommitMicroInput(microInputText.trim());
+                    }
+                  }
+                }}
+                onKeyUp={(e) => e.stopPropagation()}
+                onKeyPress={(e) => e.stopPropagation()}
+              />
+
+              <div className="flex items-center justify-between pt-1.5 mt-1 text-[10px] font-mono text-zinc-500">
+                <span>↵ commit</span>
+                <span>esc discard</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -1517,6 +1703,19 @@ export function ZavorthControlCanvasPanel({
           return;
         }
       }
+      // Intentional triggers for contextual micro-input: Enter or Cmd+K / Ctrl+K with node selected
+      if (effectiveInspectedElement && !isMicroInputOpen) {
+        const target = e.target as HTMLElement | null;
+        const tagName = target?.tagName?.toLowerCase();
+        const isEditing = tagName === 'input' || tagName === 'textarea' || target?.isContentEditable;
+        if (!isEditing) {
+          if (e.key === 'Enter' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+            e.preventDefault();
+            setIsMicroInputOpen(true);
+            return;
+          }
+        }
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         if (selectedPinId) {
           const target = e.target as HTMLElement | null;
@@ -1530,6 +1729,16 @@ export function ZavorthControlCanvasPanel({
         }
       }
       if (e.key === 'Escape') {
+        if (isMicroInputOpen) {
+          setIsMicroInputOpen(false);
+          setMicroInputText('');
+          return;
+        }
+        if (effectiveInspectedElement) {
+          setInspectedSelection(null);
+          onClearSelection?.();
+          return;
+        }
         if (pendingPin) {
           setPendingPin(null);
           return;
@@ -1564,6 +1773,10 @@ export function ZavorthControlCanvasPanel({
     pendingPin,
     selectedPinId,
     handleApplyPin,
+    effectiveInspectedElement,
+    isMicroInputOpen,
+    setIsMicroInputOpen,
+    onClearSelection,
   ]);
 
   const [localDesignMode, setLocalDesignMode] = useState<'draft' | 'review' | 'publish' | null>(null);

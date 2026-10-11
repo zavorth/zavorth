@@ -258,8 +258,10 @@ describe('Zavorth Studio: Figma-Style Visual Annotation Pins & Zero-Token Persis
     });
 
     it('applies agent code mutation via apply-comment-pin action and returns diffHash', async () => {
+      const sessionId = `sess_apply_${Date.now()}`;
       const addPayload = {
         action: 'add-comment-pin',
+        sessionId,
         pin: {
           id: `pin_apply_${Date.now()}`,
           number: 1,
@@ -314,8 +316,10 @@ describe('Zavorth Studio: Figma-Style Visual Annotation Pins & Zero-Token Persis
     });
 
     it('reverts agent mutation via revert-comment-pin action and restores open state', async () => {
+      const sessionId = `sess_revert_${Date.now()}`;
       const addPayload = {
         action: 'add-comment-pin',
+        sessionId,
         pin: {
           id: `pin_revert_${Date.now()}`,
           number: 2,
