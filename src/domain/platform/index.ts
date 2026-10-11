@@ -1,1 +1,1 @@
-export * from './PlatformFacade';
+export * from '../ecosystem/PlatformFacade.js';

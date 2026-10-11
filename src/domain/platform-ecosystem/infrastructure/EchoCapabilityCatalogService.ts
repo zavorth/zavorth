@@ -1,4 +1,1 @@
-export * from './CapabilityCatalogService.js';
-export {
-  CapabilityCatalogService as EchoCapabilityCatalogService,
-} from './CapabilityCatalogService.js';
+export * from '../../ecosystem/infrastructure/EchoCapabilityCatalogService.js';

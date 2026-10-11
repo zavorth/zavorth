@@ -1,4 +1,1 @@
-export * from './CapabilitySurfaceStateService.js';
-export {
-  CapabilitySurfaceStateService as EchoCapabilitySurfaceStateService,
-} from './CapabilitySurfaceStateService.js';
+export * from '../../ecosystem/application/EchoCapabilitySurfaceStateService.js';

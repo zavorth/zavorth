@@ -1,9 +1,1 @@
-export {
-  capabilityChoices,
-  choice,
-  commonCapabilityQuestion,
-  mode,
-  question,
-  req,
-  step,
-} from './IntegrationRegistryCatalogShared.js';
+export * from '../../../ecosystem/infrastructure/integration-registry/builders.js';
