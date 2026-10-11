@@ -27,6 +27,12 @@ export type TurnScope = TurnScopePreset | (string & {});
 
 export interface TakeWheelOptions {
   /**
+   * Target session for the takeover (ownership, preemption and drain).
+   * Defaults to 'default' for single-session callers; multi-session callers
+   * pass the workspace-bound session id.
+   */
+  readonly sessionId?: string;
+  /**
    * Interception scope. 'all' freezes every agent tool; narrower scopes
    * freeze only the matching capability namespace while the agent keeps
    * working on unrelated tools. Defaults to 'all'.

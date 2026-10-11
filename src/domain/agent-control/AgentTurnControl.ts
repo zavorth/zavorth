@@ -101,7 +101,7 @@ export class AgentTurnControl {
    *    `shadow: false` for a hard 'human' freeze.
    */
   async takeWheel(options: TakeWheelOptions = {}): Promise<TakeWheelResult> {
-    const sessionId = 'default';
+    const sessionId = options.sessionId ?? 'default';
     const scopes: readonly TurnScope[] = options.scope === undefined
       ? ['all']
       : Array.isArray(options.scope)
