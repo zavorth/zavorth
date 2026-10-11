@@ -825,8 +825,10 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   // The popped-out pet overlay's bridge back into the app.
   usePetBridge({ requestGateway, resumeSession, submitText })
 
-  // The Zavorth Dynamic Island bridge: live subagents, approvals, and drag-and-drop.
-  useIslandBridge()
+  // The Zavorth Dynamic Island bridge: live subagents, approvals,
+  // drag-and-drop, and chat — island prompts ride the same submit path the
+  // main composer uses.
+  useIslandBridge({ submitText })
 
   // The global-hotkey Quick Entry window's bridge: its captured text rides the
   // SAME submit machinery the normal composer uses (current chat / picked

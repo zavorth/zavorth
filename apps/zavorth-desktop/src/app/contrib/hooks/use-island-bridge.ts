@@ -1,10 +1,13 @@
-import { useEffect } from 'react';
+import { computed } from 'nanostores';
+import { useEffect, useRef } from 'react';
 import { $gateway } from '@/store/gateway';
 import {
   $activeSessionId,
   $awaitingResponse,
   $busy,
+  $messages,
 } from '@/store/session';
+import { $sessionStates } from '@/store/session-states';
 import {
   $subagentsBySession,
   activeSubagentCount,
@@ -21,38 +24,57 @@ import {
   createComposerAttachmentOccurrenceId,
   type ComposerAttachment,
 } from '@/store/composer';
-import type {
-  IslandControl,
-  IslandStatePayload,
-  IslandApprovalRequest,
-  IslandSubagentSummary,
-} from '@/store/island-types';
+import { chatMessageText } from '@/lib/chat-messages';
+import {
+  buildIslandStatePayload,
+  dispatchIslandChatQuery,
+  type IslandPayloadInput,
+} from '@/store/island-projection';
+import type { IslandControl } from '@/store/island-types';
 
-function computeDangerLevel(command: string): 'low' | 'medium' | 'high' {
-  const normalized = command.toLowerCase();
-  if (
-    normalized.includes('rm -rf') ||
-    normalized.includes('sudo') ||
-    normalized.includes('drop database') ||
-    normalized.includes('delete from') ||
-    normalized.includes(':(){ :|:& };:')
-  ) {
-    return 'high';
+/**
+ * The active session's transcript with the primary view's authority rules
+ * (session-view.tsx `primaryField`): the per-runtime slice once it exists,
+ * the global draft atom while the session is still a fresh draft. A computed,
+ * not a raw `$sessionStates` subscription, so background sessions churning
+ * their own slices never re-push island state — only a change to the active
+ * slice's messages array (streaming flushes, settled turns, error surfaces)
+ * fires a push.
+ */
+const $activeMessages = computed(
+  [$activeSessionId, $sessionStates, $messages],
+  (activeId, states, draft) => {
+    const state = activeId ? states[activeId] : undefined;
+    return state ? state.messages : draft;
   }
-  if (
-    normalized.includes('chmod') ||
-    normalized.includes('chown') ||
-    normalized.includes('curl') ||
-    normalized.includes('wget') ||
-    normalized.includes('npm publish') ||
-    normalized.includes('git push --force')
-  ) {
-    return 'medium';
-  }
-  return 'low';
+);
+
+/** Stage island-dropped files as composer attachments (shared by the
+ * file-drop control and chat queries carrying a file context). */
+function islandFileAttachments(
+  filePaths: readonly string[]
+): ComposerAttachment[] {
+  return filePaths.map((filePath) => {
+    const label = filePath.split(/[/\\]/).pop() || filePath;
+    return {
+      id: `island-file:${filePath}:${Date.now()}`,
+      occurrenceId: createComposerAttachmentOccurrenceId(),
+      kind: 'file',
+      label,
+      path: filePath,
+    };
+  });
 }
 
-function buildIslandPayload(): IslandStatePayload {
+function attachIslandFiles(filePaths: readonly string[]): void {
+  $composerAttachments.set([
+    ...$composerAttachments.get(),
+    ...islandFileAttachments(filePaths),
+  ]);
+}
+
+/** Gather the main-window store state one island push is projected from. */
+function readBridgeInput(): IslandPayloadInput {
   const activeSessionId = $activeSessionId.get();
   const sessionSubagents = activeSessionId
     ? $subagentsBySession.get()[activeSessionId] ?? []
@@ -75,50 +97,41 @@ function buildIslandPayload(): IslandStatePayload {
     }
   }
 
-  const subagents: IslandSubagentSummary[] = subagentList.slice(0, 32).map((s) => ({
-    id: s.id,
-    goal: s.goal || 'Processing subagent workload',
-    status: s.status,
-    currentTool: s.currentTool,
-  }));
-
-  const activeApproval = $approvalRequest.get();
-  let approvalRequest: IslandApprovalRequest | null = null;
-
-  if (activeApproval) {
-    approvalRequest = {
-      id:
-        activeApproval.requestId ||
-        activeApproval.serverRequestId ||
-        `approval-${Date.now()}`,
-      requestId: activeApproval.requestId,
-      serverRequestId: activeApproval.serverRequestId,
-      sessionId: activeApproval.sessionId,
-      command: activeApproval.command,
-      description:
-        activeApproval.description || 'Action requires authorization',
-      dangerLevel: computeDangerLevel(activeApproval.command),
-    };
-  }
-
   return {
     activeSessionId,
     isBusy: $busy.get(),
     isAwaiting: $awaitingResponse.get(),
     activeSubagentsCount: activeCount,
-    subagents,
-    approvalRequest,
+    subagents: subagentList,
+    activeApproval: $approvalRequest.get(),
+    messages: $activeMessages.get(),
+    messageText: chatMessageText,
   };
 }
 
-export function useIslandBridge(): void {
+export interface IslandBridgeParams {
+  /**
+   * The main composer's submit path (`usePromptActions().submitText`) —
+   * island prompts ride the exact same send machinery, not a
+   * reimplementation. The submit machinery itself handles sanitizing,
+   * slash routing, session creation, and optimistic state.
+   */
+  submitText: (text: string) => Promise<unknown> | unknown;
+}
+
+export function useIslandBridge({ submitText }: IslandBridgeParams): void {
+  // Ref, not an effect dependency: re-registering the island control channel
+  // on callback identity churn can drop an in-flight control message (same
+  // pattern use-quick-entry-bridge guards).
+  const submitTextRef = useRef(submitText);
+  submitTextRef.current = submitText;
+
   useEffect(() => {
     const island = window.zavorthDesktop?.island;
     if (!island) return;
 
     const pushState = () => {
-      const payload = buildIslandPayload();
-      island.pushState(payload);
+      island.pushState(buildIslandStatePayload(readBridgeInput()));
     };
 
     // Subscriptions to live reactive stores
@@ -126,6 +139,7 @@ export function useIslandBridge(): void {
       $activeSessionId.subscribe(pushState),
       $busy.subscribe(pushState),
       $awaitingResponse.subscribe(pushState),
+      $activeMessages.subscribe(pushState),
       $subagentsBySession.subscribe(pushState),
       $approvalRequest.subscribe(pushState),
     ];
@@ -163,26 +177,19 @@ export function useIslandBridge(): void {
         return;
       }
 
+      if (control.type === 'chat-query') {
+        dispatchIslandChatQuery(control, {
+          submitText: (text) => submitTextRef.current(text),
+          attachFilePaths: attachIslandFiles,
+        });
+        return;
+      }
+
       if (control.type === 'file-drop') {
         if (!control.filePaths || control.filePaths.length === 0) return;
 
-        const newAttachments: ComposerAttachment[] = control.filePaths.map(
-          (filePath) => {
-            const label = filePath.split(/[/\\]/).pop() || filePath;
-            return {
-              id: `island-file:${filePath}:${Date.now()}`,
-              occurrenceId: createComposerAttachmentOccurrenceId(),
-              kind: 'file',
-              label,
-              path: filePath,
-            };
-          }
-        );
-
-        $composerAttachments.set([
-          ...$composerAttachments.get(),
-          ...newAttachments,
-        ]);
+        attachIslandFiles(control.filePaths);
+        return;
       }
     });
 

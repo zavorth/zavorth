@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   computeDockDimensions,
   computeSentinelPlacement,
@@ -6,8 +6,8 @@ import {
   resolveSentinelGlowColor,
 } from './domain/DockGeometry';
 import { AgentExecutionTask } from './domain/AgentExecutionTask';
-import { DockStateMachine } from './domain/DockStateMachine';
-import { DockStore } from './domain/DockStateStore';
+import { DEFAULT_DOCK_DELAYS, DockStateMachine } from './domain/DockStateMachine';
+import { DockStore, INITIAL_DOCK_SETTINGS } from './domain/DockStateStore';
 import {
   clampScalar,
   createCubicBezierSolver,
@@ -21,15 +21,71 @@ import {
   computeIngestionProgress,
   INGESTION_METRICS,
 } from './infrastructure/IngestionSequenceEngine';
+import { DockAudioFeedback } from './infrastructure/WebAudioFeedbackAdapter';
 import {
   createElement,
   createIndicatorDot,
 } from './presentation/components/ElementBuilder';
 import {
+  resolveSentinelMood,
+  ZavorthDockController,
+} from './presentation/controllers/ZavorthDockController';
+import {
+  buildHitlApprovalView,
+  type DockViewActionDelegates,
+  type DockPresenterStateSource,
+} from './presentation/view-registry/DockViewRegistry';
+import {
   renderAgnosticDetailCard,
   renderAgnosticEntityCard,
   renderAgnosticOverviewCard,
 } from './presentation/view-registry/AgnosticEntityCard';
+
+// jsdom ships no canvas 2D backend, and ParticleCanvasRenderer treats a null
+// context as a constructor contract violation. The ingestion aura is out of
+// scope for these behavior fixtures, so stand in an inert renderer.
+vi.mock('./infrastructure/ParticleCanvasRenderer', () => ({
+  ParticleCanvasRenderer: class {
+    spawnAuraBurst(): void {}
+    renderFrame(): void {}
+  },
+}));
+
+// The dock render loop schedules frames through rAF; jsdom only provides it in
+// visual mode, so fall back to a timer-backed frame source for these tests.
+if (typeof requestAnimationFrame !== 'function') {
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+    window.setTimeout(() => callback(performance.now()), 16) as unknown as number,
+  );
+}
+
+function resetDockStoreFixture(): void {
+  DockStore.setSubagentTasks([]);
+  DockStore.pendingApproval = null;
+  DockStore.moodOverride = null;
+  DockStore.settings.absenceInterval = INITIAL_DOCK_SETTINGS.absenceInterval;
+}
+
+function mountDockController(): { container: HTMLDivElement; controller: ZavorthDockController } {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const controller = new ZavorthDockController(container);
+  return { container, controller };
+}
+
+function createRunningSubagentTasks(count: number): AgentExecutionTask[] {
+  return Array.from({ length: count }, (_, index) =>
+    new AgentExecutionTask({
+      id: `swarm_probe_${index}`,
+      name: `Probe ${index + 1}`,
+      color: '#A78BFA',
+      state: 'running',
+      steps: [],
+      source: 'subagent',
+      role: 'Subagent',
+    }),
+  );
+}
 
 describe('Zavorth Dynamic Island - Domain & Motion Physics', () => {
   it('spring simulation converges accurately with RK4 numerical integration', () => {
@@ -232,5 +288,178 @@ describe('Zavorth Dynamic Island - Agnostic Entity Cards', () => {
     expect(detailCard.classList.contains('z-card--detail')).toBe(true);
     expect(detailCard.textContent).toContain('Researcher');
     expect(detailCard.textContent).toContain('Trace output:');
+  });
+});
+
+describe('Zavorth Dynamic Island - Greeting & Absence Behavior', () => {
+  beforeEach(() => {
+    resetDockStoreFixture();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    resetDockStoreFixture();
+  });
+
+  it('auto-finalizes the greeting presence and announces it with the greet cue', () => {
+    vi.useFakeTimers();
+    vi.spyOn(DockAudioFeedback, 'playCue');
+    const { container, controller } = mountDockController();
+
+    controller.stateMachine.triggerLaunch();
+    expect(controller.stateMachine.state).toBe('greeting');
+    expect(DockAudioFeedback.playCue).toHaveBeenCalledWith('greet');
+
+    vi.advanceTimersByTime(DEFAULT_DOCK_DELAYS.greetingAutoCollapseSeconds * 1000 + 1);
+    expect(controller.stateMachine.state).toBe('compact');
+
+    controller.destroy();
+    container.remove();
+  });
+
+  it('falls asleep after the absence interval and wakes on the next interaction', () => {
+    vi.useFakeTimers();
+    DockStore.settings.absenceInterval = 2;
+    const { container, controller } = mountDockController();
+
+    vi.advanceTimersByTime(2_001);
+    expect(DockStore.moodOverride).toBe('sleeping');
+
+    container.querySelector('.z-dock-shell')?.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(DockStore.moodOverride).toBeNull();
+
+    controller.destroy();
+    container.remove();
+  });
+
+  it('stays awake while agent tasks are running and sleeps once they settle', () => {
+    vi.useFakeTimers();
+    DockStore.settings.absenceInterval = 2;
+    const { container, controller } = mountDockController();
+
+    DockStore.updateTaskState('session_main', 'running', 'Synthesizing');
+    vi.advanceTimersByTime(2_001);
+    expect(DockStore.moodOverride).toBeNull();
+
+    DockStore.updateTaskState('session_main', 'idle');
+    vi.advanceTimersByTime(2_001);
+    expect(DockStore.moodOverride).toBe('sleeping');
+
+    controller.destroy();
+    container.remove();
+  });
+});
+
+describe('Zavorth Dynamic Island - Sentinel Swarm Mirroring', () => {
+  beforeEach(() => {
+    resetDockStoreFixture();
+  });
+
+  afterEach(() => {
+    resetDockStoreFixture();
+  });
+
+  it('mirrors active tasks into the sentinel swarm and clamps the fleet at 32', () => {
+    const { container, controller } = mountDockController();
+    const engine = (controller as unknown as { sentinelEngine: { subagentCount: number } })
+      .sentinelEngine;
+    expect(engine.subagentCount).toBe(0);
+
+    DockStore.setSubagentTasks(createRunningSubagentTasks(40));
+    expect(engine.subagentCount).toBe(32);
+
+    DockStore.setSubagentTasks([]);
+    expect(engine.subagentCount).toBe(0);
+
+    controller.destroy();
+    container.remove();
+  });
+});
+
+describe('Zavorth Dynamic Island - Approval Diff Surface', () => {
+  function buildApprovalDelegates(): DockViewActionDelegates {
+    return {
+      switchView: () => undefined,
+      collapseDock: () => undefined,
+      focusTaskId: () => undefined,
+      openPrimaryTerminal: () => undefined,
+      openTargetWorkspace: () => undefined,
+      openExternalUrl: () => undefined,
+      decideHitlApproval: () => undefined,
+      toggleAudioEnabled: () => undefined,
+      setAudioVolume: () => undefined,
+      setAutoCollapseSeconds: () => undefined,
+      openSettingsWindow: () => undefined,
+      playFeedbackChime: () => undefined,
+      submitPrompt: () => undefined,
+    };
+  }
+
+  function buildApprovalState(
+    overrides: Partial<DockPresenterStateSource>,
+  ): () => DockPresenterStateSource {
+    const snapshot: DockPresenterStateSource = {
+      activeView: 'approval',
+      focusedTask: null,
+      secondaryTasks: [],
+      isSoundActive: true,
+      audioGain: 0.12,
+      autoCollapseSeconds: 15,
+      isDragOver: false,
+      uploadProgressFraction: 0,
+      pendingApprovalCommand: 'zavorth apply patch',
+      systemNotificationMessage: undefined,
+      chatMessages: [],
+      isAgentThinking: false,
+      ...overrides,
+    };
+    return () => snapshot;
+  }
+
+  it('renders a scrollable diff snippet between the command and the actions row', () => {
+    const diffSnippet =
+      '--- sentinels.ts\n+++ sentinels.ts\n+ awakened line\n- dormant line\n unchanged line';
+    const host = buildHitlApprovalView(
+      buildApprovalDelegates(),
+      buildApprovalState({ pendingApprovalDiffSnippet: diffSnippet }),
+    );
+    host.sync();
+
+    const diffBox = host.element.querySelector('.z-dock-diff');
+    expect(diffBox).not.toBeNull();
+    expect(diffBox?.tagName.toLowerCase()).toBe('pre');
+    expect(diffBox?.textContent).toContain('+ awakened line');
+    expect(diffBox?.textContent).toContain('- dormant line');
+
+    const addLine = diffBox?.querySelector('.z-dock-diff-line--add');
+    const delLine = diffBox?.querySelector('.z-dock-diff-line--del');
+    expect(addLine?.textContent).toBe('+ awakened line');
+    expect(delLine?.textContent).toBe('- dormant line');
+  });
+
+  it('keeps the diff surface hidden when the approval carries no snippet', () => {
+    const host = buildHitlApprovalView(
+      buildApprovalDelegates(),
+      buildApprovalState({ pendingApprovalDiffSnippet: undefined }),
+    );
+    host.sync();
+
+    const diffBox = host.element.querySelector('.z-dock-diff');
+    expect(diffBox).not.toBeNull();
+    expect((diffBox as HTMLElement).style.display).toBe('none');
+  });
+});
+
+describe('Zavorth Dynamic Island - Sentinel Mood Resolution', () => {
+  it('gives the sleeping mood override priority over views and active tasks', () => {
+    expect(resolveSentinelMood('sleeping', 'overview', true)).toBe('sleeping');
+    expect(resolveSentinelMood('sleeping', 'approval', false)).toBe('sleeping');
+    expect(resolveSentinelMood(null, 'approval', false)).toBe('approval');
+    expect(resolveSentinelMood(null, 'question', false)).toBe('question');
+    expect(resolveSentinelMood(null, 'error', false)).toBe('error');
+    expect(resolveSentinelMood(null, 'searching', false)).toBe('searching');
+    expect(resolveSentinelMood(null, 'overview', true)).toBe('working');
+    expect(resolveSentinelMood(null, 'overview', false)).toBe('idle');
   });
 });

@@ -63,6 +63,7 @@ export interface DockPresenterStateSource {
   uploadedFileName?: string;
   uploadProgressFraction: number;
   pendingApprovalCommand?: string;
+  pendingApprovalDiffSnippet?: string;
   systemNotificationMessage?: string;
   chatMessages: readonly { id: number; role: 'user' | 'assistant'; content: string }[];
   isAgentThinking: boolean;
@@ -322,19 +323,37 @@ export function buildEmptyStandbyView(
   };
 }
 
+function resolveDiffLineClass(line: string): string {
+  if (line.startsWith('+') && !line.startsWith('+++')) {
+    return 'z-dock-diff-line z-dock-diff-line--add';
+  }
+  if (line.startsWith('-') && !line.startsWith('---')) {
+    return 'z-dock-diff-line z-dock-diff-line--del';
+  }
+  return 'z-dock-diff-line';
+}
+
 export function buildHitlApprovalView(
   actions: DockViewActionDelegates,
   state: () => DockPresenterStateSource,
 ): DockViewHost {
   const titleBox = createElement('div');
   const codeBox = createElement('div', { class: 'z-dock-code' });
+  const diffSnippetBox = createElement('pre', { class: 'z-dock-diff', style: 'display:none;' });
   const actionsRow = createElement('div', { class: 'z-dock-card-actions' });
   const viewRoot = createElement(
     'div',
     { class: 'z-dock-view' },
     createStyledCardContainer(
       'rgba(245, 165, 36, 0.45)',
-      createElement('div', { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' }, titleBox, codeBox, actionsRow),
+      createElement(
+        'div',
+        { class: 'z-dock-card-stack', style: 'padding:4px 16px 4px 116px;' },
+        titleBox,
+        codeBox,
+        diffSnippetBox,
+        actionsRow,
+      ),
     ),
   );
 
@@ -342,6 +361,8 @@ export function buildHitlApprovalView(
     createActionButton('Deny', 'secondary', () => actions.decideHitlApproval('deny'), 'N'),
     createActionButton('Approve Action', 'primary', () => actions.decideHitlApproval('allow'), 'Y'),
   );
+
+  let renderedDiffSnippet: string | null = null;
 
   return {
     element: viewRoot,
@@ -358,6 +379,19 @@ export function buildHitlApprovalView(
         ),
       );
       codeBox.textContent = s.pendingApprovalCommand || 'Awaiting command approval...';
+
+      const snippet = s.pendingApprovalDiffSnippet || null;
+      if (snippet !== renderedDiffSnippet) {
+        renderedDiffSnippet = snippet;
+        clearChildren(diffSnippetBox);
+        if (snippet) {
+          snippet.split('\n').forEach((line, index) => {
+            if (index > 0) diffSnippetBox.append('\n');
+            diffSnippetBox.append(createElement('span', { class: resolveDiffLineClass(line), text: line }));
+          });
+        }
+        diffSnippetBox.style.display = snippet ? '' : 'none';
+      }
     },
   };
 }

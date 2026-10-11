@@ -9,7 +9,7 @@ import {
 import { DockStateMachine, type DockPresenceState } from '../../domain/DockStateMachine';
 import { DockStore } from '../../domain/DockStateStore';
 import type { DockMode, DockViewType, SentinelMood } from '../../domain/types';
-import { DockAudioFeedback } from '../../infrastructure/WebAudioFeedbackAdapter';
+import { DockAudioFeedback, type DockAudioCue } from '../../infrastructure/WebAudioFeedbackAdapter';
 import { ParticleCanvasRenderer } from '../../infrastructure/ParticleCanvasRenderer';
 import { computeIngestionFrame } from '../../infrastructure/IngestionSequenceEngine';
 import { SpringSimulation, TrackedScalar } from '../../motion/SpringPhysics';
@@ -27,6 +27,36 @@ import {
   type DockViewActionDelegates,
   type DockViewHost,
 } from '../view-registry/DockViewRegistry';
+
+const SWARM_COUNT_CEILING = 32;
+const SLEEP_FRAME_INTERVAL_MS = 1000 / 12;
+const FINISHED_CELEBRATION_MS = 1200;
+
+const MOOD_AUDIO_CUES: Partial<Record<SentinelMood, DockAudioCue>> = {
+  thinking: 'think',
+  searching: 'search',
+  ratelimit: 'rate',
+  dizzy: 'dizzy',
+  finished: 'finish',
+  error: 'error',
+  approval: 'approval',
+  question: 'question',
+  sleeping: 'sleep',
+};
+
+export function resolveSentinelMood(
+  moodOverride: SentinelMood | null,
+  activeView: DockViewType,
+  isFocusTaskActive: boolean,
+): SentinelMood {
+  if (moodOverride) return moodOverride;
+  if (activeView === 'approval') return 'approval';
+  if (activeView === 'question') return 'question';
+  if (activeView === 'error') return 'error';
+  if (activeView === 'searching') return 'searching';
+  if (isFocusTaskActive) return 'working';
+  return 'idle';
+}
 
 export class ZavorthDockController {
   readonly stateMachine = new DockStateMachine();
@@ -64,16 +94,28 @@ export class ZavorthDockController {
   private ingestionTimelineSeconds = 0;
   private isIngestionActive = false;
 
+  private absenceTimerId: number | null = null;
+  private proudCueTimerId: number | null = null;
+  private isAsleep = false;
+  private lastResolvedMood: SentinelMood | null = null;
+  private lastSleepFrameMs = 0;
+  private lastChatHistoryLength = 0;
+  private readonly detachFromStore: () => void;
+
   constructor(rootContainer: HTMLElement) {
     this.rootContainer = rootContainer;
     this.initializeDom();
     this.initializeStateMachine();
     this.initializeInputHandlers();
+    this.lastChatHistoryLength = DockStore.chatHistory.length;
 
-    DockStore.subscribe(() => {
+    this.detachFromStore = DockStore.subscribe(() => {
       this.isStateDirty = true;
+      this.handleStoreActivity();
       this.ensureAnimationLoop();
     });
+
+    this.scheduleAbsenceTimer();
   }
 
   private initializeDom(): void {
@@ -162,6 +204,7 @@ export class ZavorthDockController {
       uploadedFileName: DockStore.droppedFile?.name,
       uploadProgressFraction: DockStore.uploadProgress,
       pendingApprovalCommand: DockStore.pendingApproval?.command,
+      pendingApprovalDiffSnippet: DockStore.pendingApproval?.diffSnippet,
       systemNotificationMessage: DockStore.systemNote ?? undefined,
       chatMessages: DockStore.chatHistory,
       isAgentThinking: DockStore.moodOverride === 'thinking',
@@ -212,20 +255,25 @@ export class ZavorthDockController {
 
   private initializeInputHandlers(): void {
     this.wakeSensorStrip.addEventListener('mouseenter', () => {
+      this.noteUserInteraction();
       this.stateMachine.handlePointerEnter();
     });
 
     this.dockShell.addEventListener('mouseenter', () => {
       this.isPointerInside = true;
+      DockAudioFeedback.playCue('hover');
+      this.noteUserInteraction();
       this.stateMachine.handlePointerEnter();
     });
 
     this.dockShell.addEventListener('mouseleave', () => {
       this.isPointerInside = false;
+      this.noteUserInteraction();
       this.stateMachine.handlePointerLeave();
     });
 
     this.dockShell.addEventListener('click', (event: MouseEvent) => {
+      this.noteUserInteraction();
       if (this.stateMachine.state === 'compact') {
         DockAudioFeedback.playCue('open');
         this.stateMachine.handleClick();
@@ -236,11 +284,13 @@ export class ZavorthDockController {
     this.dockShell.addEventListener('dragover', (event: DragEvent) => {
       event.preventDefault();
       DockStore.fileDragOver = true;
+      this.noteUserInteraction();
       DockStore.notify();
     });
 
     this.dockShell.addEventListener('dragleave', () => {
       DockStore.fileDragOver = false;
+      this.noteUserInteraction();
       DockStore.notify();
     });
 
@@ -249,11 +299,13 @@ export class ZavorthDockController {
       DockStore.fileDragOver = false;
       const file = event.dataTransfer?.files[0];
       if (file) {
+        DockAudioFeedback.playCue('attach');
         DockStore.droppedFile = { name: file.name, path: (file as unknown as { path?: string }).path };
         DockStore.setView('uploading');
         this.startIngestionChoreography();
       }
       DockStore.notify();
+      this.noteUserInteraction();
     });
   }
 
@@ -262,6 +314,111 @@ export class ZavorthDockController {
     this.ingestionTimelineSeconds = 1.6;
     DockAudioFeedback.playCue('gulp');
     this.particleRenderer.spawnAuraBurst(DOCK_GEOMETRY.EXPANDED_STAGE_WIDTH / 2, 80, 24);
+  }
+
+  private noteUserInteraction(): void {
+    this.wakeFromSleep();
+    this.scheduleAbsenceTimer();
+  }
+
+  private handleStoreActivity(): void {
+    this.syncSwarmFleet();
+    this.handleChatHistoryGrowth();
+    if (this.hasAgentActivity()) {
+      this.wakeFromSleep();
+      this.scheduleAbsenceTimer();
+    }
+  }
+
+  private hasAgentActivity(): boolean {
+    return DockStore.tasks.some((task) => task.isActive());
+  }
+
+  private handleChatHistoryGrowth(): void {
+    const currentLength = DockStore.chatHistory.length;
+    if (currentLength > this.lastChatHistoryLength) {
+      DockAudioFeedback.playCue('tick');
+      this.wakeFromSleep();
+      this.scheduleAbsenceTimer();
+    }
+    this.lastChatHistoryLength = currentLength;
+  }
+
+  private scheduleAbsenceTimer(): void {
+    if (this.absenceTimerId !== null) {
+      window.clearTimeout(this.absenceTimerId);
+    }
+    this.absenceTimerId = window.setTimeout(() => {
+      this.absenceTimerId = null;
+      if (this.canEnterSleep()) {
+        this.enterSleep();
+      } else {
+        this.scheduleAbsenceTimer();
+      }
+    }, Math.max(1, DockStore.settings.absenceInterval) * 1000);
+  }
+
+  private canEnterSleep(): boolean {
+    return (
+      !this.isAsleep &&
+      !this.isPointerInside &&
+      !this.isIngestionActive &&
+      DockStore.pendingApproval === null &&
+      !this.hasAgentActivity()
+    );
+  }
+
+  private enterSleep(): void {
+    this.isAsleep = true;
+    this.lastSleepFrameMs = 0;
+    DockStore.moodOverride = 'sleeping';
+    this.ensureAnimationLoop();
+  }
+
+  private clearSleepOverride(): void {
+    this.isAsleep = false;
+    if (DockStore.moodOverride === 'sleeping') {
+      DockStore.moodOverride = null;
+    }
+  }
+
+  private wakeFromSleep(): void {
+    if (!this.isAsleep) return;
+    this.clearSleepOverride();
+    this.ensureAnimationLoop();
+  }
+
+  private syncSwarmFleet(): void {
+    const activeTaskCount = DockStore.tasks.filter((task) => task.isActive()).length;
+    this.sentinelEngine.setSubagentCount(Math.min(SWARM_COUNT_CEILING, activeTaskCount));
+  }
+
+  private shouldSkipSleepFrame(nowMs: number): boolean {
+    if (nowMs - this.lastSleepFrameMs < SLEEP_FRAME_INTERVAL_MS) return true;
+    this.lastSleepFrameMs = nowMs;
+    return false;
+  }
+
+  private playMoodTransitionCues(mood: SentinelMood): void {
+    const cue = MOOD_AUDIO_CUES[mood];
+    if (cue) {
+      DockAudioFeedback.playCue(cue);
+    }
+    if (mood === 'finished') {
+      this.scheduleProudCue();
+    }
+  }
+
+  private scheduleProudCue(): void {
+    if (this.proudCueTimerId !== null) {
+      window.clearTimeout(this.proudCueTimerId);
+    }
+    this.proudCueTimerId = window.setTimeout(() => {
+      this.proudCueTimerId = null;
+      if (this.lastResolvedMood === 'finished') {
+        DockAudioFeedback.playCue('proud');
+      }
+    }, FINISHED_CELEBRATION_MS);
   }
 
   private handleStateTransition(previous: DockPresenceState, next: DockPresenceState): void {
@@ -274,6 +431,9 @@ export class ZavorthDockController {
       DockAudioFeedback.playCue('open');
     } else if (next === 'hidden') {
       DockAudioFeedback.playCue('close');
+    } else if (next === 'greeting') {
+      DockAudioFeedback.playCue('greet');
+      this.stateMachine.notifyGreetingFinished();
     }
 
     this.syncPhysicalDimensions(false);
@@ -349,6 +509,15 @@ export class ZavorthDockController {
   }
 
   private renderAnimationFrame(nowMs: number): void {
+    if (!this.isRunning) return;
+
+    const mode = this.resolveModeFromPresence(this.stateMachine.state);
+
+    if (this.isAsleep && mode !== 'hidden' && this.shouldSkipSleepFrame(nowMs)) {
+      requestAnimationFrame((ts) => this.renderAnimationFrame(ts));
+      return;
+    }
+
     const deltaSeconds = Math.min(0.05, (nowMs - this.lastFrameTimestamp) / 1000);
     this.lastFrameTimestamp = nowMs;
 
@@ -369,7 +538,6 @@ export class ZavorthDockController {
     this.dockShell.style.transform = `translateX(-50%)`;
     this.dockShell.style.borderRadius = `0 0 ${currentRadius}px ${currentRadius}px`;
 
-    const mode = this.resolveModeFromPresence(this.stateMachine.state);
     this.dockShell.classList.toggle('is-compact', mode === 'compact');
     this.dockShell.classList.toggle('is-expanded', mode === 'expanded');
     this.dockShell.classList.toggle('is-hidden', mode === 'hidden');
@@ -397,19 +565,14 @@ export class ZavorthDockController {
     this.sentinelCanvas.style.left = `${botX - w / 2}px`;
     this.sentinelCanvas.style.top = `${botY - BOT_OVERHANG / 2 - hCss / 2}px`;
 
-    let mood: SentinelMood = DockStore.moodOverride ?? 'idle';
-    if (!DockStore.moodOverride) {
-      if (DockStore.activeView === 'approval') {
-        mood = 'approval';
-      } else if (DockStore.activeView === 'question') {
-        mood = 'question';
-      } else if (DockStore.activeView === 'error') {
-        mood = 'error';
-      } else if (DockStore.activeView === 'searching') {
-        mood = 'searching';
-      } else if (DockStore.focusTask?.isActive()) {
-        mood = 'working';
-      }
+    const mood = resolveSentinelMood(
+      DockStore.moodOverride,
+      DockStore.activeView,
+      DockStore.focusTask?.isActive() ?? false,
+    );
+    if (mood !== this.lastResolvedMood) {
+      this.lastResolvedMood = mood;
+      this.playMoodTransitionCues(mood);
     }
     this.sentinelEngine.isMini = mode === 'compact';
     this.sentinelEngine.particleOverhang = BOT_OVERHANG;
@@ -438,6 +601,7 @@ export class ZavorthDockController {
     }
 
     // Subagent mini avatars
+    this.syncSwarmFleet();
     syncMiniSentinelStates(DockStore.tasks);
     renderMiniSentinels(deltaSeconds);
 
@@ -501,7 +665,17 @@ export class ZavorthDockController {
 
   destroy(): void {
     this.isRunning = false;
+    this.detachFromStore();
+    this.clearSleepOverride();
     this.stateMachine.clearAllTimers();
+    if (this.absenceTimerId !== null) {
+      window.clearTimeout(this.absenceTimerId);
+      this.absenceTimerId = null;
+    }
+    if (this.proudCueTimerId !== null) {
+      window.clearTimeout(this.proudCueTimerId);
+      this.proudCueTimerId = null;
+    }
     this.wakeSensorStrip.remove();
     this.dockShell.remove();
   }

@@ -8,6 +8,7 @@ export interface HitlApprovalRequest {
   command: string;
   description?: string;
   serverRequestId?: string;
+  diffSnippet?: string;
 }
 
 export interface PromptChatMessage {

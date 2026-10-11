@@ -38,6 +38,9 @@ export function IslandApp() {
           command: payload.approvalRequest.command,
           description: payload.approvalRequest.description,
           serverRequestId: payload.approvalRequest.serverRequestId,
+          ...(payload.approvalRequest.diffSnippet
+            ? { diffSnippet: payload.approvalRequest.diffSnippet }
+            : {}),
         };
         DockStore.isPinned = true;
         controller.stateMachine.isPinned = true;
@@ -86,6 +89,17 @@ export function IslandApp() {
       } else {
         DockStore.updateTaskState('session_main', 'idle', 'Standby / Ready');
       }
+
+      // 4. Mirror the active chat transcript into the dock prompt view.
+      // Entry shape matches PromptChatMessage (id/role/content) exactly.
+      if (payload.chatHistory) {
+        DockStore.chatHistory = payload.chatHistory;
+      }
+
+      // 5. Sentinel mood override — the main window flags a provider rate
+      // limit on the active session's latest failed turn; anything newer
+      // clears the override back to the derived mood.
+      DockStore.moodOverride = payload.moodOverride ?? null;
 
       DockStore.notify();
     });

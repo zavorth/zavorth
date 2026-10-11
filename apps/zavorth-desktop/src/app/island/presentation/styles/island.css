@@ -935,6 +935,28 @@ body {
   user-select: text;
 }
 
+.z-dock-diff {
+  font: 400 11px/1.55 var(--z-dock-mono);
+  color: var(--z-dock-ink-muted);
+  background: var(--z-dock-card-flat);
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--z-dock-border);
+  margin: 0 0 6px;
+  max-height: 96px;
+  overflow: auto;
+  white-space: pre;
+  user-select: text;
+}
+
+.z-dock-diff-line--add {
+  color: #34d399;
+}
+
+.z-dock-diff-line--del {
+  color: #f87171;
+}
+
 .z-dock-badge {
   display: inline-flex;
   align-items: center;

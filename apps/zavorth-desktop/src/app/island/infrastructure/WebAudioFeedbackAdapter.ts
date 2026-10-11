@@ -1,3 +1,6 @@
+// Deliberately orphan cues — no dock state transition maps to them today, so
+// they stay reserved for direct emote invocations: slap, annoyed, love, wink,
+// yawn (plus work and pop, which no presenter currently triggers).
 export const DOCK_AUDIO_CUES = [
   'peek',
   'open',
