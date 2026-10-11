@@ -17,11 +17,55 @@ import type {
   SandboxPathVerdict,
 } from '../../../../workspace/index.js';
 
+/**
+ * Validates property keys to prevent prototype pollution (__proto__, constructor, prototype)
+ * and dangerous executable event handler attributes (on*).
+ */
+export function isSafePropertyKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (lower === '__proto__' || lower === 'constructor' || lower === 'prototype') {
+    return false;
+  }
+  if (/^on[a-z]/i.test(key)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Detects dangerous script injection payloads and executable URI protocols.
+ */
+export function containsDangerousInjection(content?: string): boolean {
+  if (!content || typeof content !== 'string') return false;
+  const lower = content.toLowerCase();
+  if (
+    lower.includes('<script') ||
+    lower.includes('javascript:') ||
+    lower.includes('data:text/html') ||
+    lower.includes('vbscript:')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export const NodePatchTargetSchema = z.object({
   nodeId: z.string().min(1),
   componentPath: z.string().min(1),
-  props: z.record(z.string(), z.unknown()).optional(),
-  content: z.string().optional(),
+  props: z
+    .record(
+      z.string().refine((k) => isSafePropertyKey(k), {
+        message: 'Prohibited property key: potential prototype pollution or dangerous event handler attribute',
+      }),
+      z.unknown(),
+    )
+    .optional(),
+  content: z
+    .string()
+    .refine((val) => !containsDangerousInjection(val), {
+      message: 'Prohibited content: potential script injection or unsafe executable URI',
+    })
+    .optional(),
   action: z.enum(['replace', 'update-props', 'remove']).optional(),
 });
 export type NodePatchTarget = z.infer<typeof NodePatchTargetSchema>;
@@ -63,6 +107,11 @@ export type CodeSyncResult =
       readonly success: false;
       readonly status: 'BLOCKED_SECURITY';
       readonly verdict: SandboxPathVerdict;
+      readonly error: string;
+    }
+  | {
+      readonly success: false;
+      readonly status: 'SECURITY_VIOLATION';
       readonly error: string;
     }
   | {

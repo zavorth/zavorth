@@ -176,11 +176,19 @@ describe('Chaos & Stress Suite — ArtifactMonolithicVolume (PLANO-N Phase 2)', 
     const receivedEvents: string[] = [];
     let reqRef: http.ClientRequest | null = null;
 
+    let resolveConnected: () => void = () => {};
+    const connectedPromise = new Promise<void>((res) => {
+      resolveConnected = res;
+    });
+
     const ssePromise = new Promise<void>((resolve, reject) => {
       reqRef = http.get(eventsUrl!, (res) => {
         res.on('data', (chunk) => {
           const text = chunk.toString();
           receivedEvents.push(text);
+          if (text.includes('connected')) {
+            resolveConnected();
+          }
           if (text.includes('CANVAS_PATCH_NODE')) {
             resolve();
           }
@@ -190,8 +198,8 @@ describe('Chaos & Stress Suite — ArtifactMonolithicVolume (PLANO-N Phase 2)', 
       reqRef.on('error', reject);
     });
 
-    // Wait for SSE handshake connection
-    await new Promise((r) => setTimeout(r, 80));
+    // Wait for SSE handshake connection confirmation
+    await connectedPromise;
 
     // Broadcast surgical node patch
     const delivered = previewServer.broadcastPatchNode(session.sessionId, {
