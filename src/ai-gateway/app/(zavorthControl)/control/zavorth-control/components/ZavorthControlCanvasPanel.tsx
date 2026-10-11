@@ -1740,21 +1740,20 @@ export function ZavorthControlCanvasPanel({
 
           {/* Node badge & dimensions header */}
           <div
-            className="zv-bounding-box-header absolute -top-9 left-0 flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-950/90 border border-white/12 backdrop-blur-xl text-[11px] font-sans text-zinc-300 pointer-events-auto select-none shadow-xl"
+            className="zv-bounding-box-header absolute -top-10 left-0 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-zinc-950/90 border border-white/15 backdrop-blur-xl text-xs font-sans text-zinc-200 pointer-events-auto select-none shadow-2xl glass-pill"
             data-testid="zv-bounding-box-badge"
           >
-            <span className="flex items-center gap-1.5 text-zinc-200 font-medium tracking-normal">
-              <span className="text-violet-400 text-[10px]">⟡</span>
+            <span className="flex items-center gap-1.5 text-white font-medium tracking-normal">
               <span>{getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}</span>
             </span>
-            <span className="text-zinc-500 text-[10px] pl-1.5 border-l border-white/10 tabular-nums font-mono">
+            <span className="text-zinc-400 text-[10px] pl-2 border-l border-white/15 tabular-nums font-mono">
               {effectiveInspectedElement.dimensions?.width ?? 280} × {effectiveInspectedElement.dimensions?.height ?? 44}
             </span>
 
             {/* Vector micro-icon trigger ⟡ attached to top */}
             <button
               type="button"
-              className="zv-selection-trigger-pin ml-1 px-2 py-0.5 text-zinc-300 hover:text-white transition-all cursor-pointer rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 inline-flex items-center gap-1 text-[10.5px] font-medium"
+              className="zv-selection-trigger-pin ml-1.5 px-2.5 py-1 text-zinc-200 hover:text-white transition-all cursor-pointer rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/15 inline-flex items-center gap-1.5 text-xs font-medium active:scale-95 shadow-sm"
               data-testid="zv-selection-trigger-pin"
               title={t('studio.microInput.editElement', 'Edit element')}
               aria-label={t('studio.microInput.editElement', 'Edit element')}
@@ -1763,7 +1762,7 @@ export function ZavorthControlCanvasPanel({
                 setIsMicroInputOpen(true);
               }}
             >
-              <span className="text-[11px] leading-none select-none font-semibold text-violet-300">⟡</span>
+              <span className="text-[12px] leading-none select-none font-semibold text-white">⟡</span>
               <span>{t('studio.microInput.edit', 'Edit')}</span>
             </button>
           </div>
@@ -1779,6 +1778,31 @@ export function ZavorthControlCanvasPanel({
               onClose={() => {
                 setIsMicroInputOpen(false);
                 setMicroInputText('');
+              }}
+              onLiveChange={(nodeId, updatedText) => {
+                try {
+                  const iframes = document.querySelectorAll('iframe.zv-canvas-variant-iframe');
+                  iframes.forEach((iframe) => {
+                    try {
+                      const doc = (iframe as HTMLIFrameElement).contentDocument;
+                      if (doc) {
+                        const el =
+                          doc.getElementById(nodeId) ||
+                          doc.querySelector(`[data-node-id="${nodeId}"]`) ||
+                          (effectiveInspectedElement?.selector
+                            ? doc.querySelector(effectiveInspectedElement.selector)
+                            : null);
+                        if (el) {
+                          el.textContent = updatedText;
+                        }
+                      }
+                    } catch {
+                      // Skip if cross-origin boundary
+                    }
+                  });
+                } catch {
+                  // Silent preview degradation
+                }
               }}
               isStreaming={ghostCursor?.isStreaming}
               streamingToken={ghostCursor?.streamingToken}
@@ -3565,7 +3589,7 @@ export function ZavorthControlCanvasPanel({
                                   <iframe
                                     className="zv-canvas-variant-iframe zv-studio-prototype-iframe"
                                     title={`Preview ${variant.label || variant.name || variant.id}`}
-                                    sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
+                                    sandbox="allow-scripts allow-same-origin"
                                     src={variant.previewUrl || previewUrl || undefined}
                                     srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                   />
@@ -3597,7 +3621,7 @@ export function ZavorthControlCanvasPanel({
                                 <iframe
                                   className="zv-canvas-variant-iframe zv-studio-prototype-iframe"
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
-                                  sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
+                                  sandbox="allow-scripts allow-same-origin"
                                   src={variant.previewUrl || previewUrl || undefined}
                                   srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || (variant as any).previewHtml || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                 />
@@ -3615,7 +3639,7 @@ export function ZavorthControlCanvasPanel({
                                 <iframe
                                   className="zv-canvas-variant-iframe"
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
-                                  sandbox="allow-scripts"
+                                  sandbox="allow-scripts allow-same-origin"
                                   srcDoc={variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)}
                                 />
                               )

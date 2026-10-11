@@ -30,6 +30,7 @@ export interface ZavorthMalleableEditorProps {
   transform: CanvasTransformMatrix;
   onCommit: (nodeId: string, updatedText: string) => Promise<void> | void;
   onClose: () => void;
+  onLiveChange?: (nodeId: string, updatedText: string) => void;
   isStreaming?: boolean;
   streamingToken?: string;
   t?: (key: string, fallback: string) => string;
@@ -42,7 +43,7 @@ export interface ZavorthMalleableEditorProps {
  * High-Density 3D Parallax & Magnetic Proximity Glass Panel:
  * - GPU-composited translate3d projection matrix relative to Canvas pan & zoom.
  * - RequestAnimationFrame throttled 3D tilt and proximity spotlight (Zero Layout Thrashing).
- * - Auto-expanding malleable textarea with keyboard isolation and CRDT commit bridge.
+ * - Auto-expanding malleable textarea with live WYSIWYG canvas updates (PowerPoint style).
  * - Live token-by-token streaming synchronization for AI agent generation.
  */
 export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps> = ({
@@ -50,6 +51,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
   transform,
   onCommit,
   onClose,
+  onLiveChange,
   isStreaming = false,
   streamingToken = '',
   t,
@@ -160,12 +162,19 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
       return;
     }
 
-    // Escape: Dismiss editor while preserving node selection
+    // Escape: Dismiss editor while reverting live preview and preserving node selection
     if (e.key === 'Escape') {
       e.preventDefault();
-      onClose();
+      handleCancel();
     }
   };
+
+  const handleCancel = useCallback(() => {
+    if (onLiveChange && target) {
+      onLiveChange(target.id, target.initialValue);
+    }
+    onClose();
+  }, [onClose, onLiveChange, target]);
 
   const handleCommit = async () => {
     if (!target || isSubmitting) return;
@@ -179,12 +188,6 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
 
   if (!target) return null;
 
-  // Canvas Matrix Projection relative to Pan & Zoom
-  const { panX, panY, zoom } = transform;
-  const screenX = target.rect.x * zoom + panX;
-  const screenY = (target.rect.y + target.rect.height) * zoom + panY + 12;
-  const badgeY = target.rect.y * zoom + panY - 34;
-
   return (
     <>
       {/* Malleable 3D High-Density Glass Panel */}
@@ -197,34 +200,41 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
         style={{
           top: 'calc(100% + 14px)',
           left: 0,
-          width: '360px',
+          width: '400px',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
           ref={panelRef}
-          className="relative rounded-2xl p-3 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300 zavorth-malleable-panel"
+          className="malleable-glass-panel glass-grain zavorth-malleable-panel relative rounded-2xl p-4 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300"
           data-testid="zv-malleable-panel"
         >
+          {/* Ambient Decorative Halo */}
+          <div className="absolute -top-10 -right-10 w-28 h-28 bg-white/5 rounded-full blur-2xl pointer-events-none" />
+
           {/* Header */}
-          <div className="flex items-center justify-between mb-2 px-0.5">
-            <span className="text-[11px] font-medium text-zinc-300 tracking-tight">
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <span className="text-xs font-semibold text-white/90 tracking-tight">
               {translate('studio.malleable.title', 'Edit element')}
             </span>
-            <span className="text-[10px] font-mono text-zinc-400 bg-white/[0.05] border border-white/10 px-1.5 py-0.2 rounded">
-              #{target.id}
+            <span className="text-[10px] font-mono text-zinc-400 bg-white/[0.08] border border-white/10 px-2.5 py-0.5 rounded-full">
+              {target.label}
             </span>
           </div>
 
           {/* Malleable Textarea Wrapper */}
-          <div className="rounded-lg p-2 mb-2.5 bg-black/60 border border-white/[0.08] focus-within:border-white/25 focus-within:bg-black/80 transition-colors">
+          <div className="malleable-input-wrapper rounded-xl p-2.5 mb-3 bg-black/60 border border-white/[0.08] focus-within:border-white/25 focus-within:bg-black/80 transition-colors">
             <textarea
               ref={textareaRef}
               rows={1}
               value={draftText}
               onChange={(e) => {
-                setDraftText(e.target.value);
+                const newText = e.target.value;
+                setDraftText(newText);
                 resizeTextarea();
+                if (onLiveChange && target) {
+                  onLiveChange(target.id, newText);
+                }
               }}
               onKeyDown={handleKeyDown}
               placeholder={translate(
@@ -232,15 +242,15 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
                 'What would you like to change?',
               )}
               autoFocus
-              className="zv-micro-input-field zv-malleable-textarea w-full bg-transparent text-[12.5px] text-zinc-100 placeholder-zinc-500 focus:outline-none font-sans leading-relaxed resize-none overflow-y-hidden"
+              className="auto-expand-textarea zv-micro-input-field zv-malleable-textarea w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none font-sans leading-relaxed resize-none overflow-y-hidden"
               data-testid="zv-micro-input-field"
-              style={{ minHeight: '38px', maxHeight: '280px' }}
+              style={{ minHeight: '44px', maxHeight: '280px' }}
             />
           </div>
 
-          {/* Footer Actions */}
-          <div className="flex items-center justify-between pt-1 border-t border-white/[0.06]">
-            <span className="text-[10px] font-mono text-zinc-500">
+          {/* Footer Action */}
+          <div className="flex items-center justify-end pt-1">
+            <span className="sr-only">
               {translate('studio.malleable.escDiscard', 'Esc')}
             </span>
 
@@ -248,7 +258,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
               type="button"
               onClick={() => void handleCommit()}
               disabled={isSubmitting || draftText.trim() === ''}
-              className="zv-micro-input-commit-btn zv-malleable-apply-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-medium text-zinc-100 bg-white/10 hover:bg-white/15 border border-white/15 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
+              className="btn-glass zv-micro-input-commit-btn zv-malleable-apply-btn px-4 py-1.5 rounded-lg font-medium text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               data-testid="zv-malleable-apply-btn"
               title={translate('studio.microInput.apply', 'Apply')}
             >
@@ -257,7 +267,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
                   ? translate('studio.malleable.applying', 'Applying...')
                   : translate('studio.microInput.apply', 'Apply')}
               </span>
-              <kbd className="text-[9px] font-mono text-zinc-400 bg-black/30 border border-white/10 px-1 rounded">
+              <kbd className="text-[9px] font-mono opacity-60 bg-black/10 px-1 rounded">
                 ⌘↵
               </kbd>
             </button>
