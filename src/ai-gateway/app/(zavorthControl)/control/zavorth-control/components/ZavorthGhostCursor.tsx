@@ -106,7 +106,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
   }
 
   return (
-    <div className={`pointer-events-none absolute inset-0 z-50 overflow-hidden ${className}`}>
+    <div className={`pointer-events-none absolute inset-0 z-30 overflow-hidden ${className}`}>
       {/* Active Node Selection Ring with Subtle Breathing Glow */}
       {bounds && (
         <motion.div
