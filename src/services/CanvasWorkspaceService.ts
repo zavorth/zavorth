@@ -61,6 +61,7 @@ type CanvasWorkspaceRuntime = {
   readFileSync?: typeof fs.readFileSync;
   writeFileSync?: typeof fs.writeFileSync;
   mkdirSync?: typeof fs.mkdirSync;
+  collaborativeMode?: boolean;
 };
 
 type CanvasProjectionSources = {
@@ -98,6 +99,7 @@ export class CanvasWorkspaceService {
   private readonly readFileSync: typeof fs.readFileSync;
   private readonly writeFileSync: typeof fs.writeFileSync;
   private readonly mkdirSync: typeof fs.mkdirSync;
+  private readonly collaborativeMode: boolean;
 
   constructor(runtime: CanvasWorkspaceRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -124,6 +126,7 @@ export class CanvasWorkspaceService {
     this.readFileSync = runtime.readFileSync || fs.readFileSync.bind(fs);
     this.writeFileSync = runtime.writeFileSync || fs.writeFileSync.bind(fs);
     this.mkdirSync = runtime.mkdirSync || fs.mkdirSync.bind(fs);
+    this.collaborativeMode = Boolean(runtime.collaborativeMode);
   }
 
   public async buildSnapshot(input: {
@@ -329,31 +332,47 @@ export class CanvasWorkspaceService {
     entityId: string;
     owner: string;
     ttlMs?: number | null;
+    collaborative?: boolean;
   }): Promise<CanvasPlanResult & { lock: CanvasLock | null }> {
+    const isCollaborative = Boolean(input.collaborative ?? this.collaborativeMode);
     const entityId = this.normalizeEntityId(input.entityId);
     const owner = String(input.owner || '').trim() || 'operator';
     const document = this.pruneExpiredLocks(this.readDocument());
     const existing = document.locks.find((entry) => entry.entityId === entityId && entry.owner !== owner);
     const snapshot = await this.buildSnapshot();
     const entity = snapshot.entities.find((entry) => entry.id === entityId) || null;
-    if (!entity || existing) {
+    if (!entity) {
       return {
         generatedAt: this.now().toISOString(),
         status: 'blocked',
         ok: false,
-        summary: existing ? `Entity is already locked by ${existing.owner}.` : 'Canvas entity not found for lock.',
+        summary: 'Canvas entity not found for lock.',
+        mutationPlan: null,
+        entity: null,
+        snapshot,
+        lock: null,
+      };
+    }
+    if (existing && !isCollaborative) {
+      return {
+        generatedAt: this.now().toISOString(),
+        status: 'blocked',
+        ok: false,
+        summary: `Entity is already locked by ${existing.owner}.`,
         mutationPlan: null,
         entity,
         snapshot,
-        lock: existing || null,
+        lock: existing,
       };
     }
     const plan = this.createCanvasPlan({
       entity,
       actionId: 'acquire-lock',
-      title: `Lightweight lock on ${entity.title}`,
-      summary: 'Lightweight collaborative lock for spatial canvas editing.',
-      payload: { entityId, owner },
+      title: isCollaborative ? `Collaborative lease on ${entity.title}` : `Lightweight lock on ${entity.title}`,
+      summary: isCollaborative
+        ? 'Collaborative peer lease under CRDT context without pessimistic blocking.'
+        : 'Lightweight collaborative lock for spatial canvas editing.',
+      payload: { entityId, owner, collaborative: isCollaborative },
       requestedBy: owner,
       sourceSurface: 'workspace-canvas',
       approvalRequired: false,
@@ -373,7 +392,7 @@ export class CanvasWorkspaceService {
       actor: owner,
       entityId,
       event: 'canvas.lock-acquired',
-      summary: `Lock acquired by ${owner}.`,
+      summary: isCollaborative ? `Collaborative peer lease acquired by ${owner}.` : `Lock acquired by ${owner}.`,
       mutationPlanId: plan.id,
     });
     this.writeDocument(document);
@@ -381,7 +400,7 @@ export class CanvasWorkspaceService {
       generatedAt: this.now().toISOString(),
       status: 'planned',
       ok: true,
-      summary: `Lock acquired by ${owner}.`,
+      summary: isCollaborative ? `Collaborative lease acquired by ${owner}.` : `Lock acquired by ${owner}.`,
       mutationPlan: plan,
       entity,
       snapshot: await this.buildSnapshot(),
@@ -392,6 +411,7 @@ export class CanvasWorkspaceService {
   public async releaseLock(input: {
     entityId: string;
     owner: string;
+    collaborative?: boolean;
   }): Promise<CanvasPlanResult> {
     const entityId = this.normalizeEntityId(input.entityId);
     const owner = String(input.owner || '').trim() || 'operator';

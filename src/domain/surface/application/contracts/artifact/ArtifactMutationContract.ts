@@ -13,6 +13,11 @@ import type {
   ArtifactNode,
   ArtifactAesthetic,
 } from './ArtifactTreeContract.js';
+import {
+  isSafePropertyKey,
+  sanitizeNodeProps,
+  countTotalNodes,
+} from './ArtifactTreeContract.js';
 
 export const ArtifactMutationOpSchema = z.enum([
   'replace-node',
@@ -239,9 +244,31 @@ export function applyArtifactMutation(
   switch (mutation.op) {
     case 'replace-node': {
       const payloadNode = mutation.payload as Partial<ArtifactNode>;
+      if (payloadNode?.props) {
+        for (const key of Object.keys(payloadNode.props)) {
+          if (!isSafePropertyKey(key)) {
+            return {
+              success: false,
+              updatedTree: tree,
+              diffHash,
+              error: `SecurityViolation: prohibited prop key "${key}" (prototype pollution or script injection)`,
+            };
+          }
+        }
+      }
+      if (payloadNode?.children && countTotalNodes(payloadNode.children) > 500) {
+        return {
+          success: false,
+          updatedTree: tree,
+          diffHash,
+          error: 'QuotaExceeded: atomic mutation payload exceeds maximum limit of 500 nodes',
+        };
+      }
+
       const updateRes = updateNodeRecursively(tree.nodes, targetId, (existing) => ({
         ...existing,
         ...payloadNode,
+        props: payloadNode?.props ? sanitizeNodeProps(payloadNode.props) : existing.props,
         nodeId: existing.nodeId, // Invariant: nodeId remains fixed
         evidence: {
           lastEditedBy: `agent:${mutation.correlation.runId}`,
@@ -264,9 +291,21 @@ export function applyArtifactMutation(
 
     case 'update-props': {
       const newProps = (mutation.payload as Record<string, string | number | boolean | null>) || {};
+      for (const key of Object.keys(newProps)) {
+        if (!isSafePropertyKey(key)) {
+          return {
+            success: false,
+            updatedTree: tree,
+            diffHash,
+            error: `SecurityViolation: prohibited prop key "${key}" (prototype pollution or script injection)`,
+          };
+        }
+      }
+
+      const sanitizedProps = sanitizeNodeProps(newProps);
       const updateRes = updateNodeRecursively(tree.nodes, targetId, (existing) => ({
         ...existing,
-        props: { ...existing.props, ...newProps },
+        props: { ...existing.props, ...sanitizedProps },
         evidence: {
           lastEditedBy: `agent:${mutation.correlation.runId}`,
           rev: existing.evidence.rev + 1,
@@ -311,6 +350,27 @@ export function applyArtifactMutation(
           error: `Invalid newNode payload for ${mutation.op}`,
         };
       }
+      if (countTotalNodes([newNode]) > 500) {
+        return {
+          success: false,
+          updatedTree: tree,
+          diffHash,
+          error: 'QuotaExceeded: atomic mutation payload exceeds maximum limit of 500 nodes',
+        };
+      }
+      if (newNode.props) {
+        for (const key of Object.keys(newNode.props)) {
+          if (!isSafePropertyKey(key)) {
+            return {
+              success: false,
+              updatedTree: tree,
+              diffHash,
+              error: `SecurityViolation: prohibited prop key "${key}" (prototype pollution or script injection)`,
+            };
+          }
+        }
+      }
+
       const insertPos = mutation.op === 'insert-before' ? 'before' : 'after';
       const insertRes = insertSiblingRecursively(tree.nodes, targetId, newNode, insertPos);
       if (!insertRes.inserted) {

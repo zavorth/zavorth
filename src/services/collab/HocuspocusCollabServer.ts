@@ -13,7 +13,18 @@
 import type http from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, WebSocket } from 'ws';
-import { Hocuspocus, type onAuthenticatePayload, type onLoadDocumentPayload, type onStoreDocumentPayload, type onAwarenessUpdatePayload, type onDisconnectPayload, type onChangePayload } from '@hocuspocus/server';
+import {
+  Hocuspocus,
+  type onAuthenticatePayload,
+  type onLoadDocumentPayload,
+  type onStoreDocumentPayload,
+  type onAwarenessUpdatePayload,
+  type onDisconnectPayload,
+  type onChangePayload,
+  type beforeHandleMessagePayload,
+  type beforeHandleAwarenessPayload,
+  type DirectConnection,
+} from '@hocuspocus/server';
 import * as Y from 'yjs';
 import {
   parseCrdtDocumentName,
@@ -33,6 +44,7 @@ export interface HocuspocusCollabServerOptions {
   readonly actorRegistryService?: ActorRegistryService;
   readonly sessionPresenceService?: SessionPresenceService;
   readonly evictionPolicy?: Partial<CrdtRoomEvictionPolicy>;
+  readonly diskDebounceMs?: number;
   readonly authValidator?: (token: string, documentName: string) => Promise<{
     actorId: string;
     displayName: string;
@@ -48,6 +60,64 @@ export interface CollabConnectionContext {
   };
   tenantId: string;
   documentId: string;
+  isDirect?: boolean;
+}
+
+/**
+ * Debounced Disk Syncer (SSD Throttling):
+ * Throttles frequent CRDT state emissions to disk (tree.json, index.html)
+ * with a 500ms - 1000ms window to protect local storage during typing.
+ */
+export class DebouncedDiskSyncer {
+  private readonly pendingWrites = new Map<string, { timeout: NodeJS.Timeout; syncFn: () => Promise<void> | void }>();
+  private readonly debounceMs: number;
+
+  public constructor(debounceMs: number = 750) {
+    this.debounceMs = Math.max(500, Math.min(debounceMs, 2000));
+  }
+
+  public schedule(key: string, syncFn: () => Promise<void> | void): void {
+    const existing = this.pendingWrites.get(key);
+    if (existing) {
+      clearTimeout(existing.timeout);
+    }
+
+    const timeout = setTimeout(async () => {
+      this.pendingWrites.delete(key);
+      try {
+        await syncFn();
+      } catch {
+        // Non-fatal write failure
+      }
+    }, this.debounceMs);
+
+    timeout.unref();
+    this.pendingWrites.set(key, { timeout, syncFn });
+  }
+
+  public async flush(key: string): Promise<void> {
+    const existing = this.pendingWrites.get(key);
+    if (existing) {
+      clearTimeout(existing.timeout);
+      this.pendingWrites.delete(key);
+      await existing.syncFn();
+    }
+  }
+
+  public cancel(key: string): void {
+    const existing = this.pendingWrites.get(key);
+    if (existing) {
+      clearTimeout(existing.timeout);
+      this.pendingWrites.delete(key);
+    }
+  }
+
+  public destroy(): void {
+    for (const [_, item] of this.pendingWrites.entries()) {
+      clearTimeout(item.timeout);
+    }
+    this.pendingWrites.clear();
+  }
 }
 
 export class HocuspocusCollabServer {
@@ -57,6 +127,7 @@ export class HocuspocusCollabServer {
   private readonly actorRegistryService?: ActorRegistryService;
   private readonly sessionPresenceService?: SessionPresenceService;
   private readonly evictionPolicy: CrdtRoomEvictionPolicy;
+  private readonly diskSyncer: DebouncedDiskSyncer;
   private readonly authValidator?: (token: string, documentName: string) => Promise<{
     actorId: string;
     displayName: string;
@@ -72,6 +143,7 @@ export class HocuspocusCollabServer {
     this.sessionPresenceService = options.sessionPresenceService;
     this.authValidator = options.authValidator;
     this.evictionPolicy = CrdtRoomEvictionPolicySchema.parse(options.evictionPolicy ?? {});
+    this.diskSyncer = new DebouncedDiskSyncer(options.diskDebounceMs ?? 750);
 
     this.wss = new WebSocketServer({ noServer: true });
 
@@ -79,6 +151,8 @@ export class HocuspocusCollabServer {
       name: 'zavorth-collab',
       quiet: true,
       onAuthenticate: this.handleAuthenticate.bind(this),
+      beforeHandleMessage: this.handleBeforeHandleMessage.bind(this),
+      beforeHandleAwareness: this.handleBeforeHandleAwareness.bind(this),
       onChange: this.handleChange.bind(this),
       onLoadDocument: this.handleLoadDocument.bind(this),
       onStoreDocument: this.handleStoreDocument.bind(this),
@@ -130,6 +204,17 @@ export class HocuspocusCollabServer {
     }
 
     const effectiveToken = token || requestParameters.get('token') || '';
+    const requestedActorId = requestParameters.get('actorId') || '';
+
+    // Anti-Spoofing: fail-closed rejection if external connection attempts to declare an agent origin
+    if (
+      effectiveToken.startsWith(AGENT_ORIGIN_PREFIX) ||
+      effectiveToken.includes('agent:') ||
+      requestedActorId.startsWith(AGENT_ORIGIN_PREFIX) ||
+      requestedActorId.includes('agent:')
+    ) {
+      throw new Error('Forbidden: external WebSocket connections cannot claim agent origin (anti-spoofing)');
+    }
 
     // 1. Custom auth validator override
     if (this.authValidator) {
@@ -173,6 +258,33 @@ export class HocuspocusCollabServer {
       tenantId: parsed.tenantId,
       documentId: parsed.documentId,
     };
+  }
+
+  private async handleBeforeHandleMessage(data: beforeHandleMessagePayload<CollabConnectionContext>): Promise<void> {
+    // 1. Quota check: 2MB max payload per atomic mutation
+    if (data.update && data.update.byteLength > 2 * 1024 * 1024) {
+      throw new Error('PayloadTooLarge: CRDT update exceeds 2MB atomic mutation quota');
+    }
+
+    // 2. Anti-spoofing: if connection is NOT direct (external WebSocket), reject agent actorId
+    const isDirect = Boolean(data.context?.isDirect);
+    const user = data.context?.user;
+    if (!isDirect && user && typeof user.actorId === 'string' && user.actorId.startsWith(AGENT_ORIGIN_PREFIX)) {
+      throw new Error('Forbidden: external WebSocket cannot spoof agent origin');
+    }
+  }
+
+  private async handleBeforeHandleAwareness(data: beforeHandleAwarenessPayload<CollabConnectionContext>): Promise<void> {
+    const isDirect = Boolean(data.context?.isDirect);
+    if (!isDirect) {
+      const states = data.awareness.getStates();
+      for (const [_, state] of states.entries()) {
+        const user = state.user as Record<string, unknown> | undefined;
+        if (user && typeof user['actorId'] === 'string' && user['actorId'].startsWith(AGENT_ORIGIN_PREFIX)) {
+          throw new Error('Forbidden: external WebSocket cannot announce agent presence');
+        }
+      }
+    }
   }
 
   private async handleChange(data: onChangePayload): Promise<void> {
@@ -271,22 +383,27 @@ export class HocuspocusCollabServer {
   public async openAgentPeerConnection(
     tenantId: string,
     documentId: string,
-    runId: string,
-  ): Promise<any> {
+    runId: string = 'zavorth',
+  ): Promise<DirectConnection> {
     const documentName = formatCrdtDocumentName(tenantId, documentId);
     this.cancelEvictionTimer(documentName);
 
     const direct = await this.hocuspocus.openDirectConnection(documentName, {
       user: {
-        actorId: 'agent:zavorth',
+        actorId: `${AGENT_ORIGIN_PREFIX}${runId}`,
         displayName: 'Zavorth Agent',
         role: 'operator' as RoomMemberRole,
       },
       tenantId,
       documentId,
+      isDirect: true,
     });
 
-    return direct;
+    return direct as unknown as DirectConnection;
+  }
+
+  public getDiskSyncer(): DebouncedDiskSyncer {
+    return this.diskSyncer;
   }
 
   public getHocuspocusInstance(): Hocuspocus {
@@ -298,6 +415,7 @@ export class HocuspocusCollabServer {
   }
 
   public async destroy(): Promise<void> {
+    this.diskSyncer.destroy();
     for (const timer of this.evictionTimers.values()) {
       clearTimeout(timer);
     }

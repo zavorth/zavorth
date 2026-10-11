@@ -28,6 +28,7 @@ import type {
   ICrdtArray,
   ICrdtXmlFragment,
 } from './CanvasCrdtContract.js';
+import * as Y from 'yjs';
 
 /**
  * Pure in-memory Map implementation conforming to ICrdtMap.
@@ -117,9 +118,10 @@ class InMemoryCrdtXmlFragment implements ICrdtXmlFragment {
     return this.text;
   }
 
-  public insert(index: number, content: string): void {
+  public insert(index: number, content: string | unknown[]): void {
+    const textToInsert = Array.isArray(content) ? content.map(String).join('') : String(content);
     const clampedIndex = Math.max(0, Math.min(index, this.text.length));
-    this.text = this.text.slice(0, clampedIndex) + content + this.text.slice(clampedIndex);
+    this.text = this.text.slice(0, clampedIndex) + textToInsert + this.text.slice(clampedIndex);
   }
 
   public delete(index: number, length: number): void {
@@ -243,7 +245,17 @@ export function artifactTreeToCrdtDoc(
         if (fragment.length > 0) {
           fragment.delete(0, fragment.length);
         }
-        fragment.insert(0, node.content);
+        if (fragment instanceof InMemoryCrdtXmlFragment) {
+          fragment.insert(0, node.content);
+        } else {
+          try {
+            const xmlText = new Y.XmlText();
+            (fragment as any).insert(0, [xmlText]);
+            xmlText.insert(0, node.content);
+          } catch {
+            fragment.insert(0, node.content);
+          }
+        }
       }
       return serializeNodeForCrdt(node);
     });

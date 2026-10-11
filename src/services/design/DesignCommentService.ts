@@ -30,6 +30,7 @@ import {
 import { renderArtifactTree } from '../../domain/surface/application/renderers/index.js';
 import { logger } from '../../logger.js';
 import { TokenCounter } from '../../monitoring/TokenCounter.js';
+import type { HocuspocusCollabServer } from '../collab/HocuspocusCollabServer.js';
 
 export interface CreateDesignCommentInput {
   readonly sessionId: string;
@@ -66,6 +67,7 @@ export interface DesignCommentRefinementResult {
 export interface DesignCommentServiceOptions {
   readonly sessionService?: CanvasSessionService;
   readonly previewServer?: CanvasPreviewServer;
+  readonly collabServer?: HocuspocusCollabServer;
   readonly selectionBridge?: DesignSelectionBridge;
   readonly llmProvider?: ILlmProvider | null;
   readonly storageDir?: string;
@@ -75,6 +77,7 @@ export interface DesignCommentServiceOptions {
 export class DesignCommentService {
   private readonly sessionService: CanvasSessionService;
   private readonly previewServer: CanvasPreviewServer;
+  private readonly collabServer?: HocuspocusCollabServer;
   private readonly selectionBridge: DesignSelectionBridge;
   private readonly llmProvider: ILlmProvider | null;
   private readonly comments = new Map<string, DesignComment>();
@@ -85,6 +88,7 @@ export class DesignCommentService {
     const apiState = getRuntimeEngineApiState();
     this.sessionService = options?.sessionService ?? apiState.canvasSessions;
     this.previewServer = options?.previewServer ?? apiState.canvasPreviewServer;
+    this.collabServer = options?.collabServer;
     this.selectionBridge = options?.selectionBridge ?? getDefaultDesignSelectionBridge();
     this.llmProvider = options?.llmProvider ?? null;
 
@@ -231,7 +235,31 @@ export class DesignCommentService {
         return null;
       };
 
-      if (!targetNodeId || !findNode(existingTree.nodes, targetNodeId)) {
+      if (targetNodeId && !findNode(existingTree.nodes, targetNodeId)) {
+        logger.info(`[DesignCommentService] Target node "${targetNodeId}" concurrently deleted by operator. Cancelling mutation gracefully.`);
+        const dismissedComment: DesignComment = {
+          ...comment,
+          status: 'dismissed',
+          resolvedAt: new Date().toISOString(),
+        };
+        this.comments.set(comment.id, dismissedComment);
+        this.persistCommentsToDisk();
+        return {
+          comment: dismissedComment,
+          sessionId: session.sessionId,
+          previousAttemptId: targetAttempt.id,
+          newAttemptId: targetAttempt.id,
+          round: targetAttempt.round,
+          previewUrl: targetAttempt.previewUrl || null,
+          targetElement: targetNodeId,
+          usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
+          modifiedFile: 'tree.json',
+          summary: `Mutation cancelled gracefully: node "${targetNodeId}" was deleted concurrently by human operator.`,
+          diffSummary: 'No changes applied (concurrent deletion).',
+        };
+      }
+
+      if (!targetNodeId) {
         targetNodeId = existingTree.nodes[0]?.nodeId || 'root';
       }
 
@@ -318,7 +346,35 @@ export class DesignCommentService {
       };
 
       this.comments.set(comment.id, updatedComment);
-      this.persistCommentsToDisk();
+
+      if (this.collabServer) {
+        // Debounce disk I/O to protect SSD storage (500ms - 1000ms window)
+        this.collabServer.getDiskSyncer().schedule(`session_${session.sessionId}`, () => {
+          this.persistCommentsToDisk();
+        });
+
+        // Open in-memory peer connection and transact with agent origin
+        try {
+          const direct = await this.collabServer.openAgentPeerConnection(
+            'default',
+            session.sessionId,
+            `pin_${comment.id}`,
+          );
+          await direct.transact((doc: any) => {
+            const metaMap = doc.getMap('meta');
+            metaMap.set('lastAgentMutation', JSON.stringify({
+              targetNodeId,
+              diffHash: mutationResult.diffHash,
+              timestamp: Date.now(),
+            }));
+          });
+          await direct.disconnect();
+        } catch {
+          // Non-fatal collab peer connection error
+        }
+      } else {
+        this.persistCommentsToDisk();
+      }
 
       if (this.previewServer) {
         this.previewServer.broadcastPatchNode(session.sessionId, {

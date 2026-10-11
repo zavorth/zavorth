@@ -67,8 +67,40 @@ export interface ArtifactNode {
   readonly evidence: ArtifactNodeEvidence;
 }
 
+/**
+ * Validates property keys to prevent prototype pollution (__proto__, constructor, prototype)
+ * and dangerous executable event handler attributes (on*).
+ */
+export function isSafePropertyKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (lower === '__proto__' || lower === 'constructor' || lower === 'prototype') {
+    return false;
+  }
+  if (/^on[a-z]/i.test(key)) {
+    return false;
+  }
+  return true;
+}
+
+export function sanitizeNodeProps(
+  props: Record<string, string | number | boolean | null | undefined>,
+): Record<string, string | number | boolean | null> {
+  const sanitized: Record<string, string | number | boolean | null> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (isSafePropertyKey(key) && value !== undefined) {
+      if (typeof value === 'string' && value.toLowerCase().startsWith('javascript:')) {
+        continue; // Strip javascript executable URIs
+      }
+      sanitized[key] = value;
+    }
+  }
+  return sanitized;
+}
+
 export const ArtifactNodePropsSchema = z.record(
-  z.string(),
+  z.string().refine((k) => isSafePropertyKey(k), {
+    message: 'Prohibited property key: potential prototype pollution or script injection',
+  }),
   z.union([z.string(), z.number(), z.boolean(), z.null()]),
 );
 
@@ -84,6 +116,20 @@ export const ArtifactNodeSchema: z.ZodType<ArtifactNode> = z.lazy(() =>
     evidence: ArtifactNodeEvidenceSchema,
   }),
 );
+
+/**
+ * Counts total nodes recursively in an ArtifactNode forest.
+ */
+export function countTotalNodes(nodes: readonly ArtifactNode[]): number {
+  let total = 0;
+  for (const node of nodes) {
+    total += 1;
+    if (node.children && node.children.length > 0) {
+      total += countTotalNodes(node.children);
+    }
+  }
+  return total;
+}
 
 export const ArtifactDesignTokenSetSchema = z.object({
   id: z.string().min(1),
