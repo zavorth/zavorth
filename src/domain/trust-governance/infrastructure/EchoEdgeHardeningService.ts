@@ -1,4 +1,1 @@
-export * from './EdgeHardeningService.js';
-export {
-  EdgeHardeningService as EchoEdgeHardeningService,
-} from './EdgeHardeningService.js';
+export * from '../../governance/infrastructure/trust/infrastructure/EchoEdgeHardeningService.js';

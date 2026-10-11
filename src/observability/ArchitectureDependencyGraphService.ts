@@ -8,7 +8,6 @@ const OFFICIAL_DOMAIN_IDS = [
   'memory',
   'channels',
   'nodes',
-  'trust-governance',
   'observability',
 ] as const;
 
