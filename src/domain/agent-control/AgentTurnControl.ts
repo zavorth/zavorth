@@ -2,24 +2,35 @@
  * AgentTurnControl — orchestrator for Take the Wheel v2.
  *
  * Manages ownership transfer (takeWheel / handBack with generation bump),
- * the action barrier (mutual exclusion), the approval gate with denial
- * circuit breaker (Hermes denial_tally, threshold 3), and Ed25519 receipt
- * signing for immutable audit.
+ * dynamic agnostic turn scoping, active preemption via hierarchical
+ * AbortControllers, the action barrier (mutual exclusion), shadow-mode
+ * auditing, the approval gate with denial circuit breaker (Hermes
+ * denial_tally, threshold 3), Ed25519 receipt signing, and the resilient
+ * event-sourced bus for replay and causal traceability.
  */
 
 import crypto from 'node:crypto';
-import { AgentActionBarrier } from './AgentActionBarrier.js';
+import { AgentActionBarrier, PREEMPTED_BY_HUMAN } from './AgentActionBarrier.js';
+import { AgentControlEventBus } from './AgentControlEventBus.js';
 import { ApprovalSigner } from './ApprovalSigner.js';
 import type {
   AgentActionDescriptor,
   ApprovalReceipt,
+  TakeWheelOptions,
   TurnControlStore,
   TurnOwner,
+  TurnScope,
 } from './types.js';
 
 export interface TakeWheelResult {
   generation: number;
   takenAt: string;
+  /** Owner installed by the takeover: 'shadow' (default) or 'human'. */
+  owner: TurnOwner;
+  /** Normalized interception scopes in force during the takeover. */
+  scopes: readonly TurnScope[];
+  /** In-flight actions aborted synchronously by the takeover. */
+  preemptedCount: number;
 }
 
 export interface HandBackResult {
@@ -40,42 +51,112 @@ export interface AgentTurnControlOptions {
   denialBreakerThreshold?: number;
   /** Approval timeout in ms; fail-closed after expiry (default: 5 min). */
   approvalTimeoutMs?: number;
+  /** Resilient event bus for audit trails, shadow telemetry and replay. */
+  eventBus?: AgentControlEventBus;
   onOwnerChange?: (owner: TurnOwner) => void;
 }
+
+/** Canonical agent-control event types emitted on the bus. */
+export const AgentControlEventTypes = {
+  TurnTaken: 'agent-control.turn.taken',
+  TurnHandedBack: 'agent-control.turn.handed_back',
+  ShadowActionObserved: 'agent-control.shadow.action_observed',
+} as const;
 
 export class AgentTurnControl {
   readonly barrier: AgentActionBarrier;
   readonly signer: ApprovalSigner;
+  readonly eventBus: AgentControlEventBus;
 
   constructor(
     private readonly store: TurnControlStore,
     private readonly opts: AgentTurnControlOptions = {},
   ) {
-    this.barrier = new AgentActionBarrier(store);
+    const bus = opts.eventBus ?? new AgentControlEventBus();
+    this.eventBus = bus;
+    this.barrier = new AgentActionBarrier(store, {
+      onShadowAction: (entry) => {
+        bus.dispatch(entry.sessionId, {
+          type: AgentControlEventTypes.ShadowActionObserved,
+          payload: {
+            toolName: entry.toolName,
+            surface: entry.surface,
+            observedAt: entry.at,
+          },
+        });
+      },
+    });
     this.signer = new ApprovalSigner();
   }
 
   /**
-   * Human takes the wheel: drain all in-flight agent actions, then transfer
-   * ownership atomically. The generation bump invalidates stale references.
+   * Human takes the wheel with dynamic agnostic scoping:
+   * 1. Active preemption — every in-flight action matching the scope is
+   *    aborted synchronously (streams and subprocesses stop immediately,
+   *    well under 10 ms) instead of waiting for passive drain.
+   * 2. Drain of any remaining in-flight actions for a clean handover.
+   * 3. Atomic ownership transfer with a generation bump (stale references
+   *    become irresolvable). Default installs 'shadow' ownership: human
+   *    commands pass and interventions are recorded as audit events; pass
+   *    `shadow: false` for a hard 'human' freeze.
    */
-  async takeWheel(): Promise<TakeWheelResult> {
-    await this.barrier.drain();
-    await this.store.setOwner('default', 'human');
-    const generation = await this.store.incrementGeneration('default');
-    this.opts.onOwnerChange?.('human');
-    return { generation, takenAt: new Date().toISOString() };
+  async takeWheel(options: TakeWheelOptions = {}): Promise<TakeWheelResult> {
+    const sessionId = 'default';
+    const scopes: readonly TurnScope[] = options.scope === undefined
+      ? ['all']
+      : Array.isArray(options.scope)
+        ? [...options.scope]
+        : [options.scope];
+
+    const preemptedCount = this.barrier.preempt(scopes, PREEMPTED_BY_HUMAN, sessionId);
+    // Scoped takeover: drain only the intercepted capability — unrelated
+    // in-flight actions keep running (the agent is never frozen wholesale).
+    await this.barrier.drain(sessionId, scopes);
+
+    const owner: TurnOwner = options.shadow === false ? 'human' : 'shadow';
+    await this.store.setOwner(sessionId, owner);
+    const generation = await this.store.incrementGeneration(sessionId);
+    this.barrier.setInterceptionScope(scopes);
+    this.opts.onOwnerChange?.(owner);
+
+    this.eventBus.dispatch(sessionId, {
+      type: AgentControlEventTypes.TurnTaken,
+      payload: {
+        owner,
+        scopes: [...scopes],
+        reason: options.reason ?? null,
+        preemptedCount,
+      },
+      traceId: options.traceId,
+      runId: options.runId,
+    });
+
+    return { generation, takenAt: new Date().toISOString(), owner, scopes, preemptedCount };
   }
 
   /**
    * Human hands back control: ownership returns to the agent with a
-   * generation bump (old references become irresolvable — OpenBot pattern)
-   * and a summary of human actions for forced re-observation.
+   * generation bump (old references become irresolvable — OpenBot pattern),
+   * the interception scope is cleared (full agent autonomy restored) and a
+   * summary of human actions feeds forced re-observation.
    */
-  async handBack(humanDiffSummary: string | null = null): Promise<HandBackResult> {
-    await this.store.setOwner('default', 'agent');
-    const generation = await this.store.incrementGeneration('default');
+  async handBack(
+    humanDiffSummary: string | null = null,
+    context: { traceId?: string; runId?: string } = {},
+  ): Promise<HandBackResult> {
+    const sessionId = 'default';
+    await this.store.setOwner(sessionId, 'agent');
+    const generation = await this.store.incrementGeneration(sessionId);
+    this.barrier.setInterceptionScope(null);
     this.opts.onOwnerChange?.('agent');
+
+    this.eventBus.dispatch(sessionId, {
+      type: AgentControlEventTypes.TurnHandedBack,
+      payload: { humanDiffSummary },
+      traceId: context.traceId,
+      runId: context.runId,
+    });
+
     return { generation, humanDiffSummary, handedBackAt: new Date().toISOString() };
   }
 

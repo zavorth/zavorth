@@ -1,19 +1,92 @@
 /**
  * Agent-Control domain types — Take the Wheel v2.
  *
- * Ownership, turn states, action descriptors, approval receipts, and the
- * persistence contract for the turn control subdomain. Pure types: zero
- * runtime dependencies.
+ * Ownership, turn states, action descriptors, approval receipts, dynamic
+ * turn scoping, and the persistence contract for the turn control subdomain.
+ * Pure types and pure functions: zero runtime dependencies.
  */
 
-export type TurnOwner = 'agent' | 'human';
+export type TurnOwner = 'agent' | 'human' | 'shadow';
 
 export type TurnState =
   | 'idle'
   | 'acting'
   | 'human_driving'
+  | 'shadow'
   | 'paused_approval'
   | 'resuming';
+
+/**
+ * Dynamic capability scoping — the takeover scope is agnostic: presets,
+ * namespace wildcards ('docker:*'), exact tool ids ('git:push') or bare
+ * namespaces ('database'). No fixed enum: custom capability namespaces are
+ * first-class.
+ */
+export type TurnScopePreset = 'all' | 'terminal' | 'filesystem' | 'network';
+export type TurnScope = TurnScopePreset | (string & {});
+
+export interface TakeWheelOptions {
+  /**
+   * Interception scope. 'all' freezes every agent tool; narrower scopes
+   * freeze only the matching capability namespace while the agent keeps
+   * working on unrelated tools. Defaults to 'all'.
+   */
+  readonly scope?: TurnScope | readonly TurnScope[];
+  /** Human-readable motive recorded on the takeover audit trail. */
+  readonly reason?: string;
+  /**
+   * Shadow mode (default true): the agent transitions to 'shadow' ownership —
+   * human commands pass through while interventions are recorded as audit
+   * events for the semantic graph. When false, ownership transfers to 'human'
+   * (hard freeze without observation).
+   */
+  readonly shadow?: boolean;
+  readonly traceId?: string;
+  readonly runId?: string;
+}
+
+/** Minimal projection of an action used for scope evaluation. */
+export interface ActionScopeTarget {
+  toolName: string;
+  surface: string;
+}
+
+/**
+ * Evaluates whether an action falls inside a takeover scope:
+ * - 'all' matches everything.
+ * - Surface presets ('terminal' | 'filesystem' | 'network') match by surface
+ *   or by tool namespace.
+ * - 'docker:*' matches any tool in the docker namespace.
+ * - 'git:push' matches the exact tool id.
+ * - 'database' matches the exact tool or any 'database:*' child.
+ */
+export function scopeMatchesAction(scope: TurnScope, action: ActionScopeTarget): boolean {
+  if (scope === 'all') {
+    return true;
+  }
+  if (scope === 'terminal' || scope === 'filesystem' || scope === 'network') {
+    return (
+      action.surface === scope ||
+      action.toolName === scope ||
+      action.toolName.startsWith(`${scope}:`)
+    );
+  }
+  if (scope.endsWith(':*')) {
+    return action.toolName.startsWith(scope.slice(0, -1));
+  }
+  if (scope.includes(':')) {
+    return action.toolName === scope;
+  }
+  return action.toolName === scope || action.toolName.startsWith(`${scope}:`);
+}
+
+/** Any-of evaluation for multi-scope takeovers. */
+export function scopeMatchesAny(
+  scopes: readonly TurnScope[],
+  action: ActionScopeTarget,
+): boolean {
+  return scopes.some((scope) => scopeMatchesAction(scope, action));
+}
 
 export type SurfaceKind =
   | 'terminal'
