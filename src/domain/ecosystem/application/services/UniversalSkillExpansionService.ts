@@ -1,7 +1,5 @@
 import path from 'path';
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
-
-const config = readProviderRuntimeConfig();
+import type { ProviderRuntimeConfigPort } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_EXPANSION_CONTRACT_VERSION,
   type ZavorthUniversalSkillExpansionPreset,
@@ -18,12 +16,12 @@ import type {
   SkillSourceRegistryService,
   SkillTrustPolicyService,
   UniversalSkillBridgeRegistryService,
-} from '../../../../contracts/runtime/SkillsRuntimePort.js';
+} from '../contracts/SkillsRuntimePort.js';
 import {
   createSkillSourceRegistryService,
   createSkillTrustPolicyService,
   createUniversalSkillBridgeRegistryService,
-} from '../../../../contracts/runtime/SkillsRuntimePort.js';
+} from '../contracts/SkillsRuntimePort.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';
 import { SkillLoader } from '../../skills/SkillLoader.js';
 import { UniversalSkillBridgeRuntimeService } from '../../skills/UniversalSkillBridgeRuntimeService.js';
@@ -31,6 +29,7 @@ import { UniversalSkillBridgeRuntimeService } from '../../skills/UniversalSkillB
 type Runtime = {
   now?: () => Date;
   projectRoot?: string;
+  providerRuntimeConfig?: Pick<ProviderRuntimeConfigPort, 'projectRoot'>;
   importService?: Pick<UniversalSkillTrustImportService, 'buildSnapshot'>;
   bridgeRegistryService?: Pick<UniversalSkillBridgeRegistryService, 'buildSnapshot'>;
 };
@@ -135,7 +134,9 @@ export class UniversalSkillExpansionService {
 
   constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.defaultProjectRoot = runtime.projectRoot || config.projectRoot;
+    this.defaultProjectRoot = runtime.projectRoot
+      || runtime.providerRuntimeConfig?.projectRoot
+      || process.cwd();
     this.importService = runtime.importService || null;
     this.bridgeRegistryService = runtime.bridgeRegistryService || null;
   }
