@@ -70,6 +70,20 @@ export const ZAVORTH_ORB_SKINS: Record<string, OrbSkin> = {
   },
 };
 
+function isOrbSkinShape(skin: OrbSkin): boolean {
+  if (!skin || typeof skin !== 'object') return false;
+  const base = skin.base as unknown;
+  const scalarFields = [skin.rimLight, skin.slotBg, skin.innerShadow, skin.innerRim, skin.glow, skin.coreIris];
+  return (
+    typeof skin.name === 'string' &&
+    skin.name.length > 0 &&
+    Array.isArray(base) &&
+    (base as string[]).length === 4 &&
+    (base as string[]).every((stop) => typeof stop === 'string' && stop.length > 0) &&
+    scalarFields.every((field) => typeof field === 'string' && field.length > 0)
+  );
+}
+
 export interface SubagentRole {
   name: string;
   color: string;
@@ -702,6 +716,11 @@ export class AegisOrbBot {
     if (ZAVORTH_ORB_SKINS[skinKey]) {
       this.palette = ZAVORTH_ORB_SKINS[skinKey];
     }
+  }
+
+  setSkinDefinition(skin: OrbSkin): void {
+    if (!isOrbSkinShape(skin)) return;
+    this.palette = skin;
   }
 
   anim(p: string, keys: [number, number, (t: number) => number][], after?: () => void): void {

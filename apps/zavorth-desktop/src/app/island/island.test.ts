@@ -7,7 +7,8 @@ import {
 } from './domain/DockGeometry';
 import { AgentExecutionTask } from './domain/AgentExecutionTask';
 import { DEFAULT_DOCK_DELAYS, DockStateMachine } from './domain/DockStateMachine';
-import { DockStore, INITIAL_DOCK_SETTINGS } from './domain/DockStateStore';
+import { DockStore, INITIAL_DOCK_SETTINGS, SKIN_DECK_STORAGE_KEY } from './domain/DockStateStore';
+import { resolveSkinByName } from './domain/skin-generator';
 import {
   clampScalar,
   createCubicBezierSolver,
@@ -64,6 +65,8 @@ function resetDockStoreFixture(): void {
   DockStore.pendingApproval = null;
   DockStore.moodOverride = null;
   DockStore.settings.absenceInterval = INITIAL_DOCK_SETTINGS.absenceInterval;
+  DockStore.settings.skinDeck = INITIAL_DOCK_SETTINGS.skinDeck;
+  window.localStorage.removeItem(SKIN_DECK_STORAGE_KEY);
 }
 
 function mountDockController(): { container: HTMLDivElement; controller: ZavorthDockController } {
@@ -390,6 +393,7 @@ describe('Zavorth Dynamic Island - Approval Diff Surface', () => {
       toggleAudioEnabled: () => undefined,
       setAudioVolume: () => undefined,
       setAutoCollapseSeconds: () => undefined,
+      applySkinDeck: () => undefined,
       openSettingsWindow: () => undefined,
       playFeedbackChime: () => undefined,
       submitPrompt: () => undefined,
@@ -406,6 +410,7 @@ describe('Zavorth Dynamic Island - Approval Diff Surface', () => {
       isSoundActive: true,
       audioGain: 0.12,
       autoCollapseSeconds: 15,
+      skinDeck: INITIAL_DOCK_SETTINGS.skinDeck,
       isDragOver: false,
       uploadProgressFraction: 0,
       pendingApprovalCommand: 'zavorth apply patch',
@@ -461,5 +466,54 @@ describe('Zavorth Dynamic Island - Sentinel Mood Resolution', () => {
     expect(resolveSentinelMood(null, 'searching', false)).toBe('searching');
     expect(resolveSentinelMood(null, 'overview', true)).toBe('working');
     expect(resolveSentinelMood(null, 'overview', false)).toBe('idle');
+  });
+});
+
+describe('Zavorth Dynamic Island - Sentinel Skin Deck', () => {
+  beforeEach(() => {
+    resetDockStoreFixture();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    resetDockStoreFixture();
+  });
+
+  it('skins the sentinel from the persisted deck instead of a hard-coded preset', () => {
+    const deck = resolveSkinByName('oceano');
+    DockStore.settings.skinDeck = deck;
+    const { container, controller } = mountDockController();
+
+    const palette = (controller as unknown as { sentinelEngine: { palette: { name: string } } })
+      .sentinelEngine.palette;
+    expect(palette.name).toBe(deck.name);
+
+    controller.destroy();
+    container.remove();
+  });
+
+  it('plays the yawn cue on sleep entry and the love cue when a new deck lands', () => {
+    vi.useFakeTimers();
+    vi.spyOn(DockAudioFeedback, 'playCue');
+    DockStore.settings.absenceInterval = 2;
+    const { container, controller } = mountDockController();
+
+    vi.advanceTimersByTime(2_001);
+    expect(DockStore.moodOverride).toBe('sleeping');
+    expect(DockAudioFeedback.playCue).toHaveBeenCalledWith('yawn');
+
+    container.querySelector('.z-dock-shell')?.dispatchEvent(new MouseEvent('mouseenter'));
+    const deck = resolveSkinByName('brasa');
+    DockStore.applySkinDeck(deck);
+    expect(DockAudioFeedback.playCue).toHaveBeenCalledWith('love');
+    expect(
+      (controller as unknown as { sentinelEngine: { palette: { name: string } } }).sentinelEngine
+        .palette.name,
+    ).toBe(deck.name);
+    expect(window.localStorage.getItem(SKIN_DECK_STORAGE_KEY)).toBe(JSON.stringify(deck));
+
+    controller.destroy();
+    container.remove();
   });
 });

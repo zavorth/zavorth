@@ -17,6 +17,7 @@ import {
   createElement,
 } from '../components/ElementBuilder';
 import {
+  applyMiniSentinelSkin,
   renderMiniSentinels,
   syncMiniSentinelStates,
 } from '../components/SubagentSentinelGrid';
@@ -100,6 +101,7 @@ export class ZavorthDockController {
   private lastResolvedMood: SentinelMood | null = null;
   private lastSleepFrameMs = 0;
   private lastChatHistoryLength = 0;
+  private lastSkinName: string | null = null;
   private readonly detachFromStore: () => void;
 
   constructor(rootContainer: HTMLElement) {
@@ -167,6 +169,9 @@ export class ZavorthDockController {
         this.stateMachine.delays.expandedToCompactSeconds = seconds;
         DockStore.notify();
       },
+      applySkinDeck: (skin) => {
+        DockStore.applySkinDeck(skin);
+      },
       openSettingsWindow: () => {
         window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
       },
@@ -188,7 +193,8 @@ export class ZavorthDockController {
     this.sentinelCanvas = createElement('canvas', { class: 'z-dock-canvas-bot' });
 
     this.sentinelEngine = new AegisOrbBot(this.sentinelCanvas);
-    this.sentinelEngine.setSkin('emerald');
+    this.sentinelEngine.setSkinDefinition(DockStore.settings.skinDeck);
+    this.lastSkinName = DockStore.settings.skinDeck.name;
 
     const uploadCanvas = createElement('canvas', { class: 'z-dock-upload-layer' });
     this.particleRenderer = new ParticleCanvasRenderer(uploadCanvas);
@@ -200,6 +206,7 @@ export class ZavorthDockController {
       isSoundActive: DockStore.settings.soundEnabled,
       audioGain: DockStore.settings.soundVolume,
       autoCollapseSeconds: DockStore.settings.autoCloseInterval,
+      skinDeck: DockStore.settings.skinDeck,
       isDragOver: DockStore.fileDragOver,
       uploadedFileName: DockStore.droppedFile?.name,
       uploadProgressFraction: DockStore.uploadProgress,
@@ -322,12 +329,22 @@ export class ZavorthDockController {
   }
 
   private handleStoreActivity(): void {
+    this.handleSkinDeckChange();
     this.syncSwarmFleet();
     this.handleChatHistoryGrowth();
     if (this.hasAgentActivity()) {
       this.wakeFromSleep();
       this.scheduleAbsenceTimer();
     }
+  }
+
+  private handleSkinDeckChange(): void {
+    const deck = DockStore.settings.skinDeck;
+    if (deck.name === this.lastSkinName) return;
+    this.lastSkinName = deck.name;
+    this.sentinelEngine.setSkinDefinition(deck);
+    applyMiniSentinelSkin(deck);
+    DockAudioFeedback.playCue('love');
   }
 
   private hasAgentActivity(): boolean {
@@ -372,6 +389,7 @@ export class ZavorthDockController {
     this.isAsleep = true;
     this.lastSleepFrameMs = 0;
     DockStore.moodOverride = 'sleeping';
+    DockAudioFeedback.playCue('yawn');
     this.ensureAnimationLoop();
   }
 

@@ -1,4 +1,5 @@
-import { AegisOrbBot } from '../../../../../../../packages/mascot-engine/src/index';
+import { AegisOrbBot, type OrbSkin } from '../../../../../../../packages/mascot-engine/src/index';
+import { DockStore } from '../../domain/DockStateStore';
 import type { AgentExecutionTask } from '../../domain/AgentExecutionTask';
 
 interface ActiveMiniSentinel {
@@ -31,7 +32,7 @@ export function createMiniSentinelAvatar(
   const engine = new AegisOrbBot(canvas);
   engine.isMini = true;
   engine.bodyColor = task.color;
-  engine.setSkin('emerald');
+  engine.setSkinDefinition(DockStore.settings.skinDeck);
   engine.setState(task.state);
 
   activeSentinels.set(canvas, {
@@ -58,6 +59,12 @@ export function syncMiniSentinelStates(tasks: readonly AgentExecutionTask[]): vo
     if (!task) continue;
     entry.engine.setState(task.state);
     entry.engine.bodyColor = task.color;
+  }
+}
+
+export function applyMiniSentinelSkin(skin: OrbSkin): void {
+  for (const entry of activeSentinels.values()) {
+    entry.engine.setSkinDefinition(skin);
   }
 }
 

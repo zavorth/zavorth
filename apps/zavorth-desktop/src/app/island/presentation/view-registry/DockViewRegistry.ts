@@ -1,5 +1,12 @@
+import { ZAVORTH_ORB_SKINS, type OrbSkin } from '../../../../../../../packages/mascot-engine/src/index';
 import type { AgentExecutionTask } from '../../domain/AgentExecutionTask';
 import type { DockViewType } from '../../domain/types';
+import {
+  generateSkinFromColor,
+  parseColorLiteral,
+  resolveSkinByName,
+  rgbToHex,
+} from '../../domain/skin-generator';
 import {
   clearChildren,
   createElement,
@@ -40,6 +47,7 @@ export interface DockViewActionDelegates {
   toggleAudioEnabled(): void;
   setAudioVolume(volume: number): void;
   setAutoCollapseSeconds(seconds: number): void;
+  applySkinDeck(skin: OrbSkin): void;
   openSettingsWindow(): void;
   playFeedbackChime(): void;
   submitPrompt(query: string, fileContext?: string): Promise<void> | void;
@@ -59,6 +67,7 @@ export interface DockPresenterStateSource {
   isSoundActive: boolean;
   audioGain: number;
   autoCollapseSeconds: number;
+  skinDeck: OrbSkin;
   isDragOver: boolean;
   uploadedFileName?: string;
   uploadProgressFraction: number;
@@ -563,6 +572,62 @@ export function buildDockSettingsView(
     }),
   );
 
+  let selectedPresetKey: string | null = null;
+  const presetEntries = Object.entries(ZAVORTH_ORB_SKINS);
+
+  const skinNameInput = createElement('input', {
+    type: 'text',
+    class: 'z-dock-skin-name',
+    placeholder: 'Skin name — Brasa, Oceano, …',
+    spellcheck: 'false',
+  }) as HTMLInputElement;
+  const skinColorInput = createElement('input', {
+    type: 'color',
+    class: 'z-dock-skin-color',
+    value: '#10B981',
+  }) as HTMLInputElement;
+
+  const swatchButtons = presetEntries.map(([presetKey, preset]) =>
+    createElement('button', {
+      class: 'z-dock-skin-swatch',
+      title: preset.name,
+      style: `background: linear-gradient(135deg, ${preset.base[3]} 0%, ${preset.glow} 100%);`,
+      onclick: () => {
+        selectedPresetKey = presetKey;
+        skinColorInput.value = preset.glow;
+        skinNameInput.value = presetKey;
+        markSelectedSwatch();
+      },
+    }),
+  );
+  const swatchRow = createElement('div', { class: 'z-dock-skin-swatches' }, ...swatchButtons);
+
+  function markSelectedSwatch(): void {
+    swatchButtons.forEach((button, index) => {
+      button.classList.toggle('is-active', presetEntries[index][0] === selectedPresetKey);
+    });
+  }
+
+  function clearPresetSelection(): void {
+    selectedPresetKey = null;
+    markSelectedSwatch();
+  }
+
+  skinColorInput.addEventListener('input', clearPresetSelection);
+  skinNameInput.addEventListener('input', clearPresetSelection);
+
+  const applySkinButton = createElement('button', {
+    class: 'z-dock-btn z-dock-btn--primary z-dock-skin-apply',
+    text: 'Apply',
+    onclick: () => {
+      const typedName = skinNameInput.value.trim();
+      const presetSkin = selectedPresetKey !== null ? ZAVORTH_ORB_SKINS[selectedPresetKey] : null;
+      const skin: OrbSkin | null = presetSkin
+        ?? (typedName ? resolveSkinByName(typedName) : generateSkinFromColor(skinColorInput.value));
+      if (skin) actions.applySkinDeck(skin);
+    },
+  });
+
   const rows = createElement(
     'div',
     { class: 'z-dock-settings-rows' },
@@ -594,6 +659,15 @@ export function buildDockSettingsView(
         onclick: () => actions.openTargetWorkspace(),
       }),
     ),
+    createElement('div', { class: 'z-dock-settings-subhead', text: 'Sentinel Skin' }),
+    createElement(
+      'div',
+      { class: 'z-dock-settings-row', style: 'gap:8px;' },
+      swatchRow,
+      skinColorInput,
+      skinNameInput,
+      applySkinButton,
+    ),
   );
 
   const viewRoot = createElement(
@@ -616,6 +690,17 @@ export function buildDockSettingsView(
       delayButtons.forEach((btn, index) => {
         btn.classList.toggle('is-active', s.autoCollapseSeconds === [10, 15, 30][index]);
       });
+
+      const deck = s.skinDeck;
+      if (document.activeElement !== skinNameInput) {
+        skinNameInput.value = deck.name;
+      }
+      const deckRgb = parseColorLiteral(deck.glow);
+      if (deckRgb && document.activeElement !== skinColorInput) {
+        skinColorInput.value = rgbToHex(deckRgb);
+      }
+      selectedPresetKey = presetEntries.find(([, preset]) => preset.name === deck.name)?.[0] ?? null;
+      markSelectedSwatch();
     },
   };
 }

@@ -1,4 +1,6 @@
 import { AgentExecutionTask } from './AgentExecutionTask';
+import { ZAVORTH_ORB_SKINS, type OrbSkin } from '../../../../../../packages/mascot-engine/src/index';
+import { isValidOrbSkinShape } from './skin-generator';
 import type { DockViewType, SentinelMood } from './types';
 
 export interface HitlApprovalRequest {
@@ -22,6 +24,7 @@ export interface DockSettings {
   soundVolume: number;
   autoCloseInterval: number;
   absenceInterval: number;
+  skinDeck: OrbSkin;
 }
 
 export const INITIAL_DOCK_SETTINGS: DockSettings = {
@@ -29,7 +32,31 @@ export const INITIAL_DOCK_SETTINGS: DockSettings = {
   soundVolume: 0.12,
   autoCloseInterval: 15,
   absenceInterval: 180,
+  skinDeck: ZAVORTH_ORB_SKINS.emerald,
 };
+
+export const SKIN_DECK_STORAGE_KEY = 'zavorth.island.skin_deck';
+
+export function readStoredSkinDeck(): OrbSkin {
+  if (typeof window === 'undefined') return ZAVORTH_ORB_SKINS.emerald;
+  try {
+    const raw = window.localStorage.getItem(SKIN_DECK_STORAGE_KEY);
+    if (!raw) return ZAVORTH_ORB_SKINS.emerald;
+    const parsed: unknown = JSON.parse(raw);
+    return isValidOrbSkinShape(parsed) ? parsed : ZAVORTH_ORB_SKINS.emerald;
+  } catch {
+    return ZAVORTH_ORB_SKINS.emerald;
+  }
+}
+
+function persistSkinDeck(skin: OrbSkin): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SKIN_DECK_STORAGE_KEY, JSON.stringify(skin));
+  } catch {
+    // Best-effort: a restricted storage context must not break the island.
+  }
+}
 
 export class DockStateStore {
   private listeners = new Set<() => void>();
@@ -49,7 +76,7 @@ export class DockStateStore {
   public activeView: DockViewType = 'overview';
   public focusedTaskId: string = 'session_main';
   public isPinned = false;
-  public settings: DockSettings = { ...INITIAL_DOCK_SETTINGS };
+  public settings: DockSettings = { ...INITIAL_DOCK_SETTINGS, skinDeck: readStoredSkinDeck() };
 
   public chatHistory: PromptChatMessage[] = [];
   public pendingApproval: HitlApprovalRequest | null = null;
@@ -135,6 +162,13 @@ export class DockStateStore {
     if (!this.tasks.some((t) => t.id === this.focusedTaskId)) {
       this.focusedTaskId = 'session_main';
     }
+    this.notify();
+  }
+
+  applySkinDeck(skin: OrbSkin): void {
+    if (!isValidOrbSkinShape(skin)) return;
+    this.settings.skinDeck = skin;
+    persistSkinDeck(skin);
     this.notify();
   }
 }

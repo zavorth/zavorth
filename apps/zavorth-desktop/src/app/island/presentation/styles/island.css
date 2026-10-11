@@ -1067,3 +1067,64 @@ body {
   background: rgba(255, 255, 255, 0.1);
   color: var(--z-dock-ink);
 }
+
+/* ── Sentinel Skin Deck Picker ─────────────────────────────────────────── */
+
+.z-dock-settings-subhead {
+  font: 600 10px var(--z-dock-font);
+  color: var(--z-dock-dim-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 2px;
+}
+
+.z-dock-skin-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.z-dock-skin-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  cursor: default;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.z-dock-skin-swatch.is-active {
+  box-shadow: 0 0 0 2px var(--z-dock-accent);
+  transform: scale(1.08);
+}
+
+.z-dock-skin-color {
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: transparent;
+  cursor: default;
+  flex: 0 0 auto;
+}
+
+.z-dock-skin-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--z-dock-border);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font: 400 11px var(--z-dock-font);
+  color: var(--z-dock-ink);
+  outline: none;
+}
+
+.z-dock-skin-apply {
+  padding: 4px 12px;
+  font-size: 11px;
+  flex: 0 0 auto;
+}
