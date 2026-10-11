@@ -235,9 +235,10 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
 
   const handleAddPin = async (pin: CanvasDesignPin) => {
     setPins((prev) => [...prev, pin]);
+    panelProps.onCommitMicroInput?.(pin);
     panelProps.onAddPin?.(pin);
     try {
-      await mutate('add-comment-pin', { pin, sessionId: panelProps.activeSessionId });
+      await mutate('add-comment-pin', { pin, sessionId: panelProps.activeSessionId, autoSync: true });
     } catch (error: unknown) {
       console.warn('[CanvasWorkspaceClient] add-comment-pin mutation failed', error);
     }
@@ -499,6 +500,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
           panelProps.onToggleCommentMode?.(active);
         }}
         onAddPin={handleAddPin}
+        onCommitMicroInput={handleAddPin}
         onDeletePin={handleDeletePin}
         onApplyPin={handleApplyPin}
         onRevertPin={handleRevertPin}

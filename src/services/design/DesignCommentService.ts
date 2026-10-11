@@ -31,6 +31,9 @@ import { renderArtifactTree } from '../../domain/surface/application/renderers/i
 import { logger } from '../../logger.js';
 import { TokenCounter } from '../../monitoring/TokenCounter.js';
 import type { HocuspocusCollabServer } from '../collab/HocuspocusCollabServer.js';
+import * as Y from 'yjs';
+import type { CompensatoryNodeSnapshot } from '../../domain/surface/application/contracts/sync/WorkspaceCodeSyncContract.js';
+import type { WorkspaceCodeSyncService } from '../../domain/surface/application/sync/WorkspaceCodeSyncService.js';
 
 export interface CreateDesignCommentInput {
   readonly sessionId: string;
@@ -69,6 +72,7 @@ export interface DesignCommentServiceOptions {
   readonly previewServer?: CanvasPreviewServer;
   readonly collabServer?: HocuspocusCollabServer;
   readonly selectionBridge?: DesignSelectionBridge;
+  readonly codeSyncService?: WorkspaceCodeSyncService;
   readonly llmProvider?: ILlmProvider | null;
   readonly storageDir?: string;
   readonly enablePersistence?: boolean;
@@ -79,8 +83,10 @@ export class DesignCommentService {
   private readonly previewServer: CanvasPreviewServer;
   private readonly collabServer?: HocuspocusCollabServer;
   private readonly selectionBridge: DesignSelectionBridge;
+  private readonly codeSyncService?: WorkspaceCodeSyncService;
   private readonly llmProvider: ILlmProvider | null;
   private readonly comments = new Map<string, DesignComment>();
+  private readonly compensatorySnapshots = new Map<string, CompensatoryNodeSnapshot>();
   private readonly commentsFile: string | null;
   private readonly enablePersistence: boolean;
 
@@ -90,6 +96,7 @@ export class DesignCommentService {
     this.previewServer = options?.previewServer ?? apiState.canvasPreviewServer;
     this.collabServer = options?.collabServer;
     this.selectionBridge = options?.selectionBridge ?? getDefaultDesignSelectionBridge();
+    this.codeSyncService = options?.codeSyncService;
     this.llmProvider = options?.llmProvider ?? null;
 
     const baseDir = options?.storageDir
@@ -310,6 +317,16 @@ export class DesignCommentService {
         estimatedCostUsd: 0,
       };
 
+      const targetNode = existingTree.nodes.find((n) => n.nodeId === targetNodeId);
+      const compensatorySnapshot: CompensatoryNodeSnapshot = {
+        nodeId: targetNodeId,
+        previousContent: typeof targetNode?.content === 'string' ? targetNode.content : undefined,
+        previousProps: targetNode?.props ? { ...targetNode.props } : undefined,
+        capturedAt: Date.now(),
+        diffHash: mutationResult.diffHash,
+      };
+      this.compensatorySnapshots.set(comment.id, compensatorySnapshot);
+
       const newRound = targetAttempt.round + 1;
       const summary = `Refined ${targetLabel}: "${instruction.slice(0, 60)}"`;
 
@@ -331,6 +348,8 @@ export class DesignCommentService {
           scopedElementId: targetNodeId,
           instruction,
           artifactTree: mutationResult.updatedTree,
+          compensatorySnapshot,
+          modifiedFile: treeIndex >= 0 ? updatedFiles[treeIndex]!.path : 'tree.json',
         },
       });
 
@@ -374,6 +393,25 @@ export class DesignCommentService {
         }
       } else {
         this.persistCommentsToDisk();
+      }
+
+      if (this.codeSyncService) {
+        const modifiedFile = treeIndex >= 0 ? updatedFiles[treeIndex]!.path : 'tree.json';
+        try {
+          await this.codeSyncService.syncNodeChange({
+            sessionId: session.sessionId,
+            targetFile: modifiedFile,
+            patch: {
+              nodeId: targetNodeId,
+              content: instruction,
+              componentPath: modifiedFile,
+              props: { refined: true },
+            },
+            compensatorySnapshot,
+          });
+        } catch (err: unknown) {
+          logger.warn('[DesignCommentService] CodeSync syncNodeChange failed', err);
+        }
       }
 
       if (this.previewServer) {
@@ -433,6 +471,19 @@ export class DesignCommentService {
     const newRound = targetAttempt.round + 1;
     const summary = `Refined ${targetLabel}: "${instruction.slice(0, 60)}"`;
 
+    const diffHash = createHash('sha256')
+      .update(replacement.updatedHtml || summary)
+      .digest('hex')
+      .slice(0, 7);
+
+    const compensatorySnapshot: CompensatoryNodeSnapshot = {
+      nodeId: selection.stableId || targetLabel,
+      previousContent: resolution.outerHtml,
+      capturedAt: Date.now(),
+      diffHash,
+    };
+    this.compensatorySnapshots.set(comment.id, compensatorySnapshot);
+
     const updatedSession = await this.sessionService.addAttempt({
       sessionId: session.sessionId,
       summary,
@@ -451,6 +502,8 @@ export class DesignCommentService {
         scopedElementId: selection.stableId,
         anchorKind: resolution.anchorKind,
         instruction,
+        compensatorySnapshot,
+        modifiedFile: htmlFile.path,
       },
     });
 
@@ -468,10 +521,22 @@ export class DesignCommentService {
     this.comments.set(comment.id, updatedComment);
     this.persistCommentsToDisk();
 
-    const diffHash = createHash('sha256')
-      .update(replacement.updatedHtml || summary)
-      .digest('hex')
-      .slice(0, 7);
+    if (this.codeSyncService) {
+      try {
+        await this.codeSyncService.syncNodeChange({
+          sessionId: session.sessionId,
+          targetFile: htmlFile.path,
+          patch: {
+            nodeId: selection.stableId || targetLabel,
+            content: replacementHtml,
+            componentPath: htmlFile.path,
+          },
+          compensatorySnapshot,
+        });
+      } catch (err: unknown) {
+        logger.warn('[DesignCommentService] CodeSync syncNodeChange failed', err);
+      }
+    }
 
     if (this.previewServer) {
       const broadcastTargetId = selection.stableId || selection.id;
@@ -509,8 +574,10 @@ export class DesignCommentService {
     }
 
     const session = await this.sessionService.getOrCreate(sessionId);
-    let targetAttemptId: string | null = null;
+    const selection = this.selectionBridge.getSelection(comment.selectionId);
+    const targetNodeId = selection?.stableId || comment.selectionId;
 
+    let targetAttemptId: string | null = null;
     if (comment.resultingAttemptId) {
       const idx = session.attempts.findIndex((a) => a.id === comment.resultingAttemptId);
       if (idx > 0) {
@@ -522,8 +589,93 @@ export class DesignCommentService {
       targetAttemptId = session.attempts[session.attempts.length - 2]!.id;
     }
 
-    if (targetAttemptId) {
-      await this.sessionService.selectAttempt(sessionId, targetAttemptId);
+    let compensatorySnapshot = this.compensatorySnapshots.get(commentId);
+    if (!compensatorySnapshot && comment.resultingAttemptId) {
+      const attempt = session.attempts.find((a) => a.id === comment.resultingAttemptId);
+      compensatorySnapshot = attempt?.metadata?.compensatorySnapshot as CompensatoryNodeSnapshot | undefined;
+    }
+
+    // 1. Surgical Rollback in CRDT (Zero whole-room SQLite restores, atomic ydoc.transact with origin 'agent:revert')
+    if (this.collabServer && targetNodeId) {
+      try {
+        const direct = await this.collabServer.openAgentPeerConnection(
+          'default',
+          session.sessionId,
+          `revert_${comment.id}`,
+        );
+        await direct.transact((doc: Y.Doc) => {
+          const performMutation = () => {
+            const nodesArray = typeof doc.getArray === 'function' ? doc.getArray<Record<string, unknown>>('nodes') : null;
+            if (nodesArray && typeof nodesArray.toArray === 'function') {
+              const arr = nodesArray.toArray();
+              const idx = arr.findIndex((n) => n?.['nodeId'] === targetNodeId);
+              if (idx >= 0) {
+                const existingNode = arr[idx];
+                const updatedNode = {
+                  ...existingNode,
+                  content: compensatorySnapshot?.previousContent ?? existingNode.content,
+                  props: compensatorySnapshot?.previousProps
+                    ? { ...compensatorySnapshot.previousProps }
+                    : existingNode.props,
+                };
+                nodesArray.delete(idx, 1);
+                nodesArray.insert(idx, [updatedNode]);
+              }
+            }
+
+            if (typeof compensatorySnapshot?.previousContent === 'string' && typeof doc.getXmlFragment === 'function') {
+              const fragment = doc.getXmlFragment(targetNodeId);
+              if (fragment) {
+                const len = typeof fragment.length === 'number' ? fragment.length : 0;
+                if (len > 0) {
+                  fragment.delete(0, len);
+                }
+                try {
+                  const xmlText = new Y.XmlText();
+                  fragment.insert(0, [xmlText]);
+                  xmlText.insert(0, compensatorySnapshot.previousContent);
+                } catch {
+                  fragment.insert(0, compensatorySnapshot.previousContent);
+                }
+              }
+            }
+
+            const metaMap = typeof doc.getMap === 'function' ? doc.getMap('meta') : null;
+            if (metaMap && typeof metaMap.set === 'function') {
+              metaMap.set('lastAgentMutation', JSON.stringify({
+                targetNodeId,
+                diffHash: compensatorySnapshot?.diffHash,
+                timestamp: Date.now(),
+                action: 'revert',
+              }));
+            }
+          };
+
+          if (typeof doc.transact === 'function') {
+            doc.transact(performMutation, 'agent:revert');
+          } else {
+            performMutation();
+          }
+        });
+        await direct.disconnect();
+      } catch (err: unknown) {
+        logger.warn('[DesignCommentService] Collab CRDT surgical revert failed', err);
+      }
+    }
+
+    // 2. Surgical Rollback in Workspace File via WorkspaceCodeSyncService
+    if (this.codeSyncService && compensatorySnapshot) {
+      const activeAttempt = session.attempts[session.attempts.length - 1];
+      const targetFile = (activeAttempt?.metadata?.modifiedFile as string | undefined) || 'src/components/CanvasPreview.tsx';
+      try {
+        await this.codeSyncService.applyCompensatoryRollback(
+          session.sessionId,
+          targetFile,
+          compensatorySnapshot,
+        );
+      } catch (err: unknown) {
+        logger.warn('[DesignCommentService] CodeSync compensatory rollback failed', err);
+      }
     }
 
     const revertedComment: DesignComment = {
@@ -536,24 +688,13 @@ export class DesignCommentService {
     this.comments.set(commentId, revertedComment);
     this.persistCommentsToDisk();
 
-    if (this.previewServer && targetAttemptId) {
-      const restoredAttempt = session.attempts.find((a) => a.id === targetAttemptId);
-      const htmlFile = restoredAttempt?.files.find((f) => /(^|\/)index\.html?$/i.test(f.path));
-      if (htmlFile) {
-        this.previewServer.broadcastPatch(sessionId, {
-          reload: false,
-          html: htmlFile.content,
-          timestamp: Date.now(),
-        });
-      }
-      const selection = this.selectionBridge.getSelection(comment.selectionId);
-      const nodeId = selection?.stableId || comment.selectionId;
-      if (nodeId) {
-        this.previewServer.broadcastPatchNode(sessionId, {
-          nodeId,
-          action: 'replace',
-        });
-      }
+    // 3. Emit CANVAS_PATCH_NODE for real-time preview updates without page reload
+    if (this.previewServer && targetNodeId) {
+      this.previewServer.broadcastPatchNode(sessionId, {
+        nodeId: targetNodeId,
+        content: compensatorySnapshot?.previousContent,
+        action: 'replace',
+      });
     }
 
     return {
@@ -562,6 +703,13 @@ export class DesignCommentService {
       previousAttemptId: targetAttemptId,
       activeAttemptId: targetAttemptId || session.activeAttemptId,
     };
+  }
+
+  public async revertComment(
+    commentId: string,
+    sessionId: string,
+  ): Promise<{ ok: boolean; comment: DesignComment; previousAttemptId: string | null; activeAttemptId: string | null }> {
+    return this.revertCommentRefinement(commentId, sessionId);
   }
 
   private async synthesizeScopedElement(

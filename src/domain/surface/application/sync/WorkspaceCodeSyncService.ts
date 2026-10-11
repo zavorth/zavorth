@@ -37,7 +37,64 @@ import {
   type ArtifactTree,
   type ArtifactNode,
 } from '../contracts/artifact/ArtifactTreeContract.js';
-import { DebouncedDiskSyncer } from '../../../../services/collab/HocuspocusCollabServer.js';
+export interface IDiskSyncerPort {
+  schedule(key: string, syncFn: () => Promise<void> | void): void;
+  flush(key: string): Promise<void>;
+  cancel(key: string): void;
+  destroy?(): void;
+}
+
+export class DefaultDebouncedDiskSyncer implements IDiskSyncerPort {
+  private readonly pendingWrites = new Map<string, { timeout: NodeJS.Timeout; syncFn: () => Promise<void> | void }>();
+  private readonly debounceMs: number;
+
+  public constructor(debounceMs: number = 750) {
+    this.debounceMs = Math.max(500, Math.min(debounceMs, 2000));
+  }
+
+  public schedule(key: string, syncFn: () => Promise<void> | void): void {
+    const existing = this.pendingWrites.get(key);
+    if (existing) {
+      clearTimeout(existing.timeout);
+    }
+
+    const timeout = setTimeout(async () => {
+      this.pendingWrites.delete(key);
+      try {
+        await syncFn();
+      } catch {
+        // Non-fatal write failure
+      }
+    }, this.debounceMs);
+
+    timeout.unref();
+    this.pendingWrites.set(key, { timeout, syncFn });
+  }
+
+  public async flush(key: string): Promise<void> {
+    const existing = this.pendingWrites.get(key);
+    if (existing) {
+      clearTimeout(existing.timeout);
+      this.pendingWrites.delete(key);
+      await existing.syncFn();
+    }
+  }
+
+  public cancel(key: string): void {
+    const existing = this.pendingWrites.get(key);
+    if (existing) {
+      clearTimeout(existing.timeout);
+      this.pendingWrites.delete(key);
+    }
+  }
+
+  public destroy(): void {
+    for (const pending of this.pendingWrites.values()) {
+      clearTimeout(pending.timeout);
+    }
+    this.pendingWrites.clear();
+  }
+}
 
 export interface IFileSystemDriver {
   readFile(filePath: string, encoding: string): Promise<string>;
@@ -53,7 +110,7 @@ export interface RetryOptions {
 
 export interface WorkspaceCodeSyncServiceOptions {
   readonly enforcer: SandboxedPathEnforcer;
-  readonly diskSyncer?: DebouncedDiskSyncer;
+  readonly diskSyncer?: IDiskSyncerPort;
   readonly debounceMs?: number;
   readonly retryOptions?: RetryOptions;
   readonly fsDriver?: IFileSystemDriver;
@@ -73,7 +130,7 @@ const defaultFsDriver: IFileSystemDriver = {
 
 export class WorkspaceCodeSyncService {
   private readonly enforcer: SandboxedPathEnforcer;
-  private readonly diskSyncer: DebouncedDiskSyncer;
+  private readonly diskSyncer: IDiskSyncerPort;
   private readonly retryOptions: RetryOptions;
   private readonly fs: IFileSystemDriver;
 
@@ -88,7 +145,7 @@ export class WorkspaceCodeSyncService {
 
   public constructor(options: WorkspaceCodeSyncServiceOptions) {
     this.enforcer = options.enforcer;
-    this.diskSyncer = options.diskSyncer ?? new DebouncedDiskSyncer(options.debounceMs ?? 750);
+    this.diskSyncer = options.diskSyncer ?? new DefaultDebouncedDiskSyncer(options.debounceMs ?? 750);
     this.retryOptions = options.retryOptions ?? {
       maxRetries: 5,
       initialDelayMs: 30,
@@ -97,7 +154,7 @@ export class WorkspaceCodeSyncService {
     this.fs = options.fsDriver ?? defaultFsDriver;
   }
 
-  public getDiskSyncer(): DebouncedDiskSyncer {
+  public getDiskSyncer(): IDiskSyncerPort {
     return this.diskSyncer;
   }
 

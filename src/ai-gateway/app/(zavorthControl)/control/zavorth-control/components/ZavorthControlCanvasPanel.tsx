@@ -341,6 +341,7 @@ export interface CanvasPanelProps {
   t?: (key: string, fallback?: string) => string;
   pins?: CanvasDesignPin[];
   onAddPin?: (pin: CanvasDesignPin) => void | Promise<void>;
+  onCommitMicroInput?: (pin: CanvasDesignPin) => void | Promise<void>;
   onDeletePin?: (pinId: string) => void | Promise<void>;
   onApplyPin?: (pinId: string) => void | Promise<void>;
   onRevertPin?: (pinId: string) => void | Promise<void>;
@@ -971,6 +972,7 @@ export function ZavorthControlCanvasPanel({
   t: customT,
   pins: controlledPins,
   onAddPin,
+  onCommitMicroInput,
   onDeletePin,
   onApplyPin,
   onRevertPin,
@@ -1301,7 +1303,9 @@ export function ZavorthControlCanvasPanel({
         targetFile: targetFl,
       };
 
-      if (onAddPin) {
+      if (onCommitMicroInput) {
+        await onCommitMicroInput(newPin);
+      } else if (onAddPin) {
         await onAddPin(newPin);
       } else {
         setInternalPins((prev) => [...prev, newPin]);
@@ -1310,7 +1314,7 @@ export function ZavorthControlCanvasPanel({
       setIsMicroInputOpen(false);
       setMicroInputText('');
     },
-    [effectiveInspectedElement, diffFilename, effectivePins.length, currentUser, onAddPin, setIsMicroInputOpen],
+    [effectiveInspectedElement, diffFilename, effectivePins.length, currentUser, onCommitMicroInput, onAddPin, setIsMicroInputOpen],
   );
 
   const handleDeletePin = useCallback(
