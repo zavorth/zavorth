@@ -6,6 +6,7 @@ import { GoalPlaneService } from '../services/GoalPlaneService.js';
 import { bindAutonomySchedulePlane } from '../services/AutonomySchedulePlane.js';
 import { AutonomyRoutineWorkerService } from '../services/AutonomyRoutineWorkerService.js';
 import { TaskPlaneService } from '../services/TaskPlaneService.js';
+import { ZavorthOperationalStateDbService } from '../services/ZavorthOperationalStateDbService.js';
 import { registerLlmScheduleResolver } from '../services/scheduling/NaturalScheduleParser.js';
 import { LlmScheduleResolverService } from '../services/scheduling/LlmScheduleResolverService.js';
 import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
@@ -89,6 +90,7 @@ export function wireAutonomyPlanes(services: {
         run: (request, options) => agentGateway.handle(request, options),
       },
       stateDbPath: config.dbPath,
+      stateDbFactory: (runtime) => new ZavorthOperationalStateDbService(runtime),
     });
     goalLoopDaemon = new GoalLoopDaemonService({
       taskPlane,

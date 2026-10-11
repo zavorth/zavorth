@@ -1,10 +1,10 @@
 import path from 'node:path';
 
 import type { TaskPlaneItem } from '../../../../contracts/TaskPlaneContract.js';
-import type { AgentRunExecutionOptions, UniversalAgentChannel, UniversalAgentRequest } from '../../../../contracts/runtime/AgentRuntimeTypesContract.js';
-import { UNIVERSAL_AGENT_CHANNELS } from '../../../../contracts/runtime/UniversalAgentChannelsContract.js';
-import type { TaskPlaneService, ZavorthOperationalReceipt, ZavorthOperationalStateDbService } from '../../../../contracts/runtime/ExecutionRuntimePort.js';
-import { createOperationalStateDb } from '../../../../contracts/runtime/ExecutionRuntimePort.js';
+import type { AgentRunExecutionOptions, UniversalAgentChannel, UniversalAgentRequest } from '../contracts/AgentRuntimeTypesContract.js';
+import { UNIVERSAL_AGENT_CHANNELS } from '../contracts/UniversalAgentChannelsContract.js';
+import type { TaskPlaneService, ZavorthOperationalReceipt, ZavorthOperationalStateDbService } from '../contracts/ExecutionRuntimePort.js';
+import type { OperationalStateDbFactory } from '../contracts/ExecutionRuntimePort.js';
 import {
   claimExpired,
   clampInt,
@@ -12,7 +12,7 @@ import {
   resolveTaskStatus,
   summarizeAgentRun,
   type GoalLoopAgentRunner,
-} from '../../../../contracts/runtime/GoalLoopWorkerContract.js';
+} from '../contracts/GoalLoopWorkerContract.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type AgentRunSummary = ReturnType<typeof summarizeAgentRun>;
@@ -46,6 +46,7 @@ type AutonomyRoutineWorkerOptions = {
   agentRunner: GoalLoopAgentRunner;
   stateDb?: ZavorthOperationalStateDbService | null;
   stateDbPath?: string | null;
+  stateDbFactory?: OperationalStateDbFactory | null;
   now?: () => Date;
 };
 
@@ -72,6 +73,7 @@ export class AutonomyRoutineWorkerService {
   private readonly agentRunner: GoalLoopAgentRunner;
   private readonly stateDb: ZavorthOperationalStateDbService | null;
   private readonly stateDbPath: string | null;
+  private readonly stateDbFactory: OperationalStateDbFactory | null;
   private readonly now: () => Date;
 
   constructor(options: AutonomyRoutineWorkerOptions) {
@@ -79,6 +81,7 @@ export class AutonomyRoutineWorkerService {
     this.agentRunner = options.agentRunner;
     this.stateDb = options.stateDb || null;
     this.stateDbPath = options.stateDbPath ? path.resolve(options.stateDbPath) : null;
+    this.stateDbFactory = options.stateDbFactory || null;
     this.now = options.now || (() => new Date());
   }
 
@@ -365,8 +368,8 @@ export class AutonomyRoutineWorkerService {
 
   private withStateDb<T>(fn: (stateDb: ZavorthOperationalStateDbService) => T, fallback: T): T {
     if (this.stateDb) return fn(this.stateDb);
-    if (!this.stateDbPath) return fallback;
-    const stateDb = createOperationalStateDb({ dbPath: this.stateDbPath, now: this.now });
+    if (!this.stateDbPath || !this.stateDbFactory) return fallback;
+    const stateDb = this.stateDbFactory({ dbPath: this.stateDbPath, now: this.now });
     try {
       return fn(stateDb);
     } finally {
