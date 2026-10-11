@@ -17,6 +17,7 @@ export type DockViewType =
   | 'result'
   | 'note'
   | 'settings'
+  | 'plan'
   | 'greeting';
 
 export type SentinelMood =

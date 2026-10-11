@@ -5,6 +5,8 @@ import type {
   IslandApprovalRequest,
   IslandChatEntry,
   IslandControl,
+  IslandLiveDiff,
+  IslandPlanUsage,
   IslandStatePayload,
   IslandSubagentSummary,
 } from './island-types';
@@ -14,12 +16,16 @@ import type {
  * Dynamic Island's wire payload. This module has ZERO runtime imports (every
  * dependency is a type import, erased at transpile) so the alias-less root
  * test harness can exercise the contract directly. The bridge hook
- * (`use-island-bridge.ts`) owns every store read and injects the one runtime
- * dependency: transcript text extraction.
+ * (`use-island-bridge.ts`) owns every store read and injects the runtime
+ * dependencies: transcript text extraction and the per-tool-call inline
+ * diff lookup (`store/tool-diffs.ts`).
  */
 
 /** How many trailing chat entries ride each island state push. */
 export const ISLAND_CHAT_HISTORY_LIMIT = 20;
+
+/** How many leading lines of the turn's most recent diff ride the payload. */
+export const ISLAND_LIVE_DIFF_SNIPPET_LINES = 20;
 
 /**
  * Provider saturation codes the turn error surface classifies (see
@@ -72,6 +78,8 @@ export interface IslandPayloadInput {
   messages: readonly ChatMessage[];
   /** Injected transcript text extractor — the real `chatMessageText`. */
   messageText: (message: ChatMessage) => string;
+  /** Injected inline-diff lookup — the real `getToolDiff` (tool-diffs.ts). */
+  toolDiff: (toolCallId: string) => string;
   subagents: readonly IslandSubagentSource[];
 }
 
@@ -165,13 +173,16 @@ export function islandChatHistory(
 }
 
 /**
- * Whether the transcript's terminal state is a provider rate-limit failure.
- * The last visible row decides: a rate-limited failure only counts while
- * nothing has happened after it — a retry, a fresh prompt, or a successful
- * turn clears the mood on the next push. Structured `error_surface` codes win
- * (newer gateways); the raw error text is the narrow legacy fallback.
+ * The matched provider saturation code for the transcript's terminal state,
+ * or null when the conversation isn't rate-limited. The last visible row
+ * decides: a rate-limited failure only counts while nothing has happened
+ * after it — a retry, a fresh prompt, or a successful turn clears it on the
+ * next push. Structured `error_surface` codes win (newer gateways); the raw
+ * error text is the narrow legacy fallback (reported as 'rate_limit').
  */
-export function islandRateLimited(messages: readonly ChatMessage[]): boolean {
+export function islandRateLimitCode(
+  messages: readonly ChatMessage[]
+): string | null {
   for (let i = messages.length - 1; i >= 0; i--) {
     const message = messages[i];
 
@@ -180,13 +191,13 @@ export function islandRateLimited(messages: readonly ChatMessage[]): boolean {
     }
 
     if (message.role !== 'assistant') {
-      return false;
+      return null;
     }
 
     const surface = message.errorSurface;
 
     if (surface && RATE_LIMIT_ERROR_CODES.has(surface.code)) {
-      return true;
+      return surface.code;
     }
 
     if (
@@ -194,19 +205,155 @@ export function islandRateLimited(messages: readonly ChatMessage[]): boolean {
       message.error &&
       RATE_LIMIT_ERROR_TEXT_RE.test(message.error)
     ) {
-      return true;
+      return 'rate_limit';
     }
 
-    return false;
+    return null;
   }
 
-  return false;
+  return null;
+}
+
+/**
+ * Whether the transcript's terminal state is a provider rate-limit failure
+ * (see `islandRateLimitCode` for the terminal-state semantics).
+ */
+export function islandRateLimited(messages: readonly ChatMessage[]): boolean {
+  return islandRateLimitCode(messages) !== null;
+}
+
+/** Unified-diff line counters: `+` adds, `-` removes, `+++`/`---` headers
+ * and everything else (context, `@@` hunks) count toward neither. Derived
+ * from the diff text because the gateway's tool events carry no line
+ * metrics — only the raw inline diff. */
+function diffLineCounts(diff: string): { added: number; removed: number } {
+  let added = 0;
+  let removed = 0;
+
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('+++') || line.startsWith('---')) {
+      continue;
+    }
+    if (line.startsWith('+')) {
+      added += 1;
+    } else if (line.startsWith('-')) {
+      removed += 1;
+    }
+  }
+
+  return { added, removed };
+}
+
+/**
+ * File-edit footprint of the ACTIVE turn — everything after the transcript's
+ * last visible user message. Each tool-call part in that window resolves its
+ * recorded inline diff (keyed by the same `tool_id` the gateway stamps on
+ * both the transcript part and the diff record); added/removed accumulate
+ * across the whole turn while the snippet previews the most recent diff.
+ * A new user message starts a fresh window, so the previous turn's diff
+ * clears exactly when the session advances. Undefined when no tool in the
+ * turn reported a diff.
+ */
+export function islandLiveDiff(
+  messages: readonly ChatMessage[],
+  toolDiff: (toolCallId: string) => string
+): IslandLiveDiff | undefined {
+  let turnStart = -1;
+
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (!messages[i].hidden && messages[i].role === 'user') {
+      turnStart = i;
+      break;
+    }
+  }
+
+  if (turnStart < 0) {
+    return undefined;
+  }
+
+  let added = 0;
+  let removed = 0;
+  let latestDiff = '';
+
+  for (let i = turnStart + 1; i < messages.length; i++) {
+    const message = messages[i];
+
+    if (message.hidden) {
+      continue;
+    }
+
+    for (const part of message.parts) {
+      if (part.type !== 'tool-call') {
+        continue;
+      }
+
+      const toolCallId = part.toolCallId;
+
+      if (typeof toolCallId !== 'string' || !toolCallId) {
+        continue;
+      }
+
+      const diff = toolDiff(toolCallId).trim();
+
+      if (!diff) {
+        continue;
+      }
+
+      const counts = diffLineCounts(diff);
+      added += counts.added;
+      removed += counts.removed;
+      latestDiff = diff;
+    }
+  }
+
+  if (!latestDiff) {
+    return undefined;
+  }
+
+  const snippet = latestDiff
+    .split('\n')
+    .slice(0, ISLAND_LIVE_DIFF_SNIPPET_LINES)
+    .join('\n');
+
+  return {
+    added,
+    removed,
+    ...(snippet ? { snippet } : {}),
+  };
+}
+
+/**
+ * Plan saturation for the island, from what the runtime really exposes. The
+ * backend publishes no token-quota window (no used/limit fields anywhere in
+ * the gateway contract), so this is the provider rate-limit signal only:
+ * present (saturated) when the active turn failed on a rate limit, omitted
+ * when there is nothing real to report. `windowLabel` names WHICH known
+ * limit saturated — 'Free tier' for the Zavorth free tier, 'Provider rate
+ * limit' otherwise — without inventing a window duration the data doesn't
+ * carry.
+ */
+export function islandPlanUsage(
+  messages: readonly ChatMessage[]
+): IslandPlanUsage | undefined {
+  const code = islandRateLimitCode(messages);
+
+  if (!code) {
+    return undefined;
+  }
+
+  const windowLabel =
+    code === 'free_tier_rate_limited' ? 'Free tier' : 'Provider rate limit';
+
+  return { saturated: true, windowLabel };
 }
 
 /** Project the main window's live session state into the island payload. */
 export function buildIslandStatePayload(
   input: IslandPayloadInput
 ): IslandStatePayload {
+  const liveDiff = islandLiveDiff(input.messages, input.toolDiff);
+  const planUsage = islandPlanUsage(input.messages);
+
   return {
     activeSessionId: input.activeSessionId,
     isBusy: input.isBusy,
@@ -220,6 +367,8 @@ export function buildIslandStatePayload(
     ...(islandRateLimited(input.messages)
       ? { moodOverride: 'ratelimit' as const }
       : {}),
+    ...(liveDiff ? { liveDiff } : {}),
+    ...(planUsage ? { planUsage } : {}),
   };
 }
 

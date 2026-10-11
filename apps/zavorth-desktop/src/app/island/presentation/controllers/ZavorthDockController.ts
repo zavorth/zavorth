@@ -1,4 +1,4 @@
-import { AegisOrbBot } from '../../../../../../../packages/mascot-engine/src/index';
+import { AegisOrbBot, type OrbSkin } from '../../../../../../../packages/mascot-engine/src/index';
 import {
   computeDockDimensions,
   computeSentinelPlacement,
@@ -44,15 +44,43 @@ const MOOD_AUDIO_CUES: Partial<Record<SentinelMood, DockAudioCue>> = {
   question: 'question',
 };
 
+/**
+ * Moods that demand the operator's attention. They always outrank a transient
+ * tool context: approval/question/error/ratelimit visuals win over telemetry.
+ */
+const MANDATORY_ATTENTION_MOODS: ReadonlySet<SentinelMood> = new Set([
+  'approval',
+  'question',
+  'error',
+  'ratelimit',
+]);
+
+/**
+ * Sentinel mood resolution, with the documented transient-context policy:
+ *
+ *  - Mandatory attention states (approval, question, error, ratelimit) always
+ *    win — telemetry never masks a decision the operator must make.
+ *  - A transient tool context outranks rest moods (idle, sleeping): a tool
+ *    holding the wheel wakes the orb into `working`.
+ *  - Other overrides (thinking, searching, dizzy, finished) keep priority:
+ *    they describe agent cognition, and the transient skin still paints the
+ *    telemetry color either way.
+ */
 export function resolveSentinelMood(
   moodOverride: SentinelMood | null,
   activeView: DockViewType,
   isFocusTaskActive: boolean,
+  hasTransientContext = false,
 ): SentinelMood {
-  if (moodOverride) return moodOverride;
+  if (moodOverride) {
+    if (MANDATORY_ATTENTION_MOODS.has(moodOverride)) return moodOverride;
+    if (moodOverride !== 'sleeping' || !hasTransientContext) return moodOverride;
+    // sleeping + transient: a tool runs right now — fall through to `working`.
+  }
   if (activeView === 'approval') return 'approval';
   if (activeView === 'question') return 'question';
   if (activeView === 'error') return 'error';
+  if (hasTransientContext) return 'working';
   if (activeView === 'searching') return 'searching';
   if (isFocusTaskActive) return 'working';
   return 'idle';
@@ -100,7 +128,8 @@ export class ZavorthDockController {
   private lastResolvedMood: SentinelMood | null = null;
   private lastSleepFrameMs = 0;
   private lastChatHistoryLength = 0;
-  private lastSkinName: string | null = null;
+  private lastAppliedSkin: OrbSkin | null = null;
+  private lastBaseDeckName: string | null = null;
   private readonly detachFromStore: () => void;
 
   constructor(rootContainer: HTMLElement) {
@@ -171,6 +200,12 @@ export class ZavorthDockController {
       applySkinDeck: (skin) => {
         DockStore.applySkinDeck(skin);
       },
+      setContextBindingColor: (target, color) => {
+        DockStore.handleSetContextColor({ target, color });
+      },
+      removeContextBinding: (target) => {
+        DockStore.removeContextBinding(target);
+      },
       openSettingsWindow: () => {
         window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });
       },
@@ -193,7 +228,8 @@ export class ZavorthDockController {
 
     this.sentinelEngine = new AegisOrbBot(this.sentinelCanvas);
     this.sentinelEngine.setSkinDefinition(DockStore.settings.skinDeck);
-    this.lastSkinName = DockStore.settings.skinDeck.name;
+    this.lastAppliedSkin = DockStore.settings.skinDeck;
+    this.lastBaseDeckName = DockStore.settings.skinDeck.name;
 
     const uploadCanvas = createElement('canvas', { class: 'z-dock-upload-layer' });
     this.particleRenderer = new ParticleCanvasRenderer(uploadCanvas);
@@ -214,6 +250,16 @@ export class ZavorthDockController {
       systemNotificationMessage: DockStore.systemNote ?? undefined,
       chatMessages: DockStore.chatHistory,
       isAgentThinking: DockStore.moodOverride === 'thinking',
+      liveDiff: DockStore.liveDiff,
+      planUsage: DockStore.planUsage,
+      contextBindings: DockStore.settings.contextBindings,
+      activeContext: DockStore.activeContext
+        ? {
+            toolId: DockStore.activeContext.toolId,
+            label: DockStore.activeContext.label,
+            color: DockStore.activeContext.color,
+          }
+        : null,
     });
 
     this.headerHost = buildDockHeader(actionDelegates, stateProvider);
@@ -225,6 +271,7 @@ export class ZavorthDockController {
     }
 
     this.compactStatusText = createElement('span', { class: 'z-dock-compact-status', text: 'Standby' });
+    this.syncCompactContextStatus();
     this.compactStrip = createElement(
       'div',
       { class: 'z-dock-compact-strip' },
@@ -329,6 +376,11 @@ export class ZavorthDockController {
 
   private handleStoreActivity(): void {
     this.handleSkinDeckChange();
+    if (DockStore.activeContext !== null && this.isAsleep) {
+      // A tool holding the wheel wakes the sentinel: telemetry outranks sleep.
+      this.wakeFromSleep();
+    }
+    this.syncCompactContextStatus();
     this.syncSwarmFleet();
     this.handleChatHistoryGrowth();
     if (this.hasAgentActivity()) {
@@ -337,13 +389,36 @@ export class ZavorthDockController {
     }
   }
 
+  /**
+   * Overlay semantics: the transient context skin paints the orb while a tool
+   * holds the wheel; the persisted base deck paints it at rest. A base deck
+   * change plays the `love` cue exactly once per deck; transient repaints are
+   * silent visual telemetry.
+   */
+  private resolveEffectiveSkin(): OrbSkin {
+    return DockStore.activeContext?.skin ?? DockStore.settings.skinDeck;
+  }
+
   private handleSkinDeckChange(): void {
     const deck = DockStore.settings.skinDeck;
-    if (deck.name === this.lastSkinName) return;
-    this.lastSkinName = deck.name;
-    this.sentinelEngine.setSkinDefinition(deck);
-    applyMiniSentinelSkin(deck);
-    DockAudioFeedback.playCue('love');
+    if (deck.name !== this.lastBaseDeckName) {
+      this.lastBaseDeckName = deck.name;
+      DockAudioFeedback.playCue('love');
+    }
+
+    const effective = this.resolveEffectiveSkin();
+    if (effective === this.lastAppliedSkin) return;
+    this.lastAppliedSkin = effective;
+    this.sentinelEngine.setSkinDefinition(effective);
+    applyMiniSentinelSkin(effective);
+  }
+
+  /** Compact strip copy mirrors the active capability signal, if any. */
+  private syncCompactContextStatus(): void {
+    const status = DockStore.activeContext?.label ?? 'Standby';
+    if (this.compactStatusText.textContent !== status) {
+      this.compactStatusText.textContent = status;
+    }
   }
 
   private hasAgentActivity(): boolean {
@@ -380,6 +455,7 @@ export class ZavorthDockController {
       !this.isPointerInside &&
       !this.isIngestionActive &&
       DockStore.pendingApproval === null &&
+      DockStore.activeContext === null &&
       !this.hasAgentActivity()
     );
   }
@@ -586,6 +662,7 @@ export class ZavorthDockController {
       DockStore.moodOverride,
       DockStore.activeView,
       DockStore.focusTask?.isActive() ?? false,
+      DockStore.activeContext !== null,
     );
     if (mood !== this.lastResolvedMood) {
       this.lastResolvedMood = mood;

@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { BrowserWindow, screen, globalShortcut } from 'electron';
+import { app, BrowserWindow, screen, globalShortcut } from 'electron';
 import {
   islandStableWindowBounds,
   selectIslandDisplay,
@@ -8,6 +8,13 @@ import {
   type IslandMode,
   type IslandRect,
 } from './island-geometry.js';
+import {
+  ISLAND_HOTKEY_REGISTRY,
+  readIslandHotkeyOverrides,
+  resolveHotkeyCombos,
+  type IslandHotkeyAction,
+  type IslandHotkeyOverrides,
+} from './island-hotkeys.js';
 import { installWindowRendererLifecycle } from './window-renderer-lifecycle.js';
 
 export interface IslandWindowControllerOptions {
@@ -19,6 +26,9 @@ export interface IslandWindowControllerOptions {
   rendererIndex: () => string;
   wireWindow: (window: BrowserWindow) => void;
   hotkey?: string;
+  /** In-memory combo overrides per named action; the persisted
+   * `island-hotkeys.json` (userData) wins over these when both exist. */
+  hotkeyOverrides?: IslandHotkeyOverrides;
 }
 
 export interface HitlApprovalRequest {
@@ -38,6 +48,7 @@ export function createIslandWindowController({
   rendererIndex,
   wireWindow,
   hotkey = 'CommandOrControl+Shift+Space',
+  hotkeyOverrides,
 }: IslandWindowControllerOptions) {
   let window: BrowserWindow | null = null;
   let mode: IslandMode = 'strip';
@@ -214,25 +225,38 @@ export function createIslandWindowController({
       }
     };
 
-    // Register primary hotkey and fallbacks
-    const candidateHotkeys = [
-      hotkey,
-      'CommandOrControl+Shift+Space',
-      'CommandOrControl+Alt+Space',
-      'CommandOrControl+Alt+I',
-      'F8',
-    ];
+    // HOTKEY REGISTRY — every named island action maps to its handler here,
+    // with candidate combos resolved by `island-hotkeys.ts`: the persisted
+    // user override (userData/island-hotkeys.json) first, then the built-in
+    // fallbacks, deduped preserving first occurrence. The legacy `hotkey`
+    // option keeps its head-of-list slot for the toggle action when a caller
+    // injects a combo the registry doesn't already list.
+    const hotkeyHandlers: Record<IslandHotkeyAction, () => void> = {
+      'island.toggle': toggle,
+    };
 
-    const uniqueHotkeys = [...new Set(candidateHotkeys)];
-    for (const hk of uniqueHotkeys) {
-      try {
-        const ok = globalShortcut.register(hk, toggle);
-        if (ok) {
-          registeredHotkeys.push(hk);
+    const overrides: IslandHotkeyOverrides = {
+      ...hotkeyOverrides,
+      ...readIslandHotkeyOverrides(app.getPath('userData')),
+    };
+
+    for (const action of Object.keys(ISLAND_HOTKEY_REGISTRY) as IslandHotkeyAction[]) {
+      const combos = resolveHotkeyCombos(action, overrides);
+      const candidates =
+        action === 'island.toggle' && hotkey && !combos.includes(hotkey)
+          ? [hotkey, ...combos]
+          : combos;
+
+      for (const hk of [...new Set(candidates)]) {
+        try {
+          const ok = globalShortcut.register(hk, hotkeyHandlers[action]);
+          if (ok) {
+            registeredHotkeys.push(hk);
+          }
+          log(`Island global shortcut '${hk}' registered: ${ok}`);
+        } catch (err) {
+          log(`Failed to register global island shortcut '${hk}': ${String(err)}`);
         }
-        log(`Island global shortcut '${hk}' registered: ${ok}`);
-      } catch (err) {
-        log(`Failed to register global island shortcut '${hk}': ${String(err)}`);
       }
     }
 

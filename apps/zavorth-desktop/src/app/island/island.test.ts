@@ -7,8 +7,20 @@ import {
 } from './domain/DockGeometry';
 import { AgentExecutionTask } from './domain/AgentExecutionTask';
 import { DEFAULT_DOCK_DELAYS, DockStateMachine } from './domain/DockStateMachine';
-import { DockStore, INITIAL_DOCK_SETTINGS, SKIN_DECK_STORAGE_KEY } from './domain/DockStateStore';
-import { resolveSkinByName } from './domain/skin-generator';
+import {
+  CONTEXT_BINDINGS_STORAGE_KEY,
+  DockStore,
+  INITIAL_DOCK_SETTINGS,
+  SKIN_DECK_STORAGE_KEY,
+  type LiveDiffSample,
+  type PlanUsageSnapshot,
+} from './domain/DockStateStore';
+import {
+  buildSessionPillCatalog,
+  resolvePillColor,
+  type PillSpec,
+} from './domain/pill-catalog';
+import { generateSkinFromColor } from './domain/skin-generator';
 import {
   clampScalar,
   createCubicBezierSolver,
@@ -33,9 +45,12 @@ import {
 } from './presentation/controllers/ZavorthDockController';
 import {
   buildHitlApprovalView,
+  buildOverviewView,
+  buildPlanUsageView,
   type DockViewActionDelegates,
   type DockPresenterStateSource,
 } from './presentation/view-registry/DockViewRegistry';
+import { buildLiveDiffBadge } from './presentation/view-registry/LiveDiffBadge';
 import {
   renderAgnosticDetailCard,
   renderAgnosticEntityCard,
@@ -64,9 +79,14 @@ function resetDockStoreFixture(): void {
   DockStore.setSubagentTasks([]);
   DockStore.pendingApproval = null;
   DockStore.moodOverride = null;
+  DockStore.liveDiff = null;
+  DockStore.planUsage = null;
+  DockStore.activeContext = null;
   DockStore.settings.absenceInterval = INITIAL_DOCK_SETTINGS.absenceInterval;
   DockStore.settings.skinDeck = INITIAL_DOCK_SETTINGS.skinDeck;
+  DockStore.settings.contextBindings = [];
   window.localStorage.removeItem(SKIN_DECK_STORAGE_KEY);
+  window.localStorage.removeItem(CONTEXT_BINDINGS_STORAGE_KEY);
 }
 
 function mountDockController(): { container: HTMLDivElement; controller: ZavorthDockController } {
@@ -88,6 +108,52 @@ function createRunningSubagentTasks(count: number): AgentExecutionTask[] {
       role: 'Subagent',
     }),
   );
+}
+
+function buildIslandState(
+  overrides: Partial<DockPresenterStateSource>,
+): () => DockPresenterStateSource {
+  const snapshot: DockPresenterStateSource = {
+    activeView: 'overview',
+    focusedTask: null,
+    secondaryTasks: [],
+    isSoundActive: true,
+    audioGain: 0.12,
+    autoCollapseSeconds: 15,
+    skinDeck: INITIAL_DOCK_SETTINGS.skinDeck,
+    isDragOver: false,
+    uploadProgressFraction: 0,
+    systemNotificationMessage: undefined,
+    chatMessages: [],
+    isAgentThinking: false,
+    liveDiff: null,
+    planUsage: null,
+    contextBindings: [],
+    activeContext: null,
+    ...overrides,
+  };
+  return () => snapshot;
+}
+
+function buildIslandDelegates(): DockViewActionDelegates {
+  return {
+    switchView: () => undefined,
+    collapseDock: () => undefined,
+    focusTaskId: () => undefined,
+    openPrimaryTerminal: () => undefined,
+    openTargetWorkspace: () => undefined,
+    openExternalUrl: () => undefined,
+    decideHitlApproval: () => undefined,
+    toggleAudioEnabled: () => undefined,
+    setAudioVolume: () => undefined,
+    setAutoCollapseSeconds: () => undefined,
+    applySkinDeck: () => undefined,
+    setContextBindingColor: () => undefined,
+    removeContextBinding: () => undefined,
+    openSettingsWindow: () => undefined,
+    playFeedbackChime: () => undefined,
+    submitPrompt: () => undefined,
+  };
 }
 
 describe('Zavorth Dynamic Island - Domain & Motion Physics', () => {
@@ -381,45 +447,16 @@ describe('Zavorth Dynamic Island - Sentinel Swarm Mirroring', () => {
 });
 
 describe('Zavorth Dynamic Island - Approval Diff Surface', () => {
-  function buildApprovalDelegates(): DockViewActionDelegates {
-    return {
-      switchView: () => undefined,
-      collapseDock: () => undefined,
-      focusTaskId: () => undefined,
-      openPrimaryTerminal: () => undefined,
-      openTargetWorkspace: () => undefined,
-      openExternalUrl: () => undefined,
-      decideHitlApproval: () => undefined,
-      toggleAudioEnabled: () => undefined,
-      setAudioVolume: () => undefined,
-      setAutoCollapseSeconds: () => undefined,
-      applySkinDeck: () => undefined,
-      openSettingsWindow: () => undefined,
-      playFeedbackChime: () => undefined,
-      submitPrompt: () => undefined,
-    };
-  }
+  const buildApprovalDelegates = buildIslandDelegates;
 
   function buildApprovalState(
     overrides: Partial<DockPresenterStateSource>,
   ): () => DockPresenterStateSource {
-    const snapshot: DockPresenterStateSource = {
+    return buildIslandState({
       activeView: 'approval',
-      focusedTask: null,
-      secondaryTasks: [],
-      isSoundActive: true,
-      audioGain: 0.12,
-      autoCollapseSeconds: 15,
-      skinDeck: INITIAL_DOCK_SETTINGS.skinDeck,
-      isDragOver: false,
-      uploadProgressFraction: 0,
       pendingApprovalCommand: 'zavorth apply patch',
-      systemNotificationMessage: undefined,
-      chatMessages: [],
-      isAgentThinking: false,
       ...overrides,
-    };
-    return () => snapshot;
+    });
   }
 
   it('renders a scrollable diff snippet between the command and the actions row', () => {
@@ -481,7 +518,7 @@ describe('Zavorth Dynamic Island - Sentinel Skin Deck', () => {
   });
 
   it('skins the sentinel from the persisted deck instead of a hard-coded preset', () => {
-    const deck = resolveSkinByName('oceano');
+    const deck = generateSkinFromColor('#0EA5E9', 'Oceano');
     DockStore.settings.skinDeck = deck;
     const { container, controller } = mountDockController();
 
@@ -504,7 +541,7 @@ describe('Zavorth Dynamic Island - Sentinel Skin Deck', () => {
     expect(DockAudioFeedback.playCue).toHaveBeenCalledWith('yawn');
 
     container.querySelector('.z-dock-shell')?.dispatchEvent(new MouseEvent('mouseenter'));
-    const deck = resolveSkinByName('brasa');
+    const deck = generateSkinFromColor('#FF6B35', 'Brasa');
     DockStore.applySkinDeck(deck);
     expect(DockAudioFeedback.playCue).toHaveBeenCalledWith('love');
     expect(
@@ -515,5 +552,234 @@ describe('Zavorth Dynamic Island - Sentinel Skin Deck', () => {
 
     controller.destroy();
     container.remove();
+  });
+});
+
+describe('Zavorth Dynamic Island - Declarative Pill Catalog', () => {
+  beforeEach(() => {
+    resetDockStoreFixture();
+  });
+
+  it('inherits pill colors from the deck glow unless the spec overrides them', () => {
+    const deck = generateSkinFromColor('#0EA5E9', 'Oceano');
+    const inherited: PillSpec = {
+      id: 'step:probe:1',
+      label: 'Reading AST',
+      kind: 'tool',
+    };
+    const overridden: PillSpec = {
+      id: 'task:probe',
+      label: 'Probe',
+      kind: 'subagent',
+      color: '#A78BFA',
+    };
+
+    expect(resolvePillColor(inherited, deck)).toBe(deck.glow);
+    expect(resolvePillColor(overridden, deck)).toBe('#A78BFA');
+  });
+
+  it('catalogs subagents, running tools, and ecosystem placeholders', () => {
+    const main = new AgentExecutionTask({
+      id: 'session_main',
+      name: 'Zavorth',
+      color: '#10B981',
+      state: 'idle',
+      steps: [],
+    });
+    const runner = new AgentExecutionTask({
+      id: 'probe_a',
+      name: 'Probe A',
+      color: '#A78BFA',
+      state: 'running',
+      steps: ['Reading AST'],
+      source: 'subagent',
+      role: 'Subagent',
+    });
+    const settled = new AgentExecutionTask({
+      id: 'probe_b',
+      name: 'Probe B',
+      color: '#38BDF8',
+      state: 'finished',
+      steps: ['Done'],
+      source: 'subagent',
+      role: 'Subagent',
+    });
+
+    const catalog = buildSessionPillCatalog([main, runner, settled], 'session_main', [
+      { id: 'gateway:main', label: 'Gateway' },
+    ]);
+
+    expect(catalog.map((spec) => spec.id)).toEqual([
+      'task:probe_a',
+      'task:probe_b',
+      'step:probe_a:1',
+      'agent:gateway:main',
+    ]);
+    expect(catalog[2].kind).toBe('tool');
+    expect(catalog[2].label).toBe('Reading AST');
+    expect(catalog[3].kind).toBe('agent');
+    expect(catalog[3].action).toBeUndefined();
+  });
+
+  it('renders catalog pills into the overview and removes them when tasks vanish', () => {
+    const deck = generateSkinFromColor('#0EA5E9', 'Oceano');
+    const main = new AgentExecutionTask({
+      id: 'session_main',
+      name: 'Zavorth',
+      color: '#10B981',
+      state: 'idle',
+      steps: [],
+    });
+    const runner = new AgentExecutionTask({
+      id: 'probe_a',
+      name: 'Probe A',
+      color: '#A78BFA',
+      state: 'running',
+      steps: ['Reading AST'],
+      source: 'subagent',
+      role: 'Subagent',
+    });
+
+    const provider = buildIslandState({
+      focusedTask: main,
+      secondaryTasks: [runner],
+      skinDeck: deck,
+    });
+    const host = buildOverviewView(buildIslandDelegates(), provider);
+    host.sync();
+
+    let pills = host.element.querySelectorAll<HTMLElement>('.z-dock-pill');
+    expect(pills.length).toBe(2);
+    expect(pills[0].className).toContain('z-dock-pill--subagent');
+    expect(pills[0].style.borderColor).toContain('167, 139, 250');
+    expect(pills[1].className).toContain('z-dock-pill--tool');
+    expect(pills[1].style.borderColor).toContain('14, 165, 233');
+
+    const snapshot = provider();
+    snapshot.secondaryTasks = [];
+    host.sync();
+
+    pills = host.element.querySelectorAll<HTMLElement>('.z-dock-pill');
+    expect(pills.length).toBe(0);
+  });
+});
+
+describe('Zavorth Dynamic Island - Live Diff Badge', () => {
+  it('coalesces ten samples inside 100ms into a single render', () => {
+    const host = buildLiveDiffBadge();
+    host.syncSample({ added: 3, removed: 1 }, 0);
+
+    const badgeButton = host.element.querySelector('.z-dock-livediff-btn') as HTMLElement;
+    expect(badgeButton.textContent).toContain('+3');
+
+    for (let i = 1; i <= 9; i++) {
+      host.syncSample({ added: 3 + i, removed: 1 }, i * 10);
+    }
+    expect(badgeButton.textContent).toContain('+3');
+
+    host.updateSampleWindow(201);
+    expect(badgeButton.textContent).toContain('+12');
+  });
+
+  it('renders the added and removed counts and toggles the snippet panel', () => {
+    const host = buildLiveDiffBadge();
+    host.syncSample({ added: 7, removed: 2, snippet: '+ alpha\n- beta' }, 0);
+
+    const badgeButton = host.element.querySelector('.z-dock-livediff-btn') as HTMLElement;
+    const snippetPanel = host.element.querySelector('.z-dock-livediff-snippet') as HTMLElement;
+    expect(badgeButton.textContent).toContain('+7');
+    expect(badgeButton.textContent).toContain('−2');
+    expect(snippetPanel.style.display).toBe('none');
+
+    badgeButton.click();
+    expect(snippetPanel.style.display).toBe('');
+    expect(snippetPanel.textContent).toContain('+ alpha');
+    expect(snippetPanel.textContent).toContain('- beta');
+
+    badgeButton.click();
+    expect(snippetPanel.style.display).toBe('none');
+  });
+
+  it('stays invisible without a diff sample', () => {
+    const host = buildLiveDiffBadge();
+    expect((host.element as HTMLElement).style.display).toBe('none');
+
+    host.syncSample({ added: 1, removed: 0 }, 0);
+    expect((host.element as HTMLElement).style.display).toBe('');
+
+    host.syncSample(null, 50);
+    expect((host.element as HTMLElement).style.display).toBe('none');
+  });
+});
+
+describe('Zavorth Dynamic Island - Plan Usage Card', () => {
+  it('stays hidden without plan usage data', () => {
+    const host = buildPlanUsageView(buildIslandState({ planUsage: null }));
+    host.sync();
+    const card = host.element.querySelector('.z-dock-card') as HTMLElement;
+    expect(card.style.display).toBe('none');
+  });
+
+  it('starts collapsed, expands on click, and flags saturation in amber', () => {
+    const host = buildPlanUsageView(
+      buildIslandState({
+        planUsage: {
+          saturated: true,
+          windowLabel: '5h window',
+          tokensUsed: 9000,
+          tokensLimit: 10000,
+        },
+      }),
+    );
+    host.sync();
+
+    const card = host.element.querySelector('.z-dock-card') as HTMLElement;
+    expect(card.style.display).toBe('');
+    expect(card.classList.contains('z-dock-card--wash')).toBe(true);
+
+    const saturationDot = host.element.querySelector('.z-dock-plan-dot') as HTMLElement;
+    expect(saturationDot.classList.contains('is-saturated')).toBe(true);
+
+    const bodyStack = host.element.querySelector('.z-dock-plan-body') as HTMLElement;
+    expect(bodyStack.style.display).toBe('none');
+
+    const headButton = host.element.querySelector('.z-dock-plan-head') as HTMLElement;
+    headButton.click();
+    expect(bodyStack.style.display).toBe('');
+    expect(
+      (host.element.querySelector('.z-dock-plan-fill') as HTMLElement).style.width,
+    ).toBe('90%');
+    expect(
+      (host.element.querySelector('.z-dock-plan-stat') as HTMLElement).textContent,
+    ).toContain('9000 / 10000 tokens');
+  });
+});
+
+describe('Zavorth Dynamic Island - Live Diff & Plan Store Signals', () => {
+  beforeEach(() => {
+    resetDockStoreFixture();
+  });
+
+  it('notifies observers when live diff and plan usage land', () => {
+    let notifications = 0;
+    const unsubscribe = DockStore.subscribe(() => {
+      notifications += 1;
+    });
+
+    const sample: LiveDiffSample = { added: 5, removed: 2 };
+    DockStore.setLiveDiff(sample);
+    expect(notifications).toBe(1);
+    expect(DockStore.liveDiff).toEqual(sample);
+
+    const usage: PlanUsageSnapshot = { saturated: false, tokensUsed: 10, tokensLimit: 100 };
+    DockStore.setPlanUsage(usage);
+    expect(notifications).toBe(2);
+    expect(DockStore.planUsage).toEqual(usage);
+
+    DockStore.setLiveDiff(null);
+    DockStore.setPlanUsage(null);
+    expect(notifications).toBe(4);
+
+    unsubscribe();
   });
 });

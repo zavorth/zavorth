@@ -101,6 +101,15 @@ export function IslandApp() {
       // clears the override back to the derived mood.
       DockStore.moodOverride = payload.moodOverride ?? null;
 
+      // 6. Live diff footprint of the active turn — aggregated inline diffs
+      // the gateway reported on mutating tool.complete events; clears when a
+      // new turn starts.
+      DockStore.liveDiff = payload.liveDiff ?? null;
+
+      // 7. Plan saturation (only real runtime data: rate-limit state today —
+      // the backend exposes no token-quota window, so null when idle).
+      DockStore.planUsage = payload.planUsage ?? null;
+
       DockStore.notify();
     });
 

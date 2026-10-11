@@ -44,6 +44,34 @@ export interface IslandChatEntry {
   content: string;
 }
 
+/**
+ * File-edit footprint of the active turn, aggregated from the inline diffs
+ * the gateway reports on mutating `tool.complete` events. Present only while
+ * the active turn has at least one recorded diff; a new turn clears it.
+ */
+export interface IslandLiveDiff {
+  /** Lines starting with `+` across the turn's diffs (unified-diff parse). */
+  added: number;
+  /** Lines starting with `-` across the turn's diffs (unified-diff parse). */
+  removed: number;
+  /** First lines of the most recent diff in the turn (bounded preview). */
+  snippet?: string;
+}
+
+/**
+ * Plan/usage saturation state for the island. Only what the runtime really
+ * exposes: today the backend publishes no token-quota window, so
+ * `tokensUsed`/`tokensLimit` stay unset and `saturated` derives from the
+ * provider rate-limit failure the turn error surface classifies.
+ */
+export interface IslandPlanUsage {
+  saturated: boolean;
+  /** Which known limit saturated ('Free tier' | 'Provider rate limit'). */
+  windowLabel?: string;
+  tokensUsed?: number;
+  tokensLimit?: number;
+}
+
 export interface IslandStatePayload {
   activeSessionId: string | null;
   isBusy: boolean;
@@ -62,6 +90,13 @@ export interface IslandStatePayload {
    * busy/idle moods. Clears on the next push once the conversation moves on.
    */
   moodOverride?: 'ratelimit';
+  /** Active-turn diff footprint; omitted when no tool reported a diff. */
+  liveDiff?: IslandLiveDiff;
+  /**
+   * Plan saturation signal; omitted when the runtime has nothing real to
+   * report (today: only a rate-limited turn makes this non-undefined).
+   */
+  planUsage?: IslandPlanUsage;
 }
 
 export type IslandControl =

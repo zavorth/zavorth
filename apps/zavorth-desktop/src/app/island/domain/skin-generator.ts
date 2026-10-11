@@ -3,8 +3,11 @@ import type { OrbSkin } from '../../../../../../packages/mascot-engine/src/index
 /**
  * Sentinel skin deck generator — deterministic OKLCH derivation.
  *
- * Every accent (hex color or semantic name) resolves to a complete OrbSkin
- * without a single random draw: same input, same skin, across sessions.
+ * Every accent color (hex, CSS named color, or rgb() literal) resolves to a
+ * complete OrbSkin without a single random draw: same input, same skin,
+ * across sessions. Parsing is fail-closed: any malformed, hostile, or simply
+ * unknown input silently yields `null` (or the neutral system accent when a
+ * full skin is requested) — never an exception, never a broken orb.
  */
 
 export type RgbTriple = readonly [number, number, number];
@@ -16,6 +19,9 @@ export interface OklchColor {
 }
 
 const DEFAULT_ACCENT_RGB: RgbTriple = [16, 185, 129];
+
+/** Hard ceiling for any color literal: hostile inputs are rejected by size. */
+const MAX_COLOR_LITERAL_LENGTH = 32;
 
 const SLOT_BG_LIGHTNESS = 0.08;
 const SLOT_BG_CHROMA_RATIO = 0.06;
@@ -35,30 +41,211 @@ const RIM_LIGHT_LIGHTNESS = 0.99;
 const RIM_LIGHT_CHROMA_RATIO = 0.04;
 const RIM_LIGHT_CHROMA_CEILING = 0.015;
 
-const FALLBACK_NAME_LIGHTNESS = 0.65;
-const FALLBACK_NAME_CHROMA = 0.16;
-
 export const CUSTOM_SKIN_FALLBACK_NAME = 'Custom Accent';
 
 // ── Color parsing & formatting ─────────────────────────────────────────────
 
-export function parseColorLiteral(literal: string): RgbTriple | null {
-  const value = literal.trim();
-  const hexMatch = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(value);
-  if (hexMatch) {
-    const digits = hexMatch[1];
-    const expanded = digits.length === 3 ? digits.split('').map((ch) => ch + ch).join('') : digits;
-    const numeric = parseInt(expanded, 16);
-    return [(numeric >> 16) & 255, (numeric >> 8) & 255, numeric & 255];
-  }
+/**
+ * Authored map of the canonical CSS named colors (CSS Color Module Level 4
+ * keyword set). Keys are lowercase; the `grey` spellings are normalized onto
+ * the `gray` entries at lookup time. Values are 6-digit hex strings.
+ */
+const CSS_NAMED_COLOR_HEX: Readonly<Record<string, string>> = {
+  aliceblue: '#F0F8FF',
+  antiquewhite: '#FAEBD7',
+  aqua: '#00FFFF',
+  aquamarine: '#7FFFD4',
+  azure: '#F0FFFF',
+  beige: '#F5F5DC',
+  bisque: '#FFE4C4',
+  black: '#000000',
+  blanchedalmond: '#FFEBCD',
+  blue: '#0000FF',
+  blueviolet: '#8A2BE2',
+  brown: '#A52A2A',
+  burlywood: '#DEB887',
+  cadetblue: '#5F9EA0',
+  chartreuse: '#7FFF00',
+  chocolate: '#D2691E',
+  coral: '#FF7F50',
+  cornflowerblue: '#6495ED',
+  cornsilk: '#FFF8DC',
+  crimson: '#DC143C',
+  cyan: '#00FFFF',
+  darkblue: '#00008B',
+  darkcyan: '#008B8B',
+  darkgoldenrod: '#B8860B',
+  darkgray: '#A9A9A9',
+  darkgreen: '#006400',
+  darkkhaki: '#BDB76B',
+  darkmagenta: '#8B008B',
+  darkolivegreen: '#556B2F',
+  darkorange: '#FF8C00',
+  darkorchid: '#9932CC',
+  darkred: '#8B0000',
+  darksalmon: '#E9967A',
+  darkseagreen: '#8FBC8F',
+  darkslateblue: '#483D8B',
+  darkslategray: '#2F4F4F',
+  darkturquoise: '#00CED1',
+  darkviolet: '#9400D3',
+  deeppink: '#FF1493',
+  deepskyblue: '#00BFFF',
+  dimgray: '#696969',
+  dodgerblue: '#1E90FF',
+  firebrick: '#B22222',
+  floralwhite: '#FFFAF0',
+  forestgreen: '#228B22',
+  fuchsia: '#FF00FF',
+  gainsboro: '#DCDCDC',
+  ghostwhite: '#F8F8FF',
+  gold: '#FFD700',
+  goldenrod: '#DAA520',
+  gray: '#808080',
+  green: '#008000',
+  greenyellow: '#ADFF2F',
+  honeydew: '#F0FFF0',
+  hotpink: '#FF69B4',
+  indianred: '#CD5C5C',
+  indigo: '#4B0082',
+  ivory: '#FFFFF0',
+  khaki: '#F0E68C',
+  lavender: '#E6E6FA',
+  lavenderblush: '#FFF0F5',
+  lawngreen: '#7CFC00',
+  lemonchiffon: '#FFFACD',
+  lightblue: '#ADD8E6',
+  lightcoral: '#F08080',
+  lightcyan: '#E0FFFF',
+  lightgoldenrodyellow: '#FAFAD2',
+  lightgray: '#D3D3D3',
+  lightgreen: '#90EE90',
+  lightpink: '#FFB6C1',
+  lightsalmon: '#FFA07A',
+  lightseagreen: '#20B2AA',
+  lightskyblue: '#87CEFA',
+  lightslategray: '#778899',
+  lightsteelblue: '#B0C4DE',
+  lightyellow: '#FFFFE0',
+  lime: '#00FF00',
+  limegreen: '#32CD32',
+  linen: '#FAF0E6',
+  magenta: '#FF00FF',
+  maroon: '#800000',
+  mediumaquamarine: '#66CDAA',
+  mediumblue: '#0000CD',
+  mediumorchid: '#BA55D3',
+  mediumpurple: '#9370DB',
+  mediumseagreen: '#3CB371',
+  mediumslateblue: '#7B68EE',
+  mediumspringgreen: '#00FA9A',
+  mediumturquoise: '#48D1CC',
+  mediumvioletred: '#C71585',
+  midnightblue: '#191970',
+  mintcream: '#F5FFFA',
+  mistyrose: '#FFE4E1',
+  moccasin: '#FFE4B5',
+  navajowhite: '#FFDEAD',
+  navy: '#000080',
+  oldlace: '#FDF5E6',
+  olive: '#808000',
+  olivedrab: '#6B8E23',
+  orange: '#FFA500',
+  orangered: '#FF4500',
+  orchid: '#DA70D6',
+  palegoldenrod: '#EEE8AA',
+  palegreen: '#98FB98',
+  paleturquoise: '#AFEEEE',
+  palevioletred: '#DB7093',
+  papayawhip: '#FFEFD5',
+  peachpuff: '#FFDAB9',
+  peru: '#CD853F',
+  pink: '#FFC0CB',
+  plum: '#DDA0DD',
+  powderblue: '#B0E0E6',
+  purple: '#800080',
+  rebeccapurple: '#663399',
+  red: '#FF0000',
+  rosybrown: '#BC8F8F',
+  royalblue: '#4169E1',
+  saddlebrown: '#8B4513',
+  salmon: '#FA8072',
+  sandybrown: '#F4A460',
+  seagreen: '#2E8B57',
+  seashell: '#FFF5EE',
+  sienna: '#A0522D',
+  silver: '#C0C0C0',
+  skyblue: '#87CEEB',
+  slateblue: '#6A5ACD',
+  slategray: '#708090',
+  snow: '#FFFAFA',
+  springgreen: '#00FF7F',
+  steelblue: '#4682B4',
+  tan: '#D2B48C',
+  teal: '#008080',
+  thistle: '#D8BFD8',
+  tomato: '#FF6347',
+  turquoise: '#40E0D0',
+  violet: '#EE82EE',
+  wheat: '#F5DEB3',
+  white: '#FFFFFF',
+  whitesmoke: '#F5F5F5',
+  yellow: '#FFFF00',
+  yellowgreen: '#9ACD32',
+};
 
-  const rgbaMatch = /^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})/.exec(value);
-  if (rgbaMatch) {
-    const channel = (index: 1 | 2 | 3): number =>
-      Math.max(0, Math.min(255, Number(rgbaMatch[index])));
-    return [channel(1), channel(2), channel(3)];
+function hexDigitsToRgb(digits: string): RgbTriple {
+  const numeric = parseInt(digits, 16);
+  return [(numeric >> 16) & 255, (numeric >> 8) & 255, numeric & 255];
+}
+
+const CSS_NAMED_COLORS: Readonly<Record<string, RgbTriple>> = Object.fromEntries(
+  Object.entries(CSS_NAMED_COLOR_HEX).map(([name, hex]) => [name, hexDigitsToRgb(hex.slice(1))]),
+);
+
+/**
+ * Fail-closed color literal parser. Accepted forms (documented contract):
+ *
+ *  - Hex `#RGB` / `#RRGGBB`, with or without the leading `#` — bare hex digits
+ *    never collide with the named or functional forms, and both were
+ *    historically accepted, so the parser stays tolerant here.
+ *  - Canonical CSS named colors (authored map above), case-insensitive, with
+ *    the `grey` spelling normalized onto the `gray` entries.
+ *  - `rgb()` / `rgba()` with integer channels and an optional 0–1 alpha
+ *    (alpha is ignored — the orb is opaque). Out-of-range channels are
+ *    clamped like CSS does. Only the comma syntax is accepted.
+ *
+ * Anything else — empty input, oversized input, injection payloads
+ * (`javascript:...`), stray `;`/braces, exotic unicode, malformed functional
+ * syntax — returns `null` silently. This function never throws.
+ */
+export function parseColorLiteral(literal: string): RgbTriple | null {
+  try {
+    if (typeof literal !== 'string') return null;
+    const value = literal.trim();
+    if (value.length === 0 || value.length > MAX_COLOR_LITERAL_LENGTH) return null;
+
+    const hexMatch = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(value);
+    if (hexMatch) {
+      const digits = hexMatch[1];
+      const expanded = digits.length === 3 ? digits.split('').map((ch) => ch + ch).join('') : digits;
+      return hexDigitsToRgb(expanded);
+    }
+
+    const named = CSS_NAMED_COLORS[value.toLowerCase().replace(/grey/g, 'gray')];
+    if (named) return named;
+
+    const rgbaMatch =
+      /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*(0(?:\.\d*)?|1(?:\.0*)?)\s*)?\)$/i.exec(value);
+    if (rgbaMatch) {
+      const channel = (raw: string): number => Math.max(0, Math.min(255, parseInt(raw, 10)));
+      return [channel(rgbaMatch[1]), channel(rgbaMatch[2]), channel(rgbaMatch[3])];
+    }
+    return null;
+  } catch {
+    // Absolute fail-closed guarantee: no input can break the island.
+    return null;
   }
-  return null;
 }
 
 export function rgbToHex(rgb: RgbTriple): string {
@@ -209,6 +396,11 @@ function resolveSkinLabel(name: string | undefined): string {
   return trimmed ? trimmed : CUSTOM_SKIN_FALLBACK_NAME;
 }
 
+/**
+ * Deterministic color → OrbSkin derivation. An unparseable accent falls back
+ * to the neutral system accent (emerald family) silently — the caller never
+ * has to defend against a broken skin.
+ */
 export function generateSkinFromColor(accentHex: string, name?: string): OrbSkin {
   const accentRgb = parseColorLiteral(accentHex) ?? DEFAULT_ACCENT_RGB;
   const accent = rgbToOklch(accentRgb);
@@ -254,89 +446,4 @@ export function generateSkinFromColor(accentHex: string, name?: string): OrbSkin
     glow: rgbToHex(accentRgb),
     coreIris: `rgba(${irisRgb[0]}, ${irisRgb[1]}, ${irisRgb[2]}, 0.8)`,
   };
-}
-
-// ── Name-to-skin resolution ───────────────────────────────────────────────
-
-// Keys are pre-normalized: lowercase, accents stripped.
-export const SKIN_NAME_ANCHORS: Readonly<Record<string, string>> = {
-  brasa: '#FF6B35',
-  vulcao: '#F97316',
-  magma: '#EA580C',
-  fogo: '#EF4444',
-  rubi: '#E11D48',
-  vinho: '#9F1239',
-  rosa: '#EC4899',
-  coral: '#FB7185',
-  dragao: '#B91C1C',
-  ambar: '#F59E0B',
-  mel: '#EAB308',
-  girassol: '#FACC15',
-  sol: '#FDE047',
-  areia: '#DDB892',
-  terra: '#A16207',
-  folha: '#84CC16',
-  limao: '#A3E635',
-  musgo: '#65A30D',
-  floresta: '#15803D',
-  jade: '#10B981',
-  esmeralda: '#059669',
-  menta: '#6EE7B7',
-  oceano: '#0EA5E9',
-  marinho: '#0369A1',
-  ceu: '#38BDF8',
-  gelo: '#BAE6FD',
-  lagoa: '#14B8A6',
-  sirene: '#2DD4BF',
-  neon: '#22D3EE',
-  laser: '#06B6D4',
-  cobalto: '#2563EB',
-  safira: '#1D4ED8',
-  azul: '#3B82F6',
-  aurora: '#7C3AED',
-  violeta: '#8B5CF6',
-  ametista: '#A78BFA',
-  lavanda: '#C4B5FD',
-  nebulosa: '#6366F1',
-  cosmos: '#312E81',
-  fucsia: '#D946EF',
-  plasma: '#F0ABFC',
-  meianoite: '#1E293B',
-  grafite: '#4B5563',
-  neblina: '#94A3B8',
-  nevoa: '#CBD5E1',
-  nuvem: '#F1F5F9',
-  prata: '#C0C7D0',
-  lua: '#E2E8F0',
-  obsidiana: '#1F2937',
-  sombra: '#0F172A',
-};
-
-export function normalizeSkinName(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
-function hashSkinName(normalized: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < normalized.length; i++) {
-    hash = Math.imul(hash ^ normalized.charCodeAt(i), 0x01000193);
-  }
-  return hash >>> 0;
-}
-
-export function resolveSkinByName(name: string): OrbSkin {
-  const trimmed = name.trim();
-  const normalized = normalizeSkinName(trimmed);
-  const anchor = SKIN_NAME_ANCHORS[normalized];
-  if (anchor) {
-    return generateSkinFromColor(anchor, trimmed || normalized);
-  }
-
-  const hash = hashSkinName(normalized);
-  const fallbackHex = oklchToHex(FALLBACK_NAME_LIGHTNESS, FALLBACK_NAME_CHROMA, hash % 360);
-  return generateSkinFromColor(fallbackHex, trimmed || undefined);
 }

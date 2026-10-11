@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type {
   ChatMessage,
@@ -5,10 +8,20 @@ import type {
 } from '../../../apps/zavorth-desktop/src/lib/chat-messages/index.js';
 import {
   ISLAND_CHAT_HISTORY_LIMIT,
+  ISLAND_LIVE_DIFF_SNIPPET_LINES,
   buildIslandStatePayload,
   dispatchIslandChatQuery,
+  islandLiveDiff,
+  islandPlanUsage,
   type IslandPayloadInput,
 } from '../../../apps/zavorth-desktop/src/store/island-projection.js';
+import {
+  ISLAND_HOTKEY_REGISTRY,
+  isValidAccelerator,
+  readIslandHotkeyOverrides,
+  resolveHotkeyCombos,
+  sanitizeHotkeyOverrides,
+} from '../../../apps/zavorth-desktop/electron/island-hotkeys.js';
 import type {
   IslandControl,
   IslandMode,
@@ -117,6 +130,7 @@ describe('Zavorth Dynamic Island chat bridge (B1/B2/B3)', () => {
     messageText,
     messages: [],
     subagents: [],
+    toolDiff: () => '',
     ...overrides,
   });
 
@@ -271,5 +285,223 @@ describe('Zavorth Dynamic Island chat bridge (B1/B2/B3)', () => {
       { id: 0, role: 'user', content: 'first' },
       { id: 1, role: 'assistant', content: 'second' },
     ]);
+  });
+});
+
+describe('Zavorth Dynamic Island live diff and plan usage (FASE B)', () => {
+  const messageText = (message: ChatMessage): string =>
+    message.parts
+      .filter((part): part is Extract<ChatMessagePart, { type: 'text' }> => part.type === 'text')
+      .map((part) => part.text)
+      .join('');
+
+  const userMessage = (text: string): ChatMessage => ({
+    id: `user-${text}`,
+    role: 'user',
+    parts: [{ type: 'text', text }],
+  });
+
+  const assistantMessage = (text: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
+    id: `assistant-${text}`,
+    role: 'assistant',
+    parts: [{ type: 'text', text }],
+    ...extra,
+  });
+
+  const toolCallMessage = (toolCallId: string): ChatMessage => ({
+    id: `assistant-tool-${toolCallId}`,
+    role: 'assistant',
+    parts: [{ type: 'tool-call', toolCallId, toolName: 'patch', args: {}, argsText: '{}' }],
+  });
+
+  const baseInput = (overrides: Partial<IslandPayloadInput> = {}): IslandPayloadInput => ({
+    activeApproval: null,
+    activeSessionId: 'sess-alpha-001',
+    activeSubagentsCount: 0,
+    isAwaiting: false,
+    isBusy: false,
+    messageText,
+    messages: [],
+    subagents: [],
+    toolDiff: () => '',
+    ...overrides,
+  });
+
+  const UNIFIED_DIFF = [
+    '--- a/src/app.ts',
+    '+++ b/src/app.ts',
+    '@@ -1,2 +1,3 @@',
+    ' context line',
+    '-old line',
+    '+new line',
+    '+newer line',
+  ].join('\n');
+
+  it('aggregates the active turn tool diffs into liveDiff', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: [userMessage('fix it'), toolCallMessage('tool-1')],
+        toolDiff: (toolCallId) => (toolCallId === 'tool-1' ? UNIFIED_DIFF : ''),
+      })
+    );
+
+    expect(payload.liveDiff).toMatchObject({ added: 2, removed: 1 });
+    expect(payload.liveDiff?.snippet).toContain('+newer line');
+    // `+++`/`---` file headers and context lines never count as changes.
+  });
+
+  it('accumulates added/removed across every diff in the turn', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: [
+          userMessage('two edits'),
+          toolCallMessage('tool-a'),
+          assistantMessage('between edits'),
+          toolCallMessage('tool-b'),
+        ],
+        toolDiff: (toolCallId) => (toolCallId === 'tool-a' ? UNIFIED_DIFF : '-gone\n+there'),
+      })
+    );
+
+    expect(payload.liveDiff).toMatchObject({ added: 3, removed: 2 });
+  });
+
+  it('bounds the liveDiff snippet to the first 20 lines', () => {
+    const longDiff = Array.from({ length: 40 }, (_, i) => `+line-${i}`).join('\n');
+
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: [userMessage('big change'), toolCallMessage('tool-big')],
+        toolDiff: () => longDiff,
+      })
+    );
+
+    expect(payload.liveDiff?.added).toBe(40);
+    expect(payload.liveDiff?.snippet?.split('\n')).toHaveLength(ISLAND_LIVE_DIFF_SNIPPET_LINES);
+    expect(payload.liveDiff?.snippet).toContain('+line-0');
+    expect(payload.liveDiff?.snippet).not.toContain('+line-20');
+  });
+
+  it('clears liveDiff when the session advances to a new turn', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: [userMessage('first'), toolCallMessage('tool-1'), userMessage('second')],
+        toolDiff: () => UNIFIED_DIFF,
+      })
+    );
+
+    expect(payload.liveDiff).toBeUndefined();
+    expect(islandLiveDiff([userMessage('first'), toolCallMessage('tool-1')], () => UNIFIED_DIFF))
+      .toMatchObject({ added: 2, removed: 1 });
+  });
+
+  it('omits liveDiff when the active turn has no recorded diff', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: [userMessage('hello'), toolCallMessage('tool-none')],
+        toolDiff: () => '',
+      })
+    );
+
+    expect(payload.liveDiff).toBeUndefined();
+  });
+
+  it('reports plan saturation with the known window label on a provider rate limit', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: [
+          userMessage('hello'),
+          assistantMessage('partial output', {
+            error: 'Provider rate limit exceeded',
+            errorSurface: { layer: 'provider', code: 'rate_limit', retryable: true },
+          }),
+        ],
+      })
+    );
+
+    expect(payload.planUsage).toEqual({ saturated: true, windowLabel: 'Provider rate limit' });
+  });
+
+  it('labels free-tier saturation distinctly', () => {
+    const messages: ChatMessage[] = [
+      userMessage('hello'),
+      assistantMessage('', {
+        error: 'free tier busy',
+        errorSurface: { layer: 'provider', code: 'free_tier_rate_limited', retryable: true },
+      }),
+    ];
+
+    const payload = buildIslandStatePayload(baseInput({ messages }));
+
+    expect(payload.planUsage).toEqual({ saturated: true, windowLabel: 'Free tier' });
+    expect(islandPlanUsage(messages)).toEqual({ saturated: true, windowLabel: 'Free tier' });
+  });
+
+  it('omits planUsage when the runtime has no saturation data', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: [userMessage('hello'), assistantMessage('all good')],
+      })
+    );
+
+    expect(payload.planUsage).toBeUndefined();
+  });
+});
+
+describe('Zavorth Dynamic Island hotkey registry (FASE B)', () => {
+  it('validates accelerator combos strictly', () => {
+    expect(isValidAccelerator('CommandOrControl+Shift+Space')).toBe(true);
+    expect(isValidAccelerator('CommandOrControl+Alt+Space')).toBe(true);
+    expect(isValidAccelerator('F8')).toBe(true);
+    expect(isValidAccelerator('Ctrl+Q')).toBe(true);
+    expect(isValidAccelerator('Ctrl++')).toBe(false);
+    expect(isValidAccelerator('Ctrl+Shift')).toBe(false);
+    expect(isValidAccelerator('')).toBe(false);
+    expect(isValidAccelerator('CommandOrControl+Shift+NotAKey')).toBe(false);
+  });
+
+  it('resolves the persisted custom combo first, falling back to the defaults', () => {
+    expect(
+      resolveHotkeyCombos('island.toggle', { 'island.toggle': 'CommandOrControl+Alt+Space' })
+    ).toEqual([
+      'CommandOrControl+Alt+Space',
+      'CommandOrControl+Shift+Space',
+      'CommandOrControl+Alt+I',
+      'F8',
+    ]);
+
+    expect(resolveHotkeyCombos('island.toggle', {})).toEqual([
+      ...ISLAND_HOTKEY_REGISTRY['island.toggle'],
+    ]);
+
+    expect(resolveHotkeyCombos('island.toggle', { 'island.toggle': 'Ctrl++' })).toEqual([
+      ...ISLAND_HOTKEY_REGISTRY['island.toggle'],
+    ]);
+  });
+
+  it('keeps only known actions with valid combos when sanitizing overrides', () => {
+    expect(
+      sanitizeHotkeyOverrides({ 'island.toggle': 'Ctrl+Q', 'island.unknown': 'Ctrl+W', bad: 7 })
+    ).toEqual({ 'island.toggle': 'Ctrl+Q' });
+    expect(sanitizeHotkeyOverrides('nonsense')).toEqual({});
+    expect(sanitizeHotkeyOverrides({ 'island.toggle': 'Ctrl+Shift' })).toEqual({});
+  });
+
+  it('reads persisted overrides tolerantly (missing, corrupt, valid)', () => {
+    const withConfig = (contents: string | null): string => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'island-hotkeys-'));
+      if (contents !== null) {
+        fs.writeFileSync(path.join(dir, 'island-hotkeys.json'), contents);
+      }
+      return dir;
+    };
+
+    expect(readIslandHotkeyOverrides(withConfig(null))).toEqual({});
+    expect(readIslandHotkeyOverrides(withConfig('{not json'))).toEqual({});
+    expect(
+      readIslandHotkeyOverrides(
+        withConfig(JSON.stringify({ 'island.toggle': 'CommandOrControl+Alt+Space' }))
+      )
+    ).toEqual({ 'island.toggle': 'CommandOrControl+Alt+Space' });
   });
 });

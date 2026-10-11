@@ -37,6 +37,7 @@ export type DockSurfaceCategory =
   | 'ingestion_choice'
   | 'prompt_dialog'
   | 'system_dialog'
+  | 'plan_limits'
   | 'greeting_stage';
 
 interface CategoryLayoutDescriptor {
@@ -90,6 +91,13 @@ const CATEGORY_LAYOUTS: Record<DockSurfaceCategory, CategoryLayoutDescriptor> = 
     orbDiameter: 46,
     subagentMode: 'column',
   },
+  plan_limits: {
+    nominalHeight: 176,
+    anchorX: 60,
+    anchorY: null,
+    orbDiameter: 50,
+    subagentMode: 'column',
+  },
   greeting_stage: {
     nominalHeight: 150,
     anchorX: 320,
@@ -113,6 +121,8 @@ function resolveViewCategory(view: DockViewType): DockSurfaceCategory {
       return 'prompt_dialog';
     case 'mail':
       return 'system_dialog';
+    case 'plan':
+      return 'plan_limits';
     case 'greeting':
       return 'greeting_stage';
     case 'overview':

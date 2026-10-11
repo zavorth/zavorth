@@ -25,6 +25,7 @@ import {
   type ComposerAttachment,
 } from '@/store/composer';
 import { chatMessageText } from '@/lib/chat-messages';
+import { getToolDiff } from '@/store/tool-diffs';
 import {
   buildIslandStatePayload,
   dispatchIslandChatQuery,
@@ -106,6 +107,7 @@ function readBridgeInput(): IslandPayloadInput {
     activeApproval: $approvalRequest.get(),
     messages: $activeMessages.get(),
     messageText: chatMessageText,
+    toolDiff: getToolDiff,
   };
 }
 

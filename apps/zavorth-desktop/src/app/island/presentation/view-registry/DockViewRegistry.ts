@@ -1,10 +1,22 @@
 import { ZAVORTH_ORB_SKINS, type OrbSkin } from '../../../../../../../packages/mascot-engine/src/index';
 import type { AgentExecutionTask } from '../../domain/AgentExecutionTask';
+import {
+  CONTEXT_TOOL_CATEGORIES,
+  normalizeContextTarget,
+  resolveContextColor,
+  type ContextColorBinding,
+} from '../../domain/context-color';
+import { resolveSentinelGlowColor } from '../../domain/DockGeometry';
+import type { LiveDiffSample, PlanUsageSnapshot } from '../../domain/DockStateStore';
+import {
+  buildSessionPillCatalog,
+  resolvePillColor,
+  type PillSpec,
+} from '../../domain/pill-catalog';
 import type { DockViewType } from '../../domain/types';
 import {
   generateSkinFromColor,
   parseColorLiteral,
-  resolveSkinByName,
   rgbToHex,
 } from '../../domain/skin-generator';
 import {
@@ -23,6 +35,8 @@ import {
   type AgnosticCardActionHooks,
 } from './AgnosticEntityCard';
 import { DockTextTicker } from './DockTextTicker';
+import { renderDiffSnippetLines } from './DiffLines';
+import { buildLiveDiffBadge } from './LiveDiffBadge';
 import {
   buildDockPromptView,
   type DockPromptViewHost,
@@ -48,6 +62,10 @@ export interface DockViewActionDelegates {
   setAudioVolume(volume: number): void;
   setAutoCollapseSeconds(seconds: number): void;
   applySkinDeck(skin: OrbSkin): void;
+  /** Creates/updates a telemetry binding (category or driver) via the cascade. */
+  setContextBindingColor(target: string, color: string): void;
+  /** Removes a telemetry binding (driver override or category customization). */
+  removeContextBinding(target: string): void;
   openSettingsWindow(): void;
   playFeedbackChime(): void;
   submitPrompt(query: string, fileContext?: string): Promise<void> | void;
@@ -76,6 +94,12 @@ export interface DockPresenterStateSource {
   systemNotificationMessage?: string;
   chatMessages: readonly { id: number; role: 'user' | 'assistant'; content: string }[];
   isAgentThinking: boolean;
+  liveDiff: LiveDiffSample | null;
+  planUsage: PlanUsageSnapshot | null;
+  /** Operator context-telemetry bindings (driver overrides + category customs). */
+  contextBindings: readonly ContextColorBinding[];
+  /** Active capability signal, when a tool currently holds the wheel. */
+  activeContext?: { toolId: string; label: string; color: string } | null;
 }
 
 function createStyledCardContainer(
@@ -170,14 +194,34 @@ export function buildDockHeader(
   };
 }
 
+const PILL_RENDER_CEILING = 8;
+
+const PILL_KIND_FALLBACK_ICONS = {
+  tool: DOCK_ICON_PATHS.gear,
+  agent: DOCK_ICON_PATHS.stack,
+  subagent: DOCK_ICON_PATHS.ellipsis,
+} as const;
+
 export function buildOverviewView(
   actions: DockViewActionDelegates,
   state: () => DockPresenterStateSource,
 ): DockViewHost {
   const textTicker = new DockTextTicker();
+  const liveDiffBadge = buildLiveDiffBadge();
   const titleContainer = createElement('div', { class: 'z-dock-who' });
   const tickerBody = createElement('div', { class: 'z-dock-card-body' }, titleContainer, textTicker.element);
   const leftBody = createElement('div', { class: 'z-dock-overview-left-body' });
+
+  const planUsageChip = createElement(
+    'button',
+    {
+      class: 'z-dock-plan-chip',
+      title: 'Plan usage',
+      style: 'display:none;',
+    },
+    createSvgIcon(DOCK_ICON_PATHS.timer, 10),
+  );
+  planUsageChip.addEventListener('click', () => actions.switchView('plan'));
 
   const jumpButton = createElement(
     'button',
@@ -223,6 +267,7 @@ export function buildOverviewView(
     element: rootElement,
     updateAnimation(nowMs: number): void {
       textTicker.updateFrame(nowMs);
+      liveDiffBadge.updateSampleWindow(nowMs);
     },
     sync(): void {
       const current = state();
@@ -252,6 +297,7 @@ export function buildOverviewView(
             }),
           );
         }
+        titleContainer.append(liveDiffBadge.element, planUsageChip);
         textTicker.syncTaskSteps(task);
       } else if (task) {
         clearChildren(leftBody);
@@ -260,13 +306,21 @@ export function buildOverviewView(
 
       jumpButton.style.display = isDetailDrilldownOpen ? 'none' : '';
 
-      const secondaryList = current.secondaryTasks.slice(0, 4);
-      const pillsKey = secondaryList.map((t) => `${t.id}:${t.state}:${t.steps.length}`).join('|');
+      liveDiffBadge.syncSample(current.liveDiff);
+      planUsageChip.style.display = current.planUsage ? '' : 'none';
+      planUsageChip.classList.toggle('is-saturated', current.planUsage?.saturated ?? false);
+
+      const catalogTasks = task ? [task, ...current.secondaryTasks] : [...current.secondaryTasks];
+      const catalog = buildSessionPillCatalog(catalogTasks, task?.id ?? 'session_main');
+      const pillsKey = `${catalog.map((spec) => spec.id).join('|')}|deck:${current.skinDeck.name}`;
       if (pillsKey !== cachedPillsKey) {
         cachedPillsKey = pillsKey;
+        const taskLookup = new Map(catalogTasks.map((catalogTask) => [catalogTask.id, catalogTask]));
         clearChildren(subagentPillsSlot);
-        for (const sub of secondaryList) {
-          subagentPillsSlot.append(buildSubagentPill(sub, actions));
+        for (const spec of catalog.slice(0, PILL_RENDER_CEILING)) {
+          subagentPillsSlot.append(
+            renderCatalogPill(spec, taskLookup, actions, current.skinDeck),
+          );
         }
         pruneDisconnectedSentinels();
       }
@@ -274,30 +328,47 @@ export function buildOverviewView(
   };
 }
 
-function buildSubagentPill(
-  task: AgentExecutionTask,
+function renderCatalogPill(
+  spec: PillSpec,
+  taskLookup: ReadonlyMap<string, AgentExecutionTask>,
   actions: DockViewActionDelegates,
+  skinDeck: OrbSkin,
 ): HTMLElement {
-  const avatar = createMiniSentinelAvatar(task, 24);
+  const accent = resolvePillColor(spec, skinDeck);
+  const linkedTask =
+    spec.action?.type === 'focus-task' ? taskLookup.get(spec.action.taskId) ?? null : null;
+
+  const identityNode = linkedTask
+    ? createMiniSentinelAvatar(linkedTask, 24)
+    : createElement(
+        'span',
+        { class: 'z-dock-pill-icon' },
+        createSvgIcon(spec.icon ?? PILL_KIND_FALLBACK_ICONS[spec.kind], 11),
+      );
+
   const pill = createElement(
     'div',
     {
-      class: 'z-dock-pill',
-      onclick: () => actions.focusTaskId(task.id),
+      class: `z-dock-pill z-dock-pill--${spec.kind}`,
+      onclick: () => {
+        if (spec.action?.type === 'focus-task') {
+          actions.focusTaskId(spec.action.taskId);
+        }
+      },
     },
-    avatar,
-    createElement('span', { class: 'z-dock-pill-label', text: task.name }),
+    identityNode,
+    createElement('span', { class: 'z-dock-pill-label', text: spec.label }),
   );
 
-  pill.style.borderColor = `${task.color}24`;
+  pill.style.borderColor = `${accent}24`;
   pill.addEventListener('mouseenter', () => {
-    pill.style.background = `${task.color}2e`;
-    pill.style.borderColor = `${task.color}8c`;
-    pill.style.boxShadow = `0 2px 10px ${task.color}59`;
+    pill.style.background = `${accent}2e`;
+    pill.style.borderColor = `${accent}8c`;
+    pill.style.boxShadow = `0 2px 10px ${accent}59`;
   });
   pill.addEventListener('mouseleave', () => {
     pill.style.background = '';
-    pill.style.borderColor = `${task.color}24`;
+    pill.style.borderColor = `${accent}24`;
     pill.style.boxShadow = '';
   });
 
@@ -547,6 +618,88 @@ export function buildSystemNoteView(
   };
 }
 
+const PLAN_SATURATED_WASH = 'rgba(245, 165, 36, 0.45)';
+const PLAN_SATURATED_GLOW = resolveSentinelGlowColor('ratelimit');
+
+export function buildPlanUsageView(state: () => DockPresenterStateSource): DockViewHost {
+  const saturationDot = createElement('i', { class: 'z-dock-plan-dot' });
+  const windowLabel = createElement('span', { class: 'z-dock-plan-window' });
+  const headButton = createElement(
+    'button',
+    { class: 'z-dock-plan-head', title: 'Plan usage — click to expand' },
+    createSvgIcon(DOCK_ICON_PATHS.timer, 12),
+    createElement('span', { class: 'z-dock-plan-title', text: 'Plan Usage' }),
+    saturationDot,
+    windowLabel,
+  );
+
+  const windowFill = createElement('div', { class: 'z-dock-plan-fill' });
+  const windowTrack = createElement('div', { class: 'z-dock-plan-track' }, windowFill);
+  const windowStats = createElement('div', { class: 'z-dock-plan-stat' });
+  const honestNote = createElement('div', { class: 'z-dock-card-sub' });
+  const bodyStack = createElement(
+    'div',
+    { class: 'z-dock-plan-body', style: 'display:none;' },
+    windowTrack,
+    windowStats,
+    honestNote,
+  );
+
+  const card = createStyledCardContainer(
+    undefined,
+    createElement(
+      'div',
+      { class: 'z-dock-card-stack', style: 'padding:12px 18px 12px 108px;' },
+      headButton,
+      bodyStack,
+    ),
+  );
+  const viewRoot = createElement('div', { class: 'z-dock-view' }, card);
+
+  let isExpanded = false;
+  headButton.addEventListener('click', () => {
+    isExpanded = !isExpanded;
+    bodyStack.style.display = isExpanded ? '' : 'none';
+  });
+
+  return {
+    element: viewRoot,
+    sync(): void {
+      const usage = state().planUsage;
+      card.style.display = usage ? '' : 'none';
+      if (!usage) return;
+
+      const isSaturated = usage.saturated;
+      card.classList.toggle('z-dock-card--wash', isSaturated);
+      if (isSaturated) {
+        card.style.setProperty('--z-card-wash', PLAN_SATURATED_WASH);
+      }
+      saturationDot.classList.toggle('is-saturated', isSaturated);
+      saturationDot.style.background = isSaturated ? PLAN_SATURATED_GLOW : '';
+      windowLabel.textContent =
+        usage.windowLabel ?? (isSaturated ? 'Rate limit active' : 'Current window');
+
+      const hasTokens =
+        usage.tokensUsed !== undefined && usage.tokensLimit !== undefined && usage.tokensLimit > 0;
+      windowTrack.style.display = hasTokens ? '' : 'none';
+      if (hasTokens) {
+        const used = usage.tokensUsed ?? 0;
+        const limit = usage.tokensLimit ?? 1;
+        windowFill.style.width = `${Math.min(100, Math.round((used / limit) * 100))}%`;
+        windowStats.textContent = `${used} / ${limit} tokens`;
+        honestNote.textContent =
+          'Live window counts reported by the agent payload; weekly rollup lands when the bridge carries it.';
+      } else {
+        windowStats.textContent = isSaturated
+          ? 'Rate limit reported saturated.'
+          : 'No token counts in the current payload yet.';
+        honestNote.textContent =
+          'Saturation flag reported by the agent payload; token counts land when the bridge carries them.';
+      }
+    },
+  };
+}
+
 export function buildDockSettingsView(
   actions: DockViewActionDelegates,
   state: () => DockPresenterStateSource,
@@ -572,16 +725,11 @@ export function buildDockSettingsView(
     }),
   );
 
+  // ── Rest Color / Base — the only at-rest skin control (no cosmetic names) ──
   let selectedPresetKey: string | null = null;
   const presetEntries = Object.entries(ZAVORTH_ORB_SKINS);
 
-  const skinNameInput = createElement('input', {
-    type: 'text',
-    class: 'z-dock-skin-name',
-    placeholder: 'Skin name — Brasa, Oceano, …',
-    spellcheck: 'false',
-  }) as HTMLInputElement;
-  const skinColorInput = createElement('input', {
+  const baseColorInput = createElement('input', {
     type: 'color',
     class: 'z-dock-skin-color',
     value: '#10B981',
@@ -594,8 +742,7 @@ export function buildDockSettingsView(
       style: `background: linear-gradient(135deg, ${preset.base[3]} 0%, ${preset.glow} 100%);`,
       onclick: () => {
         selectedPresetKey = presetKey;
-        skinColorInput.value = preset.glow;
-        skinNameInput.value = presetKey;
+        baseColorInput.value = preset.glow;
         markSelectedSwatch();
       },
     }),
@@ -608,25 +755,112 @@ export function buildDockSettingsView(
     });
   }
 
-  function clearPresetSelection(): void {
+  baseColorInput.addEventListener('input', () => {
     selectedPresetKey = null;
     markSelectedSwatch();
-  }
+  });
 
-  skinColorInput.addEventListener('input', clearPresetSelection);
-  skinNameInput.addEventListener('input', clearPresetSelection);
-
-  const applySkinButton = createElement('button', {
+  const applyBaseButton = createElement('button', {
     class: 'z-dock-btn z-dock-btn--primary z-dock-skin-apply',
     text: 'Apply',
     onclick: () => {
-      const typedName = skinNameInput.value.trim();
       const presetSkin = selectedPresetKey !== null ? ZAVORTH_ORB_SKINS[selectedPresetKey] : null;
-      const skin: OrbSkin | null = presetSkin
-        ?? (typedName ? resolveSkinByName(typedName) : generateSkinFromColor(skinColorInput.value));
-      if (skin) actions.applySkinDeck(skin);
+      actions.applySkinDeck(presetSkin ?? generateSkinFromColor(baseColorInput.value));
     },
   });
+
+  // ── Tool Telemetry — context color bindings (cascata) ─────────────────────
+  const telemetryList = createElement('div', { class: 'z-dock-ctx-list' });
+  let renderedTelemetryKey = '';
+
+  function buildTelemetryRow(config: {
+    target: string;
+    label: string;
+    color: string;
+    stateTag: string;
+    removable: boolean;
+  }): HTMLElement {
+    const swatch = createElement('span', { class: 'z-dock-ctx-swatch' });
+    swatch.style.background = config.color;
+
+    const colorInput = createElement('input', {
+      type: 'color',
+      class: 'z-dock-skin-color',
+      value: config.color,
+    }) as HTMLInputElement;
+    colorInput.addEventListener('input', () => {
+      swatch.style.background = colorInput.value;
+    });
+    colorInput.addEventListener('change', () => {
+      actions.setContextBindingColor(config.target, colorInput.value);
+    });
+
+    const row = createElement(
+      'div',
+      { class: 'z-dock-ctx-row' },
+      swatch,
+      createElement('span', { class: 'z-dock-ctx-label', text: config.label }),
+      createElement('span', { class: 'z-dock-ctx-state', text: config.stateTag }),
+      createElement('span', { style: 'flex:1 1 auto;' }),
+      colorInput,
+    );
+
+    if (config.removable) {
+      row.append(
+        createElement('button', {
+          class: 'z-dock-ctx-remove',
+          title: 'Remove override',
+          text: '×',
+          onclick: () => actions.removeContextBinding(config.target),
+        }),
+      );
+    }
+    return row;
+  }
+
+  function syncTelemetryRows(): void {
+    const snapshot = state();
+    const bindings = snapshot.contextBindings;
+    const baseGlow = snapshot.skinDeck.glow;
+    const key = `${JSON.stringify(bindings)}|${baseGlow}`;
+    if (key === renderedTelemetryKey) return;
+    renderedTelemetryKey = key;
+
+    clearChildren(telemetryList);
+    for (const descriptor of CONTEXT_TOOL_CATEGORIES) {
+      const customBinding = bindings.find(
+        (binding) =>
+          binding.isCategory && normalizeContextTarget(binding.targetId) === descriptor.category,
+      );
+      const resolution = resolveContextColor(
+        bindings,
+        descriptor.category,
+        descriptor.category,
+        baseGlow,
+      );
+      telemetryList.append(
+        buildTelemetryRow({
+          target: descriptor.category,
+          label: customBinding?.label ?? descriptor.label,
+          color: resolution.color,
+          stateTag: customBinding ? 'Custom' : 'Default',
+          removable: Boolean(customBinding),
+        }),
+      );
+    }
+    for (const binding of bindings.filter((entry) => !entry.isCategory)) {
+      const parsed = parseColorLiteral(binding.baseColor);
+      telemetryList.append(
+        buildTelemetryRow({
+          target: binding.targetId,
+          label: binding.label,
+          color: parsed ? rgbToHex(parsed) : baseGlow,
+          stateTag: 'Override',
+          removable: true,
+        }),
+      );
+    }
+  }
 
   const rows = createElement(
     'div',
@@ -659,15 +893,16 @@ export function buildDockSettingsView(
         onclick: () => actions.openTargetWorkspace(),
       }),
     ),
-    createElement('div', { class: 'z-dock-settings-subhead', text: 'Sentinel Skin' }),
+    createElement('div', { class: 'z-dock-settings-subhead', text: 'Rest Color / Base' }),
     createElement(
       'div',
       { class: 'z-dock-settings-row', style: 'gap:8px;' },
       swatchRow,
-      skinColorInput,
-      skinNameInput,
-      applySkinButton,
+      baseColorInput,
+      applyBaseButton,
     ),
+    createElement('div', { class: 'z-dock-settings-subhead', text: 'Tool Telemetry' }),
+    telemetryList,
   );
 
   const viewRoot = createElement(
@@ -692,15 +927,14 @@ export function buildDockSettingsView(
       });
 
       const deck = s.skinDeck;
-      if (document.activeElement !== skinNameInput) {
-        skinNameInput.value = deck.name;
-      }
       const deckRgb = parseColorLiteral(deck.glow);
-      if (deckRgb && document.activeElement !== skinColorInput) {
-        skinColorInput.value = rgbToHex(deckRgb);
+      if (deckRgb && document.activeElement !== baseColorInput) {
+        baseColorInput.value = rgbToHex(deckRgb);
       }
       selectedPresetKey = presetEntries.find(([, preset]) => preset.name === deck.name)?.[0] ?? null;
       markSelectedSwatch();
+
+      syncTelemetryRows();
     },
   };
 }
@@ -720,6 +954,7 @@ export function buildCompleteViewRegistry(
   map.set('finished', buildFinishedNotificationView(actions, state));
   map.set('note', buildSystemNoteView(state));
   map.set('settings', buildDockSettingsView(actions, state));
+  map.set('plan', buildPlanUsageView(state));
 
   const promptHost = buildDockPromptView({
     onHeightChanged: onChatHeightChange,
