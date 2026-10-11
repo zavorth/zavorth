@@ -1,2 +1,1 @@
-export * from './OpsFacade';
-export * from './infrastructure/AutonomousHousekeepingAgentService';
+export * from '../execution/infrastructure/ops/index.js';

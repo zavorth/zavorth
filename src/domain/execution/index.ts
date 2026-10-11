@@ -8,3 +8,6 @@ export * from './presentation/ExecutionDomainPresenter';
 
 // Consolidated from src/loop/index.ts (M4)
 export * from './loop/index.js';
+
+// Absorbed from domain/ops (M10.11 fold)
+export * from './infrastructure/ops/index.js';
