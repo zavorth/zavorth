@@ -2,6 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { logger } from '../../../../logger.js';
+import { CanonicalWorkspaceContainment, isInsideRoot } from '../../../workspace/CanonicalWorkspaceContainment.js';
+import type {
+  WorkspaceBinding,
+  WorkspaceEscapePayload,
+} from '../../../workspace/types.js';
 
 export type WorkspaceFsAccess = 'read' | 'list' | 'write' | 'edit' | 'apply_patch';
 export type WorkspaceFsScope = 'workspace' | 'workspace_output';
@@ -9,7 +14,51 @@ export type WorkspaceFsScope = 'workspace' | 'workspace_output';
 export type WorkspaceFsPolicyOptions = {
   workspaceRoot?: string;
   writeRoot?: string;
+  /** Session binding injected for Fase W2 (session-aware resolution). */
+  binding?: WorkspaceBinding | null;
+  containment?: CanonicalWorkspaceContainment;
+  sessionId?: string;
 };
+
+/** Session is ephemeral (conversation-only): the access is structurally blocked. */
+export class WorkspaceSessionFsBlockedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WorkspaceSessionFsBlockedError';
+  }
+}
+
+/** No binding and no explicit root: fail-closed instead of a silent cwd fallback. */
+export class WorkspaceBindingRequiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WorkspaceBindingRequiredError';
+  }
+}
+
+/** Outside-root access: carries the HITL-ready escape payload for the barrier. */
+export class WorkspaceEscapeRequiredError extends Error {
+  readonly escape: WorkspaceEscapePayload;
+  constructor(escape: WorkspaceEscapePayload) {
+    super(
+      `Workspace escape requires human approval (reason: ${escape.reason}, path: ${escape.resolvedPath}).`,
+    );
+    this.name = 'WorkspaceEscapeRequiredError';
+    this.escape = escape;
+  }
+}
+
+/** Access denied by a canonical blocklist rule. */
+export class WorkspacePolicyBlockError extends Error {
+  readonly ruleId: string;
+  readonly resolvedPath: string;
+  constructor(ruleId: string, resolvedPath: string) {
+    super(`Access blocked by workspace policy rule "${ruleId}" at ${resolvedPath}.`);
+    this.name = 'WorkspacePolicyBlockError';
+    this.ruleId = ruleId;
+    this.resolvedPath = resolvedPath;
+  }
+}
 
 export type WorkspaceFsResolvedPath = {
   access: WorkspaceFsAccess;
@@ -38,6 +87,10 @@ function isPathContained(baseDir: string, targetPath: string): boolean {
 
 export class WorkspaceFsPolicy {
   constructor(private readonly options: WorkspaceFsPolicyOptions = {}) {}
+
+  private get sessionId(): string {
+    return this.options.sessionId ?? 'fs-policy-session';
+  }
 
   public resolveReadPath(filePath: string): WorkspaceFsResolvedPath {
     return this.resolvePath({
@@ -84,6 +137,64 @@ export class WorkspaceFsPolicy {
     });
   }
 
+  /**
+   * Fase W2 session-aware resolution: delegates containment, symlink and
+   * blocklist decisions to the CanonicalWorkspaceContainment using the
+   * injected WorkspaceBinding. Fail-closed:
+   * - no binding -> WorkspaceBindingRequiredError (never a cwd fallback);
+   * - ephemeral session -> WorkspaceSessionFsBlockedError;
+   * - outside-root -> WorkspaceEscapeRequiredError carrying the HITL payload;
+   * - blocklist hit -> WorkspacePolicyBlockError.
+   */
+  public async resolveForSession(
+    access: WorkspaceFsAccess,
+    targetPath?: string,
+  ): Promise<WorkspaceFsResolvedPath> {
+    const binding = this.options.binding ?? null;
+    if (!binding) {
+      throw new WorkspaceBindingRequiredError(
+        'WorkspaceFsPolicy: no workspace binding for this session and no explicit workspaceRoot; refusing to fall back to process.cwd().',
+      );
+    }
+    if (binding.mode === 'ephemeral') {
+      throw new WorkspaceSessionFsBlockedError(
+        `WorkspaceFsPolicy: session "${this.sessionId}" is ephemeral (conversation-only); "${access}" is structurally blocked.`,
+      );
+    }
+    const containment = this.options.containment ?? new CanonicalWorkspaceContainment();
+    const verdict = await containment.evaluate(this.sessionId, binding, {
+      operation: access,
+      targetPath,
+    });
+    if (verdict.verdict === 'OUTSIDE_WORKSPACE_ESCAPE') {
+      throw new WorkspaceEscapeRequiredError(verdict.escape);
+    }
+    if (verdict.verdict === 'BLOCKED_BY_POLICY') {
+      throw new WorkspacePolicyBlockError(verdict.ruleId, verdict.resolvedPath);
+    }
+    if (verdict.verdict !== 'ALLOWED') {
+      throw new WorkspaceSessionFsBlockedError(
+        `WorkspaceFsPolicy: access refused with verdict "${verdict.verdict}".`,
+      );
+    }
+    // Legacy writeRoot subscope still applies when explicitly configured.
+    let root = normalizePath(binding.rootPath);
+    if ((access === 'write' || access === 'edit' || access === 'apply_patch') && this.options.writeRoot) {
+      const writeRoot = normalizePath(this.options.writeRoot);
+      if (!isInsideRoot(writeRoot, verdict.resolvedPath)) {
+        throw new WorkspacePolicyBlockError('fs.write-root', verdict.resolvedPath);
+      }
+      root = writeRoot;
+    }
+    return {
+      access,
+      scope: access === 'read' || access === 'list' ? 'workspace' : 'workspace_output',
+      workspaceRoot: normalizePath(binding.rootPath),
+      root,
+      absolutePath: verdict.resolvedPath,
+    };
+  }
+
   private resolvePath(input: {
     access: WorkspaceFsAccess;
     scope: WorkspaceFsScope;
@@ -107,7 +218,14 @@ export class WorkspaceFsPolicy {
   }
 
   private getWorkspaceRoot(): string {
-    return normalizePath(this.options.workspaceRoot || process.cwd());
+    if (this.options.workspaceRoot) {
+      return normalizePath(this.options.workspaceRoot);
+    }
+    const binding = this.options.binding ?? null;
+    if (binding?.mode === 'bound') {
+      return normalizePath(binding.rootPath);
+    }
+    return normalizePath(process.cwd());
   }
 
   private getWriteRoot(): string {

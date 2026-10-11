@@ -6,6 +6,10 @@ import { execFile } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { WorkspacePathGuard } from './WorkspacePathGuard.js';
+import {
+  WorkspaceMcpSessionRoots,
+  type McpSessionBindingProvider,
+} from './WorkspaceMcpSessionRoots.js';
 import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { WorkspaceWriteApprovalService } from '../../../../services/WorkspaceWriteApprovalService.js';
@@ -35,6 +39,19 @@ try {
   process.exit(1);
 }
 
+// Fase W2: per-session workspace bindings (multi-workspace support).
+const defaultPathGuard = pathGuard;
+let mcpSessionBindingProvider: McpSessionBindingProvider | undefined;
+export function setWorkspaceMcpSessionBindingProvider(provider: McpSessionBindingProvider | undefined): void {
+  mcpSessionBindingProvider = provider;
+}
+const sessionRoots = new WorkspaceMcpSessionRoots({
+  defaultRoot: workspaceRoot,
+  bindingProvider: {
+    getBinding: (boundSessionId: string) => mcpSessionBindingProvider?.getBinding(boundSessionId) ?? null,
+  },
+});
+
 const logRepo = new LogRepository();
 logRepo.init().catch((err) => { logger.warn('Failed to initialize log repository:', err); });
 const auditLogger = new SecurityAuditLogger(logRepo);
@@ -51,13 +68,13 @@ const server = new Server(
   }
 );
 
-function runGit(args: string[]): Promise<string> {
+function runGit(args: string[], cwd: string = defaultPathGuard.getRoot()): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       'git',
       args,
       {
-        cwd: pathGuard.getRoot(),
+        cwd,
         shell: false,
         env: {
           PATH: process.env.PATH,
@@ -124,6 +141,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           type: 'object',
           properties: {
             file: { type: 'string', description: 'The relative path of the file to read' },
+            sessionId: { type: 'string', description: 'Optional session id resolving a registered workspace binding (multi-workspace support)' },
           },
           required: ['file'],
         },
@@ -135,6 +153,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           type: 'object',
           properties: {
             directory: { type: 'string', description: 'Optional directory path relative to workspace root' },
+            sessionId: { type: 'string', description: 'Optional session id resolving a registered workspace binding (multi-workspace support)' },
           },
         },
       },
@@ -146,6 +165,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           properties: {
             query: { type: 'string', description: 'The case-insensitive substring to search for (max 128 chars)' },
             directory: { type: 'string', description: 'Optional starting directory path relative to workspace root' },
+            sessionId: { type: 'string', description: 'Optional session id resolving a registered workspace binding (multi-workspace support)' },
           },
           required: ['query'],
         },
@@ -159,6 +179,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             file: { type: 'string', description: 'Relative path of the target file' },
             content: { type: 'string', description: 'Text content to write' },
             operationId: { type: 'string', description: 'The approved operation ID required for retries' },
+            sessionId: { type: 'string', description: 'Optional session id resolving a registered workspace binding (multi-workspace support)' },
           },
           required: ['file', 'content'],
         },
@@ -261,6 +282,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const toolName = request.params.name;
   const params = request.params.arguments || {};
 
+  // Fase W2: per-session workspace resolution (multi-workspace support).
+  const mcpSessionId = typeof (params as { sessionId?: unknown }).sessionId === 'string'
+    ? (params as { sessionId: string }).sessionId
+    : undefined;
+  const sessionRoot = sessionRoots.resolveRootForSession(mcpSessionId);
+  if (sessionRoot.status === 'ephemeral-blocked') {
+    return {
+      content: [{
+        type: 'text',
+        text: 'Session is ephemeral (conversation-only): filesystem and git access are structurally blocked.',
+      }],
+    };
+  }
+  // Shadow the module-level guard with the session-resolved one.
+  const pathGuard = sessionRoot.status === 'session-bound'
+    ? sessionRoots.guardForRoot(sessionRoot.root)
+    : defaultPathGuard;
+
   try {
     if (toolName === 'workspace.git.status') {
       auditLogger.logWorkspaceEvent({
@@ -271,7 +310,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         operation: 'git-status',
       });
 
-      const output = await runGit(['status', '--porcelain']);
+      const output = await runGit(['status', '--porcelain'], pathGuard.getRoot());
       return {
         content: [{ type: 'text', text: output || 'Working tree clean.' }],
       };
@@ -300,7 +339,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         path: targetPath,
       });
 
-      const output = await runGit(gitArgs);
+      const output = await runGit(gitArgs, pathGuard.getRoot());
       return {
         content: [{ type: 'text', text: output || 'No differences found.' }],
       };
@@ -336,7 +375,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         path: targetPath,
       });
 
-      const output = await runGit(gitArgs);
+      const output = await runGit(gitArgs, pathGuard.getRoot());
       return {
         content: [{ type: 'text', text: output || 'No commits found.' }],
       };
@@ -351,7 +390,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         operation: 'git-branch',
       });
 
-      const output = await runGit(['branch', '-a']);
+      const output = await runGit(['branch', '-a'], pathGuard.getRoot());
       return {
         content: [{ type: 'text', text: output || 'No branches found.' }],
       };

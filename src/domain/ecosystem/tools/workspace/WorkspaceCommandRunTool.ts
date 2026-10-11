@@ -5,6 +5,9 @@ import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { WorkspaceCommandRiskClassifier } from '../../../../services/WorkspaceCommandRiskClassifier.js';
 import { WorkspaceCommandApprovalService } from '../../../../services/WorkspaceCommandApprovalService.js';
 import { WorkspaceCommandRunnerService } from '../../../../services/WorkspaceCommandRunnerService.js';
+import { TrustedWorkspaceService } from '../../../../services/TrustedWorkspaceService.js';
+import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceCommandSessionGate } from './WorkspaceCommandSessionGate.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
@@ -38,22 +41,28 @@ export class WorkspaceCommandRunTool extends BaseTool {
   private readonly classifier: WorkspaceCommandRiskClassifier;
   private readonly approvalService: WorkspaceCommandApprovalService;
   private readonly runnerService: WorkspaceCommandRunnerService;
+  private readonly sessionGate: WorkspaceCommandSessionGate | undefined;
 
   constructor(
     classifier = new WorkspaceCommandRiskClassifier(),
     approvalService = new WorkspaceCommandApprovalService(),
-    runnerService = new WorkspaceCommandRunnerService()
+    runnerService = new WorkspaceCommandRunnerService(),
+    sessionGate?: WorkspaceCommandSessionGate,
   ) {
     super();
     this.classifier = classifier;
     this.approvalService = approvalService;
     this.runnerService = runnerService;
+    this.sessionGate = sessionGate;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
     const command = args.command as string;
     const operationId = args.operationId as string;
-    const cwdInput = (args.cwd as string) || '.';
+    let cwdInput = (args.cwd as string) || '.';
+    const sessionId = typeof args.sessionId === 'string' && args.sessionId.trim().length > 0
+      ? args.sessionId.trim()
+      : undefined;
     let timeoutMs = Number(args.timeoutMs || 30000);
 
     if (timeoutMs > 60000) timeoutMs = 60000;
@@ -64,14 +73,57 @@ export class WorkspaceCommandRunTool extends BaseTool {
     }
 
     try {
-      const workspaceRoot = WorkspaceResolver.resolve(null);
-      const workspaceId = path.basename(workspaceRoot);
+      let workspaceRoot: string;
+      let workspaceId: string;
+      let hitl: { decision: string; denialCount?: number; circuitBreakerTripped?: boolean } | null = null;
+      let sessionGateHandled = false;
+
+      if (sessionId && this.sessionGate) {
+        // Fase W2: session-bound admission through the canonical gate.
+        sessionGateHandled = true;
+        const gateOutcome = await this.sessionGate.evaluateCommand(sessionId, command, cwdInput);
+        if (gateOutcome.outcome === 'BLOCKED_UNBOUND') {
+          return JSON.stringify({ success: false, blocked: true, reason: 'session-not-bound' });
+        }
+        if (gateOutcome.outcome === 'BLOCKED_EPHEMERAL') {
+          return JSON.stringify({ success: false, blocked: true, reason: 'ephemeral-session' });
+        }
+        if (gateOutcome.outcome === 'BLOCKED_BY_POLICY') {
+          return JSON.stringify({ success: false, blocked: true, reason: 'policy', ruleId: gateOutcome.ruleId });
+        }
+        if (gateOutcome.outcome === 'ESCAPE_BLOCKED') {
+          return JSON.stringify({ success: false, blocked: true, reason: 'outside-workspace', escape: gateOutcome.escape });
+        }
+        if (gateOutcome.outcome === 'ESCAPE_DECIDED') {
+          if (gateOutcome.decision !== 'approved') {
+            return JSON.stringify({
+              success: false,
+              blocked: true,
+              reason: 'outside-workspace',
+              hitl: {
+                decision: gateOutcome.decision,
+                denialCount: gateOutcome.denialCount ?? null,
+                circuitBreakerTripped: gateOutcome.circuitBreakerTripped ?? false,
+              },
+            });
+          }
+          hitl = { decision: 'approved' };
+          workspaceRoot = gateOutcome.escape.rootPath;
+          workspaceId = path.basename(gateOutcome.escape.rootPath);
+        } else {
+          workspaceRoot = gateOutcome.workspaceRoot;
+          workspaceId = gateOutcome.workspaceId;
+          cwdInput = gateOutcome.cwd;
+        }
+      } else {
+        workspaceRoot = WorkspaceResolver.resolve(null);
+        workspaceId = path.basename(workspaceRoot);
+      }
 
       // 1. Classify command to determine riskLevel for audit logs
       const riskLevel = this.classifier.classify(command, path.resolve(workspaceRoot, cwdInput), workspaceRoot);
 
       // Revalidate trust at run-time if the workspace has trust configured
-      const { TrustedWorkspaceService } = await import('../../../../services/TrustedWorkspaceService.js');
       const trustService = await TrustedWorkspaceService.getInstance();
       const trustEntry = trustService.getTrustEntry(workspaceId);
       if (trustEntry) {
@@ -84,17 +136,19 @@ export class WorkspaceCommandRunTool extends BaseTool {
         }
       }
 
-      // Block out-of-workspace execution at run-time
-      const isOutside = riskLevel === 'CRITICAL' && this.isCommandOrCwdOutside(command, path.resolve(workspaceRoot, cwdInput), workspaceRoot);
-      if (isOutside) {
-        return JSON.stringify({
-          success: false,
-          error: 'Execution blocked: command or directory is outside the workspace.'
-        });
+      // Block out-of-workspace execution at run-time (legacy path only; the
+      // session gate already adjudicated escapes for session flows).
+      if (!sessionGateHandled) {
+        const isOutside = riskLevel === 'CRITICAL' && this.isCommandOrCwdOutside(command, path.resolve(workspaceRoot, cwdInput), workspaceRoot);
+        if (isOutside) {
+          return JSON.stringify({
+            success: false,
+            error: 'Execution blocked: command or directory is outside the workspace.'
+          });
+        }
       }
 
       // Re-verify task mandate validity at runtime
-      const { WorkspaceTaskMandateService } = await import('../../../../services/WorkspaceTaskMandateService.js');
       const mandateService = WorkspaceTaskMandateService.getInstance();
       const activeMandate = mandateService.getActiveMandate(workspaceId);
       if (activeMandate) {
@@ -126,7 +180,8 @@ export class WorkspaceCommandRunTool extends BaseTool {
         stderr: result.stderr,
         durationMs: result.durationMs,
         timeoutFlag: result.timeoutFlag,
-        truncatedFlag: result.truncatedFlag
+        truncatedFlag: result.truncatedFlag,
+        ...(hitl ? { hitl } : {})
       });
     } catch (error: unknown) {
       const err = asErrorLike(error);

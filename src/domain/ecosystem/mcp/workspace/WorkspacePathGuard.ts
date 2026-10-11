@@ -1,8 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import { standardWorkspaceBlocklist } from '../../../workspace/index.js';
 
 export class WorkspacePathGuard {
   private readonly rootPath: string;
+  /** Fase W2: canonical composable blocklist shared with the local FS tools. */
+  private readonly blocklist = standardWorkspaceBlocklist();
 
   constructor(workspaceRoot: string) {
     if (!workspaceRoot) {
@@ -47,28 +50,16 @@ export class WorkspacePathGuard {
   }
 
   private validateBlocklist(targetPath: string): void {
-    const relative = path.relative(this.rootPath, targetPath);
-    const normalizedRelative = relative.replace(/\\/g, '/').toLowerCase();
-    const filename = path.basename(targetPath).toLowerCase();
-
-    // Block secret configuration files and private keys
-    if (
-      filename === '.env' ||
-      filename.includes('.env.') ||
-      filename.endsWith('.pem') ||
-      filename.endsWith('.key') ||
-      filename === 'id_rsa' ||
-      filename === 'id_dsa' ||
-      filename === 'credentials.json'
-    ) {
-      throw new Error(`Access to sensitive file "${filename}" is blocked.`);
+    const relative = path.relative(this.rootPath, targetPath).replace(/\\/g, '/');
+    const ruleId = this.blocklist.evaluate(relative, targetPath);
+    if (ruleId === null) {
+      return;
     }
-
-    // Block .git folder contents for filesystem access
-    const parts = normalizedRelative.split('/');
-    if (parts.includes('.git')) {
+    if (ruleId.startsWith('vcs.')) {
       throw new Error('Access to Git metadata directory is blocked.');
     }
+    const basename = targetPath.replace(/\\/g, '/').split('/').pop() ?? targetPath;
+    throw new Error(`Access to sensitive file "${basename}" is blocked.`);
   }
 
   /**

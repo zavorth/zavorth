@@ -102,13 +102,28 @@ export function sensitiveCredentialsBlocklist(): PathBlocklist {
         return basename.startsWith('.env.') && !basename.endsWith('.example') && !basename.endsWith('.sample');
       },
     },
-    blockedExtensionRule('sensitive.keys', ['.pem', '.key', '.p12', '.pfx']),
+    blockedExtensionRule('sensitive.keys', ['.pem', '.key', '.p12', '.pfx', '.kubeconfig']),
     blockedBasenameRule('sensitive.credentials', [
       'credentials',
       'credentials.json',
       'secrets.json',
       'secrets.yaml',
+      'kubeconfig',
     ]),
+    blockedSegmentRule('sensitive.cloud-dirs', ['.ssh', '.aws', '.azure', '.gcp', '.kube']),
+    {
+      // Files carrying credential material in their name (secret/token/
+      // credential/private-key tokens), with the legacy template allowance
+      // for '.example' / '.sample' files.
+      id: 'sensitive.name-pattern',
+      matches: (_relative, absolutePath) => {
+        const basename = (absolutePath.replace(/\\/g, '/').split('/').pop() ?? '').toLowerCase();
+        if (basename.endsWith('.example') || basename.endsWith('.sample')) {
+          return false;
+        }
+        return /(^|[-_.])(secret|token|credential|private-key)([-_.]|$)/.test(basename);
+      },
+    },
   );
 }
 
