@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { AgentActionBarrier, PREEMPTED_BY_HUMAN } from './AgentActionBarrier.js';
 import { AgentControlEventBus } from './AgentControlEventBus.js';
 import { ApprovalSigner } from './ApprovalSigner.js';
+import type { ActionCompensator, DiskMutationKind } from './ActionCompensator.js';
 import type {
   AgentActionDescriptor,
   ApprovalReceipt,
@@ -31,6 +32,8 @@ export interface TakeWheelResult {
   scopes: readonly TurnScope[];
   /** In-flight actions aborted synchronously by the takeover. */
   preemptedCount: number;
+  /** Fase W4: the compensated disk mutation when rollbackLastAction ran. */
+  rolledBackMutation?: { kind: DiskMutationKind; absolutePath: string } | null;
 }
 
 export interface HandBackResult {
@@ -53,6 +56,8 @@ export interface AgentTurnControlOptions {
   approvalTimeoutMs?: number;
   /** Resilient event bus for audit trails, shadow telemetry and replay. */
   eventBus?: AgentControlEventBus;
+  /** Fase W4: compensation engine backing takeWheel({ rollbackLastAction }). */
+  compensator?: ActionCompensator;
   onOwnerChange?: (owner: TurnOwner) => void;
 }
 
@@ -61,6 +66,7 @@ export const AgentControlEventTypes = {
   TurnTaken: 'agent-control.turn.taken',
   TurnHandedBack: 'agent-control.turn.handed_back',
   ShadowActionObserved: 'agent-control.shadow.action_observed',
+  ActionCompensated: 'agent-control.action.compensated',
 } as const;
 
 export class AgentTurnControl {
@@ -113,6 +119,28 @@ export class AgentTurnControl {
     // in-flight actions keep running (the agent is never frozen wholesale).
     await this.barrier.drain(sessionId, scopes);
 
+    let rolledBackMutation: TakeWheelResult['rolledBackMutation'] = null;
+    if (options.rollbackLastAction === true) {
+      if (!this.opts.compensator) {
+        throw new Error('AgentTurnControl.takeWheel: rollbackLastAction requires a configured ActionCompensator.');
+      }
+      const compensation = await this.opts.compensator.compensateLast(sessionId);
+      if (compensation.record) {
+        rolledBackMutation = {
+          kind: compensation.record.kind,
+          absolutePath: compensation.record.absolutePath,
+        };
+        this.eventBus.dispatch(sessionId, {
+          type: AgentControlEventTypes.ActionCompensated,
+          payload: {
+            kind: compensation.record.kind,
+            absolutePath: compensation.record.absolutePath,
+            action: compensation.action,
+          },
+        });
+      }
+    }
+
     const owner: TurnOwner = options.shadow === false ? 'human' : 'shadow';
     await this.store.setOwner(sessionId, owner);
     const generation = await this.store.incrementGeneration(sessionId);
@@ -131,7 +159,7 @@ export class AgentTurnControl {
       runId: options.runId,
     });
 
-    return { generation, takenAt: new Date().toISOString(), owner, scopes, preemptedCount };
+    return { generation, takenAt: new Date().toISOString(), owner, scopes, preemptedCount, rolledBackMutation };
   }
 
   /**

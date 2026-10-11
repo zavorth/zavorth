@@ -34,3 +34,9 @@ export {
 } from './CanonicalWorkspaceContainment.js';
 export { WorkspaceRegistry, WorkspaceBindingError, boundBinding, ephemeralBinding } from './WorkspaceRegistry.js';
 export type { BoundWorkspaceView, WorkspaceRegistryOptions } from './WorkspaceRegistry.js';
+export { SandboxedPathEnforcer } from './SandboxedPathEnforcer.js';
+export type {
+  SandboxEscapeAdmitter,
+  SandboxPathVerdict,
+  SandboxedPathEnforcerOptions,
+} from './SandboxedPathEnforcer.js';

@@ -33,6 +33,12 @@ export interface TakeWheelOptions {
    */
   readonly sessionId?: string;
   /**
+   * Fase W4: when true, the takeover executes the compensating action for
+   * the session's last recorded disk mutation (requires a configured
+   * ActionCompensator; fails closed without one).
+   */
+  readonly rollbackLastAction?: boolean;
+  /**
    * Interception scope. 'all' freezes every agent tool; narrower scopes
    * freeze only the matching capability namespace while the agent keeps
    * working on unrelated tools. Defaults to 'all'.

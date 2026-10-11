@@ -13,7 +13,8 @@
  *   causalParentId, enabling execution trees for subagent hierarchies.
  */
 
-/** Wire envelope for every agent-control event. */
+import type { SqliteEventJournal } from './SqliteEventJournal.js';
+
 export interface AgentControlEventEnvelope {
   /** Monotonic per-session sequence (1-based, gap-free per producer). */
   sequenceId: number;
@@ -85,6 +86,7 @@ export class AgentControlEventBus {
   private readonly rings = new Map<string, AgentEventRingBuffer>();
   private readonly listeners = new Set<AgentControlEventListener>();
   private readonly ringCapacity: number;
+  private journal: SqliteEventJournal | null = null;
 
   constructor(ringCapacity: number = DEFAULT_EVENT_RING_CAPACITY) {
     this.ringCapacity = ringCapacity;
@@ -94,8 +96,22 @@ export class AgentControlEventBus {
    * Dispatches an event: assigns the monotonic sequenceId, stores it in the
    * session ring, and notifies live subscribers. Returns the sealed envelope.
    */
+  /**
+   * Fase W4: attaches the durable L2 journal. Every dispatched envelope is
+   * appended synchronously; after a restart, per-session sequenceIds hydrate
+   * from the journal so cursors never rewind.
+   */
+  attachJournal(journal: SqliteEventJournal): void {
+    this.journal = journal;
+  }
+
   dispatch(sessionId: string, input: AgentControlEventInput): AgentControlEventEnvelope {
-    const nextSequence = (this.sequences.get(sessionId) ?? 0) + 1;
+    let previous = this.sequences.get(sessionId);
+    if (previous === undefined && this.journal) {
+      // Fase W4: hydrate the sequence from the durable L2 after a restart.
+      previous = this.journal.latestSequence(sessionId);
+    }
+    const nextSequence = (previous ?? 0) + 1;
     this.sequences.set(sessionId, nextSequence);
 
     const envelope: AgentControlEventEnvelope = {
@@ -110,6 +126,7 @@ export class AgentControlEventBus {
     };
 
     this.ring(sessionId).push(envelope);
+    this.journal?.append(sessionId, envelope);
     for (const listener of this.listeners) {
       listener(envelope);
     }
