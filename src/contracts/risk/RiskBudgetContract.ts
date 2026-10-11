@@ -7,7 +7,7 @@ export {
   DEFAULT_OPERATOR_LIMITS,
   DEFAULT_AUTOPILOT_LIMITS,
   DEFAULT_OBSERVER_LIMITS,
-} from '../../domain/commands/application/contracts/RiskBudgetContract.js';
+} from '../../domain/execution/infrastructure/commands/application/contracts/RiskBudgetContract.js';
 export type {
   RiskBudgetMode,
   RiskBudgetDimension,
@@ -17,4 +17,4 @@ export type {
   RiskBudgetState,
   RiskBudgetSpendRequest,
   RiskBudgetSpendDecision,
-} from '../../domain/commands/application/contracts/RiskBudgetContract.js';
+} from '../../domain/execution/infrastructure/commands/application/contracts/RiskBudgetContract.js';

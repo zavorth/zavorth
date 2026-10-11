@@ -12,11 +12,66 @@ import type {
 import type { MultiAgentPipelinePresentation } from './MultiAgentPipelinePresentation.js';
 import type { MultiAgentPipelineTaskSupport } from './MultiAgentPipelineTaskSupport.js';
 import type { MultiAgentWorkflowPlannerService } from './MultiAgentWorkflowPlannerService.js';
-import {
-  replyWorkflowOperationalSurfaceResponse,
-  replyWorkflowStageSurfaceResponse,
-  type TelegramWorkflowSurfaceReceiptStatus,
-} from '../../../../gateways/channels/telegram/TelegramWorkflowSurfaceResponses.js';
+
+/**
+ * Workflow surface reply port â€” structural, declared locally in the execution
+ * domain. The composition root binds the canonical channel implementation
+ * (services/MultiAgentPipeline.ts), so execution never imports another domain
+ * directly (architecture-boundary rule).
+ */
+export type TelegramWorkflowSurfaceReceiptStatus =
+  | 'allowed'
+  | 'allowed_with_redaction'
+  | 'require_user_confirmation'
+  | 'require_admin_policy'
+  | 'denied'
+  | 'blocked'
+  | 'done'
+  | 'failed';
+
+export type WorkflowOperationalSurfaceReplyInput = {
+  id: string;
+  intent: 'receipt' | 'generic' | 'status' | 'help';
+  title: string;
+  summary: string;
+  tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+  text: string;
+  receipt?: {
+    id: string;
+    title: string;
+    status: TelegramWorkflowSurfaceReceiptStatus;
+    reason: string;
+    policyProfile?: string | null;
+    redacted?: boolean;
+    riskBlocked?: boolean;
+    metadata?: Record<string, unknown>;
+  };
+};
+
+export type WorkflowStageSurfaceReplyInput = {
+  workflowRunId: string;
+  workflowName: string;
+  stageId: string;
+  stageLabel: string;
+  taskId: string | null | undefined;
+  title: string;
+  summary: string;
+  text: string;
+  status: TelegramWorkflowSurfaceReceiptStatus;
+  reason: string;
+  metadata?: Record<string, unknown>;
+};
+
+export type WorkflowSurfaceReplyPort = {
+  replyWorkflowOperationalSurfaceResponse: (
+    ctx: Context,
+    input: WorkflowOperationalSurfaceReplyInput,
+  ) => Promise<void>;
+  replyWorkflowStageSurfaceResponse: (
+    ctx: Context,
+    input: WorkflowStageSurfaceReplyInput,
+  ) => Promise<void>;
+};
 import { asErrorLike } from '../../../../utils/errorLike';
 
 type MultiAgentPipelineRunnerDeps = {
@@ -51,6 +106,7 @@ type MultiAgentPipelineRunnerDeps = {
   workflowPlanner: MultiAgentWorkflowPlannerService;
   presentation: MultiAgentPipelinePresentation;
   taskSupport: MultiAgentPipelineTaskSupport;
+  surfaceReplies: WorkflowSurfaceReplyPort;
 };
 
 export class MultiAgentPipelineRunner {
@@ -100,7 +156,7 @@ export class MultiAgentPipelineRunner {
         workspaceContext,
       );
       if (!result) {
-        await replyWorkflowOperationalSurfaceResponse(
+        await this.deps.surfaceReplies.replyWorkflowOperationalSurfaceResponse(
           ctx,
           {
             id: `workflow-${run.workflow_run_id}-pause`,
@@ -126,7 +182,7 @@ export class MultiAgentPipelineRunner {
     }
 
     const finalResult = stageResults[stageResults.length - 1];
-    await replyWorkflowOperationalSurfaceResponse(
+    await this.deps.surfaceReplies.replyWorkflowOperationalSurfaceResponse(
       ctx,
       {
         id: `workflow-${run.workflow_run_id}-complete`,
@@ -359,7 +415,7 @@ export class MultiAgentPipelineRunner {
       note: summary,
     });
 
-    await replyWorkflowOperationalSurfaceResponse(
+    await this.deps.surfaceReplies.replyWorkflowOperationalSurfaceResponse(
       ctx,
       {
         id: `workflow-${run.workflow_run_id}-sdd-${role}`,
@@ -399,7 +455,7 @@ export class MultiAgentPipelineRunner {
     summary: string,
     text: string,
   ): Promise<void> {
-    await replyWorkflowOperationalSurfaceResponse(
+    await this.deps.surfaceReplies.replyWorkflowOperationalSurfaceResponse(
       ctx,
       {
         id: `workflow-${run.workflow_run_id}-${stage.id}-notice`,
@@ -425,7 +481,7 @@ export class MultiAgentPipelineRunner {
       reason: string;
     },
   ): Promise<void> {
-    await replyWorkflowStageSurfaceResponse(
+    await this.deps.surfaceReplies.replyWorkflowStageSurfaceResponse(
       ctx,
       {
         workflowRunId: run.workflow_run_id,

@@ -5,7 +5,6 @@ import { config } from '../config/index.js';
 const OFFICIAL_DOMAIN_IDS = [
   'surface',
   'execution',
-  'sessions',
   'memory',
   'channels',
   'nodes',
@@ -13,7 +12,11 @@ const OFFICIAL_DOMAIN_IDS = [
   'observability',
 ] as const;
 
-const ALLOWED_DOMAIN_DEPENDENCIES: Record<string, string[]> = {};
+const ALLOWED_DOMAIN_DEPENDENCIES: Record<string, string[]> = {
+  // Sanctioned transition dependency (M10.5): execution command descriptors wire the
+  // cross-surface satellite bridge during command registration. Re-evaluate at M13.
+  execution: ['surface'],
+};
 
 type ArchitectureDependencyGraphDeps = {
   now?: () => Date;

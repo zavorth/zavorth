@@ -5,4 +5,4 @@ export type {
   CommandExecutionContext,
   CommandExecutionResult,
   UniversalCommandDescriptor,
-} from '../../domain/commands/application/contracts/UniversalCommandContract.js';
+} from '../../domain/execution/infrastructure/commands/application/contracts/UniversalCommandContract.js';
