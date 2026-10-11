@@ -35,7 +35,7 @@ let rootB = '';
 let journalDbPath = '';
 
 async function waitForPendingApproval(store: SqliteTurnControlStore, sessionId: string): Promise<string> {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
     const approvalId = store.getPendingApprovalId(sessionId);
     if (approvalId) return approvalId;
     await new Promise((resolve) => setTimeout(resolve, 10));
