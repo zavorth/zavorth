@@ -4306,5 +4306,148 @@
   transform: scale(0.97);
 }
 
+/* ==========================================================================
+   ZAVORTH MALLEABLE GLASS PANEL & 3D PROXIMITY PHYSICS
+   ========================================================================== */
+
+.zavorth-malleable-panel {
+  --card-mouse-x: 50%;
+  --card-mouse-y: 50%;
+  --card-tilt-x: 0deg;
+  --card-tilt-y: 0deg;
+  transform: rotateX(var(--card-tilt-x)) rotateY(var(--card-tilt-y));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.zavorth-malleable-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    280px circle at var(--card-mouse-x, 50%) var(--card-mouse-y, 50%),
+    rgba(255, 255, 255, 0.28),
+    transparent 65%
+  );
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: destination-out;
+  pointer-events: none;
+  opacity: 0.95;
+  transition: opacity 0.3s ease;
+}
+
+.zavorth-malleable-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    240px circle at var(--card-mouse-x, 50%) var(--card-mouse-y, 50%),
+    rgba(255, 255, 255, 0.04),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   AI STREAMING & TOKEN REVEAL (AGENT DOC)
+   ========================================================================== */
+
+.ai-streaming-block {
+  position: relative;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  background-size: 200% 100%;
+  animation: aiShimmer 1.8s infinite linear;
+  box-shadow: 
+    0 0 0 1px rgba(255, 255, 255, 0.25),
+    inset 0 0 18px rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+}
+
+@keyframes aiShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.ai-token-new {
+  display: inline;
+  color: #ffffff;
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.85), 0 0 24px rgba(255, 255, 255, 0.45);
+  animation: tokenFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tokenFadeIn {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(4px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.doc-typing-caret {
+  display: inline-block;
+  width: 2.5px;
+  height: 1.2em;
+  background: #ffffff;
+  margin-left: 3px;
+  margin-right: 2px;
+  vertical-align: middle;
+  animation: caret-pulse 0.55s infinite ease-in-out;
+  box-shadow: 
+    0 0 10px rgba(255, 255, 255, 0.95),
+    0 0 20px rgba(255, 255, 255, 0.7);
+  border-radius: 2px;
+}
+
+@keyframes caret-pulse {
+  0%, 100% { opacity: 1; transform: scaleY(1); }
+  50% { opacity: 0.25; transform: scaleY(0.8); }
+}
+
+/* ==========================================================================
+   UI COMPONENT MATERIALIZATION & LASER PATH (AGENT UI)
+   ========================================================================== */
+
+.element-created-smooth {
+  animation: elementSmoothReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes elementSmoothReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+    filter: blur(14px);
+  }
+  60% {
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+.zv-laser-path {
+  will-change: stroke-dashoffset, opacity;
+  transition: opacity 0.38s ease, stroke-width 0.3s ease;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+}
+
+
 
 

@@ -31,6 +31,11 @@ export interface ZavorthGhostCursorState {
   } | null;
   readonly diffHash?: string | null;
   readonly previousAttemptId?: string | null;
+  readonly agentKind?: 'ui' | 'doc';
+  readonly isStreaming?: boolean;
+  readonly streamingToken?: string;
+  readonly vectorPath?: string;
+  readonly laserProgress?: number;
 }
 
 export interface ZavorthGhostCursorProps {
@@ -107,6 +112,34 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
 
   return (
     <div className={`pointer-events-none absolute inset-0 z-30 overflow-hidden ${className}`}>
+      {/* Vector Laser Drawing Canvas (Agent UI Mode) */}
+      {state?.vectorPath && (
+        <svg
+          className="pointer-events-none absolute inset-0 w-full h-full z-20 overflow-visible"
+          data-testid="zv-vector-drawing-canvas"
+        >
+          <defs>
+            <linearGradient id="zv-laser-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="60%" stopColor="#e2e8f0" />
+              <stop offset="100%" stopColor="#94a3b8" />
+            </linearGradient>
+          </defs>
+          <path
+            d={state.vectorPath}
+            fill="rgba(255, 255, 255, 0.02)"
+            stroke="url(#zv-laser-gradient)"
+            strokeWidth="1.5"
+            className="zv-laser-path"
+            style={{
+              strokeDasharray: '1600',
+              strokeDashoffset: `${1600 * (1 - (state.laserProgress ?? 1))}`,
+              opacity: state.laserProgress !== undefined && state.laserProgress < 1 ? 1 : 0,
+            }}
+          />
+        </svg>
+      )}
+
       {/* Active Node Selection Ring with Subtle Breathing Glow */}
       {bounds && (
         <motion.div
@@ -139,23 +172,17 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
           <svg
             width="18"
             height="18"
-            viewBox="0 0 18 18"
-            fill="none"
+            viewBox="0 0 24 24"
+            fill="currentColor"
             xmlns="http://www.w3.org/2000/svg"
-            className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
+            className="text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] flex-shrink-0"
           >
-            <path
-              d="M3 2L15 8L9.5 10L7.5 15.5L3 2Z"
-              fill="rgba(244, 244, 245, 0.95)"
-              stroke="#09090b"
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-            />
+            <path d="M3 3l7 18 3-7 7-3L3 3z" />
           </svg>
         </div>
 
-        {/* Sleek Multiplayer Presence Pill (Linear / Figma style) */}
-        <div className="flex items-center gap-1.5 rounded-full bg-violet-600 px-2.5 py-0.5 text-[11px] font-sans font-medium text-white shadow-[0_4px_14px_rgba(124,58,237,0.4)] select-none">
+        {/* Minimalist Dark Glass Presence Pill */}
+        <div className="agent-micro-badge flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider text-white shadow-xl select-none bg-zinc-950/90 border border-white/20 backdrop-blur-md">
           <span>{displayOperator}</span>
 
           {/* Clean Action Label */}
@@ -167,7 +194,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -2 }}
                 transition={{ duration: 0.12 }}
-                className="text-violet-200 text-[10.5px] font-normal"
+                className="text-zinc-300 text-[10px] font-normal"
               >
                 · {actionText}
               </motion.span>
@@ -182,7 +209,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
                 e.stopPropagation();
                 onRollback();
               }}
-              className="pointer-events-auto ml-1 rounded px-1.5 py-0.2 text-[9.5px] text-violet-100 hover:text-white bg-violet-700/80 hover:bg-violet-800 transition-colors cursor-pointer"
+              className="pointer-events-auto ml-1 rounded px-1.5 py-0.2 text-[9.5px] text-zinc-300 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-colors cursor-pointer"
               title={`Reverter intervenção ${diffHash}`}
             >
               Reverter ({diffHash})

@@ -105,6 +105,9 @@ export const ActorAwarenessBoundsSchema = z.object({
 });
 export type ActorAwarenessBounds = z.infer<typeof ActorAwarenessBoundsSchema>;
 
+export const ActorAwarenessAgentKindSchema = z.enum(['ui', 'doc']);
+export type ActorAwarenessAgentKind = z.infer<typeof ActorAwarenessAgentKindSchema>;
+
 export const ActorAwarenessStateSchema = z.object({
   actorId: z.string().min(1),
   displayName: z.string().min(1),
@@ -119,6 +122,10 @@ export const ActorAwarenessStateSchema = z.object({
   agentAction: ActorAwarenessAgentActionSchema.optional(),
   statusText: z.string().optional(),
   diffHash: z.string().optional(),
+  agentKind: ActorAwarenessAgentKindSchema.optional(),
+  isStreaming: z.boolean().optional(),
+  streamingToken: z.string().optional(),
+  vectorPath: z.string().optional(),
 });
 export type ActorAwarenessState = z.infer<typeof ActorAwarenessStateSchema>;
 

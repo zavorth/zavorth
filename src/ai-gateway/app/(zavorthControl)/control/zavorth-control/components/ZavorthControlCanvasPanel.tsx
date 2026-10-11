@@ -63,6 +63,11 @@ import {
   type RemoteOperatorCursorState,
 } from './RemoteOperatorCursor.js';
 import { ZavorthControlTerminal } from './ZavorthControlTerminal.js';
+import {
+  ZavorthMalleableElementEditor,
+  type CanvasTransformMatrix,
+  type SelectedNodeTarget,
+} from '../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
 
 export {
   ZavorthGhostCursor,
@@ -70,6 +75,9 @@ export {
   ZavorthControlTerminal,
   RemoteOperatorCursors,
   type RemoteOperatorCursorState,
+  ZavorthMalleableElementEditor,
+  type CanvasTransformMatrix,
+  type SelectedNodeTarget,
 };
 
 export type CanvasDesignPinStatus = 'open' | 'applying' | 'applied' | 'reverted' | 'dismissed';
@@ -1199,6 +1207,7 @@ export function ZavorthControlCanvasPanel({
 
   const [internalZoom, setInternalZoom] = useState<number>(1.0);
   const effectiveZoom = controlledZoom !== undefined ? controlledZoom : internalZoom;
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const handleZoomIn = useCallback(() => {
     const next = Math.min(2.0, Math.round((effectiveZoom + 0.1) * 10) / 10);
@@ -1488,6 +1497,31 @@ export function ZavorthControlCanvasPanel({
     [applyingPinId, onRevertPin],
   );
 
+  const transformMatrix: CanvasTransformMatrix = useMemo(
+    () => ({
+      panX: panOffset.x,
+      panY: panOffset.y,
+      zoom: effectiveZoom,
+    }),
+    [panOffset.x, panOffset.y, effectiveZoom],
+  );
+
+  const selectedTarget: SelectedNodeTarget | null = useMemo(() => {
+    if (!effectiveInspectedElement) return null;
+    const label = getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t);
+    const width = effectiveInspectedElement.dimensions?.width ?? 280;
+    const height = effectiveInspectedElement.dimensions?.height ?? 44;
+    const x = effectiveInspectedElement.dimensions?.x ?? 24;
+    const y = effectiveInspectedElement.dimensions?.y ?? 48;
+    return {
+      id: effectiveInspectedElement.stableId,
+      label,
+      dimensions: `${width} × ${height}`,
+      initialValue: microInputText || effectiveInspectedElement.textSnippet || '',
+      rect: { x, y, width, height },
+    };
+  }, [effectiveInspectedElement, microInputText, t]);
+
   const renderPinsLayer = () => (
     <div className="zv-design-pins-layer" aria-label="Visual Annotations">
       {effectivePins.map((pin) => {
@@ -1734,55 +1768,22 @@ export function ZavorthControlCanvasPanel({
             </button>
           </div>
 
-          {/* Contextual Micro-Input for Instruction (Opens EXCLUSIVELY on intentional trigger) */}
-          {isMicroInputOpen && (
-            <div
-              className="zv-contextual-micro-input absolute top-[calc(100%+8px)] left-0 w-[360px] max-w-[380px] px-3 py-2 rounded-2xl bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.7)] pointer-events-auto z-60 select-text ring-1 ring-white/5 flex items-center gap-2"
-              data-testid="zv-contextual-micro-input"
-              title={t('studio.microInput.hint', 'Enter to apply · Esc to cancel')}
-              aria-keyshortcuts="Enter Escape"
-              aria-label={t('studio.microInput.title', 'Edit element')}
-              onClick={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              <input
-                type="text"
-                autoFocus
-                className="zv-micro-input-field flex-1 bg-transparent border-0 text-[12.5px] font-sans text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-0 p-0 leading-normal"
-                data-testid="zv-micro-input-field"
-                placeholder={t('studio.microInput.placeholder', 'What would you like to change?')}
-                value={microInputText}
-                onChange={(e) => setMicroInputText(e.target.value)}
-                onKeyDown={(e) => {
-                  e.stopPropagation();
-                  if (e.key === 'Escape') {
-                    e.preventDefault();
-                    setIsMicroInputOpen(false);
-                    setMicroInputText('');
-                  } else if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    if (microInputText.trim()) {
-                      void handleCommitMicroInput(microInputText.trim());
-                    }
-                  }
-                }}
-                onKeyUp={(e) => e.stopPropagation()}
-                onKeyPress={(e) => e.stopPropagation()}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (microInputText.trim()) {
-                    void handleCommitMicroInput(microInputText.trim());
-                  }
-                }}
-                className="zv-micro-input-commit-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-600/90 hover:bg-violet-600 text-white text-[11px] font-medium transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
-                title={t('studio.microInput.apply', 'Apply')}
-              >
-                <span>{t('studio.microInput.apply', 'Apply')}</span>
-                <kbd className="px-1 py-0.2 rounded text-[9.5px] bg-white/20 text-white font-sans">↵</kbd>
-              </button>
-            </div>
+          {/* Malleable 3D High-Density Glass Element Editor (Zero Layout Thrashing, Proximity Light) */}
+          {isMicroInputOpen && selectedTarget && (
+            <ZavorthMalleableElementEditor
+              target={selectedTarget}
+              transform={transformMatrix}
+              onCommit={(nodeId, updatedText) => {
+                void handleCommitMicroInput(updatedText);
+              }}
+              onClose={() => {
+                setIsMicroInputOpen(false);
+                setMicroInputText('');
+              }}
+              isStreaming={ghostCursor?.isStreaming}
+              streamingToken={ghostCursor?.streamingToken}
+              t={t}
+            />
           )}
         </div>
       )}
@@ -1993,8 +1994,6 @@ export function ZavorthControlCanvasPanel({
   type MobileDeviceModel = 'iphone-17-pro' | 'galaxy-s26-ultra' | 'xiaomi-15-pro';
   const [mobileDeviceModel, setMobileDeviceModel] = useState<MobileDeviceModel>('iphone-17-pro');
   const [customColorHex, setCustomColorHex] = useState<string>('#5b7553');
-
-  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const panStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 

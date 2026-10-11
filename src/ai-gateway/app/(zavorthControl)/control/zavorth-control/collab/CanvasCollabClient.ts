@@ -190,6 +190,10 @@ export class CanvasCollabClient {
       targetElementId: agent.selection?.nodeId,
       activeNodeBounds: agent.bounds || null,
       diffHash: agent.diffHash || null,
+      agentKind: agent.agentKind || 'ui',
+      isStreaming: agent.isStreaming,
+      streamingToken: agent.streamingToken,
+      vectorPath: agent.vectorPath,
     };
   }
 
