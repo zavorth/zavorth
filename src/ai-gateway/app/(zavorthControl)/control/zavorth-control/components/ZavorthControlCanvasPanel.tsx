@@ -1058,6 +1058,7 @@ export function ZavorthControlCanvasPanel({
     'studio.element.generic': 'Elemento',
     'studio.microInput.title': 'Editar elemento',
     'studio.microInput.editElement': 'Editar elemento',
+    'studio.microInput.edit': 'Editar',
     'studio.microInput.placeholder': 'O que você deseja alterar?',
     'studio.microInput.apply': 'Aplicar',
     'studio.microInput.cancel': 'Cancelar',
@@ -1110,6 +1111,7 @@ export function ZavorthControlCanvasPanel({
     'studio.element.generic': 'Element',
     'studio.microInput.title': 'Edit element',
     'studio.microInput.editElement': 'Edit element',
+    'studio.microInput.edit': 'Edit',
     'studio.microInput.placeholder': 'What would you like to change?',
     'studio.microInput.apply': 'Apply',
     'studio.microInput.cancel': 'Cancel',
@@ -1704,11 +1706,12 @@ export function ZavorthControlCanvasPanel({
 
           {/* Node badge & dimensions header */}
           <div
-            className="zv-bounding-box-header absolute -top-8 left-0 flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-950/85 border border-white/12 backdrop-blur-xl text-[11px] font-sans text-zinc-300 pointer-events-auto select-none shadow-lg"
+            className="zv-bounding-box-header absolute -top-9 left-0 flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-950/90 border border-white/12 backdrop-blur-xl text-[11px] font-sans text-zinc-300 pointer-events-auto select-none shadow-xl"
             data-testid="zv-bounding-box-badge"
           >
-            <span className="text-zinc-200 font-medium tracking-normal">
-              {getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}
+            <span className="flex items-center gap-1.5 text-zinc-200 font-medium tracking-normal">
+              <span className="text-violet-400 text-[10px]">⟡</span>
+              <span>{getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}</span>
             </span>
             <span className="text-zinc-500 text-[10px] pl-1.5 border-l border-white/10 tabular-nums font-mono">
               {effectiveInspectedElement.dimensions?.width ?? 280} × {effectiveInspectedElement.dimensions?.height ?? 44}
@@ -1717,7 +1720,7 @@ export function ZavorthControlCanvasPanel({
             {/* Vector micro-icon trigger ⟡ attached to top */}
             <button
               type="button"
-              className="zv-selection-trigger-pin ml-0.5 p-1 text-zinc-400 hover:text-white transition-all cursor-pointer rounded-full hover:bg-white/10"
+              className="zv-selection-trigger-pin ml-1 px-2 py-0.5 text-zinc-300 hover:text-white transition-all cursor-pointer rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 inline-flex items-center gap-1 text-[10.5px] font-medium"
               data-testid="zv-selection-trigger-pin"
               title={t('studio.microInput.editElement', 'Edit element')}
               aria-label={t('studio.microInput.editElement', 'Edit element')}
@@ -1726,23 +1729,24 @@ export function ZavorthControlCanvasPanel({
                 setIsMicroInputOpen(true);
               }}
             >
-              <span className="text-[12px] leading-none select-none font-semibold text-zinc-300 hover:text-white">⟡</span>
+              <span className="text-[11px] leading-none select-none font-semibold text-violet-300">⟡</span>
+              <span>{t('studio.microInput.edit', 'Edit')}</span>
             </button>
           </div>
 
           {/* Contextual Micro-Input for Instruction (Opens EXCLUSIVELY on intentional trigger) */}
           {isMicroInputOpen && (
             <div
-              className="zv-contextual-micro-input absolute top-[calc(100%+8px)] left-0 min-w-[360px] max-w-[440px] p-3.5 rounded-2xl bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl pointer-events-auto z-50 select-text"
+              className="zv-contextual-micro-input absolute top-[calc(100%+12px)] left-0 min-w-[380px] max-w-[460px] p-4 rounded-2xl bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.7)] pointer-events-auto z-50 select-text ring-1 ring-white/5"
               data-testid="zv-contextual-micro-input"
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
             >
               {/* Header: Human, clean, friendly, with element category and Esc shortcut */}
-              <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-white/[0.08]">
+              <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-white/[0.08]">
                 <div className="flex items-center gap-2 text-[12px] font-sans text-zinc-200 font-medium">
-                  <span className="text-zinc-400 text-[12px]">⟡</span>
-                  <span>{t('studio.microInput.title', 'Edit element')}</span>
+                  <span className="flex items-center justify-center w-5 h-5 rounded-md bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[11px]">⟡</span>
+                  <span className="font-semibold tracking-tight">{t('studio.microInput.title', 'Edit element')}</span>
                   <span className="text-zinc-400 text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/8 font-normal">
                     {getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}
                   </span>
@@ -1765,7 +1769,7 @@ export function ZavorthControlCanvasPanel({
                 <input
                   type="text"
                   autoFocus
-                  className="zv-micro-input-field w-full px-3.5 py-2.5 bg-white/[0.04] hover:bg-white/[0.06] focus:bg-white/[0.08] border border-white/10 focus:border-white/25 rounded-xl text-[13px] font-sans text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all shadow-inner"
+                  className="zv-micro-input-field w-full px-3.5 py-2.5 bg-white/[0.04] hover:bg-white/[0.06] focus:bg-white/[0.08] border border-white/10 focus:border-violet-500/40 rounded-xl text-[13px] font-sans text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500/30 transition-all shadow-inner"
                   data-testid="zv-micro-input-field"
                   placeholder={t('studio.microInput.placeholder', 'What would you like to change?')}
                   value={microInputText}
@@ -1789,7 +1793,7 @@ export function ZavorthControlCanvasPanel({
               </div>
 
               {/* Footer: Clean shortcuts and Apply button */}
-              <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-white/[0.06] text-[11px] font-sans text-zinc-400">
+              <div className="flex items-center justify-between pt-3 mt-3 border-t border-white/[0.06] text-[11px] font-sans text-zinc-400">
                 <span className="text-[10.5px] text-zinc-400">
                   {t('studio.microInput.hint', 'Enter to apply · Esc to cancel')}
                 </span>
@@ -1800,10 +1804,10 @@ export function ZavorthControlCanvasPanel({
                       void handleCommitMicroInput(microInputText.trim());
                     }
                   }}
-                  className="zv-micro-input-commit-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11.5px] font-medium transition-all shadow-sm active:scale-95 cursor-pointer"
+                  className="zv-micro-input-commit-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-violet-600/90 hover:bg-violet-600 text-white text-[12px] font-medium transition-all shadow-[0_2px_12px_rgba(139,92,246,0.35)] active:scale-95 cursor-pointer"
                 >
                   <span>{t('studio.microInput.apply', 'Apply')}</span>
-                  <kbd className="px-1 py-0.2 rounded text-[10px] bg-white/15 text-zinc-200 font-sans">↵</kbd>
+                  <kbd className="px-1 py-0.2 rounded text-[10px] bg-white/20 text-white font-sans">↵</kbd>
                 </button>
               </div>
             </div>
@@ -3624,7 +3628,7 @@ export function ZavorthControlCanvasPanel({
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
                                   sandbox={variant.previewUrl || previewUrl ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
                                   src={variant.previewUrl || previewUrl || undefined}
-                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
+                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || (variant as any).previewHtml || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                 />
                                 {renderPinsLayer()}
                               </div>

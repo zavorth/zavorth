@@ -21,6 +21,8 @@ export interface ZavorthGhostCursorState {
   readonly operatorRole?: string;
   readonly action?: GhostCursorAction;
   readonly targetElementId?: string;
+  readonly message?: string;
+  readonly accentColor?: string;
   readonly activeNodeBounds?: {
     x: number;
     y: number;
@@ -45,6 +47,14 @@ const SPRING_TRANSITION = {
   mass: 0.8,
 };
 
+function formatFriendlyNodeName(id?: string): string {
+  if (!id) return 'elemento';
+  if (id.includes('cta') || id.includes('btn') || id.includes('button')) return 'Botão Principal';
+  if (id.includes('title') || id.includes('heading')) return 'Título Principal';
+  if (id.includes('desc') || id.includes('paragraph')) return 'Parágrafo';
+  return id.replace(/^n_/, '').replace(/[-_]/g, ' ');
+}
+
 /**
  * ZavorthGhostCursor
  *
@@ -68,25 +78,28 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
   const diffHash = state?.diffHash;
 
   const actionText = useMemo((): string | null => {
+    if (state?.message) return state.message;
     switch (action) {
       case 'resolving-node':
         return 'Resolvendo nó AST';
       case 'calculating-mutation':
         return 'Calculando mutação';
       case 'synchronizing-tree':
-        return 'Sincronizando árvore';
+        return 'Sincronizando árvore CRDT';
       case 'inspecting':
-        return state?.targetElementId ? `Inspecionando [${state.targetElementId}]` : 'Inspecionando elemento';
+        return state?.targetElementId
+          ? `Inspecionando ${formatFriendlyNodeName(state.targetElementId)}`
+          : 'Inspecionando elemento';
       case 'clicking':
         return 'Aplicando patch';
       case 'generating':
-        return 'Sintetizando layout';
+        return 'Otimizando contraste WCAG';
       case 'pointing':
         return 'Revisando estrutura';
       default:
         return null;
     }
-  }, [action, state?.targetElementId]);
+  }, [action, state?.targetElementId, state?.message]);
 
   if (!visible) {
     return null;
@@ -101,7 +114,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute rounded-lg border border-white/20 shadow-[0_0_16px_rgba(255,255,255,0.06)] pointer-events-none"
+          className="absolute rounded-xl border-2 border-violet-500/60 shadow-[0_0_24px_rgba(139,92,246,0.35)] pointer-events-none"
           style={{
             left: `${bounds.x}px`,
             top: `${bounds.y}px`,
@@ -142,20 +155,11 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
         </div>
 
         {/* Technical Presence Badge */}
-        <div className="flex items-center gap-1.5 rounded bg-zinc-950/90 px-2 py-0.5 text-[11px] font-mono tracking-wider text-zinc-300 border border-white/10 shadow-2xl backdrop-blur-md">
-          {/* Micro-Rhombus Vector ⟡ */}
-          <svg
-            width="8"
-            height="8"
-            viewBox="0 0 8 8"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="shrink-0 text-zinc-400"
-          >
-            <polygon points="4,0 8,4 4,8 0,4" fill="currentColor" opacity="0.8" />
-          </svg>
+        <div className="flex items-center gap-1.5 rounded-full bg-zinc-950/90 px-2.5 py-1 text-[11px] font-sans tracking-normal text-zinc-300 border border-violet-500/30 shadow-[0_4px_18px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+          {/* Micro-Rhombus Vector ⟡ with soft violet aura */}
+          <span className="text-[10px] text-violet-400 select-none leading-none">⟡</span>
 
-          <span className="font-semibold text-zinc-200">{operatorLabel}</span>
+          <span className="font-medium text-zinc-200">{operatorLabel}</span>
 
           {/* Reactive Status Ticker with Sub-Pixel Slide-Fade Morphing */}
           <AnimatePresence mode="wait">
@@ -166,7 +170,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -3 }}
                 transition={{ duration: 0.15 }}
-                className="text-zinc-400 border-l border-white/10 pl-1.5 text-[10px]"
+                className="text-violet-300/90 border-l border-white/10 pl-1.5 text-[10.5px] font-normal"
               >
                 {actionText}
               </motion.span>
@@ -181,7 +185,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
                 e.stopPropagation();
                 onRollback();
               }}
-              className="pointer-events-auto ml-1 rounded px-1 text-[9px] text-zinc-400 hover:text-zinc-200 hover:bg-white/10 transition-colors border border-white/10"
+              className="pointer-events-auto ml-1 rounded px-1.5 py-0.5 text-[9px] text-zinc-400 hover:text-zinc-200 hover:bg-white/10 transition-colors border border-white/10"
               title={`Reverter intervenção ${diffHash}`}
             >
               Reverter ({diffHash})
