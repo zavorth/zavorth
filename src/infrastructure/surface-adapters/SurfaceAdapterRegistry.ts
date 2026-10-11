@@ -13,6 +13,7 @@ import type {
   AgentRunRuntimeEvent,
   ISurfaceAdapter,
   OutputProtocol,
+  SurfacePayload,
 } from './ISurfaceAdapter.js';
 import { normalizeInternalEventType } from './ISurfaceAdapter.js';
 
@@ -32,6 +33,45 @@ export type RuntimeEventBusSubscriber = {
 
 /** Sink receives serialized frames ready for the wire. */
 export type SurfaceSink = (serialized: string | Uint8Array) => void;
+
+/**
+ * Structural projection of an AgentControlEventBus envelope (traceId, runId
+ * and causalParentId ride along when present). Kept structural so adapters
+ * stay layer-pure with zero domain imports.
+ */
+export interface EventBusEnvelope {
+  sequenceId: number;
+  timestamp: number;
+  sessionId: string;
+  type: string;
+  payload?: Record<string, unknown>;
+  traceId?: string;
+  runId?: string;
+  causalParentId?: string;
+}
+
+/**
+ * Structural contract of a replay-capable event bus (AgentControlEventBus
+ * shape): cursor replay + live subscription.
+ */
+export interface ReplayableEventBus {
+  getEventsAfter(sessionId: string, sequenceId: number): EventBusEnvelope[];
+  subscribe(listener: (envelope: EventBusEnvelope) => void): () => void;
+}
+
+export interface ReplayConnectionOptions {
+  /** Session whose history is replayed and whose live events are streamed. */
+  sessionId: string;
+  /** Cursor to resume from (HTTP Last-Event-ID maps here). 0/omitted = full retained window. */
+  fromSequenceId?: number;
+}
+
+export interface ReplayConnection {
+  /** Sequence of the last envelope emitted on this connection (replay or live). */
+  getLastSequence(): number;
+  /** Detaches the live subscription. */
+  close(): void;
+}
 
 export class SurfaceAdapterRegistry {
   private readonly adapters = new Map<OutputProtocol, ISurfaceAdapter>();
@@ -95,6 +135,78 @@ export class SurfaceAdapterRegistry {
         attached = false;
       },
     };
+  }
+
+  /**
+   * Wires an adapter to a replay-capable event bus (live only, no history).
+   * Returns the unsubscribe function. Envelopes carry their monotonic
+   * sequenceId into the serialized frames (SSE id line / Last-Event-ID).
+   */
+  attachToEventBus(
+    bus: ReplayableEventBus,
+    protocol: OutputProtocol,
+    sink: SurfaceSink,
+  ): () => void {
+    return bus.subscribe((envelope) => {
+      this.dispatchEnvelope(envelope, protocol, sink);
+    });
+  }
+
+  /**
+   * Reconnection handshake with native replay: emits the historical delta
+   * from the cursor (bus.getEventsAfter, ordered) BEFORE opening the live
+   * stream, then streams only unseen envelopes for the session. Events
+   * replayed are never duplicated on the live leg. The caller maps HTTP
+   * Last-Event-ID to fromSequenceId.
+   */
+  connectWithReplay(
+    bus: ReplayableEventBus,
+    protocol: OutputProtocol,
+    sink: SurfaceSink,
+    options: ReplayConnectionOptions,
+  ): ReplayConnection {
+    const sessionId = options.sessionId;
+    let cursor = Math.max(0, options.fromSequenceId ?? 0);
+
+    // Phase 1: ordered historical delta (the replay loop and the live
+    // subscription are wired synchronously, so no envelope can be missed
+    // or duplicated in between).
+    for (const envelope of bus.getEventsAfter(sessionId, cursor)) {
+      if (envelope.sequenceId <= cursor) continue;
+      this.dispatchEnvelope(envelope, protocol, sink);
+      cursor = envelope.sequenceId;
+    }
+
+    // Phase 2: live stream (same-session, strictly-new envelopes only).
+    const unsubscribe = bus.subscribe((envelope) => {
+      if (envelope.sessionId !== sessionId) return;
+      if (envelope.sequenceId <= cursor) return;
+      this.dispatchEnvelope(envelope, protocol, sink);
+      cursor = envelope.sequenceId;
+    });
+
+    return { getLastSequence: () => cursor, close: unsubscribe };
+  }
+
+  private dispatchEnvelope(envelope: EventBusEnvelope, protocol: OutputProtocol, sink: SurfaceSink): void {
+    const adapter = this.adapters.get(protocol);
+    if (!adapter) {
+      return;
+    }
+    const event: AgentRunRuntimeEvent = {
+      type: envelope.type,
+      payload: envelope.payload,
+      emittedAt: new Date(envelope.timestamp).toISOString(),
+    };
+    const normalized: AgentRunRuntimeEvent = {
+      ...event,
+      type: normalizeInternalEventType(event.type, event.payload),
+    };
+    for (const translated of adapter.translate(normalized)) {
+      // Last-Event-ID: the envelope's monotonic sequence id rides on every frame.
+      const payload: SurfacePayload = { ...translated, id: envelope.sequenceId };
+      sink(adapter.serialize(payload));
+    }
   }
 
   private dispatch(event: AgentRunRuntimeEvent, protocol: OutputProtocol, sink: SurfaceSink): void {

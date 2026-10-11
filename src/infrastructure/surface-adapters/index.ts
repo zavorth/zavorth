@@ -21,5 +21,13 @@ export {
 } from './ISurfaceAdapter.js';
 export { AGUIAdapter, AguiEventTypes } from './AGUIAdapter.js';
 export { VERCEL_INTERRUPT_TOOL_NAME, VercelAIAdapter, VercelStreamPrefixes } from './VercelAIAdapter.js';
-export type { ListenerStyleEventBus, RuntimeEventBusSubscriber, SurfaceSink } from './SurfaceAdapterRegistry.js';
+export type {
+  EventBusEnvelope,
+  ListenerStyleEventBus,
+  ReplayConnection,
+  ReplayConnectionOptions,
+  ReplayableEventBus,
+  RuntimeEventBusSubscriber,
+  SurfaceSink,
+} from './SurfaceAdapterRegistry.js';
 export { SurfaceAdapterRegistry } from './SurfaceAdapterRegistry.js';

@@ -163,6 +163,9 @@ export class VercelAIAdapter implements ISurfaceAdapter {
       result: {
         pendingToolCallIds: this.pendingToolCallIds(payload),
         reason: firstString(payload, ['reason', 'riskClass']) ?? 'approval_required',
+        // Take-the-Wheel takeover context (scopes + preemption telemetry).
+        ...(Array.isArray(payload.scopes) ? { scopes: payload.scopes } : {}),
+        ...(typeof payload.preemptedCount === 'number' ? { preemptedCount: payload.preemptedCount } : {}),
       },
     }));
     return frames;

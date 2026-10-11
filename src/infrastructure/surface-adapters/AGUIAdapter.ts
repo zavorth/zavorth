@@ -160,7 +160,13 @@ export class AGUIAdapter implements ISurfaceAdapter {
   /** Serializes a payload as an AG-UI SSE frame with null-sanitization. */
   serialize(payload: SurfacePayload): string {
     const sanitized = omitOptionalNulls({ type: payload.type, ...(payload.data as Record<string, unknown>) });
-    return `data: ${JSON.stringify(sanitized)}\n\n`;
+    const dataLine = `data: ${JSON.stringify(sanitized)}\n`;
+    // Last-Event-ID support: the envelope's monotonic sequence id rides on
+    // the SSE id line so clients can reconnect with a cursor.
+    if (typeof payload.id === 'number') {
+      return `id: ${payload.id}\n${dataLine}\n`;
+    }
+    return `${dataLine}\n`;
   }
 
   /**
@@ -182,6 +188,9 @@ export class AGUIAdapter implements ISurfaceAdapter {
       interruptId: firstString(payload, ['approvalId', 'interruptId', 'requestId']) ?? '',
       reason: firstString(payload, ['reason', 'riskClass']) ?? 'approval_required',
       pendingToolCallIds: this.pendingToolCallIds(payload),
+      // Take-the-Wheel takeover context (scopes + preemption telemetry).
+      ...(Array.isArray(payload.scopes) ? { scopes: payload.scopes } : {}),
+      ...(typeof payload.preemptedCount === 'number' ? { preemptedCount: payload.preemptedCount } : {}),
     }));
     if (payload.runFinished === true) {
       frames.push(this.frame(AguiEventTypes.RunFinished, {

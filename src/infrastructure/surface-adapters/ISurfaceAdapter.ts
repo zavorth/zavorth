@@ -29,6 +29,8 @@ export type AgentRunRuntimeEvent = {
 export interface SurfacePayload {
   type: string;
   data: unknown;
+  /** Monotonic sequence id from the source bus envelope (Last-Event-ID support). */
+  id?: number;
 }
 
 /** Canonical adapter contract. */
@@ -80,6 +82,11 @@ export const RuntimeEventAliases: Record<string, string> = {
   'agent.run.completed': InternalRunEventTypes.RunFinished,
   'agent.approval.requested': InternalRunEventTypes.Interrupt,
   'agent.adapter.proof.required': InternalRunEventTypes.Interrupt,
+  // AgentControlEventBus takeover lifecycle (Take the Wheel v2):
+  // a takeover (with active preemption) surfaces as the canonical interrupt;
+  // handing back control restarts the agent run on the surface.
+  'agent-control.turn.taken': InternalRunEventTypes.Interrupt,
+  'agent-control.turn.handed_back': InternalRunEventTypes.RunStarted,
 };
 
 /**
