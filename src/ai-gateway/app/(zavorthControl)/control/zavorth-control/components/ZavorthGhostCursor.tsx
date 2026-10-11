@@ -47,13 +47,6 @@ const SPRING_TRANSITION = {
   mass: 0.8,
 };
 
-function formatFriendlyNodeName(id?: string): string {
-  if (!id) return 'elemento';
-  if (id.includes('cta') || id.includes('btn') || id.includes('button')) return 'Botão Principal';
-  if (id.includes('title') || id.includes('heading')) return 'Título Principal';
-  if (id.includes('desc') || id.includes('paragraph')) return 'Parágrafo';
-  return id.replace(/^n_/, '').replace(/[-_]/g, ' ');
-}
 
 /**
  * ZavorthGhostCursor
@@ -88,7 +81,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
         return 'Sincronizando árvore CRDT';
       case 'inspecting':
         return state?.targetElementId
-          ? `Inspecionando ${formatFriendlyNodeName(state.targetElementId)}`
+          ? `Inspecionando [${state.targetElementId}]`
           : 'Inspecionando elemento';
       case 'clicking':
         return 'Aplicando patch';
@@ -100,6 +93,13 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
         return null;
     }
   }, [action, state?.targetElementId, state?.message]);
+
+  const displayOperator = useMemo(() => {
+    const raw = state?.operatorLabel || DEFAULT_OPERATOR;
+    if (raw === DEFAULT_OPERATOR) return DEFAULT_OPERATOR;
+    if (raw.toLowerCase().includes('zavorth')) return 'Zavorth';
+    return raw;
+  }, [state?.operatorLabel]);
 
   if (!visible) {
     return null;
@@ -134,7 +134,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
         data-action={action}
         aria-hidden="true"
       >
-        {/* Minimalist Vector Pointer (Monochromatic Rhombus + Caret) */}
+        {/* Minimalist Vector Pointer */}
         <div className="relative flex items-center justify-center">
           <svg
             width="18"
@@ -154,30 +154,27 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
           </svg>
         </div>
 
-        {/* Technical Presence Badge */}
-        <div className="flex items-center gap-1.5 rounded-full bg-zinc-950/90 px-2.5 py-1 text-[11px] font-sans tracking-normal text-zinc-300 border border-violet-500/30 shadow-[0_4px_18px_rgba(0,0,0,0.65)] backdrop-blur-xl">
-          {/* Micro-Rhombus Vector ⟡ with soft violet aura */}
-          <span className="text-[10px] text-violet-400 select-none leading-none">⟡</span>
+        {/* Sleek Multiplayer Presence Pill (Linear / Figma style) */}
+        <div className="flex items-center gap-1.5 rounded-full bg-violet-600 px-2.5 py-0.5 text-[11px] font-sans font-medium text-white shadow-[0_4px_14px_rgba(124,58,237,0.4)] select-none">
+          <span>{displayOperator}</span>
 
-          <span className="font-medium text-zinc-200">{operatorLabel}</span>
-
-          {/* Reactive Status Ticker with Sub-Pixel Slide-Fade Morphing */}
+          {/* Clean Action Label */}
           <AnimatePresence mode="wait">
             {actionText && (
               <motion.span
                 key={actionText}
-                initial={{ opacity: 0, y: 3 }}
+                initial={{ opacity: 0, y: 2 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -3 }}
-                transition={{ duration: 0.15 }}
-                className="text-violet-300/90 border-l border-white/10 pl-1.5 text-[10.5px] font-normal"
+                exit={{ opacity: 0, y: -2 }}
+                transition={{ duration: 0.12 }}
+                className="text-violet-200 text-[10.5px] font-normal"
               >
-                {actionText}
+                · {actionText}
               </motion.span>
             )}
           </AnimatePresence>
 
-          {/* Rollback Trigger for AI Interventions */}
+          {/* Rollback Trigger for Interventions */}
           {diffHash && onRollback && (
             <button
               type="button"
@@ -185,7 +182,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
                 e.stopPropagation();
                 onRollback();
               }}
-              className="pointer-events-auto ml-1 rounded px-1.5 py-0.5 text-[9px] text-zinc-400 hover:text-zinc-200 hover:bg-white/10 transition-colors border border-white/10"
+              className="pointer-events-auto ml-1 rounded px-1.5 py-0.2 text-[9.5px] text-violet-100 hover:text-white bg-violet-700/80 hover:bg-violet-800 transition-colors cursor-pointer"
               title={`Reverter intervenção ${diffHash}`}
             >
               Reverter ({diffHash})

@@ -1737,77 +1737,51 @@ export function ZavorthControlCanvasPanel({
           {/* Contextual Micro-Input for Instruction (Opens EXCLUSIVELY on intentional trigger) */}
           {isMicroInputOpen && (
             <div
-              className="zv-contextual-micro-input absolute top-[calc(100%+8px)] left-0 w-[360px] max-w-[380px] p-2 rounded-2xl bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.7)] pointer-events-auto z-60 select-text ring-1 ring-white/5"
+              className="zv-contextual-micro-input absolute top-[calc(100%+8px)] left-0 w-[360px] max-w-[380px] px-3 py-2 rounded-2xl bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.7)] pointer-events-auto z-60 select-text ring-1 ring-white/5 flex items-center gap-2"
               data-testid="zv-contextual-micro-input"
+              title={t('studio.microInput.hint', 'Enter to apply · Esc to cancel')}
+              aria-keyshortcuts="Enter Escape"
+              aria-label={t('studio.microInput.title', 'Edit element')}
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
             >
-              {/* Sleek Unified Input Row */}
-              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] focus-within:bg-white/[0.07] border border-white/10 focus-within:border-violet-500/40 focus-within:ring-1 focus-within:ring-violet-500/30 transition-all">
-                <span className="text-violet-400 text-[11px] select-none shrink-0" aria-hidden="true">⟡</span>
-                <input
-                  type="text"
-                  autoFocus
-                  className="zv-micro-input-field flex-1 bg-transparent border-0 text-[12.5px] font-sans text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-0 p-0 leading-normal"
-                  data-testid="zv-micro-input-field"
-                  placeholder={t('studio.microInput.placeholder', 'What would you like to change?')}
-                  value={microInputText}
-                  onChange={(e) => setMicroInputText(e.target.value)}
-                  onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Escape') {
-                      e.preventDefault();
-                      setIsMicroInputOpen(false);
-                      setMicroInputText('');
-                    } else if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      if (microInputText.trim()) {
-                        void handleCommitMicroInput(microInputText.trim());
-                      }
-                    }
-                  }}
-                  onKeyUp={(e) => e.stopPropagation()}
-                  onKeyPress={(e) => e.stopPropagation()}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
+              <input
+                type="text"
+                autoFocus
+                className="zv-micro-input-field flex-1 bg-transparent border-0 text-[12.5px] font-sans text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-0 p-0 leading-normal"
+                data-testid="zv-micro-input-field"
+                placeholder={t('studio.microInput.placeholder', 'What would you like to change?')}
+                value={microInputText}
+                onChange={(e) => setMicroInputText(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setIsMicroInputOpen(false);
+                    setMicroInputText('');
+                  } else if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
                     if (microInputText.trim()) {
                       void handleCommitMicroInput(microInputText.trim());
                     }
-                  }}
-                  className="zv-micro-input-commit-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-600/90 hover:bg-violet-600 text-white text-[11px] font-medium transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
-                  title={t('studio.microInput.apply', 'Apply')}
-                >
-                  <span>{t('studio.microInput.apply', 'Apply')}</span>
-                  <kbd className="px-1 py-0.2 rounded text-[9.5px] bg-white/20 text-white font-sans">↵</kbd>
-                </button>
-              </div>
-
-              {/* Discreet 10px context & shortcuts line */}
-              <div className="flex items-center justify-between px-2 pt-1.5 text-[10px] text-zinc-400 select-none">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-zinc-400">{t('studio.microInput.title', 'Edit element')}</span>
-                  <span className="text-zinc-600 font-mono">·</span>
-                  <span className="text-zinc-300 font-medium">
-                    {getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-zinc-400">{t('studio.microInput.hint', 'Enter to apply · Esc to cancel')}</span>
-                  <button
-                    type="button"
-                    className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                    onClick={() => {
-                      setIsMicroInputOpen(false);
-                      setMicroInputText('');
-                    }}
-                    title={t('studio.microInput.escToClose', 'Esc to close')}
-                  >
-                    <kbd className="px-1 py-0.5 rounded text-[9px] bg-white/10 text-zinc-300 font-sans border border-white/10">Esc</kbd>
-                  </button>
-                </div>
-              </div>
+                  }
+                }}
+                onKeyUp={(e) => e.stopPropagation()}
+                onKeyPress={(e) => e.stopPropagation()}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (microInputText.trim()) {
+                    void handleCommitMicroInput(microInputText.trim());
+                  }
+                }}
+                className="zv-micro-input-commit-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-600/90 hover:bg-violet-600 text-white text-[11px] font-medium transition-all shadow-xs active:scale-95 cursor-pointer shrink-0"
+                title={t('studio.microInput.apply', 'Apply')}
+              >
+                <span>{t('studio.microInput.apply', 'Apply')}</span>
+                <kbd className="px-1 py-0.2 rounded text-[9.5px] bg-white/20 text-white font-sans">↵</kbd>
+              </button>
             </div>
           )}
         </div>
