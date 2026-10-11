@@ -32,6 +32,10 @@ import { RuntimeEventBusBridge } from '../../../src/infrastructure/execution/Run
 import { WorkspaceBoundTerminalRuntime } from '../../../src/infrastructure/execution/WorkspaceBoundTerminalRuntime.js';
 import { ProcessControlTool } from '../../../src/domain/agent-control/tools/ProcessControlTool.js';
 import { TerminalSessionTool } from '../../../src/domain/agent-control/tools/TerminalSessionTool.js';
+import {
+  ActionAuditTool,
+  createNativeControlTools,
+} from '../../../src/domain/agent-control/index.js';
 
 let rootA = '';
 let rootB = '';
@@ -294,5 +298,109 @@ describe('TerminalSessionTool — jailed governed execution', () => {
     const events = harness.journal.getEventsAfter('s-a', 0).map((event) => event.type);
     expect(events).toContain('terminal.spawned');
     expect(events).toContain('terminal.exited');
+  });
+});
+
+describe('ActionAuditTool — durable causal trail inspection', () => {
+  function makeAuditRig(): { bus: AgentControlEventBus; journal: SqliteEventJournal; tool: ActionAuditTool } {
+    const bus = new AgentControlEventBus();
+    const journal = new SqliteEventJournal({ dbPath: ':memory:' });
+    bus.attachJournal(journal);
+    return { bus, journal, tool: new ActionAuditTool({ journal }) };
+  }
+
+  it('reads persisted events with default pagination and cursor paging', async () => {
+    const rig = makeAuditRig();
+    for (let index = 1; index <= 60; index += 1) {
+      rig.bus.dispatch('s-j', { type: 'tick', payload: { index } });
+    }
+
+    const firstPage = await rig.tool.execute({}, { sessionId: 's-j' });
+    expect(firstPage.success).toBe(true);
+    const firstData = firstPage.data as { count: number; events: { sequenceId: number }[] };
+    expect(firstData.count).toBe(50);
+    expect(firstData.events[0]?.sequenceId).toBe(1);
+    expect(firstData.events[49]?.sequenceId).toBe(50);
+
+    const secondPage = await rig.tool.execute({ cursor: 50 }, { sessionId: 's-j' });
+    const secondData = secondPage.data as { count: number; events: { sequenceId: number }[] };
+    expect(secondData.count).toBe(10);
+    expect(secondData.events[0]?.sequenceId).toBe(51);
+    expect(secondData.events[9]?.sequenceId).toBe(60);
+  });
+
+  it('filters persisted events by exact event type', async () => {
+    const rig = makeAuditRig();
+    rig.bus.dispatch('s-f', { type: 'terminal.spawned', payload: { pid: 1 } });
+    rig.bus.dispatch('s-f', { type: 'terminal.exited', payload: { pid: 1 } });
+    rig.bus.dispatch('s-f', { type: 'terminal.spawned', payload: { pid: 2 } });
+    rig.bus.dispatch('s-f', { type: 'other', payload: {} });
+    rig.bus.dispatch('s-f', { type: 'other', payload: {} });
+
+    const result = await rig.tool.execute({ eventType: 'terminal.spawned' }, { sessionId: 's-f' });
+    expect(result.success).toBe(true);
+    const data = result.data as { count: number; eventType: string | null; events: { type: string }[] };
+    expect(data.count).toBe(2);
+    expect(data.eventType).toBe('terminal.spawned');
+    expect(data.events.every((event) => event.type === 'terminal.spawned')).toBe(true);
+  });
+
+  it('validates the limit bound and resolves the session from the context', async () => {
+    const rig = makeAuditRig();
+    rig.bus.dispatch('s-v', { type: 'tick' });
+
+    const overLimit = await rig.tool.execute({ limit: 300 }, { sessionId: 's-v' });
+    expect(overLimit.success).toBe(false);
+    expect(overLimit.error).toContain('200');
+
+    const atMax = await rig.tool.execute({ limit: 200 }, { sessionId: 's-v' });
+    expect(atMax.success).toBe(true);
+
+    const noSessionAnywhere = await rig.tool.execute({});
+    expect(noSessionAnywhere.success).toBe(false);
+    expect(noSessionAnywhere.error).toContain('sessionId must be provided');
+  });
+
+  it('inspects the real terminal trail after a governed run', async () => {
+    const harness = await createHarness();
+    const run = await harness.terminalTool.execute(
+      { command: shortCommand },
+      { sessionId: 's-a' },
+    );
+    expect(run.success).toBe(true);
+    await harness.bridge.flush();
+
+    const spawned = harness.journal.getEventsAfter('s-a', 0, { eventType: 'terminal.spawned' });
+    expect(spawned.length).toBeGreaterThanOrEqual(1);
+    const payload = spawned[0]?.payload as { pid: number | null };
+    expect(payload.pid).not.toBeNull();
+  });
+});
+
+describe('createNativeControlTools — canonical assembly', () => {
+  it('assembles the trio with canonical metadata and a working audit tool', async () => {
+    const harness = await createHarness();
+    const tools = createNativeControlTools({
+      control: harness.control,
+      registry: harness.registry,
+      preemptor: harness.preemptor,
+      runtime: harness.runtime,
+      journal: harness.journal,
+    });
+
+    expect(tools.processControlTool.name).toBe('process.control');
+    expect(tools.processControlTool.dangerLevel).toBe('dangerous');
+    expect(tools.terminalSessionTool.name).toBe('terminal.session');
+    expect(tools.terminalSessionTool.dangerLevel).toBe('dangerous');
+    expect(tools.actionAuditTool.name).toBe('action.audit');
+    expect(tools.actionAuditTool.dangerLevel).toBe('safe');
+    expect(tools.actionAuditTool.category).toBe('INTERNAL');
+    expect(tools.enforcer).toBeDefined();
+
+    const smoke = await tools.terminalSessionTool.execute(
+      { command: shortCommand },
+      { sessionId: 's-a' },
+    );
+    expect(smoke.success).toBe(true);
   });
 });
