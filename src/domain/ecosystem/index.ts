@@ -15,3 +15,6 @@ export * from './domain/PlatformDomainTypes.js';
 // Absorbed from domain/skills (M10.2 split-brain merge)
 export * from './application/PromoteSkillUseCase.js';
 export * from './domain/SkillAuditPorts.js';
+
+// Absorbed from domain/external-agents (M10.4 fold)
+export * from './domain/external-agents/index.js';
