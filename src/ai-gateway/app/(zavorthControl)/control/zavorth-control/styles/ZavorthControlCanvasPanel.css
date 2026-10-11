@@ -4241,23 +4241,21 @@
 
 .zv-contextual-micro-input {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 12px);
   left: 0;
-  width: 360px;
-  max-width: 380px;
-  padding: 8px;
-  border-radius: 16px;
-  background: rgba(14, 16, 22, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: 0 16px 40px -6px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  width: 440px;
+  max-width: 460px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
   pointer-events: auto;
   z-index: 60;
-  user-select: text;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: block !important;
   animation: zvFadeScaleIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

@@ -194,19 +194,19 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
       <div
         className={`zv-contextual-micro-input absolute z-60 pointer-events-auto will-change-transform transition-all ${className}`}
         data-testid="zv-contextual-micro-input"
-        title={translate('studio.microInput.hint', 'Enter to apply · Esc to cancel')}
+        title={translate('studio.microInput.hint', 'Enter para confirmar · Esc para cancelar')}
         aria-keyshortcuts="Enter Escape"
         aria-label={translate('studio.microInput.editElement', 'Edit element')}
         style={{
-          top: 'calc(100% + 14px)',
+          top: 'calc(100% + 12px)',
           left: 0,
-          width: '350px',
+          width: '440px',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
           ref={panelRef}
-          className="malleable-glass-panel glass-grain zavorth-malleable-panel relative rounded-2xl p-3.5 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300"
+          className="malleable-glass-panel glass-grain zavorth-malleable-panel w-full relative rounded-2xl p-4 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300"
           data-testid="zv-malleable-panel"
         >
           {/* Ambient Decorative Halo */}
@@ -239,7 +239,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
               onKeyDown={handleKeyDown}
               placeholder={translate(
                 'studio.microInput.placeholder',
-                'Digite as alterações...',
+                'O que você deseja alterar?',
               )}
               autoFocus
               className="auto-expand-textarea zv-micro-input-field zv-malleable-textarea w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none font-sans leading-relaxed resize-none overflow-y-hidden"
