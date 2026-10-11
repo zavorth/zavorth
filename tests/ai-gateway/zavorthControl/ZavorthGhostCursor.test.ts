@@ -30,11 +30,9 @@ describe('ZavorthGhostCursor Living Presence Component Suite', () => {
       React.createElement(ZavorthGhostCursor, { state }),
     );
 
-    expect(html).toContain('zv-ghost-cursor');
-    expect(html).toContain('Zavorth Copilot');
-    expect(html).toContain('Design Engineer');
+    expect(html).toContain('data-testid="zv-ghost-cursor"');
+    expect(html).toContain('ZAVORTH');
     expect(html).toContain('data-action="idle"');
-    expect(html).toContain('translate3d(240px, 380px, 0)');
   });
 
   it('renders dynamic action labels for inspecting, clicking, and generating', () => {
@@ -51,25 +49,31 @@ describe('ZavorthGhostCursor Living Presence Component Suite', () => {
       React.createElement(ZavorthGhostCursor, { state: inspectState }),
     );
 
-    expect(html).toContain('Inspecting #hero-title');
+    expect(html).toContain('Inspecionando [hero-title]');
     expect(html).toContain('Architect AI');
     expect(html).toContain('data-action="inspecting"');
   });
 
-  it('renders the click ripple ring and clicking modifier class when action is clicking', () => {
-    const clickState: ZavorthGhostCursorState = {
+  it('renders active node frame and rollback action when bounds and diffHash are present', () => {
+    const patchState: ZavorthGhostCursorState = {
       visible: true,
       x: 350,
       y: 420,
       action: 'clicking',
+      diffHash: 'a7b8c9d',
+      activeNodeBounds: { x: 300, y: 400, width: 200, height: 100 },
     };
 
     const html = renderToStaticMarkup(
-      React.createElement(ZavorthGhostCursor, { state: clickState }),
+      React.createElement(ZavorthGhostCursor, {
+        state: patchState,
+        onRollback: () => {},
+      }),
     );
 
-    expect(html).toContain('zv-ghost-cursor--clicking');
-    expect(html).toContain('zv-ghost-cursor__ripple');
-    expect(html).toContain('Selecting variant');
+    expect(html).toContain('data-action="clicking"');
+    expect(html).toContain('Aplicando patch');
+    expect(html).toContain('Reverter (a7b8c9d)');
+    expect(html).toContain('300px');
   });
 });

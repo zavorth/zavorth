@@ -5,6 +5,26 @@ import type {
   DesignSelection,
   TextQuoteAnchor,
 } from '../../contracts/design/DesignSelectionContract.js';
+import { deriveOperatorColor } from '../../application/actors/SessionPresenceService.js';
+
+export interface OperatorCursorPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface SelectionState {
+  readonly actorId: string;
+  readonly displayName: string;
+  readonly color: string;
+  readonly role?: 'owner' | 'operator' | 'guest' | 'agent';
+  readonly cursor?: OperatorCursorPosition;
+  readonly selection?: DesignSelection | null;
+  readonly activeNodeId?: string | null;
+  readonly bounds?: BoundingBoxRect | null;
+  readonly status?: string;
+  readonly isTyping?: boolean;
+  readonly lastSeenAt: number;
+}
 
 export interface ElementResolutionResult {
   readonly found: boolean;
@@ -72,6 +92,61 @@ export class DesignSelectionBridge {
 
   public clearSelections(): void {
     this.selections.clear();
+  }
+
+  private readonly operatorSelections = new Map<string, SelectionState>();
+
+  public updateOperatorSelection(
+    actorId: string,
+    state: Partial<SelectionState> & { displayName?: string; color?: string },
+  ): SelectionState {
+    const trimmedId = actorId.trim();
+    const existing = this.operatorSelections.get(trimmedId);
+    const color = state.color || existing?.color || deriveOperatorColor(trimmedId);
+    const displayName = state.displayName?.trim() || existing?.displayName || `Operator-${trimmedId.slice(0, 6)}`;
+    const now = Date.now();
+
+    const merged: SelectionState = {
+      actorId: trimmedId,
+      displayName,
+      color,
+      role: state.role || existing?.role || 'operator',
+      cursor: state.cursor !== undefined ? state.cursor : existing?.cursor,
+      selection: state.selection !== undefined ? state.selection : existing?.selection,
+      activeNodeId: state.activeNodeId !== undefined ? state.activeNodeId : existing?.activeNodeId,
+      bounds: state.bounds !== undefined ? state.bounds : existing?.bounds,
+      status: state.status !== undefined ? state.status : existing?.status,
+      isTyping: state.isTyping !== undefined ? state.isTyping : existing?.isTyping ?? false,
+      lastSeenAt: now,
+    };
+
+    this.operatorSelections.set(trimmedId, merged);
+    return merged;
+  }
+
+  public getOperatorSelection(actorId: string): SelectionState | null {
+    return this.operatorSelections.get(actorId.trim()) ?? null;
+  }
+
+  public listOperatorSelections(maxAgeMs = 60_000): readonly SelectionState[] {
+    const now = Date.now();
+    const active: SelectionState[] = [];
+    for (const [key, state] of this.operatorSelections.entries()) {
+      if (now - state.lastSeenAt > maxAgeMs) {
+        this.operatorSelections.delete(key);
+      } else {
+        active.push(state);
+      }
+    }
+    return active;
+  }
+
+  public removeOperatorSelection(actorId: string): boolean {
+    return this.operatorSelections.delete(actorId.trim());
+  }
+
+  public clearOperatorSelections(): void {
+    this.operatorSelections.clear();
   }
 
   public parseSelectionPayload(payload: unknown): DesignSelection {
@@ -838,6 +913,26 @@ export class DesignSelectionBridge {
           }
           if (selectedElement === el) updateSelectBox(el);
         }
+      }
+    } else if (e.data.type === 'zavorth:collab:remote-cursors') {
+      const cursors = Array.isArray(e.data.cursors) ? e.data.cursors : [];
+      let remoteLayer = document.getElementById('zv-remote-cursors-layer');
+      if (!remoteLayer) {
+        remoteLayer = document.createElement('div');
+        remoteLayer.id = 'zv-remote-cursors-layer';
+        remoteLayer.setAttribute('style', 'position:fixed;inset:0;pointer-events:none;z-index:999997;overflow:hidden;');
+        overlay.appendChild(remoteLayer);
+      }
+      remoteLayer.innerHTML = '';
+      for (const cur of cursors) {
+        if (!cur || typeof cur.x !== 'number' || typeof cur.y !== 'number') continue;
+        const cColor = cur.color || '#38bdf8';
+        const cName = cur.displayName || 'Operator';
+        const curEl = document.createElement('div');
+        curEl.setAttribute('style', 'position:absolute;left:' + cur.x + 'px;top:' + cur.y + 'px;display:flex;align-items:center;gap:4px;pointer-events:none;transition:transform 0.08s ease-out;');
+        curEl.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1L10 5L6 6.5L4.5 10.5L1 1Z" fill="' + cColor + '" stroke="#09090b" stroke-width="1"/></svg>'
+          + '<span style="background:rgba(9,9,11,0.85);color:' + cColor + ';font-size:9px;font-family:monospace;padding:1px 4px;border-radius:3px;border:1px solid rgba(255,255,255,0.1);white-space:nowrap;">' + cName + '</span>';
+        remoteLayer.appendChild(curEl);
       }
     }
   });

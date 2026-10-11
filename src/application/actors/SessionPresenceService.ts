@@ -12,6 +12,9 @@ export interface SessionOperatorPresence {
   color: string;
   activeView?: string;
   activeAction?: string;
+  cursor?: { x: number; y: number };
+  selectionNodeId?: string;
+  statusText?: string;
   isTyping: boolean;
   lastSeenAt: string;
 }
@@ -25,6 +28,9 @@ export interface SessionHeartbeatInput {
   color?: string;
   activeView?: string;
   activeAction?: string;
+  cursor?: { x: number; y: number };
+  selectionNodeId?: string;
+  statusText?: string;
   isTyping?: boolean;
 }
 
@@ -33,7 +39,7 @@ export interface PermissionEvaluationResult {
   reason: string;
 }
 
-const DEFAULT_OPERATOR_COLORS = [
+export const DEFAULT_OPERATOR_COLORS = [
   '#38bdf8', // sky
   '#f16a21', // amber/orange
   '#a78bfa', // purple
@@ -42,7 +48,7 @@ const DEFAULT_OPERATOR_COLORS = [
   '#eab308', // yellow
 ] as const;
 
-function deriveOperatorColor(seed: string): string {
+export function deriveOperatorColor(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     hash = (hash << 5) - hash + seed.charCodeAt(i);
@@ -88,6 +94,9 @@ export class SessionPresenceService {
       color,
       activeView: input.activeView ?? existing?.activeView,
       activeAction: input.activeAction ?? existing?.activeAction,
+      cursor: input.cursor ?? existing?.cursor,
+      selectionNodeId: input.selectionNodeId ?? existing?.selectionNodeId,
+      statusText: input.statusText ?? existing?.statusText,
       isTyping: input.isTyping ?? existing?.isTyping ?? false,
       lastSeenAt,
     };

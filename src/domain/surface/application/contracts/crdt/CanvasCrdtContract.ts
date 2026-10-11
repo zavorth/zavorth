@@ -79,6 +79,32 @@ export type ActorAwarenessSelection = z.infer<typeof ActorAwarenessSelectionSche
 export const ActorAwarenessRoleSchema = z.enum(['owner', 'operator', 'guest', 'agent']);
 export type ActorAwarenessRole = z.infer<typeof ActorAwarenessRoleSchema>;
 
+export const ActorAwarenessAgentActionSchema = z.enum([
+  'idle',
+  'pointing',
+  'clicking',
+  'inspecting',
+  'resolving-node',
+  'calculating-mutation',
+  'synchronizing-tree',
+  'generating',
+]);
+export type ActorAwarenessAgentAction = z.infer<typeof ActorAwarenessAgentActionSchema>;
+
+export const ActorAwarenessCursorSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+});
+export type ActorAwarenessCursor = z.infer<typeof ActorAwarenessCursorSchema>;
+
+export const ActorAwarenessBoundsSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  height: z.number(),
+});
+export type ActorAwarenessBounds = z.infer<typeof ActorAwarenessBoundsSchema>;
+
 export const ActorAwarenessStateSchema = z.object({
   actorId: z.string().min(1),
   displayName: z.string().min(1),
@@ -88,8 +114,37 @@ export const ActorAwarenessStateSchema = z.object({
   selection: ActorAwarenessSelectionSchema.nullable(),
   isTyping: z.boolean(),
   clientTimestamp: z.number().int().positive(),
+  cursor: ActorAwarenessCursorSchema.optional(),
+  bounds: ActorAwarenessBoundsSchema.optional(),
+  agentAction: ActorAwarenessAgentActionSchema.optional(),
+  statusText: z.string().optional(),
+  diffHash: z.string().optional(),
 });
 export type ActorAwarenessState = z.infer<typeof ActorAwarenessStateSchema>;
+
+/**
+ * Maps semantic agent status strings to canonical GhostCursorAction stages.
+ */
+export function mapAgentStatusToGhostAction(statusText?: string): ActorAwarenessAgentAction {
+  if (!statusText) return 'idle';
+  const lower = statusText.toLowerCase();
+  if (lower.includes('lendo') || lower.includes('resolvendo') || lower.includes('reading') || lower.includes('inspect')) {
+    return 'resolving-node';
+  }
+  if (lower.includes('aplicando') || lower.includes('calculando') || lower.includes('refinamento') || lower.includes('mutat')) {
+    return 'calculating-mutation';
+  }
+  if (lower.includes('sincronizando') || lower.includes('sync')) {
+    return 'synchronizing-tree';
+  }
+  if (lower.includes('gerando') || lower.includes('generating') || lower.includes('sintetiz')) {
+    return 'generating';
+  }
+  if (lower.includes('concluído') || lower.includes('concluido') || lower.includes('done') || lower.includes('ready')) {
+    return 'idle';
+  }
+  return 'pointing';
+}
 
 export const CRDT_DOCUMENT_NAME_REGEX = /^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/;
 

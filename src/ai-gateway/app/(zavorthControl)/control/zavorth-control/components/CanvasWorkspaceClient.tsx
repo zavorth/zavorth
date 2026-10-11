@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import {
   ZavorthControlCanvasPanel,
   type CanvasPanelProps,
@@ -10,6 +10,9 @@ import {
   type CanvasInspectedElement,
   type CanvasDesignPin,
 } from './ZavorthControlCanvasPanel.js';
+import { CanvasCollabClient } from '../collab/CanvasCollabClient.js';
+import type { RemoteOperatorCursorState } from './RemoteOperatorCursor.js';
+import type { ZavorthGhostCursorState } from './ZavorthGhostCursor.js';
 
 type CanvasWorkspaceClientProps = {
   panelProps?: CanvasPanelProps;
@@ -35,6 +38,69 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
   const [localInspectedElement, setLocalInspectedElement] = useState<CanvasInspectedElement | null>(panelProps.inspectedElement || null);
   const [pins, setPins] = useState<CanvasDesignPin[]>(panelProps.pins || []);
   const [isCommentMode, setIsCommentMode] = useState<boolean>(panelProps.isCommentMode || false);
+  const [collabClient, setCollabClient] = useState<CanvasCollabClient | null>(null);
+  const [agentGhostCursor, setAgentGhostCursor] = useState<ZavorthGhostCursorState | null>(null);
+  const [remoteHumanCursors, setRemoteHumanCursors] = useState<RemoteOperatorCursorState[]>([]);
+
+  const currentUser = panelProps.currentUser || 'operator';
+
+  useEffect(() => {
+    const sessionId = panelProps.activeSessionId || 'default-session';
+    const client = new CanvasCollabClient({
+      sessionId,
+      actorId: currentUser,
+      displayName: currentUser,
+      role: 'operator',
+    });
+    setCollabClient(client);
+
+    const unsubscribe = client.subscribe(({ agentGhostCursor: ghost, remoteHumanCursors: remotes }) => {
+      setAgentGhostCursor(ghost);
+      setRemoteHumanCursors([...remotes]);
+    });
+
+    return () => {
+      unsubscribe();
+      client.destroy();
+    };
+  }, [panelProps.activeSessionId, currentUser]);
+
+  useEffect(() => {
+    if (!collabClient) return;
+    if (localInspectedElement) {
+      collabClient.updateSelection(
+        { nodeId: localInspectedElement.stableId || localInspectedElement.selector },
+        localInspectedElement.dimensions
+          ? {
+              x: localInspectedElement.dimensions.x ?? 0,
+              y: localInspectedElement.dimensions.y ?? 0,
+              width: localInspectedElement.dimensions.width,
+              height: localInspectedElement.dimensions.height,
+            }
+          : undefined,
+      );
+    } else {
+      collabClient.updateSelection(null);
+    }
+  }, [collabClient, localInspectedElement]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const iframes = document.querySelectorAll<HTMLIFrameElement>('iframe');
+    iframes.forEach((iframe) => {
+      try {
+        iframe.contentWindow?.postMessage(
+          {
+            type: 'zavorth:collab:remote-cursors',
+            cursors: remoteHumanCursors,
+          },
+          '*',
+        );
+      } catch {
+        // Cross-origin safe
+      }
+    });
+  }, [remoteHumanCursors]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -59,8 +125,6 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
     window.addEventListener('message', handleSelectionMessage);
     return () => window.removeEventListener('message', handleSelectionMessage);
   }, []);
-
-  const currentUser = panelProps.currentUser || 'operator';
 
   const refresh = async () => {
     setStatus('loading');
@@ -194,7 +258,18 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       prev.map((p) => (p.id === pinId ? { ...p, status: 'applying' as const } : p)),
     );
     const pin = pins.find((p) => p.id === pinId);
+    setAgentGhostCursor({
+      visible: true,
+      x: ((pin?.xPercent ?? 50) / 100) * 800,
+      y: ((pin?.yPercent ?? 40) / 100) * 600,
+      targetX: ((pin?.xPercent ?? 50) / 100) * 800,
+      targetY: ((pin?.yPercent ?? 40) / 100) * 600,
+      operatorLabel: 'ZAVORTH',
+      action: 'resolving-node',
+      targetElementId: pin?.targetComponent || pin?.targetSelector || undefined,
+    });
     try {
+      setAgentGhostCursor((prev) => (prev ? { ...prev, action: 'calculating-mutation' } : null));
       const response = await fetch('/api/web/canvas/workspace', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -239,6 +314,16 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
             : p,
         ),
       );
+      setAgentGhostCursor((prev) =>
+        prev
+          ? {
+              ...prev,
+              action: 'idle',
+              diffHash: data.result?.diffHash,
+              previousAttemptId: data.result?.previousAttemptId,
+            }
+          : null,
+      );
       if (typeof window !== 'undefined') {
         const targetNodeId = pin?.targetComponent || pin?.targetSelector;
         const iframes = document.querySelectorAll<HTMLIFrameElement>('iframe');
@@ -267,6 +352,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       setPins((prev) =>
         prev.map((p) => (p.id === pinId ? { ...p, status: 'open' as const } : p)),
       );
+      setAgentGhostCursor(null);
     }
   };
 
@@ -294,6 +380,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       setPins((prev) =>
         prev.map((p) => (p.id === pinId ? { ...p, status: 'reverted' as const } : p)),
       );
+      setAgentGhostCursor(null);
       if (typeof window !== 'undefined') {
         const targetNodeId = pin?.targetComponent || pin?.targetSelector;
         const iframes = document.querySelectorAll<HTMLIFrameElement>('iframe');
@@ -390,6 +477,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
         isGenerating={panelProps.isGenerating ?? (status === 'loading')}
         ghostCursor={
           panelProps.ghostCursor ??
+          agentGhostCursor ??
           (localInspectedElement?.dimensions
             ? {
                 visible: true,
@@ -401,6 +489,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
               }
             : undefined)
         }
+        remoteCursors={panelProps.remoteCursors ?? remoteHumanCursors}
         pins={panelProps.pins ?? pins}
         isCommentMode={panelProps.isCommentMode ?? isCommentMode}
         onToggleCommentMode={(active) => {

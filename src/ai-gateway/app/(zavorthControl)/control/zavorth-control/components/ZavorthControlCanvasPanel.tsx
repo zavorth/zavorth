@@ -58,9 +58,19 @@ import {
   ZavorthGhostCursor,
   type ZavorthGhostCursorState,
 } from './ZavorthGhostCursor.js';
+import {
+  RemoteOperatorCursors,
+  type RemoteOperatorCursorState,
+} from './RemoteOperatorCursor.js';
 import { ZavorthControlTerminal } from './ZavorthControlTerminal.js';
 
-export { ZavorthGhostCursor, type ZavorthGhostCursorState, ZavorthControlTerminal };
+export {
+  ZavorthGhostCursor,
+  type ZavorthGhostCursorState,
+  ZavorthControlTerminal,
+  RemoteOperatorCursors,
+  type RemoteOperatorCursorState,
+};
 
 export type CanvasDesignPinStatus = 'open' | 'applying' | 'applied' | 'reverted' | 'dismissed';
 
@@ -322,6 +332,7 @@ export interface CanvasPanelProps {
   activeRound?: number;
   isGenerating?: boolean;
   ghostCursor?: ZavorthGhostCursorState;
+  remoteCursors?: RemoteOperatorCursorState[];
   isInspectorDrawerOpen?: boolean;
   onToggleInspectorDrawer?: (open: boolean) => void;
   isCritiqueDrawerOpen?: boolean;
@@ -948,6 +959,7 @@ export function ZavorthControlCanvasPanel({
   activeRound,
   isGenerating = false,
   ghostCursor,
+  remoteCursors = [],
   isInspectorDrawerOpen: controlledInspectorDrawerOpen,
   onToggleInspectorDrawer,
   isCritiqueDrawerOpen: controlledCritiqueDrawerOpen,
@@ -3123,6 +3135,9 @@ export function ZavorthControlCanvasPanel({
 
                 {/* Living GhostCursor Presence */}
                 <ZavorthGhostCursor state={ghostCursor} />
+
+                {/* Concurrent Remote Human Operators Cursors */}
+                <RemoteOperatorCursors cursors={remoteCursors} />
 
               <div
                 className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
