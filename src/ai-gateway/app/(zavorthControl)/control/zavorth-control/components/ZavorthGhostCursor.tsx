@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export type GhostCursorAction =
@@ -36,10 +36,12 @@ export interface ZavorthGhostCursorState {
   readonly streamingToken?: string;
   readonly vectorPath?: string;
   readonly laserProgress?: number;
+  readonly isDimmed?: boolean;
 }
 
 export interface ZavorthGhostCursorProps {
   readonly state?: ZavorthGhostCursorState;
+  readonly isDimmed?: boolean;
   readonly className?: string;
   readonly onRollback?: () => void;
 }
@@ -66,14 +68,29 @@ const SPRING_TRANSITION = {
  * - Active node selection frame with subtle breathing glow and attenuated opacity.
  * - Non-intrusive one-click rollback trigger ("Reverter alteração").
  */
-export function ZavorthGhostCursor({ state, className = '', onRollback }: ZavorthGhostCursorProps) {
+export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback }: ZavorthGhostCursorProps) {
   const visible = state?.visible ?? false;
+  const effectiveIsDimmed = Boolean(state?.isDimmed || isDimmed);
   const targetX = state?.targetX ?? state?.x ?? 0;
   const targetY = state?.targetY ?? state?.y ?? 0;
   const operatorLabel = state?.operatorLabel || DEFAULT_OPERATOR;
   const action = state?.action || 'idle';
   const bounds = state?.activeNodeBounds;
   const diffHash = state?.diffHash;
+
+  const pathRef = useRef<SVGPathElement>(null);
+  const [pathLength, setPathLength] = useState<number>(1000);
+
+  useLayoutEffect(() => {
+    if (pathRef.current) {
+      try {
+        const len = pathRef.current.getTotalLength();
+        if (len > 0) {
+          setPathLength(len);
+        }
+      } catch {}
+    }
+  }, [state?.vectorPath]);
 
   const actionText = useMemo((): string | null => {
     if (state?.message) return state.message;
@@ -126,28 +143,31 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
             </linearGradient>
           </defs>
           <path
+            ref={pathRef}
             d={state.vectorPath}
             fill="rgba(255, 255, 255, 0.02)"
             stroke="url(#zv-laser-gradient)"
             strokeWidth="1.5"
             className="zv-laser-path"
             style={{
-              strokeDasharray: '1600',
-              strokeDashoffset: `${1600 * (1 - (state.laserProgress ?? 1))}`,
-              opacity: state.laserProgress !== undefined && state.laserProgress < 1 ? 1 : 0,
+              strokeDasharray: `${pathLength}`,
+              strokeDashoffset: `${pathLength * (1 - Math.min(1, Math.max(0, state.laserProgress ?? 0)))}`,
+              opacity: state.laserProgress !== undefined && state.laserProgress > 0 && state.laserProgress < 1 ? 1 : 0,
+              filter: 'drop-shadow(0 0 10px rgba(255, 255, 255, 0.5))',
+              willChange: 'stroke-dashoffset',
             }}
           />
         </svg>
       )}
 
-      {/* Active Node Selection Ring with Subtle Breathing Glow */}
+      {/* Active Node Selection Ring with Neutral Technical Glow */}
       {bounds && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute rounded-xl border-2 border-violet-500/60 shadow-[0_0_24px_rgba(139,92,246,0.35)] pointer-events-none"
+          className="absolute rounded-xl border border-white/20 shadow-[0_0_20px_rgba(255,255,255,0.06)] bg-white/[0.02] pointer-events-none"
           style={{
             left: `${bounds.x}px`,
             top: `${bounds.y}px`,
@@ -162,7 +182,11 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
       <motion.div
         animate={{ x: targetX, y: targetY }}
         transition={SPRING_TRANSITION}
-        className="absolute top-0 left-0 flex flex-col items-start gap-1 select-none"
+        className={`absolute top-0 left-0 flex flex-col items-start gap-1 select-none transition-all duration-300 ${
+          effectiveIsDimmed
+            ? 'opacity-40 filter blur-[0.5px] scale-95 pointer-events-none'
+            : 'opacity-100 scale-100'
+        }`}
         data-testid="zv-ghost-cursor"
         data-action={action}
         aria-hidden="true"

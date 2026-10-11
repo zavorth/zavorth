@@ -200,13 +200,13 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
         style={{
           top: 'calc(100% + 14px)',
           left: 0,
-          width: '400px',
+          width: '350px',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
           ref={panelRef}
-          className="malleable-glass-panel glass-grain zavorth-malleable-panel relative rounded-2xl p-4 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300"
+          className="malleable-glass-panel glass-grain zavorth-malleable-panel relative rounded-2xl p-3.5 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300"
           data-testid="zv-malleable-panel"
         >
           {/* Ambient Decorative Halo */}
@@ -215,7 +215,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
           {/* Header */}
           <div className="flex items-center justify-between mb-2.5 px-0.5">
             <span className="text-xs font-semibold text-white/90 tracking-tight">
-              {translate('studio.malleable.title', 'Edit element')}
+              {translate('studio.malleable.title', translate('studio.microInput.title', 'Editar elemento'))}
             </span>
             <span className="text-[10px] font-mono text-zinc-400 bg-white/[0.08] border border-white/10 px-2.5 py-0.5 rounded-full">
               {target.label}
@@ -239,7 +239,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
               onKeyDown={handleKeyDown}
               placeholder={translate(
                 'studio.microInput.placeholder',
-                'What would you like to change?',
+                'Digite as alterações...',
               )}
               autoFocus
               className="auto-expand-textarea zv-micro-input-field zv-malleable-textarea w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none font-sans leading-relaxed resize-none overflow-y-hidden"

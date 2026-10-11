@@ -1064,6 +1064,7 @@ export function ZavorthControlCanvasPanel({
     'studio.element.text': 'Texto',
     'studio.element.container': 'Bloco',
     'studio.element.generic': 'Elemento',
+    'studio.malleable.title': 'Editar elemento',
     'studio.microInput.title': 'Editar elemento',
     'studio.microInput.editElement': 'Editar elemento',
     'studio.microInput.edit': 'Editar',
@@ -1117,6 +1118,7 @@ export function ZavorthControlCanvasPanel({
     'studio.element.text': 'Text',
     'studio.element.container': 'Container',
     'studio.element.generic': 'Element',
+    'studio.malleable.title': 'Edit element',
     'studio.microInput.title': 'Edit element',
     'studio.microInput.editElement': 'Edit element',
     'studio.microInput.edit': 'Edit',
@@ -1738,32 +1740,36 @@ export function ZavorthControlCanvasPanel({
             data-testid="zv-bounding-box-frame"
           />
 
-          {/* Node badge & dimensions header */}
-          <div
-            className="zv-bounding-box-header absolute -top-10 left-0 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-zinc-950/90 border border-white/15 backdrop-blur-xl text-xs font-sans text-zinc-200 pointer-events-auto select-none shadow-2xl glass-pill"
-            data-testid="zv-bounding-box-badge"
-          >
-            <span className="flex items-center gap-1.5 text-white font-medium tracking-normal">
-              <span>{getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}</span>
-            </span>
-            <span className="text-zinc-400 text-[10px] pl-2 border-l border-white/15 tabular-nums font-mono">
-              {effectiveInspectedElement.dimensions?.width ?? 280} × {effectiveInspectedElement.dimensions?.height ?? 44}
-            </span>
+          {/* Node badge & generous Edit button header */}
+          <div className="zv-bounding-box-header-row absolute -top-12 left-0 flex flex-nowrap items-center gap-2.5 whitespace-nowrap pointer-events-auto select-none">
+            {/* Technical dimensions badge */}
+            <div
+              className="zv-bounding-box-header glass-pill flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-sans text-zinc-200 shadow-2xl"
+              data-testid="zv-bounding-box-badge"
+            >
+              <span className="flex items-center gap-1.5 text-white font-medium tracking-normal">
+                <span>{getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}</span>
+              </span>
+              <span className="text-white/20 select-none">|</span>
+              <span className="text-zinc-400 text-[10px] tabular-nums font-mono">
+                {effectiveInspectedElement.dimensions?.width ?? 280} × {effectiveInspectedElement.dimensions?.height ?? 44}
+              </span>
+            </div>
 
-            {/* Vector micro-icon trigger ⟡ attached to top */}
+            {/* Generous, wide, modern Edit trigger button */}
             <button
               type="button"
-              className="zv-selection-trigger-pin ml-1.5 px-2.5 py-1 text-zinc-200 hover:text-white transition-all cursor-pointer rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/15 inline-flex items-center gap-1.5 text-xs font-medium active:scale-95 shadow-sm"
+              className="zv-selection-trigger-pin glass-pill px-4 py-1.5 text-white hover:text-white transition-all cursor-pointer rounded-full bg-white/[0.12] hover:bg-white/[0.22] hover:border-white/35 border border-white/20 inline-flex items-center gap-2 text-xs font-medium active:scale-95 shadow-xl hover:scale-[1.02]"
               data-testid="zv-selection-trigger-pin"
-              title={t('studio.microInput.editElement', 'Edit element')}
-              aria-label={t('studio.microInput.editElement', 'Edit element')}
+              title={t('studio.microInput.editElement', 'Editar elemento')}
+              aria-label={t('studio.microInput.editElement', 'Editar elemento')}
               onClick={(e) => {
                 e.stopPropagation();
                 setIsMicroInputOpen(true);
               }}
             >
-              <span className="text-[12px] leading-none select-none font-semibold text-white">⟡</span>
-              <span>{t('studio.microInput.edit', 'Edit')}</span>
+              <span className="text-[13px] leading-none select-none font-bold text-white">⟡</span>
+              <span className="tracking-wide">{t('studio.microInput.editElement', 'Editar elemento')}</span>
             </button>
           </div>
 
@@ -3474,7 +3480,7 @@ export function ZavorthControlCanvasPanel({
                 </div>
 
                 {/* Living GhostCursor Presence */}
-                <ZavorthGhostCursor state={ghostCursor} />
+                <ZavorthGhostCursor state={ghostCursor} isDimmed={isMicroInputOpen} />
 
                 {/* Concurrent Remote Human Operators Cursors */}
                 <RemoteOperatorCursors cursors={remoteCursors} />
