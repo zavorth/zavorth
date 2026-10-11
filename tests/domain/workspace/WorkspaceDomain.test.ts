@@ -333,8 +333,8 @@ describe('WorkspaceRegistry — multiple independent workspaces by sessionId', (
     const extended = standard.concat(
       PathBlocklist.of({ id: 'extra', matches: () => false }),
     );
-    expect(standard.size).toBe(5);
-    expect(extended.size).toBe(6);
+    expect(standard.size).toBe(7);
+    expect(extended.size).toBe(8);
     expect(standard.evaluate('x/.env', path.join(rootA, '.env'))).toBe('sensitive.env');
     expect(standard.evaluate('x/open.txt', path.join(rootA, 'a.txt'))).toBeNull();
   });
