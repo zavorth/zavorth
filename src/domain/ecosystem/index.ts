@@ -11,3 +11,7 @@ export * from './presentation/PlatformEcosystemDomainPresenter.js';
 // Absorbed from domain/platform (M10.1 split-brain merge)
 export * from './PlatformFacade.js';
 export * from './domain/PlatformDomainTypes.js';
+
+// Absorbed from domain/skills (M10.2 split-brain merge)
+export * from './application/PromoteSkillUseCase.js';
+export * from './domain/SkillAuditPorts.js';
