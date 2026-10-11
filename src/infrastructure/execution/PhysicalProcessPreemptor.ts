@@ -41,6 +41,33 @@ const DEFAULT_KILL_REASON = 'aborted';
 export class PhysicalProcessPreemptor {
   private readonly records: ProcessKillRecord[] = [];
   private readonly disposers = new Set<() => void>();
+  /** Live OS processes registered per session (pid -> child) for inspection and termination. */
+  private readonly sessionChildren = new Map<string, Map<number, ChildProcess>>();
+
+  /** Live pid inventory for a session (empty when nothing is running). */
+  activePids(sessionId: string = 'default'): number[] {
+    const children = this.sessionChildren.get(sessionId);
+    return children ? [...children.keys()] : [];
+  }
+
+  /**
+   * Terminates a registered process by pid. Membership is validated against
+   * the session inventory: terminating OS processes outside the session's
+   * registered tree is forbidden (returns false).
+   */
+  terminate(pid: number, sessionId: string = 'default', force: boolean = false): boolean {
+    const children = this.sessionChildren.get(sessionId);
+    const child = children?.get(pid);
+    if (!child) {
+      return false;
+    }
+    try {
+      child.kill(force ? 'SIGKILL' : 'SIGTERM');
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   /**
    * Binds an AbortSignal (typically `admission.signal` from the barrier) to
@@ -64,6 +91,24 @@ export class PhysicalProcessPreemptor {
         reason,
       });
     };
+    const registeredPid = child.pid ?? null;
+    if (registeredPid !== null) {
+      let children = this.sessionChildren.get(sessionId);
+      if (!children) {
+        children = new Map<number, ChildProcess>();
+        this.sessionChildren.set(sessionId, children);
+      }
+      children.set(registeredPid, child);
+      child.once('exit', () => {
+        const registered = this.sessionChildren.get(sessionId);
+        if (registered) {
+          registered.delete(registeredPid);
+          if (registered.size === 0) {
+            this.sessionChildren.delete(sessionId);
+          }
+        }
+      });
+    }
     if (signal.aborted) {
       kill();
     } else {

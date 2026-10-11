@@ -72,12 +72,15 @@ export class SandboxedPathEnforcer {
 
   /**
    * Evaluates a tool filesystem access against the session binding. The
-   * resolvedPath on ALLOWED is the only path a tool may touch.
+   * resolvedPath on ALLOWED is the only path a tool may touch. When
+   * `options.admitEscapes` is false, escapes are blocked before any HITL
+   * submission even with an admitter configured.
    */
   async evaluate(
     sessionId: string,
     operation: WorkspaceOperation,
     targetPath?: string,
+    options?: { admitEscapes?: boolean },
   ): Promise<SandboxPathVerdict> {
     const binding = this.registry.getBinding(sessionId) ?? null;
     if (!binding) {
@@ -111,7 +114,7 @@ export class SandboxedPathEnforcer {
       };
     }
     if (verdict.verdict === 'OUTSIDE_WORKSPACE_ESCAPE') {
-      if (!this.escapeAdmitter) {
+      if (options?.admitEscapes === false || !this.escapeAdmitter) {
         return { verdict: 'ESCAPE_BLOCKED', escape: verdict.escape };
       }
       const decision = await this.escapeAdmitter.submitForApproval(

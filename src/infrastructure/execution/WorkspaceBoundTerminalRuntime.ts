@@ -21,6 +21,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import {
   CanonicalWorkspaceContainment,
@@ -88,6 +89,13 @@ export interface WorkspaceTerminalSpawnRequest {
   cwd?: string;
   /** Allow a shell wrapper (default false — PTY-host style direct exec). */
   shell?: boolean;
+  /**
+   * Escape descriptor already adjudicated by the caller (HITL approved
+   * through the SandboxedPathEnforcer). The runtime verifies the digest's
+   * internal consistency (sha256 recomputation) and skips its own barrier
+   * admission (no duplicate human approval); any inconsistency fails closed.
+   */
+  preAdmittedEscape?: WorkspaceEscapePayload['approvalDescriptor'];
 }
 
 export interface WorkspaceTerminalExitInfo {
@@ -160,7 +168,7 @@ export class WorkspaceBoundTerminalRuntime {
       targetPath: cwd,
     });
     if (containmentVerdict.verdict === 'OUTSIDE_WORKSPACE_ESCAPE') {
-      await this.adjudicateEscape(request.sessionId, containmentVerdict.escape);
+      await this.adjudicateEscape(request.sessionId, containmentVerdict.escape, request.preAdmittedEscape);
     } else if (containmentVerdict.verdict === 'BLOCKED_BY_POLICY') {
       throw new WorkspaceTerminalBlockedError(
         'policy',
@@ -237,7 +245,31 @@ export class WorkspaceBoundTerminalRuntime {
     };
   }
 
-  private async adjudicateEscape(sessionId: string, escape: WorkspaceEscapePayload): Promise<void> {
+  private async adjudicateEscape(
+    sessionId: string,
+    escape: WorkspaceEscapePayload,
+    preAdmittedEscape?: WorkspaceEscapePayload['approvalDescriptor'],
+  ): Promise<void> {
+    if (preAdmittedEscape) {
+      // The caller already ran the HITL through the enforcer. Verify the
+      // descriptor's internal digest consistency (tamper-proofing): the
+      // canonical formula is sha256(toolName + args + proposedAt).
+      const recomputed = crypto
+        .createHash('sha256')
+        .update(
+          preAdmittedEscape.toolName
+          + JSON.stringify(preAdmittedEscape.toolArgs)
+          + preAdmittedEscape.proposedAt,
+        )
+        .digest('hex');
+      if (recomputed !== preAdmittedEscape.actionDigest) {
+        throw new WorkspaceTerminalBlockedError(
+          'escape-blocked',
+          `WorkspaceTerminalRuntime: pre-admitted escape digest inconsistency for session "${sessionId}" (fail-closed).`,
+        );
+      }
+      return;
+    }
     if (!this.escapeAdmitter) {
       throw new WorkspaceTerminalBlockedError(
         'escape-blocked',
