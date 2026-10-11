@@ -7,3 +7,6 @@ export * from './infrastructure/StaticSurfaceBoundaryAdapter';
 export * from './presentation/developer-workspace';
 export * from './presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory';
 export * from './presentation/SurfaceDomainPresenter';
+
+// Absorbed from domain/interaction (M10.7 fold)
+export * from './domain/interaction/index.js';
