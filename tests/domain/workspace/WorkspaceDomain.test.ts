@@ -20,14 +20,16 @@ import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   CanonicalWorkspaceContainment,
+  isDangerousRoot,
+  isInsideRoot,
+  normalizePath,
+} from '../../../src/domain/workspace/CanonicalWorkspaceContainment.js';
+import {
   PathBlocklist,
   WorkspaceRegistry,
   WorkspaceBindingError,
   boundBinding,
   ephemeralBinding,
-  isDangerousRoot,
-  isInsideRoot,
-  normalizePath,
   standardWorkspaceBlocklist,
 } from '../../../src/domain/workspace/index.js';
 import type { WorkspaceEscapePayload } from '../../../src/domain/workspace/index.js';
