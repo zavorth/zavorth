@@ -42,7 +42,6 @@ const MOOD_AUDIO_CUES: Partial<Record<SentinelMood, DockAudioCue>> = {
   error: 'error',
   approval: 'approval',
   question: 'question',
-  sleeping: 'sleep',
 };
 
 export function resolveSentinelMood(
