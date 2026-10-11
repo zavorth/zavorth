@@ -4,8 +4,8 @@ import BetterSqlite3 from 'better-sqlite3';
 import type {
   IMemoryTrustLedger,
   MemoryTrustEntry,
-} from '../../contracts/memory/MemoryTrustLedgerContract.js';
-import { logger } from '../../logger.js';
+} from '../../../../contracts/memory/MemoryTrustLedgerContract.js';
+import { logger } from '../../../../logger.js';
 
 export interface MemoryTrustLedgerOptions {
   readonly clock?: () => Date;

@@ -9,7 +9,7 @@ import {
   type MemoryQueryOptions,
   type MemoryRecord,
   type MemoryWriteOptions,
-} from './IMemoryBackend.js';
+} from '../../domain/ports/IMemoryBackend.js';
 
 type Mem0Entity = {
   id?: string;

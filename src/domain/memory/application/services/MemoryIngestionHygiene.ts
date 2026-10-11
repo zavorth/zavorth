@@ -4,7 +4,7 @@
  * not wrapper syntax, trust-boundary boilerplate, or role delimiters.
  */
 
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
 const UNTRUSTED_WRAPPER_PATTERN = new RegExp(
   '<\\s*(?:untrusted_[a-z_]+|learned_preferences)(?:\\s[^>]*)?>[\\s\\S]*?<\\s*/\\s*(?:untrusted_[a-z_]+|learned_preferences)\\s*>',

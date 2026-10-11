@@ -15,7 +15,7 @@ import {
   type MemoryQueryOptions,
   type MemoryRecord,
   type MemoryWriteOptions,
-} from './IMemoryBackend.js';
+} from '../ports/IMemoryBackend.js';
 
 export type IMemoryBackendV2 = IMemoryBackend & {
   readonly contractVersion: 2;

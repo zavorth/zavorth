@@ -7,7 +7,7 @@ import type {
   MemoryEconomyEvaluation,
   MemoryEconomyItem,
   MemoryEconomyOptions,
-} from '../../contracts/memory/MemoryEconomyContract.js';
+} from '../../../../contracts/memory/MemoryEconomyContract.js';
 
 const DEFAULT_BUDGET: MemoryEconomyBudget = {
   maxTotalTokens: 4000,

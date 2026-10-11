@@ -3,8 +3,8 @@ import * as path from 'node:path';
 import {
   ProjectEvolutionMemoryService,
   type MemoryRule,
-} from '../../storage/ProjectEvolutionMemoryService.js';
-import { SessionPersistenceService } from '../../storage/SessionPersistenceService.js';
+} from '../../../../storage/ProjectEvolutionMemoryService.js';
+import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
 
 export interface ConsolidatedFact {
   readonly id: string;

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 import type {
   BacktestCandidateInput,
   BacktestCorpus,
@@ -10,7 +10,7 @@ import type {
   MemoryBacktestOptions,
   MemoryBacktestReceipt,
   MemoryBacktestResult,
-} from '../../contracts/memory/MemoryBacktestContract.js';
+} from '../../../../contracts/memory/MemoryBacktestContract.js';
 
 const DEFAULT_MIN_LIFT_THRESHOLD = 0.02;
 

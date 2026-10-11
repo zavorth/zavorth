@@ -8,7 +8,7 @@ import type {
   MemoryTriadTier,
   KnowledgeEntityType,
   KnowledgePredicate,
-} from '../../contracts/memory/KnowledgeGraphMemoryContract.js';
+} from '../../../../contracts/memory/KnowledgeGraphMemoryContract.js';
 
 export interface InsertEntityInput {
   readonly entityId?: string;

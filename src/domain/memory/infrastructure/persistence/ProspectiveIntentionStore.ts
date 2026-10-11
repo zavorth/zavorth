@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 import type {
   CreateIntentionInput,
   IProspectiveIntentionStore,
@@ -10,7 +10,7 @@ import type {
   IntentionTrigger,
   IntentionTriggerEvaluationContext,
   ProspectiveIntention,
-} from '../../contracts/memory/ProspectiveIntentionContract.js';
+} from '../../../../contracts/memory/ProspectiveIntentionContract.js';
 
 interface IntentionRow {
   id: string;

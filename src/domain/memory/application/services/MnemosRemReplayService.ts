@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { IMemoryTrustLedger } from '../../contracts/memory/MemoryTrustLedgerContract.js';
+import type { IMemoryTrustLedger } from '../../../../contracts/memory/MemoryTrustLedgerContract.js';
 import type {
   IMnemosRemReplayService,
   RemReplayContradiction,
@@ -9,7 +9,7 @@ import type {
   RemReplayOptions,
   RemReplayReceipt,
   RemReplayResult,
-} from '../../contracts/memory/MnemosRemReplayContract.js';
+} from '../../../../contracts/memory/MnemosRemReplayContract.js';
 
 const DEFAULT_PENALTY = 0.25;
 

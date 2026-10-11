@@ -1,6 +1,6 @@
-import { asMemoryBackendV2, type IMemoryBackendV2 } from './MemoryBackendCompat.js';
-import type { IMemoryBackend, MemoryRecord, MemoryWriteOptions } from './IMemoryBackend.js';
-import { logger } from '../../logger.js';
+import { asMemoryBackendV2, type IMemoryBackendV2 } from '../../domain/services/MemoryBackendCompat.js';
+import type { IMemoryBackend, MemoryRecord, MemoryWriteOptions } from '../../domain/ports/IMemoryBackend.js';
+import { logger } from '../../../../logger.js';
 
 export type MemoryWriteRequest = {
   userId: string;
