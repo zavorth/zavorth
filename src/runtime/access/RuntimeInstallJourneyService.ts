@@ -1,2 +1,2 @@
-export * from '../../domain/gateway/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
+export * from '../../domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 

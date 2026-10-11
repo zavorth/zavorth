@@ -4,15 +4,12 @@ import { config } from '../config/index.js';
 
 const OFFICIAL_DOMAIN_IDS = [
   'surface',
-  'gateway',
   'execution',
   'sessions',
   'memory',
   'channels',
   'nodes',
-  'transports',
   'trust-governance',
-  'platform-ecosystem',
   'observability',
 ] as const;
 

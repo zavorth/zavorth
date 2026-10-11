@@ -49,3 +49,16 @@ export * from './infrastructure/gateway/GatewayChannelAdapter.js';
 export * from './application/services/ZavorthChannelMeshService.js';
 export * from './application/services/ZavorthChannelMessagingBridgeService.js';
 export * from './application/services/ZavorthChannelActionService.js';
+
+// Absorbed from domain/gateway (M10.3 channel consolidation)
+export * from './GatewayFacade.js';
+export * from './application/GatewayUseCases.js';
+export * from './domain/GatewayDomainTypes.js';
+export * from './infrastructure/GatewayRuntimeAdapter.js';
+export * from './presentation/GatewayDomainPresenter.js';
+// Absorbed from domain/transports (M10.3 channel consolidation)
+export * from './TransportsFacade.js';
+export * from './application/TransportsUseCases.js';
+export * from './domain/TransportsDomainTypes.js';
+export * from './infrastructure/RemoteTransportAdapter.js';
+export * from './presentation/TransportsDomainPresenter.js';

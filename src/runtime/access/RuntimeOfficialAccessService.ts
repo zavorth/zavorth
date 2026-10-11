@@ -1,2 +1,2 @@
-export * from '../../domain/gateway/infrastructure/runtime-access/RuntimeOfficialAccessService.js';
+export * from '../../domain/channels/infrastructure/runtime-access/RuntimeOfficialAccessService.js';
 

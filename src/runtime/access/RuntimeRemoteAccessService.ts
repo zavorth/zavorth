@@ -1,2 +1,2 @@
-export * from '../../domain/gateway/infrastructure/runtime-access/RuntimeRemoteAccessService.js';
+export * from '../../domain/channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';
 
