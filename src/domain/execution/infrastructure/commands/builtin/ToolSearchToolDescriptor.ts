@@ -2,12 +2,12 @@ import type {
   UniversalCommandDescriptor,
   CommandExecutionResult,
   CommandExecutionContext,
-} from '../../../../../../contracts/commands/UniversalCommandContract.js';
-import type { RuntimeAgentToolGroup } from '../../../../../../runtime/agent/tools/ToolGroupCatalog.js';
+} from '../../../../contracts/commands/UniversalCommandContract.js';
+import type { RuntimeAgentToolGroup } from '../../../../runtime/agent/tools/ToolGroupCatalog.js';
 import type {
   UnifiedToolSearchEngine,
   UnifiedToolSearchResult,
-} from '../../../../../../runtime/agent/tools/UnifiedToolSearchEngine.js';
+} from '../../../../runtime/agent/tools/UnifiedToolSearchEngine.js';
 
 export interface ToolSearchCommandArgs {
   readonly query?: string;
