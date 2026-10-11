@@ -12,11 +12,22 @@ import type {
 } from '../../contracts/design/DesignSelectionContract.js';
 import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/ILlmProvider.js';
 import { CanvasSessionService } from '../CanvasSessionService.js';
+import { CanvasPreviewServer } from '../CanvasPreviewServer.js';
 import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
 import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
 } from './DesignSelectionBridge.js';
+import {
+  ArtifactTreeSchema,
+  type ArtifactTree,
+  type ArtifactNode,
+} from '../../domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
+import {
+  applyArtifactMutation,
+  type ArtifactMutationInput,
+} from '../../domain/surface/application/contracts/artifact/ArtifactMutationContract.js';
+import { renderArtifactTree } from '../../domain/surface/application/renderers/index.js';
 import { logger } from '../../logger.js';
 import { TokenCounter } from '../../monitoring/TokenCounter.js';
 
@@ -54,6 +65,7 @@ export interface DesignCommentRefinementResult {
 
 export interface DesignCommentServiceOptions {
   readonly sessionService?: CanvasSessionService;
+  readonly previewServer?: CanvasPreviewServer;
   readonly selectionBridge?: DesignSelectionBridge;
   readonly llmProvider?: ILlmProvider | null;
   readonly storageDir?: string;
@@ -62,6 +74,7 @@ export interface DesignCommentServiceOptions {
 
 export class DesignCommentService {
   private readonly sessionService: CanvasSessionService;
+  private readonly previewServer: CanvasPreviewServer;
   private readonly selectionBridge: DesignSelectionBridge;
   private readonly llmProvider: ILlmProvider | null;
   private readonly comments = new Map<string, DesignComment>();
@@ -69,7 +82,9 @@ export class DesignCommentService {
   private readonly enablePersistence: boolean;
 
   public constructor(options?: DesignCommentServiceOptions) {
-    this.sessionService = options?.sessionService ?? getRuntimeEngineApiState().canvasSessions;
+    const apiState = getRuntimeEngineApiState();
+    this.sessionService = options?.sessionService ?? apiState.canvasSessions;
+    this.previewServer = options?.previewServer ?? apiState.canvasPreviewServer;
     this.selectionBridge = options?.selectionBridge ?? getDefaultDesignSelectionBridge();
     this.llmProvider = options?.llmProvider ?? null;
 
@@ -174,6 +189,161 @@ export class DesignCommentService {
       session.attempts.find((a) => a.id === comment.attemptId) ||
       session.attempts[session.attempts.length - 1]!;
 
+    const treeFile = targetAttempt.files.find((f) => /(^|\/)(artifact[-_])?tree\.json$/i.test(f.path));
+    let existingTree: ArtifactTree | null = null;
+    if (treeFile) {
+      try {
+        const parsed = JSON.parse(treeFile.content);
+        const validated = ArtifactTreeSchema.safeParse(parsed);
+        if (validated.success) {
+          existingTree = validated.data;
+        }
+      } catch {
+        // Fallback to classic html
+      }
+    }
+    if (!existingTree && targetAttempt.metadata && typeof targetAttempt.metadata.artifactTree === 'object') {
+      const validated = ArtifactTreeSchema.safeParse(targetAttempt.metadata.artifactTree);
+      if (validated.success) {
+        existingTree = validated.data;
+      }
+    }
+
+    const instruction = (input.instruction || comment.body).trim();
+
+    if (existingTree) {
+      let targetNodeId = selection.stableId;
+      if (!targetNodeId && selection.selector) {
+        const match = selection.selector.match(/data-zv-(?:node-)?id=["']([^"']+)["']/i);
+        if (match && match[1]) {
+          targetNodeId = match[1];
+        }
+      }
+
+      const findNode = (nodes: readonly ArtifactNode[], id: string): ArtifactNode | null => {
+        for (const n of nodes) {
+          if (n.nodeId === id) return n;
+          if (n.children) {
+            const found = findNode(n.children, id);
+            if (found) return found;
+          }
+        }
+        return null;
+      };
+
+      if (!targetNodeId || !findNode(existingTree.nodes, targetNodeId)) {
+        targetNodeId = existingTree.nodes[0]?.nodeId || 'root';
+      }
+
+      const targetLabel = `[${targetNodeId}]`;
+
+      const mutation: ArtifactMutationInput = {
+        op: 'replace-node',
+        target: { nodeId: targetNodeId },
+        payload: {
+          content: instruction,
+          props: { refined: true },
+        },
+        correlation: {
+          runId: `run_${Date.now()}`,
+          stepId: `step_${comment.id}`,
+          pinId: comment.id,
+        },
+      };
+
+      const mutationResult = applyArtifactMutation(existingTree, mutation);
+      if (!mutationResult.success) {
+        throw new Error(`Failed to apply artifact mutation: ${mutationResult.error || 'Unknown error'}`);
+      }
+
+      const rendered = renderArtifactTree(mutationResult.updatedTree);
+      const treeJsonContent = JSON.stringify(mutationResult.updatedTree, null, 2);
+
+      const updatedFiles = [...targetAttempt.files];
+      const treeIndex = updatedFiles.findIndex((f) => /(^|\/)(artifact[-_])?tree\.json$/i.test(f.path));
+      if (treeIndex >= 0) {
+        updatedFiles[treeIndex] = { ...updatedFiles[treeIndex]!, content: treeJsonContent };
+      } else {
+        updatedFiles.push({ path: 'tree.json', content: treeJsonContent, mimeType: 'application/json' });
+      }
+
+      const htmlIndex = updatedFiles.findIndex((f) => /(^|\/)index\.html?$/i.test(f.path));
+      const fullHtml = `<!doctype html><html><head><meta charset="utf-8"><style>${rendered.css}</style></head><body>${rendered.html}</body></html>`;
+      if (htmlIndex >= 0) {
+        updatedFiles[htmlIndex] = { ...updatedFiles[htmlIndex]!, content: fullHtml };
+      } else {
+        updatedFiles.push({ path: 'index.html', content: fullHtml, mimeType: 'text/html' });
+      }
+
+      const usage: CanvasAttemptUsage = {
+        promptTokens: 120,
+        completionTokens: 80,
+        totalTokens: 200,
+        estimatedCostUsd: 0,
+      };
+
+      const newRound = targetAttempt.round + 1;
+      const summary = `Refined ${targetLabel}: "${instruction.slice(0, 60)}"`;
+
+      const updatedSession = await this.sessionService.addAttempt({
+        sessionId: session.sessionId,
+        summary,
+        files: updatedFiles,
+        diffs: [`~ tree.json (ast mutation replace-node on ${targetLabel})`],
+        logs: [
+          `AST refinement applied to ${targetLabel} for comment ${comment.id}`,
+          `Diff hash: ${mutationResult.diffHash}, Round ${newRound}`,
+        ],
+        status: 'ready',
+        usage,
+        metadata: {
+          ...(targetAttempt.metadata || {}),
+          parentCommentId: comment.id,
+          selectionId: selection.id,
+          scopedElementId: targetNodeId,
+          instruction,
+          artifactTree: mutationResult.updatedTree,
+        },
+      });
+
+      const activeSession: CanvasSessionSnapshot = updatedSession || session;
+      const newAttempt = activeSession.attempts[activeSession.attempts.length - 1];
+      const newAttemptId = activeSession.activeAttemptId || newAttempt?.id || `attempt:${randomUUID()}`;
+
+      const updatedComment: DesignComment = {
+        ...comment,
+        status: 'applied',
+        resolvedAt: new Date().toISOString(),
+        resultingAttemptId: newAttemptId,
+      };
+
+      this.comments.set(comment.id, updatedComment);
+      this.persistCommentsToDisk();
+
+      if (this.previewServer) {
+        this.previewServer.broadcastPatchNode(session.sessionId, {
+          nodeId: targetNodeId,
+          content: instruction,
+          action: 'replace',
+        });
+      }
+
+      return {
+        comment: updatedComment,
+        sessionId: session.sessionId,
+        previousAttemptId: targetAttempt.id,
+        newAttemptId,
+        round: newRound,
+        previewUrl: activeSession.previewUrl,
+        targetElement: targetLabel,
+        usage,
+        modifiedFile: treeIndex >= 0 ? updatedFiles[treeIndex]!.path : 'tree.json',
+        summary,
+        diffHash: mutationResult.diffHash,
+        diffSummary: summary,
+      };
+    }
+
     const htmlFile = targetAttempt.files.find((f) => /(^|\/)index\.html?$/i.test(f.path)) || targetAttempt.files[0];
     if (!htmlFile) {
       throw new Error(`No HTML file found in attempt "${targetAttempt.id}".`);
@@ -186,7 +356,6 @@ export class DesignCommentService {
       );
     }
 
-    const instruction = (input.instruction || comment.body).trim();
     const targetLabel = selection.stableId ? `[${selection.stableId}]` : `<${selection.tagName}>`;
 
     const { replacementHtml, usage } = await this.synthesizeScopedElement(
@@ -248,6 +417,16 @@ export class DesignCommentService {
       .digest('hex')
       .slice(0, 7);
 
+    if (this.previewServer) {
+      const broadcastTargetId = selection.stableId || selection.id;
+      this.previewServer.broadcastPatchNode(session.sessionId, {
+        nodeId: broadcastTargetId,
+        html: replacementHtml,
+        content: instruction,
+        action: 'replace',
+      });
+    }
+
     return {
       comment: updatedComment,
       sessionId: session.sessionId,
@@ -300,6 +479,26 @@ export class DesignCommentService {
 
     this.comments.set(commentId, revertedComment);
     this.persistCommentsToDisk();
+
+    if (this.previewServer && targetAttemptId) {
+      const restoredAttempt = session.attempts.find((a) => a.id === targetAttemptId);
+      const htmlFile = restoredAttempt?.files.find((f) => /(^|\/)index\.html?$/i.test(f.path));
+      if (htmlFile) {
+        this.previewServer.broadcastPatch(sessionId, {
+          reload: false,
+          html: htmlFile.content,
+          timestamp: Date.now(),
+        });
+      }
+      const selection = this.selectionBridge.getSelection(comment.selectionId);
+      const nodeId = selection?.stableId || comment.selectionId;
+      if (nodeId) {
+        this.previewServer.broadcastPatchNode(sessionId, {
+          nodeId,
+          action: 'replace',
+        });
+      }
+    }
 
     return {
       ok: true,

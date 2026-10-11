@@ -7,6 +7,7 @@ import {
 import { POST } from '../../../src/ai-gateway/app/api/web/canvas/workspace/route.js';
 import { getDefaultDesignCommentService } from '../../../src/services/design/DesignCommentService.js';
 import { getDefaultDesignSelectionBridge } from '../../../src/services/design/DesignSelectionBridge.js';
+import { getRuntimeEngineApiState } from '../../../src/services/RuntimeEngineApiStateService.js';
 
 describe('Zavorth Studio: Figma-Style Visual Annotation Pins & Zero-Token Persistence', () => {
   const samplePins: CanvasDesignPin[] = [
@@ -373,6 +374,152 @@ describe('Zavorth Studio: Figma-Style Visual Annotation Pins & Zero-Token Persis
       const revertedComment = commentService.getComment(commentId);
       expect(revertedComment?.status).toBe('open');
       expect(revertedComment?.resultingAttemptId).toBeNull();
+    });
+
+    it('connects actionable pins to AST tree.json and performs roundtrip mutation with diffHash and undo', async () => {
+      const apiState = getRuntimeEngineApiState();
+      const initialTree = {
+        artifactId: 'art_ast_doc_1',
+        kind: 'artifact.doc',
+        schemaVersion: 'artifact-tree/v1',
+        aesthetic: {
+          theme: 'editorial-dense',
+          mood: 'technical',
+          density: 'compact',
+          palette: {
+            tokens: {
+              id: 'tok_default',
+              name: 'Default',
+              color: { primary: '#111827', background: '#ffffff' },
+              spacing: { unit: '4px' },
+              typography: { fontSans: 'Inter, sans-serif' },
+              radius: { sm: '4px' },
+              shadow: { sm: '0 1px 2px rgba(0,0,0,0.05)' },
+            },
+          },
+          typography: {
+            scale: 'fluid',
+            ratio: 1.25,
+            fit: 'auto',
+            scaleFloorPx: 11,
+          },
+          layout: {
+            arrangement: 'flow',
+            aspectRatios: ['16:9'],
+          },
+        },
+        nodes: [
+          {
+            nodeId: 'n_sec0_h1_8f9a2c',
+            type: 'heading',
+            props: { level: 1 },
+            content: 'Initial Document Title',
+            evidence: {
+              lastEditedBy: 'author:designer',
+              rev: 1,
+              timestamp: Date.now(),
+            },
+          },
+        ],
+        revision: {
+          activeAttemptId: 'attempt_initial',
+        },
+      };
+
+      const astSession = await apiState.canvasSessions.create({
+        files: [
+          {
+            path: 'tree.json',
+            content: JSON.stringify(initialTree, null, 2),
+            mimeType: 'application/json',
+          },
+        ],
+        summary: 'Artifact AST Document Session',
+      });
+
+      const addPayload = {
+        action: 'add-comment-pin',
+        sessionId: astSession.sessionId,
+        pin: {
+          id: `pin_ast_${Date.now()}`,
+          number: 1,
+          xPercent: 30,
+          yPercent: 25,
+          body: 'Update heading to Executive Strategy Summary',
+          author: 'LeadDirector',
+          targetComponent: 'n_sec0_h1_8f9a2c',
+          targetSelector: '[data-zv-node-id="n_sec0_h1_8f9a2c"]',
+        },
+      };
+
+      const addRes = await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(addPayload),
+        }),
+      );
+      const addJson = await addRes.json();
+      expect(addJson.ok).toBe(true);
+      const commentId = addJson.result.comment.id;
+      const pinId = addJson.result.pin.id;
+
+      // Apply mutation through agent
+      const applyRes = await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'apply-comment-pin',
+            sessionId: astSession.sessionId,
+            pinId,
+            commentId,
+            instruction: 'Update heading to Executive Strategy Summary',
+          }),
+        }),
+      );
+      expect(applyRes.status).toBe(200);
+      const applyJson = await applyRes.json();
+      expect(applyJson.ok).toBe(true);
+      expect(applyJson.result.status).toBe('applied');
+      expect(applyJson.result.diffHash).toBeDefined();
+      expect(applyJson.result.diffHash.length).toBe(7);
+      expect(applyJson.result.modifiedFile).toBe('tree.json');
+
+      // Verify AST updated tree inside session
+      const updatedSession = await apiState.canvasSessions.getOrCreate(astSession.sessionId);
+      const latestAttempt = updatedSession.attempts[updatedSession.attempts.length - 1]!;
+      const treeFile = latestAttempt.files.find((f) => f.path === 'tree.json');
+      expect(treeFile).toBeDefined();
+      const updatedTreeObj = JSON.parse(treeFile!.content);
+      expect(updatedTreeObj.revision.diffHash).toBe(applyJson.result.diffHash);
+      expect(updatedTreeObj.nodes[0].content).toBe('Update heading to Executive Strategy Summary');
+      expect(updatedTreeObj.nodes[0].evidence.rev).toBe(2);
+
+      // Revert mutation
+      const revertRes = await POST(
+        new Request('http://localhost:3000/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'revert-comment-pin',
+            sessionId: astSession.sessionId,
+            pinId,
+            commentId,
+          }),
+        }),
+      );
+      expect(revertRes.status).toBe(200);
+      const revertJson = await revertRes.json();
+      expect(revertJson.ok).toBe(true);
+      expect(revertJson.result.status).toBe('reverted');
+
+      const restoredSession = await apiState.canvasSessions.getOrCreate(astSession.sessionId);
+      const activeAttempt = restoredSession.attempts.find((a) => a.id === restoredSession.activeAttemptId)!;
+      const restoredTreeFile = activeAttempt.files.find((f) => f.path === 'tree.json')!;
+      const restoredTreeObj = JSON.parse(restoredTreeFile.content);
+      expect(restoredTreeObj.nodes[0].content).toBe('Initial Document Title');
+      expect(restoredTreeObj.nodes[0].evidence.rev).toBe(1);
     });
 
     it('validates zero emojis in rendered pin and popover markup', () => {

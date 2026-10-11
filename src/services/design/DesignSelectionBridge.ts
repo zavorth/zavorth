@@ -148,7 +148,7 @@ export class DesignSelectionBridge {
 
     if (selection.stableId) {
       const stablePattern = new RegExp(
-        `<([a-zA-Z0-9_-]+)\\b[^>]*\\bdata-zv-id=["']${escapeRegExp(selection.stableId)}["'][^>]*>`,
+        `<([a-zA-Z0-9_-]+)\\b[^>]*\\b(?:data-zv-id|data-zv-node-id)=["']${escapeRegExp(selection.stableId)}["'][^>]*>`,
         'i',
       );
       const match = stablePattern.exec(html);
@@ -282,8 +282,7 @@ export class DesignSelectionBridge {
       }
     }
 
-    if (selection.anchor === 'geometry') {
-      for (const fallbackTag of ['main', 'section', 'article', 'header', 'div', 'body']) {
+    for (const fallbackTag of ['main', 'section', 'article', 'header', 'div', 'body']) {
         const fallbackPattern = new RegExp(`<(${fallbackTag})\\b[^>]*>`, 'i');
         const match = fallbackPattern.exec(html);
         if (match) {
@@ -303,7 +302,6 @@ export class DesignSelectionBridge {
           }
         }
       }
-    }
 
     return { found: false, anchorKind: selection.anchor };
   }
@@ -322,9 +320,15 @@ export class DesignSelectionBridge {
     }
 
     let replacement = newOuterHtml.trim();
-    if (selection.stableId && !newOuterHtml.includes(`data-zv-id="${selection.stableId}"`)) {
+    if (
+      selection.stableId &&
+      !newOuterHtml.includes(`data-zv-id="${selection.stableId}"`) &&
+      !newOuterHtml.includes(`data-zv-node-id="${selection.stableId}"`)
+    ) {
+      const isNodeId = resolution.outerHtml?.includes('data-zv-node-id') || false;
+      const attrName = isNodeId ? 'data-zv-node-id' : 'data-zv-id';
       replacement = replacement.replace(/<([a-zA-Z0-9_-]+)/, (match) => {
-        return `${match} data-zv-id="${selection.stableId}"`;
+        return `${match} ${attrName}="${selection.stableId}"`;
       });
     }
 
@@ -411,7 +415,7 @@ export class DesignSelectionBridge {
       const initialRect = selectedElement.getBoundingClientRect();
       const initialWidth = initialRect.width;
       const initialHeight = initialRect.height;
-      const targetAnchor = selectedElement.getAttribute('data-zv-id') || buildSelector(selectedElement);
+      const targetAnchor = selectedElement.getAttribute('data-zv-node-id') || selectedElement.getAttribute('data-zv-id') || buildSelector(selectedElement);
 
       let pendingRaf = null;
       let lastDispatchedDelta = null;
@@ -547,17 +551,21 @@ export class DesignSelectionBridge {
   }
 
   function buildSelector(el) {
-    const zvId = el.getAttribute('data-zv-id');
-    if (zvId) return '[data-zv-id="' + zvId + '"]';
+    const zvId = el.getAttribute('data-zv-node-id') || el.getAttribute('data-zv-id');
+    if (zvId) {
+      const attr = el.hasAttribute('data-zv-node-id') ? 'data-zv-node-id' : 'data-zv-id';
+      return '[' + attr + '="' + zvId + '"]';
+    }
     if (el.id) return '#' + el.id;
 
     const path = [];
     let curr = el;
     while (curr && curr.nodeType === 1 && curr !== document.body && curr !== document.documentElement) {
       const tag = curr.tagName.toLowerCase();
-      const currentZvId = curr.getAttribute('data-zv-id');
+      const currentZvId = curr.getAttribute('data-zv-node-id') || curr.getAttribute('data-zv-id');
       if (currentZvId) {
-        path.unshift('[data-zv-id="' + currentZvId + '"]');
+        const attr = curr.hasAttribute('data-zv-node-id') ? 'data-zv-node-id' : 'data-zv-id';
+        path.unshift('[' + attr + '="' + currentZvId + '"]');
         break;
       }
       let siblingIndex = 1;
@@ -602,7 +610,7 @@ export class DesignSelectionBridge {
     hoverBox.style.width = rect.width + 'px';
     hoverBox.style.height = rect.height + 'px';
 
-    const zvId = el.getAttribute('data-zv-id');
+    const zvId = el.getAttribute('data-zv-node-id') || el.getAttribute('data-zv-id');
     const label = el.tagName.toLowerCase() + (zvId ? ' #' + zvId : '') + ' (' + Math.round(rect.width) + 'x' + Math.round(rect.height) + ')';
     hoverBadge.textContent = label;
   }
@@ -619,14 +627,14 @@ export class DesignSelectionBridge {
     selectBox.style.width = rect.width + 'px';
     selectBox.style.height = rect.height + 'px';
 
-    const zvId = el.getAttribute('data-zv-id');
+    const zvId = el.getAttribute('data-zv-node-id') || el.getAttribute('data-zv-id');
     const label = 'Selected: ' + el.tagName.toLowerCase() + (zvId ? ' [' + zvId + ']' : '');
     selectBadge.textContent = label;
   }
 
   function captureSelection(el) {
     const rect = el.getBoundingClientRect();
-    const stableId = el.getAttribute('data-zv-id') || null;
+    const stableId = el.getAttribute('data-zv-node-id') || el.getAttribute('data-zv-id') || null;
     const selector = buildSelector(el);
     const textQuote = getTextQuote(el);
     const anchor = determineAnchorKind(el, stableId, textQuote);
@@ -734,7 +742,7 @@ export class DesignSelectionBridge {
       const rawUpdated = (el.textContent || '').trim();
       const updatedText = sanitizePlainText(rawUpdated);
       if (updatedText !== originalText) {
-        const elementId = el.getAttribute('data-zv-id') || null;
+        const elementId = el.getAttribute('data-zv-node-id') || el.getAttribute('data-zv-id') || null;
         const selector = buildSelector(el);
         const payload = {
           type: 'zavorth:design:direct-edit',
@@ -797,7 +805,7 @@ export class DesignSelectionBridge {
   window.addEventListener('message', (e) => {
     if (!e.data || typeof e.data !== 'object') return;
     if (e.data.type === 'zavorth:design:select-element') {
-      const query = e.data.selector || (e.data.stableId ? '[data-zv-id="' + e.data.stableId + '"]' : null);
+      const query = e.data.selector || (e.data.stableId ? ('[data-zv-node-id="' + e.data.stableId + '"], [data-zv-id="' + e.data.stableId + '"]') : null);
       if (query) {
         const el = document.querySelector(query);
         if (el) captureSelection(el);
@@ -812,7 +820,7 @@ export class DesignSelectionBridge {
         hoverBox.style.display = 'none';
       }
     } else if (e.data.type === 'zavorth:design:apply-text-edit') {
-      const query = e.data.selector || (e.data.stableId ? '[data-zv-id="' + e.data.stableId + '"]' : null);
+      const query = e.data.selector || (e.data.stableId ? ('[data-zv-node-id="' + e.data.stableId + '"], [data-zv-id="' + e.data.stableId + '"]') : null);
       if (query && typeof e.data.newText === 'string') {
         const el = document.querySelector(query);
         if (el) {
@@ -821,7 +829,7 @@ export class DesignSelectionBridge {
         }
       }
     } else if (e.data.type === 'zavorth:design:set-geometry') {
-      const query = e.data.selector || (e.data.stableId ? '[data-zv-id="' + e.data.stableId + '"]' : null);
+      const query = e.data.selector || (e.data.stableId ? ('[data-zv-node-id="' + e.data.stableId + '"], [data-zv-id="' + e.data.stableId + '"]') : null);
       if (query && e.data.styles && typeof e.data.styles === 'object') {
         const el = document.querySelector(query);
         if (el) {

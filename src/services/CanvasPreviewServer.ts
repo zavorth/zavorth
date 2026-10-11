@@ -537,7 +537,17 @@ export class CanvasPreviewServer {
 
   function handleNodePatch(data) {
     if (!data || !data.nodeId) return;
-    const target = document.querySelector('[data-zv-node-id="' + CSS.escape(data.nodeId) + '"]');
+    let target = null;
+    try {
+      target =
+        document.querySelector('[data-zv-node-id="' + CSS.escape(data.nodeId) + '"]') ||
+        document.querySelector('[data-zv-id="' + CSS.escape(data.nodeId) + '"]');
+    } catch (_) {}
+    if (!target) {
+      try {
+        target = document.querySelector(data.nodeId);
+      } catch (_) {}
+    }
     if (!target) return;
     if (data.action === 'remove') {
       target.remove();

@@ -239,6 +239,27 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
             : p,
         ),
       );
+      if (typeof window !== 'undefined') {
+        const targetNodeId = pin?.targetComponent || pin?.targetSelector;
+        const iframes = document.querySelectorAll<HTMLIFrameElement>('iframe');
+        iframes.forEach((iframe) => {
+          try {
+            iframe.contentWindow?.postMessage(
+              {
+                type: 'CANVAS_PATCH_NODE',
+                payload: {
+                  nodeId: targetNodeId,
+                  content: pin?.body,
+                  action: 'replace',
+                },
+              },
+              '*',
+            );
+          } catch {
+            // Cross-origin safe
+          }
+        });
+      }
       await refresh();
       panelProps.onApplyPin?.(pinId);
     } catch (error: unknown) {
@@ -273,6 +294,26 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       setPins((prev) =>
         prev.map((p) => (p.id === pinId ? { ...p, status: 'reverted' as const } : p)),
       );
+      if (typeof window !== 'undefined') {
+        const targetNodeId = pin?.targetComponent || pin?.targetSelector;
+        const iframes = document.querySelectorAll<HTMLIFrameElement>('iframe');
+        iframes.forEach((iframe) => {
+          try {
+            iframe.contentWindow?.postMessage(
+              {
+                type: 'CANVAS_PATCH_NODE',
+                payload: {
+                  nodeId: targetNodeId,
+                  action: 'replace',
+                },
+              },
+              '*',
+            );
+          } catch {
+            // Cross-origin safe
+          }
+        });
+      }
       await refresh();
       panelProps.onRevertPin?.(pinId);
     } catch (error: unknown) {

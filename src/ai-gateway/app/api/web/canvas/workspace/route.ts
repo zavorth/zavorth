@@ -184,13 +184,30 @@ export async function POST(request: Request) {
       const author = typeof rawPin.author === "string" && rawPin.author ? rawPin.author : requestedBy;
 
       const selectionId = `sel_geo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      let stableId: string | null = null;
+      if (typeof rawPin.targetSelector === "string") {
+        const match = rawPin.targetSelector.match(/data-zv-(?:node-)?id=["']([^"']+)["']/i);
+        if (match && match[1]) {
+          stableId = match[1];
+        }
+      }
+      if (!stableId && typeof rawPin.targetComponent === "string" && rawPin.targetComponent.trim()) {
+        const comp = rawPin.targetComponent.trim();
+        if (!comp.startsWith('<') && !comp.includes(' ') && !comp.includes('>')) {
+          stableId = comp;
+        }
+      }
+      const selector = typeof rawPin.targetSelector === "string" && rawPin.targetSelector.trim()
+        ? rawPin.targetSelector.trim()
+        : (stableId ? `[data-zv-node-id="${stableId}"]` : `geometry(${xPercent}%,${yPercent}%)`);
+
       selectionBridge.registerSelection({
         id: selectionId,
         attemptId: session.currentAttemptId || session.activeAttemptId || "initial",
         round: session.currentRound || 1,
-        anchor: "geometry",
-        selector: `geometry(${xPercent}%,${yPercent}%)`,
-        stableId: null,
+        anchor: stableId ? "stable-id" : "geometry",
+        selector,
+        stableId,
         textQuote: null,
         rect: { x: xPercent, y: yPercent, width: 24, height: 24 },
         tagName: "pin",
@@ -238,15 +255,30 @@ export async function POST(request: Request) {
       if (!comment) {
         const xPercent = typeof body.xPercent === "number" ? body.xPercent : 50;
         const yPercent = typeof body.yPercent === "number" ? body.yPercent : 50;
-        const selector = typeof body.targetSelector === "string" && body.targetSelector ? body.targetSelector : `geometry(${xPercent}%,${yPercent}%)`;
+        let stableId: string | null = null;
+        if (typeof body.targetSelector === "string") {
+          const match = body.targetSelector.match(/data-zv-(?:node-)?id=["']([^"']+)["']/i);
+          if (match && match[1]) {
+            stableId = match[1];
+          }
+        }
+        if (!stableId && typeof body.targetComponent === "string" && body.targetComponent.trim()) {
+          const comp = body.targetComponent.trim();
+          if (!comp.startsWith('<') && !comp.includes(' ') && !comp.includes('>')) {
+            stableId = comp;
+          }
+        }
+        const selector = typeof body.targetSelector === "string" && body.targetSelector.trim()
+          ? body.targetSelector.trim()
+          : (stableId ? `[data-zv-node-id="${stableId}"]` : `geometry(${xPercent}%,${yPercent}%)`);
         const selectionId = `sel_geo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         selectionBridge.registerSelection({
           id: selectionId,
           attemptId: session.currentAttemptId || session.activeAttemptId || "initial",
           round: session.currentRound || 1,
-          anchor: "geometry",
+          anchor: stableId ? "stable-id" : "geometry",
           selector,
-          stableId: typeof body.targetComponent === "string" ? body.targetComponent : null,
+          stableId,
           textQuote: null,
           rect: { x: xPercent, y: yPercent, width: 24, height: 24 },
           tagName: "pin",
@@ -261,6 +293,33 @@ export async function POST(request: Request) {
           author: requestedBy,
         });
         commentId = comment.id;
+      } else {
+        const existingSelection = selectionBridge.getSelection(comment.selectionId);
+        if (existingSelection && !existingSelection.stableId) {
+          let updatedStableId: string | null = null;
+          if (typeof body.targetSelector === "string") {
+            const match = body.targetSelector.match(/data-zv-(?:node-)?id=["']([^"']+)["']/i);
+            if (match && match[1]) {
+              updatedStableId = match[1];
+            }
+          }
+          if (!updatedStableId && typeof body.targetComponent === "string" && body.targetComponent.trim()) {
+            const comp = body.targetComponent.trim();
+            if (!comp.startsWith('<') && !comp.includes(' ') && !comp.includes('>')) {
+              updatedStableId = comp;
+            }
+          }
+          if (updatedStableId) {
+            selectionBridge.registerSelection({
+              ...existingSelection,
+              stableId: updatedStableId,
+              anchor: "stable-id",
+              selector: typeof body.targetSelector === "string" && body.targetSelector.trim()
+                ? body.targetSelector.trim()
+                : `[data-zv-node-id="${updatedStableId}"]`,
+            });
+          }
+        }
       }
 
       const refinementResult = await commentService.applyCommentRefinement({
