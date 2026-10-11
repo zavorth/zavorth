@@ -53,8 +53,8 @@ export function createHumanUndoScope(userClientId: string | number): CrdtUndoSco
  * Collapses long update histories into a single compact state snapshot.
  */
 export const CrdtCompactionPolicySchema = z.object({
-  compactIntervalMs: z.number().int().min(1000).default(60_000),
-  maxUpdateCountBeforeCompaction: z.number().int().min(10).default(500),
+  compactIntervalMs: z.number().int().min(100).default(60_000),
+  maxUpdateCountBeforeCompaction: z.number().int().min(1).default(500),
   enabled: z.boolean().default(true),
 });
 export type CrdtCompactionPolicy = z.infer<typeof CrdtCompactionPolicySchema>;
@@ -64,7 +64,7 @@ export type CrdtCompactionPolicy = z.infer<typeof CrdtCompactionPolicySchema>;
  * Destroys idle in-memory Y.Docs after all clients disconnect.
  */
 export const CrdtRoomEvictionPolicySchema = z.object({
-  idleEvictionTimeoutMs: z.number().int().min(10_000).default(120_000), // 2 minutes default
+  idleEvictionTimeoutMs: z.number().int().min(10).default(120_000), // 2 minutes default
   persistBeforeDestroy: z.boolean().default(true),
 });
 export type CrdtRoomEvictionPolicy = z.infer<typeof CrdtRoomEvictionPolicySchema>;
