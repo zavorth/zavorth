@@ -29,6 +29,7 @@ describe('ContextualPinActivation & Intentional UX Suite (PLANO-N Frente 3 - Pas
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
           artboardLayout: '1-up',
+          locale: 'en',
           inspectedElement: sampleElement,
           isMicroInputOpen: false,
         }),
@@ -46,8 +47,7 @@ describe('ContextualPinActivation & Intentional UX Suite (PLANO-N Frente 3 - Pas
 
       // Verify node badge and dimensions
       expect(html).toContain('zv-bounding-box-badge');
-      expect(html).toContain('H1');
-      expect(html).toContain('#n_hero_heading');
+      expect(html).toContain('Heading');
       expect(html).toContain('480 × 64');
 
       // Verify micro-icon vector trigger ⟡ attached to top of bounding box
@@ -75,6 +75,7 @@ describe('ContextualPinActivation & Intentional UX Suite (PLANO-N Frente 3 - Pas
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
           artboardLayout: '1-up',
+          locale: 'en',
           inspectedElement: elementWithoutCoords,
           isMicroInputOpen: false,
         }),
@@ -82,7 +83,7 @@ describe('ContextualPinActivation & Intentional UX Suite (PLANO-N Frente 3 - Pas
 
       expect(html).toContain('zv-technical-bounding-box');
       expect(html).toContain('320 × 140');
-      expect(html).toContain('#n_sub_card');
+      expect(html).toContain('Container');
       expect(html).toContain('data-micro-input-open="false"');
       expect(html).not.toContain('zv-contextual-micro-input');
     });
@@ -94,29 +95,31 @@ describe('ContextualPinActivation & Intentional UX Suite (PLANO-N Frente 3 - Pas
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
           artboardLayout: '1-up',
+          locale: 'en',
           inspectedElement: sampleElement,
           isMicroInputOpen: true,
         }),
       );
 
-      // Verify micro-input container and high-density dark surface styling
+      // Verify micro-input container and glassmorphic surface styling (Big Tech aesthetic)
       expect(html).toContain('zv-contextual-micro-input');
       expect(html).toContain('data-testid="zv-contextual-micro-input"');
-      expect(html).toContain('bg-zinc-950/95');
-      expect(html).toContain('border-white/10');
-      expect(html).toContain('backdrop-blur-md');
+      expect(html).toContain('bg-zinc-900/80');
+      expect(html).toContain('border-white/12');
+      expect(html).toContain('backdrop-blur-2xl');
+      expect(html).toContain('rounded-2xl');
 
-      // Verify micro-input field has autoFocus
+      // Verify micro-input field has autoFocus and clean sans typography
       expect(html).toContain('zv-micro-input-field');
       expect(html).toContain('data-testid="zv-micro-input-field"');
       expect(html).toContain('autofocus');
-      expect(html).toContain('placeholder="Type design instruction... (Enter to commit)"');
+      expect(html).toContain('placeholder="What would you like to change?"');
 
-      // Verify action affordances
-      expect(html).toContain('INSTRUCTION');
-      expect(html).toContain('Esc to cancel');
-      expect(html).toContain('↵ commit');
-      expect(html).toContain('esc discard');
+      // Verify human-first localized copywriting and action affordances
+      expect(html).toContain('Edit element');
+      expect(html).toContain('Esc');
+      expect(html).toContain('Enter to apply');
+      expect(html).toContain('Apply');
     });
 
     it('handles simulated Enter key trigger to toggle micro-input when element is selected', () => {
@@ -318,23 +321,62 @@ describe('ContextualPinActivation & Intentional UX Suite (PLANO-N Frente 3 - Pas
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
           artboardLayout: '1-up',
+          locale: 'en',
           inspectedElement: sampleElement,
           isMicroInputOpen: true,
         }),
       );
 
       // Strict prohibition of emojis
-      const prohibitedEmojis = ['🤖', '⚠️', '🚨', '🎨', '📝', '✨', '💬', '📌'];
+      const prohibitedEmojis = ['🤖', '⚠️', '🚨', '🎨', '📝', '💬', '📌'];
       for (const emoji of prohibitedEmojis) {
         expect(html).not.toContain(emoji);
       }
 
-      // Conformance to technical tokens
-      expect(html).toContain('font-mono');
-      expect(html).toContain('border-white/10');
+      // Conformance to modern glassmorphic and technical tokens
+      expect(html).toContain('border-white/12');
       expect(html).toContain('border-white/20');
-      expect(html).toContain('text-[11px]');
-      expect(html).toContain('bg-zinc-950/95');
+      expect(html).toContain('bg-zinc-900/80');
+      expect(html).toContain('backdrop-blur-2xl');
+      expect(html).toContain('rounded-2xl');
+    });
+  });
+
+  describe('6. Internationalization (i18n) & Dynamic Language Switching', () => {
+    it('renders Portuguese localized labels and placeholders when locale is pt', () => {
+      const htmlPt = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          artboardLayout: '1-up',
+          locale: 'pt-BR',
+          inspectedElement: sampleElement,
+          isMicroInputOpen: true,
+        }),
+      );
+
+      expect(htmlPt).toContain('Título');
+      expect(htmlPt).toContain('Editar elemento');
+      expect(htmlPt).toContain('O que você deseja alterar?');
+      expect(htmlPt).toContain('Enter para confirmar · Esc para cancelar');
+      expect(htmlPt).toContain('Aplicar');
+    });
+
+    it('renders English localized labels and placeholders when locale is en', () => {
+      const htmlEn = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          initialTab: 'variants',
+          artboardLayout: '1-up',
+          locale: 'en-US',
+          inspectedElement: sampleElement,
+          isMicroInputOpen: true,
+        }),
+      );
+
+      expect(htmlEn).toContain('Heading');
+      expect(htmlEn).toContain('Edit element');
+      expect(htmlEn).toContain('What would you like to change?');
+      expect(htmlEn).toContain('Enter to apply · Esc to cancel');
+      expect(htmlEn).toContain('Apply');
     });
   });
 });

@@ -635,7 +635,7 @@ export class DesignCommentService {
                   fragment.insert(0, [xmlText]);
                   xmlText.insert(0, compensatorySnapshot.previousContent);
                 } catch {
-                  fragment.insert(0, compensatorySnapshot.previousContent);
+                  (fragment as unknown as { insert: (index: number, content: unknown) => void }).insert(0, compensatorySnapshot.previousContent);
                 }
               }
             }

@@ -4169,43 +4169,44 @@
 .zv-bounding-box-frame {
   position: absolute;
   inset: 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 1px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
   pointer-events: none;
   box-sizing: border-box;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 0 12px rgba(255, 255, 255, 0.03);
 }
 
 .zv-bounding-box-header {
   position: absolute;
-  top: -24px;
+  top: -30px;
   left: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(9, 9, 11, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  font-family: var(--zv-canvas-font-mono, monospace);
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgba(18, 20, 26, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
   font-size: 11px;
-  color: #d4d4d8;
+  color: #e4e4e7;
   pointer-events: auto;
   user-select: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   white-space: nowrap;
 }
 
 .zv-selection-trigger-pin {
-  margin-left: 4px;
-  padding: 1px 4px;
-  background: transparent;
-  border: none;
-  color: #a1a1aa;
+  margin-left: 2px;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
   cursor: pointer;
-  border-radius: 3px;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  border-radius: 9999px;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4214,46 +4215,96 @@
 
 .zv-selection-trigger-pin:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
 }
 
 .zv-contextual-micro-input {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 0;
-  min-width: 280px;
-  max-width: 340px;
-  padding: 8px;
-  border-radius: 6px;
-  background: rgba(9, 9, 11, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+  min-width: 360px;
+  max-width: 440px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(18, 20, 28, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 20px 48px -6px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.15);
   pointer-events: auto;
   z-index: 50;
   user-select: text;
+  animation: zvFadeScaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes zvFadeScaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .zv-micro-input-field {
   width: 100%;
-  padding: 6px 8px;
-  background: rgba(24, 24, 27, 0.85);
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  font-family: var(--zv-canvas-font-mono, monospace);
-  font-size: 11px;
-  color: #ffffff;
+  border-radius: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #f4f4f5;
   box-sizing: border-box;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.zv-micro-input-field:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.15);
 }
 
 .zv-micro-input-field:focus {
   outline: none;
+  background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08), inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .zv-micro-input-field::placeholder {
   color: #71717a;
+  font-size: 12.5px;
+}
+
+.zv-micro-input-commit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.zv-micro-input-commit-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.zv-micro-input-commit-btn:active {
+  transform: scale(0.97);
 }
 
 

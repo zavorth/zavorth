@@ -101,7 +101,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute rounded border border-white/20 shadow-[0_0_12px_rgba(255,255,255,0.06)]"
+          className="absolute rounded-lg border border-white/20 shadow-[0_0_16px_rgba(255,255,255,0.06)] pointer-events-none"
           style={{
             left: `${bounds.x}px`,
             top: `${bounds.y}px`,
@@ -109,11 +109,7 @@ export function ZavorthGhostCursor({ state, className = '', onRollback }: Zavort
             height: `${bounds.height}px`,
             backdropFilter: 'contrast(1.02)',
           }}
-        >
-          <span className="absolute -top-4 left-0 rounded bg-zinc-950/90 px-1.5 py-0.2 text-[9px] font-mono tracking-wider text-zinc-400 border border-white/10">
-            {state?.targetElementId || 'AST'}
-          </span>
-        </motion.div>
+        />
       )}
 
       {/* Spring-Driven Cursor Container */}

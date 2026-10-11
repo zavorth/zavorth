@@ -385,6 +385,37 @@ function StudioAssemblyPill({ status, locale, t }: StudioAssemblyPillProps) {
   );
 }
 
+function getFriendlyElementLabel(
+  tag?: string,
+  stableId?: string,
+  t?: (key: string, fallback: string) => string,
+): string {
+  const normalizedTag = (tag || '').toLowerCase();
+  if (normalizedTag === 'h1' || normalizedTag === 'h2' || normalizedTag === 'h3' || normalizedTag === 'h4' || normalizedTag === 'h5' || normalizedTag === 'h6') {
+    return t ? t('studio.element.heading', 'Heading') : 'Heading';
+  }
+  if (normalizedTag === 'p') {
+    return t ? t('studio.element.paragraph', 'Paragraph') : 'Paragraph';
+  }
+  if (normalizedTag === 'button') {
+    return t ? t('studio.element.button', 'Button') : 'Button';
+  }
+  if (normalizedTag === 'img' || normalizedTag === 'image' || normalizedTag === 'svg') {
+    return t ? t('studio.element.image', 'Image') : 'Image';
+  }
+  if (normalizedTag === 'a' || normalizedTag === 'span') {
+    return t ? t('studio.element.text', 'Text') : 'Text';
+  }
+  if (normalizedTag === 'section' || normalizedTag === 'article' || normalizedTag === 'div') {
+    return t ? t('studio.element.container', 'Container') : 'Container';
+  }
+  if (stableId) {
+    const cleanId = stableId.replace(/^n_/, '').replace(/_/g, ' ');
+    return cleanId.charAt(0).toUpperCase() + cleanId.slice(1);
+  }
+  return t ? t('studio.element.generic', 'Element') : 'Element';
+}
+
 function downloadCanvasExport(format: 'file' | 'diff' | 'markdown' | 'json', code: string, markdown: string, diff: string, snapshot: CanvasWorkspaceSnapshot | null | undefined): void {
   if (typeof document === 'undefined') return;
   const content = format === 'markdown' ? markdown : format === 'diff' ? diff : format === 'json' ? JSON.stringify(snapshot || {}, null, 2) : code;
@@ -1018,6 +1049,72 @@ export function ZavorthControlCanvasPanel({
     'studio.assembly.tokens': 'Aplicando tokens...',
     'studio.assembly.a11y': 'Validando acessibilidade...',
     'studio.assembly.ready': 'Concluído',
+    'studio.element.heading': 'Título',
+    'studio.element.paragraph': 'Parágrafo',
+    'studio.element.button': 'Botão',
+    'studio.element.image': 'Imagem',
+    'studio.element.text': 'Texto',
+    'studio.element.container': 'Bloco',
+    'studio.element.generic': 'Elemento',
+    'studio.microInput.title': 'Editar elemento',
+    'studio.microInput.editElement': 'Editar elemento',
+    'studio.microInput.placeholder': 'O que você deseja alterar?',
+    'studio.microInput.apply': 'Aplicar',
+    'studio.microInput.cancel': 'Cancelar',
+    'studio.microInput.escToClose': 'Esc para fechar',
+    'studio.microInput.hint': 'Enter para confirmar · Esc para cancelar',
+  };
+
+  const studioEnTranslations: Record<string, string> = {
+    'studio.title': 'Zavorth Studio Workbench',
+    'studio.tabs.editor': 'Code Editor',
+    'studio.tabs.markdown': 'Live Markdown',
+    'studio.tabs.diff': 'Diff Viewer',
+    'studio.tabs.variants': 'Variants (3-Up)',
+    'studio.tabs.tokens': 'Design Tokens',
+    'studio.tabs.inspector': 'Inspector',
+    'studio.tabs.critique': 'UI Critique',
+    'studio.drawers.inspectorBtn': 'Inspect',
+    'studio.drawers.critiqueBtn': 'Review',
+    'studio.drawers.close': 'Close Drawer',
+    'studio.drawers.toggleInspector': 'Toggle Element Inspector Drawer',
+    'studio.drawers.toggleCritique': 'Toggle Accessibility Critique Drawer',
+    'studio.artboard.layout1up': 'Focus 1-Up',
+    'studio.artboard.layout3up': 'Comparative 3-Up',
+    'studio.artboard.layoutGrid': 'Gallery Grid',
+    'studio.artboard.zoomIn': 'Zoom In',
+    'studio.artboard.zoomOut': 'Zoom Out',
+    'studio.artboard.zoomReset': 'Reset Zoom (100%)',
+    'studio.verifier.ready': 'Ready',
+    'studio.composer.placeholder': 'Ask Zavorth to generate variants, tweak styling, or critique UI...',
+    'studio.composer.send': 'Send Command',
+    'studio.inspector.title': 'DOM Rail Element Inspector',
+    'studio.inspector.activeSelector': 'Active Target Selector',
+    'studio.inspector.activeProperties': 'Active Custom CSS Properties',
+    'studio.critique.title': 'UI Critique & Quality Governance',
+    'studio.critique.autoFix': 'Auto-Fix A11y (0 tokens)',
+    'studio.sidebar.critiqueTitle': 'Review & Quality',
+    'studio.sidebar.autoFix': 'Auto-Fix',
+    'studio.sidebar.inspectorTitle': 'Element Inspector',
+    'studio.sidebar.activeSelector': 'Active Selector',
+    'studio.assembly.layout': 'Creating layout...',
+    'studio.assembly.tokens': 'Applying tokens...',
+    'studio.assembly.a11y': 'Validating accessibility...',
+    'studio.assembly.ready': 'Ready',
+    'studio.element.heading': 'Heading',
+    'studio.element.paragraph': 'Paragraph',
+    'studio.element.button': 'Button',
+    'studio.element.image': 'Image',
+    'studio.element.text': 'Text',
+    'studio.element.container': 'Container',
+    'studio.element.generic': 'Element',
+    'studio.microInput.title': 'Edit element',
+    'studio.microInput.editElement': 'Edit element',
+    'studio.microInput.placeholder': 'What would you like to change?',
+    'studio.microInput.apply': 'Apply',
+    'studio.microInput.cancel': 'Cancel',
+    'studio.microInput.escToClose': 'Esc to close',
+    'studio.microInput.hint': 'Enter to apply · Esc to cancel',
   };
 
   const t = useCallback(
@@ -1025,9 +1122,14 @@ export function ZavorthControlCanvasPanel({
       if (typeof customT === 'function') {
         return customT(key, fallback);
       }
-      if (locale?.toLowerCase().startsWith('pt')) {
+      const effectiveLocale = locale || (typeof navigator !== 'undefined' ? navigator.language : 'en');
+      const isPt = Boolean(effectiveLocale?.toLowerCase().startsWith('pt'));
+      if (isPt) {
         const ptVal = studioPtTranslations[key];
         if (ptVal) return ptVal;
+      } else {
+        const enVal = studioEnTranslations[key];
+        if (enVal) return enVal;
       }
       if (typeof window !== 'undefined') {
         const windowI18n = (window as unknown as { ZavorthLocale?: { t?: (k: string) => string } }).ZavorthLocale;
@@ -1602,85 +1704,107 @@ export function ZavorthControlCanvasPanel({
 
           {/* Node badge & dimensions header */}
           <div
-            className="zv-bounding-box-header absolute -top-6 left-0 flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zinc-950/95 border border-white/10 backdrop-blur-md text-[11px] font-mono text-zinc-300 pointer-events-auto select-none shadow-sm"
+            className="zv-bounding-box-header absolute -top-8 left-0 flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-950/85 border border-white/12 backdrop-blur-xl text-[11px] font-sans text-zinc-300 pointer-events-auto select-none shadow-lg"
             data-testid="zv-bounding-box-badge"
           >
-            <span className="text-zinc-400 font-semibold uppercase">
-              {effectiveInspectedElement.tag || 'NODE'}
+            <span className="text-zinc-200 font-medium tracking-normal">
+              {getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}
             </span>
-            {effectiveInspectedElement.stableId && (
-              <span className="text-zinc-500 text-[10px]">
-                #{effectiveInspectedElement.stableId}
-              </span>
-            )}
-            <span className="text-zinc-500 text-[10px] pl-1 border-l border-white/10 tabular-nums">
+            <span className="text-zinc-500 text-[10px] pl-1.5 border-l border-white/10 tabular-nums font-mono">
               {effectiveInspectedElement.dimensions?.width ?? 280} × {effectiveInspectedElement.dimensions?.height ?? 44}
             </span>
 
             {/* Vector micro-icon trigger ⟡ attached to top */}
             <button
               type="button"
-              className="zv-selection-trigger-pin ml-1 p-0.5 text-zinc-400 hover:text-white transition-colors cursor-pointer rounded hover:bg-white/10"
+              className="zv-selection-trigger-pin ml-0.5 p-1 text-zinc-400 hover:text-white transition-all cursor-pointer rounded-full hover:bg-white/10"
               data-testid="zv-selection-trigger-pin"
-              title="Add instruction pin (Enter / Cmd+K)"
-              aria-label="Add instruction pin"
+              title={t('studio.microInput.editElement', 'Edit element')}
+              aria-label={t('studio.microInput.editElement', 'Edit element')}
               onClick={(e) => {
                 e.stopPropagation();
                 setIsMicroInputOpen(true);
               }}
             >
-              <span className="text-[12px] leading-none select-none font-bold">⟡</span>
+              <span className="text-[12px] leading-none select-none font-semibold text-zinc-300 hover:text-white">⟡</span>
             </button>
           </div>
 
           {/* Contextual Micro-Input for Instruction (Opens EXCLUSIVELY on intentional trigger) */}
           {isMicroInputOpen && (
             <div
-              className="zv-contextual-micro-input absolute top-[calc(100%+6px)] left-0 min-w-[280px] max-w-[340px] p-2 rounded-md bg-zinc-950/95 border border-white/10 backdrop-blur-md shadow-2xl pointer-events-auto z-50 select-text"
+              className="zv-contextual-micro-input absolute top-[calc(100%+8px)] left-0 min-w-[360px] max-w-[440px] p-3.5 rounded-2xl bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl pointer-events-auto z-50 select-text"
               data-testid="zv-contextual-micro-input"
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-white/10">
-                <div className="flex items-center gap-1 text-[10px] font-mono text-zinc-400">
-                  <span className="text-[11px]">⟡</span>
-                  <span>INSTRUCTION</span>
-                  <span className="text-zinc-600">·</span>
-                  <span className="text-zinc-500 truncate max-w-[120px]">
-                    {effectiveInspectedElement.stableId || effectiveInspectedElement.tag}
+              {/* Header: Human, clean, friendly, with element category and Esc shortcut */}
+              <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2 text-[12px] font-sans text-zinc-200 font-medium">
+                  <span className="text-zinc-400 text-[12px]">⟡</span>
+                  <span>{t('studio.microInput.title', 'Edit element')}</span>
+                  <span className="text-zinc-400 text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/8 font-normal">
+                    {getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-500">Esc to cancel</span>
-              </div>
-
-              <input
-                type="text"
-                autoFocus
-                className="zv-micro-input-field w-full px-2 py-1.5 bg-zinc-900/80 border border-white/10 rounded text-[11px] font-mono text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30"
-                data-testid="zv-micro-input-field"
-                placeholder="Type design instruction... (Enter to commit)"
-                value={microInputText}
-                onChange={(e) => setMicroInputText(e.target.value)}
-                onKeyDown={(e) => {
-                  e.stopPropagation();
-                  if (e.key === 'Escape') {
-                    e.preventDefault();
+                <button
+                  type="button"
+                  className="text-[11px] font-sans text-zinc-400 hover:text-zinc-200 transition-colors flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-white/10 cursor-pointer"
+                  onClick={() => {
                     setIsMicroInputOpen(false);
                     setMicroInputText('');
-                  } else if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
+                  }}
+                  title={t('studio.microInput.escToClose', 'Esc to close')}
+                >
+                  <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-white/10 text-zinc-300 font-sans border border-white/10 shadow-xs">Esc</kbd>
+                </button>
+              </div>
+
+              {/* Fluid sans-serif input with generous padding and friendly placeholder */}
+              <div className="relative">
+                <input
+                  type="text"
+                  autoFocus
+                  className="zv-micro-input-field w-full px-3.5 py-2.5 bg-white/[0.04] hover:bg-white/[0.06] focus:bg-white/[0.08] border border-white/10 focus:border-white/25 rounded-xl text-[13px] font-sans text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all shadow-inner"
+                  data-testid="zv-micro-input-field"
+                  placeholder={t('studio.microInput.placeholder', 'What would you like to change?')}
+                  value={microInputText}
+                  onChange={(e) => setMicroInputText(e.target.value)}
+                  onKeyDown={(e) => {
+                    e.stopPropagation();
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      setIsMicroInputOpen(false);
+                      setMicroInputText('');
+                    } else if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      if (microInputText.trim()) {
+                        void handleCommitMicroInput(microInputText.trim());
+                      }
+                    }
+                  }}
+                  onKeyUp={(e) => e.stopPropagation()}
+                  onKeyPress={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Footer: Clean shortcuts and Apply button */}
+              <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-white/[0.06] text-[11px] font-sans text-zinc-400">
+                <span className="text-[10.5px] text-zinc-400">
+                  {t('studio.microInput.hint', 'Enter to apply · Esc to cancel')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
                     if (microInputText.trim()) {
                       void handleCommitMicroInput(microInputText.trim());
                     }
-                  }
-                }}
-                onKeyUp={(e) => e.stopPropagation()}
-                onKeyPress={(e) => e.stopPropagation()}
-              />
-
-              <div className="flex items-center justify-between pt-1.5 mt-1 text-[10px] font-mono text-zinc-500">
-                <span>↵ commit</span>
-                <span>esc discard</span>
+                  }}
+                  className="zv-micro-input-commit-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11.5px] font-medium transition-all shadow-sm active:scale-95 cursor-pointer"
+                >
+                  <span>{t('studio.microInput.apply', 'Apply')}</span>
+                  <kbd className="px-1 py-0.2 rounded text-[10px] bg-white/15 text-zinc-200 font-sans">↵</kbd>
+                </button>
               </div>
             </div>
           )}
