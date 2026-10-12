@@ -3,58 +3,16 @@ import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type { Task } from '../contracts/TaskContract.js';
 import type { WorkflowRunSnapshot } from '../runtime/workflows/WorkflowRunService.js';
 
-export type WorkspaceContinuityWorkflowRun = {
-  workflowRunId: string | null;
-  workflow: string | null;
-  status: string | null;
-  operatorState: 'active' | 'closed';
-  operatorCloseReason: string | null;
-  checkpointCount: number;
-  lastEvent: string | null;
-  resumeStage: {
-    id: string | null;
-    label: string | null;
-    status: string | null;
-    reason: string | null;
-    prompt: string | null;
-  } | null;
-};
+import type {
+  WorkspaceContinuityAction,
+  WorkspaceContinuityContext,
+  WorkspaceContinuityWorkflowRun,
+} from '../domain/surface/domain/contracts/context/WorkspaceContinuity.js';
 
-export type WorkspaceContinuityAction = {
-  kind: 'resume_workflow' | 'open_latest_delivery' | 'approve_task';
-  label: string;
-  command: string;
-  reason: string | null;
-  workflowRunId?: string | null;
-  stageId?: string | null;
-  taskId?: string | null;
-};
-
-export type WorkspaceContinuityContext = {
-  titleHint: string | null;
-  operationalSummary: string | null;
-  operationalInsight: string | null;
-  responseStyle: string | null;
-  workflowRecommendation: {
-    workflow: string | null;
-    label: string | null;
-    reason: string | null;
-  } | null;
-  activeFocus: {
-    label: string | null;
-    reason: string | null;
-    taskId: string | null;
-    source: string | null;
-  } | null;
-  recentArtifact: {
-    name: string | null;
-    kind: string | null;
-    path: string | null;
-    taskId: string | null;
-  } | null;
-  workflowRun: WorkspaceContinuityWorkflowRun | null;
-  followupPrompt: string | null;
-  nextActions: WorkspaceContinuityAction[];
+export type {
+  WorkspaceContinuityAction,
+  WorkspaceContinuityContext,
+  WorkspaceContinuityWorkflowRun,
 };
 
 type TelegramSurfaceSummary = {

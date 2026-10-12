@@ -3,22 +3,13 @@ import path from 'path';
 import { config } from '../config/index.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
 import { logger } from '../logger.js';
+import type { SurfaceIdentityLinkRecord } from '../domain/surface/domain/contracts/context/SurfaceIdentity.js';
 
 type SurfaceIdentityState = {
   links: Record<string, string | SurfaceIdentityLinkRecord>;
 };
 
-export type SurfaceIdentityLinkRecord = {
-  principalId: string;
-  source: string;
-  sourceUserId: string;
-  linkedAt: string;
-  linkedBy: string | null;
-  verificationMethod: string | null;
-  status: 'active' | 'revoked';
-  chatId: string | null;
-  sessionId: string | null;
-};
+export type { SurfaceIdentityLinkRecord };
 
 type SurfaceIdentityOptions = {
   filePath?: string;

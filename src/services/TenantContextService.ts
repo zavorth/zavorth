@@ -82,7 +82,11 @@ interface TaskMetadataRecord {
   tenant_context: TenantMetadataOutput | null;
 }
 
-export type { TenantBoundary, TenantContext, TenantType };
+export type {
+  TenantBoundary,
+  TenantContext,
+  TenantType,
+} from '../domain/surface/domain/contracts/context/TenantContext.js';
 
 export class TenantContextService {
   private readonly runtime: TenantContextRuntime;
