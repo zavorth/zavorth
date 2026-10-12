@@ -1,7 +1,7 @@
 import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
 import type { ArtifactRecord } from '../../../../contracts/core/ArtifactContract.js';
-import { SurfaceIdentityService } from '../../../../services/SurfaceIdentityService.js';
+import { SurfaceIdentityService } from './context/SurfaceIdentityService.js';
 import {
   SessionContinuityService,
   type SessionContinuitySnapshot,
@@ -28,7 +28,7 @@ import {
 import {
   ExecutionLifecycleLinkService,
   type ExecutionLifecycleContextLink,
-} from '../../../../services/ExecutionLifecycleLinkService.js';
+} from './context/ExecutionLifecycleLinkService.js';
 import { GatewaySessionSnapshotSupport } from './GatewaySessionSnapshotSupport.js';
 
 import {

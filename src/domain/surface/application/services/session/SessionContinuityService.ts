@@ -10,12 +10,13 @@ import type {
 } from '../../../domain/contracts/context/SessionLifecycleCollaborators.js';
 import type { TenantContext } from '../../../domain/contracts/context/TenantContext.js';
 import { readRecord } from '../../../../../utils/metadataAccess.js';
+import { SurfaceIdentityService } from '../../../infrastructure/session/context/SurfaceIdentityService.js';
+import { TenantContextService } from '../../../infrastructure/session/context/TenantContextService.js';
+import { ExecutionLifecycleLinkService } from '../../../infrastructure/session/context/ExecutionLifecycleLinkService.js';
 import {
-  createDefaultExecutionLifecycleLinkBuilder,
-  createDefaultSurfaceIdentityResolver,
-  createDefaultTenantContextResolver,
-  defaultWorkspaceContinuityComposer,
-} from '../../../infrastructure/adapters/SessionLifecycleLegacyAdapters.js';
+  buildWorkspaceContinuityContext,
+  hasWorkspaceContinuitySignals,
+} from '../../../infrastructure/session/context/WorkspaceContinuityContext.js';
 
 type TaskManagerLike = {
   getRecentTasks?(limit?: number, userId?: string): Task[];
@@ -91,10 +92,13 @@ export class SessionContinuityService {
     runtime: SessionContinuityRuntime = {},
   ) {
     this.now = runtime.now || (() => new Date());
-    this.surfaceIdentity = runtime.surfaceIdentityService || createDefaultSurfaceIdentityResolver();
-    this.tenantContext = runtime.tenantContextService || createDefaultTenantContextResolver();
-    this.lifecycleLinks = runtime.executionLifecycleLinks || createDefaultExecutionLifecycleLinkBuilder();
-    this.workspaceContinuity = runtime.workspaceContinuity || defaultWorkspaceContinuityComposer;
+    this.surfaceIdentity = runtime.surfaceIdentityService || new SurfaceIdentityService();
+    this.tenantContext = runtime.tenantContextService || new TenantContextService();
+    this.lifecycleLinks = runtime.executionLifecycleLinks || new ExecutionLifecycleLinkService();
+    this.workspaceContinuity = runtime.workspaceContinuity || {
+      hasWorkspaceContinuitySignals,
+      buildWorkspaceContinuityContext,
+    };
   }
 
   public buildSnapshot(sessionId: string, chatId: string, userId: string): SessionContinuitySnapshot {

@@ -1,4 +1,4 @@
-import { SurfaceIdentityService } from '../../../../services/SurfaceIdentityService.js';
+import { SurfaceIdentityService } from './context/SurfaceIdentityService.js';
 import { GatewaySessionReadModelService } from './GatewaySessionReadModelService.js';
 import {
   SessionContinuityService,
@@ -22,7 +22,7 @@ import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/Workflo
 import {
   ExecutionLifecycleLinkService,
   type ExecutionLifecycleContextLink,
-} from '../../../../services/ExecutionLifecycleLinkService.js';
+} from './context/ExecutionLifecycleLinkService.js';
 
 type TaskManagerLike = ConstructorParameters<typeof SessionContinuityService>[0];
 
@@ -283,7 +283,7 @@ export class ZavorthSessionToolsService {
     for (const run of workflowRuns.slice(0, 4)) {
       const checkpointCount = Number(run.externalized_state?.checkpoint_count || 0);
       const integritySummary = checkpointCount
-        ? ` | ${checkpointCount} checkpoint(s)${run.externalized_state?.last_event ? ` | latest evento ${run.externalized_state.last_event}` : ''}`
+        ? ` | ${checkpointCount} checkpoint(s)${run.externalized_state?.last_event ? ` | latest event ${run.externalized_state.last_event}` : ''}`
         : '';
       entries.push({
         kind: 'workflow',

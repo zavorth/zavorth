@@ -42,6 +42,48 @@ function createRealtimeMock() {
   };
 }
 
+function createOperationalResponseDecision(requestedTools: string[]) {
+  return {
+    schemaVersion: 1,
+    mode: 'operation',
+    responsePath: 'agent-runtime',
+    requestedTools,
+    artifactPolicy: {
+      reason: 'operation-without-user-facing-artifact',
+      shouldCreateArtifact: false,
+      shouldShowArtifactInChat: false,
+    },
+    confidence: 'medium',
+    reason: 'Execute through the agent runtime (semantic-operational).',
+    sourceReason: 'semantic-operational',
+    target: { type: 'none', value: null },
+    diagnostics: {
+      semantic: true,
+      shouldExecute: true,
+      surface: 'web',
+      trustSlider: {
+        blocked: false,
+        decision: 'allow',
+        hostAllowed: false,
+        level: 'collaborator',
+        permissionBoundary: 'workspace-scoped',
+        permissionScope: 'none',
+        sandboxTier: 'workspace-scoped',
+      },
+      universalIntent: {
+        intent: 'research',
+        nextSafeAction: 'execute',
+        requiresClarification: false,
+        requiresPermission: false,
+        risk: 'safe',
+      },
+      uxIntent: null,
+    },
+    shouldCreateArtifact: false,
+    shouldShowArtifactInChat: false,
+  };
+}
+
 function createRuntime() {
   return {
     webUserId: 'web-user',
@@ -717,6 +759,9 @@ describe('WebAppConversationService natural-first routing', () => {
       getGatewaySessionTools: () => asPartial(({ sendToSession })),
       getSharedSurfaceCommandService: () => asPartial(sharedSurface),
       agentGateway,
+      surfaceOperationalIntentService: asPartial({
+        decideResponse: jest.fn(async () => createOperationalResponseDecision(['network_fetch'])),
+      }),
     });
 
     const result = await service.processChatSend({
@@ -880,6 +925,9 @@ describe('WebAppConversationService natural-first routing', () => {
       getGatewaySessionTools: () => asPartial(({ sendToSession })),
       getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
+      surfaceOperationalIntentService: asPartial({
+        decideResponse: jest.fn(async () => createOperationalResponseDecision(['shell.exec'])),
+      }),
     });
 
     const result = await service.processChatSend({

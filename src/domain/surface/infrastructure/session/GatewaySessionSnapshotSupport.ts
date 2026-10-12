@@ -2,11 +2,11 @@ import type { PermissionRequest } from '../../../../contracts/PermissionRequest.
 import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type { SessionContinuitySnapshot } from '../../application/services/session/SessionContinuityService.js';
-import { mergeWorkflowRunIntoWorkspaceContinuityContext } from '../../../../services/WorkspaceContinuityContext.js';
+import { mergeWorkflowRunIntoWorkspaceContinuityContext } from './context/WorkspaceContinuityContext.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import { asRecordLike, readList, readRecord, readString } from '../../../../utils/metadataAccess.js';
-import { SurfaceIdentityService } from '../../../../services/SurfaceIdentityService.js';
-import type { ExecutionLifecycleLinkService } from '../../../../services/ExecutionLifecycleLinkService.js';
+import { SurfaceIdentityService } from './context/SurfaceIdentityService.js';
+import type { ExecutionLifecycleLinkService } from './context/ExecutionLifecycleLinkService.js';
 import type { ToolRunRecord } from '../../../../services/ToolRunRecordService.js';
 import type {
   GatewaySessionListEntry,

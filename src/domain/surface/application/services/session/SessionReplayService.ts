@@ -8,7 +8,7 @@ import type {
   ExecutionLifecycleContextLink,
   ExecutionLifecycleLinkBuilder,
 } from '../../../domain/contracts/context/SessionLifecycleCollaborators.js';
-import { createDefaultExecutionLifecycleLinkBuilder } from '../../../infrastructure/adapters/SessionLifecycleLegacyAdapters.js';
+import { ExecutionLifecycleLinkService } from '../../../infrastructure/session/context/ExecutionLifecycleLinkService.js';
 
 type ReplayRecord = Record<string, unknown>;
 type ReplayTaskInput = SessionContinuityTask | ReplayRecord;
@@ -80,7 +80,7 @@ export class SessionReplayService {
 
   constructor(runtime: SessionReplayRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.lifecycleLinks = runtime.executionLifecycleLinks || createDefaultExecutionLifecycleLinkBuilder();
+    this.lifecycleLinks = runtime.executionLifecycleLinks || new ExecutionLifecycleLinkService();
   }
 
   public buildSnapshot(input: {

@@ -112,7 +112,7 @@ describe('ZavorthSessionToolsService', () => {
     expect(snapshot.history).toEqual(expect.arrayContaining([
       expect.objectContaining({
         id: 'wf-review-001',
-        summary: expect.stringContaining('ultimo evento stage_interrupted'),
+        summary: expect.stringContaining('latest event stage_interrupted'),
       }),
     ]));
   });
