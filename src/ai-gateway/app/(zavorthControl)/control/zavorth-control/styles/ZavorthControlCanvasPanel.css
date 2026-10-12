@@ -752,37 +752,6 @@
   box-sizing: border-box;
 }
 
-/* Google Stitch Dynamic Mesh Interactive Illumination */
-.zv-canvas-artboard-viewport::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.95) 1.5px, transparent 1.5px);
-  background-size: var(--zv-canvas-grid-dot-size);
-  mask-image: radial-gradient(340px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), black 0%, rgba(0, 0, 0, 0.5) 40%, transparent 75%);
-  -webkit-mask-image: radial-gradient(340px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), black 0%, rgba(0, 0, 0, 0.5) 40%, transparent 75%);
-  opacity: var(--zv-mouse-active, 0);
-  transition: opacity 0.25s ease;
-}
-
-/* Ambient spotlight aura following cursor across the grid */
-.zv-canvas-artboard-viewport::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background: radial-gradient(
-    480px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px),
-    rgba(59, 130, 246, 0.16) 0%,
-    rgba(139, 92, 246, 0.08) 40%,
-    transparent 75%
-  );
-  opacity: var(--zv-mouse-active, 0);
-  transition: opacity 0.25s ease;
-}
 
 .zv-canvas-viewport-device-bar {
   display: inline-flex;

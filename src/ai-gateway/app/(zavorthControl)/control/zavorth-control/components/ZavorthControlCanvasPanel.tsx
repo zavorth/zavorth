@@ -2074,11 +2074,6 @@ export function ZavorthControlCanvasPanel({
   }, [panOffset]);
 
   const handleCanvasMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--zv-mouse-x', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--zv-mouse-y', `${e.clientY - rect.top}px`);
-    e.currentTarget.style.setProperty('--zv-mouse-active', '1');
-
     if (isPanning) {
       setPanOffset({
         x: (e.clientX - panStartRef.current.x) * 0.85,
@@ -2095,8 +2090,7 @@ export function ZavorthControlCanvasPanel({
     }
   }, [isPanning]);
 
-  const handleCanvasMouseLeave = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    e.currentTarget.style.setProperty('--zv-mouse-active', '0');
+  const handleCanvasMouseLeave = useCallback(() => {
     if (isPanning) {
       setIsPanning(false);
       // Elastic snap-back to center!
