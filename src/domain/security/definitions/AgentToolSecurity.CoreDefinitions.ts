@@ -2,6 +2,30 @@ import type { AgentToolSecurityDefinition } from '../AgentSecurityPolicyEngine.j
 
 export const CORE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[] = [
   {
+    toolName: 'process.control',
+    surface: 'native-tool',
+    capabilities: ['execution', 'destructive', 'local-observation'],
+    defaultRisk: 'dangerous',
+    requiresConfirmation: true,
+    description: 'Inspects and terminates OS processes registered under the current agent-control session; out-of-tree kills are forbidden.',
+  },
+  {
+    toolName: 'terminal.session',
+    surface: 'native-tool',
+    capabilities: ['shell', 'execution', 'filesystem', 'local-observation'],
+    defaultRisk: 'dangerous',
+    requiresConfirmation: true,
+    description: 'Executes governed shell commands jailed to the session workspace with preemption and HITL escape admission.',
+  },
+  {
+    toolName: 'action.audit',
+    surface: 'native-tool',
+    capabilities: ['audit', 'local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Reads the durable causal event trail of a session from the SQLite journal (read-only).',
+  },
+  {
     toolName: 'get_datetime',
     surface: 'native-tool',
     capabilities: ['local-observation'],

@@ -10,6 +10,7 @@ import { registerCoreAutomationTools } from './bootstrapToolRuntime.Core.Automat
 import { registerCoreSessionTools } from './bootstrapToolRuntime.Core.Session.js';
 import { registerCoreAgentTools } from './bootstrapToolRuntime.Core.Agent.js';
 import { registerCoreSelfmodTools } from './bootstrapToolRuntime.Core.Selfmod.js';
+import { registerCoreControlTools } from './bootstrapToolRuntime.Core.Control.js';
 
 export function createUserModelMnemosBridge(): UserModelMnemosProceduralBridgeService {
   const projectRoot = runtimeConfig.projectRoot || process.cwd();
@@ -27,4 +28,5 @@ export function registerCoreTools(toolRegistry: ToolRegistry): void {
   registerCoreSessionTools(toolRegistry);
   registerCoreAgentTools(toolRegistry);
   registerCoreSelfmodTools(toolRegistry);
+  registerCoreControlTools(toolRegistry);
 }

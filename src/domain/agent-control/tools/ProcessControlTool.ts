@@ -36,6 +36,11 @@ export const processControlSchema = z
       .boolean()
       .default(false)
       .describe('When true, sends SIGKILL directly instead of the cooperative SIGTERM.'),
+    sessionId: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('Session owning the process inventory. Defaults to the active session from the execution context.'),
   })
   .superRefine((value, ctx) => {
     if (value.action === 'terminate' && (value.pid === undefined || !Number.isFinite(value.pid))) {
@@ -81,7 +86,7 @@ export class ProcessControlTool implements IZavorthTool {
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues.map((issue) => issue.message).join('; ') };
     }
-    const sessionId = extractSessionId(context);
+    const sessionId = parsed.data.sessionId ?? extractSessionId(context);
     if (!sessionId) {
       return { success: false, error: 'A sessionId must be provided in the execution context.' };
     }

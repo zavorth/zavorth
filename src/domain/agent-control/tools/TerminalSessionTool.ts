@@ -55,6 +55,11 @@ export const terminalSessionSchema = z.object({
     .boolean()
     .default(false)
     .describe('When false (default), out-of-workspace working directories are blocked immediately; when true, the escape is submitted to the human barrier for approval.'),
+  sessionId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('Session whose workspace jail governs the execution. Defaults to the active session from the execution context.'),
 });
 
 export interface TerminalSessionToolOptions {
@@ -94,7 +99,7 @@ export class TerminalSessionTool implements IZavorthTool {
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues.map((issue) => issue.message).join('; ') };
     }
-    const sessionId = extractSessionId(context);
+    const sessionId = parsed.data.sessionId ?? extractSessionId(context);
     if (!sessionId) {
       return { success: false, error: 'A sessionId must be provided in the execution context.' };
     }

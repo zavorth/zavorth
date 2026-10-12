@@ -1,4 +1,7 @@
 export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
+  { className: 'ProcessControlTool', toolName: 'process.control' },
+  { className: 'TerminalSessionTool', toolName: 'terminal.session' },
+  { className: 'ActionAuditTool', toolName: 'action.audit' },
   { className: 'UnifiedSearchTool', toolName: 'web_search' },
   { className: 'DeepSearchTool', toolName: 'deep_search' },
   { className: 'CreateFileTool', toolName: 'create_file' },
