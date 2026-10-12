@@ -30,13 +30,22 @@ type SkillArchiveManifest = {
   sourceLabel: string | null;
 };
 
+/**
+ * Legacy zero-arg construction fallback. Composition roots should inject the
+ * runtime config slice instead; this lazy read only fires when the optional
+ * constructor parameter is absent and is scheduled for M13 demolition.
+ */
+function loadCurationRuntimeConfig(): SkillCurationRuntimeConfig {
+  const { readProviderRuntimeConfig } = require('../../../../contracts/runtime/ProviderRuntimeConfigPort.js') as typeof import('../../../../contracts/runtime/ProviderRuntimeConfigPort.js');
+  return readProviderRuntimeConfig();
+}
 export class SkillCurationService {
   private readonly catalogService: SkillCatalogService;
   private readonly config: SkillCurationRuntimeConfig;
 
-  constructor(catalogService: SkillCatalogService | null | undefined, config: SkillCurationRuntimeConfig) {
+  constructor(catalogService?: SkillCatalogService, config?: SkillCurationRuntimeConfig) {
     this.catalogService = catalogService || new SkillCatalogService();
-    this.config = config;
+    this.config = config ?? loadCurationRuntimeConfig();
   }
 
   public getArchiveDir(): string {
