@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import {
   buildMarketplaceAuditCard,
   computeDirectorySha256,
-} from '../../../src/presentation/components/MarketplaceAuditCard.js';
+} from '../../../../../src/presentation/components/MarketplaceAuditCard.js';
 
 describe('MarketplaceAuditCard', () => {
   let tmpDir: string;

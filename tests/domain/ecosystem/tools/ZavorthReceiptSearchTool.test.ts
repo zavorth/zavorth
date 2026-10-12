@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthReceiptSearchTool } from '../../src/tools/ZavorthReceiptSearchTool';
+import { ZavorthReceiptSearchTool } from '../../../../src/tools/ZavorthReceiptSearchTool';
 
 describe('ZavorthReceiptSearchTool', () => {
   let tool: ZavorthReceiptSearchTool;

@@ -1,21 +1,21 @@
-import { CoreOrchestrator } from '../../src/core/CoreOrchestrator.js';
-import type { IMessageBroker, IMessageContext } from '../../src/contracts/IMessageBroker.js';
+import { CoreOrchestrator } from '../../../../../src/core/CoreOrchestrator.js';
+import type { IMessageBroker, IMessageContext } from '../../../../../src/contracts/IMessageBroker.js';
 import type {
   SurfaceApprovalDecisionOutcome,
   SurfaceApprovalDecisionRequest,
-} from '../../src/contracts/core/SurfaceApprovalDecisionContract.js';
-import type { ActionAdmission } from '../../src/domain/agent-control/AgentActionBarrier.js';
-import type { ChannelSemanticInteractionEvent } from '../../src/domain/channels/application/surface-ports/ChannelSurfaceOpsPort.js';
+} from '../../../../../src/contracts/core/SurfaceApprovalDecisionContract.js';
+import type { ActionAdmission } from '../../../../../src/domain/agent-control/AgentActionBarrier.js';
+import type { ChannelSemanticInteractionEvent } from '../../../../../src/domain/channels/application/surface-ports/ChannelSurfaceOpsPort.js';
 import {
   DiscordChannel,
   type DiscordChannelDeps,
-} from '../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
-import { MatrixGateway } from '../../src/gateways/channels/simple/MatrixGateway.js';
-import type { LogRepository } from '../../src/storage/LogRepository.js';
+} from '../../../../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
+import { MatrixGateway } from '../../../../../src/gateways/channels/simple/MatrixGateway.js';
+import type { LogRepository } from '../../../../../src/storage/LogRepository.js';
 import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,
-} from '../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../../../src/domain/surface/application/surface-projection/index.js';
 
 /**
  * Discord surface approval decision ingress (Phase C4.4 retarget).

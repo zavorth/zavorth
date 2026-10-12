@@ -1,5 +1,5 @@
-import { ChannelCommandParser } from '../../src/channels/commands/ChannelCommandParser';
-import { BotGateway } from '../../src/telegram/BotGateway';
+import { ChannelCommandParser } from '../../../../../../src/channels/commands/ChannelCommandParser';
+import { BotGateway } from '../../../../../../src/telegram/BotGateway';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

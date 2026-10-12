@@ -12,7 +12,7 @@ describe('Agent Services', () => {
   describe('AgentVoiceFlowService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/AgentVoiceFlowService');
+        const mod = await import('../../../../agent/src/AgentVoiceFlowService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -21,7 +21,7 @@ describe('Agent Services', () => {
   describe('EchoClientService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/EchoClientService');
+        const mod = await import('../../../../agent/src/EchoClientService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -30,7 +30,7 @@ describe('Agent Services', () => {
   describe('HotkeyService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/HotkeyService');
+        const mod = await import('../../../../agent/src/HotkeyService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -39,7 +39,7 @@ describe('Agent Services', () => {
   describe('HybridTtsService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/HybridTtsService');
+        const mod = await import('../../../../agent/src/HybridTtsService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -48,7 +48,7 @@ describe('Agent Services', () => {
   describe('MicGateService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/MicGateService');
+        const mod = await import('../../../../agent/src/MicGateService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -57,7 +57,7 @@ describe('Agent Services', () => {
   describe('OverlayService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/OverlayService');
+        const mod = await import('../../../../agent/src/OverlayService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -66,7 +66,7 @@ describe('Agent Services', () => {
   describe('SystrayService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/SystrayService');
+        const mod = await import('../../../../agent/src/SystrayService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -75,7 +75,7 @@ describe('Agent Services', () => {
   describe('TtsService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/TtsService');
+        const mod = await import('../../../../agent/src/TtsService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -84,7 +84,7 @@ describe('Agent Services', () => {
   describe('VoiceRecorderService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/VoiceRecorderService');
+        const mod = await import('../../../../agent/src/VoiceRecorderService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -93,7 +93,7 @@ describe('Agent Services', () => {
   describe('WakeWordService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/WakeWordService');
+        const mod = await import('../../../../agent/src/WakeWordService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -102,7 +102,7 @@ describe('Agent Services', () => {
   describe('WhisperService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/WhisperService');
+        const mod = await import('../../../../agent/src/WhisperService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -111,7 +111,7 @@ describe('Agent Services', () => {
   describe('ChimeService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/ChimeService');
+        const mod = await import('../../../../agent/src/ChimeService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -120,7 +120,7 @@ describe('Agent Services', () => {
   describe('ConfigService', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/ConfigService');
+        const mod = await import('../../../../agent/src/ConfigService');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -129,7 +129,7 @@ describe('Agent Services', () => {
   describe('EchoResponseParser', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/EchoResponseParser');
+        const mod = await import('../../../../agent/src/EchoResponseParser');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -138,7 +138,7 @@ describe('Agent Services', () => {
   describe('EchoTypes', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/EchoTypes');
+        const mod = await import('../../../../agent/src/EchoTypes');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -147,7 +147,7 @@ describe('Agent Services', () => {
   describe('i18n', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../agent/src/i18n');
+        const mod = await import('../../../../agent/src/i18n');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -158,7 +158,7 @@ describe('Runtime Agent Flows', () => {
   describe('AgentRunPolicyFlows', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../src/runtime/agent/AgentRunPolicyFlows');
+        const mod = await import('../../../../src/runtime/agent/AgentRunPolicyFlows');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -167,7 +167,7 @@ describe('Runtime Agent Flows', () => {
   describe('AgentRunSteeringFlows', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../src/runtime/agent/AgentRunSteeringFlows');
+        const mod = await import('../../../../src/runtime/agent/AgentRunSteeringFlows');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });

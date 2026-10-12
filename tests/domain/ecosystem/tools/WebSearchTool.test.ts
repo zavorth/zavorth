@@ -1,12 +1,12 @@
 jest.setTimeout(60000);
 
 import { search } from 'duck-duck-scrape';
-import { WebSearchTool } from '../../src/tools/WebSearchTool';
-import { SearchQueryService } from '../../src/services/SearchQueryService';
-import { NewsRssAdapter } from '../../src/adapters/search/NewsRssAdapter';
-import { DuckDuckGoSearchAdapter } from '../../src/adapters/search/DuckDuckGoSearchAdapter';
-import type { ISemanticIntentClassifier, IRelevanceScorer } from '../../src/contracts/search/SemanticIntentContract';
-import type { SemanticIntent, SemanticIntentClassifierInput, RelevanceScorerInput, RelevanceScore } from '../../src/contracts/search/SemanticIntentContract';
+import { WebSearchTool } from '../../../../src/tools/WebSearchTool';
+import { SearchQueryService } from '../../../../src/services/SearchQueryService';
+import { NewsRssAdapter } from '../../../../src/adapters/search/NewsRssAdapter';
+import { DuckDuckGoSearchAdapter } from '../../../../src/adapters/search/DuckDuckGoSearchAdapter';
+import type { ISemanticIntentClassifier, IRelevanceScorer } from '../../../../src/contracts/search/SemanticIntentContract';
+import type { SemanticIntent, SemanticIntentClassifierInput, RelevanceScorerInput, RelevanceScore } from '../../../../src/contracts/search/SemanticIntentContract';
 
 jest.mock('duck-duck-scrape', () => ({
   SafeSearchType: { MODERATE: 'moderate' },
@@ -62,16 +62,16 @@ function rssOnly(rss: string): FetchRoute {
 }
 
 function makeTool(intent: SemanticIntent, fetcher?: typeof fetch, relevance: IRelevanceScorer = makeRelevanceScorer('relevant')): WebSearchTool {
-  const adapters: Array<import('../../src/contracts/search/SearchAdapterContract').ISearchAdapter> = [
+  const adapters: Array<import('../../../../src/contracts/search/SearchAdapterContract').ISearchAdapter> = [
     new NewsRssAdapter({ httpFetch: fetcher }),
     new DuckDuckGoSearchAdapter({ httpFetch: fetcher }),
   ];
   const service = new SearchQueryService({
     intentClassifier: makeIntentClassifier(intent),
     relevanceScorer: relevance,
-    adapters: adapters as unknown as import('../../src/services/SearchQueryService').SearchQueryServiceOptions['adapters'],
+    adapters: adapters as unknown as import('../../../../src/services/SearchQueryService').SearchQueryServiceOptions['adapters'],
   });
-  return new WebSearchTool({ service: service as unknown as import('../../src/services/SearchQueryService').SearchQueryService });
+  return new WebSearchTool({ service: service as unknown as import('../../../../src/services/SearchQueryService').SearchQueryService });
 }
 
 function fixedDate(iso: string): void {

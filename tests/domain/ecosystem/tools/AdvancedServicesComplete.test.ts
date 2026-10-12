@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DataPipelineService } from '../../src/services/plugins/DataPipelineService';
-import { ZavorthPluginMarketplaceService } from '../../src/services/plugins/ZavorthPluginMarketplaceService';
-import { NotificationCenterService } from '../../src/services/plugins/NotificationCenterService';
-import { VersionControlService } from '../../src/services/plugins/VersionControlService';
-import { AutoSkillGeneratorService } from '../../src/services/plugins/AutoSkillGeneratorService';
+import { DataPipelineService } from '../../../../src/services/plugins/DataPipelineService';
+import { ZavorthPluginMarketplaceService } from '../../../../src/services/plugins/ZavorthPluginMarketplaceService';
+import { NotificationCenterService } from '../../../../src/services/plugins/NotificationCenterService';
+import { VersionControlService } from '../../../../src/services/plugins/VersionControlService';
+import { AutoSkillGeneratorService } from '../../../../src/services/plugins/AutoSkillGeneratorService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'advanced-'));
 

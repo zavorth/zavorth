@@ -2,8 +2,8 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import * as http from 'node:http';
 
-import { McpTransportFactory } from '../../src/mcp/McpTransportFactory.js';
-import { ZavorthMcpClient } from '../../src/mcp/ZavorthMcpClient.js';
+import { McpTransportFactory } from '../../../../src/mcp/McpTransportFactory.js';
+import { ZavorthMcpClient } from '../../../../src/mcp/ZavorthMcpClient.js';
 
 describe('MCP universal transport — real streamable-http fixture', () => {
   let httpServer: HttpServer | null = null;

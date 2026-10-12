@@ -1,7 +1,7 @@
 
-import { DateTimeTool } from '../../src/tools/DateTimeTool';
-import { ToolRegistry } from '../../src/tools/ToolRegistry';
-import { createMcpAgentToolSecurityDefinition } from '../../src/security/AgentToolSecurityCatalog';
+import { DateTimeTool } from '../../../../src/tools/DateTimeTool';
+import { ToolRegistry } from '../../../../src/tools/ToolRegistry';
+import { createMcpAgentToolSecurityDefinition } from '../../../../src/security/AgentToolSecurityCatalog';
 
 describe('ToolRegistry security catalog', () => {
   it('attaches explicit security metadata to native tools', () => {
@@ -37,7 +37,7 @@ describe('ToolRegistry security catalog', () => {
           parameters: this.parameters,
         };
       },
-    } as unknown as import('../../src/tools/BaseTool').BaseTool);
+    } as unknown as import('../../../../src/tools/BaseTool').BaseTool);
 
     const definition = registry.getToolSecurityDefinition('brand_new_tool');
 
@@ -73,7 +73,7 @@ describe('ToolRegistry security catalog', () => {
             parameters: this.parameters,
           };
         },
-      } as unknown as import('../../src/tools/BaseTool').BaseTool,
+      } as unknown as import('../../../../src/tools/BaseTool').BaseTool,
       createMcpAgentToolSecurityDefinition('browser_click'),
     );
 

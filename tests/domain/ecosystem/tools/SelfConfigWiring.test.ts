@@ -1,18 +1,18 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
-import { wireSelfConfigToolRuntime } from '../../src/bootstrap/selfConfigWiring.js';
+import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
+import { wireSelfConfigToolRuntime } from '../../../../src/bootstrap/selfConfigWiring.js';
 import {
   clearApprovalReceiptSinks,
   getUnifiedApprovalHarness,
   resetUnifiedApprovalHarness,
-} from '../../src/services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../../src/services/approval/UnifiedApprovalHarnessService.js';
 import {
   getSystemLifecycleBus,
   resetSystemLifecycleBus,
-} from '../../src/services/lifecycle/SystemLifecycleBus.js';
-import type { SystemLifecycleEvents } from '../../src/services/lifecycle/SystemLifecycleBus.js';
+} from '../../../../src/services/lifecycle/SystemLifecycleBus.js';
+import type { SystemLifecycleEvents } from '../../../../src/services/lifecycle/SystemLifecycleBus.js';
 
 describe('SelfConfig bootstrap wiring', () => {
   let tmp: string;

@@ -1,4 +1,4 @@
-import { TelegramFunController } from '../../../src/telegram/controllers/TelegramFunController';
+import { TelegramFunController } from '../../../../../../../src/telegram/controllers/TelegramFunController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

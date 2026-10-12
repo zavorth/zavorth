@@ -1,5 +1,5 @@
-import { ZavorthMcpDoctorTool } from '../../src/tools/ZavorthMcpDoctorTool.js';
-import { McpServerDoctorService } from '../../src/services/mcp/McpServerDoctorService.js';
+import { ZavorthMcpDoctorTool } from '../../../../src/tools/ZavorthMcpDoctorTool.js';
+import { McpServerDoctorService } from '../../../../src/services/mcp/McpServerDoctorService.js';
 
 function seedRegistry() {
   McpServerDoctorService.reset();

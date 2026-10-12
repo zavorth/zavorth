@@ -1,14 +1,14 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../src/config/index';
-import { VideoHandler } from '../../src/services/media/VideoHandler';
-import { VideoHandlerFetchSupport } from '../../src/services/media/video-handler/VideoHandlerFetchSupport';
-import { VideoHandlerHelpers } from '../../src/services/media/video-handler/VideoHandlerHelpers';
+import { config } from '../../../../../../src/config/index';
+import { VideoHandler } from '../../../../../../src/services/media/VideoHandler';
+import { VideoHandlerFetchSupport } from '../../../../../../src/services/media/video-handler/VideoHandlerFetchSupport';
+import { VideoHandlerHelpers } from '../../../../../../src/services/media/video-handler/VideoHandlerHelpers';
 import {
   MAX_REMOTE_DOWNLOAD_BYTES,
   MAX_TRANSCRIPT_EXCERPT_CHARS,
-} from '../../src/services/media/video-handler/VideoHandlerTypes';
+} from '../../../../../../src/services/media/video-handler/VideoHandlerTypes';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -17,7 +17,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/domain/security/SafeFetchService.js', () => ({
+jest.mock('../../../../../../src/domain/security/SafeFetchService.js', () => ({
   safeFetch: jest.fn().mockImplementation(async (url: string, init?: unknown) => {
     return globalThis.fetch(url, init);
   }),

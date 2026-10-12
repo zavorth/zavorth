@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ImageGenComfyUITool } from '../../src/services/plugins/ImageGenComfyUITool';
-import { MemoryQdrantService } from '../../src/services/plugins/MemoryQdrantService';
-import { DiskCleanupService } from '../../src/services/plugins/DiskCleanupService';
-import { CodexSupervisorService } from '../../src/services/plugins/CodexSupervisorService';
+import { ImageGenComfyUITool } from '../../../../src/services/plugins/ImageGenComfyUITool';
+import { MemoryQdrantService } from '../../../../src/services/plugins/MemoryQdrantService';
+import { DiskCleanupService } from '../../../../src/services/plugins/DiskCleanupService';
+import { CodexSupervisorService } from '../../../../src/services/plugins/CodexSupervisorService';
 
 describe('ImageGenComfyUITool', () => {
   const tool = new ImageGenComfyUITool();

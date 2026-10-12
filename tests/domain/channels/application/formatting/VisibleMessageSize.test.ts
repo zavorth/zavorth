@@ -1,4 +1,4 @@
-import { estimateVisibleMessageSize } from '../../src/channels/formatting/visibleMessageSize.js';
+import { estimateVisibleMessageSize } from '../../../../../src/channels/formatting/visibleMessageSize.js';
 
 describe('visible message size estimator', () => {
   it('counts plain prose verbatim', () => {

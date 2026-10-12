@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { ZavorthActionTool } from '../../src/tools/ZavorthActionTool';
+import { ZavorthActionTool } from '../../../../src/tools/ZavorthActionTool';
 
 function makeRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-action-tool-'));

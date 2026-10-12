@@ -1,4 +1,4 @@
-import { LicensePolicyService } from '../../src/skills/LicensePolicyService.js';
+import { LicensePolicyService } from '../../../../src/skills/LicensePolicyService.js';
 
 describe('LicensePolicyService', () => {
   it('treats MIT as permissive when the evidence is strong', () => {

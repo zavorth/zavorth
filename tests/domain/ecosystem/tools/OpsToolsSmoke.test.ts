@@ -1,10 +1,10 @@
-import { ZavorthDockerComposeTool } from '../../src/tools/ZavorthDockerComposeTool';
-import { ZavorthCodeIntelligenceTool } from '../../src/tools/ZavorthCodeIntelligenceTool';
-import { ZavorthSshTunnelTool } from '../../src/tools/ZavorthSshTunnelTool';
-import { ZavorthChartGeneratorTool } from '../../src/tools/ZavorthChartGeneratorTool';
-import { ZavorthFileWatcherTool } from '../../src/tools/ZavorthFileWatcherTool';
-import { ZavorthNetworkTool } from '../../src/tools/ZavorthNetworkTool';
-import { ZavorthWebhookReceiverTool } from '../../src/tools/ZavorthWebhookReceiverTool';
+import { ZavorthDockerComposeTool } from '../../../../src/tools/ZavorthDockerComposeTool';
+import { ZavorthCodeIntelligenceTool } from '../../../../src/tools/ZavorthCodeIntelligenceTool';
+import { ZavorthSshTunnelTool } from '../../../../src/tools/ZavorthSshTunnelTool';
+import { ZavorthChartGeneratorTool } from '../../../../src/tools/ZavorthChartGeneratorTool';
+import { ZavorthFileWatcherTool } from '../../../../src/tools/ZavorthFileWatcherTool';
+import { ZavorthNetworkTool } from '../../../../src/tools/ZavorthNetworkTool';
+import { ZavorthWebhookReceiverTool } from '../../../../src/tools/ZavorthWebhookReceiverTool';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

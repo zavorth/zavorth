@@ -12,7 +12,7 @@ describe('Provider Tools', () => {
   describe('ProviderNovitaTool', () => {
     it('loads module', async () => {
       try {
-        const { ProviderNovitaTool } = await import('../../src/tools/ProviderNovitaTool');
+        const { ProviderNovitaTool } = await import('../../../../src/tools/ProviderNovitaTool');
         expect(ProviderNovitaTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -21,7 +21,7 @@ describe('Provider Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { ProviderNovitaTool } = await import('../../src/tools/ProviderNovitaTool');
+        const { ProviderNovitaTool } = await import('../../../../src/tools/ProviderNovitaTool');
         const tool = new ProviderNovitaTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_novita');
@@ -32,7 +32,7 @@ describe('Provider Tools', () => {
 
     it('has description', async () => {
       try {
-        const { ProviderNovitaTool } = await import('../../src/tools/ProviderNovitaTool');
+        const { ProviderNovitaTool } = await import('../../../../src/tools/ProviderNovitaTool');
         const tool = new ProviderNovitaTool();
         expect(tool.description).toBeTruthy();
       } catch {
@@ -42,7 +42,7 @@ describe('Provider Tools', () => {
 
     it('has parameters', async () => {
       try {
-        const { ProviderNovitaTool } = await import('../../src/tools/ProviderNovitaTool');
+        const { ProviderNovitaTool } = await import('../../../../src/tools/ProviderNovitaTool');
         const tool = new ProviderNovitaTool();
         expect(tool.parameters).toBeDefined();
       } catch {
@@ -54,7 +54,7 @@ describe('Provider Tools', () => {
   describe('ProviderReplicateTool', () => {
     it('loads module', async () => {
       try {
-        const { ProviderReplicateTool } = await import('../../src/tools/ProviderReplicateTool');
+        const { ProviderReplicateTool } = await import('../../../../src/tools/ProviderReplicateTool');
         expect(ProviderReplicateTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -63,7 +63,7 @@ describe('Provider Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { ProviderReplicateTool } = await import('../../src/tools/ProviderReplicateTool');
+        const { ProviderReplicateTool } = await import('../../../../src/tools/ProviderReplicateTool');
         const tool = new ProviderReplicateTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_replicate');
@@ -76,7 +76,7 @@ describe('Provider Tools', () => {
   describe('ProviderHuggingFaceTool', () => {
     it('loads module', async () => {
       try {
-        const { ProviderHuggingFaceTool } = await import('../../src/tools/ProviderHuggingFaceTool');
+        const { ProviderHuggingFaceTool } = await import('../../../../src/tools/ProviderHuggingFaceTool');
         expect(ProviderHuggingFaceTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -85,7 +85,7 @@ describe('Provider Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { ProviderHuggingFaceTool } = await import('../../src/tools/ProviderHuggingFaceTool');
+        const { ProviderHuggingFaceTool } = await import('../../../../src/tools/ProviderHuggingFaceTool');
         const tool = new ProviderHuggingFaceTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_huggingface');
@@ -100,7 +100,7 @@ describe('Search Tools', () => {
   describe('SearchExaService', () => {
     it('loads module', async () => {
       try {
-        const { SearchExaService } = await import('../../src/services/plugins/SearchExaService');
+        const { SearchExaService } = await import('../../../../src/services/plugins/SearchExaService');
         expect(SearchExaService).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -109,7 +109,7 @@ describe('Search Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { SearchExaService } = await import('../../src/services/plugins/SearchExaService');
+        const { SearchExaService } = await import('../../../../src/services/plugins/SearchExaService');
         const svc = new SearchExaService();
         expect(svc).toBeDefined();
       } catch {
@@ -121,7 +121,7 @@ describe('Search Tools', () => {
   describe('SearchSearXNGTool', () => {
     it('loads module', async () => {
       try {
-        const { SearchSearXNGTool } = await import('../../src/tools/SearchSearXNGTool');
+        const { SearchSearXNGTool } = await import('../../../../src/tools/SearchSearXNGTool');
         expect(SearchSearXNGTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -130,7 +130,7 @@ describe('Search Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { SearchSearXNGTool } = await import('../../src/tools/SearchSearXNGTool');
+        const { SearchSearXNGTool } = await import('../../../../src/tools/SearchSearXNGTool');
         const tool = new SearchSearXNGTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_searxng');
@@ -145,7 +145,7 @@ describe('Media Tools', () => {
   describe('ImageGenFalTool', () => {
     it('loads module', async () => {
       try {
-        const { ImageGenFalTool } = await import('../../src/tools/ImageGenFalTool');
+        const { ImageGenFalTool } = await import('../../../../src/tools/ImageGenFalTool');
         expect(ImageGenFalTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -154,7 +154,7 @@ describe('Media Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { ImageGenFalTool } = await import('../../src/tools/ImageGenFalTool');
+        const { ImageGenFalTool } = await import('../../../../src/tools/ImageGenFalTool');
         const tool = new ImageGenFalTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_fal');
@@ -167,7 +167,7 @@ describe('Media Tools', () => {
   describe('ImageGenComfyUITool', () => {
     it('loads module', async () => {
       try {
-        const { ImageGenComfyUITool } = await import('../../src/tools/ImageGenComfyUITool');
+        const { ImageGenComfyUITool } = await import('../../../../src/tools/ImageGenComfyUITool');
         expect(ImageGenComfyUITool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -176,7 +176,7 @@ describe('Media Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { ImageGenComfyUITool } = await import('../../src/tools/ImageGenComfyUITool');
+        const { ImageGenComfyUITool } = await import('../../../../src/tools/ImageGenComfyUITool');
         const tool = new ImageGenComfyUITool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_comfyui');
@@ -189,7 +189,7 @@ describe('Media Tools', () => {
   describe('VideoGenRunwayTool', () => {
     it('loads module', async () => {
       try {
-        const { VideoGenRunwayTool } = await import('../../src/tools/VideoGenRunwayTool');
+        const { VideoGenRunwayTool } = await import('../../../../src/tools/VideoGenRunwayTool');
         expect(VideoGenRunwayTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -198,7 +198,7 @@ describe('Media Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { VideoGenRunwayTool } = await import('../../src/tools/VideoGenRunwayTool');
+        const { VideoGenRunwayTool } = await import('../../../../src/tools/VideoGenRunwayTool');
         const tool = new VideoGenRunwayTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_runway');
@@ -211,7 +211,7 @@ describe('Media Tools', () => {
   describe('SpotifyPlayerTool', () => {
     it('loads module', async () => {
       try {
-        const { SpotifyPlayerTool } = await import('../../src/tools/SpotifyPlayerTool');
+        const { SpotifyPlayerTool } = await import('../../../../src/tools/SpotifyPlayerTool');
         expect(SpotifyPlayerTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -220,7 +220,7 @@ describe('Media Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { SpotifyPlayerTool } = await import('../../src/tools/SpotifyPlayerTool');
+        const { SpotifyPlayerTool } = await import('../../../../src/tools/SpotifyPlayerTool');
         const tool = new SpotifyPlayerTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_spotify');
@@ -235,7 +235,7 @@ describe('Web Tools', () => {
   describe('WebFirecrawlTool', () => {
     it('loads module', async () => {
       try {
-        const { WebFirecrawlTool } = await import('../../src/tools/WebFirecrawlTool');
+        const { WebFirecrawlTool } = await import('../../../../src/tools/WebFirecrawlTool');
         expect(WebFirecrawlTool).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -244,7 +244,7 @@ describe('Web Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { WebFirecrawlTool } = await import('../../src/tools/WebFirecrawlTool');
+        const { WebFirecrawlTool } = await import('../../../../src/tools/WebFirecrawlTool');
         const tool = new WebFirecrawlTool();
         expect(tool).toBeDefined();
         expect(tool.name).toBe('zavorth_firecrawl');
@@ -259,7 +259,7 @@ describe('Security Tools', () => {
   describe('SecurityGuidanceService', () => {
     it('loads module', async () => {
       try {
-        const { SecurityGuidanceService } = await import('../../src/services/plugins/SecurityGuidanceService');
+        const { SecurityGuidanceService } = await import('../../../../src/services/plugins/SecurityGuidanceService');
         expect(SecurityGuidanceService).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -268,7 +268,7 @@ describe('Security Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { SecurityGuidanceService } = await import('../../src/services/plugins/SecurityGuidanceService');
+        const { SecurityGuidanceService } = await import('../../../../src/services/plugins/SecurityGuidanceService');
         const svc = new SecurityGuidanceService();
         expect(svc).toBeDefined();
       } catch {
@@ -282,7 +282,7 @@ describe('Browser Tools', () => {
   describe('BrowserPlaywrightService', () => {
     it('loads module', async () => {
       try {
-        const { BrowserPlaywrightService } = await import('../../src/services/plugins/BrowserPlaywrightService');
+        const { BrowserPlaywrightService } = await import('../../../../src/services/plugins/BrowserPlaywrightService');
         expect(BrowserPlaywrightService).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -291,7 +291,7 @@ describe('Browser Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { BrowserPlaywrightService } = await import('../../src/services/plugins/BrowserPlaywrightService');
+        const { BrowserPlaywrightService } = await import('../../../../src/services/plugins/BrowserPlaywrightService');
         const svc = new BrowserPlaywrightService();
         expect(svc).toBeDefined();
       } catch {
@@ -305,7 +305,7 @@ describe('System Tools', () => {
   describe('DiskCleanupService', () => {
     it('loads module', async () => {
       try {
-        const { DiskCleanupService } = await import('../../src/services/plugins/DiskCleanupService');
+        const { DiskCleanupService } = await import('../../../../src/services/plugins/DiskCleanupService');
         expect(DiskCleanupService).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -314,7 +314,7 @@ describe('System Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { DiskCleanupService } = await import('../../src/services/plugins/DiskCleanupService');
+        const { DiskCleanupService } = await import('../../../../src/services/plugins/DiskCleanupService');
         const svc = new DiskCleanupService();
         expect(svc).toBeDefined();
       } catch {
@@ -326,7 +326,7 @@ describe('System Tools', () => {
   describe('CodexSupervisorService', () => {
     it('loads module', async () => {
       try {
-        const { CodexSupervisorService } = await import('../../src/services/plugins/CodexSupervisorService');
+        const { CodexSupervisorService } = await import('../../../../src/services/plugins/CodexSupervisorService');
         expect(CodexSupervisorService).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -335,7 +335,7 @@ describe('System Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { CodexSupervisorService } = await import('../../src/services/plugins/CodexSupervisorService');
+        const { CodexSupervisorService } = await import('../../../../src/services/plugins/CodexSupervisorService');
         const svc = new CodexSupervisorService();
         expect(svc).toBeDefined();
       } catch {
@@ -347,7 +347,7 @@ describe('System Tools', () => {
   describe('MemoryQdrantService', () => {
     it('loads module', async () => {
       try {
-        const { MemoryQdrantService } = await import('../../src/services/plugins/MemoryQdrantService');
+        const { MemoryQdrantService } = await import('../../../../src/services/plugins/MemoryQdrantService');
         expect(MemoryQdrantService).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -356,7 +356,7 @@ describe('System Tools', () => {
 
     it('creates instance', async () => {
       try {
-        const { MemoryQdrantService } = await import('../../src/services/plugins/MemoryQdrantService');
+        const { MemoryQdrantService } = await import('../../../../src/services/plugins/MemoryQdrantService');
         const svc = new MemoryQdrantService();
         expect(svc).toBeDefined();
       } catch {

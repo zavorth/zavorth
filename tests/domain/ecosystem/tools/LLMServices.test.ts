@@ -1,7 +1,7 @@
-import { LLMRouterService } from '../../src/services/plugins/LLMRouterService';
-import { ContextCompressorService } from '../../src/services/plugins/ContextCompressorService';
-import { ReasoningEffortService } from '../../src/services/plugins/ReasoningEffortService';
-import { PromptCacheService } from '../../src/services/plugins/PromptCacheService';
+import { LLMRouterService } from '../../../../src/services/plugins/LLMRouterService';
+import { ContextCompressorService } from '../../../../src/services/plugins/ContextCompressorService';
+import { ReasoningEffortService } from '../../../../src/services/plugins/ReasoningEffortService';
+import { PromptCacheService } from '../../../../src/services/plugins/PromptCacheService';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

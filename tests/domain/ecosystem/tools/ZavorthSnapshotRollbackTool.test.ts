@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { ZavorthSnapshotRollbackTool } from '../../src/tools/ZavorthSnapshotRollbackTool';
-import { ZavorthSnapshotRollbackService } from '../../src/services/snapshot/ZavorthSnapshotRollbackService';
+import { ZavorthSnapshotRollbackTool } from '../../../../src/tools/ZavorthSnapshotRollbackTool';
+import { ZavorthSnapshotRollbackService } from '../../../../src/services/snapshot/ZavorthSnapshotRollbackService';
 
 describe('ZavorthSnapshotRollbackTool', () => {
   let tool: ZavorthSnapshotRollbackTool;

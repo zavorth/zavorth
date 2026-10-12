@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthMultiRepoTool } from '../../src/tools/ZavorthMultiRepoTool';
-import { ZavorthDocProviderTool } from '../../src/tools/ZavorthDocProviderTool';
-import { ZavorthPromptLibraryTool } from '../../src/tools/ZavorthPromptLibraryTool';
-import { ZavorthTokenBudgetTool } from '../../src/tools/ZavorthTokenBudgetTool';
-import { ZavorthMemoryGraphTool } from '../../src/tools/ZavorthMemoryGraphTool';
+import { ZavorthMultiRepoTool } from '../../../../src/tools/ZavorthMultiRepoTool';
+import { ZavorthDocProviderTool } from '../../../../src/tools/ZavorthDocProviderTool';
+import { ZavorthPromptLibraryTool } from '../../../../src/tools/ZavorthPromptLibraryTool';
+import { ZavorthTokenBudgetTool } from '../../../../src/tools/ZavorthTokenBudgetTool';
+import { ZavorthMemoryGraphTool } from '../../../../src/tools/ZavorthMemoryGraphTool';
 
 describe('ZavorthMultiRepoTool', () => {
   let tool: ZavorthMultiRepoTool;

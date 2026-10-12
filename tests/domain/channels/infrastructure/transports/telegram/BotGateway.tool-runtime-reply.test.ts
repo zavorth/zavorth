@@ -1,4 +1,4 @@
-import { buildSharedSurfaceTelegramContext } from '../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
+import { buildSharedSurfaceTelegramContext } from '../../../../../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

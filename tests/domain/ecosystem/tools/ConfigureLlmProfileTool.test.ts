@@ -2,13 +2,13 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../src/config/index';
-import { ConfigureLlmProfileTool } from '../../src/tools/ConfigureLlmProfileTool';
-import { ProviderFactory } from '../../src/providers/ProviderFactory';
-import { providerCatalogRegistry } from '../../src/services/providers/catalog/ProviderCatalogRegistry';
-import { ProviderOnboardingService } from '../../src/services/providers/catalog/ProviderOnboardingService';
-import { createMinimalProviderIntegrationManifest } from '../../src/services/providers/catalog/ProviderIntegrationManifest';
-import type { ProviderAutoDiscoveryResult, ProviderAutoDiscoveryService } from '../../src/services/providers/catalog/ProviderAutoDiscoveryService';
+import { config } from '../../../../src/config/index';
+import { ConfigureLlmProfileTool } from '../../../../src/tools/ConfigureLlmProfileTool';
+import { ProviderFactory } from '../../../../src/providers/ProviderFactory';
+import { providerCatalogRegistry } from '../../../../src/services/providers/catalog/ProviderCatalogRegistry';
+import { ProviderOnboardingService } from '../../../../src/services/providers/catalog/ProviderOnboardingService';
+import { createMinimalProviderIntegrationManifest } from '../../../../src/services/providers/catalog/ProviderIntegrationManifest';
+import type { ProviderAutoDiscoveryResult, ProviderAutoDiscoveryService } from '../../../../src/services/providers/catalog/ProviderAutoDiscoveryService';
 
 describe('ConfigureLlmProfileTool', () => {
   const originalProvider = config.llmProvider;

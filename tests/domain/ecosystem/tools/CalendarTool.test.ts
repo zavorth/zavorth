@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { CalendarTool } from '../../src/tools/CalendarTool';
+import { CalendarTool } from '../../../../src/tools/CalendarTool';
 
 describe('CalendarTool', () => {
   let tool: CalendarTool;

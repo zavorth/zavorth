@@ -1,5 +1,5 @@
-import { SkillBrowserService } from '../../src/skills/marketplace/SkillBrowserService';
-import type { SkillSourceConfig } from '../../src/skills/marketplace/SkillBrowserService';
+import { SkillBrowserService } from '../../../../src/skills/marketplace/SkillBrowserService';
+import type { SkillSourceConfig } from '../../../../src/skills/marketplace/SkillBrowserService';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

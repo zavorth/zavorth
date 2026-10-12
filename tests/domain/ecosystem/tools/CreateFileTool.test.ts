@@ -2,11 +2,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { CreateFileTool } from '../../src/tools/CreateFileTool.js';
+import { CreateFileTool } from '../../../../src/tools/CreateFileTool.js';
 
 
 describe('CreateFileTool', () => {
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../../');
   let tempDir = '';
 
   beforeEach(() => {

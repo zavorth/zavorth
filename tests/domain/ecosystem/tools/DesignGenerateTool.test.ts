@@ -1,5 +1,5 @@
-import { DesignGenerateTool } from '../../src/domain/ecosystem/tools/DesignGenerateTool.js';
-import type { DesignGenerationService, DesignGenerationResult } from '../../src/services/design/DesignGenerationService.js';
+import { DesignGenerateTool } from '../../../../src/domain/ecosystem/tools/DesignGenerateTool.js';
+import type { DesignGenerationService, DesignGenerationResult } from '../../../../src/services/design/DesignGenerationService.js';
 
 describe('DesignGenerateTool (Wave 2 - zavorth_design_generate)', () => {
   it('exposes conforming tool definition matching LLM registry specifications', () => {

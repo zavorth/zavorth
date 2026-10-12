@@ -1,7 +1,7 @@
 import {
   parseChannelMeshApprovalCommand,
   parseChannelMeshApprovalToken,
-} from '../../src/channels/commands/ChannelMeshCommandParser.js';
+} from '../../../../../src/channels/commands/ChannelMeshCommandParser.js';
 
 describe('ChannelMeshCommandParser', () => {
   describe('explicit commands', () => {

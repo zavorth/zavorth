@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
-import { TaskRouteService } from '../../src/services/llm/TaskRouteService';
-import { TaskRouteStoreService } from '../../src/services/llm/TaskRouteStoreService';
+import { ZavorthDelegateTool } from '../../../../src/tools/ZavorthDelegateTool';
+import { TaskRouteService } from '../../../../src/services/llm/TaskRouteService';
+import { TaskRouteStoreService } from '../../../../src/services/llm/TaskRouteStoreService';
 
 describe('ZavorthDelegateTool', () => {
   let tool: ZavorthDelegateTool;

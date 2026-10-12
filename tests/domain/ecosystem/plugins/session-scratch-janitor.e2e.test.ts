@@ -3,18 +3,18 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runPlugins } from '../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
-import { PluginDiscoveryService } from '../../src/services/PluginDiscoveryService.js';
-import { runPluginOsHook, setPluginOsHookPipeline } from '../../src/services/PluginOsHookPipelineAccess.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
-import { PluginRuntimeService } from '../../src/services/PluginRuntimeService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { runPlugins } from '../../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { PluginDiscoveryService } from '../../../../src/services/PluginDiscoveryService.js';
+import { runPluginOsHook, setPluginOsHookPipeline } from '../../../../src/services/PluginOsHookPipelineAccess.js';
+import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
+import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
+import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
+import { ToolHookPipelineService } from '../../../../src/services/ToolHookPipelineService.js';
 
 
 const requireFromTest = createRequire(__filename);
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
+const REPO_ROOT = path.resolve(__dirname, '../../../../');
 const PLUGIN_SRC = path.join(REPO_ROOT, 'plugins', 'session-scratch-janitor');
 const FIXED_NOW = () => new Date('2026-07-12T21:30:00.000Z');
 

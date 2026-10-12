@@ -1,5 +1,5 @@
-import { config } from '../../../src/config/index';
-import { TelegramAiStudioPermissionApprovalService } from '../../../src/telegram/controllers/TelegramAiStudioPermissionApprovalService';
+import { config } from '../../../../../../../src/config/index';
+import { TelegramAiStudioPermissionApprovalService } from '../../../../../../../src/telegram/controllers/TelegramAiStudioPermissionApprovalService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

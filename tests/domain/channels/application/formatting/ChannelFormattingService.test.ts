@@ -1,4 +1,4 @@
-import { ChannelFormattingService } from '../../src/channels/formatting/ChannelFormattingService.js';
+import { ChannelFormattingService } from '../../../../../src/channels/formatting/ChannelFormattingService.js';
 
 function repeatWord(word: string, times: number): string {
   return Array.from({ length: times }, () => word).join(' ');

@@ -1,15 +1,15 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NotificationCenterService } from '../../src/services/plugins/NotificationCenterService';
-import { VersionControlService } from '../../src/services/plugins/VersionControlService';
-import { AutoSkillGeneratorService } from '../../src/services/plugins/AutoSkillGeneratorService';
-import { MemorySupermemoryService } from '../../src/services/plugins/MemorySupermemoryService';
-import { MemoryByteroverService } from '../../src/services/plugins/MemoryByteroverService';
-import { MemoryHindsightService } from '../../src/services/plugins/MemoryHindsightService';
-import { MemoryHolographicService } from '../../src/services/plugins/MemoryHolographicService';
-import { MemoryRetainDBService } from '../../src/services/plugins/MemoryRetainDBService';
-import { MemorySemanticCacheService } from '../../src/services/plugins/MemorySemanticCacheService';
+import { NotificationCenterService } from '../../../../src/services/plugins/NotificationCenterService';
+import { VersionControlService } from '../../../../src/services/plugins/VersionControlService';
+import { AutoSkillGeneratorService } from '../../../../src/services/plugins/AutoSkillGeneratorService';
+import { MemorySupermemoryService } from '../../../../src/services/plugins/MemorySupermemoryService';
+import { MemoryByteroverService } from '../../../../src/services/plugins/MemoryByteroverService';
+import { MemoryHindsightService } from '../../../../src/services/plugins/MemoryHindsightService';
+import { MemoryHolographicService } from '../../../../src/services/plugins/MemoryHolographicService';
+import { MemoryRetainDBService } from '../../../../src/services/plugins/MemoryRetainDBService';
+import { MemorySemanticCacheService } from '../../../../src/services/plugins/MemorySemanticCacheService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'notif-vc-'));
 

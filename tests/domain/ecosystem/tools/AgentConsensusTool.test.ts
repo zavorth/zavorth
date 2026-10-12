@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AgentConsensusTool, ConsensusWithFallbackTool } from '../../src/tools/AgentConsensusTool.js';
-import type { LlmRuntimeService } from '../../src/services/llm/LlmRuntimeService.js';
+import { AgentConsensusTool, ConsensusWithFallbackTool } from '../../../../src/tools/AgentConsensusTool.js';
+import type { LlmRuntimeService } from '../../../../src/services/llm/LlmRuntimeService.js';
 
 function mockRuntime(): LlmRuntimeService {
   return {

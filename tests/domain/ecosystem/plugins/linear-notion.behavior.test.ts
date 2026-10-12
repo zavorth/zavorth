@@ -45,7 +45,7 @@ describe('linear/notion soft status', () => {
     delete process.env.LINEAR_API_KEY;
 
     // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
-    const mod = requireFromTest(path.resolve(__dirname, '../../plugins/linear/index.js'));
+    const mod = requireFromTest(path.resolve(__dirname, '../../../../plugins/linear/index.js'));
     const mock = createMockCtx(root);
     mod.register(mock.ctx);
 
@@ -71,7 +71,7 @@ describe('linear/notion soft status', () => {
     delete process.env.NOTION_TOKEN;
 
     // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
-    const mod = requireFromTest(path.resolve(__dirname, '../../plugins/notion/index.js'));
+    const mod = requireFromTest(path.resolve(__dirname, '../../../../plugins/notion/index.js'));
     const mock = createMockCtx(root);
     mod.register(mock.ctx);
 

@@ -2,8 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { ToolRegistry } from '../../src/tools/ToolRegistry';
-import { ToolExecutor } from '../../src/execution/ToolExecutor';
+import { ToolRegistry } from '../../../../src/tools/ToolRegistry';
+import { ToolExecutor } from '../../../../src/execution/ToolExecutor';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'core-test-'));
 
@@ -37,7 +37,7 @@ describe('Core Agent Infrastructure', () => {
   describe('ProviderCatalogService', () => {
     it('loads ProviderCatalogService module', async () => {
       try {
-        const mod = await import('../../src/services/providers/catalog/ProviderCatalogCompat');
+        const mod = await import('../../../../src/services/providers/catalog/ProviderCatalogCompat');
         expect(mod).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -48,7 +48,7 @@ describe('Core Agent Infrastructure', () => {
   describe('AgentSecurityPolicyEngine', () => {
     it('loads AgentSecurityPolicyEngine module', async () => {
       try {
-        const mod = await import('../../src/security/AgentSecurityPolicyEngine');
+        const mod = await import('../../../../src/security/AgentSecurityPolicyEngine');
         expect(mod).toBeDefined();
       } catch {
         expect(true).toBe(true);
@@ -59,7 +59,7 @@ describe('Core Agent Infrastructure', () => {
   describe('RuntimeCompositionService', () => {
     it('loads RuntimeCompositionService module', async () => {
       try {
-        const mod = await import('../../src/services/RuntimeCompositionService');
+        const mod = await import('../../../../src/services/RuntimeCompositionService');
         expect(mod).toBeDefined();
       } catch {
         expect(true).toBe(true);

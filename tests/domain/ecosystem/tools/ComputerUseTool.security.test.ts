@@ -1,4 +1,4 @@
-import { ZavorthComputerUseTool } from '../../src/tools/ZavorthComputerUseTool.js';
+import { ZavorthComputerUseTool } from '../../../../src/tools/ZavorthComputerUseTool.js';
 
 describe('ZavorthComputerUseTool input safety', () => {
   const tool = new ZavorthComputerUseTool();

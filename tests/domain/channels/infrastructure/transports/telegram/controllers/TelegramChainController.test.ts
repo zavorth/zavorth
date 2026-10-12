@@ -1,12 +1,12 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../src/config/index';
-import { Database } from '../../../src/storage/Database';
-import { MemoryService } from '../../../src/services/MemoryService';
-import { SnippetService } from '../../../src/services/SnippetService';
-import { ChannelCommandParser } from '../../../src/channels/commands/ChannelCommandParser';
-import { TelegramChainController } from '../../../src/telegram/controllers/TelegramChainController';
+import { config } from '../../../../../../../src/config/index';
+import { Database } from '../../../../../../../src/storage/Database';
+import { MemoryService } from '../../../../../../../src/services/MemoryService';
+import { SnippetService } from '../../../../../../../src/services/SnippetService';
+import { ChannelCommandParser } from '../../../../../../../src/channels/commands/ChannelCommandParser';
+import { TelegramChainController } from '../../../../../../../src/telegram/controllers/TelegramChainController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

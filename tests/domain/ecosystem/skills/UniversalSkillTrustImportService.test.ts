@@ -2,10 +2,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import JSZip from 'jszip';
-import { SkillLoader } from '../../src/skills/SkillLoader.js';
-import { SkillSourceRegistryService } from '../../src/services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../src/services/SkillTrustPolicyService.js';
-import { UniversalSkillTrustImportService } from '../../src/skills/UniversalSkillTrustImportService.js';
+import { SkillLoader } from '../../../../src/skills/SkillLoader.js';
+import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
+import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
+import { UniversalSkillTrustImportService } from '../../../../src/skills/UniversalSkillTrustImportService.js';
 
 function writeSkill(root: string, input: {
   dirName: string;

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-type CommandCatalogModule = typeof import('../../src/channels/commands/ChannelCommandCatalog');
+type CommandCatalogModule = typeof import('../../../../../../src/channels/commands/ChannelCommandCatalog');
 
 describe('commandCatalog plugin integration', () => {
   const originalPluginDir = process.env.ZAVORTH_CAPABILITY_PLUGINS_DIR;
@@ -49,7 +49,7 @@ describe('commandCatalog plugin integration', () => {
     // Re-require after resetModules so the catalog rebuilds from the temp plugin dir (CJS-safe fresh instance).
     // jest.resetModules only clears the jest require cache; the global require is the only way to get the fresh module.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const catalogModule = require('../../src/channels/commands/ChannelCommandCatalog') as CommandCatalogModule & {
+    const catalogModule = require('../../../../../../src/channels/commands/ChannelCommandCatalog') as CommandCatalogModule & {
       default?: CommandCatalogModule;
     };
     const catalog = catalogModule.default ?? catalogModule;

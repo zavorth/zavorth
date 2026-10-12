@@ -1,4 +1,4 @@
-import { TelegramMenuController } from '../../../src/telegram/controllers/TelegramMenuController';
+import { TelegramMenuController } from '../../../../../../../src/telegram/controllers/TelegramMenuController';
 
 interface MockTelegramApi {
   setMyCommands?: jest.Mock;

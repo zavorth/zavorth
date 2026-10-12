@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TelegramFileDeliveryController } from '../../../src/telegram/controllers/TelegramFileDeliveryController';
+import { TelegramFileDeliveryController } from '../../../../../../../src/telegram/controllers/TelegramFileDeliveryController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

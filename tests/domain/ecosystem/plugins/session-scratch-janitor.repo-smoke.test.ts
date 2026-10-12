@@ -2,16 +2,16 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { PluginDiscoveryService } from '../../src/services/PluginDiscoveryService.js';
-import { PluginRuntimeService } from '../../src/services/PluginRuntimeService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
-import { setPluginOsHookPipeline, runPluginOsHook } from '../../src/services/PluginOsHookPipelineAccess.js';
+import { PluginDiscoveryService } from '../../../../src/services/PluginDiscoveryService.js';
+import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
+import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
+import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
+import { ToolHookPipelineService } from '../../../../src/services/ToolHookPipelineService.js';
+import { setPluginOsHookPipeline, runPluginOsHook } from '../../../../src/services/PluginOsHookPipelineAccess.js';
 
 
 const requireFromTest = createRequire(__filename);
-const REPO_ROOT = path.resolve(__dirname, '../..');
+const REPO_ROOT = path.resolve(__dirname, '../../../../');
 
 describe('session-scratch-janitor repo smoke (operator-like)', () => {
   afterEach(() => {

@@ -1,11 +1,11 @@
 import {
   actionIntentToDraftEffect,
   inferEffectRisk,
-} from '../../../src/runtime/effects/index.js';
+} from '../../../../../src/runtime/effects/index.js';
 import {
   toolCallToActionIntent,
   ToolEffectRegistry,
-} from '../../../src/tools/governance/index.js';
+} from '../../../../../src/tools/governance/index.js';
 
 describe('ToolCallToActionIntent', () => {
   it('maps get_datetime tool calls to safe observation intent and effect', () => {

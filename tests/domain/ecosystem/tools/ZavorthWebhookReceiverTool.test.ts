@@ -1,4 +1,4 @@
-import { ZavorthWebhookReceiverTool } from '../../src/tools/ZavorthWebhookReceiverTool';
+import { ZavorthWebhookReceiverTool } from '../../../../src/tools/ZavorthWebhookReceiverTool';
 
 describe('ZavorthWebhookReceiverTool', () => {
   let tool: ZavorthWebhookReceiverTool;

@@ -3,15 +3,15 @@ import {
   APPROVAL_MENU_TIMEOUT_MS,
   type ApprovalCoordinatorGatewayPort,
   type ApprovalCoordinatorRunView,
-} from '../../src/services/approvals/ApprovalCoordinator.js';
+} from '../../../../../src/services/approvals/ApprovalCoordinator.js';
 import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
-} from '../../src/channels/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
 import {
   registerSurfaceProfile,
   resetSurfaceProfileRegistryForTests,
-} from '../../src/domain/surface/application/surface-affordance/index.js';
+} from '../../../../../src/domain/surface/application/surface-affordance/index.js';
 
 type RecordedApproval = {
   ref: string;

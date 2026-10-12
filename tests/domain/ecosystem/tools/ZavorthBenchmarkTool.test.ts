@@ -1,5 +1,5 @@
-import { ZavorthBenchmarkTool } from '../../src/tools/ZavorthBenchmarkTool';
-import { ZavorthAutonomyHarnessService } from '../../src/services/benchmark/ZavorthAutonomyHarnessService';
+import { ZavorthBenchmarkTool } from '../../../../src/tools/ZavorthBenchmarkTool';
+import { ZavorthAutonomyHarnessService } from '../../../../src/services/benchmark/ZavorthAutonomyHarnessService';
 
 describe('ZavorthBenchmarkTool', () => {
   let tool: ZavorthBenchmarkTool;

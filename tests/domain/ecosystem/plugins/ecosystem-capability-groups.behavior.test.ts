@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '../../../../');
 
 describe('Capability group ecosystem surpass', () => {
   it('ships marketplace config and signed pack docs', () => {

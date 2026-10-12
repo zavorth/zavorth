@@ -1,5 +1,5 @@
-import { McpTransportFactory, computeReconnectDelay, withMcpReconnect } from '../../src/mcp/McpTransportFactory.js';
-import type { SecureStorageService } from '../../src/services/SecureStorageService.js';
+import { McpTransportFactory, computeReconnectDelay, withMcpReconnect } from '../../../../src/mcp/McpTransportFactory.js';
+import type { SecureStorageService } from '../../../../src/services/SecureStorageService.js';
 
 class MemorySecrets implements Pick<SecureStorageService, 'readSecret' | 'writeSecret'> {
   private readonly values = new Map<string, string>();

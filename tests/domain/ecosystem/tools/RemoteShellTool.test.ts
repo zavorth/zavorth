@@ -1,5 +1,5 @@
 
-import { RemoteShellTool } from '../../src/tools/RemoteShellTool';
+import { RemoteShellTool } from '../../../../src/tools/RemoteShellTool';
 
 describe('RemoteShellTool isolation slice', () => {
   const originalAllowedBinaries = process.env.ZAVORTH_REMOTE_SHELL_ALLOWED_BINARIES;

@@ -1,12 +1,12 @@
-import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
-import { McpClientManager } from '../../src/mcp/McpClientManager.js';
+import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
+import { McpClientManager } from '../../../../src/mcp/McpClientManager.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execSync } from 'child_process';
-import { Database } from '../../src/storage/Database.js';
-import { config } from '../../src/config/index.js';
-import { asErrorLike } from '../../src/utils/errorLike';
+import { Database } from '../../../../src/storage/Database.js';
+import { config } from '../../../../src/config/index.js';
+import { asErrorLike } from '../../../../src/utils/errorLike';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

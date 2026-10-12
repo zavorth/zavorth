@@ -1,8 +1,8 @@
 import {
   ChannelCapabilityEvidenceStore,
-} from '../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { resolveSurfaceCapabilityPresentation } from '../../src/channels/capabilities/SurfaceCapabilityGate.js';
-import { ZavorthChannelCapabilityAwarenessService } from '../../src/services/ZavorthChannelCapabilityAwarenessService.js';
+} from '../../../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { resolveSurfaceCapabilityPresentation } from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
+import { ZavorthChannelCapabilityAwarenessService } from '../../../../../src/services/ZavorthChannelCapabilityAwarenessService.js';
 
 describe('ChannelCapabilityEvidenceStore (Aditivo 1)', () => {
   let store: ChannelCapabilityEvidenceStore;

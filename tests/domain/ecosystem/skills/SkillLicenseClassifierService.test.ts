@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillLicenseClassifierService } from '../../src/skills/SkillLicenseClassifierService.js';
+import { SkillLicenseClassifierService } from '../../../../src/skills/SkillLicenseClassifierService.js';
 
 function writeSkill(skillDir: string, frontmatter: string): void {
   fs.mkdirSync(skillDir, { recursive: true });

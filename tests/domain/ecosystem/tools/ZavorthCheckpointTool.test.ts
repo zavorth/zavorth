@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { ZavorthCheckpointTool } from '../../src/tools/ZavorthCheckpointTool.js';
+import { ZavorthCheckpointTool } from '../../../../src/tools/ZavorthCheckpointTool.js';
 
 describe('ZavorthCheckpointTool (Session Step Recovery Tool)', () => {
   const tool = new ZavorthCheckpointTool();

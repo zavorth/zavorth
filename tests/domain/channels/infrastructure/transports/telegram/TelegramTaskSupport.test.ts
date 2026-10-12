@@ -1,5 +1,5 @@
-import { config } from '../../src/config/index';
-import { extractTaskPayload, getDefaultWorkspace, persistTask } from '../../src/telegram/TelegramTaskSupport';
+import { config } from '../../../../../../src/config/index';
+import { extractTaskPayload, getDefaultWorkspace, persistTask } from '../../../../../../src/telegram/TelegramTaskSupport';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

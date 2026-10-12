@@ -1,5 +1,5 @@
-import { DesignCritiqueTool } from '../../src/domain/ecosystem/tools/DesignCritiqueTool.js';
-import type { DesignCritiqueService } from '../../src/services/design/DesignCritiqueService.js';
+import { DesignCritiqueTool } from '../../../../src/domain/ecosystem/tools/DesignCritiqueTool.js';
+import type { DesignCritiqueService } from '../../../../src/services/design/DesignCritiqueService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

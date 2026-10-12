@@ -1,7 +1,7 @@
-import { GatewayMemoryCommandRouter } from '../../../src/telegram/bot-gateway/GatewayMemoryCommandRouter';
-import { GatewayPermissionBroker } from '../../../src/telegram/bot-gateway/GatewayPermissionBroker';
-import { GatewaySchedulerCommandRouter } from '../../../src/telegram/bot-gateway/GatewaySchedulerCommandRouter';
-import type { ParsedCommand } from '../../../src/channels/commands/ChannelCommandParser';
+import { GatewayMemoryCommandRouter } from '../../../../../../../src/telegram/bot-gateway/GatewayMemoryCommandRouter';
+import { GatewayPermissionBroker } from '../../../../../../../src/telegram/bot-gateway/GatewayPermissionBroker';
+import { GatewaySchedulerCommandRouter } from '../../../../../../../src/telegram/bot-gateway/GatewaySchedulerCommandRouter';
+import type { ParsedCommand } from '../../../../../../../src/channels/commands/ChannelCommandParser';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

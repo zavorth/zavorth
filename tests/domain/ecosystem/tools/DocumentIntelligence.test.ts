@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DocumentIntelligenceService } from '../../src/services/plugins/DocumentIntelligenceService';
+import { DocumentIntelligenceService } from '../../../../src/services/plugins/DocumentIntelligenceService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'doc-intel-'));
 

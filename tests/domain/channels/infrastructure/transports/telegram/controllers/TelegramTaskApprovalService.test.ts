@@ -1,15 +1,15 @@
 import type { Context } from 'grammy';
-import { TaskApprovalService } from '../../../src/services/approvals/TaskApprovalService';
-import { TaskSecurityPostureService } from '../../../src/services/TaskSecurityPostureService';
+import { TaskApprovalService } from '../../../../../../../src/services/approvals/TaskApprovalService';
+import { TaskSecurityPostureService } from '../../../../../../../src/services/TaskSecurityPostureService';
 import {
   AgentPermissionService,
-} from '../../../src/services/permission/AgentPermissionService';
+} from '../../../../../../../src/services/permission/AgentPermissionService';
 import {
   ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION,
   type AgentPermissionRespondResult,
-} from '../../../src/contracts/permission/AgentPermissionContract';
-import type { Task, TaskStatus } from '../../../src/contracts/TaskContract';
-import type { TaskManager } from '../../../src/orchestrator/TaskManager';
+} from '../../../../../../../src/contracts/permission/AgentPermissionContract';
+import type { Task, TaskStatus } from '../../../../../../../src/contracts/TaskContract';
+import type { TaskManager } from '../../../../../../../src/orchestrator/TaskManager';
 
 const USER_ID = 777;
 const CHAT_ID = 100;

@@ -1,8 +1,8 @@
 
-import { VideoGenerationTool } from '../../src/tools/VideoGenerationTool';
-import { safeFetch } from '../../src/security/SafeFetchService';
+import { VideoGenerationTool } from '../../../../src/tools/VideoGenerationTool';
+import { safeFetch } from '../../../../src/security/SafeFetchService';
 
-jest.mock('../../src/domain/security/SafeFetchService', () => ({
+jest.mock('../../../../src/domain/security/SafeFetchService', () => ({
   safeFetch: jest.fn(),
 }));
 

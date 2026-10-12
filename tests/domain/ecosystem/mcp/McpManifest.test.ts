@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { McpManifestLoader } from '../../src/mcp/McpManifest';
+import { McpManifestLoader } from '../../../../src/mcp/McpManifest';
 
 describe('McpManifestLoader', () => {
   it('resolves placeholders from the manifest file', () => {

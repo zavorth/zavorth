@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import type { ZavorthPluginManifest } from '../../src/contracts/PluginManifestContract.js';
-import type { ZavorthDiscoveredPlugin } from '../../src/contracts/core/PluginRuntimeContract.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
-import { PluginLoadService } from '../../src/services/PluginLoadService.js';
+import type { ZavorthPluginManifest } from '../../../../src/contracts/PluginManifestContract.js';
+import type { ZavorthDiscoveredPlugin } from '../../../../src/contracts/core/PluginRuntimeContract.js';
+import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
+import { PluginLoadService } from '../../../../src/services/PluginLoadService.js';
 
 
-const PLUGINS_ROOT = path.resolve(__dirname, '../../plugins');
+const PLUGINS_ROOT = path.resolve(__dirname, '../../../../plugins/');
 const requireFromTest = createRequire(__filename);
 
 const FIRST_PARTY = [
@@ -138,7 +138,7 @@ describe('first-party Plugin OS packages', () => {
 
  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) as ZavorthPluginManifest;
  const loader = new PluginLoadService({
- workspacePath: path.resolve(__dirname, '../..'),
+ workspacePath: path.resolve(__dirname, '../../../../'),
  importModule: async (modulePath: string) => requireFromTest(modulePath),
  });
  const result = await loader.loadOne(asDiscovered(id, dir, manifest), { approved: true });

@@ -2,7 +2,7 @@ import {
   descriptorRequiresGovernance,
   isSafeObservationTool,
   ToolEffectRegistry,
-} from '../../../src/tools/governance/index.js';
+} from '../../../../../src/tools/governance/index.js';
 
 describe('ToolEffectRegistry', () => {
   it('classifies datetime and workspace reads as safe observations', () => {

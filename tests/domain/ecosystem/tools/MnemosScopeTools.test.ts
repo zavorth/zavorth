@@ -1,6 +1,6 @@
 
-import { EnableMnemosTool } from '../../src/tools/EnableMnemosTool';
-import { PlanMnemosScopeTool } from '../../src/tools/PlanMnemosScopeTool';
+import { EnableMnemosTool } from '../../../../src/tools/EnableMnemosTool';
+import { PlanMnemosScopeTool } from '../../../../src/tools/PlanMnemosScopeTool';
 import fs from 'fs';
 import path from 'path';
 
@@ -32,7 +32,7 @@ describe('Mnemos scope tools', () => {
   });
 
   it('keeps Mnemos file understanding scoped to authorized volumes', () => {
-    const serverPath = path.resolve(__dirname, '..', '..', 'apps', 'mnemos', 'server.py');
+    const serverPath = path.resolve(__dirname, '../../../../apps/mnemos/server.py');
     const source = fs.readFileSync(serverPath, 'utf8');
 
     expect(source).toContain('def _resolve_authorized_file');

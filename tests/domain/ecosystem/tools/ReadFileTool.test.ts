@@ -2,11 +2,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ReadFileTool } from '../../src/tools/ReadFileTool.js';
+import { ReadFileTool } from '../../../../src/tools/ReadFileTool.js';
 
 
 describe('ReadFileTool', () => {
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../../');
   let tempDir = '';
 
   beforeEach(() => {

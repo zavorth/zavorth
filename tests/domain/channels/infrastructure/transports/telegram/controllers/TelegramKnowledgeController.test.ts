@@ -1,4 +1,4 @@
-import { TelegramKnowledgeController } from '../../../src/telegram/controllers/TelegramKnowledgeController';
+import { TelegramKnowledgeController } from '../../../../../../../src/telegram/controllers/TelegramKnowledgeController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

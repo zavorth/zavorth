@@ -1,12 +1,12 @@
 ﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
-import { ZavorthChannelSendTool } from '../../src/tools/ZavorthChannelSendTool';
-import { ZavorthPolicyEnforcerTool } from '../../src/tools/ZavorthPolicyEnforcerTool';
-import { ZavorthReceiptSearchTool } from '../../src/tools/ZavorthReceiptSearchTool';
-import { ZavorthTrajectoryExportTool } from '../../src/tools/ZavorthTrajectoryExportTool';
-import { ZavorthSessionSearchTool } from '../../src/tools/ZavorthSessionSearchTool';
+import { ZavorthDelegateTool } from '../../../../src/tools/ZavorthDelegateTool';
+import { ZavorthChannelSendTool } from '../../../../src/tools/ZavorthChannelSendTool';
+import { ZavorthPolicyEnforcerTool } from '../../../../src/tools/ZavorthPolicyEnforcerTool';
+import { ZavorthReceiptSearchTool } from '../../../../src/tools/ZavorthReceiptSearchTool';
+import { ZavorthTrajectoryExportTool } from '../../../../src/tools/ZavorthTrajectoryExportTool';
+import { ZavorthSessionSearchTool } from '../../../../src/tools/ZavorthSessionSearchTool';
 describe('ZavorthDelegateTool â€” deep coverage', () => {
   let tool: ZavorthDelegateTool;
   let tempDir: string;

@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TelegramMediaController } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramMediaController';
-import type { AudioHandler } from '../../../src/domain/channels/infrastructure/transports/telegram/AudioHandler';
-import type { VideoHandler } from '../../../src/services/media/VideoHandler';
+import { TelegramMediaController } from '../../../../../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramMediaController';
+import type { AudioHandler } from '../../../../../../../src/domain/channels/infrastructure/transports/telegram/AudioHandler';
+import type { VideoHandler } from '../../../../../../../src/services/media/VideoHandler';
 import type { Context } from 'grammy';
-import { config } from '../../../src/config/index';
+import { config } from '../../../../../../../src/config/index';
 
 const USER_ID = 777;
 const CHAT_ID = 10;

@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ImportAuditTrailService } from '../../src/skills/ImportAuditTrailService.js';
-import type { SkillImportDetailedPreview } from '../../src/skills/SkillImportPreviewService.js';
+import { ImportAuditTrailService } from '../../../../src/skills/ImportAuditTrailService.js';
+import type { SkillImportDetailedPreview } from '../../../../src/skills/SkillImportPreviewService.js';
 
 describe('ImportAuditTrailService', () => {
   let root: string;

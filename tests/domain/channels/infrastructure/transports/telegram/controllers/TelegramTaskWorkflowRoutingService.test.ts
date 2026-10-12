@@ -1,7 +1,7 @@
-import type { Task } from '../../../src/contracts/TaskContract';
-import type { RouteIntent } from '../../../src/orchestrator/IntentRouter';
-import type { WorkspaceRoutingAdvice } from '../../../src/services/WorkspaceRoutingAdvisor';
-import { TelegramTaskWorkflowRoutingService } from '../../../src/telegram/controllers/TelegramTaskWorkflowRoutingService';
+import type { Task } from '../../../../../../../src/contracts/TaskContract';
+import type { RouteIntent } from '../../../../../../../src/orchestrator/IntentRouter';
+import type { WorkspaceRoutingAdvice } from '../../../../../../../src/services/WorkspaceRoutingAdvisor';
+import { TelegramTaskWorkflowRoutingService } from '../../../../../../../src/telegram/controllers/TelegramTaskWorkflowRoutingService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

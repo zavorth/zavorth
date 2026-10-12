@@ -1,6 +1,6 @@
-﻿import { ZavorthToolAdapter } from '../../src/tools/ZavorthToolAdapter.js';
-import { ConnectionManageTool } from '../../src/tool-runtime/tools/connection/ConnectionManageTool.js';
-import type { IZavorthTool, ToolExecutionResult } from '../../src/tool-runtime/types/IZavorthTool.js';
+﻿import { ZavorthToolAdapter } from '../../../../src/tools/ZavorthToolAdapter.js';
+import { ConnectionManageTool } from '../../../../src/tool-runtime/tools/connection/ConnectionManageTool.js';
+import type { IZavorthTool, ToolExecutionResult } from '../../../../src/tool-runtime/types/IZavorthTool.js';
 import { z } from 'zod';
 
 describe('ZavorthToolAdapter', () => {

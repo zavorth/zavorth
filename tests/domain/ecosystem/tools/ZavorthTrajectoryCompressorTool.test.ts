@@ -1,5 +1,5 @@
-import { ZavorthTrajectoryCompressorTool } from '../../src/tools/ZavorthTrajectoryCompressorTool';
-import { ZavorthTrajectoryCompressorService } from '../../src/services/compression/ZavorthTrajectoryCompressorService';
+import { ZavorthTrajectoryCompressorTool } from '../../../../src/tools/ZavorthTrajectoryCompressorTool';
+import { ZavorthTrajectoryCompressorService } from '../../../../src/services/compression/ZavorthTrajectoryCompressorService';
 
 describe('ZavorthTrajectoryCompressorTool', () => {
   let tool: ZavorthTrajectoryCompressorTool;

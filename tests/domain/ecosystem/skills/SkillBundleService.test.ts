@@ -1,4 +1,4 @@
-import { SkillBundleService } from '../../src/skills/SkillBundleService.js';
+import { SkillBundleService } from '../../../../src/skills/SkillBundleService.js';
 
 describe('SkillBundleService', () => {
   it('classifies local skills with semantic and support-file tags', () => {

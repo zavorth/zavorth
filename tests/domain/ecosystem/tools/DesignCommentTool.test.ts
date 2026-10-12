@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DesignCommentTool } from '../../src/domain/ecosystem/tools/DesignCommentTool.js';
-import { DesignCommentService } from '../../src/services/design/DesignCommentService.js';
-import { DesignSelectionBridge } from '../../src/services/design/DesignSelectionBridge.js';
-import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
-import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import { DesignCommentTool } from '../../../../src/domain/ecosystem/tools/DesignCommentTool.js';
+import { DesignCommentService } from '../../../../src/services/design/DesignCommentService.js';
+import { DesignSelectionBridge } from '../../../../src/services/design/DesignSelectionBridge.js';
+import { CanvasSessionService } from '../../../../src/services/CanvasSessionService.js';
+import type { CanvasPreviewServer } from '../../../../src/services/CanvasPreviewServer.js';
+import type { GlassBoxTraceService } from '../../../../src/services/GlassBoxTraceService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

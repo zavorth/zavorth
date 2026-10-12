@@ -1,4 +1,4 @@
-import { TelegramMnemosController } from '../../../src/telegram/controllers/TelegramMnemosController';
+import { TelegramMnemosController } from '../../../../../../../src/telegram/controllers/TelegramMnemosController';
 
 interface MockContext {
   answerCallbackQuery: jest.Mock;

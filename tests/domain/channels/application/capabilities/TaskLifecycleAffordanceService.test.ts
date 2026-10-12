@@ -1,13 +1,13 @@
 import {
   TaskLifecycleAffordanceService,
-} from '../../src/domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
+} from '../../../../../src/domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import {
   ChannelCapabilityEvidenceStore,
-} from '../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../../../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import {
   SurfaceAffordancePortRegistry,
   type SurfaceReactionPort,
-} from '../../src/domain/surface/application/surface-affordance/SurfaceReactionPort.js';
+} from '../../../../../src/domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 
 describe('TaskLifecycleAffordanceService (Aditivo 3)', () => {
   let service: TaskLifecycleAffordanceService;

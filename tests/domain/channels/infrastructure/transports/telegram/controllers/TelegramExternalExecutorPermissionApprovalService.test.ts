@@ -1,4 +1,4 @@
-import { TelegramExternalExecutorPermissionApprovalService } from '../../../src/telegram/controllers/TelegramExternalExecutorPermissionApprovalService';
+import { TelegramExternalExecutorPermissionApprovalService } from '../../../../../../../src/telegram/controllers/TelegramExternalExecutorPermissionApprovalService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

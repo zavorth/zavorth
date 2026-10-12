@@ -1,6 +1,6 @@
-import { ZavorthAgentGateway } from '../../../src/runtime/agent';
-import { processTextMessage } from '../../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
-import { ChannelCommandParser } from '../../../src/channels/commands/ChannelCommandParser';
+import { ZavorthAgentGateway } from '../../../../../../../src/runtime/agent/';
+import { processTextMessage } from '../../../../../../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
+import { ChannelCommandParser } from '../../../../../../../src/channels/commands/ChannelCommandParser';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

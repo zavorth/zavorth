@@ -1,4 +1,4 @@
-import { MultiBackendTerminalTool } from '../../src/tools/MultiBackendTerminalTool';
+import { MultiBackendTerminalTool } from '../../../../src/tools/MultiBackendTerminalTool';
 
 
 describe('MultiBackendTerminalTool', () => {

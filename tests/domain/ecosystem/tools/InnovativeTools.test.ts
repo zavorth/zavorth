@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthMcpMarketplaceTool } from '../../src/tools/ZavorthMcpMarketplaceTool';
-import { ZavorthAgentGovernanceTool } from '../../src/tools/ZavorthAgentGovernanceTool';
-import { ZavorthRagBuilderTool } from '../../src/tools/ZavorthRagBuilderTool';
-import { ZavorthAgentEvalTool } from '../../src/tools/ZavorthAgentEvalTool';
-import { ZavorthPrivacyVaultTool } from '../../src/tools/ZavorthPrivacyVaultTool';
+import { ZavorthMcpMarketplaceTool } from '../../../../src/tools/ZavorthMcpMarketplaceTool';
+import { ZavorthAgentGovernanceTool } from '../../../../src/tools/ZavorthAgentGovernanceTool';
+import { ZavorthRagBuilderTool } from '../../../../src/tools/ZavorthRagBuilderTool';
+import { ZavorthAgentEvalTool } from '../../../../src/tools/ZavorthAgentEvalTool';
+import { ZavorthPrivacyVaultTool } from '../../../../src/tools/ZavorthPrivacyVaultTool';
 
 describe('ZavorthMcpMarketplaceTool', () => {
   const tool = new ZavorthMcpMarketplaceTool({ registryDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-')) });

@@ -4,16 +4,16 @@ import {
   startRegisteredChannelGateways,
   type ChannelGatewayBootContext,
   type ChannelGatewayWiring,
-} from '../../../src/gateways/channels/channelGatewayBoot.js';
+} from '../../../../../src/gateways/channels/channelGatewayBoot.js';
 import {
   BUILTIN_SURFACE_DESCRIPTORS,
   telegramDescriptor,
   discordDescriptor,
   whatsappDescriptor,
-} from '../../../src/gateways/channels/registerBuiltinChannels.js';
-import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../src/gateways/channels/managedShutdown.js';
-import type { SurfacePlatformDescriptor, ChannelGatewayRegistry } from '../../../src/gateways/ChannelGatewayRegistry.js';
-import type { RuntimeCapabilityStatePublication } from '../../../src/contracts/runtime/RuntimeCapabilityDescriptor.js';
+} from '../../../../../src/gateways/channels/registerBuiltinChannels.js';
+import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../../../src/gateways/channels/managedShutdown.js';
+import type { SurfacePlatformDescriptor, ChannelGatewayRegistry } from '../../../../../src/gateways/ChannelGatewayRegistry.js';
+import type { RuntimeCapabilityStatePublication } from '../../../../../src/contracts/runtime/RuntimeCapabilityDescriptor.js';
 
 const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
 const LOOP_BOOTABLE_KEYS = WIRING_KEYS;

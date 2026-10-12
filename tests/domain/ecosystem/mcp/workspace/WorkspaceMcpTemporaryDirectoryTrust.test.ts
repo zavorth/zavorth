@@ -1,10 +1,10 @@
-import { TemporaryDirectoryTrustService } from '../../../src/services/TemporaryDirectoryTrustService';
+import { TemporaryDirectoryTrustService } from '../../../../../src/services/TemporaryDirectoryTrustService';
 
 const mockInstance = {
   checkPathAccess: jest.fn(),
 };
 
-jest.mock('../../../src/services/TemporaryDirectoryTrustService', () => {
+jest.mock('../../../../../src/services/TemporaryDirectoryTrustService', () => {
   return {
     TemporaryDirectoryTrustService: {
       getInstance: () => mockInstance,

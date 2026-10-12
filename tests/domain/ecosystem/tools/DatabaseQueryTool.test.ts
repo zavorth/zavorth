@@ -1,5 +1,5 @@
 import path from 'path';
-import { DatabaseQueryTool } from '../../src/tools/DatabaseQueryTool';
+import { DatabaseQueryTool } from '../../../../src/tools/DatabaseQueryTool';
 
 
 describe('DatabaseQueryTool', () => {

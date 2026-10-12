@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillHubGuardService } from '../../src/skills/SkillHubGuardService.js';
+import { SkillHubGuardService } from '../../../../src/skills/SkillHubGuardService.js';
 
 describe('SkillHubGuardService', () => {
   let root: string;

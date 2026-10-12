@@ -1,12 +1,12 @@
 import {
   formatChannelApprovalString,
   resolveChannelApprovalLocale,
-} from '../../src/services/localization/channelApprovalStrings.js';
+} from '../../../../../src/services/localization/channelApprovalStrings.js';
 import {
   renderApprovalDecisionReceiptForSurface,
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
-} from '../../src/channels/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
 
 describe('ChannelApprovalStrings (facade-backed rendering)', () => {
   describe('locale resolution cascade', () => {

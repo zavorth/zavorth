@@ -2,12 +2,12 @@ import fs from 'fs';
 import crypto from 'crypto';
 import os from 'os';
 import path from 'path';
-import { SlackGateway } from '../../src/domain/channels/infrastructure/transports/slack/SlackGateway';
+import { SlackGateway } from '../../../../../../src/domain/channels/infrastructure/transports/slack/SlackGateway';
 
-jest.mock('../../src/config/index.js', () => {
-  const actualConfigModule = jest.requireActual('../../src/config/index.js') as Record<string, unknown>;
-  const configFactory = jest.requireActual('../../src/config/sections/configFactory') as typeof import(
-    '../../src/config/sections/configFactory'
+jest.mock('../../../../../../src/config/index.js', () => {
+  const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;
+  const configFactory = jest.requireActual('../../../../../../src/config/sections/configFactory') as typeof import(
+    '../../../../../../src/config/sections/configFactory'
   );
 
   // The real config singleton freezes env-derived values at module load,

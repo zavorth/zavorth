@@ -1,15 +1,15 @@
-import { ZavorthBridgeCliAdapter } from '../../../src/agents/ZavorthBridgeCliAdapter';
-jest.mock('../../../src/services/DeepSearchService', () => ({
+import { ZavorthBridgeCliAdapter } from '../../../../../../../src/agents/ZavorthBridgeCliAdapter';
+jest.mock('../../../../../../../src/services/DeepSearchService', () => ({
   DeepSearchService: jest.fn().mockImplementation(() => ({
     research: jest.fn().mockResolvedValue('Resposta web estruturada'),
   })),
 }));
 
-import { LocalExecutor } from '../../../src/execution/LocalExecutor';
-import { TelegramExecutionController } from '../../../src/telegram/controllers/TelegramExecutionController';
-import type { TelegramExecutionControllerDeps } from '../../../src/telegram/controllers/TelegramExecutionController';
-import type { Task } from '../../../src/contracts/TaskContract';
-import type { ExecutionResult } from '../../../src/contracts/runtime/ExecutionContract';
+import { LocalExecutor } from '../../../../../../../src/execution/LocalExecutor';
+import { TelegramExecutionController } from '../../../../../../../src/telegram/controllers/TelegramExecutionController';
+import type { TelegramExecutionControllerDeps } from '../../../../../../../src/telegram/controllers/TelegramExecutionController';
+import type { Task } from '../../../../../../../src/contracts/TaskContract';
+import type { ExecutionResult } from '../../../../../../../src/contracts/runtime/ExecutionContract';
 import type { Context } from 'grammy';
 import fs from 'fs';
 import os from 'os';
@@ -58,7 +58,7 @@ describe('TelegramExecutionController', () => {
     jest.restoreAllMocks();
   });
 
-  function createController(overrides: Partial<TelegramExecutionControllerDeps> & { toolRuntime?: import('../../../src/services/tools/ToolRuntimeService').ToolRuntimeService } = {}) {
+  function createController(overrides: Partial<TelegramExecutionControllerDeps> & { toolRuntime?: import('../../../../../../../src/services/tools/ToolRuntimeService').ToolRuntimeService } = {}) {
     const toolRuntime = overrides.toolRuntime;
     const deps = {
       taskManager: {
@@ -68,7 +68,7 @@ describe('TelegramExecutionController', () => {
       },
       logRepo: {
         log: jest.fn(),
-      } as import('../../../src/storage/LogRepository').LogRepository,
+      } as import('../../../../../../../src/storage/LogRepository').LogRepository,
       executionGateway: {
         getModeManager: jest.fn().mockReturnValue({
           getMode: jest.fn().mockReturnValue('BUILD'),

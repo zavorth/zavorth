@@ -1,4 +1,4 @@
-import { ZavorthBrowserAutomationTool } from '../../src/tools/ZavorthBrowserAutomationTool.js';
+import { ZavorthBrowserAutomationTool } from '../../../../src/tools/ZavorthBrowserAutomationTool.js';
 import fs from 'fs';
 
 const TEST_DIR = './test-downloads';

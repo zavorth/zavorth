@@ -1,4 +1,4 @@
-import { SafeMcpInstaller } from '../../src/mcp/SafeMcpInstaller';
+import { SafeMcpInstaller } from '../../../../src/mcp/SafeMcpInstaller';
 
 function createHarness(overrides: Record<string, unknown> = {}) {
   const manifest: Array<Record<string, unknown>> = [];

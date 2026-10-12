@@ -1,4 +1,4 @@
-import { ZavorthMcpClient, type McpServerRegistration } from '../../src/mcp/ZavorthMcpClient.js';
+import { ZavorthMcpClient, type McpServerRegistration } from '../../../../src/mcp/ZavorthMcpClient.js';
 const listToolsMock = jest.fn();
 const connectMock = jest.fn(async () => undefined);
 const closeMock = jest.fn(async () => undefined);

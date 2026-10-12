@@ -1,4 +1,4 @@
-import { TelegramCommandRoutingService } from '../../src/telegram/TelegramCommandRoutingService';
+import { TelegramCommandRoutingService } from '../../../../../../src/telegram/TelegramCommandRoutingService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

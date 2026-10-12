@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 
 const requireFromTest = createRequire(__filename);
-const PLUGIN_INDEX = path.resolve(__dirname, '../../plugins/gmail/index.js');
+const PLUGIN_INDEX = path.resolve(__dirname, '../../../../plugins/gmail/index.js');
 
 function createMockCtx(workspace: string, permission = false) {
   const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();

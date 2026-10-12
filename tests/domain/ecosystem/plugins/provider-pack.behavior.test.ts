@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 
 const requireFromTest = createRequire(__filename);
-const PLUGINS = path.resolve(__dirname, '../../plugins');
+const PLUGINS = path.resolve(__dirname, '../../../../plugins/');
 
 function createMockCtx(permission = true) {
   const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();

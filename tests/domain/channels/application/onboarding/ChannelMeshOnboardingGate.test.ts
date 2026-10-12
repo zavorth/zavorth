@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { ChannelMeshOnboardingGate } from '../../src/channels/onboarding/ChannelMeshOnboardingGate.js';
+import { ChannelMeshOnboardingGate } from '../../../../../src/channels/onboarding/ChannelMeshOnboardingGate.js';
 
 function makeTempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mesh-gate-'));

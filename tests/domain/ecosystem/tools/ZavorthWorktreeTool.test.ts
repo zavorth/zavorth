@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ZavorthWorktreeTool } from '../../src/tools/ZavorthWorktreeTool.js';
-import { GitWorktreeManager } from '../../src/agents/worktree/GitWorktreeManager.js';
+import { ZavorthWorktreeTool } from '../../../../src/tools/ZavorthWorktreeTool.js';
+import { GitWorktreeManager } from '../../../../src/agents/worktree/GitWorktreeManager.js';
 
 jest.setTimeout(120000);
 
@@ -26,7 +26,7 @@ describe('ZavorthWorktreeTool', () => {
     execFileSync('git', ['commit', '-m', 'initial commit'], { cwd: testRepoDir });
 
     const manager = new GitWorktreeManager(testRepoDir);
-    (ZavorthWorktreeTool as unknown as { globalManager: import('../../src/agents/worktree/GitWorktreeManager').GitWorktreeManager }).globalManager = manager;
+    (ZavorthWorktreeTool as unknown as { globalManager: import('../../../../src/agents/worktree/GitWorktreeManager').GitWorktreeManager }).globalManager = manager;
   });
 
   afterAll(() => {

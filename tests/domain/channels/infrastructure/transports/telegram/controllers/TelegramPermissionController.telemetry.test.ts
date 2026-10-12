@@ -1,4 +1,4 @@
-import { TelegramPermissionController } from '../../../src/telegram/controllers/TelegramPermissionController';
+import { TelegramPermissionController } from '../../../../../../../src/telegram/controllers/TelegramPermissionController';
 
 interface MockTask {
   task_id: string;

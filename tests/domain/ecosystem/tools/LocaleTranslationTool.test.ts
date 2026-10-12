@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { LocaleTranslationTool } from '../../src/tools/LocaleTranslationTool.js';
+import { LocaleTranslationTool } from '../../../../src/tools/LocaleTranslationTool.js';
 
 describe('LocaleTranslationTool', () => {
   const tool = new LocaleTranslationTool();

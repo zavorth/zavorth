@@ -11,7 +11,7 @@ const dynamicRequire = createRequire(__filename);
 
 
 const LIVE = process.env.ZAVORTH_LIVE_PROVIDER_TESTS === '1';
-const ROOT = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '../../../../');
 
 type MockCtx = {
   getLogger: () => { info: () => void; warn: () => void; error: () => void };

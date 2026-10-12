@@ -1,20 +1,20 @@
 import {
   SurfaceAffordancePortRegistry,
-} from '../../src/domain/surface/application/surface-affordance/index.js';
+} from '../../../../../../src/domain/surface/application/surface-affordance/index.js';
 import {
   TelegramSurfaceReactionAdapter,
-} from '../../src/shared/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
+} from '../../../../../../src/shared/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
 import {
   DiscordSurfaceReactionAdapter,
-} from '../../src/infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
+} from '../../../../../../src/infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
 import {
   matchLifecycleReactionMapping,
   resolveLifecycleEmojiForStatus,
   parseReactionInteraction,
-} from '../../src/domain/surface/application/surface-projection/index.js';
-import { replyWithTelegramSurfaceResponse } from '../../src/domain/channels/infrastructure/transports/telegram/TelegramSurfaceResponseSender.js';
-import { replyWithDiscordSurfaceResponse } from '../../src/domain/channels/infrastructure/transports/discord/DiscordSurfaceResponseSender.js';
-import type { SurfaceResponse } from '../../src/domain/surface/application/surface-response/index.js';
+} from '../../../../../../src/domain/surface/application/surface-projection/index.js';
+import { replyWithTelegramSurfaceResponse } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithDiscordSurfaceResponse } from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordSurfaceResponseSender.js';
+import type { SurfaceResponse } from '../../../../../../src/domain/surface/application/surface-response/index.js';
 
 describe('SurfaceReactionAffordanceLoop (Phase 1)', () => {
   beforeEach(() => {

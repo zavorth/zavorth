@@ -1,6 +1,6 @@
 
-import { config } from '../../src/config/index';
-import { SandboxExecutionTool } from '../../src/tools/SandboxExecutionTool';
+import { config } from '../../../../src/config/index';
+import { SandboxExecutionTool } from '../../../../src/tools/SandboxExecutionTool';
 
 const ADD_WASM_BASE64 = 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=';
 

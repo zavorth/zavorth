@@ -6,8 +6,8 @@ import {
   buildNormalizedInboundMessageFromChannelMessage,
   buildOutboundChannelEnvelope,
   persistChannelOutboxEnvelope,
-} from '../../src/channels/contracts/ChannelMessageContract.js';
-import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
+} from '../../../../src/channels/contracts/ChannelMessageContract.js';
+import { ZavorthAgentGateway } from '../../../../src/runtime/agent/index.js';
 
 describe('ChannelMessageContract', () => {
   const tempDirs: string[] = [];

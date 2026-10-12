@@ -10,9 +10,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { McpToolPolicy } from '../../src/mcp/McpToolPolicy.js';
+import { McpToolPolicy } from '../../../../src/mcp/McpToolPolicy.js';
 
-const repoRoot = path.resolve(__dirname, '..', '..');
+const repoRoot = path.resolve(__dirname, '../../../../');
 
 function readSource(relative: string): string {
   return fs.readFileSync(path.join(repoRoot, relative), 'utf8');

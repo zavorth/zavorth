@@ -1,7 +1,7 @@
-import { BatchTrajectoryTool } from '../../src/tools/BatchTrajectoryTool';
-import { ProviderFactory } from '../../src/providers/ProviderFactory';
+import { BatchTrajectoryTool } from '../../../../src/tools/BatchTrajectoryTool';
+import { ProviderFactory } from '../../../../src/providers/ProviderFactory';
 
-jest.mock('../../src/providers/ProviderFactory', () => ({
+jest.mock('../../../../src/providers/ProviderFactory', () => ({
   ProviderFactory: {
     create: jest.fn(),
   },

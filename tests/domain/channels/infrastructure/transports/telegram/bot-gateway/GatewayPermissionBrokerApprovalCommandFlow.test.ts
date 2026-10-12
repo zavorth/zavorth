@@ -3,8 +3,8 @@ import {
   ChannelCommandParser,
   normalizeChannelCommandToken,
   type ParsedCommand,
-} from '../../../src/channels/commands/ChannelCommandParser';
-import { GatewayPermissionBroker } from '../../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/GatewayPermissionBroker';
+} from '../../../../../../../src/channels/commands/ChannelCommandParser';
+import { GatewayPermissionBroker } from '../../../../../../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/GatewayPermissionBroker';
 
 const USER_ID = 42;
 

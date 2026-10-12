@@ -1,4 +1,4 @@
-import { TelegramOpsInsightService } from '../../../src/telegram/controllers/TelegramOpsInsightService';
+import { TelegramOpsInsightService } from '../../../../../../../src/telegram/controllers/TelegramOpsInsightService';
 
 interface MockCapabilityLifecycleService {
   enableCapability: jest.Mock;

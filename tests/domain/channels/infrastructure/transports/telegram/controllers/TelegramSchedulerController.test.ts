@@ -1,5 +1,5 @@
-import { TelegramSchedulerController } from '../../../src/telegram/controllers/TelegramSchedulerController';
-import { ZavorthScheduledTaskSurfaceService } from '../../../src/services/ZavorthScheduledTaskSurfaceService';
+import { TelegramSchedulerController } from '../../../../../../../src/telegram/controllers/TelegramSchedulerController';
+import { ZavorthScheduledTaskSurfaceService } from '../../../../../../../src/services/ZavorthScheduledTaskSurfaceService';
 
 interface MockSchedulerService {
   scheduleTask: jest.Mock;
@@ -14,7 +14,7 @@ interface MockContext {
   reply: jest.Mock;
 }
 
-jest.mock('../../../src/services/ZavorthScheduledTaskSurfaceService');
+jest.mock('../../../../../../../src/services/ZavorthScheduledTaskSurfaceService');
 
 describe('TelegramSchedulerController', () => {
   it('guards against scheduler access before initialization', async () => {

@@ -1,4 +1,4 @@
-import { SafeMcpInstaller } from '../../src/mcp/SafeMcpInstaller';
+import { SafeMcpInstaller } from '../../../../src/mcp/SafeMcpInstaller';
 
 describe('SafeMcpInstaller fingerprint drift', () => {
   it('fingerprints include serverId, toolName and inputSchema, and schema drift invalidates approval', async () => {

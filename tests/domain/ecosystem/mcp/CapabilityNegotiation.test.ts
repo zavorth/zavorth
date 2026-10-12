@@ -1,4 +1,4 @@
-import { buildCapabilityMatrix, readCapabilitySupport } from '../../src/mcp/CapabilityNegotiation.js';
+import { buildCapabilityMatrix, readCapabilitySupport } from '../../../../src/mcp/CapabilityNegotiation.js';
 
 describe('F26.1 capability negotiation', () => {
   it('reads support strictly from declared capabilities (no name heuristics)', () => {

@@ -1,4 +1,4 @@
-import { buildMcpChildEnv, normalizeMcpToolName } from '../../src/mcp/McpClientManager';
+import { buildMcpChildEnv, normalizeMcpToolName } from '../../../../src/mcp/McpClientManager';
 
 describe('McpClientManager env isolation', () => {
   it('does not pass provider secrets from the host env by default', () => {

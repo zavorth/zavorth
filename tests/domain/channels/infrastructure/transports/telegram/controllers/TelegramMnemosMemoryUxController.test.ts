@@ -1,4 +1,4 @@
-import { TelegramMnemosMemoryUxController } from '../../../src/telegram/controllers/TelegramMnemosMemoryUxController';
+import { TelegramMnemosMemoryUxController } from '../../../../../../../src/telegram/controllers/TelegramMnemosMemoryUxController';
 
 interface MockContext {
   reply: jest.Mock;

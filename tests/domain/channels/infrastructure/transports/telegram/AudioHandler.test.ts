@@ -3,9 +3,9 @@ import os from 'os';
 import path from 'path';
 import { Readable } from 'stream';
 
-import { config } from '../../src/config/index';
-import { AudioHandler } from '../../src/telegram/AudioHandler';
-import { CapabilityUnavailableError } from '../../src/services/OptionalCapabilityGuard';
+import { config } from '../../../../../../src/config/index';
+import { AudioHandler } from '../../../../../../src/telegram/AudioHandler';
+import { CapabilityUnavailableError } from '../../../../../../src/services/OptionalCapabilityGuard';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

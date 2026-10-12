@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { defineChannel } from '../../src/channels/plugins/defineChannel.js';
-import { ChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
-import { ChannelCapabilityEvidenceStore } from '../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
-import { loadDiskChannelPlugins } from '../../src/providers/plugins/PluginLoader.js';
+import { defineChannel } from '../../../../../src/channels/plugins/defineChannel.js';
+import { ChannelDeliveryLedgerService } from '../../../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
+import { ChannelCapabilityEvidenceStore } from '../../../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { ChannelGatewayRegistry } from '../../../../../src/gateways/ChannelGatewayRegistry.js';
+import { loadDiskChannelPlugins } from '../../../../../src/providers/plugins/PluginLoader.js';
 
 describe('Door 2 Channel Plugins & defineChannel', () => {
   let tempDir: string;

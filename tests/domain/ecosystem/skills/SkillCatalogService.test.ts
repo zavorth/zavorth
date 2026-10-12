@@ -1,5 +1,5 @@
-import type { SkillMetadata } from '../../src/skills/SkillLoader.js';
-import { SkillCatalogService } from '../../src/skills/SkillCatalogService.js';
+import type { SkillMetadata } from '../../../../src/skills/SkillLoader.js';
+import { SkillCatalogService } from '../../../../src/skills/SkillCatalogService.js';
 
 describe('SkillCatalogService', () => {
   it('builds a catalog snapshot with bundle and provenance summaries', () => {

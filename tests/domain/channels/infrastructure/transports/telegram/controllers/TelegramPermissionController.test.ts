@@ -1,6 +1,6 @@
-import { TelegramPermissionController } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionController';
-import { ZavorthBridgeWindowAutomator } from '../../../src/agents/ZavorthBridgeWindowAutomator';
-import { config } from '../../../src/config/index';
+import { TelegramPermissionController } from '../../../../../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionController';
+import { ZavorthBridgeWindowAutomator } from '../../../../../../../src/agents/ZavorthBridgeWindowAutomator';
+import { config } from '../../../../../../../src/config/index';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

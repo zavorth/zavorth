@@ -1,4 +1,4 @@
-import { TelegramOpsController } from '../../../src/telegram/controllers/TelegramOpsController';
+import { TelegramOpsController } from '../../../../../../../src/telegram/controllers/TelegramOpsController';
 
 interface MockAuditLogger {
   getRecentEvents: jest.Mock;

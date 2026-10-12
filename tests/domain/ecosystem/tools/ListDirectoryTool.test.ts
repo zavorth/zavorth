@@ -2,11 +2,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ListDirectoryTool } from '../../src/tools/ListDirectoryTool.js';
+import { ListDirectoryTool } from '../../../../src/tools/ListDirectoryTool.js';
 
 
 describe('ListDirectoryTool', () => {
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../../');
   let tempDir = '';
 
   beforeEach(() => {

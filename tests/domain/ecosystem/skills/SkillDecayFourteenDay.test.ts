@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillCuratorPlaneService } from '../../src/skills/SkillCuratorPlaneService.js';
-import { buildRuntimePathConfig } from '../../src/config/sections/runtimePathConfig.js';
+import { SkillCuratorPlaneService } from '../../../../src/skills/SkillCuratorPlaneService.js';
+import { buildRuntimePathConfig } from '../../../../src/config/sections/runtimePathConfig.js';
 
 type FakeTelemetryRow = {
   skill_id: string;

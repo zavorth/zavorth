@@ -3,11 +3,11 @@ import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
   supportsSurfacePromptCardEdits,
-} from '../../src/channels/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
 import {
   registerSurfaceProfile,
   resetSurfaceProfileRegistryForTests,
-} from '../../src/domain/surface/application/surface-affordance/index.js';
+} from '../../../../../src/domain/surface/application/surface-affordance/index.js';
 
 describe('SurfaceCapabilityGate', () => {
   afterEach(() => {

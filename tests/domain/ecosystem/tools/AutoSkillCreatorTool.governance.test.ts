@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { AutoSkillCreatorTool } from '../../src/tools/AutoSkillCreatorTool.js';
+import { AutoSkillCreatorTool } from '../../../../src/tools/AutoSkillCreatorTool.js';
 
 
 describe('AutoSkillCreatorTool governed draft facade', () => {
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../../');
   let root: string;
 
   beforeEach(() => {

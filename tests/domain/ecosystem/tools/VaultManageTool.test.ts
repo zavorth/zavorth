@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { VaultManageTool } from '../../src/tools/VaultManageTool.js';
-import { UserCredentialVaultService } from '../../src/vault/UserCredentialVaultService.js';
-import { VaultAuditReceiptService } from '../../src/vault/VaultAuditReceiptService.js';
+import { VaultManageTool } from '../../../../src/tools/VaultManageTool.js';
+import { UserCredentialVaultService } from '../../../../src/vault/UserCredentialVaultService.js';
+import { VaultAuditReceiptService } from '../../../../src/vault/VaultAuditReceiptService.js';
 
 describe('VaultManageTool', () => {
   let tempDir: string;

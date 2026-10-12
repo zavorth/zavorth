@@ -1,14 +1,14 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthReceiptSearchTool } from '../../src/tools/ZavorthReceiptSearchTool';
+import { ZavorthReceiptSearchTool } from '../../../../src/tools/ZavorthReceiptSearchTool';
 
 
 describe('ZavorthReceiptSearchTool security', () => {
   let workspaceRoot: string;
   let receiptsDir: string;
   let tool: ZavorthReceiptSearchTool;
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../../');
 
   beforeEach(() => {
     workspaceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-receipt-security-'));

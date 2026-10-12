@@ -1,17 +1,17 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SystemConfigTool, ConfigRateLimitError } from '../../src/tools/SystemConfigTool';
-import { SubsystemRegistry } from '../../src/services/selfconfig/SubsystemRegistry';
-import { TaskRouteSubsystem } from '../../src/services/selfconfig/TaskRouteSubsystem';
-import { TaskRouteService } from '../../src/services/llm/TaskRouteService';
-import { TaskRouteStoreService } from '../../src/services/llm/TaskRouteStoreService';
-import { OrderedApprovalQueueService } from '../../src/application/governance/OrderedApprovalQueueService';
-import { ConfigSensitivityGate } from '../../src/config/configSensitivity';
-import type { SelfConfigSubsystem } from '../../src/contracts/selfconfig/SelfConfigSubsystemContract';
-import { SystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus';
-import { UnifiedApprovalHarnessService } from '../../src/services/approval/UnifiedApprovalHarnessService';
-import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore';
+import { SystemConfigTool, ConfigRateLimitError } from '../../../../src/tools/SystemConfigTool';
+import { SubsystemRegistry } from '../../../../src/services/selfconfig/SubsystemRegistry';
+import { TaskRouteSubsystem } from '../../../../src/services/selfconfig/TaskRouteSubsystem';
+import { TaskRouteService } from '../../../../src/services/llm/TaskRouteService';
+import { TaskRouteStoreService } from '../../../../src/services/llm/TaskRouteStoreService';
+import { OrderedApprovalQueueService } from '../../../../src/application/governance/OrderedApprovalQueueService';
+import { ConfigSensitivityGate } from '../../../../src/config/configSensitivity';
+import type { SelfConfigSubsystem } from '../../../../src/contracts/selfconfig/SelfConfigSubsystemContract';
+import { SystemLifecycleBus } from '../../../../src/services/lifecycle/SystemLifecycleBus';
+import { UnifiedApprovalHarnessService } from '../../../../src/services/approval/UnifiedApprovalHarnessService';
+import { GrantVaultSqliteStore } from '../../../../src/services/approval/GrantVaultSqliteStore';
 
 const SCOPE = 'user:system-config-test';
 

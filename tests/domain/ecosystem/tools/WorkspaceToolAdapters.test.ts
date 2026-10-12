@@ -2,16 +2,16 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ToolRuntimeService } from '../../src/services/tools/ToolRuntimeService.js';
+import { ToolRuntimeService } from '../../../../src/services/tools/ToolRuntimeService.js';
 
 import {
   WorkspaceListTool,
   WorkspaceReadTool,
   WorkspaceWriteTool,
-} from '../../src/tools/workspace/index.js';
+} from '../../../../src/tools/workspace/index.js';
 
 describe('Workspace tool adapters', () => {
-  const originalCwd = path.resolve(__dirname, '../../');
+  const originalCwd = path.resolve(__dirname, '../../../../');
   let tempDir = '';
 
   beforeEach(() => {
@@ -39,10 +39,10 @@ describe('Workspace tool adapters', () => {
         getToolDefinitions: jest.fn().mockReturnValue([]),
         getAllTools: jest.fn().mockReturnValue(tools),
         getTool: jest.fn((name: string) => tools.find((tool) => tool.name === name)),
-      } as unknown as import('../../src/tools/ToolRegistry').ToolRegistry,
+      } as unknown as import('../../../../src/tools/ToolRegistry').ToolRegistry,
       {
         executeTool: jest.fn(),
-      } as unknown as import('../../src/execution/ToolExecutor').ToolExecutor,
+      } as unknown as import('../../../../src/execution/ToolExecutor').ToolExecutor,
     );
 
     expect(runtime.listToolsByGroup('workspace').map((tool) => tool.id)).toEqual([

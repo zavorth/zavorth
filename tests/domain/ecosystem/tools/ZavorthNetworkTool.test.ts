@@ -1,5 +1,5 @@
-import { ZavorthNetworkTool } from '../../src/tools/ZavorthNetworkTool';
-import { asErrorLike } from '../../src/utils/errorLike';
+import { ZavorthNetworkTool } from '../../../../src/tools/ZavorthNetworkTool';
+import { asErrorLike } from '../../../../src/utils/errorLike';
 
 describe('ZavorthNetworkTool', () => {
   let tool: ZavorthNetworkTool;

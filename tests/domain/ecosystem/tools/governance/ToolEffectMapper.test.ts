@@ -1,6 +1,6 @@
 import {
   mapToolCallToEffectDecision,
-} from '../../../src/tools/governance/index.js';
+} from '../../../../../src/tools/governance/index.js';
 
 describe('ToolEffectMapper', () => {
   it('maps safe tool calls to allowed policy decisions', () => {

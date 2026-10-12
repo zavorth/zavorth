@@ -1,4 +1,4 @@
-import { TelegramGroupAdminController } from '../../../src/telegram/controllers/TelegramGroupAdminController';
+import { TelegramGroupAdminController } from '../../../../../../../src/telegram/controllers/TelegramGroupAdminController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

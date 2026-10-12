@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthVoiceModeTool } from '../../src/tools/ZavorthVoiceModeTool';
+import { ZavorthVoiceModeTool } from '../../../../src/tools/ZavorthVoiceModeTool';
 
 describe('ZavorthVoiceModeTool', () => {
   let tool: ZavorthVoiceModeTool;

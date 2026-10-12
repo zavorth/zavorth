@@ -1,4 +1,4 @@
-import { VideoHandler } from '../../src/services/media/VideoHandler';
+import { VideoHandler } from '../../../../../../src/services/media/VideoHandler';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

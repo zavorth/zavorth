@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkspacePathGuard } from '../../src/mcp/workspace/WorkspacePathGuard.js';
-import { asErrorLike } from '../../src/utils/errorLike';
+import { WorkspacePathGuard } from '../../../../src/mcp/workspace/WorkspacePathGuard.js';
+import { asErrorLike } from '../../../../src/utils/errorLike';
 
 describe('WorkspacePathGuard', () => {
   let root: string;

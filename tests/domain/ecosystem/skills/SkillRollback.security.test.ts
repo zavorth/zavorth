@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SkillRollback } from '../../src/skills/marketplace/SkillRollback';
+import { SkillRollback } from '../../../../src/skills/marketplace/SkillRollback';
 
 describe('SkillRollback path confinement', () => {
   it('keeps generated backups inside the rollback root', () => {

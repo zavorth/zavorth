@@ -1,5 +1,5 @@
-import { ZavorthBlueprintTool } from '../../src/tools/ZavorthBlueprintTool.js';
-import { AutomationBlueprintService } from '../../src/services/automation/AutomationBlueprintService.js';
+import { ZavorthBlueprintTool } from '../../../../src/tools/ZavorthBlueprintTool.js';
+import { AutomationBlueprintService } from '../../../../src/services/automation/AutomationBlueprintService.js';
 
 describe('ZavorthBlueprintTool', () => {
   beforeEach(() => {

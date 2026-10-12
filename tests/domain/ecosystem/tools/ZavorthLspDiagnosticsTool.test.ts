@@ -1,5 +1,5 @@
-import { ZavorthLspDiagnosticsTool } from '../../src/tools/ZavorthLspDiagnosticsTool';
-import { ZavorthLspBridgeService } from '../../src/services/lsp/ZavorthLspBridgeService';
+import { ZavorthLspDiagnosticsTool } from '../../../../src/tools/ZavorthLspDiagnosticsTool';
+import { ZavorthLspBridgeService } from '../../../../src/services/lsp/ZavorthLspBridgeService';
 
 describe('ZavorthLspDiagnosticsTool', () => {
   let tool: ZavorthLspDiagnosticsTool;

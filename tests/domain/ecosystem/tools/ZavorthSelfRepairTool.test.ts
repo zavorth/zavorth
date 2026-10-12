@@ -1,4 +1,4 @@
-import { ZavorthSelfRepairTool } from '../../src/tools/ZavorthSelfRepairTool.js';
+import { ZavorthSelfRepairTool } from '../../../../src/tools/ZavorthSelfRepairTool.js';
 
 describe('ZavorthSelfRepairTool', () => {
   jest.setTimeout(30000);

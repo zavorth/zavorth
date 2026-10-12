@@ -1,5 +1,5 @@
-import { DesignPreviewTool } from '../../src/domain/ecosystem/tools/DesignPreviewTool.js';
-import type { ChannelStudioBridgeService, StudioPreviewDispatchResult } from '../../src/services/design/ChannelStudioBridgeService.js';
+import { DesignPreviewTool } from '../../../../src/domain/ecosystem/tools/DesignPreviewTool.js';
+import type { ChannelStudioBridgeService, StudioPreviewDispatchResult } from '../../../../src/services/design/ChannelStudioBridgeService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

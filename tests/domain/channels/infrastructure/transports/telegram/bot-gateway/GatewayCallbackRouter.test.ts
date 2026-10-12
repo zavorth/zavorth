@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import { GatewayCallbackRouter } from '../../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/GatewayCallbackRouter.js';
+import { GatewayCallbackRouter } from '../../../../../../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/GatewayCallbackRouter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,14 +1,14 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
-import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter.js';
-import { WhatsAppChannelAdapter } from '../../src/channels/adapters/WhatsAppChannelAdapter.js';
-import { SignalChannelAdapter } from '../../src/channels/adapters/SignalChannelAdapter.js';
-import { IMessageMacBridgeAdapter } from '../../src/channels/adapters/IMessageMacBridgeAdapter.js';
-import { TeamsChannelAdapter } from '../../src/channels/adapters/TeamsChannelAdapter.js';
-import { EmailChannelAdapter } from '../../src/channels/adapters/EmailChannelAdapter.js';
-import { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager.js';
+import { GatewayEventBus } from '../../../../../../src/gateways/events/GatewayEventBus.js';
+import { SlackChannelAdapter } from '../../../../../../src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter.js';
+import { WhatsAppChannelAdapter } from '../../../../../../src/channels/adapters/WhatsAppChannelAdapter.js';
+import { SignalChannelAdapter } from '../../../../../../src/channels/adapters/SignalChannelAdapter.js';
+import { IMessageMacBridgeAdapter } from '../../../../../../src/channels/adapters/IMessageMacBridgeAdapter.js';
+import { TeamsChannelAdapter } from '../../../../../../src/channels/adapters/TeamsChannelAdapter.js';
+import { EmailChannelAdapter } from '../../../../../../src/channels/adapters/EmailChannelAdapter.js';
+import { ChannelPolicyManager } from '../../../../../../src/channels/policies/ChannelPolicyManager.js';
 
 describe('Channel Mesh adapters', () => {
   const tempDirs: string[] = [];

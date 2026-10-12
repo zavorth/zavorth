@@ -1,4 +1,4 @@
-import { EchoOutputStageService } from '../../src/services/EchoOutputStageService';
+import { EchoOutputStageService } from '../../../../../../src/services/EchoOutputStageService';
 
 describe('EchoOutputStageService', () => {
   function createDeps(active = true) {

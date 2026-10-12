@@ -1,5 +1,5 @@
 
-import { EchoHandsTool } from '../../src/tools/ToolRuntimeHandsTool';
+import { EchoHandsTool } from '../../../../src/tools/ToolRuntimeHandsTool';
 
 describe('EchoHandsTool', () => {
   it('exposes the echo_hands declarative action contract', async () => {
@@ -12,7 +12,7 @@ describe('EchoHandsTool', () => {
         approvalRequired: false,
       }),
     };
-    const tool = new EchoHandsTool(service as unknown as import('../../src/services/ToolRuntimeHandsService').EchoHandsService);
+    const tool = new EchoHandsTool(service as unknown as import('../../../../src/services/ToolRuntimeHandsService').EchoHandsService);
 
     const result = JSON.parse(await tool.execute({
       action: 'open_app',

@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DesignTweakTool } from '../../src/domain/ecosystem/tools/DesignTweakTool.js';
-import { DesignTweakService } from '../../src/services/design/DesignTweakService.js';
-import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
-import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import { DesignTweakTool } from '../../../../src/domain/ecosystem/tools/DesignTweakTool.js';
+import { DesignTweakService } from '../../../../src/services/design/DesignTweakService.js';
+import { CanvasSessionService } from '../../../../src/services/CanvasSessionService.js';
+import type { CanvasPreviewServer } from '../../../../src/services/CanvasPreviewServer.js';
+import type { GlassBoxTraceService } from '../../../../src/services/GlassBoxTraceService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

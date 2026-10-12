@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AgentManagerTool } from '../../src/tools/AgentManagerTool.js';
+import { AgentManagerTool } from '../../../../src/tools/AgentManagerTool.js';
 
 describe('AgentManagerTool', () => {
   it('exposes correct name and parameters', () => {

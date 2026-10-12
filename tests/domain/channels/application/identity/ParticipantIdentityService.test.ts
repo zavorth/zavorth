@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { ParticipantIdentityService } from '../../../src/channels/identity/ParticipantIdentityService.js';
+import { ParticipantIdentityService } from '../../../../../src/channels/identity/ParticipantIdentityService.js';
 
 describe('ParticipantIdentityService', () => {
   let tempDir: string;

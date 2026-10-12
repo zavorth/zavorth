@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkinEngineService } from '../../src/services/plugins/SkinEngineService';
+import { SkinEngineService } from '../../../../src/services/plugins/SkinEngineService';
 
 describe('SkinEngineService', () => {
   let service: SkinEngineService;

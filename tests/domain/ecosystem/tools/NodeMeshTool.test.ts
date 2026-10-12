@@ -2,12 +2,12 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NodeMeshTool } from '../../src/tools/NodeMeshTool.js';
-import { LiveNodeRegistryService } from '../../src/services/LiveNodeRegistryService.js';
-import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
-import { NodeInvokeService } from '../../src/services/NodeInvokeService.js';
-import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
-import { ZavorthNodeMeshService } from '../../src/services/ZavorthNodeMeshService.js';
+import { NodeMeshTool } from '../../../../src/tools/NodeMeshTool.js';
+import { LiveNodeRegistryService } from '../../../../src/services/LiveNodeRegistryService.js';
+import { NodeInvocationStoreService } from '../../../../src/services/NodeInvocationStoreService.js';
+import { NodeInvokeService } from '../../../../src/services/NodeInvokeService.js';
+import { NodeRegistryService } from '../../../../src/services/NodeRegistryService.js';
+import { ZavorthNodeMeshService } from '../../../../src/services/ZavorthNodeMeshService.js';
 
 describe('NodeMeshTool', () => {
   const tempDirs: string[] = [];
@@ -30,7 +30,7 @@ describe('NodeMeshTool', () => {
       secureStorageService: {
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as unknown as import('../../src/services/SecureStorageService').SecureStorageService,
+      } as unknown as import('../../../../src/services/SecureStorageService').SecureStorageService,
     });
     registryService.upsertNode({
       id: 'desktop-node',

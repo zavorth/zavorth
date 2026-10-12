@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { AutoSkillGeneratorService } from '../../src/services/plugins/AutoSkillGeneratorService';
+import { AutoSkillGeneratorService } from '../../../../src/services/plugins/AutoSkillGeneratorService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'auto-skill-'));
 

@@ -3,13 +3,13 @@ import {
   DiscordMalformedIdError,
   validateDiscordSnowflakeId,
   isValidDiscordSnowflake,
-} from '../../../../src/domain/channels/infrastructure/transports/discord/DiscordGatewayMessageHelpers.js';
+} from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordGatewayMessageHelpers.js';
 import {
   DiscordChannel,
   type DiscordChannelDeps,
-} from '../../../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
-import { DiscordGateway } from '../../../../src/domain/channels/infrastructure/transports/discord/DiscordGateway.js';
-import type { ActionAdmission } from '../../../../src/domain/agent-control/AgentActionBarrier.js';
+} from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
+import { DiscordGateway } from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordGateway.js';
+import type { ActionAdmission } from '../../../../../../src/domain/agent-control/AgentActionBarrier.js';
 
 /**
  * Discord resilience & validation (Phase C4.4 retarget).

@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import type { ZavorthPluginManifest } from '../../src/contracts/PluginManifestContract.js';
-import type { ZavorthDiscoveredPlugin } from '../../src/contracts/core/PluginRuntimeContract.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
-import { PluginLoadService } from '../../src/services/PluginLoadService.js';
+import type { ZavorthPluginManifest } from '../../../../src/contracts/PluginManifestContract.js';
+import type { ZavorthDiscoveredPlugin } from '../../../../src/contracts/core/PluginRuntimeContract.js';
+import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
+import { PluginLoadService } from '../../../../src/services/PluginLoadService.js';
 
 
-const PLUGINS_ROOT = path.resolve(__dirname, '../../plugins');
+const PLUGINS_ROOT = path.resolve(__dirname, '../../../../plugins/');
 const requireFromTest = createRequire(__filename);
 
 const P2_P3 = [
@@ -76,7 +76,7 @@ describe('P2/P3 Plugin OS packages', () => {
         fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'),
       ) as ZavorthPluginManifest;
       const loader = new PluginLoadService({
-        workspacePath: path.resolve(__dirname, '../..'),
+        workspacePath: path.resolve(__dirname, '../../../../'),
         importModule: async (modulePath: string) => requireFromTest(modulePath),
       });
       const result = await loader.loadOne(asDiscovered(id, dir, manifest), { approved: true });
@@ -86,7 +86,7 @@ describe('P2/P3 Plugin OS packages', () => {
   });
 
   it('curated marketplace includes P2/P3 ids', () => {
-    const curatedPath = path.resolve(__dirname, '../../config/plugin-marketplace-curated.json');
+    const curatedPath = path.resolve(__dirname, '../../../../config/plugin-marketplace-curated.json');
     expect(fs.existsSync(curatedPath)).toBe(true);
     const curated = JSON.parse(fs.readFileSync(curatedPath, 'utf8')) as Array<{ id: string }>;
     const ids = new Set(curated.map((entry) => entry.id));

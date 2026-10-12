@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginSuggestTool } from '../../src/tools/PluginSuggestTool.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
-import { PluginOsSuggestService } from '../../src/services/PluginOsSuggestService.js';
+import { PluginSuggestTool } from '../../../../src/tools/PluginSuggestTool.js';
+import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
+import { PluginOsSuggestService } from '../../../../src/services/PluginOsSuggestService.js';
 
 describe('PluginSuggestTool', () => {
   const tempRoots: string[] = [];

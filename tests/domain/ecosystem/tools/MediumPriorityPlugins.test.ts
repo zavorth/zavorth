@@ -1,11 +1,11 @@
-import { SecurityGuidanceService } from '../../src/services/plugins/SecurityGuidanceService';
-import { ProviderReplicateTool } from '../../src/services/plugins/ProviderReplicateTool';
-import { ProviderHuggingFaceTool } from '../../src/services/plugins/ProviderHuggingFaceTool';
-import { WebFirecrawlTool } from '../../src/services/plugins/WebFirecrawlTool';
-import { ImageGenFalTool } from '../../src/services/plugins/ImageGenFalTool';
-import { SearchSearXNGTool } from '../../src/services/plugins/SearchSearXNGTool';
-import { VideoGenRunwayTool } from '../../src/services/plugins/VideoGenRunwayTool';
-import { SpotifyPlayerTool } from '../../src/services/plugins/SpotifyPlayerTool';
+import { SecurityGuidanceService } from '../../../../src/services/plugins/SecurityGuidanceService';
+import { ProviderReplicateTool } from '../../../../src/services/plugins/ProviderReplicateTool';
+import { ProviderHuggingFaceTool } from '../../../../src/services/plugins/ProviderHuggingFaceTool';
+import { WebFirecrawlTool } from '../../../../src/services/plugins/WebFirecrawlTool';
+import { ImageGenFalTool } from '../../../../src/services/plugins/ImageGenFalTool';
+import { SearchSearXNGTool } from '../../../../src/services/plugins/SearchSearXNGTool';
+import { VideoGenRunwayTool } from '../../../../src/services/plugins/VideoGenRunwayTool';
+import { SpotifyPlayerTool } from '../../../../src/services/plugins/SpotifyPlayerTool';
 
 describe('SecurityGuidanceService', () => {
   const tool = new SecurityGuidanceService();

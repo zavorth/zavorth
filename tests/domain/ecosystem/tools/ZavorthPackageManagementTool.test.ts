@@ -13,22 +13,22 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { ZavorthPackageManagementTool } from '../../src/tools/ZavorthPackageManagementTool.js';
-import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
-import type { PluginContext } from '../../src/plugin-sdk/types.js';
-import type { ZavorthPlugin } from '../../src/plugin-sdk/types.js';
-import type { PluginManifest } from '../../src/plugin-sdk/manifest.js';
-import { ProviderSecretStore } from '../../src/services/ProviderSecretStore.js';
-import { PackageSecretVault } from '../../src/services/package-manifests/PackageSecretVault.js';
-import { PackageSettingsService } from '../../src/services/package-manifests/PackageSettingsService.js';
-import { PackageSettingsSqliteStore } from '../../src/storage/PackageSettingsSqliteStore.js';
+import { ZavorthPackageManagementTool } from '../../../../src/tools/ZavorthPackageManagementTool.js';
+import { PluginSdkRegistry } from '../../../../src/plugin-sdk/registry.js';
+import type { PluginContext } from '../../../../src/plugin-sdk/types.js';
+import type { ZavorthPlugin } from '../../../../src/plugin-sdk/types.js';
+import type { PluginManifest } from '../../../../src/plugin-sdk/manifest.js';
+import { ProviderSecretStore } from '../../../../src/services/ProviderSecretStore.js';
+import { PackageSecretVault } from '../../../../src/services/package-manifests/PackageSecretVault.js';
+import { PackageSettingsService } from '../../../../src/services/package-manifests/PackageSettingsService.js';
+import { PackageSettingsSqliteStore } from '../../../../src/storage/PackageSettingsSqliteStore.js';
 import {
   ZAVORTH_PACKAGE_CONTRACT_VERSION,
   type ZavorthPackageManifest,
-} from '../../src/contracts/package/ZavorthPackageManifest.js';
-import { registerChannelPackage } from '../../src/providers/plugins/PluginLoader.js';
-import type { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
-import type { ChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
+} from '../../../../src/contracts/package/ZavorthPackageManifest.js';
+import { registerChannelPackage } from '../../../../src/providers/plugins/PluginLoader.js';
+import type { ChannelGatewayRegistry } from '../../../../src/gateways/ChannelGatewayRegistry.js';
+import type { ChannelDeliveryLedgerService } from '../../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
 
 class MemorySecretStore extends ProviderSecretStore {
   private readonly secrets = new Map<string, string>();

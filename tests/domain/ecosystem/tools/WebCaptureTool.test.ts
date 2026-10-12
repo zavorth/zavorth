@@ -1,6 +1,6 @@
-import { WebCaptureTool } from '../../src/domain/ecosystem/tools/WebCaptureTool.js';
-import type { WebCaptureService, WebCaptureResult } from '../../src/services/design/WebCaptureService.js';
-import { SsrfSecurityViolationException } from '../../src/domain/security/SsrfSecurityViolationException.js';
+import { WebCaptureTool } from '../../../../src/domain/ecosystem/tools/WebCaptureTool.js';
+import type { WebCaptureService, WebCaptureResult } from '../../../../src/services/design/WebCaptureService.js';
+import { SsrfSecurityViolationException } from '../../../../src/domain/security/SsrfSecurityViolationException.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

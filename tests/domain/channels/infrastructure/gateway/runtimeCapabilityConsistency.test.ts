@@ -2,15 +2,15 @@ import {
   BUILTIN_SURFACE_DESCRIPTORS,
   telegramDescriptor,
   instagramDescriptor,
-} from '../../../src/gateways/channels/registerBuiltinChannels.js';
-import { listBootableChannelDescriptors } from '../../../src/gateways/channels/channelGatewayBoot.js';
-import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../src/gateways/channels/managedShutdown.js';
-import { buildCapabilityManifests } from '../../../src/services/capability-lifecycle/CapabilityLifecycleManifests.js';
-import { ZavorthChannelCapabilityAwarenessService } from '../../../src/services/ZavorthChannelCapabilityAwarenessService.js';
-import { ServiceTokens } from '../../../src/bootstrap/ServiceTokens.js';
+} from '../../../../../src/gateways/channels/registerBuiltinChannels.js';
+import { listBootableChannelDescriptors } from '../../../../../src/gateways/channels/channelGatewayBoot.js';
+import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../../../src/gateways/channels/managedShutdown.js';
+import { buildCapabilityManifests } from '../../../../../src/services/capability-lifecycle/CapabilityLifecycleManifests.js';
+import { ZavorthChannelCapabilityAwarenessService } from '../../../../../src/services/ZavorthChannelCapabilityAwarenessService.js';
+import { ServiceTokens } from '../../../../../src/bootstrap/ServiceTokens.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CapabilityManifest } from '../../../src/services/CapabilityLifecycleService.js';
+import type { CapabilityManifest } from '../../../../../src/services/CapabilityLifecycleService.js';
 
 const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
 

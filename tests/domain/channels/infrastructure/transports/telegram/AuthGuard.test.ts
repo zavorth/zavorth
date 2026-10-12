@@ -1,5 +1,5 @@
-import { config } from '../../src/config/index';
-import { AuthGuard } from '../../src/telegram/AuthGuard';
+import { config } from '../../../../../../src/config/index';
+import { AuthGuard } from '../../../../../../src/telegram/AuthGuard';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

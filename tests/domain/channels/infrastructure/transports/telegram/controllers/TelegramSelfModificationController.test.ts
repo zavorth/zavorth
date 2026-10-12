@@ -1,6 +1,6 @@
-import type { Task } from '../../../src/contracts/TaskContract';
-import { config } from '../../../src/config/index';
-import { TelegramSelfModificationController } from '../../../src/telegram/controllers/TelegramSelfModificationController';
+import type { Task } from '../../../../../../../src/contracts/TaskContract';
+import { config } from '../../../../../../../src/config/index';
+import { TelegramSelfModificationController } from '../../../../../../../src/telegram/controllers/TelegramSelfModificationController';
 
 interface MockSelfModificationService {
   createPreview: jest.Mock;

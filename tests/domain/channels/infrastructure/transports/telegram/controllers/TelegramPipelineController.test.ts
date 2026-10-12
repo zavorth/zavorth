@@ -1,4 +1,4 @@
-import { TelegramPipelineController } from '../../../src/telegram/controllers/TelegramPipelineController';
+import { TelegramPipelineController } from '../../../../../../../src/telegram/controllers/TelegramPipelineController';
 
 interface MockPipelineService {
   runReviewPipeline: jest.Mock;

@@ -4,11 +4,11 @@ import path from 'node:path';
 import {
   ZavorthSkillPreprocessorService,
   SecurityPolicyViolationError,
-} from '../../src/skills/ZavorthSkillPreprocessorService.js';
-import { decideSecurityPolicy } from '../../src/security/SecurityPolicyBroker.js';
+} from '../../../../src/skills/ZavorthSkillPreprocessorService.js';
+import { decideSecurityPolicy } from '../../../../src/security/SecurityPolicyBroker.js';
 
-import type { Database } from '../../src/storage/Database.js';
-import type { SkillMetadata } from '../../src/skills/SkillCatalogContract.js';
+import type { Database } from '../../../../src/storage/Database.js';
+import type { SkillMetadata } from '../../../../src/skills/SkillCatalogContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -19,14 +19,14 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 // Mock the SecurityPolicyBroker
-jest.mock('../../src/domain/security/SecurityPolicyBroker.js', () => ({
+jest.mock('../../../../src/domain/security/SecurityPolicyBroker.js', () => ({
   decideSecurityPolicy: jest.fn(),
 }));
 
 describe('ZavorthSkillPreprocessorService', () => {
   const mockDecide = decideSecurityPolicy as jest.MockedFunction<typeof decideSecurityPolicy>;
   let mockDatabase: jest.Mocked<Database>;
-  const tempDir = path.resolve('tests/skills/temp-preprocess-test');
+  const tempDir = path.resolve('tests/domain/ecosystem/skills/temp-preprocess-test');
   const skillFilePath = path.join(tempDir, 'SKILL.md');
 
   beforeAll(() => {

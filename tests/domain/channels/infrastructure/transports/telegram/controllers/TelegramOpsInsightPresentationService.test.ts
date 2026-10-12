@@ -1,4 +1,4 @@
-import { TelegramOpsInsightPresentationService } from '../../../src/telegram/controllers/TelegramOpsInsightPresentationService';
+import { TelegramOpsInsightPresentationService } from '../../../../../../../src/telegram/controllers/TelegramOpsInsightPresentationService';
 
 describe('TelegramOpsInsightPresentationService', () => {
   it('includes product observability and surface consistency in the status reply', () => {

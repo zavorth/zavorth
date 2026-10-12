@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 
 const requireFromTest = createRequire(__filename);
-const PLUGINS = path.resolve(__dirname, '../../plugins');
+const PLUGINS = path.resolve(__dirname, '../../../../plugins/');
 
 /** New first-party channel plugins under test (status must never leak secrets). */
 const CHANNEL_PLUGINS = [
@@ -306,7 +306,7 @@ describe('platform channel plugins harness', () => {
   }
 
   it('all harness plugins are listed in curated marketplace as channel first-party', () => {
-    const curatedPath = path.resolve(__dirname, '../../config/plugin-marketplace-curated.json');
+    const curatedPath = path.resolve(__dirname, '../../../../config/plugin-marketplace-curated.json');
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const curated = requireFromTest(curatedPath) as Array<Record<string, unknown>>;
     for (const plugin of CHANNEL_PLUGINS) {

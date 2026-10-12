@@ -1,4 +1,4 @@
-import { ZavorthTerminalBackendsTool } from '../../src/tools/ZavorthTerminalBackendsTool.js';
+import { ZavorthTerminalBackendsTool } from '../../../../src/tools/ZavorthTerminalBackendsTool.js';
 
 describe('ZavorthTerminalBackendsTool Schema Optimization', () => {
   it('exposes compact, token-optimized schema with full parameter integrity', () => {

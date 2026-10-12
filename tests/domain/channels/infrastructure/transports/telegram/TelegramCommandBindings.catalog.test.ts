@@ -4,14 +4,14 @@ import {
   isCommandRegisteredForSurface,
   isSharedSurfaceCommandType,
   isSharedSurfaceServiceCommandType,
-} from '../../src/services/SharedSurfaceCommandContract.js';
+} from '../../../../../../src/services/SharedSurfaceCommandContract.js';
 import {
   listTelegramScopedCommands,
   TELEGRAM_FUN_COMMANDS,
   TELEGRAM_GROUP_ADMIN_BINDINGS,
   TELEGRAM_PRIVATE_BINDINGS,
   type TelegramCommandBinding,
-} from '../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/TelegramCommandBindings.js';
+} from '../../../../../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/TelegramCommandBindings.js';
 
 function assertNoDuplicateCommands(bindings: TelegramCommandBinding[], label: string): void {
   const seen = new Set<string>();

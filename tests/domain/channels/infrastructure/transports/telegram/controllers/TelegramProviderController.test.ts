@@ -1,6 +1,6 @@
-import { TelegramProviderController } from '../../../src/telegram/controllers/TelegramProviderController';
-import { config } from '../../../src/config/index';
-import { ProviderFactory } from '../../../src/providers/ProviderFactory';
+import { TelegramProviderController } from '../../../../../../../src/telegram/controllers/TelegramProviderController';
+import { config } from '../../../../../../../src/config/index';
+import { ProviderFactory } from '../../../../../../../src/providers/ProviderFactory';
 
 describe('TelegramProviderController', () => {
   const originalProvider = config.llmProvider;

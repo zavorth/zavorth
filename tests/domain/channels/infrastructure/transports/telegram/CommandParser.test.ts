@@ -1,4 +1,4 @@
-import { ChannelCommandParser } from '../../src/channels/commands/ChannelCommandParser';
+import { ChannelCommandParser } from '../../../../../../src/channels/commands/ChannelCommandParser';
 
 describe('CommandParser', () => {
   const parser = new ChannelCommandParser();

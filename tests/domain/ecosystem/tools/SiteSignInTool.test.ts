@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import { SiteSignInTool } from '../../src/tools/SiteSignInTool.js';
-import { SiteSignInService } from '../../src/services/vault/SiteSignInService.js';
-import { UserCredentialVaultService } from '../../src/vault/UserCredentialVaultService.js';
+import { SiteSignInTool } from '../../../../src/tools/SiteSignInTool.js';
+import { SiteSignInService } from '../../../../src/services/vault/SiteSignInService.js';
+import { UserCredentialVaultService } from '../../../../src/vault/UserCredentialVaultService.js';
 
 describe('SiteSignInTool', () => {
   let tempDir: string;

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 
 const requireFromTest = createRequire(__filename);
-const PLUGINS = path.resolve(__dirname, '../../plugins');
+const PLUGINS = path.resolve(__dirname, '../../../../plugins/');
 
 /** Expanded first-party OpenAI-compatible provider plugins. */
 const PROVIDER_PLUGINS: Array<{

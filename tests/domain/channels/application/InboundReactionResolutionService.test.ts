@@ -1,13 +1,13 @@
 import {
   InboundReactionResolutionService,
   type InboundReactionEvent,
-} from '../../src/domain/surface/application/surface-projection/interaction/InboundReactionResolutionService.js';
+} from '../../../../src/domain/surface/application/surface-projection/interaction/InboundReactionResolutionService.js';
 import {
   MessageActionRegistry,
-} from '../../src/domain/surface/application/surface-response/MessageActionRegistry.js';
+} from '../../../../src/domain/surface/application/surface-response/MessageActionRegistry.js';
 import {
   registerPermissionReactionActions,
-} from '../../src/domain/surface/application/surface-projection/interaction/SurfaceReactions.js';
+} from '../../../../src/domain/surface/application/surface-projection/interaction/SurfaceReactions.js';
 
 describe('InboundReactionResolutionService (Aditivo 4)', () => {
   let service: InboundReactionResolutionService;

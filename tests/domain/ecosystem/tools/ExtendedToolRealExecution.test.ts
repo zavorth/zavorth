@@ -1,7 +1,7 @@
-import { BatchTrajectoryTool } from '../../src/tools/BatchTrajectoryTool';
-import { DatabaseQueryTool } from '../../src/tools/DatabaseQueryTool';
-import { EmailTool } from '../../src/tools/EmailTool';
-import { VideoGenerationTool } from '../../src/tools/VideoGenerationTool';
+import { BatchTrajectoryTool } from '../../../../src/tools/BatchTrajectoryTool';
+import { DatabaseQueryTool } from '../../../../src/tools/DatabaseQueryTool';
+import { EmailTool } from '../../../../src/tools/EmailTool';
+import { VideoGenerationTool } from '../../../../src/tools/VideoGenerationTool';
 
 describe('Extended tool real execution boundaries', () => {
   const originalEnv = process.env;

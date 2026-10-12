@@ -1,4 +1,4 @@
-import { ZavorthPolicyEnforcerTool } from '../../src/tools/ZavorthPolicyEnforcerTool';
+import { ZavorthPolicyEnforcerTool } from '../../../../src/tools/ZavorthPolicyEnforcerTool';
 
 describe('ZavorthPolicyEnforcerTool', () => {
   const tool = new ZavorthPolicyEnforcerTool();

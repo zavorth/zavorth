@@ -1,7 +1,7 @@
 import {
   buildTaskNaturalConversationIngress,
-} from '../../../src/telegram/bot-gateway/BotGatewayTaskRuntimeBootstrap';
-import type { Task } from '../../../src/contracts/TaskContract';
+} from '../../../../../../../src/telegram/bot-gateway/BotGatewayTaskRuntimeBootstrap';
+import type { Task } from '../../../../../../../src/contracts/TaskContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

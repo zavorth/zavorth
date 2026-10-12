@@ -3,8 +3,8 @@ import {
   telegramDescriptor,
   discordDescriptor,
   cliDescriptor,
-} from '../../../src/gateways/channels/registerBuiltinChannels.js';
-import type { RuntimeCapabilityDescriptor } from '../../../src/contracts/runtime/RuntimeCapabilityDescriptor.js';
+} from '../../../../../src/gateways/channels/registerBuiltinChannels.js';
+import type { RuntimeCapabilityDescriptor } from '../../../../../src/contracts/runtime/RuntimeCapabilityDescriptor.js';
 
 const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
 

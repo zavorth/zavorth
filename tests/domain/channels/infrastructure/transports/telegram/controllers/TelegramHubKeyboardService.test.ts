@@ -1,5 +1,5 @@
-import { TelegramHubKeyboardService } from '../../../src/telegram/controllers/TelegramHubKeyboardService';
-import type { HubSection } from '../../../src/telegram/controllers/TelegramHubTypes';
+import { TelegramHubKeyboardService } from '../../../../../../../src/telegram/controllers/TelegramHubKeyboardService';
+import type { HubSection } from '../../../../../../../src/telegram/controllers/TelegramHubTypes';
 
 function callbacksFor(section: HubSection): string[] {
   const keyboard = new TelegramHubKeyboardService().buildHubKeyboard(section);

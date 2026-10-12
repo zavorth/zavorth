@@ -1,6 +1,6 @@
-import { ProviderNovitaTool } from '../../src/services/plugins/ProviderNovitaTool';
-import { SearchExaService } from '../../src/services/plugins/SearchExaService';
-import { BrowserPlaywrightService } from '../../src/services/plugins/BrowserPlaywrightService';
+import { ProviderNovitaTool } from '../../../../src/services/plugins/ProviderNovitaTool';
+import { SearchExaService } from '../../../../src/services/plugins/SearchExaService';
+import { BrowserPlaywrightService } from '../../../../src/services/plugins/BrowserPlaywrightService';
 
 describe('ProviderNovitaTool', () => {
   const tool = new ProviderNovitaTool();

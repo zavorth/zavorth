@@ -1,4 +1,4 @@
-import { EmailTool } from '../../src/tools/EmailTool';
+import { EmailTool } from '../../../../src/tools/EmailTool';
 
 describe('EmailTool', () => {
   let tool: EmailTool;

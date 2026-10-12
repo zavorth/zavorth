@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { ZavorthFileWatcherTool } from '../../src/tools/ZavorthFileWatcherTool';
+import { ZavorthFileWatcherTool } from '../../../../src/tools/ZavorthFileWatcherTool';
 
 describe('ZavorthFileWatcherTool', () => {
   let tool: ZavorthFileWatcherTool;

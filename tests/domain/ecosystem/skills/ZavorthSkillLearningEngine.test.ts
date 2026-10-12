@@ -5,7 +5,7 @@ import yaml from 'js-yaml';
 import {
   ZavorthSkillLearningEngine,
   type TrajectoryTurn,
-} from '../../src/skills/ZavorthSkillLearningEngine.js';
+} from '../../../../src/skills/ZavorthSkillLearningEngine.js';
 
 describe('ZavorthSkillLearningEngine (R4)', () => {
   let engine: ZavorthSkillLearningEngine;

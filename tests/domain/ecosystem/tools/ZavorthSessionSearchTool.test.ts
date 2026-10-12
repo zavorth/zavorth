@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthSessionSearchTool } from '../../src/tools/ZavorthSessionSearchTool';
+import { ZavorthSessionSearchTool } from '../../../../src/tools/ZavorthSessionSearchTool';
 
 describe('ZavorthSessionSearchTool', () => {
   let tool: ZavorthSessionSearchTool;

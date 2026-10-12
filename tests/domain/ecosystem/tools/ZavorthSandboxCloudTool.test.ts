@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthCloudSandboxAdapterService } from '../../src/services/ZavorthCloudSandboxAdapterService';
-import { ZavorthSandboxCloudTool } from '../../src/tools/ZavorthSandboxCloudTool';
+import { ZavorthCloudSandboxAdapterService } from '../../../../src/services/ZavorthCloudSandboxAdapterService';
+import { ZavorthSandboxCloudTool } from '../../../../src/tools/ZavorthSandboxCloudTool';
 
 describe('ZavorthSandboxCloudTool cloud adapter contract', () => {
   const storageDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cloud-tool-'));
@@ -70,7 +70,7 @@ describe('ZavorthSandboxCloudTool cloud adapter contract', () => {
         },
         listProviders: () => [],
       },
-    } as unknown as import('../../src/services/ZavorthCloudSandboxAdapterService').ZavorthCloudSandboxAdapterService);
+    } as unknown as import('../../../../src/services/ZavorthCloudSandboxAdapterService').ZavorthCloudSandboxAdapterService);
 
     const output = await tool.execute({
       action: 'run',
@@ -111,7 +111,7 @@ describe('ZavorthSandboxCloudTool cloud adapter contract', () => {
         }),
         listProviders: () => [],
       },
-    } as unknown as import('../../src/services/ZavorthCloudSandboxAdapterService').ZavorthCloudSandboxAdapterService);
+    } as unknown as import('../../../../src/services/ZavorthCloudSandboxAdapterService').ZavorthCloudSandboxAdapterService);
 
     const output = await tool.execute({
       action: 'run',

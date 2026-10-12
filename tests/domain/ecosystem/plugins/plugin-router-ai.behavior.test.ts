@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 
 const requireFromTest = createRequire(__filename);
-const PLUGIN_INDEX = path.resolve(__dirname, '../../plugins/plugin-router-ai/index.js');
+const PLUGIN_INDEX = path.resolve(__dirname, '../../../../plugins/plugin-router-ai/index.js');
 
 function createMockCtx(workspace: string) {
   const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();

@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthSandboxCloudTool } from '../../src/tools/ZavorthSandboxCloudTool';
-import { ZavorthWorkflowBuilderTool } from '../../src/tools/ZavorthWorkflowBuilderTool';
-import { ZavorthEdgeComputingTool } from '../../src/tools/ZavorthEdgeComputingTool';
+import { ZavorthSandboxCloudTool } from '../../../../src/tools/ZavorthSandboxCloudTool';
+import { ZavorthWorkflowBuilderTool } from '../../../../src/tools/ZavorthWorkflowBuilderTool';
+import { ZavorthEdgeComputingTool } from '../../../../src/tools/ZavorthEdgeComputingTool';
 
 describe('ZavorthSandboxCloudTool', () => {
   const tool = new ZavorthSandboxCloudTool({ storageDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sandbox-')) });
