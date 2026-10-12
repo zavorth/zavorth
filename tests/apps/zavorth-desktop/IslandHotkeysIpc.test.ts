@@ -8,6 +8,7 @@ import {
   describeHotkeyActions,
   isIslandHotkeyAction,
   islandHotkeyConfigPath,
+  isValidAccelerator,
   readIslandHotkeyOverrides,
   resolveEffectiveCombos,
   resolveHotkeyCombos,
@@ -15,11 +16,13 @@ import {
   type IslandHotkeySetResult,
   type IslandHotkeysState,
 } from '../../../apps/zavorth-desktop/electron/island-hotkeys.js';
+import { parseAcceleratorFromKeyboardEvent } from '../../../apps/zavorth-desktop/src/app/island/domain/hotkey-parser.js';
 import type { createIslandWindowController } from '../../../apps/zavorth-desktop/electron/island-window-controller.js';
 
 /**
  * LANE B hotkeys — write side, exclusive combo resolution, contract rows,
- * and the two island hotkey IPC channels.
+ * the two island hotkey IPC channels, and the DÉBITO 2 persistence flow
+ * (capture dialect → IPC → disk → live state) pinned at the pure seams.
  *
  * Node-pure by design: `island-hotkeys.ts` has zero electron imports, and
  * `island-ipc.ts` only type-imports the window controller, so the electron
@@ -286,5 +289,140 @@ describe('island hotkey IPC channels', () => {
     });
 
     expect(setHotkeyOverride).toHaveBeenCalledWith('island.toggle', null);
+  });
+});
+
+describe('hotkey persistence flow (capture → IPC → disk → live state)', () => {
+  const tempDir = (): string => fs.mkdtempSync(path.join(os.tmpdir(), 'island-hotkeys-flow-'));
+
+  // The parser only reads key/ctrlKey/metaKey/altKey/shiftKey; a plain
+  // object stands in for KeyboardEvent because this harness runs in node.
+  const captureEvent = (init: {
+    key: string;
+    altKey?: boolean;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    shiftKey?: boolean;
+  }): KeyboardEvent =>
+    ({
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      ...init,
+    }) as unknown as KeyboardEvent;
+
+  it('the capture dialect produces accelerators main accepts', () => {
+    const captures: ReadonlyArray<
+      readonly [
+        { key: string; altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean },
+        string,
+      ]
+    > = [
+      [{ key: 'p', ctrlKey: true, altKey: true }, 'CommandOrControl+Alt+P'],
+      [{ key: 'k', metaKey: true }, 'CommandOrControl+K'],
+      [{ key: 'F8' }, 'F8'],
+      [{ key: ' ', ctrlKey: true, shiftKey: true }, 'CommandOrControl+Shift+Space'],
+    ];
+
+    for (const [init, expected] of captures) {
+      expect(parseAcceleratorFromKeyboardEvent(captureEvent(init))).toEqual({
+        status: 'ok',
+        accelerator: expected,
+      });
+      // The exact string the renderer sends through IPC must pass main's
+      // revalidation — the cross-file dialect contract between
+      // hotkey-parser.ts (renderer) and island-hotkeys.ts (main).
+      expect(isValidAccelerator(expected)).toBe(true);
+    }
+
+    // Non-committing capture outcomes stay local — no accelerator is
+    // produced, so no IPC call can fire from them.
+    expect(parseAcceleratorFromKeyboardEvent(captureEvent({ key: 'Escape' }))).toEqual({
+      status: 'escape_reserved',
+    });
+    expect(
+      parseAcceleratorFromKeyboardEvent(captureEvent({ key: 'Shift', ctrlKey: true }))
+    ).toEqual({ status: 'modifier_only' });
+  });
+
+  it('a valid set writes the override; the resulting get state is exclusive', () => {
+    const dir = tempDir();
+
+    // The controller's setHotkeyOverride persistence step over real disk:
+    // merge the current file, set the action, sanitize-write. (The
+    // globalShortcut application itself is main-process only — see the file
+    // header — so the cycle is pinned at this seam with the real functions.)
+    const persisted = readIslandHotkeyOverrides(dir);
+    expect(
+      writeIslandHotkeyOverrides(dir, {
+        ...persisted,
+        'island.toggle': 'CommandOrControl+Alt+P',
+      })
+    ).toBe(true);
+
+    const rows = describeHotkeyActions(readIslandHotkeyOverrides(dir));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      action: 'island.toggle',
+      label: 'Toggle Island',
+      override: 'CommandOrControl+Alt+P',
+      // EXCLUSIVE: the override is the whole effective list — no defaults
+      // registered behind it (a rebind away from the Quick Entry chord
+      // actually frees it).
+      effective: ['CommandOrControl+Alt+P'],
+    });
+    // Defaults stay in the row: display + the reset affordance.
+    expect(rows[0].defaults).toEqual([...ISLAND_HOTKEY_REGISTRY['island.toggle']]);
+  });
+
+  it('a null set resets to defaults on disk and in the resulting state', () => {
+    const dir = tempDir();
+    writeIslandHotkeyOverrides(dir, { 'island.toggle': 'CommandOrControl+Alt+P' });
+
+    // The controller's reset semantics: drop the action key, persist the rest.
+    const next = { ...readIslandHotkeyOverrides(dir) };
+    delete next['island.toggle'];
+    expect(writeIslandHotkeyOverrides(dir, next)).toBe(true);
+
+    const [row] = describeHotkeyActions(readIslandHotkeyOverrides(dir));
+    expect(row.override).toBeNull();
+    expect(row.effective).toEqual([...ISLAND_HOTKEY_REGISTRY['island.toggle']]);
+  });
+
+  it('get reflects a file written outside this session (spawn reads disk truth)', () => {
+    const dir = tempDir();
+
+    // A previous session (or a hand edit) left an unknown action behind —
+    // the reader sanitizes it away and the known override stands.
+    fs.writeFileSync(
+      islandHotkeyConfigPath(dir),
+      JSON.stringify({ 'island.toggle': 'F8', 'island.bogus': 'Ctrl+W' })
+    );
+
+    const [row] = describeHotkeyActions(readIslandHotkeyOverrides(dir));
+    expect(row.override).toBe('F8');
+    expect(row.effective).toEqual(['F8']);
+  });
+
+  it('main reply rows carry exactly the fields the UI port declares', () => {
+    // getHotkeyState() = describeHotkeyActions rows + the live
+    // registered/taken layers. The island settings UI (hotkey-bridge-port.ts
+    // IslandHotkeyActionState) consumes exactly this shape.
+    const row = {
+      ...describeHotkeyActions({})[0],
+      registered: ['CommandOrControl+Shift+Space'],
+      taken: [],
+    };
+
+    expect(Object.keys(row).sort()).toEqual([
+      'action',
+      'defaults',
+      'effective',
+      'label',
+      'override',
+      'registered',
+      'taken',
+    ]);
   });
 });
