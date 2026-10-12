@@ -1,11 +1,11 @@
-import { PluginSdkRegistry } from '../../../src/plugin-sdk/registry.js';
-import { definePlugin } from '../../../src/plugin-sdk/api.js';
-import type { PluginManifest } from '../../../src/plugin-sdk/manifest.js';
+import { PluginSdkRegistry } from '../../../../src/domain/ecosystem/plugin-sdk/registry.js';
+import { definePlugin } from '../../../../src/domain/ecosystem/plugin-sdk/api.js';
+import type { PluginManifest } from '../../../../src/domain/ecosystem/plugin-sdk/manifest.js';
 import {
   PermissivePluginGovernanceAdapter,
   PolicyBasedPluginGovernanceAdapter,
   type PluginGovernancePort,
-} from '../../../src/plugin-sdk/PluginGovernanceContract.js';
+} from '../../../../src/domain/ecosystem/plugin-sdk/PluginGovernanceContract.js';
 
 const buildManifest = (overrides: Partial<PluginManifest> = {}): PluginManifest => ({
   name: 'governed_plugin',

@@ -23,7 +23,8 @@ const GROUPS = [
     id: 'zavorth-control',
     label: 'AI gateway and zavorthControl app contracts',
     // Desktop visual suite is owned separately; keep monorepo green without apps/zavorth-desktop WIP.
-    paths: ['tests/zavorth-control', 'tests/apps'],
+    // M12.4: tests/ai-gateway restored to this group (the test:ci:ai-gateway script maps here).
+    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps'],
     exclude: ['tests/apps/zavorth-desktop'],
     timeoutMs: 900_000,
   },

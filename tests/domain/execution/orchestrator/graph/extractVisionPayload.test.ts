@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { extractVisionPayload } from '../../src/orchestrator/graph/SupervisorGraph';
+import { extractVisionPayload } from '../../../../../src/domain/execution/orchestrator/graph/SupervisorGraph';
 
 
 describe('extractVisionPayload (Dashboard controls - Vision In The Loop)', () => {

@@ -2,15 +2,15 @@ import {
   PersonaPostureSchema,
   type LivingPersonaContract,
   type IMemoryProvider,
-} from '../../../src/runtime/agent/roster/PersonaContract.js';
-import { LivingPersonaEntity } from '../../../src/runtime/agent/roster/LivingPersonaEntity.js';
-import { DynamicPersonaCompilerService } from '../../../src/runtime/agent/roster/DynamicPersonaCompilerService.js';
+} from '../../../../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
+import { LivingPersonaEntity } from '../../../../../../src/domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
+import { DynamicPersonaCompilerService } from '../../../../../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import {
   PIPELINE_SEPARATOR_NORMALIZER_REGEX,
   normalizePipelineSeparators,
   parsePipelineCommand,
   extractPersonaMentions,
-} from '../../../src/domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
+} from '../../../../../../src/domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
 
 describe('Living Persona Engine & OmniMentionRouter', () => {
   describe('PersonaPostureSchema (Zod 2-argument signature compatibility)', () => {

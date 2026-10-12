@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-12T18:50:00.000Z",
+  "intent": "M12.4 closing catalog: residual test suites that intentionally remain outside tests/domain because their production subjects have NOT yet migrated to a canonical src/domain home. Do not move these suites until the corresponding src/ roots are drained.",
+  "movedInM124": [
+    { "suite": "tests/unit/extractVisionPayload.test.ts", "production": "src/domain/execution/orchestrator/graph/SupervisorGraph", "destination": "tests/domain/execution/orchestrator/graph/" },
+    { "suite": "tests/unit/plugin/PluginGovernance.test.ts", "production": "src/domain/ecosystem/plugin-sdk/{registry,api,manifest,PluginGovernanceContract}", "destination": "tests/domain/ecosystem/plugin-sdk/" },
+    { "suite": "tests/unit/roster/living-persona-engine.test.ts", "production": "src/domain/execution/infrastructure/agent/roster/{PersonaContract,LivingPersonaEntity,DynamicPersonaCompilerService}", "destination": "tests/domain/execution/infrastructure/agent/roster/" }
+  ],
+  "nonCandidates": [
+    { "suite": "tests/unit/MnemosGraphCurator.test.ts", "productionRoot": "src/storage/MnemosGraphCurator", "reason": "multi-target forwarder barrel (re-exports from several modules); cannot rewire a single canonical target" },
+    { "suite": "tests/unit/text.test.ts", "productionRoot": "src/utils/text", "reason": "real implementation; src/utils is not a canonical domain root" },
+    { "suite": "tests/unit/tokenCounter.test.ts", "productionRoot": "src/utils/tokenCounter", "reason": "real implementation; src/utils is not a canonical domain root" },
+    { "suite": "tests/unit/ZavorthSelfHealingDaemonSupervisor.test.ts", "productionRoot": "src/services/ZavorthSelfHealingDaemonSupervisor", "reason": "real implementation (not a facade) still living in the legacy services root" },
+    { "suite": "tests/unit/memory/TruthMaintenanceAndDiscovery.test.ts", "productionRoot": "src/memory, src/storage, src/contracts/channel, src/runtime/agent", "reason": "multi-root behavioral suite; subjects span legacy roots including non-rewirable multi-target barrels and real contracts" },
+    { "suite": "tests/unit/middleware/MiddlewareChainContract.test.ts", "productionRoot": "src/contracts/middleware/ZavorthMiddlewareChainContract", "reason": "real implementation in src/contracts (not a canonical domain root)" },
+    { "suite": "tests/unit/middleware/MiddlewareChainService.test.ts", "productionRoot": "src/application/middleware/ZavorthMiddlewareChainService", "reason": "real implementation in src/application (not a canonical domain root)" },
+    { "suite": "tests/unit/middleware/RemoteMiddlewareRelay.test.ts", "productionRoot": "src/infrastructure/middleware/RemoteMiddlewareRelay", "reason": "multi-target forwarder barrel plus real contracts/application middleware imports; not rewirable" },
+    { "suite": "tests/unit/orchestrator/background-task-plane.test.ts", "productionRoot": "src/orchestrator/UniversalBackgroundTaskPlane", "reason": "also imports src/contracts/TaskContract (multi-target barrel); mixed subjects not rewirable as a unit" },
+    { "suite": "tests/unit/plugin/PluginMiddlewareRegistration.test.ts", "productionRoot": "src/bootstrap/ServiceRegistry, src/application/middleware", "reason": "real implementations in bootstrap/application roots" },
+    { "suite": "tests/unit/resources/ResourceBudgetCoordinatorService.test.ts", "productionRoot": "src/application/resources/ResourceBudgetCoordinatorService", "reason": "real implementation in src/application plus approval/risk legacy roots" },
+    { "suite": "tests/unit/surface/linguistic-hygiene.test.ts", "productionRoot": "src/services/localization/catalogs", "reason": "real localization catalogs in the legacy services root" },
+    { "suite": "tests/unit/tokens/ZavorthTokenEconomyPipeline.test.ts", "productionRoot": "src/application/tokens/ZavorthTokenEconomyPipeline", "reason": "real implementation in src/application (not a canonical domain root)" },
+    { "suite": "tests/unit/transaction/ZavorthValueRailEngine.test.ts", "productionRoot": "src/services/ZavorthTransaction{ConnectorRegistryService,PlanePolicyService}", "reason": "real implementations in the legacy services root plus contracts" }
+  ],
+  "notes": [
+    "tests/infrastructure/ contains no mirror candidates either: all 21 suites test src/infrastructure, src/application, src/contracts or src/services roots directly (see M12.3 analysis).",
+    "tests/ai-gateway CI coverage restored in M12.4 via the zavorth-control CI group (see scripts/run-jest-ci-groups.mjs).",
+    "Vitest suites under tests/domain/channels/{telegram,discord,slack,whatsapp} remain excluded from migration per the standing rule (pre-existing jest/vitest runner mismatch)."
+  ]
+}
