@@ -123,20 +123,6 @@ export type CanvasViewMode = 'split' | 'full' | 'collapsed' | 'variants-3up' | '
 
 export type CanvasInteractionMode = 'select' | 'frame' | 'pan';
 
-export const SPRING_PANEL = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 40,
-  mass: 0.5,
-};
-
-export const SPRING_PRESS = {
-  type: 'spring' as const,
-  stiffness: 500,
-  damping: 30,
-  mass: 0.6,
-};
-
 export type CanvasThemeKey = 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' | 'custom';
 export type CanvasFontKey = 'inter' | 'playfair' | 'jetbrains' | 'syne';
 
@@ -377,8 +363,6 @@ export interface CanvasPanelProps {
   isMicroInputOpen?: boolean;
   onToggleMicroInput?: (open: boolean) => void;
   onClearSelection?: () => void;
-  isWorkspaceDrawerOpen?: boolean;
-  onToggleWorkspaceDrawer?: (open: boolean) => void;
 }
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
@@ -1041,8 +1025,6 @@ export function ZavorthControlCanvasPanel({
   isMicroInputOpen: controlledMicroInputOpen,
   onToggleMicroInput,
   onClearSelection,
-  isWorkspaceDrawerOpen: controlledWorkspaceDrawerOpen,
-  onToggleWorkspaceDrawer,
 }: ZavorthControlCanvasPanelProps) {
   const studioPtTranslations: Record<string, string> = {
     'studio.title': 'Bancada Zavorth Studio',
@@ -2006,31 +1988,7 @@ export function ZavorthControlCanvasPanel({
   const [bodySizePercent, setBodySizePercent] = useState(100);
   const [activeFontKey, setActiveFontKey] = useState<CanvasFontKey>('inter');
   const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
-
-  const [internalWorkspaceDrawerOpen, setInternalWorkspaceDrawerOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem('zv_workspace_drawer_collapsed');
-      if (saved === 'true') return false;
-      if (saved === 'false') return true;
-    }
-    return true;
-  });
-  const [isAgentLogOpen, setIsAgentLogOpen] = useState<boolean>(false);
-
-  const isWorkspaceDrawerOpen = controlledWorkspaceDrawerOpen !== undefined
-    ? controlledWorkspaceDrawerOpen
-    : internalWorkspaceDrawerOpen;
-
-  const handleToggleWorkspaceDrawer = useCallback((targetState?: boolean) => {
-    const next = typeof targetState === 'boolean' ? targetState : !isWorkspaceDrawerOpen;
-    if (controlledWorkspaceDrawerOpen === undefined) {
-      setInternalWorkspaceDrawerOpen(next);
-    }
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem('zv_workspace_drawer_collapsed', next ? 'false' : 'true');
-    }
-    onToggleWorkspaceDrawer?.(next);
-  }, [isWorkspaceDrawerOpen, controlledWorkspaceDrawerOpen, onToggleWorkspaceDrawer]);
+  const [hoveredVariantId, setHoveredVariantId] = useState<string | null>(null);
 
   const effectiveAssemblyStatus: 'assembling' | 'tokens' | 'ready' = useMemo(() => {
     if (isGenerating || isSubmittingPrompt) {
@@ -2134,8 +2092,6 @@ export function ZavorthControlCanvasPanel({
       target.closest('.zv-canvas-variant-nav-pills') ||
       target.closest('.zv-canvas-floating-nav-tools') ||
       target.closest('.zv-stitch-tool-dock') ||
-      target.closest('.zv-workspace-drawer') ||
-      target.closest('.zv-workspace-drawer-pill') ||
       target.closest('.zv-canvas-viewport-device-bar') ||
       target.closest('.zv-canvas-flagship-selector')
     ) {
@@ -2156,7 +2112,7 @@ export function ZavorthControlCanvasPanel({
   const handleCanvasMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
     const isOverProjectOrTool = target?.closest(
-      '.zv-canvas-variant-card, .zv-device-frame, .zv-malleable-editor-card, .zv-floating-element-editor, .zv-studio-assembly-container, .zv-canvas-pin-anchored, .zv-canvas-device-switcher, .zv-canvas-toolbar, .zv-workspace-drawer, .zv-workspace-drawer-pill, [role="dialog"], [role="toolbar"]'
+      '.zv-canvas-variant-card, .zv-device-frame, .zv-malleable-editor-card, .zv-floating-element-editor, .zv-studio-assembly-container, .zv-canvas-pin-anchored, .zv-canvas-device-switcher, .zv-canvas-toolbar, [role="dialog"], [role="toolbar"]'
     ) != null;
 
     if (isOverProjectOrTool) {
@@ -3634,8 +3590,10 @@ export function ZavorthControlCanvasPanel({
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.98 }}
                           transition={{ duration: 0.2 }}
-                          className={`zv-canvas-variant-card ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-card--1up zv-canvas-artboard-frame' : ''} ${isActive ? 'zv-canvas-variant-card--active' : ''}`}
+                          className={`zv-canvas-variant-card ${effectiveArtboardLayout === '1-up' ? 'zv-canvas-variant-card--1up zv-canvas-artboard-frame' : ''} ${isActive ? 'zv-canvas-variant-card--active' : ''} ${hoveredVariantId === variant.id ? 'zv-canvas-variant-card--hover' : ''}`}
                           data-variant-id={variant.id}
+                          onMouseEnter={() => setHoveredVariantId(variant.id)}
+                          onMouseLeave={() => setHoveredVariantId(null)}
                         >
                           {effectiveArtboardLayout !== '1-up' && (
                             <header className="zv-canvas-variant-header">
@@ -4819,136 +4777,6 @@ export function ZavorthControlCanvasPanel({
             })}
           </div>
         </div>
-      )}
-
-      {/* Google Stitch & Beds Inspired Retractable Workspace Drawer & Micro-Pill (••) */}
-      {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
-        <AnimatePresence>
-          {isWorkspaceDrawerOpen ? (
-            <motion.aside
-              key="zv-workspace-drawer"
-              className="zv-workspace-drawer"
-              data-testid="zv-workspace-drawer"
-              role="complementary"
-              aria-label="Workspace Context Drawer"
-              initial={{ x: -360, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -360, opacity: 0 }}
-              transition={SPRING_PANEL}
-            >
-              {/* Drawer Header with Retractable Micro-Pill (••) */}
-              <div className="zv-workspace-drawer__header">
-                <button
-                  type="button"
-                  data-testid="zv-workspace-drawer-pill"
-                  className="zv-workspace-drawer-pill"
-                  onClick={() => handleToggleWorkspaceDrawer(false)}
-                  title="Collapse Workspace Drawer (••)"
-                  aria-label="Collapse Workspace Drawer"
-                >
-                  <span className="zv-drawer-pill-dot" />
-                  <span className="zv-drawer-pill-dot" />
-                </button>
-                <div className="zv-workspace-drawer__title-meta">
-                  <span className="zv-workspace-drawer__project-badge">EcoSync Mobile</span>
-                  <span className="zv-workspace-drawer__badge-dot" />
-                  <span className="zv-workspace-drawer__artboard-count">4 Screens</span>
-                </div>
-              </div>
-
-              {/* Drawer Body: AI Conversation & Screens Overview */}
-              <div className="zv-workspace-drawer__body">
-                <div className="zv-workspace-prompt-card">
-                  <div className="zv-workspace-prompt-card__header">
-                    <span className="zv-workspace-prompt-avatar">
-                      <Sparkles size={14} className="text-violet-400" />
-                    </span>
-                    <span className="zv-workspace-prompt-text">
-                      Create a mobile app interface with futuristic aesthetic with neon green and electric blue accents.
-                    </span>
-                  </div>
-
-                  <div className="zv-workspace-screens-summary">
-                    <div className="zv-workspace-screen-item">
-                      <strong className="zv-workspace-screen-name">• Main Dashboard:</strong>
-                      <span className="zv-workspace-screen-desc">Featuring dual-resource circular progress widget and interactive appliance toggles.</span>
-                    </div>
-                    <div className="zv-workspace-screen-item">
-                      <strong className="zv-workspace-screen-name">• Usage History:</strong>
-                      <span className="zv-workspace-screen-desc">Providing clear visualization of consumption trends and environmental impact.</span>
-                    </div>
-                    <div className="zv-workspace-screen-item">
-                      <strong className="zv-workspace-screen-name">• Automations:</strong>
-                      <span className="zv-workspace-screen-desc">Empowering users to manage smart, energy-saving routines efficiently.</span>
-                    </div>
-                    <div className="zv-workspace-screen-item">
-                      <strong className="zv-workspace-screen-name">• Veridian Flow:</strong>
-                      <span className="zv-workspace-screen-desc">Living design system board with synchronized color tokens, typography and controls.</span>
-                    </div>
-                  </div>
-
-                  <p className="zv-workspace-followup-text">
-                    How do these look to you? We can dive deeper into the settings or perhaps refine the data visualizations next.
-                  </p>
-                </div>
-              </div>
-
-              {/* Drawer Footer: Quick Input & Collapsible Agent Log Teaser */}
-              <div className="zv-workspace-drawer__footer">
-                <div className="zv-workspace-quick-input-box">
-                  <input
-                    type="text"
-                    className="zv-workspace-quick-input"
-                    placeholder="Create a mobile app interface..."
-                    readOnly
-                  />
-                  <button
-                    type="button"
-                    className="zv-workspace-quick-send-btn"
-                    title="Send Prompt"
-                    aria-label="Send Prompt"
-                  >
-                    <ArrowUp size={13} />
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  className="zv-workspace-agent-log-trigger"
-                  data-testid="zv-workspace-agent-log-trigger"
-                  onClick={() => setIsAgentLogOpen((prev) => !prev)}
-                  aria-expanded={isAgentLogOpen}
-                >
-                  <span className="zv-workspace-agent-log-left">
-                    <Terminal size={13} className="text-violet-400" />
-                    <span>Agent log</span>
-                  </span>
-                  <ChevronDown
-                    size={13}
-                    className={`zv-workspace-chevron ${isAgentLogOpen ? 'zv-workspace-chevron--open' : ''}`}
-                  />
-                </button>
-              </div>
-            </motion.aside>
-          ) : (
-            <motion.button
-              key="zv-workspace-drawer-pill-floating"
-              type="button"
-              data-testid="zv-workspace-drawer-pill"
-              className="zv-workspace-drawer-pill zv-workspace-drawer-pill--floating"
-              onClick={() => handleToggleWorkspaceDrawer(true)}
-              title="Expand Workspace Drawer (••)"
-              aria-label="Expand Workspace Drawer"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={SPRING_PANEL}
-            >
-              <span className="zv-drawer-pill-dot" />
-              <span className="zv-drawer-pill-dot" />
-            </motion.button>
-          )}
-        </AnimatePresence>
       )}
 
       {/* Google Stitch & Beds Inspired Floating Tool Dock (Pointer, Frame, Hand Pan) */}
