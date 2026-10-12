@@ -315,6 +315,7 @@ body {
 /* ── Ticker & Step Streamer ────────────────────────────────────────────── */
 
 .z-dock-who {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1214,7 +1215,10 @@ body {
 /* ── Live Diff Badge ────────────────────────────────────────────────────── */
 
 .z-dock-livediff {
-  position: relative;
+  /* Static on purpose: the snippet panel anchors to .z-dock-who so its left
+     edge can clear the sentinel orb zone (padding-left 108px) instead of
+     hanging off the badge and sliding underneath the mascot. */
+  position: static;
   z-index: 30;
   display: flex;
   align-items: center;
@@ -1254,9 +1258,11 @@ body {
 .z-dock-livediff-snippet {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
-  width: 280px;
-  max-width: calc(100vw - 48px);
+  /* Anchor to the who row, starting right after the orb zone: the code must
+     never render beneath the mascot. */
+  left: 108px;
+  right: 12px;
+  width: auto;
   max-height: 148px;
   margin: 0;
   /* Opaque design-system surface: nothing behind the panel may bleed through. */

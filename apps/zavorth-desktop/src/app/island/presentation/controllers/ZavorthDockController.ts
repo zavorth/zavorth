@@ -9,6 +9,7 @@ import {
 import { DockStateMachine, type DockPresenceState } from '../../domain/DockStateMachine';
 import { DockStore } from '../../domain/DockStateStore';
 import { resolveIslandHotkeyBridge } from '../../domain/hotkey-bridge-port';
+import { parseColorLiteral } from '../../domain/skin-generator';
 import type { DockMode, DockViewType, SentinelMood } from '../../domain/types';
 import { DockAudioFeedback, type DockAudioCue } from '../../infrastructure/WebAudioFeedbackAdapter';
 import { ParticleCanvasRenderer } from '../../infrastructure/ParticleCanvasRenderer';
@@ -33,6 +34,18 @@ import {
 const SWARM_COUNT_CEILING = 32;
 const SLEEP_FRAME_INTERVAL_MS = 1000 / 12;
 const FINISHED_CELEBRATION_MS = 1200;
+
+/**
+ * The mascot engine's subagent swarm uses fixed coordinate-space offsets
+ * (±88 px around the orb) that assume a roomy canvas. The island canvas is
+ * small (~97×137 CSS px), so the fleet spilled past the canvas edges and the
+ * device-pixel mismatch pushed mini-orbs off the bottom edge. Rendering into
+ * a virtual coordinate space of at least this many CSS-independent units
+ * keeps the ring inside the canvas (and therefore inside the card) without
+ * changing the orb's on-screen size: the engine derives the orb radius from
+ * the canvas width, and the canvas is uniformly scaled back into its CSS box.
+ */
+const SWARM_COORD_SPACE = 240;
 
 const MOOD_AUDIO_CUES: Partial<Record<SentinelMood, DockAudioCue>> = {
   thinking: 'think',
@@ -98,6 +111,20 @@ export function resolveAuraGlowColor(mood: SentinelMood, contextColor: string | 
   if (contextColor && !MANDATORY_ATTENTION_MOODS.has(mood)) return contextColor;
   return resolveSentinelGlowColor(mood);
 }
+
+/**
+ * Renders a context color as a translucent rgba() wash for the aura halo.
+ * Unified with the body, but softened: a flat hex halo reads as a hard ring,
+ * a 55% wash blooms gently into the dock surface.
+ */
+function auraWashColor(contextColor: string): string {
+  const rgb = parseColorLiteral(contextColor);
+  if (!rgb) return contextColor;
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.55)`;
+}
+
+/** Aura opacity while a transient context paints: softer than demand moods. */
+const CONTEXT_AURA_OPACITY = 0.5;
 
 export class ZavorthDockController {
   readonly stateMachine = new DockStateMachine();
@@ -664,10 +691,17 @@ export class ZavorthDockController {
     const w = Math.max(1, Math.round(botDiameter));
     const hCss = w + BOT_OVERHANG;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (this.sentinelCanvas.width !== Math.round(w * dpr) || this.sentinelCanvas.height !== Math.round(hCss * dpr)) {
-      this.sentinelCanvas.width = Math.round(w * dpr);
-      this.sentinelCanvas.height = Math.round(hCss * dpr);
+    // Render in a virtual coordinate space (bufferScale) that is at least
+    // SWARM_COORD_SPACE units wide, so the engine's fixed subagent-slot
+    // offsets stay inside the canvas instead of spilling past the card.
+    const nativeDpr = Math.min(2, window.devicePixelRatio || 1);
+    const bufferScale = Math.max(nativeDpr, SWARM_COORD_SPACE / w);
+    if (
+      this.sentinelCanvas.width !== Math.round(w * bufferScale) ||
+      this.sentinelCanvas.height !== Math.round(hCss * bufferScale)
+    ) {
+      this.sentinelCanvas.width = Math.round(w * bufferScale);
+      this.sentinelCanvas.height = Math.round(hCss * bufferScale);
       this.sentinelCanvas.style.width = `${w}px`;
       this.sentinelCanvas.style.height = `${hCss}px`;
     }
@@ -686,27 +720,35 @@ export class ZavorthDockController {
       this.playMoodTransitionCues(mood);
     }
     this.sentinelEngine.isMini = mode === 'compact';
-    this.sentinelEngine.particleOverhang = BOT_OVERHANG;
+    this.sentinelEngine.particleOverhang = BOT_OVERHANG * bufferScale;
     this.sentinelEngine.setState(mood);
     this.sentinelEngine.update(deltaSeconds);
 
     const ctx = this.sentinelCanvas.getContext('2d');
     if (ctx) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, hCss);
-      this.sentinelEngine.draw(ctx, w, hCss);
+      // Engine draws in its own canvas coordinate space; the canvas CSS box
+      // scales it back down uniformly, so the orb keeps its designed size
+      // while the swarm slots gain the room they expect.
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.sentinelEngine.draw(ctx);
     }
 
-    // Aura Glow
+    // Aura Glow — unified with the context color, but as a soft wash: the
+    // satellite halo blooms with the accent instead of ringing it flat.
     if (mode === 'expanded' && DockStore.activeView !== 'uploading') {
       const d = botDiameter * 0.6;
+      const contextColor = DockStore.activeContext?.color ?? null;
+      const isContextAura = contextColor !== null && !MANDATORY_ATTENTION_MOODS.has(mood);
+      const auraColor = resolveAuraGlowColor(mood, contextColor);
       this.sentinelGlow.style.display = 'block';
       this.sentinelGlow.style.width = `${d * 2.2}px`;
       this.sentinelGlow.style.height = `${d * 2.2}px`;
       this.sentinelGlow.style.left = `${botX - d * 1.1}px`;
       this.sentinelGlow.style.top = `${botY - d * 1.1}px`;
-      this.sentinelGlow.style.background = `radial-gradient(circle, ${resolveAuraGlowColor(mood, DockStore.activeContext?.color ?? null)} 0%, transparent 62%)`;
-      this.sentinelGlow.style.opacity = String(resolveSentinelGlowOpacity(mood));
+      this.sentinelGlow.style.background = `radial-gradient(circle, ${isContextAura ? auraWashColor(contextColor!) : auraColor} 0%, transparent 62%)`;
+      this.sentinelGlow.style.opacity = String(
+        isContextAura ? CONTEXT_AURA_OPACITY : resolveSentinelGlowOpacity(mood),
+      );
     } else {
       this.sentinelGlow.style.display = 'none';
     }

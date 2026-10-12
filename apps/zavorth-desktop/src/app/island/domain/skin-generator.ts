@@ -47,16 +47,16 @@ const TRANSIENT_STOP_LIGHTNESSES = [0.94, 0.88, 0.8, 0.7] as const;
 const TRANSIENT_STOP_CHROMA_RATIOS = [0.35, 0.55, 0.75, 0.95] as const;
 
 /**
- * Warm-hue reinforcement (operator débito 1): oranges/reds/ambers read washed
- * out at near-white lightness because sRGB gives hot hues little chroma
- * headroom up there. Warm accents therefore derive from a deeper, bolder
- * ramp — lower stops keep far more gamut headroom, so the same hue survives
- * the clamp with real saturation instead of washing toward cream. Ratios
- * intentionally shoot to ~1.15× the accent chroma: the gamut clamp caps the
- * result in-gamut while preserving hue and lightness (no yellow/white drift).
+ * Warm-hue transient ramp (operator débito 1, revisão 2): the flat saturated
+ * ramp read as "amateur paint". The resting orb reads as a pearl because its
+ * gradient runs from a near-white specular stop into deeper color. Warm
+ * accents now do the same: a soft tinted highlight up top, saturation
+ * concentrated toward the shadowed base — depth and material preserved, hue
+ * unmistakable, never a flat fill. The gamut clamp preserves hue and
+ * lightness, so the deep stops carry the color without drifting to yellow.
  */
-const TRANSIENT_WARM_STOP_LIGHTNESSES = [0.8, 0.71, 0.64, 0.57] as const;
-const TRANSIENT_WARM_STOP_CHROMA_RATIOS = [0.55, 0.75, 0.95, 1.15] as const;
+const TRANSIENT_WARM_STOP_LIGHTNESSES = [0.96, 0.87, 0.74, 0.58] as const;
+const TRANSIENT_WARM_STOP_CHROMA_RATIOS = [0.2, 0.5, 0.85, 1.1] as const;
 /** OKLCH hue arc treated as warm: reds, oranges, ambers, warm magentas. */
 const WARM_HUE_ARC_MIN = 330;
 const WARM_HUE_ARC_MAX = 85;

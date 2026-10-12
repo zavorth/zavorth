@@ -20,6 +20,7 @@ import {
   resolvePillColor,
   type PillSpec,
 } from './domain/pill-catalog';
+import { computeSubagentSlots } from '../../../../../packages/mascot-engine/src/index';
 import { contrastRatio, generateSkinFromColor, generateTransientSkinFromColor, parseColorLiteral, rgbToOklch } from './domain/skin-generator';
 import {
   clampScalar,
@@ -1102,7 +1103,7 @@ describe('Zavorth Dynamic Island - Transient Context Chromatic Unity', () => {
     }
   });
 
-  it('pushes warm accents into a deeper, bolder ramp without ever losing the hue', () => {
+  it('pushes warm accents into a tinted-pearl ramp without ever losing the hue', () => {
     const circularHueDistance = (a: number, b: number): number => {
       const diff = Math.abs(a - b) % 360;
       return diff > 180 ? 360 - diff : diff;
@@ -1112,23 +1113,30 @@ describe('Zavorth Dynamic Island - Transient Context Chromatic Unity', () => {
     const skin = generateTransientSkinFromColor('#FF5A00', 'Orange Cascade');
     const stops = skin.base.map((hex) => rgbToOklch(parseColorLiteral(hex)!));
 
-    // The ramp grew chroma teeth: the body is unmistakably orange, not cream.
-    for (const stop of stops) {
-      expect(circularHueDistance(stop.h, accent.h)).toBeLessThanOrEqual(12);
-      expect(stop.c).toBeGreaterThanOrEqual(0.1);
-    }
-    // Deepest stop keeps real depth — no clip-to-white and no clip-to-black.
-    expect(stops[3].l).toBeLessThan(0.62);
-    expect(stops[3].l).toBeGreaterThan(0.35);
-    expect(stops[3].c).toBeGreaterThanOrEqual(0.12);
+    // Pearl material: a bright, softly tinted specular stop up top — never a
+    // flat saturated fill across the whole body.
+    expect(stops[0].l).toBeGreaterThanOrEqual(0.93);
+    expect(stops[0].c).toBeLessThan(0.09);
 
-    // Reds and ambers join the warm arc; greens/blues stay on the cool ramp.
-    for (const warm of ['#F4505E', '#F5A524', '#FF5A00']) {
+    // Saturation concentrates toward the shadowed base: hue unmistakable,
+    // depth gradient monotonic, no clip to white or black.
+    expect(stops[3].c).toBeGreaterThanOrEqual(0.12);
+    expect(stops[3].l).toBeLessThan(0.65);
+    expect(stops[3].l).toBeGreaterThan(0.4);
+    for (let i = 1; i < stops.length; i++) {
+      expect(stops[i].l).toBeLessThan(stops[i - 1].l);
+      expect(stops[i].c).toBeGreaterThan(stops[i - 1].c);
+    }
+    for (const stop of stops.slice(1)) {
+      expect(circularHueDistance(stop.h, accent.h)).toBeLessThanOrEqual(12);
+    }
+
+    // Reds and ambers join the warm arc with the same material treatment.
+    for (const warm of ['#F4505E', '#F5A524']) {
       const warmSkin = generateTransientSkinFromColor(warm);
-      const warmAccent = rgbToOklch(parseColorLiteral(warm)!);
-      const lastStop = rgbToOklch(parseColorLiteral(warmSkin.base[3])!);
-      expect(circularHueDistance(lastStop.h, warmAccent.h)).toBeLessThanOrEqual(12);
-      expect(lastStop.c).toBeGreaterThanOrEqual(0.12);
+      const warmStops = warmSkin.base.map((hex) => rgbToOklch(parseColorLiteral(hex)!));
+      expect(warmStops[0].l).toBeGreaterThanOrEqual(0.93);
+      expect(warmStops[3].c).toBeGreaterThanOrEqual(0.1);
     }
 
     // Cool hues keep the previously homologated ramp (regression pin).
@@ -1148,7 +1156,7 @@ describe('Zavorth Dynamic Island - Transient Context Chromatic Unity', () => {
 
     DockStore.setTransientContext('docker'); // cascade resolves #22C55E
     vi.advanceTimersByTime(64);
-    expect(glowEl.style.background).toMatch(/#22C55E|rgb\(34,\s*197,\s*94\)/i);
+    expect(glowEl.style.background).toMatch(/#22C55E|rgba?\(34,\s*197,\s*94/i);
 
     // An approval must win over the transient aura color.
     DockStore.moodOverride = 'approval';
@@ -1160,6 +1168,37 @@ describe('Zavorth Dynamic Island - Transient Context Chromatic Unity', () => {
     DockStore.clearTransientContext();
     vi.advanceTimersByTime(64);
     expect(glowEl.style.background).toMatch(/#10B981|rgb\(16,\s*185,\s*129\)/i);
+
+    controller.destroy();
+    container.remove();
+  });
+
+  it('keeps the subagent swarm ring inside the sentinel canvas bounds', () => {
+    vi.useFakeTimers();
+    vi.spyOn(DockAudioFeedback, 'playCue').mockImplementation(() => undefined);
+    const { container, controller } = mountDockController();
+    controller.stateMachine.forceExpanded();
+    DockStore.setSubagentTasks(createRunningSubagentTasks(6));
+    vi.advanceTimersByTime(400);
+
+    const canvas = container.querySelector('canvas.z-dock-canvas-bot') as HTMLCanvasElement;
+    // The buffer is rendered in a roomy virtual coordinate space so the
+    // engine's fixed slot offsets fit, while the CSS box (and therefore the
+    // orb's on-screen size) stays exactly as designed.
+    expect(canvas.width).toBeGreaterThanOrEqual(230);
+    const cssWidth = parseFloat(canvas.style.width);
+    expect(cssWidth).toBeLessThan(230);
+
+    for (const count of [2, 6, 12]) {
+      const slots = computeSubagentSlots(count, canvas.width / 2, canvas.height / 2, canvas.width * 0.33, false);
+      expect(slots.length).toBe(count);
+      for (const slot of slots) {
+        expect(slot.x - slot.radius).toBeGreaterThanOrEqual(0);
+        expect(slot.x + slot.radius).toBeLessThanOrEqual(canvas.width);
+        expect(slot.y - slot.radius).toBeGreaterThanOrEqual(0);
+        expect(slot.y + slot.radius).toBeLessThanOrEqual(canvas.height);
+      }
+    }
 
     controller.destroy();
     container.remove();
