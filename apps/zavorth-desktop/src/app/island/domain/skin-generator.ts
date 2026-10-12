@@ -45,6 +45,22 @@ const BASE_STOP_CHROMA_RATIOS = [0.1, 0.16, 0.22, 0.3] as const;
  */
 const TRANSIENT_STOP_LIGHTNESSES = [0.94, 0.88, 0.8, 0.7] as const;
 const TRANSIENT_STOP_CHROMA_RATIOS = [0.35, 0.55, 0.75, 0.95] as const;
+
+/**
+ * Warm-hue reinforcement (operator débito 1): oranges/reds/ambers read washed
+ * out at near-white lightness because sRGB gives hot hues little chroma
+ * headroom up there. Warm accents therefore derive from a deeper, bolder
+ * ramp — lower stops keep far more gamut headroom, so the same hue survives
+ * the clamp with real saturation instead of washing toward cream. Ratios
+ * intentionally shoot to ~1.15× the accent chroma: the gamut clamp caps the
+ * result in-gamut while preserving hue and lightness (no yellow/white drift).
+ */
+const TRANSIENT_WARM_STOP_LIGHTNESSES = [0.8, 0.71, 0.64, 0.57] as const;
+const TRANSIENT_WARM_STOP_CHROMA_RATIOS = [0.55, 0.75, 0.95, 1.15] as const;
+/** OKLCH hue arc treated as warm: reds, oranges, ambers, warm magentas. */
+const WARM_HUE_ARC_MIN = 330;
+const WARM_HUE_ARC_MAX = 85;
+
 const TRANSIENT_INNER_RIM_ALPHA = 0.6;
 const BASE_INNER_RIM_ALPHA = 0.35;
 
@@ -64,11 +80,21 @@ const BASE_SKIN_PROFILE: SkinDeriveProfile = {
   innerRimAlpha: BASE_INNER_RIM_ALPHA,
 };
 
-const TRANSIENT_SKIN_PROFILE: SkinDeriveProfile = {
+const TRANSIENT_COOL_SKIN_PROFILE: SkinDeriveProfile = {
   stopLightnesses: TRANSIENT_STOP_LIGHTNESSES,
   stopChromaRatios: TRANSIENT_STOP_CHROMA_RATIOS,
   innerRimAlpha: TRANSIENT_INNER_RIM_ALPHA,
 };
+
+const TRANSIENT_WARM_SKIN_PROFILE: SkinDeriveProfile = {
+  stopLightnesses: TRANSIENT_WARM_STOP_LIGHTNESSES,
+  stopChromaRatios: TRANSIENT_WARM_STOP_CHROMA_RATIOS,
+  innerRimAlpha: TRANSIENT_INNER_RIM_ALPHA,
+};
+
+function isWarmHue(hue: number): boolean {
+  return hue >= WARM_HUE_ARC_MIN || hue <= WARM_HUE_ARC_MAX;
+}
 
 export const CUSTOM_SKIN_FALLBACK_NAME = 'Custom Accent';
 
@@ -440,7 +466,17 @@ export function generateSkinFromColor(accentHex: string, name?: string): OrbSkin
  * always uses `generateSkinFromColor`.
  */
 export function generateTransientSkinFromColor(accentHex: string, name?: string): OrbSkin {
-  return deriveSkinFromColor(accentHex, name, TRANSIENT_SKIN_PROFILE);
+  const accentRgb = parseColorLiteral(accentHex) ?? DEFAULT_ACCENT_RGB;
+  const accent = rgbToOklch(accentRgb);
+  const weakYellowRotated =
+    accent.l >= WEAK_ACCENT_LIGHTNESS &&
+    accent.h >= WEAK_YELLOW_HUE_MIN &&
+    accent.h <= WEAK_YELLOW_HUE_MAX;
+  const effectiveHue = weakYellowRotated
+    ? (accent.h - WEAK_YELLOW_HUE_ROTATION + 360) % 360
+    : accent.h;
+  const profile = isWarmHue(effectiveHue) ? TRANSIENT_WARM_SKIN_PROFILE : TRANSIENT_COOL_SKIN_PROFILE;
+  return deriveSkinFromColor(accentHex, name, profile);
 }
 
 function deriveSkinFromColor(accentHex: string, name: string | undefined, profile: SkinDeriveProfile): OrbSkin {

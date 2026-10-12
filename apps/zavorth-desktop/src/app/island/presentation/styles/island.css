@@ -950,11 +950,11 @@ body {
 }
 
 .z-dock-diff-line--add {
-  color: #34d399;
+  color: #4ade80;
 }
 
 .z-dock-diff-line--del {
-  color: #f87171;
+  color: #fb7185;
 }
 
 .z-dock-badge {
@@ -1244,11 +1244,11 @@ body {
 }
 
 .z-dock-livediff-added {
-  color: #34d399;
+  color: #4ade80;
 }
 
 .z-dock-livediff-removed {
-  color: #f87171;
+  color: #fb7185;
 }
 
 .z-dock-livediff-snippet {

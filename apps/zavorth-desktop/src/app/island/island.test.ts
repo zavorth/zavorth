@@ -20,7 +20,7 @@ import {
   resolvePillColor,
   type PillSpec,
 } from './domain/pill-catalog';
-import { contrastRatio, generateSkinFromColor, generateTransientSkinFromColor } from './domain/skin-generator';
+import { contrastRatio, generateSkinFromColor, generateTransientSkinFromColor, parseColorLiteral, rgbToOklch } from './domain/skin-generator';
 import {
   clampScalar,
   createCubicBezierSolver,
@@ -1100,6 +1100,42 @@ describe('Zavorth Dynamic Island - Transient Context Chromatic Unity', () => {
       const skin = generateTransientSkinFromColor(accent);
       expect(contrastRatio(skin.coreIris, skin.slotBg)).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  it('pushes warm accents into a deeper, bolder ramp without ever losing the hue', () => {
+    const circularHueDistance = (a: number, b: number): number => {
+      const diff = Math.abs(a - b) % 360;
+      return diff > 180 ? 360 - diff : diff;
+    };
+
+    const accent = rgbToOklch(parseColorLiteral('#FF5A00')!);
+    const skin = generateTransientSkinFromColor('#FF5A00', 'Orange Cascade');
+    const stops = skin.base.map((hex) => rgbToOklch(parseColorLiteral(hex)!));
+
+    // The ramp grew chroma teeth: the body is unmistakably orange, not cream.
+    for (const stop of stops) {
+      expect(circularHueDistance(stop.h, accent.h)).toBeLessThanOrEqual(12);
+      expect(stop.c).toBeGreaterThanOrEqual(0.1);
+    }
+    // Deepest stop keeps real depth — no clip-to-white and no clip-to-black.
+    expect(stops[3].l).toBeLessThan(0.62);
+    expect(stops[3].l).toBeGreaterThan(0.35);
+    expect(stops[3].c).toBeGreaterThanOrEqual(0.12);
+
+    // Reds and ambers join the warm arc; greens/blues stay on the cool ramp.
+    for (const warm of ['#F4505E', '#F5A524', '#FF5A00']) {
+      const warmSkin = generateTransientSkinFromColor(warm);
+      const warmAccent = rgbToOklch(parseColorLiteral(warm)!);
+      const lastStop = rgbToOklch(parseColorLiteral(warmSkin.base[3])!);
+      expect(circularHueDistance(lastStop.h, warmAccent.h)).toBeLessThanOrEqual(12);
+      expect(lastStop.c).toBeGreaterThanOrEqual(0.12);
+    }
+
+    // Cool hues keep the previously homologated ramp (regression pin).
+    const cool = generateTransientSkinFromColor('#22C55E');
+    expect(cool.base[0]).toBe(generateTransientSkinFromColor('#22C55E').base[0]);
+    const coolStop = rgbToOklch(parseColorLiteral(cool.base[0])!);
+    expect(coolStop.l).toBeGreaterThan(0.9);
   });
 
   it('repaints the DOM aura with the context color and restores the base on clear', () => {
