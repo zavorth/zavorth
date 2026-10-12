@@ -3857,8 +3857,12 @@ export function ZavorthControlCanvasPanel({
                       >
                         <div className="zv-tweaks-body">
                           {/* Section 1: Theme Palette with Beds-style swatches & custom chip */}
-                          <div className="zv-tweaks-section">
-                            <span className="zv-tweaks-label">{t('studio.liveEditor.palette', 'Theme Palette')}</span>
+                          {/* Section 1: Palette */}
+                          <div className="zv-beds-card-section">
+                            <div className="zv-beds-card-header">
+                              <span className="zv-beds-card-eyebrow">{t('studio.liveEditor.palette', 'Theme Palette')}</span>
+                              <span className="zv-beds-card-badge">7 Colors</span>
+                            </div>
                             <div className="zv-beds-swatches-grid" role="radiogroup" aria-label="Theme Swatches">
                               {[
                                 { id: 'stone', label: 'Stone', hex: '#c85d3e' },
@@ -3911,22 +3915,25 @@ export function ZavorthControlCanvasPanel({
                             </div>
                           </div>
 
-                          {/* Section 2: Typography with Beds-style SegmentedControl */}
-                          <div className="zv-tweaks-section">
-                            <span className="zv-tweaks-label">{t('studio.liveEditor.typography', 'Typography Family')}</span>
-                            <div className="zv-beds-segmented-track" role="radiogroup" aria-label="Font Selection">
+                          {/* Section 2: Typography Style with 2x2 Grid */}
+                          <div className="zv-beds-card-section">
+                            <div className="zv-beds-card-header">
+                              <span className="zv-beds-card-eyebrow">{t('studio.liveEditor.typography', 'Typography Style')}</span>
+                              <span className="zv-beds-card-badge">4 Families</span>
+                            </div>
+                            <div className="zv-beds-font-grid" role="radiogroup" aria-label="Font Family Selection">
                               {[
-                                { id: 'inter', label: 'Inter' },
-                                { id: 'playfair', label: 'Playfair' },
-                                { id: 'jetbrains', label: 'JetBrains' },
-                                { id: 'syne', label: 'Syne' },
+                                { id: 'inter', category: 'SANS', label: 'Inter', role: 'Modern & Clean', glyph: 'Aa', font: "'Inter', sans-serif" },
+                                { id: 'playfair', category: 'SERIF', label: 'Playfair', role: 'Editorial & Refined', glyph: 'Ag', font: "'Playfair Display', serif" },
+                                { id: 'jetbrains', category: 'MONO', label: 'JetBrains', role: 'Code & Technical', glyph: '</>', font: "'JetBrains Mono', monospace" },
+                                { id: 'syne', category: 'DISPLAY', label: 'Syne', role: 'Bold & Geometric', glyph: '✦', font: "'Syne', sans-serif" },
                               ].map((f) => (
                                 <button
                                   key={f.id}
                                   type="button"
                                   role="radio"
                                   aria-checked={activeFontKey === f.id}
-                                  className={`zv-beds-segmented-item ${activeFontKey === f.id ? 'zv-beds-segmented-item--active' : ''}`}
+                                  className={`zv-beds-font-tile ${activeFontKey === f.id ? 'zv-beds-font-tile--active' : ''}`}
                                   onClick={() => {
                                     setActiveFontKey(f.id as CanvasFontKey);
                                     const fontsMap: Record<string, string> = {
@@ -3938,79 +3945,93 @@ export function ZavorthControlCanvasPanel({
                                     handleTweakToken('--zv-font-sans', fontsMap[f.id] || f.id);
                                     handleTweakToken('font-family', fontsMap[f.id] || f.id);
                                   }}
-                                  aria-label={`Select ${f.label} Font`}
+                                  aria-label={`Select ${f.label} (${f.category}) Font`}
                                 >
-                                  {f.label}
+                                  <div className="zv-beds-font-tile__info">
+                                    <span className="zv-beds-font-tile__category">{f.category}</span>
+                                    <span className="zv-beds-font-tile__name">{f.label}</span>
+                                    <span className="zv-beds-font-tile__role">{f.role}</span>
+                                  </div>
+                                  <div className="zv-beds-font-tile__preview" style={{ fontFamily: f.font }}>
+                                    {f.glyph}
+                                  </div>
                                 </button>
                               ))}
                             </div>
                           </div>
 
-                          {/* Section 3: Beds-style Range Sliders: Heading & Body */}
-                          <div className="zv-tweaks-section">
-                            <div className="zv-beds-range-slider">
-                              <div className="zv-beds-range-slider__meta">
-                                <label htmlFor="zv-heading-scale-slider" className="zv-beds-range-slider__label">
-                                  {t('studio.liveEditor.headingSize', 'Heading Size')}
-                                </label>
-                                <output htmlFor="zv-heading-scale-slider" className="zv-beds-range-slider__val">
-                                  <bdi>{headingSizePercent}%</bdi>
-                                </output>
-                              </div>
-                              <div className="zv-beds-range-slider__wrapper">
-                                <div className="zv-beds-range-slider__track" aria-hidden="true">
-                                  <span
-                                    className="zv-beds-range-slider__fill"
-                                    style={{ width: `${Math.max(0, Math.min(100, ((headingSizePercent - 70) / (150 - 70)) * 100))}%` }}
-                                  />
-                                </div>
-                                <input
-                                  id="zv-heading-scale-slider"
-                                  type="range"
-                                  min="70"
-                                  max="150"
-                                  value={headingSizePercent}
-                                  onChange={(e) => {
-                                    const val = Number(e.target.value);
-                                    setHeadingSizePercent(val);
-                                    handleTweakToken('heading-scale', `${val}%`);
-                                  }}
-                                  className="zv-beds-range-slider__input"
-                                  aria-label="Heading Size Slider"
-                                />
-                              </div>
+                          {/* Section 3: Scale & Metrics Range Sliders */}
+                          <div className="zv-beds-card-section">
+                            <div className="zv-beds-card-header">
+                              <span className="zv-beds-card-eyebrow">{t('studio.liveEditor.scale', 'Scale & Metrics')}</span>
+                              <span className="zv-beds-card-badge">Fluid Rem</span>
                             </div>
 
-                            <div className="zv-beds-range-slider">
-                              <div className="zv-beds-range-slider__meta">
-                                <label htmlFor="zv-body-scale-slider" className="zv-beds-range-slider__label">
-                                  {t('studio.liveEditor.bodySize', 'Body Size')}
-                                </label>
-                                <output htmlFor="zv-body-scale-slider" className="zv-beds-range-slider__val">
-                                  <bdi>{bodySizePercent}%</bdi>
-                                </output>
-                              </div>
-                              <div className="zv-beds-range-slider__wrapper">
-                                <div className="zv-beds-range-slider__track" aria-hidden="true">
-                                  <span
-                                    className="zv-beds-range-slider__fill"
-                                    style={{ width: `${Math.max(0, Math.min(100, ((bodySizePercent - 70) / (150 - 70)) * 100))}%` }}
+                            <div className="zv-beds-sliders-stack">
+                              <div className="zv-beds-range-slider">
+                                <div className="zv-beds-range-slider__meta">
+                                  <label htmlFor="zv-heading-scale-slider" className="zv-beds-range-slider__label">
+                                    {t('studio.liveEditor.headingSize', 'Heading Size')}
+                                  </label>
+                                  <output htmlFor="zv-heading-scale-slider" className="zv-beds-range-slider__val">
+                                    <bdi>{headingSizePercent}%</bdi>
+                                  </output>
+                                </div>
+                                <div className="zv-beds-range-slider__wrapper">
+                                  <div className="zv-beds-range-slider__track" aria-hidden="true">
+                                    <span
+                                      className="zv-beds-range-slider__fill"
+                                      style={{ width: `${Math.max(0, Math.min(100, ((headingSizePercent - 70) / (150 - 70)) * 100))}%` }}
+                                    />
+                                  </div>
+                                  <input
+                                    id="zv-heading-scale-slider"
+                                    type="range"
+                                    min="70"
+                                    max="150"
+                                    value={headingSizePercent}
+                                    onChange={(e) => {
+                                      const val = Number(e.target.value);
+                                      setHeadingSizePercent(val);
+                                      handleTweakToken('heading-scale', `${val}%`);
+                                    }}
+                                    className="zv-beds-range-slider__input"
+                                    aria-label="Heading Size Slider"
                                   />
                                 </div>
-                                <input
-                                  id="zv-body-scale-slider"
-                                  type="range"
-                                  min="70"
-                                  max="150"
-                                  value={bodySizePercent}
-                                  onChange={(e) => {
-                                    const val = Number(e.target.value);
-                                    setBodySizePercent(val);
-                                    handleTweakToken('body-scale', `${val}%`);
-                                  }}
-                                  className="zv-beds-range-slider__input"
-                                  aria-label="Body Size Slider"
-                                />
+                              </div>
+
+                              <div className="zv-beds-range-slider">
+                                <div className="zv-beds-range-slider__meta">
+                                  <label htmlFor="zv-body-scale-slider" className="zv-beds-range-slider__label">
+                                    {t('studio.liveEditor.bodySize', 'Body Size')}
+                                  </label>
+                                  <output htmlFor="zv-body-scale-slider" className="zv-beds-range-slider__val">
+                                    <bdi>{bodySizePercent}%</bdi>
+                                  </output>
+                                </div>
+                                <div className="zv-beds-range-slider__wrapper">
+                                  <div className="zv-beds-range-slider__track" aria-hidden="true">
+                                    <span
+                                      className="zv-beds-range-slider__fill"
+                                      style={{ width: `${Math.max(0, Math.min(100, ((bodySizePercent - 70) / (150 - 70)) * 100))}%` }}
+                                    />
+                                  </div>
+                                  <input
+                                    id="zv-body-scale-slider"
+                                    type="range"
+                                    min="70"
+                                    max="150"
+                                    value={bodySizePercent}
+                                    onChange={(e) => {
+                                      const val = Number(e.target.value);
+                                      setBodySizePercent(val);
+                                      handleTweakToken('body-scale', `${val}%`);
+                                    }}
+                                    className="zv-beds-range-slider__input"
+                                    aria-label="Body Size Slider"
+                                  />
+                                </div>
                               </div>
                             </div>
                           </div>
