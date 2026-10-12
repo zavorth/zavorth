@@ -1,4 +1,4 @@
-import { MemoryService, type MemoryEntry } from '../../../../services/MemoryService.js';
+import { MemoryService, type MemoryEntry } from './MemoryService.js';
 import {
   matchesMemoryFilter,
   normalizeMemoryQueryOptions,

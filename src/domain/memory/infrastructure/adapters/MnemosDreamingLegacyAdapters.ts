@@ -1,5 +1,5 @@
-import { MnemosDreamCycleService } from '../../../../services/MnemosDreamCycleService.js';
-import { writeDreamingPhaseReceipt } from '../../../../services/learned-knowledge/DreamingPhaseReceipts.js';
+import { MnemosDreamCycleService } from '../dreaming/MnemosDreamCycleService.js';
+import { writeDreamingPhaseReceipt } from '../dreaming/DreamingPhaseReceipts.js';
 import type {
   DreamingPhaseReceiptWriter,
   IMnemosDreamCycleRunner,
