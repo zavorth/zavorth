@@ -50,7 +50,7 @@ jobs:
   test-core:
     name: Core Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     needs: build
 
     steps:
@@ -96,6 +96,13 @@ jobs:
 
       - name: Telegram tests
         run: npm run test:ci:telegram --silent
+
+      - name: Domain services tests
+        # M12.3: mirrored domain suites (providers, execution, memory, surface residuals,
+        # security, ops, trust-governance, platform-ecosystem, observability, ecosystem residuals).
+        run: npm run test:ci:domain-services --silent
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
 
       - name: Channel completeness (all factory channels first-class)
         run: npx jest tests/domain/channels/infrastructure/gateway/ChannelCompletenessService.test.ts tests/domain/channels/infrastructure/gateway/WebhookGateway.completeness.test.ts tests/domain/channels/application/services/ReachChannelSpineService.test.ts --runInBand --forceExit --coverage=false

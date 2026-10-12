@@ -3,9 +3,9 @@ import {
   type IApprovalClassifier,
   type ClassifierPolicy,
   type ApprovalClassificationResult,
-} from '../../../src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
-import { formatChannelApprovalString } from '../../../src/services/localization/channelApprovalStrings.js';
-import type { LLMAdapter } from '../../../src/adapters/llm/LLMAdapterContract.js';
+} from '../../../../../../src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
+import { formatChannelApprovalString } from '../../../../../../src/services/localization/channelApprovalStrings.js';
+import type { LLMAdapter } from '../../../../../../src/adapters/llm/LLMAdapterContract.js';
 
 describe('Unit Test: Semantic Approval Classifier Threshold & Localized Clarification Fallback', () => {
   const defaultPolicy: ClassifierPolicy = {

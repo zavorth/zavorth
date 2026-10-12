@@ -68,7 +68,7 @@ jobs:
   test-suite:
     name: Full Test Suite
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     needs: pre-release
 
     steps:
@@ -102,6 +102,12 @@ jobs:
 
       - name: Telegram tests
         run: npm run test:ci:telegram --silent
+
+      - name: Domain services tests
+        # M12.3: mirrored domain suites umbrella (see scripts/run-jest-ci-groups.mjs).
+        run: npm run test:ci:domain-services --silent
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
 
       - name: Channel completeness contract
         run: npx jest tests/domain/channels/infrastructure/gateway/ChannelCompletenessService.test.ts tests/domain/channels/infrastructure/gateway/WebhookGateway.completeness.test.ts --runInBand --forceExit --coverage=false

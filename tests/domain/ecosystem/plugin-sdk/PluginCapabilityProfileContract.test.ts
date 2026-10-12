@@ -3,9 +3,9 @@ import {
   createAttenuatedPluginContext,
   resolveCapabilityProfile,
   ZavorthPluginCapabilityAuditSink,
-} from '../../../src/domain/ecosystem/plugin-sdk/ZavorthPluginCapabilityProfileContract.js';
-import type { PluginContext } from '../../../src/domain/ecosystem/plugin-sdk/types.js';
-import type { PluginManifest } from '../../../src/domain/ecosystem/plugin-sdk/manifest.js';
+} from '../../../../src/domain/ecosystem/plugin-sdk/ZavorthPluginCapabilityProfileContract.js';
+import type { PluginContext } from '../../../../src/domain/ecosystem/plugin-sdk/types.js';
+import type { PluginManifest } from '../../../../src/domain/ecosystem/plugin-sdk/manifest.js';
 
 const buildFullContext = (): PluginContext => ({
   pluginId: 'test-plugin',

@@ -243,6 +243,7 @@
     "test:ci:ai-gateway": "node scripts/run-jest-ci-groups.mjs --group=zavorth-control",
     "test:ci:api": "node scripts/run-jest-ci-groups.mjs --group=api",
     "test:ci:channels": "node scripts/run-jest-ci-groups.mjs --group=channels",
+    "test:ci:domain-services": "node scripts/run-jest-ci-groups.mjs --group=domain-services",
     "test:ci:domain-shared": "node scripts/run-jest-ci-groups.mjs --group=domain-shared",
     "test:ci:domain-web": "node scripts/run-jest-ci-groups.mjs --group=domain-web",
     "test:ci:domain-zavorthControl": "node scripts/run-jest-ci-groups.mjs --group=domain-zavorthControl",

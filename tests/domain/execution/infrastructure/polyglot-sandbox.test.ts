@@ -5,7 +5,7 @@ import {
   PythonSandboxRunner,
   SandboxExecutionContext,
   SandboxExecutionPolicy,
-} from '../../../src/domain/execution/infrastructure/PolyglotSandboxAdapter.js';
+} from '../../../../src/domain/execution/infrastructure/PolyglotSandboxAdapter.js';
 
 describe('Unit Test: Polyglot Sandbox Dynamic Runners & Egress Controls', () => {
   const context: SandboxExecutionContext = {

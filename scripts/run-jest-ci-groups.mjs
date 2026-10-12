@@ -67,6 +67,26 @@ const GROUPS = [
     jestArgs: ['--passWithNoTests'],
   },
   {
+    id: 'domain-services',
+    label: 'Mirrored domain suites (providers, execution, memory, surface residuals and domain umbrellas)',
+    // M12.3: umbrella over the tests/domain mirrors that no dedicated group owns.
+    // Excluded subtrees are owned by other groups that already run on every PR:
+    // channels/** -> `channels` + `telegram`; surface/presentation/zavorthControl ->
+    // `domain-zavorthControl`; surface/presentation/web-app -> `domain-web`;
+    // surface/application -> `domain-shared`; ecosystem/{mcp,skills,tools} -> `platform`.
+    timeoutMs: 3_000_000,
+    paths: ['tests/domain'],
+    exclude: [
+      'tests/domain/channels',
+      'tests/domain/surface/application',
+      'tests/domain/surface/presentation/zavorthControl',
+      'tests/domain/surface/presentation/web-app',
+      'tests/domain/ecosystem/mcp',
+      'tests/domain/ecosystem/skills',
+      'tests/domain/ecosystem/tools',
+    ],
+  },
+  {
     id: 'runtime-agent',
     label: 'Agent runtime contracts',
     paths: ['tests/runtime/agent'],
@@ -115,6 +135,7 @@ const GROUPS = [
       'tests/echo',
       'tests/execution',
       'tests/helpers',
+      'tests/infrastructure',
       'tests/lib',
       'tests/domain/ecosystem/mcp',
       'tests/monitoring',
@@ -222,7 +243,7 @@ function runGroup(group, timeoutMs, passThroughArgs) {
   const ignorePatterns = (group.exclude || [])
     .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
     .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
-  const heavyGroupIds = new Set(['runtime-agent', 'platform', 'zavorth-control']);
+  const heavyGroupIds = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services']);
   const isHeavy = heavyGroupIds.has(group.id);
   const concurrencyArgs = isHeavy ? ['--runInBand'] : ['--maxWorkers=50%'];
   const args = [

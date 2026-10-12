@@ -1,5 +1,5 @@
-import { createDistributedRelayCommandDescriptor } from '../../../src/domain/commands/builtin/DistributedRelayCommandDescriptor.js';
-import type { CommandExecutionContext } from '../../../src/contracts/commands/UniversalCommandContract.js';
+import { createDistributedRelayCommandDescriptor } from '../../../../src/domain/commands/builtin/DistributedRelayCommandDescriptor.js';
+import type { CommandExecutionContext } from '../../../../src/contracts/commands/UniversalCommandContract.js';
 
 describe('DistributedRelayCommandDescriptor (/relay)', () => {
   const ownerRef = 'owner-1';

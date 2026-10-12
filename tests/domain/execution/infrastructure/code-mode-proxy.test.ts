@@ -5,7 +5,7 @@ import {
   ToolManifestEntry,
   IApprovalLeaseGate,
   GovernedApprovalLeaseGate,
-} from '../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
+} from '../../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
 
 describe('Unit Test: Governed Tool Proxy (Zero Any & Anti-TOCTOU)', () => {
   const fileSchema = z.object({

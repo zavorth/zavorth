@@ -5,7 +5,7 @@ import {
   clearPendingSurfaceApproval,
   clearPendingSurfaceApprovalsByApprovalId,
   resetPendingSurfaceApprovalIndexForTests,
-} from '../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
+} from '../../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 
 describe('Unit Test: Multi-Pending Approvals & Idempotency Key Isolation', () => {
   beforeEach(() => {

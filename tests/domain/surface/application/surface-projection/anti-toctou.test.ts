@@ -5,7 +5,7 @@ import {
   computeOperationHash,
   type CanonicalOperationPayload,
   type IHashFunction,
-} from '../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
+} from '../../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 
 describe('Unit Test: Anti-TOCTOU Cryptographic Payload Canonicalization & Hash Integrity', () => {
   const sha256Hasher: IHashFunction = {
