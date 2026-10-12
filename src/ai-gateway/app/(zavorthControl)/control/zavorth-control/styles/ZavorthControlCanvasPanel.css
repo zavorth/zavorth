@@ -743,13 +743,23 @@
   overflow-x: hidden;
   position: relative;
   background-color: var(--zv-canvas-bg);
-  background-image: var(--zv-canvas-grid-dots);
-  background-size: var(--zv-canvas-grid-dot-size);
   padding: 16px 20px calc(var(--zv-dock-safe-inset-bottom) + 24px) 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
+}
+
+/* Google Stitch Dynamic Interactive Particle Mesh Canvas */
+.zv-canvas-stitch-mesh {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  contain: strict;
 }
 
 

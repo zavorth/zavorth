@@ -58,6 +58,7 @@ import {
   ZavorthGhostCursor,
   type ZavorthGhostCursorState,
 } from './ZavorthGhostCursor.js';
+import { ZavorthStitchMeshBackground } from './ZavorthStitchMeshBackground.js';
 import {
   RemoteOperatorCursors,
   type RemoteOperatorCursorState,
@@ -2073,7 +2074,30 @@ export function ZavorthControlCanvasPanel({
     panStartRef.current = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
   }, [panOffset]);
 
+  const [stitchPointer, setStitchPointer] = useState<{
+    x: number;
+    y: number;
+    isActive: boolean;
+  }>({ x: -1000, y: -1000, isActive: false });
+
   const handleCanvasMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const isOverProjectOrTool = target?.closest(
+      '.zv-canvas-variant-card, .zv-device-frame, .zv-malleable-editor-card, .zv-floating-element-editor, .zv-studio-assembly-container, .zv-canvas-pin-anchored, .zv-canvas-device-switcher, .zv-canvas-toolbar, [role="dialog"], [role="toolbar"]'
+    ) != null;
+
+    if (isOverProjectOrTool) {
+      // Invariant: Background mesh must NOT react or continue tracking when pointer is inside the project
+      setStitchPointer((prev) => (prev.isActive ? { ...prev, isActive: false } : prev));
+    } else {
+      const rect = e.currentTarget.getBoundingClientRect();
+      setStitchPointer({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        isActive: true,
+      });
+    }
+
     if (isPanning) {
       setPanOffset({
         x: (e.clientX - panStartRef.current.x) * 0.85,
@@ -2091,6 +2115,7 @@ export function ZavorthControlCanvasPanel({
   }, [isPanning]);
 
   const handleCanvasMouseLeave = useCallback(() => {
+    setStitchPointer((prev) => (prev.isActive ? { ...prev, isActive: false } : prev));
     if (isPanning) {
       setIsPanning(false);
       // Elastic snap-back to center!
@@ -3496,6 +3521,13 @@ export function ZavorthControlCanvasPanel({
                 onMouseUp={handleCanvasMouseUp}
                 onMouseLeave={handleCanvasMouseLeave}
               >
+                {/* Google Stitch Dynamic Interactive Particle Mesh Background */}
+                <ZavorthStitchMeshBackground
+                  pointerX={stitchPointer.x}
+                  pointerY={stitchPointer.y}
+                  isPointerActive={stitchPointer.isActive}
+                />
+
                 {/* Zavorth Assembly Stage Indicator */}
                 <div className="zv-studio-assembly-container" data-testid="zv-studio-assembly-container">
                   <StudioAssemblyPill status={effectiveAssemblyStatus} locale={locale} t={t} />
