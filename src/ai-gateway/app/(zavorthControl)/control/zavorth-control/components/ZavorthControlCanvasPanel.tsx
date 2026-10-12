@@ -1235,32 +1235,7 @@ export function ZavorthControlCanvasPanel({
   }, [onArtboardLayoutChange]);
 
   const [canvasTool, setCanvasTool] = useState<'select' | 'pan'>('select');
-  const [composerInput, setComposerInput] = useState('');
   const [isSubmittingPrompt, setIsSubmittingPrompt] = useState(false);
-
-  const handleComposerSubmit = useCallback(async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const text = composerInput.trim();
-    if (!text || isSubmittingPrompt) return;
-    setIsSubmittingPrompt(true);
-    setSubmittedPromptText(text);
-    try {
-      if (typeof window !== 'undefined') {
-        window.postMessage({ type: 'zavorth:design:prompt', prompt: text }, '*');
-      }
-      await onPromptSubmit?.(text);
-      setComposerInput('');
-    } finally {
-      setIsSubmittingPrompt(false);
-    }
-  }, [composerInput, isSubmittingPrompt, onPromptSubmit]);
-
-  const handleInsertCommand = useCallback((cmd: string) => {
-    setComposerInput((prev) => {
-      const trimmed = prev.trim();
-      return trimmed ? `${cmd} ${trimmed}` : `${cmd} `;
-    });
-  }, []);
 
   const [localInspectorDrawerOpen, setLocalInspectorDrawerOpen] = useState(false);
   const effectiveInspectorDrawerOpen = controlledInspectorDrawerOpen ?? localInspectorDrawerOpen;
@@ -3841,20 +3816,36 @@ export function ZavorthControlCanvasPanel({
                         <span>Review</span>
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      className="zv-sidebar-close-btn"
-                      onClick={() => {
-                        setIsRightSidebarOpen(false);
-                        setIsTweaksOpen(false);
-                        setLocalInspectorDrawerOpen(false);
-                        setLocalCritiqueDrawerOpen(false);
-                      }}
-                      aria-label="Close Sidebar"
-                      title="Close Sidebar"
-                    >
-                      <CloseIcon />
-                    </button>
+                    <div className="zv-sidebar-header-actions">
+                      <button
+                        type="button"
+                        className={`zv-sidebar-theme-toggle ${isDarkMode ? 'zv-sidebar-theme-toggle--dark' : ''}`}
+                        onClick={() => {
+                          const next = !isDarkMode;
+                          setIsDarkMode(next);
+                          handleTweakToken('color-scheme', next ? 'dark' : 'light');
+                        }}
+                        title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+                        aria-label="Toggle Light/Dark Theme"
+                        data-testid="zv-sidebar-theme-toggle"
+                      >
+                        {isDarkMode ? <MoonIcon size={13} /> : <SunIcon size={13} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="zv-sidebar-close-btn"
+                        onClick={() => {
+                          setIsRightSidebarOpen(false);
+                          setIsTweaksOpen(false);
+                          setLocalInspectorDrawerOpen(false);
+                          setLocalCritiqueDrawerOpen(false);
+                        }}
+                        aria-label="Close Sidebar"
+                        title="Close Sidebar"
+                      >
+                        <CloseIcon />
+                      </button>
+                    </div>
                   </header>
 
                   <div className="zv-sidebar-content">
@@ -3864,45 +3855,11 @@ export function ZavorthControlCanvasPanel({
                         role="region"
                         aria-label="Living Tweaks Panel"
                       >
-                        <header className="zv-tweaks-header">
-                          <div className="zv-tweaks-title-row">
-                            <span className="zv-tweaks-icon"><SlidersIcon size={14} /></span>
-                            <strong>Tweaks</strong>
-                          </div>
-                          <div className="zv-tweaks-header-actions">
-                            <button
-                              type="button"
-                              className={`zv-tweaks-theme-toggle ${isDarkMode ? 'zv-tweaks-theme-toggle--dark' : ''}`}
-                              onClick={() => {
-                                const next = !isDarkMode;
-                                setIsDarkMode(next);
-                                handleTweakToken('color-scheme', next ? 'dark' : 'light');
-                              }}
-                              title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-                              aria-label="Toggle Light/Dark Theme"
-                            >
-                              <span className="zv-tweaks-theme-icon">{isDarkMode ? <MoonIcon size={12} /> : <SunIcon size={12} />}</span>
-                              <span>{isDarkMode ? 'Dark' : 'Light'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="zv-tweaks-close-btn"
-                              onClick={() => {
-                                setIsTweaksOpen(false);
-                                setIsRightSidebarOpen(false);
-                              }}
-                              aria-label="Close Tweaks Panel"
-                            >
-                              <CloseIcon />
-                            </button>
-                          </div>
-                        </header>
-
                         <div className="zv-tweaks-body">
-                          {/* Studio Curated Swatches */}
+                          {/* Section 1: Theme Palette with Beds-style swatches & custom chip */}
                           <div className="zv-tweaks-section">
-                            <span className="zv-tweaks-label">Theme Palette</span>
-                            <div className="zv-tweaks-swatches" role="radiogroup" aria-label="Theme Swatches">
+                            <span className="zv-tweaks-label">{t('studio.liveEditor.palette', 'Theme Palette')}</span>
+                            <div className="zv-beds-swatches-grid" role="radiogroup" aria-label="Theme Swatches">
                               {[
                                 { id: 'stone', label: 'Stone', hex: '#c85d3e' },
                                 { id: 'moss', label: 'Moss', hex: '#5b7553' },
@@ -3915,7 +3872,7 @@ export function ZavorthControlCanvasPanel({
                                 <button
                                   key={s.id}
                                   type="button"
-                                  className={`zv-tweak-swatch-dot ${activeThemeKey === s.id ? 'zv-tweak-swatch-dot--active' : ''}`}
+                                  className={`zv-beds-swatch-dot ${activeThemeKey === s.id ? 'zv-beds-swatch-dot--active' : ''}`}
                                   style={{ backgroundColor: s.hex }}
                                   onClick={() => {
                                     setActiveThemeKey(s.id as CanvasThemeKey);
@@ -3926,12 +3883,12 @@ export function ZavorthControlCanvasPanel({
                                   title={s.label}
                                   aria-label={`Theme ${s.label}`}
                                 >
-                                  <span className="zv-swatch-tooltip">{s.label}</span>
+                                  {activeThemeKey === s.id && <span className="zv-beds-swatch-pip" />}
                                 </button>
                               ))}
                             </div>
-                            <div className="zv-tweak-custom-picker-row">
-                              <label className="zv-tweak-custom-color-label" title="Pick Any Dynamic Color">
+                            <div className="zv-beds-custom-color-card">
+                              <label className="zv-beds-color-picker-trigger" title="Pick Any Dynamic Color">
                                 <input
                                   type="color"
                                   value={customColorHex}
@@ -3944,18 +3901,20 @@ export function ZavorthControlCanvasPanel({
                                     handleTweakToken('--zv-color-primary', hex);
                                     handleTweakToken('color', hex);
                                   }}
-                                  className="zv-tweak-color-input"
+                                  className="zv-beds-color-input-hidden"
                                   aria-label="Dynamic Brand Color Picker"
                                 />
-                                <span className="zv-tweak-custom-color-badge">Custom Dynamic: {customColorHex}</span>
+                                <span className="zv-beds-color-swatch-chip" style={{ backgroundColor: customColorHex }} />
+                                <span className="zv-beds-color-hex-text">{customColorHex.toUpperCase()}</span>
+                                <span className="zv-beds-custom-badge">Dynamic</span>
                               </label>
                             </div>
                           </div>
 
-                          {/* Typography Family Pills */}
+                          {/* Section 2: Typography with Beds-style SegmentedControl */}
                           <div className="zv-tweaks-section">
-                            <span className="zv-tweaks-label">Typography Family</span>
-                            <div className="zv-tweaks-fonts-row" role="radiogroup" aria-label="Font Selection">
+                            <span className="zv-tweaks-label">{t('studio.liveEditor.typography', 'Typography Family')}</span>
+                            <div className="zv-beds-segmented-track" role="radiogroup" aria-label="Font Selection">
                               {[
                                 { id: 'inter', label: 'Inter' },
                                 { id: 'playfair', label: 'Playfair' },
@@ -3965,7 +3924,9 @@ export function ZavorthControlCanvasPanel({
                                 <button
                                   key={f.id}
                                   type="button"
-                                  className={`zv-tweak-font-pill ${activeFontKey === f.id ? 'zv-tweak-font-pill--active' : ''}`}
+                                  role="radio"
+                                  aria-checked={activeFontKey === f.id}
+                                  className={`zv-beds-segmented-item ${activeFontKey === f.id ? 'zv-beds-segmented-item--active' : ''}`}
                                   onClick={() => {
                                     setActiveFontKey(f.id as CanvasFontKey);
                                     const fontsMap: Record<string, string> = {
@@ -3985,51 +3946,81 @@ export function ZavorthControlCanvasPanel({
                             </div>
                           </div>
 
-                          {/* Sliders: Heading & Body */}
+                          {/* Section 3: Beds-style Range Sliders: Heading & Body */}
                           <div className="zv-tweaks-section">
-                            <div className="zv-tweaks-slider-row">
-                              <div className="zv-tweaks-slider-meta">
-                                <span className="zv-tweaks-label">Heading Size</span>
-                                <span className="zv-tweaks-val">{headingSizePercent}%</span>
+                            <div className="zv-beds-range-slider">
+                              <div className="zv-beds-range-slider__meta">
+                                <label htmlFor="zv-heading-scale-slider" className="zv-beds-range-slider__label">
+                                  {t('studio.liveEditor.headingSize', 'Heading Size')}
+                                </label>
+                                <output htmlFor="zv-heading-scale-slider" className="zv-beds-range-slider__val">
+                                  <bdi>{headingSizePercent}%</bdi>
+                                </output>
                               </div>
-                              <input
-                                type="range"
-                                min="70"
-                                max="150"
-                                value={headingSizePercent}
-                                onChange={(e) => {
-                                  const val = Number(e.target.value);
-                                  setHeadingSizePercent(val);
-                                  handleTweakToken('heading-scale', `${val}%`);
-                                }}
-                                className="zv-tweak-range"
-                                aria-label="Heading Size Slider"
-                              />
+                              <div className="zv-beds-range-slider__wrapper">
+                                <div className="zv-beds-range-slider__track" aria-hidden="true">
+                                  <span
+                                    className="zv-beds-range-slider__fill"
+                                    style={{ width: `${Math.max(0, Math.min(100, ((headingSizePercent - 70) / (150 - 70)) * 100))}%` }}
+                                  />
+                                </div>
+                                <input
+                                  id="zv-heading-scale-slider"
+                                  type="range"
+                                  min="70"
+                                  max="150"
+                                  value={headingSizePercent}
+                                  onChange={(e) => {
+                                    const val = Number(e.target.value);
+                                    setHeadingSizePercent(val);
+                                    handleTweakToken('heading-scale', `${val}%`);
+                                  }}
+                                  className="zv-beds-range-slider__input"
+                                  aria-label="Heading Size Slider"
+                                />
+                              </div>
                             </div>
 
-                            <div className="zv-tweaks-slider-row">
-                              <div className="zv-tweaks-slider-meta">
-                                <span className="zv-tweaks-label">Body Size</span>
-                                <span className="zv-tweaks-val">{bodySizePercent}%</span>
+                            <div className="zv-beds-range-slider">
+                              <div className="zv-beds-range-slider__meta">
+                                <label htmlFor="zv-body-scale-slider" className="zv-beds-range-slider__label">
+                                  {t('studio.liveEditor.bodySize', 'Body Size')}
+                                </label>
+                                <output htmlFor="zv-body-scale-slider" className="zv-beds-range-slider__val">
+                                  <bdi>{bodySizePercent}%</bdi>
+                                </output>
                               </div>
-                              <input
-                                type="range"
-                                min="70"
-                                max="150"
-                                value={bodySizePercent}
-                                onChange={(e) => {
-                                  const val = Number(e.target.value);
-                                  setBodySizePercent(val);
-                                  handleTweakToken('body-scale', `${val}%`);
-                                }}
-                                className="zv-tweak-range"
-                                aria-label="Body Size Slider"
-                              />
+                              <div className="zv-beds-range-slider__wrapper">
+                                <div className="zv-beds-range-slider__track" aria-hidden="true">
+                                  <span
+                                    className="zv-beds-range-slider__fill"
+                                    style={{ width: `${Math.max(0, Math.min(100, ((bodySizePercent - 70) / (150 - 70)) * 100))}%` }}
+                                  />
+                                </div>
+                                <input
+                                  id="zv-body-scale-slider"
+                                  type="range"
+                                  min="70"
+                                  max="150"
+                                  value={bodySizePercent}
+                                  onChange={(e) => {
+                                    const val = Number(e.target.value);
+                                    setBodySizePercent(val);
+                                    handleTweakToken('body-scale', `${val}%`);
+                                  }}
+                                  className="zv-beds-range-slider__input"
+                                  aria-label="Body Size Slider"
+                                />
+                              </div>
                             </div>
                           </div>
 
-                          <div className="zv-tweaks-footer-badge">
-                            <Zap size={13} /> <span>Live Dynamic Preview</span>
+                          {/* Section 4: Beds-style Pulsing Status Footer */}
+                          <div className="zv-beds-tweaks-footer">
+                            <span className="zv-beds-status-indicator">
+                              <span className="zv-beds-status-dot zv-beds-status-dot--pulse" />
+                              <span className="zv-beds-status-text">Live Dynamic Preview</span>
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -4686,9 +4677,9 @@ export function ZavorthControlCanvasPanel({
         )}
       </div>
 
-      {/* Unified Studio Bottom Dock */}
-      <div className={`zv-studio-unified-dock ${isRightSidebarOpen ? 'zv-studio-unified-dock--with-sidebar' : ''}`} data-testid="zv-studio-unified-dock">
-        {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
+      {/* Unified Studio Bottom Dock (Variant Switcher when in 1-up mode) */}
+      {effectiveArtboardLayout === '1-up' && resolvedVariants.length > 1 && (
+        <div className={`zv-studio-unified-dock ${isRightSidebarOpen ? 'zv-studio-unified-dock--with-sidebar' : ''}`} data-testid="zv-studio-unified-dock">
           <div className="zv-studio-dock-variants zv-canvas-variant-nav-pills" role="tablist" aria-label="Variant Switcher">
             {resolvedVariants.map((variant, index) => {
               const isSelected = variant.id === effectiveActiveVariantId;
@@ -4708,55 +4699,8 @@ export function ZavorthControlCanvasPanel({
               );
             })}
           </div>
-        )}
-
-        <div className="zv-canvas-composer-card" role="region" aria-label="Studio Prompt Composer" data-testid="zv-canvas-composer">
-          <div className="zv-composer-chips" role="toolbar" aria-label="Quick Commands">
-            <button
-              type="button"
-              className="zv-composer-chip"
-              onClick={() => handleInsertCommand('/variant')}
-            >
-              /variant
-            </button>
-            <button
-              type="button"
-              className="zv-composer-chip"
-              onClick={() => handleInsertCommand('/tweak')}
-            >
-              /tweak
-            </button>
-            <button
-              type="button"
-              className="zv-composer-chip"
-              onClick={() => handleInsertCommand('/critique')}
-            >
-              /critique
-            </button>
-          </div>
-          <form className="zv-composer-input-row" onSubmit={handleComposerSubmit}>
-            <input
-              type="text"
-              className="zv-composer-input"
-              placeholder={t('studio.composer.placeholder', 'Ask Zavorth to generate variants, tweak styles, or run critique...')}
-              value={composerInput}
-              onChange={(e) => setComposerInput(e.target.value)}
-              disabled={isSubmittingPrompt || isGenerating}
-              aria-label="Prompt Composer Input"
-              data-testid="zv-composer-input"
-            />
-            <button
-              type="submit"
-              className="zv-composer-submit-btn"
-              disabled={!composerInput.trim() || isSubmittingPrompt || isGenerating}
-              aria-label={t('studio.composer.send', 'Send Command')}
-              data-testid="zv-composer-submit"
-            >
-              <SubmitArrowIcon />
-            </button>
-          </form>
         </div>
-      </div>
+      )}
 
       {/* Floating Canvas Navigation Tools (Pointer & Pan) - anchored to canvas panel root */}
       {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
