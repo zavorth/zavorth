@@ -66,6 +66,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isResizing, setIsResizing] = useState<boolean>(false);
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const rafTiltRef = useRef<number | null>(null);
@@ -104,7 +105,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
     resizeTextarea();
   }, [draftText, resizeTextarea]);
 
-  // Dragging handler: Move the card fluidly across the canvas
+  // High-performance Dragging handler: Direct GPU transform via RAF, zero React churn
   const handleDragStart = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (e.button !== 0) return;
@@ -118,20 +119,33 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
       const startY = e.clientY;
       const initialOffsetX = dragOffset.x;
       const initialOffsetY = dragOffset.y;
+      let currentX = initialOffsetX;
+      let currentY = initialOffsetY;
+      let rafId: number | null = null;
 
       setIsDragging(true);
 
       const onMouseMove = (moveEvent: MouseEvent) => {
-        const dx = moveEvent.clientX - startX;
-        const dy = moveEvent.clientY - startY;
-        setDragOffset({
-          x: initialOffsetX + dx,
-          y: initialOffsetY + dy,
-        });
+        currentX = initialOffsetX + (moveEvent.clientX - startX);
+        currentY = initialOffsetY + (moveEvent.clientY - startY);
+
+        if (rafId === null) {
+          rafId = requestAnimationFrame(() => {
+            if (containerRef.current) {
+              containerRef.current.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+            }
+            rafId = null;
+          });
+        }
       };
 
       const onMouseUp = () => {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
         setIsDragging(false);
+        setDragOffset({ x: currentX, y: currentY });
         window.removeEventListener('mousemove', onMouseMove);
         window.removeEventListener('mouseup', onMouseUp);
       };
@@ -142,7 +156,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
     [dragOffset],
   );
 
-  // Resizing handler: Fluid corner resize handle
+  // High-performance Resizing handler: Direct layout adjustment via RAF, single state commit
   const handleResizeStart = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (e.button !== 0) return;
@@ -153,20 +167,41 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
       const startY = e.clientY;
       const initialWidth = cardSize.width;
       const initialHeight = cardSize.height;
+      let curWidth = initialWidth;
+      let curHeight = initialHeight;
+      let rafId: number | null = null;
 
       setIsResizing(true);
 
       const onMouseMove = (moveEvent: MouseEvent) => {
         const dw = moveEvent.clientX - startX;
         const dh = moveEvent.clientY - startY;
-        setCardSize({
-          width: Math.max(340, Math.min(760, initialWidth + dw)),
-          height: Math.max(150, Math.min(520, initialHeight + dh)),
-        });
+        curWidth = Math.max(340, Math.min(760, initialWidth + dw));
+        curHeight = Math.max(150, Math.min(520, initialHeight + dh));
+
+        if (rafId === null) {
+          rafId = requestAnimationFrame(() => {
+            if (containerRef.current) {
+              containerRef.current.style.width = `${curWidth}px`;
+            }
+            if (panelRef.current) {
+              panelRef.current.style.minHeight = `${curHeight}px`;
+            }
+            if (textareaRef.current) {
+              textareaRef.current.style.maxHeight = `${Math.max(120, curHeight - 90)}px`;
+            }
+            rafId = null;
+          });
+        }
       };
 
       const onMouseUp = () => {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
         setIsResizing(false);
+        setCardSize({ width: curWidth, height: curHeight });
         window.removeEventListener('mousemove', onMouseMove);
         window.removeEventListener('mouseup', onMouseUp);
       };
@@ -272,6 +307,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
     <>
       {/* Malleable 3D High-Density Glass Panel (Draggable & Resizable) */}
       <div
+        ref={containerRef}
         className={`zv-contextual-micro-input absolute z-60 pointer-events-auto will-change-transform ${className}`}
         data-testid="zv-contextual-micro-input"
         title={translate('studio.microInput.hint', 'Enter para confirmar · Esc para cancelar')}
@@ -282,7 +318,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
           left: 0,
           width: `${cardSize.width}px`,
           transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
-          transition: isDragging ? 'none' : 'transform 0.08s ease-out',
+          transition: isDragging || isResizing ? 'none' : 'transform 0.08s ease-out',
         }}
         onClick={(e) => e.stopPropagation()}
       >

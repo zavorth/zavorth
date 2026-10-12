@@ -36,6 +36,7 @@ export interface ZavorthGhostCursorState {
   readonly streamingToken?: string;
   readonly vectorPath?: string;
   readonly laserProgress?: number;
+  readonly pathLength?: number;
   readonly isDimmed?: boolean;
 }
 
@@ -134,6 +135,8 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
       state.laserProgress < 1,
   );
 
+  const effectivePathLength = state?.pathLength ?? pathLength;
+
   return (
     <div className={`pointer-events-none absolute inset-0 z-30 overflow-hidden ${className}`}>
       {/* Vector Laser Drawing Canvas (Agent UI Mode) */}
@@ -152,15 +155,17 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
           <path
             ref={pathRef}
             d={state.vectorPath}
-            fill="rgba(255, 255, 255, 0.02)"
+            fill="none"
             stroke="url(#zv-laser-gradient)"
             strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             className="zv-laser-path"
             style={{
-              strokeDasharray: `${pathLength}`,
-              strokeDashoffset: `${pathLength * (1 - Math.min(1, Math.max(0, state.laserProgress ?? 0)))}`,
+              strokeDasharray: `${effectivePathLength}`,
+              strokeDashoffset: `${effectivePathLength * (1 - Math.min(1, Math.max(0, state.laserProgress ?? 0)))}`,
               opacity: state.laserProgress !== undefined && state.laserProgress > 0 && state.laserProgress < 1 ? 1 : 0,
-              filter: 'drop-shadow(0 0 10px rgba(255, 255, 255, 0.5))',
+              filter: 'drop-shadow(0 0 3px rgba(255, 255, 255, 0.45))',
               willChange: 'stroke-dashoffset',
             }}
           />
@@ -189,7 +194,7 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
       <motion.div
         animate={{ x: targetX, y: targetY }}
         transition={isDrawing ? { duration: 0 } : SPRING_TRANSITION}
-        className={`absolute top-0 left-0 flex flex-col items-start gap-1 select-none transition-[opacity,filter] duration-200 ${
+        className={`absolute top-0 left-0 flex flex-col items-start gap-1 select-none transition-opacity duration-150 ${
           effectiveIsDimmed
             ? 'opacity-40 filter blur-[0.5px] scale-95 pointer-events-none'
             : 'opacity-100 scale-100'
@@ -198,8 +203,8 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
         data-action={action}
         aria-hidden="true"
       >
-        {/* Minimalist Vector Pointer */}
-        <div className="relative flex items-center justify-center">
+        {/* Minimalist Vector Pointer - Frame-Locked Tip aligned at (0, 0) */}
+        <div className="relative flex items-center justify-center -translate-x-[2px] -translate-y-[2px]">
           <svg
             width="18"
             height="18"
