@@ -37,9 +37,38 @@ const WEAK_YELLOW_HUE_ROTATION = 30;
 const BASE_STOP_LIGHTNESSES = [0.985, 0.955, 0.925, 0.895] as const;
 const BASE_STOP_CHROMA_RATIOS = [0.1, 0.16, 0.22, 0.3] as const;
 
+/**
+ * Transient profile: while a capability holds the wheel the orb must read as
+ * that color from across the room — clearly tinted ceramic, never a flat
+ * solid fill. Stops keep a descending lightness gradient and share the accent
+ * hue; only chroma courage and depth change versus the resting deck profile.
+ */
+const TRANSIENT_STOP_LIGHTNESSES = [0.94, 0.88, 0.8, 0.7] as const;
+const TRANSIENT_STOP_CHROMA_RATIOS = [0.35, 0.55, 0.75, 0.95] as const;
+const TRANSIENT_INNER_RIM_ALPHA = 0.6;
+const BASE_INNER_RIM_ALPHA = 0.35;
+
 const RIM_LIGHT_LIGHTNESS = 0.99;
 const RIM_LIGHT_CHROMA_RATIO = 0.04;
 const RIM_LIGHT_CHROMA_CEILING = 0.015;
+
+interface SkinDeriveProfile {
+  stopLightnesses: readonly number[];
+  stopChromaRatios: readonly number[];
+  innerRimAlpha: number;
+}
+
+const BASE_SKIN_PROFILE: SkinDeriveProfile = {
+  stopLightnesses: BASE_STOP_LIGHTNESSES,
+  stopChromaRatios: BASE_STOP_CHROMA_RATIOS,
+  innerRimAlpha: BASE_INNER_RIM_ALPHA,
+};
+
+const TRANSIENT_SKIN_PROFILE: SkinDeriveProfile = {
+  stopLightnesses: TRANSIENT_STOP_LIGHTNESSES,
+  stopChromaRatios: TRANSIENT_STOP_CHROMA_RATIOS,
+  innerRimAlpha: TRANSIENT_INNER_RIM_ALPHA,
+};
 
 export const CUSTOM_SKIN_FALLBACK_NAME = 'Custom Accent';
 
@@ -402,6 +431,19 @@ function resolveSkinLabel(name: string | undefined): string {
  * has to defend against a broken skin.
  */
 export function generateSkinFromColor(accentHex: string, name?: string): OrbSkin {
+  return deriveSkinFromColor(accentHex, name, BASE_SKIN_PROFILE);
+}
+
+/**
+ * Transient context skin: the same deterministic derivation through the vivid
+ * profile. Called only for `setTransientContext` overlays — the resting deck
+ * always uses `generateSkinFromColor`.
+ */
+export function generateTransientSkinFromColor(accentHex: string, name?: string): OrbSkin {
+  return deriveSkinFromColor(accentHex, name, TRANSIENT_SKIN_PROFILE);
+}
+
+function deriveSkinFromColor(accentHex: string, name: string | undefined, profile: SkinDeriveProfile): OrbSkin {
   const accentRgb = parseColorLiteral(accentHex) ?? DEFAULT_ACCENT_RGB;
   const accent = rgbToOklch(accentRgb);
 
@@ -428,8 +470,8 @@ export function generateSkinFromColor(accentHex: string, name?: string): OrbSkin
     irisRgb = oklchToRgb(irisLightness, accent.c, deriveHue);
   }
 
-  const base = BASE_STOP_LIGHTNESSES.map((stopLightness, index) =>
-    oklchToHex(stopLightness, accent.c * BASE_STOP_CHROMA_RATIOS[index], deriveHue),
+  const base = profile.stopLightnesses.map((stopLightness, index) =>
+    oklchToHex(stopLightness, accent.c * profile.stopChromaRatios[index], deriveHue),
   ) as [string, string, string, string];
 
   return {
@@ -442,7 +484,7 @@ export function generateSkinFromColor(accentHex: string, name?: string): OrbSkin
     ),
     slotBg,
     innerShadow: 'rgba(0, 0, 0, 0.5)',
-    innerRim: `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.35)`,
+    innerRim: `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, ${profile.innerRimAlpha})`,
     glow: rgbToHex(accentRgb),
     coreIris: `rgba(${irisRgb[0]}, ${irisRgb[1]}, ${irisRgb[2]}, 0.8)`,
   };

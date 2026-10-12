@@ -18,7 +18,7 @@ import {
   isIslandSetContextColorParams,
   type IslandSetContextColorResult,
 } from './island-tools';
-import { generateSkinFromColor, isValidOrbSkinShape, parseColorLiteral, rgbToHex } from './skin-generator';
+import { generateTransientSkinFromColor, isValidOrbSkinShape, parseColorLiteral, rgbToHex } from './skin-generator';
 import type { DockViewType, SentinelMood } from './types';
 
 export interface HitlApprovalRequest {
@@ -311,7 +311,7 @@ export class DockStateStore {
       category: category ?? categorizeToolId(toolId),
       label: resolution.label,
       color: resolution.color,
-      skin: generateSkinFromColor(resolution.color, resolution.label),
+      skin: generateTransientSkinFromColor(resolution.color, resolution.label),
     };
     this.notify();
   }

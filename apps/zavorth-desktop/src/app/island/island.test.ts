@@ -20,7 +20,7 @@ import {
   resolvePillColor,
   type PillSpec,
 } from './domain/pill-catalog';
-import { generateSkinFromColor } from './domain/skin-generator';
+import { contrastRatio, generateSkinFromColor, generateTransientSkinFromColor } from './domain/skin-generator';
 import {
   clampScalar,
   createCubicBezierSolver,
@@ -40,6 +40,7 @@ import {
   createIndicatorDot,
 } from './presentation/components/ElementBuilder';
 import {
+  resolveAuraGlowColor,
   resolveSentinelMood,
   ZavorthDockController,
 } from './presentation/controllers/ZavorthDockController';
@@ -1052,3 +1053,80 @@ describe('Zavorth Dynamic Island - Global Hotkeys Settings', () => {
     });
   });
 });
+
+describe('Zavorth Dynamic Island - Transient Context Chromatic Unity', () => {
+  beforeEach(() => {
+    resetDockStoreFixture();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    resetDockStoreFixture();
+  });
+
+  it('resolves the aura from the context color unless a mandatory mood is active', () => {
+    expect(resolveAuraGlowColor('working', '#FF6B35')).toBe('#FF6B35');
+    expect(resolveAuraGlowColor('idle', '#FF6B35')).toBe('#FF6B35');
+    expect(resolveAuraGlowColor('thinking', '#A855F7')).toBe('#A855F7');
+
+    // Mandatory attention moods always keep their own aura: telemetry never
+    // masks a decision the operator must make.
+    expect(resolveAuraGlowColor('approval', '#22C55E')).toBe('#F5A524');
+    expect(resolveAuraGlowColor('question', '#22C55E')).toBe(resolveSentinelGlowColor('question'));
+    expect(resolveAuraGlowColor('error', '#22C55E')).toBe('#F4505E');
+    expect(resolveAuraGlowColor('ratelimit', '#22C55E')).toBe('#F59E0B');
+
+    // No context: the aura falls back to the mood token unchanged.
+    expect(resolveAuraGlowColor('working', null)).toBe('#10B981');
+  });
+
+  it('derives a visibly vivid transient skin without breaking the iris contract', () => {
+    const resting = generateSkinFromColor('#22C55E', 'Terminal / Exec');
+    const transient = generateTransientSkinFromColor('#22C55E', 'Terminal / Exec');
+
+    // Same accent, same glow identity — but the body gradient is clearly
+    // tinted, unlike the near-white resting ceramic stops.
+    expect(transient.glow).toBe(resting.glow);
+    expect(transient.glow).toBe('#22C55E');
+    expect(transient.base).not.toEqual(resting.base);
+    expect(transient.base).toHaveLength(4);
+
+    // Deterministic: same input, same skin.
+    expect(generateTransientSkinFromColor('#22C55E', 'Terminal / Exec')).toEqual(transient);
+
+    // Iris readability invariant holds against the slot background.
+    for (const accent of ['#FF6B35', '#22C55E', '#3B82F6', '#FDE047']) {
+      const skin = generateTransientSkinFromColor(accent);
+      expect(contrastRatio(skin.coreIris, skin.slotBg)).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('repaints the DOM aura with the context color and restores the base on clear', () => {
+    vi.useFakeTimers();
+    vi.spyOn(DockAudioFeedback, 'playCue').mockImplementation(() => undefined);
+    const { container, controller } = mountDockController();
+    controller.stateMachine.forceExpanded();
+
+    const glowEl = container.querySelector('.z-dock-bot-glow') as HTMLElement;
+
+    DockStore.setTransientContext('docker'); // cascade resolves #22C55E
+    vi.advanceTimersByTime(64);
+    expect(glowEl.style.background).toMatch(/#22C55E|rgb\(34,\s*197,\s*94\)/i);
+
+    // An approval must win over the transient aura color.
+    DockStore.moodOverride = 'approval';
+    DockStore.notify();
+    vi.advanceTimersByTime(64);
+    expect(glowEl.style.background).toMatch(/#F5A524|rgb\(245,\s*165,\s*36\)/i);
+
+    DockStore.moodOverride = null;
+    DockStore.clearTransientContext();
+    vi.advanceTimersByTime(64);
+    expect(glowEl.style.background).toMatch(/#10B981|rgb\(16,\s*185,\s*129\)/i);
+
+    controller.destroy();
+    container.remove();
+  });
+});
+

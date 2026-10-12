@@ -87,6 +87,18 @@ export function resolveSentinelMood(
   return 'idle';
 }
 
+/**
+ * Aura color resolution — the DOM glow halo must agree with the canvas body.
+ * A transient tool context tints body AND aura together: telemetry is one
+ * chromatic signal, not a orange orb under a green halo. Mandatory attention
+ * moods (approval/question/error/ratelimit) keep their own aura color —
+ * telemetry never masks a decision the operator must make.
+ */
+export function resolveAuraGlowColor(mood: SentinelMood, contextColor: string | null): string {
+  if (contextColor && !MANDATORY_ATTENTION_MOODS.has(mood)) return contextColor;
+  return resolveSentinelGlowColor(mood);
+}
+
 export class ZavorthDockController {
   readonly stateMachine = new DockStateMachine();
 
@@ -693,7 +705,7 @@ export class ZavorthDockController {
       this.sentinelGlow.style.height = `${d * 2.2}px`;
       this.sentinelGlow.style.left = `${botX - d * 1.1}px`;
       this.sentinelGlow.style.top = `${botY - d * 1.1}px`;
-      this.sentinelGlow.style.background = `radial-gradient(circle, ${resolveSentinelGlowColor(mood)} 0%, transparent 62%)`;
+      this.sentinelGlow.style.background = `radial-gradient(circle, ${resolveAuraGlowColor(mood, DockStore.activeContext?.color ?? null)} 0%, transparent 62%)`;
       this.sentinelGlow.style.opacity = String(resolveSentinelGlowOpacity(mood));
     } else {
       this.sentinelGlow.style.display = 'none';

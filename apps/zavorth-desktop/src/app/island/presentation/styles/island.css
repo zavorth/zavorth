@@ -1215,6 +1215,7 @@ body {
 
 .z-dock-livediff {
   position: relative;
+  z-index: 30;
   display: flex;
   align-items: center;
   margin-left: auto;
@@ -1226,7 +1227,7 @@ body {
   align-items: center;
   gap: 5px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--z-dock-card-flat);
   border-radius: 5px;
   padding: 2px 7px;
   font: 500 10.5px var(--z-dock-mono);
@@ -1254,12 +1255,18 @@ body {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  width: 340px;
+  width: 280px;
+  max-width: calc(100vw - 48px);
   max-height: 148px;
   margin: 0;
+  /* Opaque design-system surface: nothing behind the panel may bleed through. */
   background: var(--z-dock-card-flat);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-  z-index: 40;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  isolation: isolate;
+  opacity: 1;
+  z-index: 60;
 }
 
 /* ── Plan Usage Chip & Card ────────────────────────────────────────────── */

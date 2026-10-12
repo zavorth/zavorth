@@ -14,7 +14,7 @@ import {
   resolveContextColor,
   type ContextColorBinding,
 } from './domain/context-color';
-import { generateSkinFromColor } from './domain/skin-generator';
+import { generateSkinFromColor, generateTransientSkinFromColor } from './domain/skin-generator';
 import {
   ISLAND_SET_CONTEXT_COLOR_TOOL,
   ISLAND_SET_CONTEXT_COLOR_TOOL_NAME,
@@ -309,7 +309,7 @@ describe('Context Telemetry - Transient Context Lifecycle', () => {
       color: '#22C55E',
     });
     expect(DockStore.activeContext?.skin).toEqual(
-      generateSkinFromColor('#22C55E', 'Terminal / Exec'),
+      generateTransientSkinFromColor('#22C55E', 'Terminal / Exec'),
     );
     // The base deck is never clobbered by a transient context.
     expect(DockStore.settings.skinDeck).toBe(INITIAL_DOCK_SETTINGS.skinDeck);
