@@ -73,6 +73,70 @@ export const INITIAL_DOCK_SETTINGS: DockSettings = {
 
 export const SKIN_DECK_STORAGE_KEY = 'zavorth.island.skin_deck';
 export const CONTEXT_BINDINGS_STORAGE_KEY = 'zavorth.island.context_bindings';
+export const DOCK_SETTINGS_STORAGE_KEY = 'zavorth.island.settings';
+
+/** Persisted renderer-local dock preferences (sound + auto-collapse). */
+interface PersistedDockSettings {
+  soundEnabled?: boolean;
+  soundVolume?: number;
+  autoCloseInterval?: number;
+}
+
+const VOLUME_MIN = 0;
+const VOLUME_MAX = 1;
+const AUTO_CLOSE_MIN_SECONDS = 1;
+const AUTO_CLOSE_MAX_SECONDS = 600;
+
+/**
+ * Fail-closed dock settings loader, same posture as the skin deck: a
+ * corrupted payload or out-of-range scalar yields a clean partial default —
+ * never an exception.
+ */
+export function readStoredDockSettings(): PersistedDockSettings {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(DOCK_SETTINGS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const candidate = parsed as Record<string, unknown>;
+    const result: PersistedDockSettings = {};
+    if (typeof candidate.soundEnabled === 'boolean') {
+      result.soundEnabled = candidate.soundEnabled;
+    }
+    if (
+      typeof candidate.soundVolume === 'number' &&
+      candidate.soundVolume >= VOLUME_MIN &&
+      candidate.soundVolume <= VOLUME_MAX
+    ) {
+      result.soundVolume = candidate.soundVolume;
+    }
+    if (
+      typeof candidate.autoCloseInterval === 'number' &&
+      candidate.autoCloseInterval >= AUTO_CLOSE_MIN_SECONDS &&
+      candidate.autoCloseInterval <= AUTO_CLOSE_MAX_SECONDS
+    ) {
+      result.autoCloseInterval = candidate.autoCloseInterval;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function persistDockSettings(settings: DockSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const payload: PersistedDockSettings = {
+      soundEnabled: settings.soundEnabled,
+      soundVolume: settings.soundVolume,
+      autoCloseInterval: settings.autoCloseInterval,
+    };
+    window.localStorage.setItem(DOCK_SETTINGS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Best-effort: a restricted storage context must not break the island.
+  }
+}
 
 export function readStoredSkinDeck(): OrbSkin {
   if (typeof window === 'undefined') return ZAVORTH_ORB_SKINS.emerald;
@@ -172,6 +236,7 @@ export class DockStateStore {
   public isPinned = false;
   public settings: DockSettings = {
     ...INITIAL_DOCK_SETTINGS,
+    ...readStoredDockSettings(),
     skinDeck: readStoredSkinDeck(),
     contextBindings: readStoredContextBindings(),
   };
@@ -270,6 +335,26 @@ export class DockStateStore {
     if (!isValidOrbSkinShape(skin)) return;
     this.settings.skinDeck = skin;
     persistSkinDeck(skin);
+    this.notify();
+  }
+
+  // ── Persisted dock preferences (sound + auto-collapse) ───────────────────
+
+  setSoundEnabled(enabled: boolean): void {
+    this.settings.soundEnabled = enabled;
+    persistDockSettings(this.settings);
+    this.notify();
+  }
+
+  setSoundVolume(volume: number): void {
+    this.settings.soundVolume = Math.max(VOLUME_MIN, Math.min(VOLUME_MAX, volume));
+    persistDockSettings(this.settings);
+    this.notify();
+  }
+
+  setAutoCloseInterval(seconds: number): void {
+    this.settings.autoCloseInterval = Math.max(AUTO_CLOSE_MIN_SECONDS, Math.min(AUTO_CLOSE_MAX_SECONDS, seconds));
+    persistDockSettings(this.settings);
     this.notify();
   }
 

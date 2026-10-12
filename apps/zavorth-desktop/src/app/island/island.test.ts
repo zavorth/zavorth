@@ -9,9 +9,11 @@ import { AgentExecutionTask } from './domain/AgentExecutionTask';
 import { DEFAULT_DOCK_DELAYS, DockStateMachine } from './domain/DockStateMachine';
 import {
   CONTEXT_BINDINGS_STORAGE_KEY,
+  DOCK_SETTINGS_STORAGE_KEY,
   DockStore,
   INITIAL_DOCK_SETTINGS,
   SKIN_DECK_STORAGE_KEY,
+  readStoredDockSettings,
   type LiveDiffSample,
   type PlanUsageSnapshot,
 } from './domain/DockStateStore';
@@ -87,10 +89,14 @@ function resetDockStoreFixture(): void {
   DockStore.planUsage = null;
   DockStore.activeContext = null;
   DockStore.settings.absenceInterval = INITIAL_DOCK_SETTINGS.absenceInterval;
+  DockStore.settings.soundEnabled = INITIAL_DOCK_SETTINGS.soundEnabled;
+  DockStore.settings.soundVolume = INITIAL_DOCK_SETTINGS.soundVolume;
+  DockStore.settings.autoCloseInterval = INITIAL_DOCK_SETTINGS.autoCloseInterval;
   DockStore.settings.skinDeck = INITIAL_DOCK_SETTINGS.skinDeck;
   DockStore.settings.contextBindings = [];
   window.localStorage.removeItem(SKIN_DECK_STORAGE_KEY);
   window.localStorage.removeItem(CONTEXT_BINDINGS_STORAGE_KEY);
+  window.localStorage.removeItem(DOCK_SETTINGS_STORAGE_KEY);
 }
 
 function mountDockController(): { container: HTMLDivElement; controller: ZavorthDockController } {
@@ -686,7 +692,7 @@ describe('Zavorth Dynamic Island - Live Diff Badge', () => {
     expect(badgeButton.textContent).toContain('+12');
   });
 
-  it('renders the added and removed counts and toggles the snippet panel', () => {
+  it('renders the added and removed counts and cycles the snippet: preview → expanded → closed', () => {
     const host = buildLiveDiffBadge();
     host.syncSample({ added: 7, removed: 2, snippet: '+ alpha\n- beta' }, 0);
 
@@ -698,11 +704,38 @@ describe('Zavorth Dynamic Island - Live Diff Badge', () => {
 
     badgeButton.click();
     expect(snippetPanel.style.display).toBe('');
+    expect(snippetPanel.classList.contains('is-expanded')).toBe(false);
     expect(snippetPanel.textContent).toContain('+ alpha');
     expect(snippetPanel.textContent).toContain('- beta');
 
     badgeButton.click();
+    expect(snippetPanel.classList.contains('is-expanded')).toBe(true);
+    expect(snippetPanel.style.display).toBe('');
+
+    badgeButton.click();
     expect(snippetPanel.style.display).toBe('none');
+    expect(snippetPanel.classList.contains('is-expanded')).toBe(false);
+  });
+
+  it('renders gutter signs and soft keyword tints inside diff lines', () => {
+    const host = buildLiveDiffBadge();
+    host.syncSample(
+      { added: 2, removed: 1, snippet: '+ const total = 1\n- return oldTotal\n plain line' },
+      0,
+    );
+    const badgeButton = host.element.querySelector('.z-dock-livediff-btn') as HTMLElement;
+    const snippetPanel = host.element.querySelector('.z-dock-livediff-snippet') as HTMLElement;
+    badgeButton.click();
+
+    const addLine = snippetPanel.querySelector('.z-dock-diff-line--add') as HTMLElement;
+    const delLine = snippetPanel.querySelector('.z-dock-diff-line--del') as HTMLElement;
+    expect(addLine.textContent).toBe('+ const total = 1');
+    expect(delLine.textContent).toBe('- return oldTotal');
+    expect(addLine.querySelector('.z-dock-diff-sign')?.textContent).toBe('+');
+    expect(delLine.querySelector('.z-dock-diff-sign')?.textContent).toBe('-');
+    expect(addLine.querySelector('.z-diff-kw')?.textContent).toBe('const');
+    expect(delLine.querySelector('.z-diff-kw')?.textContent).toBe('return');
+    expect(snippetPanel.querySelectorAll('.z-diff-kw').length).toBe(2);
   });
 
   it('stays invisible without a diff sample', () => {
@@ -1202,6 +1235,55 @@ describe('Zavorth Dynamic Island - Transient Context Chromatic Unity', () => {
 
     controller.destroy();
     container.remove();
+  });
+});
+
+describe('Zavorth Dynamic Island - Persisted Dock Settings', () => {
+  beforeEach(() => {
+    resetDockStoreFixture();
+  });
+
+  afterEach(() => {
+    resetDockStoreFixture();
+  });
+
+  it('writes sound and auto-collapse changes under one renderer-local key and reads them back', () => {
+    DockStore.setSoundVolume(0.33);
+    DockStore.setSoundEnabled(false);
+    DockStore.setAutoCloseInterval(42);
+
+    const raw = window.localStorage.getItem(DOCK_SETTINGS_STORAGE_KEY);
+    expect(raw).toBeTruthy();
+    const parsed = JSON.parse(raw!);
+    expect(parsed).toMatchObject({
+      soundEnabled: false,
+      soundVolume: 0.33,
+      autoCloseInterval: 42,
+    });
+    expect(readStoredDockSettings()).toEqual({
+      soundEnabled: false,
+      soundVolume: 0.33,
+      autoCloseInterval: 42,
+    });
+  });
+
+  it('clamps out-of-range writes and fails closed on corrupted payloads', () => {
+    DockStore.setSoundVolume(3);
+    DockStore.setAutoCloseInterval(-10);
+    expect(DockStore.settings.soundVolume).toBe(1);
+    expect(DockStore.settings.autoCloseInterval).toBe(1);
+
+    window.localStorage.setItem(DOCK_SETTINGS_STORAGE_KEY, 'not-json{');
+    expect(readStoredDockSettings()).toEqual({});
+
+    window.localStorage.setItem(
+      DOCK_SETTINGS_STORAGE_KEY,
+      JSON.stringify({ soundEnabled: 'loud', soundVolume: 42, autoCloseInterval: -1 }),
+    );
+    expect(readStoredDockSettings()).toEqual({});
+
+    window.localStorage.setItem(DOCK_SETTINGS_STORAGE_KEY, JSON.stringify({ soundVolume: 0.5 }));
+    expect(readStoredDockSettings()).toEqual({ soundVolume: 0.5 });
   });
 });
 

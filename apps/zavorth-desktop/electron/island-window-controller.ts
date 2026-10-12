@@ -37,16 +37,7 @@ export interface IslandWindowControllerOptions {
   hotkeyOverrides?: IslandHotkeyOverrides;
 }
 
-export interface HitlApprovalRequest {
-  id: string;
-  title: string;
-  diffSnippet?: string;
-  command?: string;
-  dangerLevel: 'low' | 'medium' | 'high';
-}
-
-export function createIslandWindowController({
-  devServer,
+export function createIslandWindowController({  devServer,
   isMac,
   loadWindowUrl,
   log,
@@ -393,17 +384,6 @@ export function createIslandWindowController({
     currentIslandRect = rect;
   };
 
-  const setSwarmCount = (count: number) => {
-    if (!window || window.isDestroyed()) return;
-    window.webContents.send('zavorth:island:swarm-count', count);
-  };
-
-  const requestHitlApproval = (request: HitlApprovalRequest) => {
-    setMode('pinned', false);
-    if (!window || window.isDestroyed()) return;
-    window.webContents.send('zavorth:island:hitl-request', request);
-  };
-
   const destroy = () => {
     if (cursorPollTimer) {
       clearInterval(cursorPollTimer);
@@ -436,8 +416,6 @@ export function createIslandWindowController({
     setMode,
     getMode: () => mode,
     updateIslandRect,
-    setSwarmCount,
-    requestHitlApproval,
     destroy,
     getWindow: () => window,
     getHotkeyState,

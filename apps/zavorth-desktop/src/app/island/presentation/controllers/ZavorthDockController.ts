@@ -180,6 +180,12 @@ export class ZavorthDockController {
     this.initializeInputHandlers();
     this.lastChatHistoryLength = DockStore.chatHistory.length;
 
+    // Boot-restore: persisted dock preferences (sound + auto-collapse) ride
+    // into the live adapters before the first frame.
+    DockAudioFeedback.setEnabled(DockStore.settings.soundEnabled);
+    DockAudioFeedback.setVolume(DockStore.settings.soundVolume);
+    this.stateMachine.delays.expandedToCompactSeconds = DockStore.settings.autoCloseInterval;
+
     this.detachFromStore = DockStore.subscribe(() => {
       this.isStateDirty = true;
       this.handleStoreActivity();
@@ -224,19 +230,16 @@ export class ZavorthDockController {
         this.switchView(DockStore.resolveDefaultView());
       },
       toggleAudioEnabled: () => {
-        DockStore.settings.soundEnabled = !DockStore.settings.soundEnabled;
+        DockStore.setSoundEnabled(!DockStore.settings.soundEnabled);
         DockAudioFeedback.setEnabled(DockStore.settings.soundEnabled);
-        DockStore.notify();
       },
       setAudioVolume: (volume) => {
-        DockStore.settings.soundVolume = volume;
-        DockAudioFeedback.setVolume(volume);
-        DockStore.notify();
+        DockStore.setSoundVolume(volume);
+        DockAudioFeedback.setVolume(DockStore.settings.soundVolume);
       },
       setAutoCollapseSeconds: (seconds) => {
-        DockStore.settings.autoCloseInterval = seconds;
-        this.stateMachine.delays.expandedToCompactSeconds = seconds;
-        DockStore.notify();
+        DockStore.setAutoCloseInterval(seconds);
+        this.stateMachine.delays.expandedToCompactSeconds = DockStore.settings.autoCloseInterval;
       },
       applySkinDeck: (skin) => {
         DockStore.applySkinDeck(skin);

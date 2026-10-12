@@ -414,16 +414,6 @@ export function buildEmptyStandbyView(
   };
 }
 
-function resolveDiffLineClass(line: string): string {
-  if (line.startsWith('+') && !line.startsWith('+++')) {
-    return 'z-dock-diff-line z-dock-diff-line--add';
-  }
-  if (line.startsWith('-') && !line.startsWith('---')) {
-    return 'z-dock-diff-line z-dock-diff-line--del';
-  }
-  return 'z-dock-diff-line';
-}
-
 export function buildHitlApprovalView(
   actions: DockViewActionDelegates,
   state: () => DockPresenterStateSource,
@@ -474,12 +464,10 @@ export function buildHitlApprovalView(
       const snippet = s.pendingApprovalDiffSnippet || null;
       if (snippet !== renderedDiffSnippet) {
         renderedDiffSnippet = snippet;
-        clearChildren(diffSnippetBox);
         if (snippet) {
-          snippet.split('\n').forEach((line, index) => {
-            if (index > 0) diffSnippetBox.append('\n');
-            diffSnippetBox.append(createElement('span', { class: resolveDiffLineClass(line), text: line }));
-          });
+          renderDiffSnippetLines(diffSnippetBox, snippet);
+        } else {
+          clearChildren(diffSnippetBox);
         }
         diffSnippetBox.style.display = snippet ? '' : 'none';
       }

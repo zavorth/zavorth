@@ -645,22 +645,118 @@ body {
 
 .z-dock-bubble-user {
   max-width: 80%;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-radius: 10px 10px 2px 10px;
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  font: 400 12px var(--z-dock-font);
+  background:
+    linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.12)),
+    var(--z-dock-card-flat);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  font: 400 12px/1.5 var(--z-dock-font);
   color: var(--z-dock-ink);
 }
 
 .z-dock-bubble-assistant {
   max-width: 80%;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-radius: 10px 10px 10px 2px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--z-dock-border);
-  font: 400 12px var(--z-dock-font);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)),
+    var(--z-dock-card-flat);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font: 400 12px/1.5 var(--z-dock-font);
+  color: var(--z-dock-ink);
+}
+
+/* ── Bubble body: prose, lists, fences ──────────────────────────────────── */
+
+.z-dock-bubble-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.z-dock-bubble-text {
+  margin: 0;
+}
+
+.z-dock-bubble-list {
+  margin: 2px 0;
+  padding-left: 16px;
+}
+
+.z-dock-bubble-list li {
+  margin: 1px 0;
+}
+
+.z-dock-inline-code {
+  font: 400 11px/1.4 var(--z-dock-mono);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.z-dock-fence {
+  position: relative;
+  margin: 6px 0 2px;
+}
+
+.z-dock-fence-code {
+  font: 400 11px/1.55 var(--z-dock-mono);
   color: var(--z-dock-ink-muted);
+  background: var(--z-dock-card-flat);
+  border: 1px solid var(--z-dock-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+  max-height: 148px;
+  overflow: auto;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.z-dock-fence-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  font: 500 10px var(--z-dock-font);
+  color: var(--z-dock-dim);
+  background: var(--z-dock-card-flat);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.z-dock-fence-copy:hover {
+  color: var(--z-dock-ink);
+}
+
+.z-dock-fence-copy.is-copied {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.5);
+}
+
+/* ── Bubble meta: delivery status, reserved model slot, timestamp ───────── */
+
+.z-dock-bubble-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+  font: 500 9.5px var(--z-dock-font);
+  color: var(--z-dock-dim-subtle);
+}
+
+.z-dock-bubble-status[data-model]:not([data-model=''])::before {
+  content: attr(data-model);
+  color: var(--z-dock-purple);
+}
+
+.z-dock-bubble-time {
+  opacity: 0.8;
 }
 
 .z-dock-typing {
@@ -937,17 +1033,43 @@ body {
 }
 
 .z-dock-diff {
-  font: 400 11px/1.55 var(--z-dock-mono);
+  font: 400 11px/1.6 var(--z-dock-mono);
   color: var(--z-dock-ink-muted);
   background: var(--z-dock-card-flat);
-  padding: 6px 10px;
-  border-radius: 6px;
+  padding: 10px 14px;
+  border-radius: 8px;
   border: 1px solid var(--z-dock-border);
   margin: 0 0 6px;
-  max-height: 96px;
+  max-height: 148px;
   overflow: auto;
   white-space: pre;
   user-select: text;
+  scroll-behavior: smooth;
+}
+
+/* Gutter: the + / − marker lives in its own tinted column (kept intact while
+   the line content truncates with an ellipsis instead of mid-word cuts). */
+.z-dock-diff-line {
+  display: inline-block;
+  max-width: 100%;
+  padding-left: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.z-dock-diff-sign {
+  display: inline-block;
+  width: 14px;
+  margin-left: -14px;
+  font-weight: 600;
+}
+
+/* Soft keyword tint inside diff/code lines (const, await, return…). */
+.z-diff-kw {
+  color: var(--z-dock-purple);
+  opacity: 0.8;
 }
 
 .z-dock-diff-line--add {
@@ -956,6 +1078,12 @@ body {
 
 .z-dock-diff-line--del {
   color: #fb7185;
+}
+
+/* Approval inspection gets a taller viewport than the inline ticker run. */
+.z-dock-card--approval .z-dock-diff,
+.z-dock-card-stack .z-dock-diff {
+  max-height: 220px;
 }
 
 .z-dock-badge {
@@ -1273,6 +1401,14 @@ body {
   isolation: isolate;
   opacity: 1;
   z-index: 60;
+}
+
+/* Second click state: the snippet stretches to a near-full inspection row.
+   It grows right and down only — the orb zone (0–108px) stays uncovered. */
+.z-dock-livediff-snippet.is-expanded {
+  left: 108px;
+  right: 8px;
+  max-height: 70vh;
 }
 
 /* ── Plan Usage Chip & Card ────────────────────────────────────────────── */

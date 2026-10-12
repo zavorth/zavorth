@@ -39,12 +39,18 @@ export function buildLiveDiffBadge(): LiveDiffBadgeHost {
   let lastSample: LiveDiffSample | null = null;
   let pendingSample: LiveDiffSample | null = null;
   let lastPaintMs = Number.NEGATIVE_INFINITY;
-  let isSnippetExpanded = false;
+  // Snippet cycle: 0 = closed, 1 = preview, 2 = expanded (near-full card).
+  let snippetState: 0 | 1 | 2 = 0;
+
+  function applySnippetState(): void {
+    snippetPanel.style.display = snippetState === 0 ? 'none' : '';
+    snippetPanel.classList.toggle('is-expanded', snippetState === 2);
+  }
 
   function hideBadge(): void {
     pendingSample = null;
-    isSnippetExpanded = false;
-    snippetPanel.style.display = 'none';
+    snippetState = 0;
+    applySnippetState();
     element.style.display = 'none';
   }
 
@@ -54,11 +60,11 @@ export function buildLiveDiffBadge(): LiveDiffBadgeHost {
 
     const snippet = sample.snippet ?? '';
     toggleButton.classList.toggle('is-expandable', snippet.length > 0);
-    if (snippet.length === 0 && isSnippetExpanded) {
-      isSnippetExpanded = false;
-      snippetPanel.style.display = 'none';
+    if (snippet.length === 0 && snippetState > 0) {
+      snippetState = 0;
+      applySnippetState();
     }
-    if (snippet.length > 0 && isSnippetExpanded) {
+    if (snippet.length > 0 && snippetState > 0) {
       renderDiffSnippetLines(snippetPanel, snippet);
     }
     element.style.display = '';
@@ -67,9 +73,9 @@ export function buildLiveDiffBadge(): LiveDiffBadgeHost {
   toggleButton.addEventListener('click', () => {
     const snippet = lastSample?.snippet ?? '';
     if (snippet.length === 0) return;
-    isSnippetExpanded = !isSnippetExpanded;
-    snippetPanel.style.display = isSnippetExpanded ? '' : 'none';
-    if (isSnippetExpanded) {
+    snippetState = ((snippetState + 1) % 3) as 0 | 1 | 2;
+    applySnippetState();
+    if (snippetState > 0) {
       renderDiffSnippetLines(snippetPanel, snippet);
     }
   });
