@@ -3,12 +3,12 @@ import type { Task } from '../../../../contracts/TaskContract.js';
 import type {
   WorkflowKind,
   WorkflowRunSnapshot,
-} from '../../../../runtime/workflows/WorkflowRunService.js';
+} from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import type {
   WorkspaceResponseStyle,
   WorkspaceTaskKind,
   WorkspaceTaskSubtype,
-} from '../../../../services/WorkspaceTaskKind.js';
+} from '../../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 
 export interface PermissionMetadataMatch {
   [key: string]: string | number | boolean | null | undefined;

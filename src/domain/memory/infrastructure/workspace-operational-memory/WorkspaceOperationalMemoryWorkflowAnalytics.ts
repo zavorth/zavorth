@@ -1,7 +1,5 @@
-import {
-  WorkflowRunService,
-  type WorkflowKind,
-} from '../../../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowKind } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
+import type { IWorkflowRunSnapshot } from '../../domain/ports/IWorkflowRunSnapshot.js';
 import type {
   RecentWorkflowRunAggregate,
   WorkflowExecutorRecommendationAggregate,
@@ -12,7 +10,7 @@ import type {
 
 export class WorkspaceOperationalMemoryWorkflowAnalytics {
   constructor(
-    private readonly workflowRunService: Pick<WorkflowRunService, 'listRuns'> = new WorkflowRunService(),
+    private readonly workflowRunService: IWorkflowRunSnapshot,
   ) {}
 
   public collectRecentWorkflowRuns(workspace: string): RecentWorkflowRunAggregate[] {

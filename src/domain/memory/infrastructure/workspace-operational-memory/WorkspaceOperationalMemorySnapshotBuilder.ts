@@ -1,6 +1,6 @@
 import path from 'path';
 import type { Task } from '../../../../contracts/TaskContract.js';
-import type { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
+import type { IWorkflowRunSnapshot } from '../../domain/ports/IWorkflowRunSnapshot.js';
 import { slugifyWorkspaceMemoryValue } from './WorkspaceOperationalMemoryTaskUtilities.js';
 import type {
   ApprovedPathAggregate,
@@ -36,7 +36,7 @@ type SnapshotInput = {
   recentTasks: Task[];
   approvedPaths: ApprovedPathAggregate[];
   approvedPolicies: ApprovedPolicyAggregate[];
-  workflowRunService: Pick<WorkflowRunService, 'listRuns'>;
+  workflowRunService: IWorkflowRunSnapshot;
 };
 
 export function buildWorkspaceOperationalMemorySnapshot(input: SnapshotInput): WorkspaceOperationalMemory {

@@ -1,5 +1,5 @@
 import type { Task } from '../../../../contracts/TaskContract.js';
-import { resolveWorkspaceResponseStyle, type WorkspaceResponseStyle, type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../../services/WorkspaceTaskKind.js';
+import { resolveWorkspaceResponseStyle, type WorkspaceResponseStyle, type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   classifyWorkspaceMemoryTaskProfile,

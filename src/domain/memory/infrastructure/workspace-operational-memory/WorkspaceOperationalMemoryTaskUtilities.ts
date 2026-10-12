@@ -5,7 +5,7 @@ import {
   classifyWorkspaceTaskProfile,
   type WorkspaceTaskKind,
   type WorkspaceTaskSubtype,
-} from '../../../../services/WorkspaceTaskKind.js';
+} from '../../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 
 interface GateDecisionEntry {
   action?: string;
