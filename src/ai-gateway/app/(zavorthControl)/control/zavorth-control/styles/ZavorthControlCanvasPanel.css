@@ -743,17 +743,45 @@
   overflow-x: hidden;
   position: relative;
   background-color: var(--zv-canvas-bg);
-  background-image:
-    radial-gradient(560px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(59, 130, 246, 0.14), rgba(129, 140, 248, 0.05) 45%, transparent 75%),
-    radial-gradient(380px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), rgba(255, 255, 255, 0.45) 1.5px, transparent 1.5px),
-    var(--zv-canvas-grid-dots);
-  background-size: auto, var(--zv-canvas-grid-dot-size), var(--zv-canvas-grid-dot-size);
+  background-image: var(--zv-canvas-grid-dots);
+  background-size: var(--zv-canvas-grid-dot-size);
   padding: 16px 20px calc(var(--zv-dock-safe-inset-bottom) + 24px) 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: background 0.15s ease;
   box-sizing: border-box;
+}
+
+/* Google Stitch Dynamic Mesh Interactive Illumination */
+.zv-canvas-artboard-viewport::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.75) 1.5px, transparent 1.5px);
+  background-size: var(--zv-canvas-grid-dot-size);
+  mask-image: radial-gradient(320px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), black 0%, rgba(0, 0, 0, 0.45) 45%, transparent 75%);
+  -webkit-mask-image: radial-gradient(320px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px), black 0%, rgba(0, 0, 0, 0.45) 45%, transparent 75%);
+  opacity: var(--zv-mouse-active, 0);
+  transition: opacity 0.25s ease;
+}
+
+/* Ambient spotlight aura following cursor across the grid */
+.zv-canvas-artboard-viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    480px circle at var(--zv-mouse-x, -9999px) var(--zv-mouse-y, -9999px),
+    rgba(59, 130, 246, 0.12) 0%,
+    rgba(139, 92, 246, 0.05) 40%,
+    transparent 75%
+  );
+  opacity: var(--zv-mouse-active, 0);
+  transition: opacity 0.25s ease;
 }
 
 .zv-canvas-viewport-device-bar {
@@ -4192,6 +4220,22 @@
   pointer-events: none;
   box-sizing: border-box;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 12px rgba(255, 255, 255, 0.03);
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+/* When the malleable micro-input editor is actively open, eliminate visual conflict */
+.zv-technical-bounding-box[data-micro-input-open="true"] .zv-bounding-box-frame {
+  opacity: 0.25;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.zv-technical-bounding-box[data-micro-input-open="true"] .zv-selection-trigger-pin {
+  display: none !important;
+}
+
+.zv-technical-bounding-box[data-micro-input-open="true"] .zv-bounding-box-header-row {
+  opacity: 0.65;
 }
 
 .zv-bounding-box-header-row {
