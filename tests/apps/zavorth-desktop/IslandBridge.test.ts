@@ -13,6 +13,7 @@ import {
   dispatchIslandChatQuery,
   islandLiveDiff,
   islandPlanUsage,
+  islandPlanUsageSourceFromUsage,
   type IslandPayloadInput,
 } from '../../../apps/zavorth-desktop/src/store/island-projection.js';
 import {
@@ -460,20 +461,20 @@ describe('Zavorth Dynamic Island hotkey registry (FASE B)', () => {
     expect(isValidAccelerator('CommandOrControl+Shift+NotAKey')).toBe(false);
   });
 
-  it('resolves the persisted custom combo first, falling back to the defaults', () => {
+  it('resolves an EXCLUSIVE override: the chosen combo replaces the defaults', () => {
+    // An override owns the action — the defaults are NOT registered behind it
+    // (the old override-first + defaults-behind chain kept colliding with
+    // Quick Entry's Ctrl+Shift+Space no matter what the user picked).
     expect(
       resolveHotkeyCombos('island.toggle', { 'island.toggle': 'CommandOrControl+Alt+Space' })
-    ).toEqual([
-      'CommandOrControl+Alt+Space',
-      'CommandOrControl+Shift+Space',
-      'CommandOrControl+Alt+I',
-      'F8',
-    ]);
+    ).toEqual(['CommandOrControl+Alt+Space']);
 
+    // No override (or a reset) → the built-in defaults are the whole list.
     expect(resolveHotkeyCombos('island.toggle', {})).toEqual([
       ...ISLAND_HOTKEY_REGISTRY['island.toggle'],
     ]);
 
+    // A malformed override is treated as absent — defaults stay intact.
     expect(resolveHotkeyCombos('island.toggle', { 'island.toggle': 'Ctrl++' })).toEqual([
       ...ISLAND_HOTKEY_REGISTRY['island.toggle'],
     ]);
@@ -503,5 +504,163 @@ describe('Zavorth Dynamic Island hotkey registry (FASE B)', () => {
         withConfig(JSON.stringify({ 'island.toggle': 'CommandOrControl+Alt+Space' }))
       )
     ).toEqual({ 'island.toggle': 'CommandOrControl+Alt+Space' });
+  });
+});
+
+describe('islandPlanUsage tokensUsed seam (FASE C)', () => {
+  // Same fixture pattern as the sibling describes: an injected text reader
+  // (extraction is not under test) plus message builders for the
+  // rate-limit and clean transcripts the plan-usage seam reads.
+  const messageText = (message: ChatMessage): string =>
+    message.parts
+      .filter((part): part is Extract<ChatMessagePart, { type: 'text' }> => part.type === 'text')
+      .map((part) => part.text)
+      .join('');
+
+  const userMessage = (text: string): ChatMessage => ({
+    id: `user-${text}`,
+    role: 'user',
+    parts: [{ type: 'text', text }],
+  });
+
+  const assistantMessage = (text: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
+    id: `assistant-${text}`,
+    role: 'assistant',
+    parts: [{ type: 'text', text }],
+    ...extra,
+  });
+
+  const baseInput = (overrides: Partial<IslandPayloadInput> = {}): IslandPayloadInput => ({
+    activeApproval: null,
+    activeSessionId: 'sess-alpha-001',
+    activeSubagentsCount: 0,
+    isAwaiting: false,
+    isBusy: false,
+    messageText,
+    messages: [],
+    subagents: [],
+    toolDiff: () => '',
+    ...overrides,
+  });
+
+  const cleanMessages = (): ChatMessage[] => [
+    userMessage('hello'),
+    assistantMessage('all good'),
+  ];
+
+  const rateLimitedMessages = (): ChatMessage[] => [
+    userMessage('hello'),
+    assistantMessage('partial output', {
+      error: 'Provider rate limit exceeded',
+      errorSurface: { layer: 'provider', code: 'rate_limit', retryable: true },
+    }),
+  ];
+
+  it('fills planUsage.tokensUsed from the injected server-truth source', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: cleanMessages(),
+        planUsageSource: { tokensUsed: 12345 },
+      })
+    );
+
+    expect(payload.planUsage).toEqual({ saturated: false, tokensUsed: 12345 });
+  });
+
+  it('keeps the saturation derivation intact while tokensUsed coexists with a rate limit', () => {
+    const messages = rateLimitedMessages();
+
+    const payload = buildIslandStatePayload(
+      baseInput({ messages, planUsageSource: { tokensUsed: 5000 } })
+    );
+
+    expect(payload.planUsage).toEqual({
+      saturated: true,
+      windowLabel: 'Provider rate limit',
+      tokensUsed: 5000,
+    });
+    // The pure function's two-arg contract, pinned directly.
+    expect(islandPlanUsage(messages, { tokensUsed: 5000 })).toEqual({
+      saturated: true,
+      windowLabel: 'Provider rate limit',
+      tokensUsed: 5000,
+    });
+  });
+
+  it('omits tokensUsed for absent, zero, non-finite, or negative sources', () => {
+    const messages = cleanMessages();
+
+    expect(
+      buildIslandStatePayload(baseInput({ messages, planUsageSource: {} })).planUsage
+    ).toBeUndefined();
+    expect(
+      buildIslandStatePayload(baseInput({ messages, planUsageSource: { tokensUsed: 0 } })).planUsage
+    ).toBeUndefined();
+    expect(
+      buildIslandStatePayload(
+        baseInput({ messages, planUsageSource: { tokensUsed: Number.NaN } })
+      ).planUsage
+    ).toBeUndefined();
+    expect(
+      buildIslandStatePayload(
+        baseInput({ messages, planUsageSource: { tokensUsed: Number.POSITIVE_INFINITY } })
+      ).planUsage
+    ).toBeUndefined();
+    expect(
+      buildIslandStatePayload(baseInput({ messages, planUsageSource: { tokensUsed: -12 } })).planUsage
+    ).toBeUndefined();
+  });
+
+  it('keeps saturation without tokensUsed when the source is invalid but the turn was rate-limited', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({ messages: rateLimitedMessages(), planUsageSource: { tokensUsed: 0 } })
+    );
+
+    expect(payload.planUsage).toEqual({ saturated: true, windowLabel: 'Provider rate limit' });
+  });
+
+  it('falls back to input+output when the reported total is broken', () => {
+    // A sane reported total wins.
+    expect(islandPlanUsageSourceFromUsage({ input: 120, output: 80, total: 210 })).toEqual({
+      tokensUsed: 210,
+    });
+    // A broken total (non-finite / non-positive) falls to the parts sum.
+    expect(islandPlanUsageSourceFromUsage({ input: 120, output: 80, total: Number.NaN })).toEqual({
+      tokensUsed: 200,
+    });
+    expect(islandPlanUsageSourceFromUsage({ input: 120, output: 80, total: 0 })).toEqual({
+      tokensUsed: 200,
+    });
+    expect(islandPlanUsageSourceFromUsage({ input: 120, output: 80 })).toEqual({
+      tokensUsed: 200,
+    });
+    // Broken parts too → no usable token number at all.
+    expect(islandPlanUsageSourceFromUsage({ input: Number.NaN, output: 80 })).toEqual({});
+    expect(islandPlanUsageSourceFromUsage({})).toEqual({});
+
+    // The fallback flows end-to-end through the payload.
+    const payload = buildIslandStatePayload(
+      baseInput({
+        messages: cleanMessages(),
+        planUsageSource: islandPlanUsageSourceFromUsage({
+          input: 120,
+          output: 80,
+          total: Number.NaN,
+        }),
+      })
+    );
+
+    expect(payload.planUsage).toEqual({ saturated: false, tokensUsed: 200 });
+  });
+
+  it('keeps the current planUsage shape when no planUsageSource is injected (regression)', () => {
+    const saturated = buildIslandStatePayload(baseInput({ messages: rateLimitedMessages() }));
+
+    expect(saturated.planUsage).toEqual({ saturated: true, windowLabel: 'Provider rate limit' });
+    expect('tokensUsed' in (saturated.planUsage ?? {})).toBe(false);
+
+    const clean = buildIslandStatePayload(baseInput({ messages: cleanMessages() }));
+
+    expect(clean.planUsage).toBeUndefined();
   });
 });

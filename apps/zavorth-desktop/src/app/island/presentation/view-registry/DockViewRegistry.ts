@@ -9,6 +9,15 @@ import {
 import { resolveSentinelGlowColor } from '../../domain/DockGeometry';
 import type { LiveDiffSample, PlanUsageSnapshot } from '../../domain/DockStateStore';
 import {
+  resolveIslandHotkeyBridge,
+  type IslandHotkeyActionState,
+  type IslandHotkeysState,
+} from '../../domain/hotkey-bridge-port';
+import {
+  formatAcceleratorChips,
+  parseAcceleratorFromKeyboardEvent,
+} from '../../domain/hotkey-parser';
+import {
   buildSessionPillCatalog,
   resolvePillColor,
   type PillSpec,
@@ -66,6 +75,8 @@ export interface DockViewActionDelegates {
   setContextBindingColor(target: string, color: string): void;
   /** Removes a telemetry binding (driver override or category customization). */
   removeContextBinding(target: string): void;
+  /** Applies (or resets, accelerator=null) a global hotkey via the bridge. */
+  setIslandHotkey(action: string, accelerator: string | null): Promise<unknown> | unknown;
   openSettingsWindow(): void;
   playFeedbackChime(): void;
   submitPrompt(query: string, fileContext?: string): Promise<void> | void;
@@ -621,6 +632,28 @@ export function buildSystemNoteView(
 const PLAN_SATURATED_WASH = 'rgba(245, 165, 36, 0.45)';
 const PLAN_SATURATED_GLOW = resolveSentinelGlowColor('ratelimit');
 
+/** Compact token counts for the uncapped state: 945, 1.2k, 3.4M. */
+function formatTokenCount(count: number): string {
+  if (count < 1_000) return String(count);
+  if (count < 1_000_000) {
+    const kilos = count / 1_000;
+    const text = Number.isInteger(kilos) ? `${kilos}` : kilos.toFixed(1);
+    return `${text}k`;
+  }
+  const millions = count / 1_000_000;
+  const text = Number.isInteger(millions) ? `${millions}` : millions.toFixed(1);
+  return `${text}M`;
+}
+
+/** Treats non-finite or negative token figures as absent — never NaN math. */
+function isPresentTokenCount(value: number | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isPresentTokenCeiling(value: number | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 export function buildPlanUsageView(state: () => DockPresenterStateSource): DockViewHost {
   const saturationDot = createElement('i', { class: 'z-dock-plan-dot' });
   const windowLabel = createElement('span', { class: 'z-dock-plan-window' });
@@ -676,26 +709,38 @@ export function buildPlanUsageView(state: () => DockPresenterStateSource): DockV
       }
       saturationDot.classList.toggle('is-saturated', isSaturated);
       saturationDot.style.background = isSaturated ? PLAN_SATURATED_GLOW : '';
-      windowLabel.textContent =
-        usage.windowLabel ?? (isSaturated ? 'Rate limit active' : 'Current window');
 
-      const hasTokens =
-        usage.tokensUsed !== undefined && usage.tokensLimit !== undefined && usage.tokensLimit > 0;
-      windowTrack.style.display = hasTokens ? '' : 'none';
-      if (hasTokens) {
-        const used = usage.tokensUsed ?? 0;
-        const limit = usage.tokensLimit ?? 1;
-        windowFill.style.width = `${Math.min(100, Math.round((used / limit) * 100))}%`;
-        windowStats.textContent = `${used} / ${limit} tokens`;
+      const used = isPresentTokenCount(usage.tokensUsed) ? usage.tokensUsed : null;
+      const ceiling = isPresentTokenCeiling(usage.tokensLimit) ? usage.tokensLimit : null;
+
+      if (used !== null && ceiling !== null) {
+        windowLabel.textContent =
+          usage.windowLabel ?? (isSaturated ? 'Rate limit active' : 'Current window');
+        windowTrack.style.display = '';
+        windowFill.style.width = `${Math.min(100, Math.round((used / ceiling) * 100))}%`;
+        windowStats.textContent = `${used} / ${ceiling} tokens`;
         honestNote.textContent =
           'Live window counts reported by the agent payload; weekly rollup lands when the bridge carries it.';
-      } else {
-        windowStats.textContent = isSaturated
-          ? 'Rate limit reported saturated.'
-          : 'No token counts in the current payload yet.';
-        honestNote.textContent =
-          'Saturation flag reported by the agent payload; token counts land when the bridge carries them.';
+        return;
       }
+
+      windowTrack.style.display = 'none';
+
+      if (used !== null) {
+        windowLabel.textContent = usage.windowLabel ?? 'Pay-as-you-go';
+        windowStats.textContent = `${formatTokenCount(used)} tokens · Pay-as-you-go`;
+        honestNote.textContent =
+          'Session usage from the agent payload; no provider quota window is published.';
+        return;
+      }
+
+      windowLabel.textContent =
+        usage.windowLabel ?? (isSaturated ? 'Rate limit active' : 'Current window');
+      windowStats.textContent = isSaturated
+        ? 'Rate limit reported saturated.'
+        : 'No token counts in the current payload yet.';
+      honestNote.textContent =
+        'Saturation flag reported by the agent payload; token counts land when the bridge carries them.';
     },
   };
 }
@@ -862,6 +907,149 @@ export function buildDockSettingsView(
     }
   }
 
+  // ── Global Hotkeys — island-wide shortcuts via the desktop bridge ─────────
+  const hotkeyBridge = resolveIslandHotkeyBridge();
+  const hotkeyList = createElement('div', { class: 'z-dock-ctx-list z-dock-hotkey-list' });
+  let hotkeyRenderKey = '';
+  let hotkeysState: IslandHotkeysState | null = null;
+  let hotkeysUnavailable = hotkeyBridge === null;
+  let hotkeysLoadStarted = false;
+
+  function renderHotkeyRows(): void {
+    if (!hotkeyBridge || hotkeysUnavailable) {
+      if (hotkeyRenderKey === 'unavailable') return;
+      hotkeyRenderKey = 'unavailable';
+      clearChildren(hotkeyList);
+      hotkeyList.append(
+        createElement('div', {
+          class: 'z-dock-card-sub',
+          text: 'Hotkey settings unavailable in this build.',
+        }),
+      );
+      return;
+    }
+
+    if (!hotkeysState) return;
+
+    const renderKey = JSON.stringify(hotkeysState.actions);
+    if (renderKey === hotkeyRenderKey) return;
+    hotkeyRenderKey = renderKey;
+    clearChildren(hotkeyList);
+    for (const actionState of hotkeysState.actions) {
+      hotkeyList.append(buildHotkeyRow(actionState));
+    }
+  }
+
+  function ensureHotkeysLoaded(): void {
+    if (!hotkeyBridge || hotkeysLoadStarted) return;
+    hotkeysLoadStarted = true;
+    hotkeyBridge
+      .getHotkeys()
+      .then((snapshot) => {
+        hotkeysState = snapshot;
+        renderHotkeyRows();
+      })
+      .catch(() => {
+        hotkeysUnavailable = true;
+        renderHotkeyRows();
+      });
+  }
+
+  async function commitHotkey(action: string, accelerator: string | null): Promise<void> {
+    try {
+      await Promise.resolve(actions.setIslandHotkey(action, accelerator));
+    } catch {
+      // The authoritative refetch below is the verdict either way.
+    }
+    if (!hotkeyBridge) return;
+    try {
+      hotkeysState = await hotkeyBridge.getHotkeys();
+    } catch {
+      // Keep the last known truth when the refetch fails.
+    }
+    renderHotkeyRows();
+  }
+
+  function buildHotkeyRow(actionState: IslandHotkeyActionState): HTMLElement {
+    const isTaken = actionState.taken.length > 0;
+    const stateTag = isTaken ? 'Taken' : actionState.override !== null ? 'Custom' : 'Default';
+    const stateTagEl = createElement('span', {
+      class: `z-dock-ctx-state${isTaken ? ' is-taken' : ''}`,
+      text: stateTag,
+    });
+    if (isTaken) {
+      stateTagEl.title = `Registered by another app: ${actionState.taken.join(', ')}`;
+    }
+
+    const chipsRow = createElement('span', { class: 'z-dock-hotkey-chips' });
+    for (const combo of actionState.effective) {
+      for (const chip of formatAcceleratorChips(combo)) {
+        chipsRow.append(createElement('span', { class: 'z-dock-kbd', text: chip }));
+      }
+    }
+
+    const captureButton = createElement('button', {
+      class: 'z-dock-btn z-dock-btn--secondary z-dock-hotkey-capture',
+      text: 'Capture',
+      title: 'Record a new combination for this action',
+    });
+
+    const row = createElement(
+      'div',
+      { class: 'z-dock-ctx-row z-dock-hotkey-row' },
+      createElement('span', { class: 'z-dock-ctx-label', text: actionState.label }),
+      stateTagEl,
+      chipsRow,
+      createElement('span', { style: 'flex:1 1 auto;' }),
+      captureButton,
+    );
+
+    if (actionState.override !== null) {
+      row.append(
+        createElement('button', {
+          class: 'z-dock-ctx-remove',
+          title: 'Reset to defaults',
+          text: '×',
+          onclick: () => void commitHotkey(actionState.action, null),
+        }),
+      );
+    }
+
+    wireHotkeyCapture(captureButton, row, actionState.action);
+    return row;
+  }
+
+  function wireHotkeyCapture(button: HTMLElement, row: HTMLElement, action: string): void {
+    const endCapture = (): void => {
+      row.classList.remove('is-capturing');
+      button.removeEventListener('keydown', handleCaptureKeydown);
+      button.removeEventListener('blur', handleCaptureBlur);
+    };
+    const handleCaptureBlur = (): void => endCapture();
+    const handleCaptureKeydown = (event: KeyboardEvent): void => {
+      event.preventDefault();
+      event.stopPropagation();
+      const parsed = parseAcceleratorFromKeyboardEvent(event);
+      if (parsed.status === 'escape_reserved') {
+        endCapture();
+        return;
+      }
+      if (parsed.status !== 'ok') return; // modifier_only / invalid_key: keep listening
+      endCapture();
+      void commitHotkey(action, parsed.accelerator);
+    };
+
+    button.addEventListener('click', () => {
+      if (row.classList.contains('is-capturing')) return;
+      row.classList.add('is-capturing');
+      button.addEventListener('keydown', handleCaptureKeydown);
+      button.addEventListener('blur', handleCaptureBlur);
+      button.focus();
+    });
+  }
+
+  renderHotkeyRows();
+
   const rows = createElement(
     'div',
     { class: 'z-dock-settings-rows' },
@@ -903,6 +1091,8 @@ export function buildDockSettingsView(
     ),
     createElement('div', { class: 'z-dock-settings-subhead', text: 'Tool Telemetry' }),
     telemetryList,
+    createElement('div', { class: 'z-dock-settings-subhead', text: 'Global Hotkeys' }),
+    hotkeyList,
   );
 
   const viewRoot = createElement(
@@ -935,6 +1125,7 @@ export function buildDockSettingsView(
       markSelectedSwatch();
 
       syncTelemetryRows();
+      ensureHotkeysLoaded();
     },
   };
 }

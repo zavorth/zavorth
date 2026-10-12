@@ -121,6 +121,15 @@ const desktopBridge = {
     updateRect: rect => ipcRenderer.send('zavorth:island:update-rect', rect),
     pushState: payload => ipcRenderer.send('zavorth:island:state', payload),
     sendControl: payload => ipcRenderer.send('zavorth:island:control', payload),
+    // Hotkey registry truth: every named island shortcut with defaults,
+    // persisted override, exclusive effective combos and live registration
+    // state. Main is the authority; the island settings UI renders from this.
+    getHotkeys: () => ipcRenderer.invoke('zavorth:island:hotkeys:get'),
+    // Rebind one action (null = reset to defaults). Replies with the
+    // authoritative result — including taken combos when another app owns
+    // the chord — so the UI can surface failures instead of guessing.
+    setHotkey: (action, accelerator) =>
+      ipcRenderer.invoke('zavorth:island:hotkeys:set', { action, accelerator }),
     onMode: callback => {
       const listener = (_event, mode) => callback(mode)
       ipcRenderer.on('zavorth:island:mode', listener)

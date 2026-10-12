@@ -10,10 +10,16 @@ import {
 } from './island-geometry.js';
 import {
   ISLAND_HOTKEY_REGISTRY,
+  describeHotkeyActions,
+  isIslandHotkeyAction,
+  isValidAccelerator,
   readIslandHotkeyOverrides,
   resolveHotkeyCombos,
+  writeIslandHotkeyOverrides,
   type IslandHotkeyAction,
+  type IslandHotkeySetResult,
   type IslandHotkeyOverrides,
+  type IslandHotkeysState,
 } from './island-hotkeys.js';
 import { installWindowRendererLifecycle } from './window-renderer-lifecycle.js';
 
@@ -58,6 +64,14 @@ export function createIslandWindowController({
   let lastAcceptsCursor: boolean = false;
   let currentIslandRect: IslandRect = { x: 210, y: 0, w: 300, h: 36 };
   const registeredHotkeys: string[] = [];
+  const emptyHotkeyActionRecord = (): Record<IslandHotkeyAction, string[]> =>
+    Object.fromEntries(
+      (Object.keys(ISLAND_HOTKEY_REGISTRY) as IslandHotkeyAction[]).map((action) => [action, []])
+    ) as Record<IslandHotkeyAction, string[]>;
+  // Live per-action registration truth — what globalShortcut actually holds
+  // per action vs. what it refused — source of getHotkeyState()/setHotkeyOverride().
+  let registeredByAction: Record<IslandHotkeyAction, string[]> = emptyHotkeyActionRecord();
+  let takenByAction: Record<IslandHotkeyAction, string[]> = emptyHotkeyActionRecord();
 
   const url = () => {
     if (devServer) {
@@ -148,6 +162,160 @@ export function createIslandWindowController({
     }, 20);
   };
 
+  const toggle = () => {
+    if (!window || window.isDestroyed()) return;
+    if (mode === 'strip') {
+      setMode('panel', false);
+    } else {
+      setMode('strip', false);
+    }
+  };
+
+  // HOTKEY REGISTRY — every named island action maps to its handler here,
+  // with effective combos resolved by `island-hotkeys.ts`: EXCLUSIVELY the
+  // persisted user override (userData/island-hotkeys.json) when one exists,
+  // otherwise the built-in defaults — an override anulates the defaults so a
+  // rebind away from the Quick Entry chord actually frees it. The legacy
+  // `hotkey` option keeps its head-of-list slot for the toggle action only
+  // while no explicit override owns it.
+  const hotkeyHandlers: Record<IslandHotkeyAction, () => void> = {
+    'island.toggle': toggle,
+  };
+
+  const hotkeyOverridesSnapshot = (): IslandHotkeyOverrides => ({
+    ...hotkeyOverrides,
+    ...readIslandHotkeyOverrides(app.getPath('userData')),
+  });
+
+  const effectiveHotkeysByAction = (): Record<IslandHotkeyAction, string[]> => {
+    const overrides = hotkeyOverridesSnapshot();
+    const effective = emptyHotkeyActionRecord();
+
+    for (const action of Object.keys(ISLAND_HOTKEY_REGISTRY) as IslandHotkeyAction[]) {
+      const combos = resolveHotkeyCombos(action, overrides);
+      effective[action] =
+        action === 'island.toggle' && hotkey && !overrides[action] && !combos.includes(hotkey)
+          ? [hotkey, ...combos]
+          : combos;
+    }
+
+    return effective;
+  };
+
+  /**
+   * (Re-)apply the island shortcuts: unregister everything currently held,
+   * then register the given effective combos per action, deduped, collecting
+   * per-action `registered` (register returned true) and `taken` (returned
+   * false — another app owns the chord). Re-appliable by design: spawn() runs
+   * it once, setHotkeyOverride() runs it live on every rebind, so the
+   * shortcut set changes under a running window without a respawn.
+   */
+  const applyHotkeys = (effectiveByAction: Record<IslandHotkeyAction, string[]>) => {
+    for (const hk of registeredHotkeys) {
+      try {
+        globalShortcut.unregister(hk);
+      } catch {
+        // Ignored
+      }
+    }
+    registeredHotkeys.length = 0;
+    registeredByAction = emptyHotkeyActionRecord();
+    takenByAction = emptyHotkeyActionRecord();
+
+    for (const action of Object.keys(ISLAND_HOTKEY_REGISTRY) as IslandHotkeyAction[]) {
+      for (const hk of [...new Set(effectiveByAction[action] ?? [])]) {
+        try {
+          const ok = globalShortcut.register(hk, hotkeyHandlers[action]);
+          if (ok) {
+            registeredHotkeys.push(hk);
+            registeredByAction[action].push(hk);
+          } else {
+            takenByAction[action].push(hk);
+          }
+          log(`Island global shortcut '${hk}' registered: ${ok}`);
+        } catch (err) {
+          log(`Failed to register global island shortcut '${hk}': ${String(err)}`);
+        }
+      }
+    }
+  };
+
+  /**
+   * The live hotkey truth for `zavorth:island:hotkeys:get`: one row per
+   * registry action with its label, defaults, persisted override, exclusive
+   * effective combos, and the real registered/taken state straight off the
+   * last application.
+   */
+  const getHotkeyState = (): IslandHotkeysState => ({
+    actions: describeHotkeyActions(hotkeyOverridesSnapshot()).map((row) => {
+      const action = row.action as IslandHotkeyAction;
+      return {
+        ...row,
+        registered: [...registeredByAction[action]],
+        taken: [...takenByAction[action]],
+      };
+    }),
+  });
+
+  /**
+   * Rebind one named action (`zavorth:island:hotkeys:set`; null resets to
+   * defaults). Validates in main — the renderer is never trusted — persists
+   * via the sanitized write, then re-applies the whole shortcut set live.
+   *
+   * When the island window has not spawned yet, the set persists and answers
+   * the computed effective combos with ok:true while `registered` truthfully
+   * stays []: application is deferred to the next spawn() (logged, so the
+   * deferral is visible in desktop.log).
+   */
+  const setHotkeyOverride = (
+    action: string,
+    accelerator: string | null
+  ): IslandHotkeySetResult => {
+    if (!isIslandHotkeyAction(action)) {
+      return { ok: false, error: 'unknown_action' };
+    }
+    if (
+      accelerator !== null &&
+      (typeof accelerator !== 'string' || !isValidAccelerator(accelerator))
+    ) {
+      return { ok: false, error: 'invalid_accelerator' };
+    }
+
+    const userDataDir = app.getPath('userData');
+    const persisted = readIslandHotkeyOverrides(userDataDir);
+    const next: IslandHotkeyOverrides = { ...persisted };
+    if (accelerator === null) {
+      delete next[action];
+    } else {
+      next[action] = accelerator;
+    }
+
+    if (!writeIslandHotkeyOverrides(userDataDir, next)) {
+      log(`Failed to persist island hotkey override for '${action}'`);
+      return { ok: false, error: 'registration_failed' };
+    }
+
+    const effectiveByAction = effectiveHotkeysByAction();
+    const effective = [...effectiveByAction[action]];
+
+    if (!window || window.isDestroyed()) {
+      log(
+        `Island hotkey for '${action}' persisted; it will be applied when the island window next spawns`
+      );
+      return { ok: true, effective, registered: [], taken: [] };
+    }
+
+    applyHotkeys(effectiveByAction);
+    const registered = [...registeredByAction[action]];
+    const taken = [...takenByAction[action]];
+
+    if (registered.length === 0) {
+      return { ok: false, error: 'registration_failed', effective, registered, taken };
+    }
+
+    return { ok: true, effective, registered, taken };
+  };
+
   const spawn = () => {
     if (window && !window.isDestroyed()) {
       window.showInactive();
@@ -216,49 +384,7 @@ export function createIslandWindowController({
     window.once('ready-to-show', reveal);
     setTimeout(reveal, 500);
 
-    const toggle = () => {
-      if (!window || window.isDestroyed()) return;
-      if (mode === 'strip') {
-        setMode('panel', false);
-      } else {
-        setMode('strip', false);
-      }
-    };
-
-    // HOTKEY REGISTRY — every named island action maps to its handler here,
-    // with candidate combos resolved by `island-hotkeys.ts`: the persisted
-    // user override (userData/island-hotkeys.json) first, then the built-in
-    // fallbacks, deduped preserving first occurrence. The legacy `hotkey`
-    // option keeps its head-of-list slot for the toggle action when a caller
-    // injects a combo the registry doesn't already list.
-    const hotkeyHandlers: Record<IslandHotkeyAction, () => void> = {
-      'island.toggle': toggle,
-    };
-
-    const overrides: IslandHotkeyOverrides = {
-      ...hotkeyOverrides,
-      ...readIslandHotkeyOverrides(app.getPath('userData')),
-    };
-
-    for (const action of Object.keys(ISLAND_HOTKEY_REGISTRY) as IslandHotkeyAction[]) {
-      const combos = resolveHotkeyCombos(action, overrides);
-      const candidates =
-        action === 'island.toggle' && hotkey && !combos.includes(hotkey)
-          ? [hotkey, ...combos]
-          : combos;
-
-      for (const hk of [...new Set(candidates)]) {
-        try {
-          const ok = globalShortcut.register(hk, hotkeyHandlers[action]);
-          if (ok) {
-            registeredHotkeys.push(hk);
-          }
-          log(`Island global shortcut '${hk}' registered: ${ok}`);
-        } catch (err) {
-          log(`Failed to register global island shortcut '${hk}': ${String(err)}`);
-        }
-      }
-    }
+    applyHotkeys(effectiveHotkeysByAction());
 
     return window;
   };
@@ -295,6 +421,8 @@ export function createIslandWindowController({
       }
     }
     registeredHotkeys.length = 0;
+    registeredByAction = emptyHotkeyActionRecord();
+    takenByAction = emptyHotkeyActionRecord();
 
     if (window && !window.isDestroyed()) {
       window.destroy();
@@ -312,5 +440,7 @@ export function createIslandWindowController({
     requestHitlApproval,
     destroy,
     getWindow: () => window,
+    getHotkeyState,
+    setHotkeyOverride,
   };
 }

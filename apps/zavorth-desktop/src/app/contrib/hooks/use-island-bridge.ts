@@ -5,6 +5,7 @@ import {
   $activeSessionId,
   $awaitingResponse,
   $busy,
+  $currentUsage,
   $messages,
 } from '@/store/session';
 import { $sessionStates } from '@/store/session-states';
@@ -29,6 +30,7 @@ import { getToolDiff } from '@/store/tool-diffs';
 import {
   buildIslandStatePayload,
   dispatchIslandChatQuery,
+  islandPlanUsageSourceFromUsage,
   type IslandPayloadInput,
 } from '@/store/island-projection';
 import type { IslandControl } from '@/store/island-types';
@@ -108,6 +110,11 @@ function readBridgeInput(): IslandPayloadInput {
     messages: $activeMessages.get(),
     messageText: chatMessageText,
     toolDiff: getToolDiff,
+    // Server-truth usage of the ACTIVE session — `$currentUsage` mirrors
+    // the same gateway `message.complete` `payload.usage` that stamps the
+    // per-session cached state, so the island counts no new tokens of its
+    // own. Same injection seam as messageText/toolDiff above.
+    planUsageSource: islandPlanUsageSourceFromUsage($currentUsage.get()),
   };
 }
 
@@ -136,12 +143,19 @@ export function useIslandBridge({ submitText }: IslandBridgeParams): void {
       island.pushState(buildIslandStatePayload(readBridgeInput()));
     };
 
-    // Subscriptions to live reactive stores
+    // Subscriptions to live reactive stores. `$currentUsage` covers usage
+    // updates that arrive WITHOUT a transcript flush — session.info
+    // refreshes and resume re-seeds restamp usage while $busy/$messages
+    // sit still, so without this the island would keep a stale token
+    // count. Usage changes are per-turn, not per-frame, so the natural
+    // per-notification coalescing is enough (the push is cheap); no
+    // polling. Cleanup rides the same unsubs loop below.
     const unsubs = [
       $activeSessionId.subscribe(pushState),
       $busy.subscribe(pushState),
       $awaitingResponse.subscribe(pushState),
       $activeMessages.subscribe(pushState),
+      $currentUsage.subscribe(pushState),
       $subagentsBySession.subscribe(pushState),
       $approvalRequest.subscribe(pushState),
     ];

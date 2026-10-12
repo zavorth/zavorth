@@ -723,6 +723,7 @@ describe('Context Telemetry - Settings Panel', () => {
           calls.push({ target });
           DockStore.removeContextBinding(target);
         },
+        setIslandHotkey: () => undefined,
         openSettingsWindow: () => undefined,
         playFeedbackChime: () => undefined,
         submitPrompt: () => undefined,
@@ -756,7 +757,7 @@ describe('Context Telemetry - Settings Panel', () => {
     const subheads = [...view.element.querySelectorAll('.z-dock-settings-subhead')].map(
       (node) => node.textContent,
     );
-    expect(subheads).toEqual(['Rest Color / Base', 'Tool Telemetry']);
+    expect(subheads).toEqual(['Rest Color / Base', 'Tool Telemetry', 'Global Hotkeys']);
   });
 
   it('lists the four factory categories with swatches, default tags, and no remove button', () => {

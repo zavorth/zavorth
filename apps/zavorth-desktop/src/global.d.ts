@@ -3,6 +3,7 @@ import type { TranslucencyState } from '@zavorth/shared/translucency'
 
 import type { ZavorthNotification } from '../electron/notification-types'
 import type { PoolLimits } from '../electron/pool-limits'
+import type { IslandHotkeySetResult, IslandHotkeysState } from '../electron/island-hotkeys'
 
 import type { WakeIndicatorState } from './lib/wake-indicator'
 import type {
@@ -118,6 +119,14 @@ declare global {
         updateRect: (rect: IslandRect) => void
         pushState: (payload: IslandStatePayload) => void
         sendControl: (payload: IslandControl) => void
+        // Hotkey registry truth: every named island shortcut with its
+        // defaults, persisted override, EXCLUSIVE effective combos and the
+        // live registered/taken state. Main is the authority.
+        getHotkeys: () => Promise<IslandHotkeysState>
+        // Rebind one named action (null = reset to defaults). Replies with
+        // the authoritative result — including taken combos when another
+        // app already owns the chord.
+        setHotkey: (action: string, accelerator: string | null) => Promise<IslandHotkeySetResult>
         onMode: (callback: (mode: IslandMode) => void) => () => void
         onHover: (callback: (hovered: boolean) => void) => () => void
         onState: (callback: (payload: IslandStatePayload) => void) => () => void

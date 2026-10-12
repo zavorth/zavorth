@@ -1,5 +1,6 @@
 import type { ChatMessage } from '@/lib/chat-messages';
 import type { SubagentStatus } from '@/store/subagents';
+import type { UsageStats } from '@/types/zavorth';
 
 import type {
   IslandApprovalRequest,
@@ -68,6 +69,19 @@ export interface IslandApprovalSource {
   sessionId: string | null;
 }
 
+/**
+ * Server-truth usage snapshot for the island's plan-usage seam. The bridge
+ * derives it from the ACTIVE session's `UsageStats` — the gateway's
+ * `message.complete` `payload.usage`, mirrored in `$currentUsage` and the
+ * per-session cached state (session.ts / session-states) — so no surface
+ * ever mints its own token counter. `tokensUsed` rides only when the
+ * server reported a usable number (see `islandPlanUsageSourceFromUsage`).
+ */
+export interface IslandPlanUsageSource {
+  /** Tokens consumed by the active session (usage.total, or input+output). */
+  tokensUsed?: number;
+}
+
 export interface IslandPayloadInput {
   activeApproval: IslandApprovalSource | null;
   activeSessionId: string | null;
@@ -78,6 +92,13 @@ export interface IslandPayloadInput {
   messages: readonly ChatMessage[];
   /** Injected transcript text extractor — the real `chatMessageText`. */
   messageText: (message: ChatMessage) => string;
+  /**
+   * Injected server-truth usage for the active session, shaped by
+   * `islandPlanUsageSourceFromUsage` from the gateway's `UsageStats`.
+   * Same injection seam as `messageText`/`toolDiff`: pure data in, no
+   * store reads inside the projection.
+   */
+  planUsageSource?: IslandPlanUsageSource;
   /** Injected inline-diff lookup — the real `getToolDiff` (tool-diffs.ts). */
   toolDiff: (toolCallId: string) => string;
   subagents: readonly IslandSubagentSource[];
@@ -323,28 +344,81 @@ export function islandLiveDiff(
 }
 
 /**
- * Plan saturation for the island, from what the runtime really exposes. The
- * backend publishes no token-quota window (no used/limit fields anywhere in
- * the gateway contract), so this is the provider rate-limit signal only:
- * present (saturated) when the active turn failed on a rate limit, omitted
- * when there is nothing real to report. `windowLabel` names WHICH known
- * limit saturated — 'Free tier' for the Zavorth free tier, 'Provider rate
- * limit' otherwise — without inventing a window duration the data doesn't
- * carry.
+ * Shape the active session's server-truth `UsageStats` into the seam's
+ * `IslandPlanUsageSource`: the reported `total` when it is a finite
+ * positive number, else the `input + output` sum when both parts are
+ * finite (a broken total with sane parts must not zero the count), else
+ * no token number at all. Pure so the alias-less root harness can test
+ * the fallback ladder directly — the bridge injects it, the projection
+ * validates it.
+ */
+export function islandPlanUsageSourceFromUsage(
+  usage: Partial<Pick<UsageStats, 'input' | 'output' | 'total'>>
+): IslandPlanUsageSource {
+  const total = usage.total;
+
+  if (typeof total === 'number' && Number.isFinite(total) && total > 0) {
+    return { tokensUsed: total };
+  }
+
+  const input = usage.input;
+  const output = usage.output;
+
+  if (
+    typeof input === 'number' &&
+    Number.isFinite(input) &&
+    typeof output === 'number' &&
+    Number.isFinite(output)
+  ) {
+    return { tokensUsed: input + output };
+  }
+
+  return {};
+}
+
+/**
+ * Plan usage for the island, from what the runtime really exposes. Two
+ * independent signals, neither invented:
+ *
+ * - `saturated`/`windowLabel`: the provider rate-limit failure the turn
+ *   error surface classifies (derivation unchanged — see
+ *   `islandRateLimitCode`); 'Free tier' for the Zavorth free tier,
+ *   'Provider rate limit' otherwise.
+ * - `tokensUsed`: the server-truth token count injected via
+ *   `planUsageSource`, accepted only as a finite number > 0.
+ *
+ * `tokensLimit` stays deliberately unset: the backend publishes no
+ * token-quota window (no used/limit fields anywhere in the gateway
+ * contract) — a documented gap, not a value to fabricate. Omitted entirely
+ * when neither signal has anything real to report.
  */
 export function islandPlanUsage(
-  messages: readonly ChatMessage[]
+  messages: readonly ChatMessage[],
+  planUsageSource?: IslandPlanUsageSource
 ): IslandPlanUsage | undefined {
   const code = islandRateLimitCode(messages);
+  const tokensUsed = planUsageSource?.tokensUsed;
+  const hasTokensUsed =
+    typeof tokensUsed === 'number' &&
+    Number.isFinite(tokensUsed) &&
+    tokensUsed > 0;
 
-  if (!code) {
+  if (!code && !hasTokensUsed) {
     return undefined;
   }
 
   const windowLabel =
-    code === 'free_tier_rate_limited' ? 'Free tier' : 'Provider rate limit';
+    code === 'free_tier_rate_limited'
+      ? 'Free tier'
+      : code
+        ? 'Provider rate limit'
+        : undefined;
 
-  return { saturated: true, windowLabel };
+  return {
+    saturated: code !== null,
+    ...(windowLabel ? { windowLabel } : {}),
+    ...(hasTokensUsed ? { tokensUsed } : {}),
+  };
 }
 
 /** Project the main window's live session state into the island payload. */
@@ -352,7 +426,7 @@ export function buildIslandStatePayload(
   input: IslandPayloadInput
 ): IslandStatePayload {
   const liveDiff = islandLiveDiff(input.messages, input.toolDiff);
-  const planUsage = islandPlanUsage(input.messages);
+  const planUsage = islandPlanUsage(input.messages, input.planUsageSource);
 
   return {
     activeSessionId: input.activeSessionId,

@@ -44,12 +44,14 @@ import {
   ZavorthDockController,
 } from './presentation/controllers/ZavorthDockController';
 import {
+  buildDockSettingsView,
   buildHitlApprovalView,
   buildOverviewView,
   buildPlanUsageView,
   type DockViewActionDelegates,
   type DockPresenterStateSource,
 } from './presentation/view-registry/DockViewRegistry';
+import type { IslandHotkeyActionState } from './domain/hotkey-bridge-port';
 import { buildLiveDiffBadge } from './presentation/view-registry/LiveDiffBadge';
 import {
   renderAgnosticDetailCard,
@@ -150,6 +152,7 @@ function buildIslandDelegates(): DockViewActionDelegates {
     applySkinDeck: () => undefined,
     setContextBindingColor: () => undefined,
     removeContextBinding: () => undefined,
+    setIslandHotkey: () => undefined,
     openSettingsWindow: () => undefined,
     playFeedbackChime: () => undefined,
     submitPrompt: () => undefined,
@@ -753,6 +756,66 @@ describe('Zavorth Dynamic Island - Plan Usage Card', () => {
       (host.element.querySelector('.z-dock-plan-stat') as HTMLElement).textContent,
     ).toContain('9000 / 10000 tokens');
   });
+
+  it('renders pay-as-you-go usage when the payload carries no valid ceiling', () => {
+    const host = buildPlanUsageView(
+      buildIslandState({ planUsage: { saturated: false, tokensUsed: 1200 } }),
+    );
+    host.sync();
+
+    expect(
+      (host.element.querySelector('.z-dock-plan-track') as HTMLElement).style.display,
+    ).toBe('none');
+    expect(
+      (host.element.querySelector('.z-dock-plan-stat') as HTMLElement).textContent,
+    ).toBe('1.2k tokens · Pay-as-you-go');
+    expect(
+      (host.element.querySelector('.z-dock-plan-body .z-dock-card-sub') as HTMLElement)
+        .textContent,
+    ).toBe('Session usage from the agent payload; no provider quota window is published.');
+    expect(
+      (host.element.querySelector('.z-dock-plan-window') as HTMLElement).textContent,
+    ).toBe('Pay-as-you-go');
+  });
+
+  it('keeps the payload window label and raw counts while uncapped', () => {
+    const host = buildPlanUsageView(
+      buildIslandState({
+        planUsage: { saturated: false, windowLabel: 'Weekly window', tokensUsed: 3400000 },
+      }),
+    );
+    host.sync();
+
+    expect(
+      (host.element.querySelector('.z-dock-plan-window') as HTMLElement).textContent,
+    ).toBe('Weekly window');
+    expect(
+      (host.element.querySelector('.z-dock-plan-stat') as HTMLElement).textContent,
+    ).toBe('3.4M tokens · Pay-as-you-go');
+  });
+
+  it('treats negative or non-finite token figures as absent', () => {
+    const invalid = buildPlanUsageView(
+      buildIslandState({
+        planUsage: { saturated: true, tokensUsed: -5, tokensLimit: Number.NaN },
+      }),
+    );
+    invalid.sync();
+    expect(
+      (invalid.element.querySelector('.z-dock-plan-track') as HTMLElement).style.display,
+    ).toBe('none');
+    expect(
+      (invalid.element.querySelector('.z-dock-plan-stat') as HTMLElement).textContent,
+    ).toBe('Rate limit reported saturated.');
+
+    const negativeCeiling = buildPlanUsageView(
+      buildIslandState({ planUsage: { saturated: false, tokensUsed: 800, tokensLimit: -1 } }),
+    );
+    negativeCeiling.sync();
+    expect(
+      (negativeCeiling.element.querySelector('.z-dock-plan-stat') as HTMLElement).textContent,
+    ).toBe('800 tokens · Pay-as-you-go');
+  });
 });
 
 describe('Zavorth Dynamic Island - Live Diff & Plan Store Signals', () => {
@@ -781,5 +844,211 @@ describe('Zavorth Dynamic Island - Live Diff & Plan Store Signals', () => {
     expect(notifications).toBe(4);
 
     unsubscribe();
+  });
+});
+
+describe('Zavorth Dynamic Island - Global Hotkeys Settings', () => {
+  const baseHotkeyAction: IslandHotkeyActionState = {
+    action: 'island.toggle',
+    label: 'Toggle Island',
+    defaults: ['CommandOrControl+Shift+Space', 'F8'],
+    override: null,
+    effective: ['CommandOrControl+Shift+Space', 'F8'],
+    registered: ['CommandOrControl+Shift+Space'],
+    taken: [],
+  };
+
+  function installHotkeyBridgeFixture(actions: IslandHotkeyActionState[]): {
+    getHotkeysCalls: number;
+  } {
+    const fixture = { getHotkeysCalls: 0 };
+    (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop = {
+      island: {
+        getHotkeys: async () => {
+          fixture.getHotkeysCalls += 1;
+          return { actions };
+        },
+        setHotkey: async () => ({ ok: true }),
+      },
+    };
+    return fixture;
+  }
+
+  function uninstallHotkeyBridgeFixture(): void {
+    (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop = undefined;
+  }
+
+  function buildRecordingDelegates(
+    calls: Array<{ action: string; accelerator: string | null }>,
+  ): DockViewActionDelegates {
+    return {
+      ...buildIslandDelegates(),
+      setIslandHotkey: (action, accelerator) => {
+        calls.push({ action, accelerator });
+      },
+    };
+  }
+
+  afterEach(() => {
+    uninstallHotkeyBridgeFixture();
+  });
+
+  it('renders one row per action with effective chips and a Default tag', async () => {
+    installHotkeyBridgeFixture([baseHotkeyAction]);
+    const view = buildDockSettingsView(
+      buildIslandDelegates(),
+      buildIslandState({ activeView: 'settings' }),
+    );
+    view.sync();
+
+    await vi.waitFor(() => {
+      expect(view.element.querySelectorAll('.z-dock-hotkey-row').length).toBe(1);
+    });
+
+    const row = view.element.querySelector('.z-dock-hotkey-row') as HTMLElement;
+    expect(row.querySelector('.z-dock-ctx-label')?.textContent).toBe('Toggle Island');
+    expect(row.querySelector('.z-dock-ctx-state')?.textContent).toBe('Default');
+    const chips = [...row.querySelectorAll('.z-dock-kbd')].map((chip) => chip.textContent);
+    expect(chips).toEqual(['Ctrl', 'Shift', 'Space', 'F8']);
+    expect(row.querySelector('.z-dock-ctx-remove')).toBeNull();
+  });
+
+  it('tags customized combos with a reset control and taken combos in amber', async () => {
+    installHotkeyBridgeFixture([
+      {
+        ...baseHotkeyAction,
+        override: 'CommandOrControl+Alt+P',
+        effective: ['CommandOrControl+Alt+P'],
+      },
+      {
+        ...baseHotkeyAction,
+        action: 'island.peek',
+        label: 'Peek Island',
+        defaults: ['F9'],
+        effective: ['F9'],
+        registered: [],
+        taken: ['F9'],
+      },
+    ]);
+    const view = buildDockSettingsView(
+      buildIslandDelegates(),
+      buildIslandState({ activeView: 'settings' }),
+    );
+    view.sync();
+
+    await vi.waitFor(() => {
+      expect(view.element.querySelectorAll('.z-dock-hotkey-row').length).toBe(2);
+    });
+
+    const rows = view.element.querySelectorAll<HTMLElement>('.z-dock-hotkey-row');
+    expect(rows[0].querySelector('.z-dock-ctx-state')?.textContent).toBe('Custom');
+    expect(rows[0].querySelector('.z-dock-ctx-remove')).not.toBeNull();
+
+    const takenTag = rows[1].querySelector('.z-dock-ctx-state') as HTMLElement;
+    expect(takenTag.textContent).toBe('Taken');
+    expect(takenTag.classList.contains('is-taken')).toBe(true);
+    expect(takenTag.title).toContain('Registered by another app: F9');
+  });
+
+  it('captures a valid chord, forwards it, and refetches the authoritative truth', async () => {
+    const bridge = installHotkeyBridgeFixture([baseHotkeyAction]);
+    const delegateCalls: Array<{ action: string; accelerator: string | null }> = [];
+    const view = buildDockSettingsView(
+      buildRecordingDelegates(delegateCalls),
+      buildIslandState({ activeView: 'settings' }),
+    );
+    view.sync();
+
+    await vi.waitFor(() => {
+      expect(view.element.querySelectorAll('.z-dock-hotkey-row').length).toBe(1);
+    });
+
+    const captureButton = view.element.querySelector('.z-dock-hotkey-capture') as HTMLElement;
+    captureButton.click();
+    const row = view.element.querySelector('.z-dock-hotkey-row') as HTMLElement;
+    expect(row.classList.contains('is-capturing')).toBe(true);
+
+    // A bare modifier press keeps the capture alive without committing anything.
+    captureButton.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Control', ctrlKey: true, cancelable: true }),
+    );
+    expect(delegateCalls).toEqual([]);
+    expect(row.classList.contains('is-capturing')).toBe(true);
+
+    captureButton.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, altKey: true, cancelable: true }),
+    );
+
+    await vi.waitFor(() => {
+      expect(delegateCalls).toEqual([
+        { action: 'island.toggle', accelerator: 'CommandOrControl+Alt+P' },
+      ]);
+    });
+    expect(bridge.getHotkeysCalls).toBeGreaterThanOrEqual(2);
+    await vi.waitFor(() => {
+      expect(row.classList.contains('is-capturing')).toBe(false);
+    });
+  });
+
+  it('cancels the capture on Escape without touching the delegate', async () => {
+    installHotkeyBridgeFixture([baseHotkeyAction]);
+    const delegateCalls: Array<{ action: string; accelerator: string | null }> = [];
+    const view = buildDockSettingsView(
+      buildRecordingDelegates(delegateCalls),
+      buildIslandState({ activeView: 'settings' }),
+    );
+    view.sync();
+
+    await vi.waitFor(() => {
+      expect(view.element.querySelectorAll('.z-dock-hotkey-row').length).toBe(1);
+    });
+
+    const captureButton = view.element.querySelector('.z-dock-hotkey-capture') as HTMLElement;
+    captureButton.click();
+    captureButton.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }),
+    );
+
+    const row = view.element.querySelector('.z-dock-hotkey-row') as HTMLElement;
+    expect(row.classList.contains('is-capturing')).toBe(false);
+    expect(delegateCalls).toEqual([]);
+  });
+
+  it('renders the honest line when the hotkey bridge is unavailable', () => {
+    const view = buildDockSettingsView(
+      buildIslandDelegates(),
+      buildIslandState({ activeView: 'settings' }),
+    );
+    view.sync();
+
+    const hotkeyList = view.element.querySelector('.z-dock-hotkey-list') as HTMLElement;
+    expect(hotkeyList.textContent).toContain('Hotkey settings unavailable in this build.');
+    expect(view.element.querySelectorAll('.z-dock-hotkey-row').length).toBe(0);
+  });
+
+  it('resets a custom hotkey back to defaults through the delegate', async () => {
+    installHotkeyBridgeFixture([
+      {
+        ...baseHotkeyAction,
+        override: 'CommandOrControl+Alt+P',
+        effective: ['CommandOrControl+Alt+P'],
+      },
+    ]);
+    const delegateCalls: Array<{ action: string; accelerator: string | null }> = [];
+    const view = buildDockSettingsView(
+      buildRecordingDelegates(delegateCalls),
+      buildIslandState({ activeView: 'settings' }),
+    );
+    view.sync();
+
+    await vi.waitFor(() => {
+      expect(view.element.querySelectorAll('.z-dock-hotkey-row').length).toBe(1);
+    });
+
+    (view.element.querySelector('.z-dock-ctx-remove') as HTMLElement).click();
+
+    await vi.waitFor(() => {
+      expect(delegateCalls).toEqual([{ action: 'island.toggle', accelerator: null }]);
+    });
   });
 });

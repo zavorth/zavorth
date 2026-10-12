@@ -10,11 +10,21 @@ import path from 'node:path';
  * resolution are provable in the alias-less root test harness; the electron
  * controller only orchestrates `globalShortcut` around these helpers.
  *
+ * Effective combos are EXCLUSIVE: a valid override anulates the defaults
+ * (`resolveEffectiveCombos`), because the old override-first + defaults-
+ * behind chain kept the default `CommandOrControl+Shift+Space` registered
+ * next to the user's custom chord — colliding with Quick Entry no matter
+ * what the user picked. The registry still carries the defaults for
+ * display and reset (`describeHotkeyActions`), never as live fallbacks
+ * while an override owns the action.
+ *
  * Persistence follows the desktop's per-feature userData convention (see
  * hud-prefs.json / quick-entry.json / pool-limits.json): a single
  * `island-hotkeys.json` under the app's userData dir holding
  * `{ "island.toggle": "CommandOrControl+Alt+Space" }`. Missing or corrupt
- * files read as "no overrides" — the built-in defaults always apply.
+ * files read as "no overrides" — the built-in defaults always apply — and
+ * every write is sanitized first, so only known actions with valid
+ * accelerators ever reach disk.
  */
 
 /** Persisted override file name (under the Electron userData dir). */
@@ -115,23 +125,134 @@ export function sanitizeHotkeyOverrides(raw: unknown): IslandHotkeyOverrides {
 }
 
 /**
- * Candidate combos for one action, in registration order: the user's
- * override first when it is a VALID accelerator, then the built-in
- * defaults, deduped preserving first occurrence. An invalid or absent
- * override leaves the default order exactly as-is — a malformed custom
- * combo must never cost the user the shortcut.
+ * EXCLUSIVE effective combos for one action: a valid override REPLACES the
+ * defaults entirely (`override ? [override] : defaults`); an absent or
+ * malformed override leaves the built-in defaults as the whole list.
+ *
+ * This is deliberately not a fallback chain: the historical override-first +
+ * defaults-behind behavior kept `CommandOrControl+Shift+Space` registered
+ * alongside the user's custom combo, so a user rebinding away from that chord
+ * (Quick Entry owns it) stayed colliding anyway. An override now means "this
+ * combo and only this combo".
+ *
+ * An invalid override string is treated as absent — a malformed custom combo
+ * must never cost the user the shortcut (the write path sanitizes, so this
+ * only guards direct/in-memory callers).
+ */
+export function resolveEffectiveCombos(
+  override: string | undefined,
+  defaults: readonly string[]
+): string[] {
+  const effectiveOverride =
+    override && isValidAccelerator(override) ? override : null;
+
+  return effectiveOverride ? [effectiveOverride] : [...defaults];
+}
+
+/**
+ * Effective combos for one action given the current overrides — the
+ * action-scoped convenience over `resolveEffectiveCombos` with the registry
+ * defaults. Same exclusive semantics: the override anulates the defaults.
  */
 export function resolveHotkeyCombos(
   action: IslandHotkeyAction,
   overrides: IslandHotkeyOverrides
 ): string[] {
-  const override = overrides[action];
-  const candidates = [
-    ...(override && isValidAccelerator(override) ? [override] : []),
-    ...ISLAND_HOTKEY_REGISTRY[action],
-  ];
+  return resolveEffectiveCombos(overrides[action], ISLAND_HOTKEY_REGISTRY[action]);
+}
 
-  return [...new Set(candidates)];
+/** One action row of the `zavorth:island:hotkeys:get` contract. */
+export interface IslandHotkeyActionState {
+  action: string;
+  /** Human label derived from the action id ('island.toggle' → 'Toggle Island'). */
+  label: string;
+  /** Built-in candidates — kept for display and reset, never registered
+   * while an override owns the action. */
+  defaults: string[];
+  /** The persisted override, or null when the action runs on defaults. */
+  override: string | null;
+  /** Exclusive effective combos — what the controller tries to register. */
+  effective: string[];
+  /** Combos currently registered with globalShortcut for this action. */
+  registered: string[];
+  /** Effective combos another app already owns (register returned false). */
+  taken: string[];
+}
+
+/** Reply of `zavorth:island:hotkeys:get` — the whole registry's live truth. */
+export interface IslandHotkeysState {
+  actions: IslandHotkeyActionState[];
+}
+
+/** Failure codes of `zavorth:island:hotkeys:set`. */
+export type IslandHotkeySetError =
+  | 'unknown_action'
+  | 'invalid_accelerator'
+  | 'registration_failed';
+
+/** Reply of `zavorth:island:hotkeys:set` — the contract result. */
+export interface IslandHotkeySetResult {
+  ok: boolean;
+  error?: IslandHotkeySetError;
+  effective?: string[];
+  registered?: string[];
+  taken?: string[];
+}
+
+/** Type guard for untrusted action ids crossing the IPC boundary. */
+export function isIslandHotkeyAction(value: unknown): value is IslandHotkeyAction {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(ISLAND_HOTKEY_REGISTRY, value)
+  );
+}
+
+/**
+ * Human label for a registry action id: the segments after the first dot,
+ * title-cased and space-joined, with the owner noun appended —
+ * 'island.toggle' → 'Toggle Island'.
+ */
+function labelForIslandHotkeyAction(action: IslandHotkeyAction): string {
+  const segments = action.split('.');
+  const owner = segments[0] ?? '';
+  const label = segments
+    .slice(1)
+    .join(' ')
+    .split(/[ _-]/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+  if (!label) {
+    return owner.charAt(0).toUpperCase() + owner.slice(1);
+  }
+
+  return `${label} ${owner.charAt(0).toUpperCase() + owner.slice(1)}`;
+}
+
+/**
+ * Pure rows of the hotkey contract: one entry per registry action with its
+ * label, defaults, persisted override and exclusive effective combos. The
+ * controller layers the live `registered`/`taken` state on top for
+ * `getHotkeyState()`; this helper owns everything derivable from the
+ * overrides alone.
+ */
+export function describeHotkeyActions(
+  overrides: IslandHotkeyOverrides
+): Array<Omit<IslandHotkeyActionState, 'registered' | 'taken'>> {
+  return (Object.keys(ISLAND_HOTKEY_REGISTRY) as IslandHotkeyAction[]).map(
+    (action) => {
+      const defaults = [...ISLAND_HOTKEY_REGISTRY[action]];
+
+      return {
+        action,
+        label: labelForIslandHotkeyAction(action),
+        defaults,
+        override: overrides[action] ?? null,
+        effective: resolveEffectiveCombos(overrides[action], defaults),
+      };
+    }
+  );
 }
 
 /** Path of the override file under a userData dir. */
@@ -158,5 +279,35 @@ export function readIslandHotkeyOverrides(
     return sanitizeHotkeyOverrides(JSON.parse(raw));
   } catch {
     return {};
+  }
+}
+
+interface HotkeyWriteDeps {
+  writeFileSync?: typeof fs.writeFileSync;
+}
+
+/**
+ * Persist overrides to `userData/island-hotkeys.json`, mirroring the read
+ * side's mold: DI'd `writeFileSync`, best-effort, NEVER throws — a settings
+ * write must not take the window down. Only known actions with valid
+ * accelerators survive `sanitizeHotkeyOverrides` before the file is touched,
+ * so a corrupt registry can never be written (and an already-corrupt file is
+ * overwritten with the sanitized truth). Returns false when the write fails
+ * for any reason (missing dir, permissions, injected fs throwing).
+ */
+export function writeIslandHotkeyOverrides(
+  userDataDir: string,
+  overrides: IslandHotkeyOverrides,
+  { writeFileSync = fs.writeFileSync }: HotkeyWriteDeps = {}
+): boolean {
+  try {
+    writeFileSync(
+      islandHotkeyConfigPath(userDataDir),
+      `${JSON.stringify(sanitizeHotkeyOverrides(overrides), null, 2)}\n`,
+      'utf8'
+    );
+    return true;
+  } catch {
+    return false;
   }
 }

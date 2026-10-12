@@ -8,6 +8,7 @@ import {
 } from '../../domain/DockGeometry';
 import { DockStateMachine, type DockPresenceState } from '../../domain/DockStateMachine';
 import { DockStore } from '../../domain/DockStateStore';
+import { resolveIslandHotkeyBridge } from '../../domain/hotkey-bridge-port';
 import type { DockMode, DockViewType, SentinelMood } from '../../domain/types';
 import { DockAudioFeedback, type DockAudioCue } from '../../infrastructure/WebAudioFeedbackAdapter';
 import { ParticleCanvasRenderer } from '../../infrastructure/ParticleCanvasRenderer';
@@ -131,6 +132,7 @@ export class ZavorthDockController {
   private lastAppliedSkin: OrbSkin | null = null;
   private lastBaseDeckName: string | null = null;
   private readonly detachFromStore: () => void;
+  private readonly islandHotkeyBridge = resolveIslandHotkeyBridge();
 
   constructor(rootContainer: HTMLElement) {
     this.rootContainer = rootContainer;
@@ -205,6 +207,9 @@ export class ZavorthDockController {
       },
       removeContextBinding: (target) => {
         DockStore.removeContextBinding(target);
+      },
+      setIslandHotkey: (action, accelerator) => {
+        return this.islandHotkeyBridge?.setHotkey(action, accelerator);
       },
       openSettingsWindow: () => {
         window.zavorthDesktop?.island?.sendControl({ type: 'open-app' });

@@ -59,16 +59,21 @@ export interface IslandLiveDiff {
 }
 
 /**
- * Plan/usage saturation state for the island. Only what the runtime really
- * exposes: today the backend publishes no token-quota window, so
- * `tokensUsed`/`tokensLimit` stay unset and `saturated` derives from the
- * provider rate-limit failure the turn error surface classifies.
+ * Plan/usage state for the island, from what the runtime really exposes.
+ * `saturated` derives from the provider rate-limit failure the turn error
+ * surface classifies; `tokensUsed` mirrors the active session's server-truth
+ * `UsageStats` (gateway `message.complete` `payload.usage`, injected by the
+ * bridge — zero client-side counters). The backend publishes no
+ * token-quota window, so `tokensLimit` stays unset: a documented gap until
+ * a real cap source exists.
  */
 export interface IslandPlanUsage {
   saturated: boolean;
   /** Which known limit saturated ('Free tier' | 'Provider rate limit'). */
   windowLabel?: string;
+  /** Server-truth tokens consumed by the active session (usage.total). */
   tokensUsed?: number;
+  /** Deliberately unset — no real cap source exists yet (documented gap). */
   tokensLimit?: number;
 }
 
@@ -93,8 +98,9 @@ export interface IslandStatePayload {
   /** Active-turn diff footprint; omitted when no tool reported a diff. */
   liveDiff?: IslandLiveDiff;
   /**
-   * Plan saturation signal; omitted when the runtime has nothing real to
-   * report (today: only a rate-limited turn makes this non-undefined).
+   * Plan usage signal; omitted when the runtime has nothing real to report
+   * (today: a rate-limited turn OR a server-truth usage snapshot for the
+   * active session makes this non-undefined).
    */
   planUsage?: IslandPlanUsage;
 }
