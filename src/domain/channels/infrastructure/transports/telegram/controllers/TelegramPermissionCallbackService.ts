@@ -7,8 +7,8 @@ import {
 } from '../../../../../../services/approvals/HeadlessPermissionDecisionService.js';
 import type { ParsedPermissionCallback } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
 import { parsePermissionCallbackData } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
-import { TelegramPermissionDecisionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
+import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 export type TelegramPermissionCallbackServiceDeps = {

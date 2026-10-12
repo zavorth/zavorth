@@ -3,7 +3,7 @@ import { config } from '../../../../../../config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
 import { PermissionService } from '../../../../../../services/PermissionService.js';
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
-import { HubRecipeKind, HubSection } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubTypes.js';
+import { HubRecipeKind, HubSection } from './TelegramHubTypes.js';
 
 export type TelegramHubContentServiceDeps = {
   zavorthBridgePreferenceStore: Pick<ZavorthBridgePreferenceStore, 'getPreferredModel'>;

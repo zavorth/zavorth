@@ -9,7 +9,7 @@ import {
   selfmodNoRegistryNote,
 } from '../../../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import {
   SelfModificationCommandService,
   SelfModificationPreviewResult,

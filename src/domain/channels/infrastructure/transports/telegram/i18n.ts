@@ -12,7 +12,7 @@
  * against the single locale registry by the localization facade.
  *
  * Usage:
- *   import { t } from '../../../../../gateways/channels/telegram/i18n.js';
+ *   import { t } from './i18n.js';
  *   await ctx.reply(t('auth.access_restricted'));
  */
 

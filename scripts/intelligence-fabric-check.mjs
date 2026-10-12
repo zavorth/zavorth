@@ -153,7 +153,7 @@ const staticRules = [
     files: [
       'src/runtime/agent/ZavorthAgentGateway.ts',
       'src/services/WebAppConversationService.ts',
-      'src/gateways/channels/discord/discord-gateway/DiscordGatewayInboundService.ts',
+      'src/domain/channels/infrastructure/transports/discord/discord-gateway/DiscordGatewayInboundService.ts',
       'src/presentation/cli//ZavorthCliCommandHelpers.ts',
       'src/presentation/cli//ZavorthCliFlowHelpers.ts',
       'src/core/CoreOrchestrator.ts',

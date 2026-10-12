@@ -1,4 +1,4 @@
-import type { WhatsAppGateway } from '../gateways/channels/whatsapp/WhatsAppGateway.js';
+import type { WhatsAppGateway } from '../domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
 import { config } from '../config/index.js';
 
 export type WhatsAppBridgeInboundPollerSnapshot = {

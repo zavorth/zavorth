@@ -5,17 +5,17 @@ import { getDefaultCapabilityRegistry } from '../../../../../../../capabilities/
 import { config } from '../../../../../../../config/index.js';
 import { SurfaceOperationalIntentService } from '../../../../../../../services/SurfaceOperationalIntentService.js';
 import { WorkspaceResolver } from '../../../../../../../security/WorkspaceResolver.js';
-import { parseTelegramCommand } from '../../../../../../../gateways/channels/telegram/BotGatewayHelpers.js';
-import { TelegramChannelContractService } from '../../../../../../../gateways/channels/telegram/TelegramChannelContractService.js';
+import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
+import { TelegramChannelContractService } from '../../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../../channels/commands/ChannelCommandParser.js';
 import { EchoOutputStageService } from '../../../../../../../services/EchoOutputStageService.js';
-import type { BotGatewaySupportRuntime } from '../../../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupportTypes.js';
-import { telegramLegacySurfacePolicyService } from '../../../../../../../gateways/channels/telegram/controllers/TelegramLegacySurfacePolicyService.js';
-import { TelegramDailyAssistantService } from '../../../../../../../gateways/channels/telegram/TelegramDailyAssistantService.js';
+import type { BotGatewaySupportRuntime } from '../BotGatewaySupportTypes.js';
+import { telegramLegacySurfacePolicyService } from '../../controllers/TelegramLegacySurfacePolicyService.js';
+import { TelegramDailyAssistantService } from '../../TelegramDailyAssistantService.js';
 import { hookMiddleware } from '../../../../../../../services/ZavorthMiddlewareHook.js';
 import { logger } from '../../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../../utils/errorLike.js';
-import { TelegramCanonicalAdapter } from '../../../../../../../gateways/channels/telegram/TelegramCanonicalAdapter.js';
+import { TelegramCanonicalAdapter } from '../../TelegramCanonicalAdapter.js';
 export type NaturalConversationIngressMetadata = {
   traceId?: string | null;
   voiceFlow?: Record<string, unknown> | null;

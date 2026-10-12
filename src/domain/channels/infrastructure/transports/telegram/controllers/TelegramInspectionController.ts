@@ -7,10 +7,10 @@ import { LogRepository } from '@zavorth/storage/LogRepository.js';
 import { SmartOutputService } from '@zavorth/services/SmartOutputService.js';
 import { PermissionService } from '@zavorth/services/PermissionService.js';
 import { InlineKeyboard } from 'grammy';
-import { TelegramInspectionPermissionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramInspectionPermissionService.js';
+import { TelegramInspectionPermissionService } from './TelegramInspectionPermissionService.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
-import { TelegramInspectionTaskViewService } from '../../../../../../gateways/channels/telegram/controllers/TelegramInspectionTaskViewService.js';
-import { t } from '../../../../../../gateways/channels/telegram/i18n.js';
+import { TelegramInspectionTaskViewService } from './TelegramInspectionTaskViewService.js';
+import { t } from '../i18n.js';
 
 export class TelegramInspectionController {
   private readonly fileInspectionService: FileInspectionService;

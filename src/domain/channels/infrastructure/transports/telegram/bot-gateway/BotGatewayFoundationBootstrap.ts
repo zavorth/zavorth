@@ -1,7 +1,7 @@
 import { logger } from '../../../../../../logger.js';
 import { Bot } from 'grammy';
 import { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
-import { AudioHandler } from '../../../../../../gateways/channels/telegram/AudioHandler.js';
+import { AudioHandler } from '../AudioHandler.js';
 import { VideoHandler } from '../../../../../../services/media/VideoHandler.js';
 import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
@@ -44,11 +44,11 @@ import { SurfaceIdentityService } from '../../../../../../services/SurfaceIdenti
 import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
 import { RuntimeProfileService } from '../../../../../../services/RuntimeProfileService.js';
 import { SupervisedRuntimeNotificationService } from '../../../../../../services/SupervisedRuntimeNotificationService.js';
-import { TelegramChannelContractService } from '../../../../../../gateways/channels/telegram/TelegramChannelContractService.js';
-import { createTelegramHoneypotMonitor } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayHoneypotBootstrap.js';
+import { TelegramChannelContractService } from '../TelegramChannelContractService.js';
+import { createTelegramHoneypotMonitor } from './BotGatewayHoneypotBootstrap.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
-import type { BotGatewayRuntimeOptions } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
+import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import type { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import type { ContextEngine } from '../../../../../../context-engine/ContextEngine.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js';

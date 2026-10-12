@@ -1,14 +1,14 @@
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
-import { initializeBotGatewayControllers } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayControllerBootstrap.js';
-import { finalizeBotGatewayBootstrap } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayFinalizationBootstrap.js';
-import { initializeBotGatewayFoundation } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayFoundationBootstrap.js';
-import { initializeTelegramOperationsServices } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayOperationsBootstrap.js';
-import type { BotGatewayRuntimeOptions } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
-import type { BotGateway } from '../../../../../../gateways/channels/telegram/BotGateway.js';
+import { initializeBotGatewayControllers } from './BotGatewayControllerBootstrap.js';
+import { finalizeBotGatewayBootstrap } from './BotGatewayFinalizationBootstrap.js';
+import { initializeBotGatewayFoundation } from './BotGatewayFoundationBootstrap.js';
+import { initializeTelegramOperationsServices } from './BotGatewayOperationsBootstrap.js';
+import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
+import type { BotGateway } from '../BotGateway.js';
 
-export type { BotGatewayRuntimeOptions } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
+export type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 
 export function initializeBotGateway(
   gateway: BotGateway,

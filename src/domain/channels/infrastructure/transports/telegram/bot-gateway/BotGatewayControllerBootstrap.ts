@@ -9,45 +9,45 @@ import { JulesQueueWorker } from '../../../../../../orchestrator/JulesQueueWorke
 import { ResearchQueueWorker } from '../../../../../../orchestrator/ResearchQueueWorker.js';
 import { SelfModificationCommandService } from '../../../../../../services/SelfModificationCommandService.js';
 import { GroupModerationService } from '../../../../../../services/GroupModerationService.js';
-import { TelegramMenuController } from '../../../../../../gateways/channels/telegram/controllers/TelegramMenuController.js';
-import { TelegramOpsController } from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsController.js';
-import { TelegramFunController } from '../../../../../../gateways/channels/telegram/controllers/TelegramFunController.js';
-import { TelegramMediaController } from '../../../../../../gateways/channels/telegram/controllers/TelegramMediaController.js';
-import { TelegramZavorthBridgeController } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeController.js';
-import { TelegramHubController } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubController.js';
-import { TelegramPermissionController } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionController.js';
-import { TelegramEchoApprovalController } from '../../../../../../gateways/channels/telegram/controllers/TelegramToolRuntimeApprovalController.js';
-import { TelegramKnowledgeController } from '../../../../../../gateways/channels/telegram/controllers/TelegramKnowledgeController.js';
-import { TelegramSchedulerController } from '../../../../../../gateways/channels/telegram/controllers/TelegramSchedulerController.js';
-import { TelegramInspectionController } from '../../../../../../gateways/channels/telegram/controllers/TelegramInspectionController.js';
-import { TelegramSecurityController } from '../../../../../../gateways/channels/telegram/controllers/TelegramSecurityController.js';
-import { TelegramExecutionController } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionController.js';
-import { TelegramChainController } from '../../../../../../gateways/channels/telegram/controllers/TelegramChainController.js';
-import { TelegramGroupAdminController } from '../../../../../../gateways/channels/telegram/controllers/TelegramGroupAdminController.js';
-import { TelegramGroupEventController } from '../../../../../../gateways/channels/telegram/controllers/TelegramGroupEventController.js';
-import { TelegramLifecycleController } from '../../../../../../gateways/channels/telegram/controllers/TelegramLifecycleController.js';
-import { TelegramProviderController } from '../../../../../../gateways/channels/telegram/controllers/TelegramProviderController.js';
-import { TelegramResearchController } from '../../../../../../gateways/channels/telegram/controllers/TelegramResearchController.js';
-import { TelegramPipelineController } from '../../../../../../gateways/channels/telegram/controllers/TelegramPipelineController.js';
-import { TelegramCapabilityController } from '../../../../../../gateways/channels/telegram/controllers/TelegramCapabilityController.js';
-import { TelegramSelfModificationController } from '../../../../../../gateways/channels/telegram/controllers/TelegramSelfModificationController.js';
-import { TelegramFileDeliveryController } from '../../../../../../gateways/channels/telegram/controllers/TelegramFileDeliveryController.js';
-import { TelegramSkillCatalogController } from '../../../../../../gateways/channels/telegram/controllers/TelegramSkillCatalogController.js';
+import { TelegramMenuController } from '../controllers/TelegramMenuController.js';
+import { TelegramOpsController } from '../controllers/TelegramOpsController.js';
+import { TelegramFunController } from '../controllers/TelegramFunController.js';
+import { TelegramMediaController } from '../controllers/TelegramMediaController.js';
+import { TelegramZavorthBridgeController } from '../controllers/TelegramZavorthBridgeController.js';
+import { TelegramHubController } from '../controllers/TelegramHubController.js';
+import { TelegramPermissionController } from '../controllers/TelegramPermissionController.js';
+import { TelegramEchoApprovalController } from '../controllers/TelegramToolRuntimeApprovalController.js';
+import { TelegramKnowledgeController } from '../controllers/TelegramKnowledgeController.js';
+import { TelegramSchedulerController } from '../controllers/TelegramSchedulerController.js';
+import { TelegramInspectionController } from '../controllers/TelegramInspectionController.js';
+import { TelegramSecurityController } from '../controllers/TelegramSecurityController.js';
+import { TelegramExecutionController } from '../controllers/TelegramExecutionController.js';
+import { TelegramChainController } from '../controllers/TelegramChainController.js';
+import { TelegramGroupAdminController } from '../controllers/TelegramGroupAdminController.js';
+import { TelegramGroupEventController } from '../controllers/TelegramGroupEventController.js';
+import { TelegramLifecycleController } from '../controllers/TelegramLifecycleController.js';
+import { TelegramProviderController } from '../controllers/TelegramProviderController.js';
+import { TelegramResearchController } from '../controllers/TelegramResearchController.js';
+import { TelegramPipelineController } from '../controllers/TelegramPipelineController.js';
+import { TelegramCapabilityController } from '../controllers/TelegramCapabilityController.js';
+import { TelegramSelfModificationController } from '../controllers/TelegramSelfModificationController.js';
+import { TelegramFileDeliveryController } from '../controllers/TelegramFileDeliveryController.js';
+import { TelegramSkillCatalogController } from '../controllers/TelegramSkillCatalogController.js';
 import {
   createAiStudioPermissionRequest,
   createZavorthBridgePermissionRequest,
   createExternalExecutorPermissionRequest,
   truncateForTelegram,
-} from '../../../../../../gateways/channels/telegram/BotGatewayHelpers.js';
-import { getDefaultWorkspace, persistTask } from '../../../../../../gateways/channels/telegram/TelegramTaskSupport.js';
+} from '../BotGatewayHelpers.js';
+import { getDefaultWorkspace, persistTask } from '../TelegramTaskSupport.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from '../../../../../../bootstrap/ServiceTokens.js';
 import { registerDefaultChannelSurfaceOps } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
 
-import type { BotGatewayRuntimeOptions } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
+import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import type { Bot, Context, InlineKeyboard } from 'grammy';
 import type { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
-import type { AudioHandler } from '../../../../../../gateways/channels/telegram/AudioHandler.js';
+import type { AudioHandler } from '../AudioHandler.js';
 import type { VideoHandler } from '../../../../../../services/media/VideoHandler.js';
 import type { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import type { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
@@ -74,10 +74,10 @@ import type { RuntimeDiagnosticsService } from '../../../../../../services/Runti
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
 import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
-import type { BotGatewaySupport } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupport.js';
+import type { BotGatewaySupport } from './BotGatewaySupport.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import type { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
-import type { NaturalConversationIngressMetadata } from '../../../../../../gateways/channels/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
+import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
 import type { WorkflowRunService } from '../../../../../../runtime/workflows/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../../../../../../observability/ProductObservabilityService.js';
 

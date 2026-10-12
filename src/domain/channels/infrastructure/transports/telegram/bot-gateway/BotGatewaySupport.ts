@@ -9,7 +9,7 @@ import {
   recordIncomingMessageTelemetry,
   resolveWorkspaceCommandInput,
   type NaturalConversationIngressMetadata,
-} from '../../../../../../gateways/channels/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
+} from './support/BotGatewayMessageProcessing.js';
 import {
   broadcast,
   flushPendingSupervisedNotifications,
@@ -22,19 +22,19 @@ import {
   start,
   startZavorthControlSurface,
   toWslPath,
-} from '../../../../../../gateways/channels/telegram/bot-gateway/support/BotGatewayRuntimeLifecycle.js';
+} from './support/BotGatewayRuntimeLifecycle.js';
 
 import type {
   BotGatewaySupportHandlerCallbacks,
   BotGatewaySupportRuntime,
   BotGatewaySupportState,
-} from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupportTypes.js';
+} from './BotGatewaySupportTypes.js';
 
 export type {
   BotGatewaySupportHandlerCallbacks,
   BotGatewaySupportRuntime,
   BotGatewaySupportState,
-} from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupportTypes.js';
+} from './BotGatewaySupportTypes.js';
 
 export class BotGatewaySupport {
   constructor(private readonly runtime: BotGatewaySupportRuntime) {}

@@ -8,8 +8,8 @@ import { MessageFilterService } from '../../../../../../services/MessageFilterSe
 import {
   TelegramGroupAdminWarnFlowService,
   type TelegramGroupAdminTargetSelection,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramGroupAdminWarnFlowService.js';
-import { TelegramGroupAdminProtectionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramGroupAdminProtectionService.js';
+} from './TelegramGroupAdminWarnFlowService.js';
+import { TelegramGroupAdminProtectionService } from './TelegramGroupAdminProtectionService.js';
 
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 

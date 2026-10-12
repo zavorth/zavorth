@@ -1,4 +1,3 @@
-import { ChannelType } from 'discord.js';
 import type { MessageAttachment } from '../../../../../contracts/IMessageBroker.js';
 import { logger } from '../../../../../logger.js';
 import {
@@ -7,7 +6,7 @@ MAX_DISCORD_MESSAGE_LENGTH,
   type DiscordGatewayInteractionLike,
   type DiscordGatewayMessageLike,
   type DiscordGatewayRecentChannel,
-} from '../../../../../gateways/channels/discord/DiscordGatewayTypes.js';
+} from './DiscordGatewayTypes.js';
 
 export type DiscordIdTargetType = 'user' | 'channel' | 'guild' | 'thread' | 'message';
 
@@ -70,10 +69,13 @@ export function resolveDiscordThreadId(
   }
 
   const channelType = channel?.type;
+  // discord.js ChannelType numeric ids, kept as literals so the canonical
+  // transport carries no runtime dependency on discord.js:
+  // PublicThread = 11, PrivateThread = 12, AnnouncementThread = 5.
   const threadTypes = new Set<number | string>([
-    ChannelType.PublicThread,
-    ChannelType.PrivateThread,
-    ChannelType.AnnouncementThread,
+    11,
+    12,
+    5,
     'PublicThread',
     'PrivateThread',
     'AnnouncementThread',

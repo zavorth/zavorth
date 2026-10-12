@@ -1,5 +1,5 @@
 import { InlineKeyboard } from 'grammy';
-import { HubSection } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubTypes.js';
+import { HubSection } from './TelegramHubTypes.js';
 
 export class TelegramHubKeyboardService {
   public buildHubKeyboard(section: HubSection): InlineKeyboard {

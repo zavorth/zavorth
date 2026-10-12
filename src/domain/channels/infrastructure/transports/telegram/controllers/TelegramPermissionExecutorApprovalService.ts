@@ -2,13 +2,13 @@ import { Context } from 'grammy';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
-import { TelegramAiStudioPermissionApprovalService } from '../../../../../../gateways/channels/telegram/controllers/TelegramAiStudioPermissionApprovalService.js';
-import { TelegramCodexRemotePermissionApprovalService } from '../../../../../../gateways/channels/telegram/controllers/TelegramCodexRemotePermissionApprovalService.js';
-import { TelegramFileDeliveryPermissionApprovalService } from '../../../../../../gateways/channels/telegram/controllers/TelegramFileDeliveryPermissionApprovalService.js';
-import { TelegramExternalExecutorPermissionApprovalService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExternalExecutorPermissionApprovalService.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
-import { TelegramTaskExecutorApprovalSupportService } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskExecutorApprovalSupportService.js';
-import type { TelegramPermissionApprovalPatch } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
+import { TelegramAiStudioPermissionApprovalService } from './TelegramAiStudioPermissionApprovalService.js';
+import { TelegramCodexRemotePermissionApprovalService } from './TelegramCodexRemotePermissionApprovalService.js';
+import { TelegramFileDeliveryPermissionApprovalService } from './TelegramFileDeliveryPermissionApprovalService.js';
+import { TelegramExternalExecutorPermissionApprovalService } from './TelegramExternalExecutorPermissionApprovalService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
+import { TelegramTaskExecutorApprovalSupportService } from './TelegramTaskExecutorApprovalSupportService.js';
+import type { TelegramPermissionApprovalPatch } from './TelegramPermissionDecisionService.js';
 
 export type TelegramPermissionExecutorApprovalServiceDeps = {
   permissionPolicy: TelegramPermissionPolicyService;

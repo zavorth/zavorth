@@ -11,7 +11,7 @@ import {
   TELEGRAM_GROUP_ADMIN_BINDINGS,
   TELEGRAM_PRIVATE_BINDINGS,
   type TelegramCommandBinding,
-} from '../../src/gateways/channels/telegram/bot-gateway/TelegramCommandBindings.js';
+} from '../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/TelegramCommandBindings.js';
 
 function assertNoDuplicateCommands(bindings: TelegramCommandBinding[], label: string): void {
   const seen = new Set<string>();

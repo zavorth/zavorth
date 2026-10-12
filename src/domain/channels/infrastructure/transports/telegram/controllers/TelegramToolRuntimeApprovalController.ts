@@ -9,8 +9,8 @@ import {
   TelegramEchoSurfaceClient,
   type TelegramEchoPermission,
   type TelegramEchoSurfaceContext,
-} from '../../../../../../gateways/channels/telegram/TelegramEchoSurfaceClient.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+} from '../TelegramEchoSurfaceClient.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 export type TelegramEchoApprovalClient = Pick<
   TelegramEchoSurfaceClient,

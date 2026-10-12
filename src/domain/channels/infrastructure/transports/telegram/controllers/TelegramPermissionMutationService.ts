@@ -2,11 +2,11 @@ import { Context } from 'grammy';
 import { config } from '@zavorth/config/index.js';
 import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
 import { PermissionService } from '@zavorth/services/PermissionService.js';
-import { TelegramPermissionDecisionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
-import { TelegramPermissionPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationService.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
-import type { TelegramPermissionApprovalPatch } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
+import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
+import { TelegramPermissionPresentationService } from './TelegramPermissionPresentationService.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
+import type { TelegramPermissionApprovalPatch } from './TelegramPermissionDecisionService.js';
 
 export type TelegramPermissionMutationServiceDeps = {
   permissionService: PermissionService;

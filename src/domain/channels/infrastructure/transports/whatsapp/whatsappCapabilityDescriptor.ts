@@ -64,6 +64,7 @@ export function describeWhatsAppCapability(runtime: PlatformCapabilityRuntime): 
       'WHATSAPP_PHONE_NUMBER_ID',
       'WHATSAPP_ACCESS_TOKEN',
       'WHATSAPP_WEBHOOK_VERIFY_TOKEN',
+      'WHATSAPP_APP_SECRET',
       'WHATSAPP_ALLOWED_CHAT_IDS',
       'WHATSAPP_SESSION_DIR',
       'WHATSAPP_OUTBOX_DIR',

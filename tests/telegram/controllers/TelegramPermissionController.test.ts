@@ -1,4 +1,4 @@
-import { TelegramPermissionController } from '../../../src/gateways/channels/telegram/controllers/TelegramPermissionController';
+import { TelegramPermissionController } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionController';
 import { ZavorthBridgeWindowAutomator } from '../../../src/agents/ZavorthBridgeWindowAutomator';
 import { config } from '../../../src/config/index';
 

@@ -1,1 +1,1 @@
-export * from '../../../../../gateways/channels/telegram/ToolRuntimeTrace.js';
+export * from './ToolRuntimeTrace.js';

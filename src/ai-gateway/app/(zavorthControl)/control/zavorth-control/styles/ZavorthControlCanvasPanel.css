@@ -3749,7 +3749,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 38;
+  z-index: 48;
 }
 
 .zv-design-pin-marker {
@@ -3757,7 +3757,7 @@
   transform: translate(-50%, -50%);
   pointer-events: auto;
   cursor: pointer;
-  z-index: 40;
+  z-index: 48;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4168,18 +4168,18 @@
 
 .zv-bounding-box-frame {
   position: absolute;
-  inset: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  border-radius: 4px;
+  inset: -4px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
   pointer-events: none;
   box-sizing: border-box;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 0 12px rgba(255, 255, 255, 0.03);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 12px rgba(255, 255, 255, 0.03);
 }
 
 .zv-bounding-box-header-row {
   position: absolute;
-  top: -46px;
-  left: 0;
+  top: -34px;
+  left: 32px;
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
@@ -4199,14 +4199,14 @@
   gap: 8px !important;
   padding: 5px 14px !important;
   border-radius: 9999px !important;
-  background: rgba(18, 20, 26, 0.9) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: #0d0f17 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
   font-size: 11px !important;
   color: #e4e4e7 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
   white-space: nowrap !important;
 }
 
@@ -4216,27 +4216,27 @@
   justify-content: center !important;
   gap: 8px !important;
   padding: 6px 18px !important;
-  background: rgba(255, 255, 255, 0.12) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: #181a24 !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
   cursor: pointer;
   border-radius: 9999px !important;
   font-size: 12px !important;
   font-weight: 500 !important;
   line-height: 1 !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
   white-space: nowrap !important;
 }
 
 .zv-selection-trigger-pin:hover {
   color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.22) !important;
-  border-color: rgba(255, 255, 255, 0.4) !important;
+  background: #232636 !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
   transform: translateY(-1px) scale(1.02) !important;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 16px rgba(255, 255, 255, 0.15) !important;
 }
 
 .zv-contextual-micro-input {
@@ -4328,9 +4328,9 @@
    ========================================================================== */
 
 :root {
-  --glass-bg: rgba(10, 12, 18, 0.82);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-shine: rgba(255, 255, 255, 0.35);
+  --glass-bg: #090a10;
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-shine: rgba(255, 255, 255, 0.2);
 }
 
 .glass-grain {
@@ -4343,15 +4343,15 @@
   --card-mouse-y: 50%;
   --card-tilt-x: 0deg;
   --card-tilt-y: 0deg;
-  background: var(--glass-bg, rgba(10, 12, 18, 0.82)) !important;
+  background: #090a10 !important;
   backdrop-filter: blur(40px) saturate(210%) !important;
   -webkit-backdrop-filter: blur(40px) saturate(210%) !important;
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14)) !important;
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12)) !important;
   box-shadow: 
-    0 30px 70px -15px rgba(0, 0, 0, 0.95),
-    0 10px 25px -5px rgba(0, 0, 0, 0.7),
-    inset 0 1px 1px 0 var(--glass-shine, rgba(255, 255, 255, 0.35)),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.6) !important;
+    0 30px 70px -15px rgba(0, 0, 0, 0.98),
+    0 10px 25px -5px rgba(0, 0, 0, 0.8),
+    inset 0 1px 1px 0 var(--glass-shine, rgba(255, 255, 255, 0.2)),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.8) !important;
   position: relative;
   transform: rotateX(var(--card-tilt-x)) rotateY(var(--card-tilt-y));
   transform-style: preserve-3d;
@@ -4368,7 +4368,7 @@
   padding: 1px;
   background: radial-gradient(
     320px circle at var(--card-mouse-x, 50%) var(--card-mouse-y, 50%),
-    rgba(255, 255, 255, 0.45),
+    rgba(255, 255, 255, 0.25),
     transparent 65%
   );
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -4376,7 +4376,7 @@
   mask-composite: exclude;
   -webkit-mask-composite: destination-out;
   pointer-events: none;
-  opacity: 0.95;
+  opacity: 0.8;
   transition: opacity 0.3s ease;
 }
 

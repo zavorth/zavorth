@@ -5,7 +5,7 @@ import {
 } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
 import { CommandCatalogEntry, CHANNEL_COMMAND_CATALOG } from '../../../../../../channels/commands/ChannelCommandCatalog.js';
 
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 const TELEGRAM_NATIVE_MENU_LIMIT = 8;
 

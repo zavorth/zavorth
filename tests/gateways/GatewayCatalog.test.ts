@@ -74,6 +74,7 @@ const GATEWAY_FILES = [
   'DiscordGatewayMessageHelpers.ts',
   'DiscordGateway.ts',
   'DiscordBridgeGateway.ts',
+  'DiscordChannel.ts',
   'ClickClackGateway.ts',
   'ChannelGatewayFactory.ts',
   'ChannelGatewayBridge.ts',
@@ -83,12 +84,9 @@ const GATEWAY_FILES = [
 
 const STUB_GATEWAY_FILES: string[] = [];
 
-const DISCORD_SUBDIR_FILES = [
-  'DiscordGatewayPersistence.ts',
-  'DiscordGatewayLifecycleService.ts',
-  'DiscordGatewayInboundService.ts',
-  'DiscordGatewayReplyService.ts',
-];
+// Phase C4.4: the dead discord-gateway block was incinerated; the catalog now
+// tracks the canonical DiscordChannel transport instead of the four dead files.
+const DISCORD_SUBDIR_FILES: string[] = [];
 
 function resolveAdapterPath(filename: string): string {
   const direct = path.join(CHANNEL_ADAPTERS_DIR, filename);
@@ -175,10 +173,8 @@ describe('Gateway file catalog', () => {
     expect(fs.existsSync(CHANNEL_ADAPTERS_DIR)).toBe(true);
   });
 
-  it('discord-gateway subdirectory exists', () => {
-    const discordDir = path.join(CHANNEL_GATEWAYS_DIR, 'discord', 'discord-gateway');
-    const legacyDir = path.join(GATEWAYS_DIR, 'discord-gateway');
-    expect(fs.existsSync(discordDir) || fs.existsSync(legacyDir)).toBe(true);
+  it('discord canonical channel file exists', () => {
+    expect(gatewayFileExists('DiscordChannel.ts')).toBe(true);
   });
 
     GATEWAY_FILES.forEach((filename) => {
@@ -783,25 +779,34 @@ describe('Individual gateway details', () => {
   });
 });
 
-describe('Discord gateway subdirectory services', () => {
-  it('DiscordGatewayPersistence exports a class or function', () => {
-    const content = fs.readFileSync(resolveGatewayPath('DiscordGatewayPersistence.ts'), 'utf-8');
-    expect(content).toMatch(/export\s+(class|function|const)/);
+describe('DiscordChannel canonical structure', () => {
+  const content = readGatewayFile('DiscordChannel.ts');
+
+  it('exports the DiscordChannel class', () => {
+    expect(content).toMatch(/export\s+class\s+DiscordChannel/);
   });
 
-  it('DiscordGatewayLifecycleService exports a class or function', () => {
-    const content = fs.readFileSync(resolveGatewayPath('DiscordGatewayLifecycleService.ts'), 'utf-8');
-    expect(content).toMatch(/export\s+(class|function|const)/);
+  it('declares the canonical pacing, text and media limits', () => {
+    expect(content).toContain('DISCORD_MIN_EDIT_INTERVAL_MS = 1250');
+    expect(content).toContain('DISCORD_MESSAGE_MAX_LENGTH = 2000');
+    expect(content).toContain('DISCORD_MAX_PAYLOAD_BYTES = 25 * 1024 * 1024');
+    expect(content).toContain('streamMode');
+    expect(content).toContain('supportsEmbeds');
+    expect(content).toContain('supportsComponents');
   });
 
-  it('DiscordGatewayInboundService exports a class or function', () => {
-    const content = fs.readFileSync(resolveGatewayPath('DiscordGatewayInboundService.ts'), 'utf-8');
-    expect(content).toMatch(/export\s+(class|function|const)/);
+  it('consumes the shared runtime event bus port (Rule M9, no contracts)', () => {
+    expect(content).toContain('ChannelRuntimeEventBusPort');
+    expect(content).not.toContain('contracts/');
   });
 
-  it('DiscordGatewayReplyService exports a class or function', () => {
-    const content = fs.readFileSync(resolveGatewayPath('DiscordGatewayReplyService.ts'), 'utf-8');
-    expect(content).toMatch(/export\s+(class|function|const)/);
+  it('gates ingress through the AgentActionBarrier (fail-closed)', () => {
+    expect(content).toContain("'discord_ingress'");
+    expect(content).toContain('barrier.admit');
+  });
+
+  it('resolves canonical session ids in the discord:${channelId} format', () => {
+    expect(content).toContain('`discord:${channelId}`');
   });
 });
 

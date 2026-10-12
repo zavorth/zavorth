@@ -1,2 +1,3 @@
-export * from '../../../../../gateways/channels/slack/SlackGateway.js';
-export * from '../../../../../gateways/channels/slack/SlackChannelAdapter.js';
+// Canonical entry point for the Slack channel module.
+export * from './SlackGateway.js';
+export * from './SlackChannelAdapter.js';

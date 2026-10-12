@@ -4,7 +4,7 @@ import type {
 } from '../../../../../../contracts/PermissionRequest.js';
 import { FinalResponseFormattingService } from '../../../../../../services/FinalResponseFormattingService.js';
 
-import type { TelegramPermissionPresentationPolicy } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationTypes.js';
+import type { TelegramPermissionPresentationPolicy } from './TelegramPermissionPresentationTypes.js';
 
 export class TelegramPermissionReadPresentationService {
   private readonly formatter = new FinalResponseFormattingService();

@@ -1,5 +1,3 @@
-import type { ChannelType } from 'discord.js';
-
 import type { IMessageBroker, MessageAttachment } from '../../../../../contracts/IMessageBroker.js';
 import type { LogRepository } from '../../../../../storage/LogRepository.js';
 import type { DiscordSurfacePolicyService } from '../../../../../services/DiscordSurfacePolicyService.js';
@@ -61,7 +59,7 @@ export type DiscordGatewayMessageLike = {
   channel?: {
     id?: string;
     parentId?: string | null;
-    type?: ChannelType | number | string;
+    type?: number | string;
     isThread?: () => boolean;
     archived?: boolean;
     locked?: boolean;

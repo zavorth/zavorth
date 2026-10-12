@@ -1,12 +1,12 @@
 import { Context } from 'grammy';
 import {PermissionRequest} from '@zavorth/contracts/PermissionRequest.js';
 import { PermissionService } from '@zavorth/services/PermissionService.js';
-import { TelegramPermissionDecisionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
-import { TelegramPermissionLookupService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionLookupService.js';
-import { TelegramPermissionMutationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionMutationService.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
-import { TelegramPermissionPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationService.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
+import { TelegramPermissionLookupService } from './TelegramPermissionLookupService.js';
+import { TelegramPermissionMutationService } from './TelegramPermissionMutationService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
+import { TelegramPermissionPresentationService } from './TelegramPermissionPresentationService.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { logger } from '../../../../../../logger.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

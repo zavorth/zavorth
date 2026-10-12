@@ -216,7 +216,7 @@ export class ZavorthGatewayAgentHandoffAdapterService {
         sourceFiles: [
           'src/core/CoreOrchestrator.ts',
           'src/orchestrator/SurfaceTaskDispatchService.ts',
-          'src/telegram/bot-gateway/support/BotGatewayMessageProcessing.ts',
+          'src/domain/channels/infrastructure/transports/telegram/bot-gateway/support/BotGatewayMessageProcessing.ts',
           'src/runtime/agent/ZavorthAgentGateway.ts',
         ],
         capabilities: [
@@ -457,7 +457,7 @@ export class ZavorthGatewayAgentHandoffAdapterService {
         evidence: [
           'src/core/CoreOrchestrator.ts',
           'src/orchestrator/SurfaceTaskDispatchService.ts',
-          'src/telegram/bot-gateway/support/BotGatewayMessageProcessing.ts',
+          'src/domain/channels/infrastructure/transports/telegram/bot-gateway/support/BotGatewayMessageProcessing.ts',
           'src/runtime/agent/ZavorthAgentGateway.ts',
         ],
       },

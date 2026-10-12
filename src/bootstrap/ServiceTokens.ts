@@ -27,7 +27,7 @@ import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
-import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
+import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
 import type { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';

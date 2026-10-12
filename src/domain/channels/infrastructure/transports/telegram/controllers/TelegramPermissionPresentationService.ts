@@ -6,11 +6,11 @@ import {
   type SurfaceResponseAction,
 } from '@zavorth/contracts/surface/SurfaceResponseContract.js';
 import { renderPlainSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
-import { TelegramPermissionDecisionPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionPresentationService.js';
+import { TelegramPermissionDecisionPresentationService } from './TelegramPermissionDecisionPresentationService.js';
 
-import { TelegramPermissionPromptPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPromptPresentationService.js';
-import { TelegramPermissionReadPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionReadPresentationService.js';
-import type { TelegramPermissionPresentationPolicy } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationTypes.js';
+import { TelegramPermissionPromptPresentationService } from './TelegramPermissionPromptPresentationService.js';
+import { TelegramPermissionReadPresentationService } from './TelegramPermissionReadPresentationService.js';
+import type { TelegramPermissionPresentationPolicy } from './TelegramPermissionPresentationTypes.js';
 
 export class TelegramPermissionPresentationService {
   private readonly decisionPresentation: TelegramPermissionDecisionPresentationService;

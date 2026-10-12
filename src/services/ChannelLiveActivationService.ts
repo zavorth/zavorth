@@ -96,8 +96,8 @@ const PRIORITY_CHANNELS: PriorityDescriptor[] = [
     platformId: 'slack',
     status: 'partial-live',
     runtimeTarget: 'Slack Web API',
-    gatewayTarget: 'src/gateways/channels/slack/SlackGateway.ts',
-    adapterTarget: 'src/gateways/channels/slack/SlackGateway.ts#callSlackApi',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/slack/SlackGateway.ts',
+    adapterTarget: 'src/domain/channels/infrastructure/transports/slack/SlackGateway.ts#callSlackApi',
     configSchema: schema({
       requiredEnv: ['SLACK_BOT_TOKEN', 'SLACK_ALLOWED_CHANNEL_IDS'],
       optionalEnv: ['SLACK_ENABLED', 'SLACK_TRANSPORT', 'SLACK_SIGNING_SECRET', 'SLACK_WORKSPACE_ID', 'SLACK_API_BASE_URL'],
@@ -121,8 +121,8 @@ const PRIORITY_CHANNELS: PriorityDescriptor[] = [
     platformId: 'whatsapp',
     status: 'partial-live',
     runtimeTarget: 'Meta WhatsApp Cloud API',
-    gatewayTarget: 'src/gateways/channels/whatsapp/WhatsAppGateway.ts',
-    adapterTarget: 'src/gateways/channels/whatsapp/WhatsAppGateway.ts#sendCloudApiTextMessage',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.ts',
+    adapterTarget: 'src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.ts#sendCloudApiTextMessage',
     configSchema: schema({
       requiredEnv: [
         'WHATSAPP_PROVIDER=cloud-api',
@@ -152,8 +152,8 @@ const PRIORITY_CHANNELS: PriorityDescriptor[] = [
     platformId: 'discord',
     status: 'partial-live',
     runtimeTarget: 'Discord selective spine gateway (local controlled I/O plus native services)',
-    gatewayTarget: 'src/gateways/channels/discord/DiscordGateway.ts',
-    adapterTarget: 'src/gateways/channels/discord/DiscordGateway.ts#broadcast',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/discord/DiscordGateway.ts',
+    adapterTarget: 'src/domain/channels/infrastructure/transports/discord/DiscordGateway.ts#broadcast',
     configSchema: schema({
       requiredEnv: ['DISCORD_BOT_TOKEN', 'DISCORD_ALLOWED_CHANNEL_IDS or DISCORD_ALLOWED_GUILD_IDS'],
       optionalEnv: [
@@ -185,8 +185,8 @@ const PRIORITY_CHANNELS: PriorityDescriptor[] = [
     platformId: 'telegram',
     status: 'live-ready',
     runtimeTarget: 'Telegram native bot gateway',
-    gatewayTarget: 'src/telegram',
-    adapterTarget: 'src/gateway/channels/adapters/TelegramChannelAdapter.ts',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/telegram/BotGateway.ts',
+    adapterTarget: 'src/domain/channels/infrastructure/transports/telegram/TelegramChannel.ts',
     configSchema: schema({
       requiredEnv: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS'],
       optionalEnv: ['TELEGRAM_ALLOWED_CHAT_IDS', 'TELEGRAM_ADMIN_USER_IDS'],

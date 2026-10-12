@@ -9,7 +9,7 @@ import {
   ZavorthBridgeCompanionBridgeLike,
   ZavorthBridgeWindowAutomatorLike,
   LiveBridgeSnapshot,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeTypes.js';
+} from './TelegramZavorthBridgeTypes.js';
 import { asErrorLike } from '../../../../../../utils/errorLike';
 
 interface MediaGroupPhotoItem {

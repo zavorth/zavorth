@@ -8,7 +8,7 @@ import {
   ZavorthBridgeControlResult,
   ZavorthBridgeControlService,
 } from '@zavorth/services/ZavorthBridgeControlService.js';
-import { TelegramOpsInsightPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsInsightPresentationService.js';
+import { TelegramOpsInsightPresentationService } from './TelegramOpsInsightPresentationService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type TelegramZavorthBridgeControlServiceDeps = {

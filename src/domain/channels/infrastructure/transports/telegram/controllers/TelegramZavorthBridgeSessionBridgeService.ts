@@ -17,7 +17,7 @@ import {
   ZavorthBridgeCompanionBridgeLike,
   ZavorthBridgeWindowAutomatorLike,
   LiveBridgeSnapshot,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeTypes.js';
+} from './TelegramZavorthBridgeTypes.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 type TelegramZavorthBridgeSessionBridgeServiceDeps = {
   taskManager: Pick<TaskManager, 'advanceState' | 'getTask'>;

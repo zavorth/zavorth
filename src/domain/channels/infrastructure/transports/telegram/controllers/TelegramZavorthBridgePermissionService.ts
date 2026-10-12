@@ -4,12 +4,12 @@ import { PermissionRequest, PermissionScope } from '@zavorth/contracts/Permissio
 import { PermissionService } from '@zavorth/services/PermissionService.js';
 import { TaskSecurityPostureService } from '@zavorth/services/TaskSecurityPostureService.js';
 import type { ZavorthBridgePromptStartResult } from '@zavorth/services/ZavorthBridgePromptService.js';
-import { TelegramZavorthBridgeController } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeController.js';
+import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 import {
   TelegramZavorthBridgePermissionAutomationService,
   type ZavorthBridgeCompanionBridgeLike,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgePermissionAutomationService.js';
-import type { TelegramPermissionApprovalPatch } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
+} from './TelegramZavorthBridgePermissionAutomationService.js';
+import type { TelegramPermissionApprovalPatch } from './TelegramPermissionDecisionService.js';
 import type { PermissionMetadataValue } from '../../../../../../services/PermissionService.js';
 
 export type TelegramZavorthBridgePermissionServiceDeps = {

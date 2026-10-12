@@ -3,7 +3,7 @@ import type { PermissionRequest } from '../../../../../contracts/PermissionReque
 import type { Task } from '../../../../../contracts/TaskContract.js';
 import { TenantContextService } from '../../../../../services/TenantContextService.js';
 import type { ZavorthBridgePromptCompletionResult, ZavorthBridgePromptStartResult } from '../../../../../services/ZavorthBridgePromptService.js';
-import { persistTask } from '../../../../../gateways/channels/telegram/TelegramTaskSupport.js';
+import { persistTask } from './TelegramTaskSupport.js';
 import {
   EXTERNAL_EXECUTOR_ID,
   EXTERNAL_EXECUTOR_LABEL,

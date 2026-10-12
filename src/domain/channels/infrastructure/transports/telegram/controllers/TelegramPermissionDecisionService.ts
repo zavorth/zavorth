@@ -7,12 +7,12 @@ import type { WorkflowRunService } from '../../../../../../runtime/workflows/Wor
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
-import { TelegramZavorthBridgePermissionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgePermissionService.js';
-import { TelegramPermissionExecutorApprovalService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionExecutorApprovalService.js';
-import { TelegramPermissionDecisionLifecycleService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionLifecycleService.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
-import { TelegramPermissionRejectionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionRejectionService.js';
-import { TelegramZavorthBridgeController } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeController.js';
+import { TelegramZavorthBridgePermissionService } from './TelegramZavorthBridgePermissionService.js';
+import { TelegramPermissionExecutorApprovalService } from './TelegramPermissionExecutorApprovalService.js';
+import { TelegramPermissionDecisionLifecycleService } from './TelegramPermissionDecisionLifecycleService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
+import { TelegramPermissionRejectionService } from './TelegramPermissionRejectionService.js';
+import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 
 type ZavorthBridgeCompanionBridgeLike = Pick<ZavorthBridgeCompanionBridge, 'readStatus' | 'isOnline'>;
 

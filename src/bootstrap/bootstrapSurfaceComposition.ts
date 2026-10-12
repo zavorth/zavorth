@@ -1,10 +1,11 @@
 import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
-import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
-import { DiscordGateway, DiscordBridgeGateway } from '../gateways/channels/discord/index.js';
-import { WhatsAppGateway } from '../gateways/channels/whatsapp/index.js';
+import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
+import { DiscordBridgeGateway } from '../domain/channels/infrastructure/transports/discord/index.js';
+import { WhatsAppChannelGateway } from './whatsappChannelWiring.js';
 import { InstagramGateway } from '../gateways/channels/instagram/index.js';
-import { SlackGateway } from '../gateways/channels/slack/index.js';
+import { SlackChannelGateway } from './slackChannelWiring.js';
+import { DiscordChannelGateway } from './discordChannelWiring.js';
 import { SignalGateway } from '../gateways/channels/signal/index.js';
 import { IMessageGateway } from '../gateways/channels/imessage/index.js';
 import { TeamsGateway } from '../gateways/channels/teams/index.js';
@@ -195,15 +196,15 @@ function buildSurfaceGateways(
   return {
     telegram: botGateway,
     discord: config.discordBotToken
-      ? new DiscordGateway(coreOrchestrator)
+      ? new DiscordChannelGateway(coreOrchestrator)
       : new DiscordBridgeGateway({
           broker: coreOrchestrator,
           agentGateway: foundation.agentGateway,
           logRepo: foundation.logRepo,
         }),
-    whatsapp: new WhatsAppGateway(coreOrchestrator),
+    whatsapp: new WhatsAppChannelGateway(coreOrchestrator),
     instagram: new InstagramGateway(coreOrchestrator),
-    slack: new SlackGateway(coreOrchestrator),
+    slack: new SlackChannelGateway(coreOrchestrator),
     signal: new SignalGateway(coreOrchestrator),
     imessage: new IMessageGateway(coreOrchestrator),
     teams: new TeamsGateway(coreOrchestrator),

@@ -17,18 +17,18 @@ import type {
   WorkflowWorkspaceContext,
 } from '@zavorth/runtime/workflows/WorkflowRunService.js';
 import type { TrustClassification } from '@zavorth/security/TrustedBoundary.js';
-import { TelegramTaskApprovalGateService } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskApprovalGateService.js';
-import { TelegramTaskAutoRouteService } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskAutoRouteService.js';
-import { TelegramTaskDispatchService } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskDispatchService.js';
+import { TelegramTaskApprovalGateService } from './TelegramTaskApprovalGateService.js';
+import { TelegramTaskAutoRouteService } from './TelegramTaskAutoRouteService.js';
+import { TelegramTaskDispatchService } from './TelegramTaskDispatchService.js';
 import {
   TelegramTaskPreparationService,
   type TelegramTaskPreparationInput,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskPreparationService.js';
+} from './TelegramTaskPreparationService.js';
 import { TaskSurfaceSecurityService } from '../../../../../../services/TaskSurfaceSecurityService.js';
 
-import { TelegramTaskWorkflowRoutingService } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskWorkflowRoutingService.js';
+import { TelegramTaskWorkflowRoutingService } from './TelegramTaskWorkflowRoutingService.js';
 import { buildTaskEventSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { logger } from '../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 type AttachRecentContextFn = (task: Task) => Promise<void>;

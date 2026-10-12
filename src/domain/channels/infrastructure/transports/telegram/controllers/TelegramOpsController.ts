@@ -22,15 +22,15 @@ import {
   ProductObservabilityService,
   type ProductObservabilitySnapshot,
 } from '../../../../../../observability/ProductObservabilityService.js';
-import { TelegramOpsAdministrationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsAdministrationService.js';
+import { TelegramOpsAdministrationService } from './TelegramOpsAdministrationService.js';
 import { ZavorthRuntimeReadinessService } from '../../../../../../services/ZavorthRuntimeReadinessService.js';
 
-import { TelegramOpsInsightService } from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsInsightService.js';
-import { TelegramOpsModeCommandService } from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsModeCommandService.js';
+import { TelegramOpsInsightService } from './TelegramOpsInsightService.js';
+import { TelegramOpsModeCommandService } from './TelegramOpsModeCommandService.js';
 import {
   TelegramOpsRuntimeCommandService,
   type TelegramOpsRuntimeMaintenanceCommand,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsRuntimeCommandService.js';
+} from './TelegramOpsRuntimeCommandService.js';
 
 import { ZavorthRuntimeGuidedFixesService } from '../../../../../../services/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessUxService } from '../../../../../../services/ZavorthRuntimeReadinessUxService.js';

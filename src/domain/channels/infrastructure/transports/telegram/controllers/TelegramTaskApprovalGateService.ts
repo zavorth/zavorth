@@ -5,7 +5,7 @@ import { HighRiskConfirmationService } from '../../../../../../services/HighRisk
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../services/UserFacingResponseService.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { buildAgentPermissionApprovalResponse } from '../../../../../../services/permission/AgentPermissionApprovalPresentation.js';
 
 type TaskManagerLike = {

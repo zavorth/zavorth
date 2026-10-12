@@ -9,27 +9,27 @@ import type { LiveChannelBroadcastGatewayContract } from '../../../../../contrac
 import type { ChannelIngressGateways } from '../../../../../services/ZavorthControlService.js';
 import type { RuntimeCompositionService } from '../../../../../services/RuntimeCompositionService.js';
 import type { BroadcastCapableGateway } from '../../../../../services/ZavorthChannelActionService.js';
-import type { TelegramPermissionController } from '../../../../../gateways/channels/telegram/controllers/TelegramPermissionController.js';
-import type { TelegramEchoApprovalController } from '../../../../../gateways/channels/telegram/controllers/TelegramToolRuntimeApprovalController.js';
-import type { TelegramOpsController } from '../../../../../gateways/channels/telegram/controllers/TelegramOpsController.js';
-import type { TelegramExecutionController } from '../../../../../gateways/channels/telegram/controllers/TelegramExecutionController.js';
-import type { TelegramPipelineController } from '../../../../../gateways/channels/telegram/controllers/TelegramPipelineController.js';
+import type { TelegramPermissionController } from './controllers/TelegramPermissionController.js';
+import type { TelegramEchoApprovalController } from './controllers/TelegramToolRuntimeApprovalController.js';
+import type { TelegramOpsController } from './controllers/TelegramOpsController.js';
+import type { TelegramExecutionController } from './controllers/TelegramExecutionController.js';
+import type { TelegramPipelineController } from './controllers/TelegramPipelineController.js';
 import type { SurfaceTaskDispatchService } from '../../../../../orchestrator/SurfaceTaskDispatchService.js';
 import type { SurfaceDecisionSpine } from '../../../../../services/approvals/SurfaceDecisionSpine.js';
 import type { ChannelCommandParser } from '../../../../../channels/commands/ChannelCommandParser.js';
-import type { TelegramTaskOrchestrationController } from '../../../../../gateways/channels/telegram/controllers/TelegramTaskOrchestrationController.js';
+import type { TelegramTaskOrchestrationController } from './controllers/TelegramTaskOrchestrationController.js';
 import type { HostIdentityService } from '../../../../../services/HostIdentityService.js';
 import type { SurfaceCommandBoundary } from '../../../../../api/internal/InternalSurfaceApiCompat.js';
-import type { BotGatewaySupport } from '../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupport.js';
+import type { BotGatewaySupport } from './bot-gateway/BotGatewaySupport.js';
 import type { EchoOutputStageService } from '../../../../../services/EchoOutputStageService.js';
-import { BotGatewayState } from '../../../../../gateways/channels/telegram/bot-gateway/BotGatewayState.js';
-import { initializeBotGateway, type BotGatewayRuntimeOptions } from '../../../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrap.js';
-import type { NaturalConversationIngressMetadata } from '../../../../../gateways/channels/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
+import { BotGatewayState } from './bot-gateway/BotGatewayState.js';
+import { initializeBotGateway, type BotGatewayRuntimeOptions } from './bot-gateway/BotGatewayBootstrap.js';
+import type { NaturalConversationIngressMetadata } from './bot-gateway/support/BotGatewayMessageProcessing.js';
 import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
 import {
   getOrCreateBotGatewaySupport,
   type BotGatewaySupportHost,
-} from '../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupportComposition.js';
+} from './bot-gateway/BotGatewaySupportComposition.js';
 import { buildTelegramPolicyContext } from './bot-gateway/support/TelegramPolicyContext.js';
 
 

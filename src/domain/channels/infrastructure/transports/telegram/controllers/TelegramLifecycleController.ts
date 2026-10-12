@@ -1,7 +1,7 @@
 import { logger } from '../../../../../../logger.js';
 import { Bot } from 'grammy';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
-import { TelegramMenuController } from '../../../../../../gateways/channels/telegram/controllers/TelegramMenuController.js';
+import { TelegramMenuController } from './TelegramMenuController.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 export type TelegramLifecycleControllerDeps = {

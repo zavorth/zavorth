@@ -11,7 +11,7 @@ import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
 } from '@zavorth/runtime/workflows/WorkflowRunService.js';
-import { telegramLegacySurfacePolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramLegacySurfacePolicyService.js';
+import { telegramLegacySurfacePolicyService } from './TelegramLegacySurfacePolicyService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type ExecutionControllerLike = {

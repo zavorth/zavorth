@@ -1,5 +1,7 @@
 import fs from 'fs';
 import path from 'path';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { IncomingHttpHeaders } from 'node:http';
 import { toDataURL } from 'qrcode';
 import { IMessageBroker } from '../../../../../contracts/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../../../contracts/PlatformContract.js';
@@ -9,8 +11,20 @@ import { persistChannelOutboxEnvelope } from '../../../../../channels/contracts/
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import type { ChannelConnectionInstance } from '../../../../../contracts/channel/ChannelConnectionContract.js';
 import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
-import { WhatsAppCanonicalAdapter } from '../../../../../gateways/channels/whatsapp/WhatsAppCanonicalAdapter.js';
+import { WhatsAppCanonicalAdapter } from './WhatsAppCanonicalAdapter.js';
 import { startWhatsAppBridgeInboundPoller } from '../whatsappBridgeAutostart.js';
+
+/**
+ * Constant-time string equality (Phase C4.5 security cure). Both values are
+ * first HMAC-normalized to fixed 32-byte SHA-256 digests, so the comparison
+ * leaks neither length nor prefix timing — plain `!==` string comparisons
+ * disclose how much of a secret matches before rejecting it.
+ */
+function safeCompare(a: string, b: string): boolean {
+  const hmacA = createHmac('sha256', 'constant-key').update(a).digest();
+  const hmacB = createHmac('sha256', 'constant-key').update(b).digest();
+  return timingSafeEqual(hmacA, hmacB);
+}
 
 interface CloudApiSendResult {
   messaging_product?: string;
@@ -399,7 +413,7 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
     const token = String(url.searchParams.get('hub.verify_token') || '').trim();
     const challenge = String(url.searchParams.get('hub.challenge') || '').trim();
 
-    if (mode !== 'subscribe' || token !== verifyToken) {
+    if (mode !== 'subscribe' || !safeCompare(token, verifyToken)) {
       this.lastError = 'WhatsApp Cloud API rejected webhook verification.';
       this.writeStatus();
       return {
@@ -418,6 +432,8 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
 
   public async handleWebhookEvent(input: {
     body: Record<string, unknown>;
+    rawBody?: string | null;
+    headers?: IncomingHttpHeaders | null;
   }): Promise<{
     statusCode: number;
     body: unknown;
@@ -427,6 +443,23 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
         statusCode: 503,
         body: { ok: false, error: 'WhatsApp Cloud API is unavailable in this runtime.' },
       };
+    }
+
+    // Phase C4.5 security cure: inbound HTTP webhooks (rawBody + headers
+    // provided by the platform route) must carry a valid X-Hub-Signature-256
+    // HMAC over the raw body — fail-closed before any message is parsed.
+    // Internal flows (local bridge poller / simulation) pass the parsed body
+    // only and never cross the HTTP boundary, so no signature exists there.
+    if (input.rawBody !== undefined || input.headers !== undefined) {
+      const signatureCheck = this.verifyWhatsAppHubSignature(input.headers ?? null, input.rawBody ?? null);
+      if (!signatureCheck.ok) {
+        this.lastError = `WhatsApp Cloud API webhook rejected: ${signatureCheck.reason}`;
+        this.writeStatus();
+        return {
+          statusCode: signatureCheck.statusCode,
+          body: { ok: false, error: `WhatsApp webhook rejected: ${signatureCheck.reason}` },
+        };
+      }
     }
 
     const messages = this.extractCloudApiMessages(input.body);
@@ -462,6 +495,39 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
   public async onMessageReceived(webhookPayload: Record<string, unknown>): Promise<boolean> {
     const result = await this.handleWebhookEvent({ body: webhookPayload });
     return result.statusCode >= 200 && result.statusCode < 300;
+  }
+
+  /**
+   * Fail-closed X-Hub-Signature-256 verification for inbound Meta webhooks.
+   * The signature is `sha256=<hex HMAC-SHA256(appSecret, rawBody)>` and is
+   * compared with the constant-time `safeCompare` helper.
+   * - missing app secret          → 503 (validation impossible)
+   * - empty raw body              → 400
+   * - missing / malformed header  → 401
+   * - signature mismatch          → 401 (constant-time comparison)
+   */
+  private verifyWhatsAppHubSignature(
+    headers: IncomingHttpHeaders | null,
+    rawBody: string | null,
+  ): { ok: true } | { ok: false; statusCode: number; reason: string } {
+    const appSecret = String(config.whatsappAppSecret || '').trim();
+    if (!appSecret) {
+      return { ok: false, statusCode: 503, reason: 'WHATSAPP_APP_SECRET is not configured.' };
+    }
+    if (typeof rawBody !== 'string' || rawBody.length === 0) {
+      return { ok: false, statusCode: 400, reason: 'Webhook body is empty.' };
+    }
+    const headerMap = (headers ?? {}) as Record<string, unknown>;
+    const provided = String(headerMap['x-hub-signature-256'] ?? '').trim();
+    if (!provided) {
+      return { ok: false, statusCode: 401, reason: 'X-Hub-Signature-256 header is missing.' };
+    }
+    const expected =
+      `sha256=${createHmac('sha256', appSecret).update(rawBody, 'utf8').digest('hex')}`;
+    if (!safeCompare(provided.toLowerCase(), expected)) {
+      return { ok: false, statusCode: 401, reason: 'Signature does not match the raw body.' };
+    }
+    return { ok: true };
   }
 
   public resolveBroadcastRecipients(): string[] {

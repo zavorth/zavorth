@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
 import type { ZavorthBridgeControlAction } from '@zavorth/services/ZavorthBridgeControlService.js';
 import type { RemoteModeCommand as ParsedRemoteModeCommand } from '@zavorth/services/RemoteModeManager.js';
-import { t } from '../../../../../gateways/channels/telegram/i18n.js';
+import { t } from './i18n.js';
 
 type RemoteModeCommand = ParsedRemoteModeCommand | null;
 type RuntimeMaintenanceCommand = {

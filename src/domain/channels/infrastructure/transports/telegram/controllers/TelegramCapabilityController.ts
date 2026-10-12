@@ -1,10 +1,10 @@
 import { Context } from 'grammy';
 import { CapabilityDefinition } from '../../../../../../contracts/CapabilityContract.js';
-import { TelegramResearchController } from '../../../../../../gateways/channels/telegram/controllers/TelegramResearchController.js';
-import { TelegramPipelineController } from '../../../../../../gateways/channels/telegram/controllers/TelegramPipelineController.js';
-import { TelegramInspectionController } from '../../../../../../gateways/channels/telegram/controllers/TelegramInspectionController.js';
-import { TelegramFileDeliveryController } from '../../../../../../gateways/channels/telegram/controllers/TelegramFileDeliveryController.js';
-import { TelegramOpsController } from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsController.js';
+import { TelegramResearchController } from './TelegramResearchController.js';
+import { TelegramPipelineController } from './TelegramPipelineController.js';
+import { TelegramInspectionController } from './TelegramInspectionController.js';
+import { TelegramFileDeliveryController } from './TelegramFileDeliveryController.js';
+import { TelegramOpsController } from './TelegramOpsController.js';
 
 type TelegramCapabilityControllerDeps = {
   researchController: TelegramResearchController;

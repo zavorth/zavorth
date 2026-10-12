@@ -10,7 +10,7 @@ import { logger } from '../../../../../logger.js';
 import { canActorWriteLearning } from '../../../../../services/ZavorthLearningWriteAuth.js';
 import { errorMessage, asErrorLike } from '../../../../../utils/errorLike.js';
 import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
-import { DiscordCanonicalAdapter } from '../../../../../gateways/channels/discord/DiscordCanonicalAdapter.js';
+import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';
 const DISCORD_BRIDGE_PROTOCOL = 'ZAVORTH_DISCORD_BRIDGE_V1' as const;
 
 const MAX_PROCESSED_MESSAGE_IDS = 300;
@@ -660,13 +660,16 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
     return `discord:dm:${channelId}`;
   }
 
+  /**
+   * Constant-time string equality (Phase C4.3 security cure). Both values are
+   * first HMAC-normalized to fixed 32-byte SHA-256 digests, so the comparison
+   * leaks neither length nor prefix timing — the previous length early-return
+   * disclosed the signature length before the timing-safe check ever ran.
+   */
   private safeCompare(left: string, right: string): boolean {
-    const leftBuffer = Buffer.from(String(left || ''), 'utf8');
-    const rightBuffer = Buffer.from(String(right || ''), 'utf8');
-    if (leftBuffer.length !== rightBuffer.length) {
-      return false;
-    }
-    return crypto.timingSafeEqual(leftBuffer, rightBuffer);
+    const hmacLeft = crypto.createHmac('sha256', 'constant-key').update(String(left || '')).digest();
+    const hmacRight = crypto.createHmac('sha256', 'constant-key').update(String(right || '')).digest();
+    return crypto.timingSafeEqual(hmacLeft, hmacRight);
   }
 
   private hasProcessedMessageId(messageId: string): boolean {

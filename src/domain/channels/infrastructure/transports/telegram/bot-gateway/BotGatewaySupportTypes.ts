@@ -1,8 +1,8 @@
 import type { Bot, Context } from 'grammy';
 import type { CapabilityDefinition } from '../../../../../../contracts/CapabilityContract.js';
 import type { SurfaceCommandBoundary } from '../../../../../../api/internal/InternalSurfaceApiCompat.js';
-import type { TelegramGatewayHandlerRegistrar } from '../../../../../../gateways/channels/telegram/TelegramGatewayHandlerRegistrar.js';
-import type { TelegramChannelContractService } from '../../../../../../gateways/channels/telegram/TelegramChannelContractService.js';
+import type { TelegramGatewayHandlerRegistrar } from '../TelegramGatewayHandlerRegistrar.js';
+import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
 import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/core/IMessageBroker.js';
 import type { AudioSynthesisOptions } from '../../../../../../services/AudioSynthesisService.js';
@@ -12,7 +12,7 @@ import type { EchoOutputStageService } from '../../../../../../services/EchoOutp
 import type { SurfaceOperationalIntentService } from '../../../../../../services/SurfaceOperationalIntentService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import type { WorkspaceProfile as RuntimeWorkspaceProfile } from '../../../../../../services/WorkspaceProfileService.js';
-import type { NaturalConversationIngressMetadata } from '../../../../../../gateways/channels/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
+import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
 import type { CentralChannelRuntimeContract } from '../../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
 
 export type BotGatewaySupportState = {

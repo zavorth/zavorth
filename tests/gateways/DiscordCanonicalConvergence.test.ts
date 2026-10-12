@@ -1,5 +1,5 @@
-import { DiscordGateway } from '../../src/gateways/channels/discord/DiscordGateway.js';
-import { DiscordCanonicalAdapter } from '../../src/gateways/channels/discord/DiscordCanonicalAdapter.js';
+import { DiscordGateway } from '../../src/domain/channels/infrastructure/transports/discord/DiscordGateway.js';
+import { DiscordCanonicalAdapter } from '../../src/domain/channels/infrastructure/transports/discord/DiscordCanonicalAdapter.js';
 import type { CentralChannelRuntimeContract } from '../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { IMessageBroker } from '../../src/contracts/IMessageBroker.js';
 

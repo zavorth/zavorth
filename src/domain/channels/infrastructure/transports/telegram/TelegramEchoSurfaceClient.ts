@@ -1,1 +1,1 @@
-export * from '../../../../../gateways/channels/telegram/TelegramToolRuntimeSurfaceClient.js';
+export * from './TelegramToolRuntimeSurfaceClient.js';

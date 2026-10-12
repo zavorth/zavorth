@@ -3,7 +3,7 @@ import {
 } from '../../src/domain/surface/application/surface-affordance/index.js';
 import {
   TelegramSurfaceReactionAdapter,
-} from '../../src/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
+} from '../../src/shared/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
 import {
   DiscordSurfaceReactionAdapter,
 } from '../../src/infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
@@ -12,8 +12,8 @@ import {
   resolveLifecycleEmojiForStatus,
   parseReactionInteraction,
 } from '../../src/domain/surface/application/surface-projection/index.js';
-import { replyWithTelegramSurfaceResponse } from '../../src/gateways/channels/telegram/TelegramSurfaceResponseSender.js';
-import { replyWithDiscordSurfaceResponse } from '../../src/gateways/channels/discord/DiscordSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../../src/domain/channels/infrastructure/transports/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithDiscordSurfaceResponse } from '../../src/domain/channels/infrastructure/transports/discord/DiscordSurfaceResponseSender.js';
 import type { SurfaceResponse } from '../../src/domain/surface/application/surface-response/index.js';
 
 describe('SurfaceReactionAffordanceLoop (Phase 1)', () => {

@@ -1,7 +1,7 @@
 import {
   GatewayCallbackRouter,
   type GatewayCallbackRouterDeps,
-} from '../../../../../../gateways/channels/telegram/bot-gateway/GatewayCallbackRouter.js';
+} from '../bot-gateway/GatewayCallbackRouter.js';
 
 export type TelegramCallbackControllerDeps = GatewayCallbackRouterDeps;
 

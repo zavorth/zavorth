@@ -6,7 +6,7 @@ import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.j
 import { PermissionService } from '../../../../../../services/PermissionService.js';
 import { TenantContextService } from '../../../../../../services/TenantContextService.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import { TelegramExecutionGatewayPlanService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionGatewayPlanService.js';
+import { TelegramExecutionGatewayPlanService } from './TelegramExecutionGatewayPlanService.js';
 import {
   EXTERNAL_EXECUTOR_ID,
   EXTERNAL_EXECUTOR_LABEL,

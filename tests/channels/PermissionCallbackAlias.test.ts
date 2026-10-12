@@ -4,9 +4,9 @@ import {
   parsePermissionCallbackData,
   toTaskApprovalChoice,
 } from '../../src/services/approvals/PermissionCallbackAlias.js';
-import { TelegramPermissionCallbackService } from '../../src/gateways/channels/telegram/controllers/TelegramPermissionCallbackService.js';
-import type { TelegramPermissionDecisionService } from '../../src/gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
-import { TelegramPermissionPolicyService } from '../../src/gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
+import { TelegramPermissionCallbackService } from '../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionCallbackService.js';
+import type { TelegramPermissionDecisionService } from '../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionDecisionService.js';
+import { TelegramPermissionPolicyService } from '../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionPolicyService.js';
 
 type PermissionLike = {
   permission_id: string;

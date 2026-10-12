@@ -2,8 +2,8 @@ import { Context } from 'grammy';
 import { config } from '../../../../../../config/index.js';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
-import { TelegramTaskExecutorApprovalSupportService } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskExecutorApprovalSupportService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
+import { TelegramTaskExecutorApprovalSupportService } from './TelegramTaskExecutorApprovalSupportService.js';
 
 export type TelegramExternalExecutorPermissionApprovalServiceDeps = {
   permissionPolicy: TelegramPermissionPolicyService;

@@ -10,9 +10,9 @@ import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import { EmailChannelAdapter } from '../../src/gateways/channels/email/EmailChannelAdapter.js';
 import { IMessageMacBridgeAdapter } from '../../src/gateways/channels/imessage/IMessageMacBridgeAdapter.js';
 import { SignalChannelAdapter } from '../../src/gateways/channels/signal/SignalChannelAdapter.js';
-import { SlackChannelAdapter } from '../../src/gateways/channels/slack/SlackChannelAdapter.js';
+import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter.js';
 import { TeamsChannelAdapter } from '../../src/gateways/channels/teams/TeamsChannelAdapter.js';
-import { WhatsAppChannelAdapter } from '../../src/gateways/channels/whatsapp/WhatsAppChannelAdapter.js';
+import { WhatsAppChannelAdapter } from '../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppChannelAdapter.js';
 import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
 
 function repeatWord(word: string, times: number): string {

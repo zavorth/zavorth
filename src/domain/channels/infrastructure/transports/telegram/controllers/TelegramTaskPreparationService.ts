@@ -10,7 +10,7 @@ import {
   WorkspaceRoutingAdvisor,
   type WorkspaceRoutingAdvice,
 } from '../../../../../../runtime/context/WorkspaceRoutingAdvisor.js';
-import type { TelegramWorkspaceLearnedRoute } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskWorkflowRoutingService.js';
+import type { TelegramWorkspaceLearnedRoute } from './TelegramTaskWorkflowRoutingService.js';
 import type { TaskSurfaceSecurityPosture } from '../../../../../../services/TaskSurfaceSecurityService.js';
 
 export type TelegramTaskPreparationInput = {

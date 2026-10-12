@@ -140,6 +140,8 @@ export type WhatsAppWebhookGatewayLike = {
     textBody: string;
   };
   handleWebhookEvent: (input: {
+    headers?: http.IncomingHttpHeaders;
+    rawBody?: string;
     body: Record<string, unknown>;
   }) => Promise<{
     statusCode: number;

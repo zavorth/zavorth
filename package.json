@@ -305,7 +305,6 @@
     "chalk": "^5.6.2",
     "cli-highlight": "^2.1.11",
     "diff": "^8.0.4",
-    "discord.js": "^14.18.0",
     "dotenv": "^16.4.7",
     "duck-duck-scrape": "^2.2.7",
     "enquirer": "^2.4.1",
@@ -399,13 +398,7 @@
     "js-yaml": "^4.1.0",
     "postcss": "^8.5.15",
     "sharp": "^0.35.3",
-    "lru-cache": "5.1.1",
-    "discord.js": {
-      "undici": "6.27.0"
-    },
-    "@discordjs/rest": {
-      "undici": "6.27.0"
-    }
+    "lru-cache": "5.1.1"
   },
   "repository": {
     "type": "git",

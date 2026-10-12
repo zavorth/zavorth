@@ -1,5 +1,6 @@
 import { config } from '../config/index.js';
-import { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
+import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
+import { TelegramChannelGateway } from './telegramChannelWiring.js';
 import type {
   BootstrapFoundation,
   BootstrapSupervisor,
@@ -10,7 +11,12 @@ export async function startZavorthControlSurface(
   foundation: BootstrapFoundation,
   supervisor: BootstrapSupervisor,
 ): Promise<BotGateway> {
-  const botGateway = new BotGateway(
+  // Phase C4.1: the canonical TelegramChannel is the official Telegram
+  // channel. TelegramChannelGateway is a BotGateway-compatible facade whose
+  // telegram lifecycle is owned by the canonical channel; the legacy
+  // BotGateway surface spine is preserved as the facade's implementation
+  // detail (not deleted).
+  const botGateway = new TelegramChannelGateway(
     config.telegramBotToken,
     foundation.taskManager,
     foundation.logRepo,
@@ -24,6 +30,7 @@ export async function startZavorthControlSurface(
       mcpRuntimeService: foundation.mcpRuntime,
       mcpCapabilityControlPlaneService: foundation.mcpCapabilityControlPlaneService,
     },
+    foundation,
   );
 
   supervisor.updateProgress('web-surface');

@@ -53,7 +53,7 @@ const CHANNELS: Descriptor[] = [
     attachments: true,
     threads: true,
     risk: 'medium',
-    adapterTarget: 'src/telegram',
+    adapterTarget: 'src/domain/channels/infrastructure/transports/telegram',
     runtimeTarget: 'Telegram Bot API',
   }),
   bot('discord', 'Discord', {

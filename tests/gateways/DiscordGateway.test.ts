@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DiscordGateway } from '../../src/gateways/channels/discord/DiscordGateway';
+import { DiscordGateway } from '../../src/domain/channels/infrastructure/transports/discord/DiscordGateway';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -8,10 +8,10 @@ import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
 } from '@zavorth/runtime/workflows/WorkflowRunService.js';
-import { telegramLegacySurfacePolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramLegacySurfacePolicyService.js';
+import { telegramLegacySurfacePolicyService } from './TelegramLegacySurfacePolicyService.js';
 
 import { buildTaskEventSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 type ExecutionControllerLike = {
   handlePlan(ctx: Context, task: Task): Promise<void>;

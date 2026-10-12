@@ -1,4 +1,4 @@
-import { parseTelegramCommand } from '../../../../../../gateways/channels/telegram/BotGatewayHelpers.js';
+import { parseTelegramCommand } from '../BotGatewayHelpers.js';
 
 export const TELEGRAM_OPERATOR_SLASH_COMMANDS = new Set([
   '/status',

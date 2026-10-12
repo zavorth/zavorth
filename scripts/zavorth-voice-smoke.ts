@@ -34,7 +34,7 @@ import { normalizeVoiceLanguage, whisperLanguageParam } from '../src/services/vo
 import {
   isDiscordAudioAttachment,
   mergeDiscordVoiceText,
-} from '../src/gateways/channels/discord/DiscordVoiceAttachmentIngest.js';
+} from '../src/domain/channels/infrastructure/transports/discord/DiscordVoiceAttachmentIngest.js';
 import { estimateChunkEnergy, VoiceUtteranceAssembler } from '../src/services/voice/VoiceVad.js';
 import { buildWebRtcAnswerFromOffer } from '../src/services/voice/VoiceWebRtcSdp.js';
 

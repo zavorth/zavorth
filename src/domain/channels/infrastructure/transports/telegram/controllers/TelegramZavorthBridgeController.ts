@@ -9,7 +9,7 @@ import {
   type ZavorthBridgePromptStartResult,
 } from '../../../../../../services/ZavorthBridgePromptService.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
-import { TelegramZavorthBridgeControlService } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeControlService.js';
+import { TelegramZavorthBridgeControlService } from './TelegramZavorthBridgeControlService.js';
 
 import { PermissionService } from '../../../../../../services/PermissionService.js';
 import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
@@ -18,11 +18,11 @@ import {
   ZavorthBridgeCompanionBridgeLike,
   ZavorthBridgeWindowAutomatorLike,
   TelegramZavorthBridgeService,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeService.js';
+} from './TelegramZavorthBridgeService.js';
 
-import { TelegramZavorthBridgePromptWorkflowService } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgePromptWorkflowService.js';
-import { TelegramZavorthBridgeResearchService } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeResearchService.js';
-import { TelegramZavorthBridgeTaskExecutionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeTaskExecutionService.js';
+import { TelegramZavorthBridgePromptWorkflowService } from './TelegramZavorthBridgePromptWorkflowService.js';
+import { TelegramZavorthBridgeResearchService } from './TelegramZavorthBridgeResearchService.js';
+import { TelegramZavorthBridgeTaskExecutionService } from './TelegramZavorthBridgeTaskExecutionService.js';
 
 type BotApiLike = Api;
 

@@ -1,8 +1,8 @@
 import type { Context } from 'grammy';
-import { TelegramPermissionController } from '../../../src/gateways/channels/telegram/controllers/TelegramPermissionController';
+import { TelegramPermissionController } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionController';
 import type {
   TelegramPermissionControllerDeps,
-} from '../../../src/gateways/channels/telegram/controllers/TelegramPermissionController';
+} from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionController';
 import { config } from '../../../src/config/index';
 import { PermissionService } from '../../../src/services/PermissionService';
 import { HostIdentityService } from '../../../src/services/HostIdentityService';

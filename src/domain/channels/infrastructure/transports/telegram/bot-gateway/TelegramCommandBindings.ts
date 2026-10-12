@@ -13,8 +13,8 @@
  * handles them for every surface, including Telegram.
  */
 import type { Context } from 'grammy';
-import type { TelegramCommandRoutingServiceDeps } from '../../../../../../gateways/channels/telegram/TelegramCommandRoutingService.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import type { TelegramCommandRoutingServiceDeps } from '../TelegramCommandRoutingService.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { createSurfaceResponse } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
 import type { SurfaceResponse } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
 

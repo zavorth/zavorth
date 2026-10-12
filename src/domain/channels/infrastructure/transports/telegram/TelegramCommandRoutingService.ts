@@ -3,20 +3,20 @@ import type { ParsedCommand } from '../../../../../channels/commands/ChannelComm
 import {
   GatewayMemoryCommandRouter,
   type GatewayMemoryCommandRouterDeps,
-} from '../../../../../gateways/channels/telegram/bot-gateway/GatewayMemoryCommandRouter.js';
+} from './bot-gateway/GatewayMemoryCommandRouter.js';
 import {
   GatewayPermissionBroker,
   type GatewayPermissionBrokerDeps,
-} from '../../../../../gateways/channels/telegram/bot-gateway/GatewayPermissionBroker.js';
+} from './bot-gateway/GatewayPermissionBroker.js';
 import {
   GatewaySchedulerCommandRouter,
   type GatewaySchedulerCommandRouterDeps,
-} from '../../../../../gateways/channels/telegram/bot-gateway/GatewaySchedulerCommandRouter.js';
+} from './bot-gateway/GatewaySchedulerCommandRouter.js';
 import {
   TELEGRAM_FUN_COMMANDS,
   TELEGRAM_GROUP_ADMIN_BINDINGS,
   TELEGRAM_PRIVATE_BINDINGS,
-} from '../../../../../gateways/channels/telegram/bot-gateway/TelegramCommandBindings.js';
+} from './bot-gateway/TelegramCommandBindings.js';
 
 
 type ZavorthBridgeWindowAction = 'focus' | 'approve-visible-step' | 'paste-and-submit';

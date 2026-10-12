@@ -1,10 +1,10 @@
-import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
-import type { DiscordGateway } from '../gateways/channels/discord/DiscordGateway.js';
-import type { DiscordBridgeGateway } from '../gateways/channels/discord/DiscordBridgeGateway.js';
-import type { WhatsAppGateway } from '../gateways/channels/whatsapp/WhatsAppGateway.js';
+import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
+import type { DiscordGateway } from '../domain/channels/infrastructure/transports/discord/DiscordGateway.js';
+import type { DiscordBridgeGateway } from '../domain/channels/infrastructure/transports/discord/DiscordBridgeGateway.js';
+import type { WhatsAppGateway } from '../domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { InstagramGateway } from '../gateways/channels/instagram/InstagramGateway.js';
-import type { SlackGateway } from '../gateways/channels/slack/SlackGateway.js';
+import type { SlackGateway } from '../domain/channels/infrastructure/transports/slack/SlackGateway.js';
 import type { SignalGateway } from '../gateways/channels/signal/SignalGateway.js';
 import type { IMessageGateway } from '../gateways/channels/imessage/IMessageGateway.js';
 import type { TeamsGateway } from '../gateways/channels/teams/TeamsGateway.js';

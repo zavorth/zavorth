@@ -4,7 +4,7 @@ import { SkillLibraryPresentationService } from '../../../../../../services/Skil
 import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
 import { UniversalSkillBridgeActivationService } from '../../../../../../services/UniversalSkillBridgeActivationService.js';
 import { buildReportSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 type TelegramSkillCatalogControllerDeps = {
   skillMcpSidecarService?: Pick<SkillMcpSidecarService, 'renderReport'>;

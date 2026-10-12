@@ -1,6 +1,6 @@
 import { logger } from '../../../../logger.js';
 import type { RuntimeCapabilityBootContext } from '../../../../contracts/runtime/RuntimeCapabilityDescriptor.js';
-import type { WhatsAppGateway } from '../../../../gateways/channels/whatsapp/WhatsAppGateway.js';
+import type { WhatsAppGateway } from './whatsapp/WhatsAppGateway.js';
 
 export type WhatsAppBridgeAutostartLog = RuntimeCapabilityBootContext['log'];
 

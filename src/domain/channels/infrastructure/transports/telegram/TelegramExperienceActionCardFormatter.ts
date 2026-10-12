@@ -8,7 +8,7 @@ import {
   defaultTelegramExperienceActionCardRegistry,
   type TelegramExperienceActionCardRegistry,
   type TelegramExperienceCallbackScope,
-} from '../../../../../gateways/channels/telegram/TelegramExperienceActionCardRegistry.js';
+} from './TelegramExperienceActionCardRegistry.js';
 
 export type TelegramExperienceCardMessage = {
   text: string;

@@ -101,6 +101,7 @@ export function buildChannelConfig(projectRoot: string) {
     whatsappPhoneNumberId: getEnv('WHATSAPP_PHONE_NUMBER_ID'),
     whatsappAccessToken: getEnv('WHATSAPP_ACCESS_TOKEN'),
     whatsappWebhookVerifyToken: getEnv('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
+    whatsappAppSecret: getEnv('WHATSAPP_APP_SECRET'),
     whatsappAllowedChatIds: parseList(getEnv('WHATSAPP_ALLOWED_CHAT_IDS')),
     whatsappSessionDir: getEnv('WHATSAPP_SESSION_DIR'),
     whatsappOutboxDir: getEnv('WHATSAPP_OUTBOX_DIR', path.resolve(projectRoot, 'data', 'whatsapp-bridge', 'outbox')),

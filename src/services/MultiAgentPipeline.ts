@@ -17,6 +17,10 @@ import type {
   PipelineRuntime,
   WorkflowStage,
 } from '../domain/execution/infrastructure/multi-agent-pipeline/MultiAgentPipelineTypes.js';
+import {
+  replyWorkflowOperationalSurfaceResponse,
+  replyWorkflowStageSurfaceResponse,
+} from '../domain/channels/infrastructure/transports/telegram/TelegramWorkflowSurfaceResponses.js';
 
 import { asErrorLike } from '../utils/errorLike';
 
@@ -54,6 +58,10 @@ export class MultiAgentPipeline {
       workflowPlanner: this.workflowPlanner,
       presentation: this.presentation,
       taskSupport: this.taskSupport,
+      surfaceReplies: {
+        replyWorkflowOperationalSurfaceResponse,
+        replyWorkflowStageSurfaceResponse,
+      },
     });
   }
 

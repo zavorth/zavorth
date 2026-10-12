@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../../config/index.js';
 import { buildCapabilityProvisionHint, isCapabilityUnavailableError } from '../../../../../services/OptionalCapabilityGuard.js';
-import { AudioHandler } from '../../../../../gateways/channels/telegram/AudioHandler.js';
+import { AudioHandler } from './AudioHandler.js';
 const TELEGRAM_MAX_LENGTH = 4096;
 
 export interface OutputResult {

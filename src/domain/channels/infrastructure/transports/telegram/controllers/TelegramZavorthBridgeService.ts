@@ -4,21 +4,21 @@ import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthB
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
 import { PermissionService } from '../../../../../../services/PermissionService.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import { TelegramZavorthBridgeSessionBridgeService } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeSessionBridgeService.js';
+import { TelegramZavorthBridgeSessionBridgeService } from './TelegramZavorthBridgeSessionBridgeService.js';
 import {
   TelegramZavorthBridgeWindowBridgeService,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeWindowBridgeService.js';
+} from './TelegramZavorthBridgeWindowBridgeService.js';
 import type {
   AgentBridgeManagerLike,
   ZavorthBridgeCompanionBridgeLike,
   ZavorthBridgeWindowAutomatorLike,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeTypes.js';
+} from './TelegramZavorthBridgeTypes.js';
 
 export type {
   AgentBridgeManagerLike,
   ZavorthBridgeCompanionBridgeLike,
   ZavorthBridgeWindowAutomatorLike,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeTypes.js';
+} from './TelegramZavorthBridgeTypes.js';
 
 type TelegramZavorthBridgeServiceDeps = {
   taskManager: Pick<TaskManager, 'advanceState' | 'getTask'>;

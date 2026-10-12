@@ -506,8 +506,20 @@ export async function handleControlPlatformRoutes(
       return true;
     }
 
-    const body = await deps.readJsonBody(req);
-    const result = await deps.whatsappIngressGateway.handleWebhookEvent({ body });
+    const rawBody = await deps.readRawBody(req);
+    let body: Record<string, unknown> = {};
+    try {
+      body = rawBody.trim() ? (JSON.parse(rawBody) as Record<string, unknown>) : {};
+    } catch (error: unknown) {
+      deps.writeJson(res, { ok: false, error: 'Payload JSON invalid to webhook do WhatsApp.' }, 400);
+      return true;
+    }
+
+    const result = await deps.whatsappIngressGateway.handleWebhookEvent({
+      headers: req.headers,
+      rawBody,
+      body,
+    });
     deps.writeJson(res, result.body, result.statusCode);
     return true;
   }

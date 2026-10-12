@@ -85,7 +85,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'telegram',
     label: 'Telegram',
     preferredOrder: 2,
-    gatewayTarget: 'src/gateways/channels/telegram',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/telegram',
     requiredEnvKeys: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS'],
     allowlistEnvKeys: ['TELEGRAM_ALLOWED_USER_IDS', 'TELEGRAM_ALLOWED_CHAT_IDS'],
     capabilities: {
@@ -106,7 +106,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'discord',
     label: 'Discord',
     preferredOrder: 3,
-    gatewayTarget: 'src/gateways/channels/discord/DiscordGateway.ts',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/discord/DiscordGateway.ts',
     requiredEnvKeys: ['DISCORD_BOT_TOKEN'],
     allowlistEnvKeys: ['DISCORD_ALLOWED_GUILD_IDS', 'DISCORD_ALLOWED_CHANNEL_IDS'],
     capabilities: {
@@ -130,7 +130,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'slack',
     label: 'Slack',
     preferredOrder: 4,
-    gatewayTarget: 'src/gateways/channels/slack/SlackGateway.ts',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/slack/SlackGateway.ts',
     requiredEnvKeys: ['SLACK_BOT_TOKEN'],
     allowlistEnvKeys: ['SLACK_ALLOWED_CHANNEL_IDS'],
     capabilities: {

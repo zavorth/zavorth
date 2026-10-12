@@ -12,7 +12,7 @@ import { PermissionService } from '@zavorth/services/PermissionService.js';
 
 import { SmartOutputService } from '@zavorth/services/SmartOutputService.js';
 import { TenantContextService } from '@zavorth/services/TenantContextService.js';
-import { ZavorthBridgeWindowAutomatorLike } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeService.js';
+import { ZavorthBridgeWindowAutomatorLike } from './TelegramZavorthBridgeService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 type BotApiLike = Api;
 

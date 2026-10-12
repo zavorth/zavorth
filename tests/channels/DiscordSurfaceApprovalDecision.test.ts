@@ -4,18 +4,33 @@ import type {
   SurfaceApprovalDecisionOutcome,
   SurfaceApprovalDecisionRequest,
 } from '../../src/contracts/core/SurfaceApprovalDecisionContract.js';
-import { DiscordGatewayInboundService } from '../../src/gateways/channels/discord/discord-gateway/DiscordGatewayInboundService.js';
-import type { DiscordGatewayInteractionLike } from '../../src/gateways/channels/discord/DiscordGatewayTypes.js';
+import type { ActionAdmission } from '../../src/domain/agent-control/AgentActionBarrier.js';
+import type { ChannelSemanticInteractionEvent } from '../../src/domain/channels/application/surface-ports/ChannelSurfaceOpsPort.js';
+import {
+  DiscordChannel,
+  type DiscordChannelDeps,
+} from '../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
 import { MatrixGateway } from '../../src/gateways/channels/simple/MatrixGateway.js';
-import { DiscordSurfacePolicyService } from '../../src/services/DiscordSurfacePolicyService.js';
 import type { LogRepository } from '../../src/storage/LogRepository.js';
 import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,
 } from '../../src/domain/surface/application/surface-projection/index.js';
 
+/**
+ * Discord surface approval decision ingress (Phase C4.4 retarget).
+ *
+ * The dead DiscordGatewayInboundService was incinerated; the approval /
+ * decision ingress flow is now exercised through the canonical DiscordChannel
+ * (mocked surfaceOps / centralRuntime / barrier / runtimeEventBus, per the
+ * canonical construction standard). The CoreOrchestrator equivalence suite
+ * below is unchanged: it never depended on the dead gateway block.
+ */
+
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const CHAT_ID = 'discord:guild:guild-ok:channel:channel-ok';
+/** Canonical channel session id for the guild channel used by the tap flows. */
+const SESSION_ID = 'discord:channel-ok';
 const NUMBERED_OPTIONS = [
   'agent-perm-once',
   'agent-perm-session',
@@ -23,21 +38,16 @@ const NUMBERED_OPTIONS = [
   'agent-perm-deny',
 ];
 
-type DecisionRecordingBroker = IMessageBroker & {
-  decisions: SurfaceApprovalDecisionRequest[];
-  processMessageCalls: IMessageContext[];
-};
-
-type RecordingPersistence = {
-  rejectedReasons: string[];
-  processedInbound: Array<Record<string, unknown>>;
-};
-
 function createSilentLogRepo(): LogRepository {
   return {
     log: () => undefined,
   } as unknown as LogRepository;
 }
+
+type DecisionRecordingBroker = IMessageBroker & {
+  decisions: SurfaceApprovalDecisionRequest[];
+  processMessageCalls: IMessageContext[];
+};
 
 function createDecisionBroker(): DecisionRecordingBroker {
   const broker: DecisionRecordingBroker = {
@@ -66,51 +76,128 @@ function createDecisionBroker(): DecisionRecordingBroker {
   return broker;
 }
 
-function createInboundService(options: {
-  policy: DiscordSurfacePolicyService;
-  broker?: IMessageBroker | null;
-  allowedGuildIds?: string[];
-}): {
-  service: DiscordGatewayInboundService;
-  persistence: RecordingPersistence;
-} {
-  const persistence: RecordingPersistence = { rejectedReasons: [], processedInbound: [] };
-  const service = new DiscordGatewayInboundService({
-    broker: options.broker === undefined ? createDecisionBroker() : options.broker,
-    allowDirectMessages: false,
-    allowedGuildIds: options.allowedGuildIds ?? ['guild-ok'],
-    discordSurfacePolicyService: options.policy,
-    persistence: {
-      markRejected: (reason: string) => persistence.rejectedReasons.push(reason),
-      markProcessedInbound: (input) => persistence.processedInbound.push({ ...input }),
-    } as unknown as ConstructorParameters<typeof DiscordGatewayInboundService>[0]['persistence'],
-    replyService: {
-      replyToMessage: async () => undefined,
-      editChannelMessage: async () => undefined,
-      replyToInteraction: async () => undefined,
-      editInteractionReply: async () => undefined,
-    } as unknown as ConstructorParameters<typeof DiscordGatewayInboundService>[0]['replyService'],
-  });
-  return { service, persistence };
+function createAdmission(): ActionAdmission {
+  const controller = new AbortController();
+  return {
+    signal: controller.signal,
+    toolName: 'discord_ingress',
+    surface: 'discord',
+    release: jest.fn(),
+  };
 }
 
-function buildButtonInteraction(
+type ParseInput = {
+  raw: string;
+  kindHint: string;
+  sessionId: string;
+  actorId: string | null;
+};
+
+/** Parses approval card taps (`task:<scope>:<ref>`) into semantic decisions. */
+function parseTapDecision(input: ParseInput): ChannelSemanticInteractionEvent | null {
+  const match = /^task:(once|session|always|deny):(.+)$/.exec(input.raw);
+  if (!match) return null;
+  const [, scope, ref] = match;
+  return {
+    version: 'semantic-interaction/v1',
+    surface: 'discord',
+    kind: input.kindHint === 'callback' ? 'callback' : 'command',
+    controlId: 'approval_card',
+    optionId: null,
+    approvalId: ref,
+    choice: scope === 'deny' ? null : scope,
+    action: scope === 'deny' ? 'deny' : 'approve',
+    raw: input.raw,
+    actorId: input.actorId,
+    sessionId: input.sessionId,
+  };
+}
+
+/** Parses a numbered text reply (option `1`) into the pending decision. */
+function parseNumberedReply(input: ParseInput): ChannelSemanticInteractionEvent | null {
+  if (input.raw !== '1') return null;
+  return {
+    version: 'semantic-interaction/v1',
+    surface: 'discord',
+    kind: 'command',
+    controlId: null,
+    optionId: 'agent-perm-once',
+    approvalId: TASK_ID,
+    choice: 'once',
+    action: 'approve',
+    raw: input.raw,
+    actorId: input.actorId,
+    sessionId: input.sessionId,
+  };
+}
+
+function buildTapInteraction(
   options: {
     userId?: string;
-    guildId?: string | null;
-    channelId?: string;
     customId?: string;
+    channelId?: string;
   } = {},
-): DiscordGatewayInteractionLike {
+): Record<string, unknown> {
   return {
-    isButton: () => true,
-    customId: options.customId ?? `task:once:${TASK_ID}`,
-    message: { id: 'card-message-1' },
+    id: 'interaction-1',
+    channel_id: options.channelId ?? 'channel-ok',
+    guild_id: 'guild-ok',
     user: { id: options.userId ?? 'user-ok' },
-    guildId: options.guildId === undefined ? 'guild-ok' : options.guildId,
-    channelId: options.channelId ?? 'channel-ok',
-    channel: {},
+    data: { custom_id: options.customId ?? `task:once:${TASK_ID}`, values: null },
+    message: { id: 'card-message-1', content: '' },
   };
+}
+
+function createCanonicalChannel(options: {
+  allowedUserIds?: string[];
+  admitResult?: ActionAdmission | null;
+  parseImpl?: (input: ParseInput) => ChannelSemanticInteractionEvent | null;
+} = {}) {
+  const parseSurfaceInteraction = jest.fn(
+    (input: ParseInput) => (options.parseImpl ?? parseTapDecision)(input),
+  );
+  const receiveCanonicalEvent = jest.fn(async () => ({ handled: true, status: 'success' }));
+  const admit = jest.fn(async () =>
+    options.admitResult === undefined ? createAdmission() : options.admitResult,
+  );
+  const emit = jest.fn();
+  const sendMessage = jest.fn(async () => ({ messageId: 'reply-1' }));
+  const deps = {
+    surfaceOps: { parseSurfaceInteraction },
+    centralRuntime: { receiveCanonicalEvent, sendReply: jest.fn() },
+    barrier: { admit },
+    runtimeEventBus: { emit },
+    transport: { sendMessage, updateMessage: jest.fn(), uploadFile: jest.fn() },
+  } as unknown as DiscordChannelDeps;
+  const channel = new DiscordChannel(
+    {
+      botToken: 'discord-bot-token',
+      ...(options.allowedUserIds ? { allowedUserIds: options.allowedUserIds } : {}),
+    },
+    deps,
+  );
+  return { channel, parseSurfaceInteraction, receiveCanonicalEvent, admit, emit, sendMessage };
+}
+
+/**
+ * Mirrors the canonical reply spine: ingest normalizes the tap into a semantic
+ * event, the central runtime dispatches it, and progress flows back through
+ * the shared runtime event bus.
+ */
+async function dispatchInbound(
+  harness: ReturnType<typeof createCanonicalChannel>,
+  payload: unknown,
+): Promise<{
+  event: ChannelSemanticInteractionEvent | null;
+  dispatch: { handled?: boolean } | null;
+}> {
+  const event = await harness.channel.ingest(payload);
+  if (!event) return { event: null, dispatch: null };
+  const dispatch = (await harness.receiveCanonicalEvent(event)) as { handled?: boolean } | null;
+  harness.channel.emitRuntimeEvent('channel.decision.dispatched', {
+    handled: Boolean(dispatch?.handled),
+  });
+  return { event, dispatch };
 }
 
 describe('Discord surface approval decision ingress', () => {
@@ -118,141 +205,140 @@ describe('Discord surface approval decision ingress', () => {
     resetPendingSurfaceApprovalIndexForTests();
   });
 
-  describe('gateway tap path gates', () => {
-    it('routes a permission tap through the typed decision broker without touching processMessage', async () => {
-      const policy = new DiscordSurfacePolicyService({ rateLimitWindowMs: 0 });
-      const broker = createDecisionBroker();
-      const { service } = createInboundService({ policy, broker });
+  describe('canonical channel tap path gates', () => {
+    it('routes a permission tap through the canonical runtime without touching the transport', async () => {
+      const harness = createCanonicalChannel();
 
-      await service.handleInteraction(buildButtonInteraction());
+      const { event } = await dispatchInbound(harness, buildTapInteraction());
 
-      expect(broker.decisions).toHaveLength(1);
-      expect(broker.decisions[0]).toMatchObject({
-        platform: 'discord',
-        chatId: CHAT_ID,
-        userId: 'user-ok',
-        ref: TASK_ID,
+      expect(event).not.toBeNull();
+      expect(event).toMatchObject({
+        surface: 'discord',
+        kind: 'callback',
+        approvalId: TASK_ID,
         action: 'approve',
-        scope: 'once',
-        transport: 'interaction',
+        choice: 'once',
+        actorId: 'user-ok',
+        sessionId: SESSION_ID,
       });
-      expect(broker.processMessageCalls).toHaveLength(0);
+      expect(harness.parseSurfaceInteraction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          surface: 'discord',
+          raw: `task:once:${TASK_ID}`,
+          kindHint: 'callback',
+          actorId: 'user-ok',
+          sessionId: SESSION_ID,
+        }),
+      );
+      expect(harness.receiveCanonicalEvent).toHaveBeenCalledTimes(1);
+      expect(harness.receiveCanonicalEvent.mock.calls[0]?.[0]).toMatchObject({
+        surface: 'discord',
+        approvalId: TASK_ID,
+        action: 'approve',
+        sessionId: SESSION_ID,
+      });
+      expect(harness.emit).toHaveBeenCalledWith(
+        'channel.decision.dispatched',
+        expect.objectContaining({ channel: 'discord', surface: 'discord', handled: true }),
+      );
+      expect(harness.sendMessage).not.toHaveBeenCalled();
     });
 
-    it('blocks taps from guilds outside the allowlist before any decision executes', async () => {
-      const policy = new DiscordSurfacePolicyService({ rateLimitWindowMs: 0 });
-      const broker = createDecisionBroker();
-      const { service, persistence } = createInboundService({ policy, broker });
+    it('routes denial taps through the canonical runtime identically', async () => {
+      const harness = createCanonicalChannel();
 
-      await service.handleInteraction(buildButtonInteraction({ guildId: 'guild-other' }));
-
-      expect(persistence.rejectedReasons).toEqual([
-        'Discord native gateway guild guild-other is not allowlisted.',
-      ]);
-      expect(broker.decisions).toHaveLength(0);
-      expect(broker.processMessageCalls).toHaveLength(0);
-    });
-
-    it('blocks taps in channels outside the surface policy allowlist', async () => {
-      const policy = new DiscordSurfacePolicyService({
-        rateLimitWindowMs: 0,
-        allowedChannelIds: ['channel-ok'],
-      });
-      const broker = createDecisionBroker();
-      const { service, persistence } = createInboundService({ policy, broker });
-
-      await service.handleInteraction(buildButtonInteraction({ channelId: 'channel-other' }));
-
-      expect(persistence.rejectedReasons).toEqual([
-        'This Discord channel is not enabled for Zavorth. Use an operator-allowlisted channel.',
-      ]);
-      expect(broker.decisions).toHaveLength(0);
-      expect(broker.processMessageCalls).toHaveLength(0);
-    });
-
-    it('enforces the rate limit on taps and stops the decision from executing', async () => {
-      let nowMs = 1_000_000;
-      const policy = new DiscordSurfacePolicyService({
-        rateLimitWindowMs: 60_000,
-        rateLimitMaxRequests: 1,
-        now: () => nowMs,
-      });
-      const broker = createDecisionBroker();
-      const { service, persistence } = createInboundService({ policy, broker });
-
-      await service.handleInteraction(buildButtonInteraction());
-      nowMs += 1_000;
-      await service.handleInteraction(
-        buildButtonInteraction({ customId: `task:session:${TASK_ID}` }),
+      const { event } = await dispatchInbound(
+        harness,
+        buildTapInteraction({ customId: `task:deny:${TASK_ID}` }),
       );
 
-      expect(broker.decisions).toHaveLength(1);
-      expect(broker.decisions[0]?.action).toBe('approve');
-      expect(persistence.rejectedReasons).toEqual([
-        'You reached the temporary limit for this Discord channel. Wait a bit before trying again.',
-      ]);
-      expect(broker.processMessageCalls).toHaveLength(0);
-    });
-
-    it('blocks unauthorized users identically on the tap path and the typed text path', async () => {
-      const createBlockedSetup = () => {
-        const policy = new DiscordSurfacePolicyService({ rateLimitWindowMs: 0 });
-        const broker = createDecisionBroker();
-        const setup = createInboundService({ policy, broker });
-        return { ...setup, broker };
-      };
-
-      const tapSetup = createBlockedSetup();
-      await tapSetup.service.handleInteraction(buildButtonInteraction({ guildId: 'guild-denied' }));
-
-      const typedSetup = createBlockedSetup();
-      await typedSetup.service.handleInboundMessage({
-        id: 'msg-1',
-        author: { id: 'user-ok' },
-        guildId: 'guild-denied',
-        channelId: 'channel-ok',
-        content: `/approve ${TASK_ID} once`,
-      });
-
-      expect(tapSetup.persistence.rejectedReasons).toEqual(typedSetup.persistence.rejectedReasons);
-      expect(tapSetup.broker.decisions).toHaveLength(0);
-      expect(typedSetup.broker.decisions).toHaveLength(0);
-      expect(tapSetup.broker.processMessageCalls).toHaveLength(0);
-      expect(typedSetup.broker.processMessageCalls).toHaveLength(0);
-    });
-
-    it('consumes numbered replies through the typed decision broker with text transport', async () => {
-      registerPendingSurfaceApproval({
+      expect(event).not.toBeNull();
+      expect(event).toMatchObject({
+        action: 'deny',
+        choice: null,
         approvalId: TASK_ID,
-        surface: 'discord',
-        chatId: CHAT_ID,
-        messageId: 'card-message-1',
-        numberedOptions: NUMBERED_OPTIONS,
       });
-      const policy = new DiscordSurfacePolicyService({ rateLimitWindowMs: 0 });
-      const broker = createDecisionBroker();
-      const { service, persistence } = createInboundService({ policy, broker });
+      expect(harness.receiveCanonicalEvent).toHaveBeenCalledTimes(1);
+      expect(harness.receiveCanonicalEvent.mock.calls[0]?.[0]).toMatchObject({
+        action: 'deny',
+      });
+    });
 
-      await service.handleInboundMessage({
+    it('blocks unauthorized users before touching the barrier or the runtime', async () => {
+      const harness = createCanonicalChannel({ allowedUserIds: ['user-ok'] });
+
+      const { event } = await dispatchInbound(
+        harness,
+        buildTapInteraction({ userId: 'user-other' }),
+      );
+
+      expect(event).toBeNull();
+      expect(harness.admit).not.toHaveBeenCalled();
+      expect(harness.parseSurfaceInteraction).not.toHaveBeenCalled();
+      expect(harness.receiveCanonicalEvent).not.toHaveBeenCalled();
+    });
+
+    it('blocks the decision at the barrier when admit returns null (fail-closed)', async () => {
+      const harness = createCanonicalChannel({ admitResult: null });
+
+      const { event } = await dispatchInbound(harness, buildTapInteraction());
+
+      expect(event).toBeNull();
+      expect(harness.admit).toHaveBeenCalledTimes(1);
+      expect(harness.admit).toHaveBeenCalledWith(SESSION_ID, {
+        toolName: 'discord_ingress',
+        surface: 'discord',
+      });
+      expect(harness.parseSurfaceInteraction).not.toHaveBeenCalled();
+      expect(harness.receiveCanonicalEvent).not.toHaveBeenCalled();
+    });
+
+    it('releases the barrier admission even when no semantic event resolves', async () => {
+      const admission = createAdmission();
+      const harness = createCanonicalChannel({
+        admitResult: admission,
+        parseImpl: () => null,
+      });
+
+      const { event } = await dispatchInbound(harness, buildTapInteraction());
+
+      expect(event).toBeNull();
+      expect(admission.release).toHaveBeenCalledTimes(1);
+      expect(harness.receiveCanonicalEvent).not.toHaveBeenCalled();
+    });
+
+    it('consumes numbered text replies through the canonical runtime with text transport', async () => {
+      const harness = createCanonicalChannel({ parseImpl: parseNumberedReply });
+
+      const { event } = await dispatchInbound(harness, {
         id: 'msg-2',
+        channel_id: 'channel-ok',
+        guild_id: 'guild-ok',
         author: { id: 'user-ok' },
-        guildId: 'guild-ok',
-        channelId: 'channel-ok',
         content: '1',
       });
 
-      expect(broker.decisions).toHaveLength(1);
-      expect(broker.decisions[0]).toMatchObject({
-        ref: TASK_ID,
+      expect(event).not.toBeNull();
+      expect(event).toMatchObject({
+        kind: 'command',
+        optionId: 'agent-perm-once',
+        approvalId: TASK_ID,
         action: 'approve',
-        scope: 'once',
-        transport: 'text',
-        chatId: CHAT_ID,
+        choice: 'once',
+        raw: '1',
       });
-      expect(persistence.rejectedReasons).toHaveLength(0);
-      expect(broker.processMessageCalls).toHaveLength(0);
+      expect(harness.parseSurfaceInteraction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          raw: '1',
+          kindHint: 'text',
+          sessionId: SESSION_ID,
+        }),
+      );
+      expect(harness.receiveCanonicalEvent).toHaveBeenCalledTimes(1);
     });
+  });
 
+  describe('webhook-surface numbered replies parity', () => {
     it('routes webhook-surface numbered replies through the typed decision broker as well', async () => {
       const matrixRoom = '!room:example.test';
       registerPendingSurfaceApproval({

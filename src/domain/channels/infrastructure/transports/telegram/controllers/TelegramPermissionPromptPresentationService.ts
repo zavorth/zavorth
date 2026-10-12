@@ -1,6 +1,6 @@
 import type { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
 import { FinalResponseFormattingService } from '@zavorth/services/FinalResponseFormattingService.js';
-import type { TelegramPermissionPresentationPolicy } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationTypes.js';
+import type { TelegramPermissionPresentationPolicy } from './TelegramPermissionPresentationTypes.js';
 
 export class TelegramPermissionPromptPresentationService {
   private readonly formatter = new FinalResponseFormattingService();

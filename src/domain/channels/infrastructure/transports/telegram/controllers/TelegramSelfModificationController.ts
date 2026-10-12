@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { config } from '@zavorth/config/index.js';
-import { t } from '../../../../../../gateways/channels/telegram/i18n.js';
+import { t } from '../i18n.js';
 import { Task } from '@zavorth/contracts/TaskContract.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
@@ -9,7 +9,7 @@ import {
   SelfModificationCommandService,
 } from '@zavorth/services/SelfModificationCommandService.js';
 import type { SelfmodPathCheckContext } from '@zavorth/services/selfmod-command/SelfModificationPathPolicyService.js';
-import { TelegramSelfModificationExecutionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramSelfModificationExecutionService.js';
+import { TelegramSelfModificationExecutionService } from './TelegramSelfModificationExecutionService.js';
 
 type PersistTaskFn = (task: Task) => void;
 
@@ -157,7 +157,7 @@ export class TelegramSelfModificationController {
       'Approve via the card buttons or /approve <permission_id>.',
       '',
       'Examples:',
-      '/selfmod src/telegram/AuthGuard.ts -- also block /selfmod for vice-owner',
+      '/selfmod src/domain/channels/infrastructure/transports/telegram/AuthGuard.ts -- also block /selfmod for vice-owner',
       '/selfmod goal -- create a new capability for on-demand media',
     ].join('\n');
   }

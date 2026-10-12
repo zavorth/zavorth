@@ -8,7 +8,7 @@ import {
 import { SecurityLockService } from '@zavorth/services/SecurityLockService.js';
 
 import { SystemCleanupService } from '@zavorth/services/SystemCleanupService.js';
-import { t } from '../../../../../../gateways/channels/telegram/i18n.js';
+import { t } from '../i18n.js';
 import { logger } from '../../../../../../logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 export class TelegramSecurityController {

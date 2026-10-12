@@ -12,7 +12,7 @@ import {
   type RuntimeOfficialRemoteRolloutCandidateId,
 } from '@zavorth/runtime/access/RuntimeOfficialRemoteAccessService.js';
 import { SidecarStatusService } from '@zavorth/services/SidecarStatusService.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 import { AutoRepairService } from '@zavorth/services/AutoRepairService.js';
 import { SupervisedRuntimeService } from '@zavorth/services/SupervisedRuntimeService.js';

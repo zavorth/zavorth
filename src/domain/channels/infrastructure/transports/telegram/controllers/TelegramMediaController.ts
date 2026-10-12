@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
 import { config } from '@zavorth/config/index.js';
-import { t } from '../../../../../../gateways/channels/telegram/i18n.js';
+import { t } from '../i18n.js';
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
 import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
 import {
@@ -14,13 +14,13 @@ import {
   isCapabilityUnavailableError,
   loadOptionalDependency,
 } from '@zavorth/services/OptionalCapabilityGuard.js';
-import { AudioHandler, type AudioTranscriptionResult } from '../../../../../../gateways/channels/telegram/AudioHandler.js';
+import { AudioHandler, type AudioTranscriptionResult } from '../AudioHandler.js';
 
-import { logEchoTrace } from '../../../../../../gateways/channels/telegram/EchoTrace.js';
+import { logEchoTrace } from '../EchoTrace.js';
 import { VideoHandler } from '../../../../../../services/media/VideoHandler.js';
 import { EchoOutputStageService } from '@zavorth/services/EchoOutputStageService.js';
 import { safeFetch } from '@zavorth/security/SafeFetchService.js';
-import { TelegramOpsInsightPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsInsightPresentationService.js';
+import { TelegramOpsInsightPresentationService } from './TelegramOpsInsightPresentationService.js';
 import { wrapUntrustedContent } from '@zavorth/security/UntrustedContent.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import {

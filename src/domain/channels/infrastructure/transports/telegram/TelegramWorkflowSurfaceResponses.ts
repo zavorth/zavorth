@@ -3,7 +3,7 @@ import {
   buildOperationalSurfaceResponse,
   buildWorkflowStageSurfaceResponse,
 } from '../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from './TelegramSurfaceResponseSender.js';
 
 export type TelegramWorkflowSurfaceReceiptStatus =
   | 'allowed'

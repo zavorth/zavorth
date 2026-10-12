@@ -2,13 +2,13 @@ import { Context, InlineKeyboard } from 'grammy';
 import {
   TelegramHubContentService,
   type TelegramHubContentServiceDeps,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramHubContentService.js';
-import { TelegramHubHeroService } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubHeroService.js';
+} from './TelegramHubContentService.js';
+import { TelegramHubHeroService } from './TelegramHubHeroService.js';
 
-import { TelegramHubKeyboardService } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubKeyboardService.js';
-import { HubRecipeKind, HubSection } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubTypes.js';
+import { TelegramHubKeyboardService } from './TelegramHubKeyboardService.js';
+import { HubRecipeKind, HubSection } from './TelegramHubTypes.js';
 
-export type { HubRecipeKind, HubSection } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubTypes.js';
+export type { HubRecipeKind, HubSection } from './TelegramHubTypes.js';
 
 export type TelegramHubRenderServiceDeps = TelegramHubContentServiceDeps;
 

@@ -9,7 +9,7 @@ import type {
 } from '../../../../../../runtime/workflows/WorkflowRunService.js';
 import { TaskWorkflowRouteOutcomeService } from '../../../../../../runtime/context/TaskWorkflowRouteOutcomeService.js';
 
-import { TelegramTaskWorkflowWorkspaceContextBuilder } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskWorkflowWorkspaceContextBuilder.js';
+import { TelegramTaskWorkflowWorkspaceContextBuilder } from './TelegramTaskWorkflowWorkspaceContextBuilder.js';
 
 export type TelegramWorkspaceLearnedRoute = {
   executor: string;

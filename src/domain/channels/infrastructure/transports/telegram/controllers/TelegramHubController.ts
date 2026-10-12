@@ -5,8 +5,8 @@ import { PermissionRequest, PermissionStatus } from '../../../../../../contracts
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
 import { SkillMcpSidecarService } from '../../../../../../services/SkillMcpSidecarService.js';
-import { TelegramHubActionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubActionService.js';
-import { HubSection, TelegramHubRenderService } from '../../../../../../gateways/channels/telegram/controllers/TelegramHubRenderService.js';
+import { TelegramHubActionService } from './TelegramHubActionService.js';
+import { HubSection, TelegramHubRenderService } from './TelegramHubRenderService.js';
 import { ZavorthFirstRunHumanOnboardingService } from '../../../../../../services/ZavorthFirstRunHumanOnboardingService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike';
 

@@ -1397,12 +1397,13 @@ export function ZavorthControlCanvasPanel({
       const targetSel = effectiveInspectedElement?.selector || null;
       const targetFl = diffFilename || 'src/components/CanvasPreview.tsx';
 
+      // Anchor pin cleanly at the top-left corner of the target node (Linear / Figma standard)
       const xPercent = effectiveInspectedElement.dimensions?.x !== undefined
-        ? Math.max(2, Math.min(98, Math.round(((effectiveInspectedElement.dimensions.x + ((effectiveInspectedElement.dimensions.width || 100) / 2)) / 800) * 100)))
-        : 50;
+        ? Math.max(2, Math.min(98, Math.round((effectiveInspectedElement.dimensions.x / 800) * 100)))
+        : 6;
       const yPercent = effectiveInspectedElement.dimensions?.y !== undefined
-        ? Math.max(2, Math.min(98, Math.round(((effectiveInspectedElement.dimensions.y + ((effectiveInspectedElement.dimensions.height || 40) / 2)) / 600) * 100)))
-        : 30;
+        ? Math.max(2, Math.min(98, Math.round((effectiveInspectedElement.dimensions.y / 600) * 100)))
+        : 16;
 
       const newPin: CanvasDesignPin = {
         id: `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1734,14 +1735,14 @@ export function ZavorthControlCanvasPanel({
             zIndex: isMicroInputOpen ? 60 : 45,
           }}
         >
-          {/* Technical subtle border-white/20 */}
+          {/* Technical subtle border-white/20 with generous breathing room */}
           <div
-            className="zv-bounding-box-frame absolute inset-0 border border-white/20 rounded-[1px] pointer-events-none"
+            className="zv-bounding-box-frame absolute -inset-1 border border-white/20 rounded-md pointer-events-none"
             data-testid="zv-bounding-box-frame"
           />
 
           {/* Node badge & generous Edit button header */}
-          <div className="zv-bounding-box-header-row absolute -top-12 left-0 flex flex-nowrap items-center gap-2.5 whitespace-nowrap pointer-events-auto select-none">
+          <div className="zv-bounding-box-header-row absolute -top-9 left-8 flex flex-nowrap items-center gap-2.5 whitespace-nowrap pointer-events-auto select-none">
             {/* Technical dimensions badge */}
             <div
               className="zv-bounding-box-header glass-pill flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-sans text-zinc-200 shadow-2xl"

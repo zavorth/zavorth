@@ -3,7 +3,7 @@ import { type Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { ZavorthBridgeCliAdapter } from '../../../../../../agents/ZavorthBridgeCliAdapter.js';
-import { ZavorthBridgeCompanionBridgeLike } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeService.js';
+import { ZavorthBridgeCompanionBridgeLike } from './TelegramZavorthBridgeService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type TelegramZavorthBridgeTaskExecutionServiceDeps = {

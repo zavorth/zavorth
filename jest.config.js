@@ -32,14 +32,14 @@ module.exports = {
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':
       '<rootDir>/tests/cli/mocks/$1.mock.ts',
-    // Telegram moved under gateways/channels; keep legacy test/src import paths working.
-    '^.*src/telegram/(.*)\\.js$': '<rootDir>/src/gateways/channels/telegram/$1',
-    '^.*src/telegram/(.*)$': '<rootDir>/src/gateways/channels/telegram/$1',
+    // Telegram moved to the canonical domain transport; keep legacy test/src import paths working.
+    '^.*src/telegram/(.*)\\.js$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',
+    '^.*src/telegram/(.*)$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',
     // Channel adapters moved under gateways/channels/<channel>/
     '^.*src/channels/adapters/SlackChannelAdapter(\\.js)?$':
-      '<rootDir>/src/gateways/channels/slack/SlackChannelAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter',
     '^.*src/channels/adapters/WhatsAppChannelAdapter(\\.js)?$':
-      '<rootDir>/src/gateways/channels/whatsapp/WhatsAppChannelAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/transports/whatsapp/WhatsAppChannelAdapter',
     '^.*src/channels/adapters/SignalChannelAdapter(\\.js)?$':
       '<rootDir>/src/gateways/channels/signal/SignalChannelAdapter',
     '^.*src/channels/adapters/IMessageMacBridgeAdapter(\\.js)?$':

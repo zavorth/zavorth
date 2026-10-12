@@ -1,6 +1,6 @@
 import { WhatsAppBridgeSupervisorService } from './WhatsAppBridgeSupervisorService.js';
 import { WhatsAppBridgeInboundPollerService } from './WhatsAppBridgeInboundPollerService.js';
-import type { WhatsAppGateway } from '../gateways/channels/whatsapp/WhatsAppGateway.js';
+import type { WhatsAppGateway } from '../domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
 
 let supervisor: WhatsAppBridgeSupervisorService | null = null;
 let poller: WhatsAppBridgeInboundPollerService | null = null;

@@ -7,7 +7,7 @@ import {
 import { tService, tError } from '../../../src/i18n/services.js';
 import { tSurface } from '../../../src/i18n/surface.js';
 import { tCli, tCommon, initCliLocale } from '../../../src/i18n/cli.js';
-import { t as tTelegramGateway } from '../../../src/gateways/channels/telegram/i18n.js';
+import { t as tTelegramGateway } from '../../../src/domain/channels/infrastructure/transports/telegram/i18n.js';
 import {
   formatPluginLoadTip,
   resolvePluginLoadLocale,

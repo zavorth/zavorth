@@ -6,7 +6,7 @@ import {
   PermissionStatus,
 } from '../../../../../../contracts/PermissionRequest.js';
 import { PermissionService } from '../../../../../../services/PermissionService.js';
-import { TelegramPermissionCommandService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionCommandService.js';
+import { TelegramPermissionCommandService } from './TelegramPermissionCommandService.js';
 
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
@@ -14,16 +14,16 @@ import { TelemetryRuntimeService } from '../../../../../../observability/telemet
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
 import type { WorkflowRunService } from '../../../../../../runtime/workflows/WorkflowRunService.js';
-import { TelegramZavorthBridgeController } from '../../../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgeController.js';
+import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 import {
   TelegramPermissionDecisionService,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
+} from './TelegramPermissionDecisionService.js';
 
-import { TelegramPermissionInteractionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionInteractionService.js';
+import { TelegramPermissionInteractionService } from './TelegramPermissionInteractionService.js';
 import type { ParsedPermissionCallback } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
 import { toTaskApprovalChoice } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
-import { TelegramPermissionPresentationService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
+import { TelegramPermissionPresentationService } from './TelegramPermissionPresentationService.js';
 import { PersistedPermissionPolicyService } from '../../../../../../services/approvals/PersistedPermissionPolicyService.js';
 import { TaskApprovalService } from '../../../../../../services/approvals/TaskApprovalService.js';
 import { SurfaceDecisionSpine } from '../../../../../../services/approvals/SurfaceDecisionSpine.js';
@@ -33,7 +33,7 @@ import {
 } from '../../../../../../services/approvals/HeadlessPermissionDecisionService.js';
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import type { ChannelOperatorDecisionSpineDeps } from '../../../../application/surface-ports/ChannelSurfaceOpsPort.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { config } from '../../../../../../config/index.js';
 
 type TelegramMessageEditContext = {

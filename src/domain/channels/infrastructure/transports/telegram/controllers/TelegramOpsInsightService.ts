@@ -12,8 +12,8 @@ import {
 import {
   TelegramOpsInsightPresentationService,
   type TelegramOpsSystemStatusSnapshot,
-} from '../../../../../../gateways/channels/telegram/controllers/TelegramOpsInsightPresentationService.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+} from './TelegramOpsInsightPresentationService.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 
 export type TelegramOpsInsightServiceDeps = {

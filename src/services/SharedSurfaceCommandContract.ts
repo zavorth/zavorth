@@ -4,7 +4,7 @@ import {
   TELEGRAM_FUN_COMMANDS,
   TELEGRAM_GROUP_ADMIN_BINDINGS,
   TELEGRAM_PRIVATE_BINDINGS,
-} from '../gateways/channels/telegram/bot-gateway/TelegramCommandBindings.js';
+} from '../domain/channels/infrastructure/transports/telegram/bot-gateway/TelegramCommandBindings.js';
 
 export type SharedSurfaceCommandHandler = 'dispatcher' | 'shared-service' | 'channel-local';
 export type SharedSurfaceSlashVisibility = 'none' | 'public' | 'operator';

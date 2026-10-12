@@ -8,16 +8,16 @@ import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.j
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { PermissionService } from '../../../../../../services/PermissionService.js';
 import { SmartOutputService } from '../../../../../../services/SmartOutputService.js';
-import { TelegramExecutionDirectService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionDirectService.js';
+import { TelegramExecutionDirectService } from './TelegramExecutionDirectService.js';
 import type { ToolRuntimeService } from '../../../../../../services/tools/ToolRuntimeService.js';
-import { TelegramExecutionArtifactDeliveryService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionArtifactDeliveryService.js';
-import { TelegramExecutionGatewayPlanService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionGatewayPlanService.js';
-import { TelegramExecutionGatewaySubmissionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionGatewaySubmissionService.js';
-import { TelegramExecutionLifecycleService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionLifecycleService.js';
-import { TelegramExecutionPlannedTaskService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionPlannedTaskService.js';
-import { TelegramExecutionPlanningService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionPlanningService.js';
-import { TelegramExecutionResearchService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionResearchService.js';
-import { TelegramExecutionResultService } from '../../../../../../gateways/channels/telegram/controllers/TelegramExecutionResultService.js';
+import { TelegramExecutionArtifactDeliveryService } from './TelegramExecutionArtifactDeliveryService.js';
+import { TelegramExecutionGatewayPlanService } from './TelegramExecutionGatewayPlanService.js';
+import { TelegramExecutionGatewaySubmissionService } from './TelegramExecutionGatewaySubmissionService.js';
+import { TelegramExecutionLifecycleService } from './TelegramExecutionLifecycleService.js';
+import { TelegramExecutionPlannedTaskService } from './TelegramExecutionPlannedTaskService.js';
+import { TelegramExecutionPlanningService } from './TelegramExecutionPlanningService.js';
+import { TelegramExecutionResearchService } from './TelegramExecutionResearchService.js';
+import { TelegramExecutionResultService } from './TelegramExecutionResultService.js';
 import { isExternalCommand } from '../../../../../../channels/commands/ExternalExecutorIdentity.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

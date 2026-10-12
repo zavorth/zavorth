@@ -11,13 +11,13 @@ import { persistChannelOutboxEnvelope } from '../../../../../channels/contracts/
 import { redactSecretValue } from '../../../../../security/SecretRedactionService.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
-import { DiscordCanonicalAdapter } from '../../../../../gateways/channels/discord/DiscordCanonicalAdapter.js';
+import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';
 import {
   buildDiscordChatId,
   validateDiscordSnowflakeId,
   isValidDiscordSnowflake,
   DiscordMalformedIdError,
-} from '../../../../../gateways/channels/discord/DiscordGatewayMessageHelpers.js';
+} from './DiscordGatewayMessageHelpers.js';
 
 export { DiscordMalformedIdError, validateDiscordSnowflakeId, isValidDiscordSnowflake };
 

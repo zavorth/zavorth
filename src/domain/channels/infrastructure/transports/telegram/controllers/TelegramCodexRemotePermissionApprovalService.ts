@@ -5,7 +5,7 @@ import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,
 } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 type CodexRemoteActionExecutor = Pick<CodexRemoteActionService, 'execute'>;
 

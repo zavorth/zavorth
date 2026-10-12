@@ -4,7 +4,7 @@ import type {
   SurfaceResponse,
 } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import { resolveChannelSurfaceOps } from '../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
-import { TelegramSurfaceReactionAdapter } from '../../../../../infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
+import { TelegramSurfaceReactionAdapter } from '../../../../../shared/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import { ChannelPiiRedactionService } from '../../../../../channels/security/ChannelPiiRedactionService.js';
 import { adaptMarkdownTables } from '../../../../../channels/format/ChannelTableFormatAdapter.js';
@@ -20,7 +20,7 @@ export type TelegramSurfaceReplyOptions = SurfaceRenderOptions & {
   autoReact?: boolean;
   /** Explicit list of emoji to apply after sending. */
   applyReactions?: string[];
-  streamingOptions?: import('../../../../../gateways/channels/telegram/TelegramOutputHandler.js').TelegramStreamingOptions;
+  streamingOptions?: import('./TelegramOutputHandler.js').TelegramStreamingOptions;
   measureLatency?: boolean;
 };
 

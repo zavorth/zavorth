@@ -2,11 +2,11 @@ import { Context } from 'grammy';
 import { config } from '../../../../../../../config/index.js';
 import { SmartOutputService } from '../../../../../../../services/SmartOutputService.js';
 import { WorkspaceResolver } from '../../../../../../../security/WorkspaceResolver.js';
-import { TelegramGatewayHandlerRegistrar } from '../../../../../../../gateways/channels/telegram/TelegramGatewayHandlerRegistrar.js';
+import { TelegramGatewayHandlerRegistrar } from '../../TelegramGatewayHandlerRegistrar.js';
 import type {
   BotGatewaySupportHandlerCallbacks,
   BotGatewaySupportRuntime,
-} from '../../../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupportTypes.js';
+} from '../BotGatewaySupportTypes.js';
 import {
   EXTERNAL_EXECUTOR_LABEL,
   getRuntimeAdapterRoleFromMetadata,

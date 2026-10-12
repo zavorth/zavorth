@@ -7,9 +7,9 @@ import { TrustedBoundary } from '../../../../../../security/TrustedBoundary.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/context/WorkspaceOperationalMemoryService.js';
 import { SurfaceTaskDispatchService } from '../../../../../../orchestrator/SurfaceTaskDispatchService.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
-import { TelegramTaskOrchestrationController } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskOrchestrationController.js';
-import type { TelegramTaskPreparationInput } from '../../../../../../gateways/channels/telegram/controllers/TelegramTaskPreparationService.js';
-import { TelegramSwarmController } from '../../../../../../gateways/channels/telegram/controllers/TelegramSwarmController.js';
+import { TelegramTaskOrchestrationController } from '../controllers/TelegramTaskOrchestrationController.js';
+import type { TelegramTaskPreparationInput } from '../controllers/TelegramTaskPreparationService.js';
+import { TelegramSwarmController } from '../controllers/TelegramSwarmController.js';
 import { getRuntimeCompositionRoot } from '../../../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { ContextManager } from '../../../../../../orchestrator/ContextManager.js';
 import { IntentRouter } from '../../../../../../orchestrator/IntentRouter.js';
@@ -32,7 +32,7 @@ import {
   extractTaskPayload,
   getDefaultWorkspace,
   persistTask,
-} from '../../../../../../gateways/channels/telegram/TelegramTaskSupport.js';
+} from '../TelegramTaskSupport.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 

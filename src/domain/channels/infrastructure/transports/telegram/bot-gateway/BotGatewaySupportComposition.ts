@@ -1,14 +1,14 @@
 import { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
-import { TelegramChannelContractService } from '../../../../../../gateways/channels/telegram/TelegramChannelContractService.js';
+import { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
-import { BotGatewaySupport } from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupport.js';
+import { BotGatewaySupport } from './BotGatewaySupport.js';
 import type { Context } from 'grammy';
 import type {
   BotGatewaySupportRuntime,
   BotGatewaySupportState,
-} from '../../../../../../gateways/channels/telegram/bot-gateway/BotGatewaySupportTypes.js';
+} from './BotGatewaySupportTypes.js';
 
 export type BotGatewaySupportHost = Partial<BotGatewaySupportRuntime> & {
   botGatewaySupport?: BotGatewaySupport;

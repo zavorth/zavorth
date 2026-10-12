@@ -1,10 +1,10 @@
 import { Context, InlineKeyboard } from 'grammy';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import type { ParsedPermissionCallback } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
-import { TelegramPermissionCallbackService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionCallbackService.js';
-import { TelegramPermissionDecisionService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
-import { TelegramPermissionKeyboardService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionKeyboardService.js';
-import { TelegramPermissionPolicyService } from '../../../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
+import { TelegramPermissionCallbackService } from './TelegramPermissionCallbackService.js';
+import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
+import { TelegramPermissionKeyboardService } from './TelegramPermissionKeyboardService.js';
+import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
 
 export type TelegramPermissionInteractionServiceDeps = {
   permissionDecision: TelegramPermissionDecisionService;

@@ -3,13 +3,13 @@ import { ZavorthAutomationActionService } from '@zavorth/services/ZavorthAutomat
 import { ZavorthAutomationControlPlaneService } from '@zavorth/services/ZavorthAutomationControlPlaneService.js';
 import { SchedulerService } from '@zavorth/services/SchedulerService.js';
 import { ZavorthScheduledTaskSurfaceService } from '@zavorth/services/ZavorthScheduledTaskSurfaceService.js';
-import { t } from '../../../../../../gateways/channels/telegram/i18n.js';
+import { t } from '../i18n.js';
 import {
   buildReportSurfaceResponse,
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,
 } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
-import { replyWithTelegramSurfaceResponse } from '../../../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type SchedulerResolver = () => SchedulerService | undefined;
