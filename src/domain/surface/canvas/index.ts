@@ -30,6 +30,12 @@ export type {
   CanvasPromptGenerationServiceOptions,
   CanvasGenerationOutcome,
 } from './application/services/CanvasPromptGenerationService.js';
+export { CanvasWorkspaceContextEnricher } from './application/services/CanvasWorkspaceContextEnricher.js';
+export type {
+  CanvasWorkspaceContextInput,
+  CanvasNodeInventoryEntry,
+  EnrichedCanvasContext,
+} from './application/services/CanvasWorkspaceContextEnricher.js';
 export {
   CanvasGenerationTransportError,
   LlmCanvasGenerationAdapter,
@@ -45,3 +51,8 @@ export type {
   CanvasGenerateEndpointDeps,
   CanvasHttpResponse,
 } from './infrastructure/http/CanvasGenerateEndpoint.js';
+export { createCanvasEngine } from './infrastructure/composition/CanvasEngineFactory.js';
+export type {
+  CanvasEngine,
+  CanvasEngineFactoryOptions,
+} from './infrastructure/composition/CanvasEngineFactory.js';
