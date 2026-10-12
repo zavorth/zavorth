@@ -34,6 +34,8 @@ import {
   Maximize2,
   Minimize2,
   MousePointer,
+  MousePointer2,
+  Frame,
   Hand,
   Sun,
   Moon,
@@ -118,6 +120,8 @@ export type CanvasTabKind =
 export type CanvasTabId = CanvasTabKind | 'code' | 'preview' | 'spatial';
 
 export type CanvasViewMode = 'split' | 'full' | 'collapsed' | 'variants-3up' | 'spatial';
+
+export type CanvasInteractionMode = 'select' | 'frame' | 'pan';
 
 export type CanvasThemeKey = 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' | 'custom';
 export type CanvasFontKey = 'inter' | 'playfair' | 'jetbrains' | 'syne';
@@ -1234,7 +1238,53 @@ export function ZavorthControlCanvasPanel({
     onArtboardLayoutChange?.(layout);
   }, [onArtboardLayoutChange]);
 
-  const [canvasTool, setCanvasTool] = useState<'select' | 'pan'>('select');
+  const [canvasTool, setCanvasTool] = useState<CanvasInteractionMode>('select');
+  const previousToolRef = useRef<CanvasInteractionMode>('select');
+  const isSpacePressedRef = useRef(false);
+
+  // Global CAD / Figma / Stitch shortcuts: V (Pointer), F (Frame), H (Hand), Spacebar hold to Pan
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement;
+      const isTyping =
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          (activeEl as HTMLElement).isContentEditable);
+      if (isTyping) return;
+
+      if (e.code === 'Space' && !e.repeat && !isSpacePressedRef.current) {
+        isSpacePressedRef.current = true;
+        previousToolRef.current = canvasTool;
+        setCanvasTool('pan');
+        e.preventDefault();
+        return;
+      }
+
+      if (e.key === 'v' || e.key === 'V') {
+        setCanvasTool('select');
+      } else if (e.key === 'f' || e.key === 'F') {
+        setCanvasTool('frame');
+      } else if (e.key === 'h' || e.key === 'H') {
+        setCanvasTool('pan');
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && isSpacePressedRef.current) {
+        isSpacePressedRef.current = false;
+        setCanvasTool(previousToolRef.current);
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [canvasTool]);
   const [isSubmittingPrompt, setIsSubmittingPrompt] = useState(false);
 
   const [localInspectorDrawerOpen, setLocalInspectorDrawerOpen] = useState(false);
@@ -2040,14 +2090,17 @@ export function ZavorthControlCanvasPanel({
       target.closest('.zv-studio-unified-dock') ||
       target.closest('.zv-canvas-variant-nav-pills') ||
       target.closest('.zv-canvas-floating-nav-tools') ||
+      target.closest('.zv-stitch-tool-dock') ||
       target.closest('.zv-canvas-viewport-device-bar') ||
       target.closest('.zv-canvas-flagship-selector')
     ) {
       return;
     }
-    setIsPanning(true);
-    panStartRef.current = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
-  }, [panOffset]);
+    if (canvasTool === 'pan' || isSpacePressedRef.current) {
+      setIsPanning(true);
+      panStartRef.current = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
+    }
+  }, [canvasTool, panOffset]);
 
   const [stitchPointer, setStitchPointer] = useState<{
     x: number;
@@ -3488,7 +3541,7 @@ export function ZavorthControlCanvasPanel({
           <div id="zv-canvas-variants-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-variants-view" data-testid="zv-canvas-variants-view">
             <div className="zv-studio-workbench">
               <div
-                className="zv-canvas-artboard-viewport"
+                className={`zv-canvas-artboard-viewport zv-canvas-artboard-viewport--tool-${canvasTool}`}
                 role="region"
                 aria-label="Artboard Workspace"
                 onMouseDown={handleCanvasMouseDown}
@@ -4723,27 +4776,46 @@ export function ZavorthControlCanvasPanel({
         </div>
       )}
 
-      {/* Floating Canvas Navigation Tools (Pointer & Pan) - anchored to canvas panel root */}
+      {/* Google Stitch & Beds Inspired Floating Tool Dock (Pointer, Frame, Hand Pan) */}
       {(currentTab === 'variants' || currentViewMode === 'variants-3up') && (
-        <div className="zv-canvas-floating-nav-tools" role="toolbar" aria-label="Canvas Interactive Tools">
-          <button
-            type="button"
-            className={`zv-canvas-tool-btn ${canvasTool === 'select' ? 'zv-canvas-tool-btn--active' : ''}`}
-            onClick={() => setCanvasTool('select')}
-            aria-label="Selection Pointer"
-            title="Selection Pointer (V)"
-          >
-            <PointerCursorIcon />
-          </button>
-          <button
-            type="button"
-            className={`zv-canvas-tool-btn ${canvasTool === 'pan' ? 'zv-canvas-tool-btn--active' : ''}`}
-            onClick={() => setCanvasTool('pan')}
-            aria-label="Pan Canvas Tool"
-            title="Pan Hand Tool (H)"
-          >
-            <HandPanIcon />
-          </button>
+        <div
+          className={`zv-stitch-tool-dock ${isRightSidebarOpen ? 'zv-stitch-tool-dock--with-sidebar' : ''}`}
+          role="toolbar"
+          aria-label="Canvas Interactive Tools"
+        >
+          <div className="zv-stitch-tool-dock__track">
+            {[
+              { id: 'select' as const, label: 'Pointer', shortcut: 'V', icon: MousePointer2 },
+              { id: 'frame' as const, label: 'Frame / Area', shortcut: 'F', icon: Frame },
+              { id: 'pan' as const, label: 'Hand Pan', shortcut: 'H / Space', icon: Hand },
+            ].map((tool) => {
+              const isActive = canvasTool === tool.id;
+              const Icon = tool.icon;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  data-tool={tool.id}
+                  className={`zv-stitch-tool-btn ${isActive ? 'zv-stitch-tool-btn--active' : ''}`}
+                  onClick={() => setCanvasTool(tool.id)}
+                  aria-label={`${tool.label} (${tool.shortcut})`}
+                  aria-pressed={isActive}
+                  title={`${tool.label} (${tool.shortcut})`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="zv-stitch-tool-active-pill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.55 }}
+                      className="zv-stitch-tool-active-pill"
+                    />
+                  )}
+                  <span className="zv-stitch-tool-btn__icon">
+                    <Icon size={17} strokeWidth={isActive ? 2.2 : 1.75} aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

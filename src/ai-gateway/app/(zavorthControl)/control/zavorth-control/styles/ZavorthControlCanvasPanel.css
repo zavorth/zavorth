@@ -1123,49 +1123,99 @@
   overflow: hidden;
 }
 
-/* Google Stitch Floating Canvas Navigation Tools (Pointer & Pan) */
-.zv-canvas-floating-nav-tools {
+/* Google Stitch & Beds Floating Tool Dock (Pointer, Frame, Pan) */
+.zv-stitch-tool-dock {
   position: absolute;
-  right: 20px;
+  right: 24px;
   top: 50%;
   transform: translateY(-50%);
-  background: rgba(18, 20, 26, 0.94);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--zv-canvas-stroke-subtle);
-  border-radius: 24px;
-  padding: 4px;
+  z-index: 50;
+  transition: right 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-stitch-tool-dock--with-sidebar {
+  right: 344px;
+}
+
+.zv-stitch-tool-dock__track {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-  z-index: 20;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(20, 21, 26, 0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
-.zv-canvas-tool-btn {
-  background: transparent;
-  border: none;
-  color: var(--zv-canvas-text-muted);
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+.zv-stitch-tool-btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
   cursor: pointer;
-  transition: all 0.12s ease;
+  outline: none;
+  padding: 0;
+  transition: color 0.15s ease, transform 0.1s ease;
+  user-select: none;
 }
 
-.zv-canvas-tool-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--zv-canvas-text-primary);
+.zv-stitch-tool-btn:hover {
+  color: #ffffff;
 }
 
-.zv-canvas-tool-btn--active {
-  background: rgba(59, 130, 246, 0.18) !important;
-  color: #38bdf8 !important;
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
+.zv-stitch-tool-btn:active {
+  transform: scale(0.92);
+}
+
+.zv-stitch-tool-btn--active {
+  color: #121316 !important;
+}
+
+.zv-stitch-tool-btn__icon {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Framer Motion layoutId pill */
+.zv-stitch-tool-active-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 1px rgba(255, 255, 255, 0.9);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Viewport dynamic tool cursors */
+.zv-canvas-artboard-viewport--tool-select {
+  cursor: default;
+}
+
+.zv-canvas-artboard-viewport--tool-frame {
+  cursor: crosshair;
+}
+
+.zv-canvas-artboard-viewport--tool-pan {
+  cursor: grab;
+}
+
+.zv-canvas-artboard-viewport--tool-pan:active {
+  cursor: grabbing;
 }
 
 .zv-canvas-zoom-toolbar {
