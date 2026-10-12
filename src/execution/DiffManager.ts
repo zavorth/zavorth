@@ -1,26 +1,5 @@
-import * as diff from 'diff';
-
-export class DiffManager {
-
-  public static generateDiff(oldContent: string, newContent: string, fileName: string): string {
-    const patches = diff.createPatch(fileName, oldContent, newContent, 'old', 'new');
-
-    // Simplify output so it fits better in Telegram.
-    const lines = patches.split(/\r?\n/).filter(line =>
-      !line.startsWith('---') &&
-      !line.startsWith('+++') &&
-      !line.startsWith('\\\\ No newline') &&
-      !line.startsWith('Index:') &&
-      !line.startsWith('===')
-    );
-
-    // Return only the first ~15 lines to avoid flooding.
-    const maxLines = 15;
-    const truncated = lines.slice(0, maxLines);
-    if (lines.length > maxLines) {
-      truncated.push(`... (+${lines.length - maxLines} linhas de diff ocultadas)`);
-    }
-
-    return truncated.join('\n');
-  }
-}
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ * The implementation lives in src/domain/execution/infrastructure/executors/DiffManager.ts.
+ */
+export * from '../domain/execution/infrastructure/executors/DiffManager.js';

@@ -1,5 +1,5 @@
 import { SwarmExecutor } from '../../src/execution/SwarmExecutor';
-import { SwarmOrchestrator } from '../../src/runtime/sessions/v2/SwarmOrchestrator';
+import { SwarmOrchestrator } from '../../src/domain/execution/infrastructure/sessions/v2/SwarmOrchestrator';
 import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 
 type AnyAsPartial = {
@@ -11,7 +11,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 // Mock SwarmOrchestrator
-jest.mock('../../src/runtime/sessions/v2/SwarmOrchestrator', () => {
+jest.mock('../../src/domain/execution/infrastructure/sessions/v2/SwarmOrchestrator', () => {
   return {
     SwarmOrchestrator: jest.fn().mockImplementation((objective, _roles, _options) => {
       return {
