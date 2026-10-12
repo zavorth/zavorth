@@ -51,6 +51,17 @@ export type {
   CanvasGenerateEndpointDeps,
   CanvasHttpResponse,
 } from './infrastructure/http/CanvasGenerateEndpoint.js';
+export {
+  CanvasRouteHandler,
+  createCanvasRouteHandler,
+  CANVAS_GENERATE_PATH,
+} from './infrastructure/http/CanvasRouteHandler.js';
+export type {
+  CanvasRouteHandlerOptions,
+  CanvasRouteRequest,
+  CanvasRouteResponse,
+  CanvasEmergencyStatus,
+} from './infrastructure/http/CanvasRouteHandler.js';
 export { createCanvasEngine } from './infrastructure/composition/CanvasEngineFactory.js';
 export type {
   CanvasEngine,
