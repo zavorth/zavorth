@@ -127,10 +127,17 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
     return null;
   }
 
+  const isDrawing = Boolean(
+    state?.vectorPath &&
+      state?.laserProgress !== undefined &&
+      state.laserProgress > 0 &&
+      state.laserProgress < 1,
+  );
+
   return (
     <div className={`pointer-events-none absolute inset-0 z-30 overflow-hidden ${className}`}>
       {/* Vector Laser Drawing Canvas (Agent UI Mode) */}
-      {state?.vectorPath && (
+      {state?.vectorPath && (state.laserProgress ?? 0) < 1 && (
         <svg
           className="pointer-events-none absolute inset-0 w-full h-full z-20 overflow-visible"
           data-testid="zv-vector-drawing-canvas"
@@ -181,8 +188,8 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
       {/* Spring-Driven Cursor Container */}
       <motion.div
         animate={{ x: targetX, y: targetY }}
-        transition={SPRING_TRANSITION}
-        className={`absolute top-0 left-0 flex flex-col items-start gap-1 select-none transition-all duration-300 ${
+        transition={isDrawing ? { duration: 0 } : SPRING_TRANSITION}
+        className={`absolute top-0 left-0 flex flex-col items-start gap-1 select-none transition-[opacity,filter] duration-200 ${
           effectiveIsDimmed
             ? 'opacity-40 filter blur-[0.5px] scale-95 pointer-events-none'
             : 'opacity-100 scale-100'

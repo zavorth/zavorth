@@ -60,6 +60,12 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
   const [draftText, setDraftText] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  // Fluid Dragging and Resizing State (Codex Floating Canvas Standard)
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [cardSize, setCardSize] = useState<{ width: number; height: number }>({ width: 440, height: 180 });
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isResizing, setIsResizing] = useState<boolean>(false);
+
   const panelRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const rafTiltRef = useRef<number | null>(null);
@@ -98,6 +104,79 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
     resizeTextarea();
   }, [draftText, resizeTextarea]);
 
+  // Dragging handler: Move the card fluidly across the canvas
+  const handleDragStart = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      const targetElem = e.target as HTMLElement;
+      if (targetElem.closest('button') || targetElem.closest('textarea') || targetElem.closest('input')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const initialOffsetX = dragOffset.x;
+      const initialOffsetY = dragOffset.y;
+
+      setIsDragging(true);
+
+      const onMouseMove = (moveEvent: MouseEvent) => {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+        setDragOffset({
+          x: initialOffsetX + dx,
+          y: initialOffsetY + dy,
+        });
+      };
+
+      const onMouseUp = () => {
+        setIsDragging(false);
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      };
+
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    },
+    [dragOffset],
+  );
+
+  // Resizing handler: Fluid corner resize handle
+  const handleResizeStart = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const initialWidth = cardSize.width;
+      const initialHeight = cardSize.height;
+
+      setIsResizing(true);
+
+      const onMouseMove = (moveEvent: MouseEvent) => {
+        const dw = moveEvent.clientX - startX;
+        const dh = moveEvent.clientY - startY;
+        setCardSize({
+          width: Math.max(340, Math.min(760, initialWidth + dw)),
+          height: Math.max(150, Math.min(520, initialHeight + dh)),
+        });
+      };
+
+      const onMouseUp = () => {
+        setIsResizing(false);
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      };
+
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    },
+    [cardSize],
+  );
+
   // GPU-accelerated 3D Tilt & Magnetic Proximity Lighting via RAF
   useEffect(() => {
     const panel = panelRef.current;
@@ -106,6 +185,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
     let pendingEvent: MouseEvent | null = null;
 
     const onMouseMove = (e: MouseEvent) => {
+      if (isDragging || isResizing) return;
       pendingEvent = e;
       if (rafTiltRef.current !== null) return;
 
@@ -149,7 +229,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
       panel.removeEventListener('mouseleave', onMouseLeave);
       if (rafTiltRef.current) cancelAnimationFrame(rafTiltRef.current);
     };
-  }, []);
+  }, [isDragging, isResizing]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Isolate keystrokes to prevent canvas pan, zoom, or deletion shortcuts
@@ -190,9 +270,9 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
 
   return (
     <>
-      {/* Malleable 3D High-Density Glass Panel */}
+      {/* Malleable 3D High-Density Glass Panel (Draggable & Resizable) */}
       <div
-        className={`zv-contextual-micro-input absolute z-60 pointer-events-auto will-change-transform transition-all ${className}`}
+        className={`zv-contextual-micro-input absolute z-60 pointer-events-auto will-change-transform ${className}`}
         data-testid="zv-contextual-micro-input"
         title={translate('studio.microInput.hint', 'Enter para confirmar · Esc para cancelar')}
         aria-keyshortcuts="Enter Escape"
@@ -200,30 +280,48 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
         style={{
           top: 'calc(100% + 12px)',
           left: 0,
-          width: '440px',
+          width: `${cardSize.width}px`,
+          transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
+          transition: isDragging ? 'none' : 'transform 0.08s ease-out',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
           ref={panelRef}
-          className="malleable-glass-panel glass-grain zavorth-malleable-panel w-full relative rounded-2xl p-4 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300"
+          className={`malleable-glass-panel glass-grain zavorth-malleable-panel w-full relative rounded-2xl p-4 bg-zinc-900/80 border border-white/12 backdrop-blur-2xl shadow-2xl overflow-hidden flex flex-col justify-between transition-shadow duration-300 ${
+            isDragging ? 'cursor-grabbing shadow-[0_25px_60px_rgba(0,0,0,0.85)]' : ''
+          }`}
           data-testid="zv-malleable-panel"
+          style={{ minHeight: `${cardSize.height}px` }}
         >
           {/* Ambient Decorative Halo */}
           <div className="absolute -top-10 -right-10 w-28 h-28 bg-white/5 rounded-full blur-2xl pointer-events-none" />
 
-          {/* Header */}
-          <div className="flex items-center justify-between mb-2.5 px-0.5">
-            <span className="text-xs font-semibold text-white/90 tracking-tight">
-              {translate('studio.malleable.title', translate('studio.microInput.title', 'Editar elemento'))}
-            </span>
-            <span className="text-[10px] font-mono text-zinc-400 bg-white/[0.08] border border-white/10 px-2.5 py-0.5 rounded-full">
+          {/* Header (Drag Handle) */}
+          <div
+            className="zv-malleable-drag-header flex items-center justify-between mb-2.5 px-0.5 cursor-grab active:cursor-grabbing select-none group"
+            onMouseDown={handleDragStart}
+            title={translate('studio.malleable.dragHint', 'Arraste para reposicionar')}
+            data-testid="zv-malleable-drag-header"
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className="text-zinc-500 group-hover:text-zinc-300 transition-colors text-[11px] leading-none select-none tracking-tighter"
+                aria-hidden="true"
+              >
+                ⠿
+              </span>
+              <span className="text-xs font-semibold text-white/90 tracking-tight">
+                {translate('studio.malleable.title', translate('studio.microInput.title', 'Editar elemento'))}
+              </span>
+            </div>
+            <span className="text-[10px] font-mono text-zinc-400 bg-white/[0.08] border border-white/10 px-2.5 py-0.5 rounded-full select-none">
               {target.label}
             </span>
           </div>
 
           {/* Malleable Textarea Wrapper */}
-          <div className="malleable-input-wrapper rounded-xl p-2.5 mb-3 bg-black/60 border border-white/[0.08] focus-within:border-white/25 focus-within:bg-black/80 transition-colors">
+          <div className="malleable-input-wrapper rounded-xl p-2.5 mb-3 bg-black/60 border border-white/[0.08] focus-within:border-white/25 focus-within:bg-black/80 transition-colors flex-1 flex flex-col">
             <textarea
               ref={textareaRef}
               rows={1}
@@ -244,7 +342,10 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
               autoFocus
               className="auto-expand-textarea zv-micro-input-field zv-malleable-textarea w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none font-sans leading-relaxed resize-none overflow-y-hidden"
               data-testid="zv-micro-input-field"
-              style={{ minHeight: '44px', maxHeight: '280px' }}
+              style={{
+                minHeight: '44px',
+                maxHeight: `${Math.max(120, cardSize.height - 90)}px`,
+              }}
             />
           </div>
 
@@ -271,6 +372,27 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
                 ⌘↵
               </kbd>
             </button>
+          </div>
+
+          {/* Resize Grip Handle at Bottom Right */}
+          <div
+            className="zv-malleable-resize-handle absolute bottom-1.5 right-1.5 w-4 h-4 cursor-se-resize flex items-center justify-center text-zinc-500 hover:text-zinc-200 transition-colors select-none"
+            onMouseDown={handleResizeStart}
+            title={translate('studio.malleable.resizeHint', 'Redimensionar painel')}
+            data-testid="zv-malleable-resize-handle"
+          >
+            <svg
+              width="10"
+              height="10"
+              viewBox="0 0 10 10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <line x1="8" y1="2" x2="2" y2="8" strokeOpacity="0.4" />
+              <line x1="8" y1="5" x2="5" y2="8" strokeOpacity="0.65" />
+              <line x1="8" y1="8" x2="8" y2="8" strokeOpacity="0.9" />
+            </svg>
           </div>
         </div>
       </div>
