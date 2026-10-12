@@ -16,6 +16,7 @@ import type {
   ICanvasGenerationProviderPort,
 } from '../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import { CanvasPromptGenerationService } from '../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
+import type { CanvasGenerationOutcome } from '../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
 
 class FakeProvider implements ICanvasGenerationProviderPort {
   constructor(
@@ -25,6 +26,16 @@ class FakeProvider implements ICanvasGenerationProviderPort {
   public async generateCanvasPayload(request: CanvasGenerationRequest): Promise<unknown> {
     return this.responder(request);
   }
+}
+
+type FallbackOutcome = Extract<CanvasGenerationOutcome, { ok: false }>;
+
+/** Narrows a generation outcome to the fallback branch (type-safe error access). */
+function expectFallback(outcome: CanvasGenerationOutcome): FallbackOutcome {
+  if (outcome.ok) {
+    throw new Error('expected a fallback outcome');
+  }
+  return outcome;
 }
 
 const fullDocumentPayload = {
@@ -94,14 +105,18 @@ describe('CanvasPromptGenerationService — valid generation (all node families)
     expect(outcome.document.canvasId).toBe('canvas-fixture');
     expect(outcome.document.title).toBe('Ops overview');
 
-    const root = outcome.document.nodes[0] as { children: { type: string; id: string }[] };
-    expect(root.type).toBe('container');
+    const root = outcome.document.nodes[0];
+    expect(root?.type).toBe('container');
+    if (!root || root.type !== 'container') {
+      throw new Error('expected a container root node');
+    }
     const familyTypes = root.children.map((child) => child.type);
     expect(familyTypes).toEqual(['metric', 'card', 'flow', 'ticker', 'container']);
 
-    const nested = root.children.find((child) => child.id === 'nested') as {
-      children: { id: string }[];
-    };
+    const nested = root.children.find((child) => child.id === 'nested');
+    if (!nested || nested.type !== 'container') {
+      throw new Error('expected the nested container');
+    }
     expect(nested.children[0]?.id).toBe('card-nested');
   });
 
@@ -140,7 +155,11 @@ describe('CanvasPromptGenerationService — valid generation (all node families)
       throw new Error('expected a successful generation');
     }
     expect(outcome.document.nodes).toHaveLength(1);
-    expect((outcome.document.nodes[0] as { title: string }).title).toBe('First');
+    const kept = outcome.document.nodes[0];
+    if (!kept || kept.type !== 'card') {
+      throw new Error('expected the surviving card node');
+    }
+    expect(kept.title).toBe('First');
   });
 });
 
@@ -156,13 +175,20 @@ describe('CanvasPromptGenerationService — defensive fallback', () => {
 
     const outcome = await service.generate('malformed request');
 
-    expect(outcome.ok).toBe(false);
-    expect(outcome.error).toContain('canonical canvas schema');
-    expect(outcome.diagnostics.length).toBeGreaterThan(0);
+    const fallback = expectFallback(outcome);
+    expect(fallback.error).toContain('canonical canvas schema');
+    expect(fallback.diagnostics.length).toBeGreaterThan(0);
     // The fallback document is itself schema-valid.
-    expect(canvasDocumentSchema.safeParse(outcome.document).success).toBe(true);
-    const fallbackCard = outcome.document.nodes[0] as { children: { title: string }[] };
-    expect(fallbackCard.children[0]?.title).toContain('could not be completed');
+    expect(canvasDocumentSchema.safeParse(fallback.document).success).toBe(true);
+    const fallbackContainer = fallback.document.nodes[0];
+    if (!fallbackContainer || fallbackContainer.type !== 'container') {
+      throw new Error('expected a container fallback node');
+    }
+    const fallbackCard = fallbackContainer.children[0];
+    if (!fallbackCard || fallbackCard.type !== 'card') {
+      throw new Error('expected a card fallback node');
+    }
+    expect(fallbackCard.title).toContain('could not be completed');
   });
 
   it('falls back when the payload shape is unrecognizable', async () => {
@@ -172,8 +198,8 @@ describe('CanvasPromptGenerationService — defensive fallback', () => {
 
     const outcome = await service.generate('unrecognizable');
 
-    expect(outcome.ok).toBe(false);
-    expect(outcome.error).toContain('not a recognizable canvas structure');
+    const fallback = expectFallback(outcome);
+    expect(fallback.error).toContain('not a recognizable canvas structure');
   });
 
   it('falls back when the provider throws', async () => {
@@ -185,8 +211,8 @@ describe('CanvasPromptGenerationService — defensive fallback', () => {
 
     const outcome = await service.generate('provider failure');
 
-    expect(outcome.ok).toBe(false);
-    expect(outcome.error).toContain('provider failed: sdk exploded');
+    const fallback = expectFallback(outcome);
+    expect(fallback.error).toContain('provider failed: sdk exploded');
   });
 
   it('falls back on null and undefined payloads', async () => {
@@ -214,29 +240,33 @@ describe('CanvasPromptGenerationService — defensive fallback', () => {
 
     const outcome = await service.generate('   ');
 
-    expect(outcome.ok).toBe(false);
-    expect(outcome.error).toContain('prompt is required');
+    const fallback = expectFallback(outcome);
+    expect(fallback.error).toContain('prompt is required');
     expect(called).toBe(false);
   });
 });
 
 describe('CanvasPromptGenerationService — port contract', () => {
   it('forwards the user prompt, generation contract and context to the port', async () => {
-    let captured: CanvasGenerationRequest | null = null;
+    const capturedRequests: CanvasGenerationRequest[] = [];
     const service = new CanvasPromptGenerationService({
       provider: new FakeProvider((request) => {
-        captured = request;
+        capturedRequests.push(request);
         return fullDocumentPayload;
       }),
     });
 
     await service.generate('weekly incident review', { entityId: 'entity-42' });
 
-    expect(captured).not.toBeNull();
-    expect(captured?.prompt).toContain('weekly incident review');
-    expect(captured?.prompt).toContain('"container"');
-    expect(captured?.prompt).toContain('"ticker"');
-    expect(captured?.context).toEqual({ entityId: 'entity-42' });
+    expect(capturedRequests).toHaveLength(1);
+    const captured = capturedRequests[0];
+    if (!captured) {
+      throw new Error('expected the generation request to reach the port');
+    }
+    expect(captured.prompt).toContain('weekly incident review');
+    expect(captured.prompt).toContain('"container"');
+    expect(captured.prompt).toContain('"ticker"');
+    expect(captured.context).toEqual({ entityId: 'entity-42' });
   });
 
   it('derives deterministic identity through a custom id factory', async () => {

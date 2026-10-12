@@ -30,3 +30,18 @@ export type {
   CanvasPromptGenerationServiceOptions,
   CanvasGenerationOutcome,
 } from './application/services/CanvasPromptGenerationService.js';
+export {
+  CanvasGenerationTransportError,
+  LlmCanvasGenerationAdapter,
+} from './infrastructure/adapters/LlmCanvasGenerationAdapter.js';
+export type {
+  LlmChatClient,
+  LlmChatMessage,
+  LlmChatCompletion,
+  LlmCanvasGenerationAdapterOptions,
+} from './infrastructure/adapters/LlmCanvasGenerationAdapter.js';
+export { CanvasGenerateEndpoint } from './infrastructure/http/CanvasGenerateEndpoint.js';
+export type {
+  CanvasGenerateEndpointDeps,
+  CanvasHttpResponse,
+} from './infrastructure/http/CanvasGenerateEndpoint.js';
