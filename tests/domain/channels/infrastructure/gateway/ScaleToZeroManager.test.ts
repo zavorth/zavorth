@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ScaleToZeroManager } from '../../src/gateways/ScaleToZeroManager.js';
-import type { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
+import { ScaleToZeroManager } from '../../../../../src/gateways/ScaleToZeroManager.js';
+import type { ChannelGatewayRegistry } from '../../../../../src/gateways/ChannelGatewayRegistry.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

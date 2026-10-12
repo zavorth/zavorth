@@ -1,7 +1,7 @@
-import { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
-import { SqliteChannelConnectionStore } from '../../src/storage/sqlite/SqliteChannelConnectionStore.js';
-import { WhatsAppGateway } from '../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
-import type { ChannelConnectionInstance } from '../../src/contracts/channel/ChannelConnectionContract.js';
+import { ChannelGatewayRegistry } from '../../../../../src/gateways/ChannelGatewayRegistry.js';
+import { SqliteChannelConnectionStore } from '../../../../../src/storage/sqlite/SqliteChannelConnectionStore.js';
+import { WhatsAppGateway } from '../../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
+import type { ChannelConnectionInstance } from '../../../../../src/contracts/channel/ChannelConnectionContract.js';
 
 describe('ChannelConnectionRegistry and Sqlite Store', () => {
   describe('ChannelGatewayRegistry Connection Management', () => {

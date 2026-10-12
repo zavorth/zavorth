@@ -1,9 +1,9 @@
 import {
   ChannelGatewayRegistry,
   defaultChannelGatewayRegistry,
-} from '../../src/gateways/ChannelGatewayRegistry.js';
-import { CentralChannelRuntimeService } from '../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import type { IChannelGatewayAdapter } from '../../src/runtime/channel-core/ChannelGatewayAdapterContract.js';
+} from '../../../../../src/gateways/ChannelGatewayRegistry.js';
+import { CentralChannelRuntimeService } from '../../../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
+import type { IChannelGatewayAdapter } from '../../../../../src/runtime/channel-core/ChannelGatewayAdapterContract.js';
 
 describe('Phase 4: Omnichannel Spine & Surface Platform Descriptors', () => {
   it('registers surface platform descriptors with capability attributes', () => {

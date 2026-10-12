@@ -1,6 +1,6 @@
-import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory';
-import { ChannelLiveTransportRegistry } from '../../src/gateways/ChannelLiveTransportRegistry';
-import { ChannelCompletenessService } from '../../src/services/ChannelCompletenessService';
+import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
+import { ChannelLiveTransportRegistry } from '../../../../../src/gateways/ChannelLiveTransportRegistry';
+import { ChannelCompletenessService } from '../../../../../src/services/ChannelCompletenessService';
 
 describe('ChannelLiveTransportRegistry — all current + future channels', () => {
   it('densifies every factory-registered channel id', () => {

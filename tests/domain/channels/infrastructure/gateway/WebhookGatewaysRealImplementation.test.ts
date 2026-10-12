@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
-import { config } from '../../src/config/index.js';
+import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { config } from '../../../../../src/config/index.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

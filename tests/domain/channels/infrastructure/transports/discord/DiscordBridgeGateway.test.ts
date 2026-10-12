@@ -5,8 +5,8 @@ import {
   DiscordBridgeGateway,
   signDiscordBridgeEnvelope,
   type DiscordBridgeInboundEnvelope,
-} from '../../src/domain/channels/infrastructure/transports/discord/DiscordBridgeGateway.js';
-import { ZavorthAgentGateway } from '../../src/runtime/agent';
+} from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordBridgeGateway.js';
+import { ZavorthAgentGateway } from '../../../../../../src/runtime/agent';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

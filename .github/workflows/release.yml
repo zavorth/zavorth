@@ -104,7 +104,7 @@ jobs:
         run: npm run test:ci:telegram --silent
 
       - name: Channel completeness contract
-        run: npx jest tests/gateways/ChannelCompletenessService.test.ts tests/gateways/WebhookGateway.completeness.test.ts --runInBand --forceExit --coverage=false
+        run: npx jest tests/domain/channels/infrastructure/gateway/ChannelCompletenessService.test.ts tests/domain/channels/infrastructure/gateway/WebhookGateway.completeness.test.ts --runInBand --forceExit --coverage=false
 
   docker:
     name: Docker Build & Publish

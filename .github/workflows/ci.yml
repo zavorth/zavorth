@@ -98,7 +98,7 @@ jobs:
         run: npm run test:ci:telegram --silent
 
       - name: Channel completeness (all factory channels first-class)
-        run: npx jest tests/gateways/ChannelCompletenessService.test.ts tests/gateways/WebhookGateway.completeness.test.ts tests/gateways/ReachChannelSpineService.test.ts --runInBand --forceExit --coverage=false
+        run: npx jest tests/domain/channels/infrastructure/gateway/ChannelCompletenessService.test.ts tests/domain/channels/infrastructure/gateway/WebhookGateway.completeness.test.ts tests/domain/channels/application/services/ReachChannelSpineService.test.ts --runInBand --forceExit --coverage=false
 
   monorepo-suite:
     name: Monorepo Suite (grouped)

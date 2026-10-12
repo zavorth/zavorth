@@ -1,8 +1,8 @@
 import {
   REACH_CHANNEL_SPINE_CONTRACT_VERSION,
   ReachChannelSpineService,
-} from '../../src/services/ReachChannelSpineService.js';
-import { REACH_CHANNEL_SPINE_CONTRACT_VERSION as CONTRACT_VERSION } from '../../src/contracts/channel/ReachChannelSpineContract.js';
+} from '../../../../../src/services/ReachChannelSpineService.js';
+import { REACH_CHANNEL_SPINE_CONTRACT_VERSION as CONTRACT_VERSION } from '../../../../../src/contracts/channel/ReachChannelSpineContract.js';
 
 describe('ReachChannelSpineService', () => {
   it('documents the stable ring and keeps long-tail outside the spine', () => {

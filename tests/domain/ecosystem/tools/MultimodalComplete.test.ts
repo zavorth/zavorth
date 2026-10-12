@@ -9,7 +9,7 @@ import { DocumentIntelligenceService } from '../../../../src/services/plugins/Do
 import { CodeIntelligenceService } from '../../../../src/services/plugins/CodeIntelligenceService';
 
 const requireFromTest = createRequire(__filename);
-const multimodalModule = requireFromTest('../../src/services/plugins/MultimodalProviderSelector');
+const multimodalModule = requireFromTest('../../../../src/services/plugins/MultimodalProviderSelector');
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'multimodal-'));
 

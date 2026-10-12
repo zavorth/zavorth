@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
-import { PLATFORM_KEYS } from '../../src/contracts/core/PlatformContract.js';
-import { GatewayRuntime } from '../../src/gateways/core/GatewayRuntime.js';
-import { ZavorthPresentationAdapterService } from '../../src/services/ZavorthPresentationAdapterService.js';
-import { getChannelCapabilitiesService } from '../../src/services/ZavorthChannelCapabilitiesService.js';
+import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
+import { GatewayRuntime } from '../../../../../src/gateways/core/GatewayRuntime.js';
+import { ZavorthPresentationAdapterService } from '../../../../../src/services/ZavorthPresentationAdapterService.js';
+import { getChannelCapabilitiesService } from '../../../../../src/services/ZavorthChannelCapabilitiesService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

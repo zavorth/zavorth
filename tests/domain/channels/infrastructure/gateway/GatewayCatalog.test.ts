@@ -1,16 +1,16 @@
 
 import fs from 'fs';
 import path from 'path';
-import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
-import { PLATFORM_KEYS } from '../../src/contracts/core/PlatformContract.js';
+import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
 
 
-const GATEWAYS_DIR = path.resolve(__dirname, '../../src/gateways');
-const CHANNELS_DIR = path.resolve(__dirname, '../../src/channels');
-const ADAPTERS_DIR = path.resolve(__dirname, '../../src/adapters/channels');
+const GATEWAYS_DIR = path.resolve(__dirname, '../../../../../src/gateways');
+const CHANNELS_DIR = path.resolve(__dirname, '../../../../../src/channels');
+const ADAPTERS_DIR = path.resolve(__dirname, '../../../../../src/adapters/channels');
 const CHANNEL_ADAPTERS_DIR = ADAPTERS_DIR;
 // M3 consolidation: channel contracts/policies/gateways moved under the canonical domain.
-const DOMAIN_CHANNELS_DIR = path.resolve(__dirname, '../../src/domain/channels');
+const DOMAIN_CHANNELS_DIR = path.resolve(__dirname, '../../../../../src/domain/channels');
 const CHANNEL_CONTRACTS_DIR = path.join(DOMAIN_CHANNELS_DIR, 'domain/contracts');
 const CHANNEL_POLICIES_DIR = path.join(DOMAIN_CHANNELS_DIR, 'application/policies');
 const CHANNEL_GATEWAYS_DIR = path.join(DOMAIN_CHANNELS_DIR, 'infrastructure/transports');
