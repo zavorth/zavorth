@@ -18,6 +18,9 @@
 import crypto from 'node:crypto';
 import {
   canvasDocumentSchema,
+  canvasNodeSchema,
+  canvasNodeIdSchema,
+  containerBaseSchema,
   type CanvasDocument,
   type CanvasNode,
 } from '../../domain/CanvasNodeSchemas.js';
@@ -87,6 +90,13 @@ export class CanvasPromptGenerationService {
 
     const parsed = canvasDocumentSchema.safeParse(candidate);
     if (!parsed.success) {
+      // G4: partial salvage — a schema failure does not doom the whole
+      // document; valid nodes survive and invalid ones become diagnostic
+      // cards. Full fallback only when nothing is salvageable.
+      const salvaged = this.attemptPartialSalvage(candidate, trimmedPrompt);
+      if (salvaged) {
+        return salvaged;
+      }
       const diagnostics = parsed.error.issues
         .slice(0, 12)
         .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`);
@@ -101,6 +111,7 @@ export class CanvasPromptGenerationService {
     return {
       ok: true,
       document: {
+        schemaVersion: parsed.data.schemaVersion,
         canvasId: parsed.data.canvasId,
         title: parsed.data.title,
         nodes: sanitized.nodes,
@@ -156,6 +167,130 @@ export class CanvasPromptGenerationService {
     return null;
   }
 
+  /** G4: guard against pathological nesting during partial salvage. */
+  private readonly maxSalvageDepth = 16;
+
+  /**
+   * G4 partial salvage: node-by-node validation walk. Valid nodes survive
+   * (recursively — containers keep their valid children); unrecoverable
+   * nodes are replaced by informative diagnostic cards. Returns null when
+   * NOTHING is salvageable (the caller then engages the full fallback).
+   */
+  private attemptPartialSalvage(
+    candidate: Record<string, unknown>,
+    prompt: string,
+  ): CanvasGenerationOutcome | null {
+    const rawNodes = candidate.nodes;
+    if (!Array.isArray(rawNodes) || rawNodes.length === 0) {
+      return null;
+    }
+    const diagnostics: string[] = [];
+    const walk = this.salvageChildren(rawNodes, 'nodes', 0, diagnostics);
+    if (walk.salvagedCount === 0) {
+      return null;
+    }
+    // Identity: keep the declared canvasId/title when valid, synthesize otherwise.
+    const canvasIdParsed = canvasNodeIdSchema.safeParse(candidate.canvasId);
+    const canvasId = canvasIdParsed.success ? canvasIdParsed.data : this.idFactory('canvas');
+    const titleCandidate = typeof candidate.title === 'string' ? candidate.title.trim() : '';
+    const title = titleCandidate.length > 0 ? titleCandidate.slice(0, 200) : this.deriveTitle(prompt);
+    const sanitized = this.sanitizeDuplicateIds(walk.nodes);
+    return {
+      ok: true,
+      document: {
+        schemaVersion: '1.0.0',
+        canvasId,
+        title: title.length > 0 ? title : 'Canvas',
+        nodes: sanitized.nodes,
+      },
+    };
+  }
+
+  /**
+   * G4 salvage walk for a single node. A valid node returns itself; an
+   * invalid node returns null (the caller replaces it with a diagnostic
+   * card). Containers with a valid shell keep their salvageable children.
+   */
+  private salvageNode(
+    raw: unknown,
+    path: string,
+    depth: number,
+    diagnostics: string[],
+  ): { node: CanvasNode | null; reason: string | null; originalId: string | null } {
+    if (depth > this.maxSalvageDepth) {
+      return { node: null, reason: 'max nesting depth exceeded', originalId: null };
+    }
+    if (raw === null || typeof raw !== 'object') {
+      return { node: null, reason: 'node payload is not an object', originalId: null };
+    }
+    const record = raw as Record<string, unknown>;
+    const nodeType = typeof record.type === 'string' ? record.type : '';
+    const originalId =
+      typeof record.id === 'string' && record.id.trim().length > 0 ? record.id.trim() : null;
+
+    if (nodeType === 'container') {
+      const base = containerBaseSchema.safeParse(record);
+      if (!base.success) {
+        const lostChildren = Array.isArray(record.children) ? record.children.length : 0;
+        return {
+          node: null,
+          reason: `invalid container structure (${lostChildren} children lost)`,
+          originalId,
+        };
+      }
+      const rawChildren = Array.isArray(record.children) ? record.children : [];
+      const childrenWalk = this.salvageChildren(rawChildren, path, depth + 1, diagnostics);
+      return { node: { ...base.data, children: childrenWalk.nodes }, reason: null, originalId };
+    }
+
+    const parsed = canvasNodeSchema.safeParse(record);
+    if (parsed.success) {
+      return { node: parsed.data, reason: null, originalId };
+    }
+    return {
+      node: null,
+      reason: `unsupported or malformed node type "${nodeType || 'missing'}"`,
+      originalId,
+    };
+  }
+
+  /**
+   * Walks a children list: salvageable nodes pass through; unrecoverable
+   * ones are REPLACED by diagnostic cards (G4 partial salvage contract).
+   */
+  private salvageChildren(
+    rawList: readonly unknown[],
+    parentPath: string,
+    depth: number,
+    diagnostics: string[],
+  ): { nodes: CanvasNode[]; salvagedCount: number } {
+    const nodes: CanvasNode[] = [];
+    let salvagedCount = 0;
+    rawList.forEach((raw, index) => {
+      const path = `${parentPath}.children[${index}]`;
+      const result = this.salvageNode(raw, path, depth, diagnostics);
+      if (result.node) {
+        nodes.push(result.node);
+        salvagedCount += 1;
+        return;
+      }
+      const reason = result.reason ?? 'unrecoverable node';
+      diagnostics.push(`${path}: ${reason} (original id: ${result.originalId ?? 'unknown'})`);
+      nodes.push(this.diagnosticCard(path, result.originalId, reason));
+    });
+    return { nodes, salvagedCount };
+  }
+
+  /** Replaces an unrecoverable node with an informative diagnostic card (G4). */
+  private diagnosticCard(path: string, originalId: string | null, reason: string): CanvasNode {
+    return {
+      id: this.idFactory('node'),
+      type: 'card',
+      title: `Discarded node at ${path}`,
+      body: `Original id: ${originalId ?? 'unknown'}. Reason: ${reason}.`,
+    };
+  }
+
   /**
    * Defensive fallback: a deterministic, schema-valid document with a single
    * container and a degradation card carrying the failure reason.
@@ -163,6 +298,7 @@ export class CanvasPromptGenerationService {
   private fallbackOutcome(prompt: string, error: string, diagnostics: string[]): CanvasGenerationOutcome {
     const title = this.deriveTitle(prompt) || 'Canvas';
     const fallback: CanvasDocument = {
+      schemaVersion: '1.0.0',
       canvasId: this.idFactory('canvas'),
       title: title.length > 0 ? title : 'Canvas',
       nodes: [

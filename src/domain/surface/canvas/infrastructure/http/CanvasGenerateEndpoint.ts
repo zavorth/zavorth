@@ -43,6 +43,7 @@ export interface CanvasHttpResponse {
 interface ExtractedGenerateRequest {
   prompt: string;
   context?: Record<string, unknown>;
+  outputLanguage?: string;
 }
 
 function extractGenerateRequest(rawBody: unknown): ExtractedGenerateRequest | null {
@@ -57,7 +58,11 @@ function extractGenerateRequest(rawBody: unknown): ExtractedGenerateRequest | nu
     record.context !== undefined && record.context !== null && typeof record.context === 'object'
       ? (record.context as Record<string, unknown>)
       : undefined;
-  return { prompt: record.prompt, context };
+  const outputLanguage =
+    typeof record.outputLanguage === 'string' && record.outputLanguage.trim().length > 0
+      ? record.outputLanguage.trim()
+      : undefined;
+  return { prompt: record.prompt, context, outputLanguage };
 }
 
 /**
@@ -126,12 +131,18 @@ export class CanvasGenerateEndpoint {
     request: ExtractedGenerateRequest,
   ): Record<string, unknown> {
     if (!this.enricher) {
-      return request.context ?? {};
+      // G4: without an enricher the output language still reaches the
+      // adapter through the raw context (the adapter defaults to pt-BR).
+      if (request.outputLanguage === undefined) {
+        return request.context ?? {};
+      }
+      return { ...(request.context ?? {}), outputLanguage: request.outputLanguage };
     }
     const record = (rawBody ?? {}) as Record<string, unknown>;
     const currentCanvas = sanitizeCurrentCanvas(record.currentCanvas);
     return this.enricher.enrich({
       ...(currentCanvas !== undefined ? { currentCanvas } : {}),
+      ...(request.outputLanguage !== undefined ? { outputLanguage: request.outputLanguage } : {}),
       projectContext: request.context ?? {},
     });
   }

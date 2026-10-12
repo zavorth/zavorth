@@ -16,6 +16,8 @@ export interface CanvasWorkspaceContextInput {
   currentCanvas?: CanvasDocument | CanvasNode[];
   /** Project-level facts injected by the Studio. */
   projectContext?: Record<string, unknown>;
+  /** Output language for human-readable node text (default 'pt-BR'). */
+  outputLanguage?: string;
 }
 
 export interface CanvasNodeInventoryEntry {
@@ -37,6 +39,8 @@ export type EnrichedCanvasContext = {
   canvasTitle: string | null;
   /** Deterministic incremental-editing instructions for the generator. */
   incrementalHints: string[];
+  /** Output language for human-readable node text (G4; default 'pt-BR'). */
+  outputLanguage: string;
   /** Project-level facts (verbatim). */
   project: Record<string, unknown>;
 } & Record<string, unknown>;
@@ -48,6 +52,10 @@ export class CanvasWorkspaceContextEnricher {
    * extend the existing tree; without one the mode is 'create'.
    */
   public enrich(input: CanvasWorkspaceContextInput): EnrichedCanvasContext {
+    const outputLanguage =
+      typeof input.outputLanguage === 'string' && input.outputLanguage.trim().length > 0
+        ? input.outputLanguage.trim()
+        : 'pt-BR';
     const currentCanvas = input.currentCanvas;
     if (!currentCanvas) {
       return {
@@ -56,6 +64,7 @@ export class CanvasWorkspaceContextEnricher {
         currentNodes: [],
         canvasId: null,
         canvasTitle: null,
+        outputLanguage,
         incrementalHints: [
           'Create a brand-new canvas document from scratch based on the user request.',
         ],
@@ -76,6 +85,7 @@ export class CanvasWorkspaceContextEnricher {
       currentNodes: nodes,
       canvasId,
       canvasTitle,
+      outputLanguage,
       incrementalHints: this.buildIncrementalHints(inventory),
       project: input.projectContext ?? {},
     };

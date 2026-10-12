@@ -62,7 +62,12 @@ const tickerNodeSchema = z.object({
   items: z.array(tickerItemSchema).max(64).describe('Rotating ticker items.'),
 });
 
-const containerBaseSchema = z.object({
+/**
+ * Container base (id/type/title/layout) WITHOUT children — exported for the
+ * G4 partial-salvage walk, which validates the container shell first and
+ * salvages children individually.
+ */
+export const containerBaseSchema = z.object({
   id: canvasNodeIdSchema,
   type: z.literal('container'),
   title: z.string().max(200).optional().describe('Optional container heading.'),
@@ -104,6 +109,10 @@ export const canvasNodeSchema: z.ZodType<CanvasNode> = z.lazy(() =>
 ) as z.ZodType<CanvasNode>;
 
 export const canvasDocumentSchema = z.object({
+  schemaVersion: z
+    .literal('1.0.0')
+    .default('1.0.0')
+    .describe('Canvas document contract version (G4; providers may omit it — the default applies).'),
   canvasId: canvasNodeIdSchema.describe('Stable canvas document identifier.'),
   title: z.string().min(1).max(200).describe('Canvas document title.'),
   nodes: z.array(canvasNodeSchema).max(128).describe('Root-level canvas nodes.'),

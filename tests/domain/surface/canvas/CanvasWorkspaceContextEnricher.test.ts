@@ -15,6 +15,7 @@ import type { CanvasDocument } from '../../../../src/domain/surface/canvas/domai
 const enricher = new CanvasWorkspaceContextEnricher();
 
 const currentDocument: CanvasDocument = {
+  schemaVersion: '1.0.0',
   canvasId: 'canvas-live',
   title: 'Ops overview',
   nodes: [

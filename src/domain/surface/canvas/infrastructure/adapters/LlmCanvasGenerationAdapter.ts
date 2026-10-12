@@ -54,7 +54,7 @@ export interface LlmCanvasGenerationAdapterOptions {
 const SYSTEM_INSTRUCTION = [
   'You are a canvas layout generator. Respond with PURE JSON only:',
   'no markdown fences, no commentary, no explanations — a single JSON object.',
-  'Shape: { "canvasId": string, "title": string, "nodes": CanvasNode[] }.',
+  'Shape: { "schemaVersion": "1.0.0", "canvasId": string, "title": string, "nodes": CanvasNode[] }.',
   'Node families (discriminated by "type"):',
   'container { id, type: "container", title?, layout: "grid"|"stack"|"columns", children: CanvasNode[] }',
   'card { id, type: "card", title, body }',
@@ -63,6 +63,21 @@ const SYSTEM_INSTRUCTION = [
   'ticker { id, type: "ticker", items: [{ label, value }] }',
   'Rules: ids unique across the document; containers may nest other nodes; reject unsupported node types.',
 ].join('\n');
+
+/** G4: strict output-language requirement (human-readable node text). */
+function buildLanguageInstruction(language: string): string {
+  return [
+    `LANGUAGE REQUIREMENT (STRICT): every human-readable text you emit — titles, body texts,`,
+    `labels, values, deltas, flow steps and ticker items — MUST be written in "${language}".`,
+    'Do not mix languages. Do not default to any other language.',
+  ].join(' ');
+}
+
+/** G4: resolves the output language from the (possibly enriched) context. */
+function resolveOutputLanguage(context?: Record<string, unknown>): string {
+  const raw = context?.outputLanguage;
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : 'pt-BR';
+}
 
 export class LlmCanvasGenerationAdapter implements ICanvasGenerationProviderPort {
   private readonly client: LlmChatClient;
@@ -90,11 +105,13 @@ export class LlmCanvasGenerationAdapter implements ICanvasGenerationProviderPort
     return this.extractJson(content);
   }
 
-  /** System: strict pure-JSON contract. User: request + serialized context. */
+  /** System: strict pure-JSON contract + output language. User: request + serialized context. */
   private buildMessages(request: CanvasGenerationRequest): LlmChatMessage[] {
-    const systemLines = this.modelHint
-      ? [SYSTEM_INSTRUCTION, `Target model hint: ${this.modelHint}.`]
-      : [SYSTEM_INSTRUCTION];
+    const languageInstruction = buildLanguageInstruction(resolveOutputLanguage(request.context));
+    const systemLines = [SYSTEM_INSTRUCTION, languageInstruction];
+    if (this.modelHint) {
+      systemLines.push(`Target model hint: ${this.modelHint}.`);
+    }
     const contextBlock =
       request.context !== undefined && Object.keys(request.context).length > 0
         ? `\nContext (JSON): ${JSON.stringify(request.context)}`
