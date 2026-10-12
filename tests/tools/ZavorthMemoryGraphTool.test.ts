@@ -76,4 +76,56 @@ describe('ZavorthMemoryGraphTool', () => {
     expect(textParsed.status).toBe('success');
     expect(textParsed.stats.factsProcessed).toBe(2);
   });
+
+  it('partitions query and stats by actorId when provided and keeps behavior unchanged when absent', async () => {
+    const store = ZavorthMemoryGraphTool.getStore();
+    store.upsertNode('resident_a_note', 'Resident A Private Note', 'preference', {}, undefined, 1, {
+      actorId: 'resident-a',
+      scope: 'private',
+    });
+    store.upsertNode('resident_b_note', 'Resident B Private Note', 'preference', {}, undefined, 1, {
+      actorId: 'resident-b',
+      scope: 'private',
+    });
+    store.upsertNode('house_manual', 'House Manual', 'rule', {}, undefined, 1, {
+      actorId: 'resident-a',
+      scope: 'global',
+    });
+
+    // Resident B query never returns resident A private nodes
+    const queryForB = JSON.parse(
+      await ZavorthMemoryGraphTool.execute({
+        action: 'query',
+        keyword: 'Private Note',
+        actorId: 'resident-b',
+      }),
+    );
+    const queryForBIds: string[] = queryForB.nodes.map((n: { id: string }) => n.id);
+    expect(queryForBIds).toContain('resident_b_note');
+    expect(queryForBIds).not.toContain('resident_a_note');
+
+    // Global-scope node stays visible to the other resident
+    const queryHouseForB = JSON.parse(
+      await ZavorthMemoryGraphTool.execute({
+        action: 'query',
+        keyword: 'House Manual',
+        actorId: 'resident-b',
+      }),
+    );
+    expect(queryHouseForB.nodes.map((n: { id: string }) => n.id)).toContain('house_manual');
+
+    // Stats without actorId: unchanged behavior — every node counted
+    const statsAll = JSON.parse(await ZavorthMemoryGraphTool.execute({ action: 'stats' }));
+    expect(statsAll.totalNodes).toBeGreaterThanOrEqual(9);
+
+    // Stats with actorId: other resident's private node excluded
+    const statsForA = JSON.parse(
+      await ZavorthMemoryGraphTool.execute({ action: 'stats', actorId: 'resident-a' }),
+    );
+    const statsForB = JSON.parse(
+      await ZavorthMemoryGraphTool.execute({ action: 'stats', actorId: 'resident-b' }),
+    );
+    expect(statsForA.totalNodes).toBe(statsAll.totalNodes - 1);
+    expect(statsForB.totalNodes).toBe(statsAll.totalNodes - 1);
+  });
 });

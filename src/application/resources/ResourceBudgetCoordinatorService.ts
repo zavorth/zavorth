@@ -225,7 +225,7 @@ export class ResourceBudgetCoordinatorService {
       dayKey: riskState.dayKey,
       counters: { ...riskState.counters },
       limits: { ...riskState.limits },
-      activeLeasesCount: 0,
+      activeLeasesCount: this.leaseCoordinator.countActiveLeases(),
     };
   }
 

@@ -93,6 +93,8 @@ describe('Phase 4: Truth Maintenance, Auto-Discovery & Sensory Mesh', () => {
   describe('AutonomousMemoryConsolidationService Contradiction Resolution', () => {
     const sId1 = 'ses_contradict_1';
     const sId2 = 'ses_contradict_2';
+    const sId3 = 'ses_contradict_graph_1';
+    const sId4 = 'ses_contradict_graph_2';
 
     beforeEach(() => {
       ProjectEvolutionMemoryService.clearRules();
@@ -101,6 +103,8 @@ describe('Phase 4: Truth Maintenance, Auto-Discovery & Sensory Mesh', () => {
     afterEach(() => {
       SessionPersistenceService.deleteSession(sId1);
       SessionPersistenceService.deleteSession(sId2);
+      SessionPersistenceService.deleteSession(sId3);
+      SessionPersistenceService.deleteSession(sId4);
       ProjectEvolutionMemoryService.clearRules();
     });
 
@@ -142,14 +146,88 @@ describe('Phase 4: Truth Maintenance, Auto-Discovery & Sensory Mesh', () => {
       expect(report.factsExtracted.length).toBeGreaterThan(0);
       expect(report.factsSuperseded).toBeGreaterThanOrEqual(1);
 
-      // Verify old Jest rule was superseded/deleted
-      const currentRules = ProjectEvolutionMemoryService.listRules();
-      const jestRule = currentRules.find((r) => r.id === initialRule.id);
-      expect(jestRule).toBeUndefined();
+      // Verify old Jest rule was archived (truth maintenance) — still on disk
+      const allRules = ProjectEvolutionMemoryService.listRules({ includeSuperseded: true });
+      const jestRule = allRules.find((r) => r.id === initialRule.id);
+      expect(jestRule).toBeDefined();
+      expect(jestRule?.status).toBe('superseded');
+      expect(jestRule?.supersededBy).toBeDefined();
+      expect(jestRule?.supersededAt).toBeDefined();
+
+      // Default listing excludes archived rules
+      const activeRules = ProjectEvolutionMemoryService.listRules();
+      expect(activeRules.some((r) => r.id === initialRule.id)).toBe(false);
 
       // Verify new Vitest rule is active
-      const vitestRule = currentRules.find((r) => r.rule.toLowerCase().includes('vitest'));
+      const vitestRule = activeRules.find((r) => r.rule.toLowerCase().includes('vitest'));
       expect(vitestRule).toBeDefined();
+    });
+
+    it('records a supersedes edge in the knowledge graph when a graphStore is injected', () => {
+      // Establish existing rule
+      const initialRule = ProjectEvolutionMemoryService.addRule(
+        'testing',
+        'Use Jest for testing desktop frontend components and backend services.',
+      );
+
+      const s3: StoredSession = {
+        id: 'ses_contradict_graph_1',
+        title: 'Session Vitest Graph 1',
+        createdAt: Date.now() - 4000,
+        updatedAt: Date.now(),
+        messages: [{ role: 'user', content: 'We must use vitest for desktop frontend components.' }],
+        todos: [],
+      };
+      const s4: StoredSession = {
+        id: 'ses_contradict_graph_2',
+        title: 'Session Vitest Graph 2',
+        createdAt: Date.now() - 1000,
+        updatedAt: Date.now(),
+        messages: [{ role: 'user', content: 'Vitest desktop testing is now the standard for all UI work.' }],
+        todos: [],
+      };
+      SessionPersistenceService.saveSession(s3);
+      SessionPersistenceService.saveSession(s4);
+
+      const graphStore = new KnowledgeGraphStore(path.join(tempDir, 'graph'));
+      const consolidator = new AutonomousMemoryConsolidationService({
+        projectRoot: tempDir,
+        graphStore,
+      });
+      const report = consolidator.consolidate({
+        minOccurrences: 2,
+        minConfidence: 0.6,
+        projectRoot: tempDir,
+      });
+
+      expect(report.factsSuperseded).toBeGreaterThanOrEqual(1);
+
+      // Superseded rule node materialized with the stable memory:rule: id
+      const supersededNodeId = `memory:rule:${initialRule.id}`;
+      const supersededNode = graphStore.getNode(supersededNodeId);
+      expect(supersededNode).toBeDefined();
+      expect(supersededNode?.status).toBe('superseded');
+      expect(supersededNode?.supersededBy).toMatch(/^memory:rule:/);
+
+      // Canonical supersedes edge: successor -> superseded
+      const supersedesEdges = graphStore
+        .getAllEdges()
+        .filter((e) => e.relation === 'supersedes' && e.targetId === supersededNodeId);
+      expect(supersedesEdges).toHaveLength(1);
+      expect(supersedesEdges[0]?.sourceId).toBe(supersededNode?.supersededBy);
+
+      // Successor node exists and stays active
+      const successorNode = supersededNode?.supersededBy
+        ? graphStore.getNode(supersededNode.supersededBy)
+        : undefined;
+      expect(successorNode).toBeDefined();
+      expect(successorNode?.status).toBe('active');
+
+      // Rule archival also holds on disk
+      const archived = ProjectEvolutionMemoryService.listRules({ includeSuperseded: true })
+        .find((r) => r.id === initialRule.id);
+      expect(archived?.status).toBe('superseded');
+      expect(archived?.supersededBy).toBeDefined();
     });
   });
 

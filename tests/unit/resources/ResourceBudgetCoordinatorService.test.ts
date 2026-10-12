@@ -86,6 +86,60 @@ describe('ResourceBudgetCoordinatorService', () => {
     expect(batch.receiptId).toContain('receipt-batch-');
   });
 
+  it('should report zero active leases in the unified overview for an empty vault', () => {
+    const overview = coordinator.getUnifiedOverview();
+
+    expect(overview.activeLeasesCount).toBe(0);
+  });
+
+  it('should reflect leases granted through the coordinator in the unified overview', () => {
+    coordinator.grantConversationalLease({
+      subjectId: 'user_1',
+      workspaceId: 'ws_1',
+      toolName: 'execute_shell',
+      durationMinutes: 45,
+      reason: 'Focus mode build execution',
+      riskClass: 'medium',
+    });
+    expect(coordinator.getUnifiedOverview().activeLeasesCount).toBe(1);
+
+    coordinator.grantConversationalLease({
+      subjectId: 'user_1',
+      workspaceId: 'ws_1',
+      toolName: 'build_project',
+      durationMinutes: 30,
+      reason: 'Pipeline build window',
+      riskClass: 'low',
+    });
+    expect(coordinator.getUnifiedOverview().activeLeasesCount).toBe(2);
+  });
+
+  it('should not count expired or revoked leases in the unified overview', () => {
+    leaseCoordinator.grantSessionLease({
+      subjectId: 'user_1',
+      workspaceId: 'ws_1',
+      toolQualifiedName: 'execute_shell',
+      durationMinutes: 30,
+      reason: 'Expired lease must not count',
+      riskClass: 'low',
+      currentTimeIso: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    });
+    expect(coordinator.getUnifiedOverview().activeLeasesCount).toBe(0);
+
+    const active = leaseCoordinator.grantSessionLease({
+      subjectId: 'user_1',
+      workspaceId: 'ws_1',
+      toolQualifiedName: 'deploy_staging',
+      durationMinutes: 30,
+      reason: 'Temporary deploy window',
+      riskClass: 'medium',
+    });
+    expect(coordinator.getUnifiedOverview().activeLeasesCount).toBe(1);
+
+    leaseCoordinator.revokeLease(active.leaseId, 'Deploy window closed');
+    expect(coordinator.getUnifiedOverview().activeLeasesCount).toBe(0);
+  });
+
   it('should execute command descriptor for overview and conversational mode changes', async () => {
     const descriptor = createResourceBudgetCommandDescriptor(coordinator);
 

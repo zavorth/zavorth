@@ -3762,59 +3762,76 @@
   align-items: center;
   justify-content: center;
   user-select: none;
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: none;
 }
 
 .zv-design-pin-marker:hover {
-  transform: translate(-50%, -50%) scale(1.15);
-  z-index: 42;
+  z-index: 52;
 }
 
 .zv-design-pin-marker--selected {
-  transform: translate(-50%, -50%) scale(1.18);
-  z-index: 45;
+  z-index: 55;
 }
 
+/* Codex Technical Micro-Pin Badge (18px Compact & High-Density) */
 .zv-design-pin-badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 700;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 4px 14px rgba(0, 0, 0, 0.45);
-  transition: box-shadow 0.2s ease;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #e2e8f0;
+  font-family: var(--zv-canvas-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 8px rgba(99, 102, 241, 0.2);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .zv-design-pin-marker:hover .zv-design-pin-badge {
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.8), 0 6px 18px rgba(37, 99, 235, 0.5);
+  border-color: rgba(129, 140, 248, 0.7);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), 0 0 12px rgba(99, 102, 241, 0.4);
 }
 
 .zv-design-pin-marker--selected .zv-design-pin-badge {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  box-shadow: 0 0 0 3px #60a5fa, 0 0 20px rgba(59, 130, 246, 0.6);
+  background: linear-gradient(135deg, #312e81 0%, #1e1b4b 100%);
+  border-color: #818cf8;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3), 0 3px 10px rgba(0, 0, 0, 0.7), 0 0 14px rgba(99, 102, 241, 0.5);
 }
 
 .zv-design-pin-marker--pending .zv-design-pin-badge {
-  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
-  box-shadow: 0 0 0 3px #f472b6, 0 0 16px rgba(236, 72, 153, 0.5);
-  animation: zv-pin-pulse 1.8s infinite ease-in-out;
+  background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%);
+  border-color: rgba(192, 132, 252, 0.7);
+  color: #f5d0fe;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.25), 0 2px 8px rgba(0, 0, 0, 0.6);
+  animation: zv-pin-pulse-subtle 2s infinite ease-in-out;
 }
 
-@keyframes zv-pin-pulse {
+.zv-design-pin-marker--applied .zv-design-pin-badge {
+  background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);
+  border-color: rgba(52, 211, 153, 0.6);
+  color: #6ee7b7;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 8px rgba(16, 185, 129, 0.25);
+}
+
+@keyframes zv-pin-pulse-subtle {
   0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.7), 0 0 12px rgba(236, 72, 153, 0.4);
+    box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.25), 0 2px 8px rgba(0, 0, 0, 0.6);
   }
   50% {
-    transform: scale(1.08);
-    box-shadow: 0 0 0 5px rgba(236, 72, 153, 0.3), 0 0 20px rgba(236, 72, 153, 0.6);
+    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.45), 0 2px 12px rgba(168, 85, 247, 0.35);
   }
 }
+
 
 .zv-linear-comment-popover {
   position: absolute;
@@ -4006,11 +4023,12 @@
   color: #6ee7b7;
 }
 
-/* Actionable Pins (Linear-Grade & Zero Emojis) */
+/* Actionable Pins (Codex Technical Grade & Zero Emojis) */
 .zv-design-pin-marker--applied .zv-design-pin-badge {
-  background: #059669;
-  border-color: #34d399;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+  background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  color: #6ee7b7;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 0 8px rgba(16, 185, 129, 0.25);
 }
 
 .zv-popover-status-badge {

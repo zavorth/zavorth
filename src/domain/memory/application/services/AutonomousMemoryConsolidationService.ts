@@ -5,6 +5,10 @@ import {
   type MemoryRule,
 } from '../../../../storage/ProjectEvolutionMemoryService.js';
 import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
+import { KnowledgeGraphStore } from '../../infrastructure/graph/KnowledgeGraphStore.js';
+
+/** Stable graph node id prefix for nodes materialized from project memory rules. */
+const RULE_NODE_ID_PREFIX = 'memory:rule:';
 
 export interface ConsolidatedFact {
   readonly id: string;
@@ -32,11 +36,24 @@ export interface ConsolidationOptions {
   readonly projectRoot?: string;
 }
 
+export interface AutonomousMemoryConsolidationServiceOptions {
+  readonly projectRoot?: string;
+  /**
+   * Optional knowledge graph store. When present, every contradiction archived
+   * during consolidation is also recorded in the graph: the corresponding rule
+   * nodes are materialized (stable ids prefixed with `memory:rule:`) and linked
+   * through a `supersedes` edge via `supersedeNode`.
+   */
+  readonly graphStore?: KnowledgeGraphStore;
+}
+
 export class AutonomousMemoryConsolidationService {
   private readonly projectRoot: string;
+  private readonly graphStore: KnowledgeGraphStore | null;
 
-  constructor(options: { projectRoot?: string } = {}) {
+  constructor(options: AutonomousMemoryConsolidationServiceOptions = {}) {
     this.projectRoot = options.projectRoot || process.cwd();
+    this.graphStore = options.graphStore ?? null;
   }
 
   public consolidate(options: ConsolidationOptions = {}): ConsolidationReport {
@@ -83,16 +100,27 @@ export class AutonomousMemoryConsolidationService {
         const alreadyExists = existingRules.some((r) => r.rule.toLowerCase() === ruleText.toLowerCase());
 
         if (!alreadyExists) {
-          // Detect and supersede contradictory older rules in the same category
+          // Persist the successor rule first so archival can reference a concrete successor id.
+          const successorRule = ProjectEvolutionMemoryService.addRule(meta.category, ruleText);
+          newRulesPersisted++;
+
+          // Truth maintenance: archive contradictory older rules instead of
+          // physically deleting them (superseded rules stay on disk).
           for (const existing of existingRules) {
-            if (existing.category === meta.category && this.detectContradiction(existing.rule, ruleText)) {
-              ProjectEvolutionMemoryService.deleteRule(existing.id);
+            if (existing.category !== meta.category || !this.detectContradiction(existing.rule, ruleText)) {
+              continue;
+            }
+
+            const archived = ProjectEvolutionMemoryService.supersedeRule(
+              existing.id,
+              successorRule.id,
+              `Superseded by consolidated fact: ${ruleText}`,
+            );
+            if (archived) {
               factsSuperseded++;
+              this.recordSupersessionInGraph(existing, successorRule, ruleText);
             }
           }
-
-          ProjectEvolutionMemoryService.addRule(meta.category, ruleText);
-          newRulesPersisted++;
         }
       }
     }
@@ -108,6 +136,37 @@ export class AutonomousMemoryConsolidationService {
       factsSuperseded,
       memoryFilePath,
     };
+  }
+
+  /**
+   * Records a contradiction archival in the knowledge graph when a graph store
+   * is injected: materializes both rule nodes (idempotent upserts with stable
+   * `memory:rule:` ids) and archives the old node through `supersedeNode`,
+   * creating the canonical `supersedes` edge. Without a graph store this is a
+   * no-op — the rule archival on disk already happened.
+   */
+  private recordSupersessionInGraph(
+    supersededRule: MemoryRule,
+    successorRule: MemoryRule,
+    reason: string,
+  ): void {
+    const graphStore = this.graphStore;
+    if (!graphStore) {
+      return;
+    }
+
+    const supersededNodeId = this.ensureRuleNodeInGraph(graphStore, supersededRule);
+    const successorNodeId = this.ensureRuleNodeInGraph(graphStore, successorRule);
+    graphStore.supersedeNode(supersededNodeId, successorNodeId, `Contradicted by consolidated fact: ${reason}`);
+  }
+
+  private ensureRuleNodeInGraph(graphStore: KnowledgeGraphStore, rule: MemoryRule): string {
+    const nodeId = `${RULE_NODE_ID_PREFIX}${rule.id}`;
+    graphStore.upsertNode(nodeId, rule.rule, 'rule', {
+      category: rule.category,
+      source: rule.source,
+    });
+    return nodeId;
   }
 
   private detectContradiction(existingRuleText: string, newFactText: string): boolean {

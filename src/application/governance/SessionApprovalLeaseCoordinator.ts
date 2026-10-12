@@ -101,6 +101,12 @@ export class SessionApprovalLeaseCoordinator {
     };
   }
 
+  public countActiveLeases(currentTimeIso: string = new Date().toISOString()): number {
+    // The grant vault's listActiveLeases already enforces the same validity
+    // rule used for execution leases: not revoked and not expired.
+    return this.store.listActiveLeases(currentTimeIso).length;
+  }
+
   public revokeLease(leaseId: string, _reason: string): boolean {
     const found = this.store.getLease(leaseId);
     if (!found) {

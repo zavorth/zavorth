@@ -97,6 +97,14 @@ export type SecurityPolicyBrokerRequest = {
   blocked?: boolean;
   adminPolicyRequired?: boolean;
   userConfirmationRequired?: boolean;
+  /**
+   * Identifier of the active approval lease that already authorizes this
+   * invocation (validated by the caller against subject, tool and workspace).
+   * When present, a `require_user_confirmation` outcome is downgraded to an
+   * auditable allow. Explicit denies, admin policy requirements and risk
+   * blocks are never bypassed. Absent/null/empty values are neutral.
+   */
+  authorizedLeaseId?: string | null;
   risk?: AgentRiskLevel | string;
   rule?: string;
   reasons?: string[];
@@ -121,10 +129,21 @@ export function decideSecurityPolicy(
     source: request.toolDecision?.securityProfile?.source || profileResolution.source,
   };
   const redaction = normalizeRedaction(request);
+  const authorizedLeaseId = normalizeAuthorizedLeaseId(request);
+  const preliminaryAction = chooseAction(request, redaction);
+  const leaseSatisfiedConfirmation =
+    preliminaryAction === 'require_user_confirmation' && authorizedLeaseId !== null;
+  const action: SecurityPolicyBrokerAction = leaseSatisfiedConfirmation
+    ? (redaction.applied ? 'allow_with_redaction' : 'allow')
+    : preliminaryAction;
   const reasons = normalizeReasons(request);
-  const action = chooseAction(request, redaction);
+  if (leaseSatisfiedConfirmation && authorizedLeaseId !== null) {
+    reasons.push(
+      `User confirmation requirement satisfied by active approval lease (${authorizedLeaseId}).`,
+    );
+  }
   const allowed = action === 'allow' || action === 'allow_with_redaction';
-  const rule = normalizeRule(request, action);
+  const rule = normalizeRule(request, action, leaseSatisfiedConfirmation);
   const risk = normalizeRiskLabel(request);
   const now = runtime.now ? runtime.now() : new Date();
   const generatedAt = now.toISOString();
@@ -265,9 +284,13 @@ function normalizeRedaction(request: SecurityPolicyBrokerRequest): SecurityPolic
 function normalizeRule(
   request: SecurityPolicyBrokerRequest,
   action: SecurityPolicyBrokerAction,
+  leaseSatisfiedConfirmation = false,
 ): string {
   if (request.rule) {
     return String(request.rule);
+  }
+  if (leaseSatisfiedConfirmation) {
+    return 'LEASE_AUTHORIZED_ALLOW';
   }
   if (request.toolDecision?.rule) {
     return request.toolDecision.rule;
@@ -302,6 +325,14 @@ function normalizeSourceTrust(request: SecurityPolicyBrokerRequest): string {
 
   const reasons = request.toolDecision?.reasons || [];
   return reasons.some((reason) => /untrusted content/i.test(reason)) ? 'untrusted-content' : 'unknown';
+}
+
+function normalizeAuthorizedLeaseId(request: SecurityPolicyBrokerRequest): string | null {
+  if (typeof request.authorizedLeaseId !== 'string') {
+    return null;
+  }
+  const trimmed = request.authorizedLeaseId.trim();
+  return trimmed ? trimmed : null;
 }
 
 function normalizeOperation(operation: string): string {

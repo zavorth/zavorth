@@ -159,6 +159,19 @@ export class KnowledgeGraphStore {
     return true;
   }
 
+  /**
+   * Actor partition rule shared by every production read path.
+   * A node is hidden when the caller carries an actorId, the node belongs to a
+   * different actor, and the node scope is not global. Nodes without actorId
+   * remain visible to every caller (existing semantics).
+   */
+  public isNodeVisibleToActor(node: GraphNode, actorId?: string): boolean {
+    if (actorId && node.actorId && node.actorId !== actorId && node.scope !== 'global') {
+      return false;
+    }
+    return true;
+  }
+
   public queryNodes(query: GraphSearchQuery = {}): GraphNode[] {
     this.ensureLoaded();
     const desiredStatus = query.status ?? 'active';
@@ -168,7 +181,7 @@ export class KnowledgeGraphStore {
         if (desiredStatus !== 'all' && (node.status ?? 'active') !== desiredStatus) {
           return false;
         }
-        if (query.actorId && node.actorId && node.actorId !== query.actorId && node.scope !== 'global') {
+        if (!this.isNodeVisibleToActor(node, query.actorId)) {
           return false;
         }
         if (query.category && node.category !== query.category) {

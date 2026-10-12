@@ -7,12 +7,30 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 
+export type MemoryRuleStatus = 'active' | 'superseded';
+
 export interface MemoryRule {
   id: string;
   category: 'architecture' | 'code_style' | 'security' | 'testing' | 'general';
   rule: string;
   learnedAt: string;
   source: 'user_explicit' | 'agent_learned';
+  /**
+   * Truth-maintenance status. Legacy rules persisted without this field are
+   * treated as active on read.
+   */
+  status?: MemoryRuleStatus;
+  /** Identifier of the rule that superseded this one (archival chain). */
+  supersededBy?: string;
+  /** ISO timestamp of the archival moment. */
+  supersededAt?: string;
+  /** Optional human-readable reason captured at archival time. */
+  supersededReason?: string;
+}
+
+export interface ListRulesOptions {
+  /** Include archived (superseded) rules in the listing. Defaults to false. */
+  includeSuperseded?: boolean;
 }
 
 export class ProjectEvolutionMemoryService {
@@ -87,10 +105,43 @@ export class ProjectEvolutionMemoryService {
 
   /**
    * Lists all currently remembered rules.
+   * Archived (superseded) rules are excluded by default; pass
+   * `{ includeSuperseded: true }` to inspect the archival history.
    */
-  static listRules(): MemoryRule[] {
+  static listRules(options: ListRulesOptions = {}): MemoryRule[] {
     this.init();
-    return [...this.rules];
+    if (options.includeSuperseded) {
+      return [...this.rules];
+    }
+    return this.rules.filter((r) => (r.status ?? 'active') === 'active');
+  }
+
+  /**
+   * Archives a rule (truth maintenance) instead of deleting it.
+   * The rule stays on disk with `status: 'superseded'`, the successor
+   * reference, and the archival timestamp. Returns true when the rule was
+   * found and marked as superseded by the given successor.
+   */
+  static supersedeRule(supersededRuleId: string, successorRuleId: string, reason?: string): boolean {
+    this.init();
+    const target = this.rules.find((r) => r.id === supersededRuleId);
+    if (!target) {
+      return false;
+    }
+
+    // Idempotent: already archived by the same successor.
+    if ((target.status ?? 'active') === 'superseded' && target.supersededBy === successorRuleId) {
+      return true;
+    }
+
+    target.status = 'superseded';
+    target.supersededBy = successorRuleId;
+    target.supersededAt = new Date().toISOString();
+    if (reason) {
+      target.supersededReason = reason;
+    }
+    this.saveToDisk();
+    return true;
   }
 
   /**
@@ -109,13 +160,15 @@ export class ProjectEvolutionMemoryService {
 
   /**
    * Generates formatted prompt context with all active learned rules.
+   * Archived (superseded) rules never leak into the system prompt.
    */
   static getSystemPromptMemoryContext(): string {
     this.init();
-    if (this.rules.length === 0) return '';
+    const activeRules = this.rules.filter((r) => (r.status ?? 'active') === 'active');
+    if (activeRules.length === 0) return '';
 
     const lines: string[] = ['[Project Evolution Memory & Learned Conventions]:'];
-    this.rules.forEach((r, idx) => {
+    activeRules.forEach((r, idx) => {
       lines.push(`${idx + 1}. [${r.category.toUpperCase()}]: ${r.rule}`);
     });
 

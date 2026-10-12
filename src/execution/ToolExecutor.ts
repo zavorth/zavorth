@@ -434,6 +434,16 @@ export class ToolExecutor {
       throw new Error(blockMsg);
     }
 
+    // A valid, non-revoked lease that the posture resolver accepted as the
+    // authorization source already carries the user confirmation for this
+    // subject/tool/workspace, so the per-call approval envelope is redundant.
+    const authorizedLeaseId =
+      validLease
+        && postureEvaluation.decision === 'allow'
+        && postureEvaluation.source === 'user_lease'
+        ? validLease.leaseId
+        : null;
+
     const securityDecision = this.evaluateSecurityPolicy(toolName, input, metadata, workspace);
     const securityBrokerDecision = this.evaluateSecurityPolicyBroker(
       toolName,
@@ -441,7 +451,16 @@ export class ToolExecutor {
       metadata,
       workspace,
       securityDecision,
+      authorizedLeaseId,
     );
+    if (authorizedLeaseId && securityBrokerDecision.rule === 'LEASE_AUTHORIZED_ALLOW') {
+      logger.info('Security policy confirmation satisfied by active approval lease', {
+        toolName,
+        leaseId: authorizedLeaseId,
+        policyBrokerAction: securityBrokerDecision.action,
+        policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
+      });
+    }
     const unifiedEvaluation = this.autoClassifier.classify({
       toolName,
       operation: 'execute',
@@ -642,6 +661,7 @@ export class ToolExecutor {
       securityCapabilities: securityDecision.capabilities,
       policyBrokerAction: securityBrokerDecision.action,
       policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
+      ...(authorizedLeaseId ? { approvalLeaseId: authorizedLeaseId } : {}),
       operatorContinuity: this.continuityKernel.toPublicView(continuity),
     });
 
@@ -1164,6 +1184,7 @@ Return only the corrected TypeScript file content.`;
     metadata: Record<string, unknown>,
     workspace: string | null,
     decision: AgentPolicyDecision,
+    authorizedLeaseId: string | null = null,
   ): SecurityPolicyBrokerDecision {
     return decideSecurityPolicy({
       surface: 'tool',
@@ -1175,6 +1196,7 @@ Return only the corrected TypeScript file content.`;
       metadata,
       toolDecision: decision,
       reasons: ['Tool invocation was evaluated by the central policy broker.'],
+      authorizedLeaseId,
     });
   }
 

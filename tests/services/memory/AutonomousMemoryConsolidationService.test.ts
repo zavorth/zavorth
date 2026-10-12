@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { AutonomousMemoryConsolidationService } from '../../../src/services/memory/AutonomousMemoryConsolidationService.js';
+import { ProjectEvolutionMemoryService } from '../../../src/storage/ProjectEvolutionMemoryService.js';
 import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
 
 describe('AutonomousMemoryConsolidationService', () => {
@@ -9,6 +10,8 @@ describe('AutonomousMemoryConsolidationService', () => {
   let tempRoot: string;
   const ses1 = 'ses_dream_test_1';
   const ses2 = 'ses_dream_test_2';
+  const ses3 = 'ses_dream_contradict_1';
+  const ses4 = 'ses_dream_contradict_2';
 
   beforeEach(() => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-dream-test-'));
@@ -43,6 +46,9 @@ describe('AutonomousMemoryConsolidationService', () => {
   afterEach(() => {
     SessionPersistenceService.deleteSession(ses1);
     SessionPersistenceService.deleteSession(ses2);
+    SessionPersistenceService.deleteSession(ses3);
+    SessionPersistenceService.deleteSession(ses4);
+    ProjectEvolutionMemoryService.clearRules();
     try {
       fs.rmSync(tempRoot, { recursive: true, force: true });
     } catch {
@@ -68,5 +74,55 @@ describe('AutonomousMemoryConsolidationService', () => {
     const mdContent = fs.readFileSync(report.memoryFilePath, 'utf8');
     expect(mdContent).toContain('Project Consolidated Long-Term Memory');
     expect(mdContent).toContain('Domain-Driven Design');
+  });
+
+  it('archives contradicted rules on disk without deleting them when no graphStore is injected', () => {
+    ProjectEvolutionMemoryService.clearRules();
+    const initialRule = ProjectEvolutionMemoryService.addRule(
+      'testing',
+      'Use Jest for testing desktop frontend components and backend services.',
+    );
+
+    const s3: StoredSession = {
+      id: ses3,
+      title: 'Session Vitest A',
+      createdAt: Date.now() - 4000,
+      updatedAt: Date.now(),
+      messages: [{ role: 'user', content: 'We must use vitest for desktop frontend components.' }],
+      todos: [],
+    };
+    const s4: StoredSession = {
+      id: ses4,
+      title: 'Session Vitest B',
+      createdAt: Date.now() - 1000,
+      updatedAt: Date.now(),
+      messages: [{ role: 'user', content: 'Vitest desktop testing is now the standard for all UI work.' }],
+      todos: [],
+    };
+    SessionPersistenceService.saveSession(s3);
+    SessionPersistenceService.saveSession(s4);
+
+    const report = service.consolidate({
+      minOccurrences: 2,
+      minConfidence: 0.6,
+      projectRoot: tempRoot,
+    });
+
+    expect(report.factsSuperseded).toBeGreaterThanOrEqual(1);
+
+    // Contradicted rule remains on disk, archived with a successor chain
+    const allRules = ProjectEvolutionMemoryService.listRules({ includeSuperseded: true });
+    const archived = allRules.find((r) => r.id === initialRule.id);
+    expect(archived).toBeDefined();
+    expect(archived?.status).toBe('superseded');
+    expect(archived?.supersededBy).toBeDefined();
+    expect(archived?.supersededAt).toBeDefined();
+
+    // Default listing excludes the archived rule; the successor is active
+    const activeRules = ProjectEvolutionMemoryService.listRules();
+    expect(activeRules.some((r) => r.id === initialRule.id)).toBe(false);
+    const vitestRule = activeRules.find((r) => r.rule.toLowerCase().includes('vitest'));
+    expect(vitestRule).toBeDefined();
+    expect(archived?.supersededBy).toBe(vitestRule?.id);
   });
 });

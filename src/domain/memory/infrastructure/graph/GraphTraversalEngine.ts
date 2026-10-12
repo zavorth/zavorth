@@ -94,7 +94,9 @@ export class GraphTraversalEngine {
     const matcher = query.matcher ? null : this.defaultMatcher;
     if (matcher && typeof matcher.matchMany === 'function') {
       const eligible = this.store.getAllNodes().filter(
-        (node) => !query.category || node.category === query.category,
+        (node) =>
+          (!query.category || node.category === query.category) &&
+          this.store.isNodeVisibleToActor(node, query.actorId),
       );
       const scores = await matcher.matchMany(eligible, query);
       const scored: Array<{ node: GraphNode; score: number }> = [];
@@ -113,6 +115,9 @@ export class GraphTraversalEngine {
     const scoredCandidates: Array<{ node: GraphNode; score: number }> = [];
     for (const node of this.store.getAllNodes()) {
       if (query.category && node.category !== query.category) {
+        continue;
+      }
+      if (!this.store.isNodeVisibleToActor(node, query.actorId)) {
         continue;
       }
 
@@ -166,13 +171,24 @@ export class GraphTraversalEngine {
       }
     }
 
-    // If starting node ID was provided, explore n-hop neighborhood
+    // If starting node ID was provided, explore n-hop neighborhood.
+    // Actor partition: neighborhood nodes hidden from the caller are dropped,
+    // and edges referencing a dropped endpoint are dropped with them.
     if (query.nodeId) {
       const neighborhood = this.getNeighborhood(query.nodeId, query.depth || 1);
       for (const node of neighborhood.nodes) {
+        if (!this.store.isNodeVisibleToActor(node, query.actorId)) {
+          continue;
+        }
         matchedNodes.set(node.id, node);
       }
       for (const edge of neighborhood.edges) {
+        if (
+          query.actorId &&
+          (!matchedNodes.has(edge.sourceId) || !matchedNodes.has(edge.targetId))
+        ) {
+          continue;
+        }
         matchedEdges.set(edge.id, edge);
       }
     }

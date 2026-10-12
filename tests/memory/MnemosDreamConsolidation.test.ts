@@ -249,6 +249,53 @@ describe('Mnemos Dream Cycle: Background Consolidation & Semantic Graph Synthesi
 
       service.dispose();
     });
+
+    it('scopes temporal decay to the actor partition when actorId is provided', () => {
+      const initialDate = '2026-07-12T12:00:00.000Z'; // 90 days before testClockTime
+
+      const seedNode = (
+        id: string,
+        metadata: { actorId?: string; scope?: 'private' | 'shared' | 'global' },
+      ): void => {
+        const { node } = store.upsertNode(id, `Node ${id}`, 'concept', {}, undefined, 10, {
+          actorId: metadata.actorId,
+          scope: metadata.scope,
+          validFrom: initialDate,
+        });
+        // Override createdAt and updatedAt to simulate an old fact
+        node.createdAt = initialDate;
+        node.updatedAt = initialDate;
+        node.weight = 10;
+      };
+
+      seedNode('resident_a_note', { actorId: 'resident-a', scope: 'private' });
+      seedNode('resident_b_note', { actorId: 'resident-b', scope: 'private' });
+      seedNode('resident_a_global_note', { actorId: 'resident-a', scope: 'global' });
+      seedNode('unowned_note', {});
+
+      const service = new MnemosDreamConsolidationService({
+        store,
+        halfLifeDays: 90,
+        clock: mockClock,
+      });
+
+      // Resident A context: only the caller's partition decays
+      const decayReport = service.applyGraphTemporalDecay(testClockTime, { actorId: 'resident-a' });
+      expect(decayReport.nodesDecayed).toBe(3); // A's private + A's global + unowned
+      expect(decayReport.edgesDecayed).toBe(0);
+
+      expect(store.getNode('resident_a_note')?.weight).toBeCloseTo(5.0, 1);
+      expect(store.getNode('resident_a_global_note')?.weight).toBeCloseTo(5.0, 1);
+      expect(store.getNode('unowned_note')?.weight).toBeCloseTo(5.0, 1);
+      // Resident B's node is outside the caller's partition: untouched
+      expect(store.getNode('resident_b_note')?.weight).toBe(10);
+
+      // Without actorId the behavior is unchanged: every node decays
+      const globalDecayReport = service.applyGraphTemporalDecay(testClockTime);
+      expect(globalDecayReport.nodesDecayed).toBe(4);
+
+      service.dispose();
+    });
   });
 
   describe('ChatStreamSessionService Stream Integration', () => {

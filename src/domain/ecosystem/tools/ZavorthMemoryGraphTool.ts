@@ -30,6 +30,14 @@ export interface ZavorthMemoryGraphInput {
   depth?: number;
   limit?: number;
   text?: string;
+  /**
+   * Actor scope from the execution context, when available. Partitions query
+   * and stats results exactly like `KnowledgeGraphStore.queryNodes`: nodes
+   * owned by a different actor are excluded unless their scope is global, and
+   * nodes without actorId remain visible. Absent actorId keeps the current
+   * unpartitioned behavior.
+   */
+  actorId?: string;
 }
 
 export class ZavorthMemoryGraphTool extends BaseTool {
@@ -73,6 +81,11 @@ export class ZavorthMemoryGraphTool extends BaseTool {
       depth: { type: 'number', description: 'Search depth / hop count (default: 1).' },
       limit: { type: 'number', description: 'Maximum nodes to return (default: 20).' },
       text: { type: 'string', description: 'Raw conversation text when action is consolidate_text.' },
+      actorId: {
+        type: 'string',
+        description:
+          'Optional actor scope from the execution context. Partitions query/stats to nodes visible to this actor (other actors are excluded unless scope is global).',
+      },
     },
     required: ['action'] as string[],
   };
@@ -133,6 +146,7 @@ export class ZavorthMemoryGraphTool extends BaseTool {
           nodeId: input.nodeId,
           depth: input.depth || 1,
           limit: input.limit || 20,
+          actorId: input.actorId,
         });
 
         return JSON.stringify({
@@ -184,7 +198,9 @@ export class ZavorthMemoryGraphTool extends BaseTool {
       }
 
       case 'stats': {
-        const allNodes = store.getAllNodes();
+        const allNodes = store
+          .getAllNodes()
+          .filter((node) => store.isNodeVisibleToActor(node, input.actorId));
         const allEdges = store.getAllEdges();
 
         const categoryCounts: Record<string, number> = {};

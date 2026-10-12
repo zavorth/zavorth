@@ -1527,197 +1527,224 @@ export function ZavorthControlCanvasPanel({
 
   const renderPinsLayer = () => (
     <div className="zv-design-pins-layer" aria-label="Visual Annotations">
-      {effectivePins.map((pin) => {
-        const isSelected = selectedPinId === pin.id;
-        const isPinApplying = applyingPinId === pin.id || pin.status === 'applying';
-        const flipLeft = pin.xPercent > 65;
-        return (
-          <div
-            key={pin.id}
-            className={`zv-design-pin-marker ${isSelected ? 'zv-design-pin-marker--selected' : ''} ${
-              pin.status === 'applied' ? 'zv-design-pin-marker--applied' : ''
-            }`}
-            style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedPinId(isSelected ? null : pin.id);
-              setPendingPin(null);
-            }}
-            title={`Pin #${pin.number}: ${pin.body}`}
-            data-pin-id={pin.id}
-            data-pin-number={pin.number}
-            data-pin-status={pin.status || 'open'}
-          >
-            <span className="zv-design-pin-badge">{pin.number}</span>
-            {isSelected && (
-              <div
-                className={`zv-linear-comment-popover ${flipLeft ? 'zv-linear-comment-popover--flip-left' : ''}`}
-                onClick={(e) => e.stopPropagation()}
-                role="dialog"
-                aria-label={`Comment #${pin.number}`}
-              >
-                <header className="zv-popover-header">
-                  <div className="zv-popover-meta">
-                    <span className="zv-popover-pin-num">#{pin.number}</span>
-                    <span className="zv-popover-author">{pin.author || 'Operator'}</span>
-                    {pin.status === 'applied' && (
-                      <span className="zv-popover-status-badge zv-popover-status-badge--applied" title={pin.diffSummary || 'Diff applied'}>
-                        <CheckCircle2 size={11} strokeWidth={1.5} />
-                        {pin.diffHash ? `patch ${pin.diffHash}` : 'applied'}
-                      </span>
-                    )}
-                    {pin.status === 'reverted' && (
-                      <span className="zv-popover-status-badge zv-popover-status-badge--reverted">
-                        reverted
-                      </span>
-                    )}
-                    {isPinApplying && (
-                      <span className="zv-popover-status-badge zv-popover-status-badge--applying">
-                        <Loader2 size={11} className="zv-spin" strokeWidth={1.5} />
-                        synthesizing
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className="zv-popover-close-btn"
-                    onClick={() => setSelectedPinId(null)}
-                    aria-label="Close comment"
-                  >
-                    <CloseIcon size={12} />
-                  </button>
-                </header>
-
-                {(pin.targetComponent || pin.targetFile || pin.targetSelector) && (
-                  <div className="zv-popover-target-context">
-                    {pin.targetComponent && (
-                      <span className="zv-popover-target-component">
-                        <code>{pin.targetComponent}</code>
-                      </span>
-                    )}
-                    {pin.targetFile && (
-                      <span className="zv-popover-target-file" title={pin.targetFile}>
-                        {pin.targetFile.split('/').pop() || pin.targetFile}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <p className="zv-popover-body">{pin.body}</p>
-
-                {pin.diffSummary && pin.status === 'applied' && (
-                  <div className="zv-popover-diff-summary" title={pin.diffSummary}>
-                    <span className="zv-popover-diff-label">Mutation:</span> {pin.diffSummary}
-                  </div>
-                )}
-
-                <footer className="zv-popover-footer">
-                  <span className="zv-popover-time">
-                    {pin.createdAt ? new Date(pin.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
-                  </span>
-                  <div className="zv-popover-actions">
-                    {pin.status === 'applied' ? (
-                      <button
-                        type="button"
-                        className="zv-popover-revert-btn"
-                        disabled={isPinApplying}
-                        onClick={() => void handleRevertPin(pin.id)}
-                        aria-label="Undo mutation"
-                        title="Revert mutation to previous state"
-                      >
-                        <Undo2 size={12} strokeWidth={1.5} />
-                        <span>Undo</span>
-                      </button>
-                    ) : null}
-
-                    {pin.status !== 'applied' ? (
-                      <button
-                        type="button"
-                        className="zv-popover-apply-btn"
-                        disabled={isPinApplying}
-                        onClick={() => void handleApplyPin(pin.id)}
-                        aria-label="Apply with Agent"
-                        title="Synthesize and apply code mutation with Agent (Cmd+Enter / Ctrl+Enter)"
-                      >
-                        {isPinApplying ? (
-                          <Loader2 size={12} className="zv-spin" strokeWidth={1.5} />
-                        ) : (
-                          <Sparkles size={12} strokeWidth={1.5} />
-                        )}
-                        <span>Apply with Agent</span>
-                        <kbd className="zv-popover-kbd">⌘↵</kbd>
-                      </button>
-                    ) : null}
-
-                    <button
-                      type="button"
-                      className="zv-popover-resolve-btn"
-                      disabled={isPinApplying}
-                      onClick={() => void handleDeletePin(pin.id)}
-                      aria-label="Resolve comment"
-                    >
-                      Resolve
-                    </button>
-                  </div>
-                </footer>
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      {pendingPin && (
-        <div
-          className="zv-design-pin-marker zv-design-pin-marker--pending zv-design-pin-marker--selected"
-          style={{ left: `${pendingPin.xPercent}%`, top: `${pendingPin.yPercent}%` }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="zv-design-pin-badge">{pendingPin.number}</span>
-          <div
-            className={`zv-linear-comment-popover zv-linear-comment-popover--new ${pendingPin.xPercent > 65 ? 'zv-linear-comment-popover--flip-left' : ''}`}
-            role="dialog"
-            aria-label="New visual annotation"
-          >
-            <header className="zv-popover-header">
-              <span className="zv-popover-pin-num">Pin #{pendingPin.number}</span>
-              <span className="zv-popover-coords">{pendingPin.xPercent}% · {pendingPin.yPercent}%</span>
-            </header>
-            <textarea
-              className="zv-popover-textarea"
-              autoFocus
-              value={pendingCommentText}
-              onChange={(e) => setPendingCommentText(e.target.value)}
-              placeholder="Leave design feedback on this element..."
-              rows={2}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  void handleCreatePin();
-                } else if (e.key === 'Escape') {
-                  setPendingPin(null);
-                }
+      <AnimatePresence>
+        {effectivePins.map((pin) => {
+          const isSelected = selectedPinId === pin.id;
+          const isPinApplying = applyingPinId === pin.id || pin.status === 'applying';
+          const flipLeft = pin.xPercent > 65;
+          return (
+            <motion.div
+              key={pin.id}
+              className={`zv-design-pin-marker ${isSelected ? 'zv-design-pin-marker--selected' : ''} ${
+                pin.status === 'applied' ? 'zv-design-pin-marker--applied' : ''
+              }`}
+              style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.6, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 26 }}
+              whileHover={{ scale: 1.15 }}
+              whileTap={{ scale: 0.92 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedPinId(isSelected ? null : pin.id);
+                setPendingPin(null);
               }}
-            />
-            <footer className="zv-popover-footer">
-              <button
-                type="button"
-                className="zv-popover-cancel-btn"
-                onClick={() => setPendingPin(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="zv-popover-submit-btn"
-                disabled={!pendingCommentText.trim()}
-                onClick={() => void handleCreatePin()}
-              >
-                Post Note
-              </button>
-            </footer>
-          </div>
-        </div>
-      )}
+              title={`Pin #${pin.number}: ${pin.body}`}
+              data-pin-id={pin.id}
+              data-pin-number={pin.number}
+              data-pin-status={pin.status || 'open'}
+            >
+              <span className="zv-design-pin-badge">{pin.number}</span>
+              <AnimatePresence>
+                {isSelected && (
+                  <motion.div
+                    className={`zv-linear-comment-popover ${flipLeft ? 'zv-linear-comment-popover--flip-left' : ''}`}
+                    initial={{ opacity: 0, scale: 0.94, y: -4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.94, y: -4 }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    onClick={(e) => e.stopPropagation()}
+                    role="dialog"
+                    aria-label={`Comment #${pin.number}`}
+                  >
+                    <header className="zv-popover-header">
+                      <div className="zv-popover-meta">
+                        <span className="zv-popover-pin-num">#{pin.number}</span>
+                        <span className="zv-popover-author">{pin.author || 'Operator'}</span>
+                        {pin.status === 'applied' && (
+                          <span className="zv-popover-status-badge zv-popover-status-badge--applied" title={pin.diffSummary || 'Diff applied'}>
+                            <CheckCircle2 size={11} strokeWidth={1.5} />
+                            {pin.diffHash ? `patch ${pin.diffHash}` : 'applied'}
+                          </span>
+                        )}
+                        {pin.status === 'reverted' && (
+                          <span className="zv-popover-status-badge zv-popover-status-badge--reverted">
+                            reverted
+                          </span>
+                        )}
+                        {isPinApplying && (
+                          <span className="zv-popover-status-badge zv-popover-status-badge--applying">
+                            <Loader2 size={11} className="zv-spin" strokeWidth={1.5} />
+                            synthesizing
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="zv-popover-close-btn"
+                        onClick={() => setSelectedPinId(null)}
+                        aria-label="Close comment"
+                      >
+                        <CloseIcon size={12} />
+                      </button>
+                    </header>
+
+                    {(pin.targetComponent || pin.targetFile || pin.targetSelector) && (
+                      <div className="zv-popover-target-context">
+                        {pin.targetComponent && (
+                          <span className="zv-popover-target-component">
+                            <code>{pin.targetComponent}</code>
+                          </span>
+                        )}
+                        {pin.targetFile && (
+                          <span className="zv-popover-target-file" title={pin.targetFile}>
+                            {pin.targetFile.split('/').pop() || pin.targetFile}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <p className="zv-popover-body">{pin.body}</p>
+
+                    {pin.diffSummary && pin.status === 'applied' && (
+                      <div className="zv-popover-diff-summary" title={pin.diffSummary}>
+                        <span className="zv-popover-diff-label">Mutation:</span> {pin.diffSummary}
+                      </div>
+                    )}
+
+                    <footer className="zv-popover-footer">
+                      <span className="zv-popover-time">
+                        {pin.createdAt ? new Date(pin.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
+                      </span>
+                      <div className="zv-popover-actions">
+                        {pin.status === 'applied' ? (
+                          <button
+                            type="button"
+                            className="zv-popover-revert-btn"
+                            disabled={isPinApplying}
+                            onClick={() => void handleRevertPin(pin.id)}
+                            aria-label="Undo mutation"
+                            title="Revert mutation to previous state"
+                          >
+                            <Undo2 size={12} strokeWidth={1.5} />
+                            <span>Undo</span>
+                          </button>
+                        ) : null}
+
+                        {pin.status !== 'applied' ? (
+                          <button
+                            type="button"
+                            className="zv-popover-apply-btn"
+                            disabled={isPinApplying}
+                            onClick={() => void handleApplyPin(pin.id)}
+                            aria-label="Apply with Agent"
+                            title="Synthesize and apply code mutation with Agent (Cmd+Enter / Ctrl+Enter)"
+                          >
+                            {isPinApplying ? (
+                              <Loader2 size={12} className="zv-spin" strokeWidth={1.5} />
+                            ) : (
+                              <Sparkles size={12} strokeWidth={1.5} />
+                            )}
+                            <span>Apply with Agent</span>
+                            <kbd className="zv-popover-kbd">⌘↵</kbd>
+                          </button>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          className="zv-popover-resolve-btn"
+                          disabled={isPinApplying}
+                          onClick={() => void handleDeletePin(pin.id)}
+                          aria-label="Resolve comment"
+                        >
+                          Resolve
+                        </button>
+                      </div>
+                    </footer>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {pendingPin && (
+          <motion.div
+            key="pending-pin"
+            className="zv-design-pin-marker zv-design-pin-marker--pending zv-design-pin-marker--selected"
+            style={{ left: `${pendingPin.xPercent}%`, top: `${pendingPin.yPercent}%` }}
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.6, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 26 }}
+            whileHover={{ scale: 1.15 }}
+            whileTap={{ scale: 0.92 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="zv-design-pin-badge">{pendingPin.number}</span>
+            <motion.div
+              className={`zv-linear-comment-popover zv-linear-comment-popover--new ${pendingPin.xPercent > 65 ? 'zv-linear-comment-popover--flip-left' : ''}`}
+              initial={{ opacity: 0, scale: 0.94, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: -4 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+              role="dialog"
+              aria-label="New visual annotation"
+            >
+              <header className="zv-popover-header">
+                <span className="zv-popover-pin-num">Pin #{pendingPin.number}</span>
+                <span className="zv-popover-coords">{pendingPin.xPercent}% · {pendingPin.yPercent}%</span>
+              </header>
+              <textarea
+                className="zv-popover-textarea"
+                autoFocus
+                value={pendingCommentText}
+                onChange={(e) => setPendingCommentText(e.target.value)}
+                placeholder="Leave design feedback on this element..."
+                rows={2}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    void handleCreatePin();
+                  } else if (e.key === 'Escape') {
+                    setPendingPin(null);
+                  }
+                }}
+              />
+              <footer className="zv-popover-footer">
+                <button
+                  type="button"
+                  className="zv-popover-cancel-btn"
+                  onClick={() => setPendingPin(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="zv-popover-submit-btn"
+                  disabled={!pendingCommentText.trim()}
+                  onClick={() => void handleCreatePin()}
+                >
+                  Post Note
+                </button>
+              </footer>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {effectiveInspectedElement && (
         <div

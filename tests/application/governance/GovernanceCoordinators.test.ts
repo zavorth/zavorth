@@ -1,6 +1,7 @@
 import { SessionApprovalLeaseCoordinator } from '../../../src/application/governance/SessionApprovalLeaseCoordinator.js';
 import { BatchApprovalCoordinator } from '../../../src/application/governance/BatchApprovalCoordinator.js';
 import { NaturalLanguageOverrideBridge } from '../../../src/application/governance/NaturalLanguageOverrideBridge.js';
+import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
 
 describe('Governance Application Coordinators (DDD Application Layer)', () => {
   const baseTime = '2026-09-12T10:00:00.000Z';
@@ -61,6 +62,36 @@ describe('Governance Application Coordinators (DDD Application Layer)', () => {
 
       const found = coordinator.findActiveLease('user-carol', 'workspace-c', 'workspace.write', baseTime);
       expect(found).toBeNull();
+    });
+
+    it('counts only non-revoked, non-expired leases', () => {
+      const store = GrantVaultSqliteStore.createIsolatedTestStore();
+      const coordinator = new SessionApprovalLeaseCoordinator(
+        { logApprovalLeaseEvent: () => {} },
+        store,
+      );
+
+      const active = coordinator.grantSessionLease({
+        subjectId: 'user-eve',
+        workspaceId: 'workspace-e',
+        toolQualifiedName: 'workspace.write',
+        durationMinutes: 30,
+        reason: 'Counting active leases.',
+        currentTimeIso: baseTime,
+      });
+      coordinator.grantSessionLease({
+        subjectId: 'user-eve',
+        workspaceId: 'workspace-e',
+        toolQualifiedName: 'workspace.edit',
+        durationMinutes: 5,
+        reason: 'Already expired at query time.',
+        currentTimeIso: '2026-09-12T08:00:00.000Z',
+      });
+
+      expect(coordinator.countActiveLeases(baseTime)).toBe(1);
+
+      coordinator.revokeLease(active.leaseId, 'Session finished.');
+      expect(coordinator.countActiveLeases(baseTime)).toBe(0);
     });
   });
 
