@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-12T21:47:34.055Z",
+  "generatedAt": "2026-10-12T23:24:58.744Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [

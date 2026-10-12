@@ -143,7 +143,7 @@ export const pt: LocalizationCatalog = {
   },
   approval: {
     prompt: {
-      entry: '{ordinal}[{risk}] {label} — referência {ref}',
+      entry: '{ordinal}[{risk}] {label} — ref {ref}',
       hint:
         'Use os botões interativos, responda com o número da opção ou descreva sua decisão com suas próprias palavras.',
       clarificationNeeded:

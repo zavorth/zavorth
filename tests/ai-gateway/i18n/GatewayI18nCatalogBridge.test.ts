@@ -17,13 +17,19 @@ function readRepoEnglishMessages(): Record<string, unknown> {
 
 describe('GatewayI18nCatalogBridge', () => {
   let messagesDir: string;
+  let cacheDir: string;
 
   beforeEach(() => {
     messagesDir = createMessagesTempDir();
+    // Hermetic machine-local cache: the bridge materializes on-demand locales
+    // into cacheDir (never into the repository), so the test must inject its own
+    // instead of depending on ~/.zavorth state.
+    cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-catalog-bridge-cache-'));
   });
 
   afterEach(() => {
     fs.rmSync(messagesDir, { recursive: true, force: true });
+    fs.rmSync(cacheDir, { recursive: true, force: true });
   });
 
   it('serves the materialized catalog without consulting the localization system', async () => {
@@ -31,7 +37,7 @@ describe('GatewayI18nCatalogBridge', () => {
     fs.writeFileSync(path.join(messagesDir, 'en.json'), JSON.stringify(english, null, 2), 'utf8');
     const resolveLocalizedMessages = jest.fn();
 
-    const messages = await loadGatewayMessages('en', { messagesDir, resolveLocalizedMessages });
+    const messages = await loadGatewayMessages('en', { messagesDir, cacheDir, resolveLocalizedMessages });
 
     expect(messages).toEqual(english);
     expect(resolveLocalizedMessages).not.toHaveBeenCalled();
@@ -40,7 +46,7 @@ describe('GatewayI18nCatalogBridge', () => {
   it('synthesizes a missing locale once through the localization system and materializes it', async () => {
     const synthesized = { common: { save: '保存' }, sidebar: { home: 'ホーム' } };
     const resolveLocalizedMessages = jest.fn().mockResolvedValue(synthesized);
-    const options: GatewayMessageSourceOptions = { messagesDir, resolveLocalizedMessages };
+    const options: GatewayMessageSourceOptions = { messagesDir, cacheDir, resolveLocalizedMessages };
 
     const first = await loadGatewayMessages('xx' as Locale, options);
     const second = await loadGatewayMessages('xx' as Locale, options);
@@ -49,7 +55,9 @@ describe('GatewayI18nCatalogBridge', () => {
     expect(second).toEqual(first);
     expect(resolveLocalizedMessages).toHaveBeenCalledTimes(1);
 
-    const materializedPath = path.join(messagesDir, 'xx.json');
+    // The bridge materializes the synthesized catalog into the machine-local
+    // cacheDir (per its documented resolution order), not into messagesDir.
+    const materializedPath = path.join(cacheDir, 'xx.json');
     expect(fs.existsSync(materializedPath)).toBe(true);
     expect(JSON.parse(fs.readFileSync(materializedPath, 'utf8'))).toEqual(synthesized);
   });

@@ -26,7 +26,7 @@ import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthB
 import { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
 import { WslControlService } from '../../../../../../services/WslControlService.js';
 import { SystemCleanupService } from '../../../../../../services/SystemCleanupService.js';
-import { ChatCleanupService } from '../../../../../../services/ChatCleanupService.js';
+import { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
 import { PermissionService } from '../../../../../../services/PermissionService.js';
 import { SecurityLockService } from '../../../../../../services/SecurityLockService.js';
 import { FunGamesService } from '../../../../../../services/FunGamesService.js';

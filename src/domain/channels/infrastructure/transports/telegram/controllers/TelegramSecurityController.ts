@@ -1,5 +1,5 @@
 import { Bot, Context } from 'grammy';
-import { ChatCleanupService } from '@zavorth/services/ChatCleanupService.js';
+import { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
 import { HostIdentityService } from '@zavorth/services/HostIdentityService.js';
 import {
   RuntimeAccessManifestService,

@@ -211,49 +211,6 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
     "logLevel": "Niveau de journalisation",
     "resetDefaults": "Réinitialiser aux valeurs par défaut"
   },
-  "approval": {
-    "prompt": {
-      "entry": "{ordinal}[{risk}] {label} — réf {ref}",
-      "hint": "Utilisez les contrôles interactifs, répondez avec le numéro de l'option, ou décrivez votre décision dans vos propres mots.",
-      "clarificationNeeded": "Je n'ai pas pu déterminer votre décision avec certitude. Veuillez sélectionner un numéro d'option ou cliquer sur l'un des boutons."
-    },
-    "choices": {
-      "header": "Choisissez comment gérer cette action :",
-      "once": "Exécuter une fois",
-      "session": "Cette session",
-      "always": "Toujours autoriser",
-      "defer": "Différer / Pause",
-      "deny": "Refuser",
-      "other": "Ajuster / Personnalisé",
-      "descriptions": {
-        "once": "Autoriser uniquement cette exécution",
-        "session": "Mémoriser pour la session en cours",
-        "always": "Mémoriser définitivement pour ce tool/pattern",
-        "defer": "Mettre l'exécution en pause sans bloquer ni annuler",
-        "deny": "Bloquer immédiatement l'exécution",
-        "other": "Fournir des directives d'orientation ou des paramètres modifiés"
-      }
-    },
-    "receipt": {
-      "approved": "{ref} approuvé ({choice}).",
-      "denied": "Approbation {ref} refusée.",
-      "notFound": "Aucune approbation en attente trouvée pour {ref}.",
-      "resolvedApprovedElsewhere": "Résolu ailleurs : l'approbation {ref} a été approuvée sur une autre surface. Aucune action n'est requise ici.",
-      "resolvedDeniedElsewhere": "Résolu ailleurs : l'approbation {ref} a été refusée sur une autre surface. Aucune action n'est requise ici."
-    },
-    "bulk": {
-      "approvedAll": "Toutes les {count} approbation(s) approuvées ({choice}).",
-      "deniedAll": "{count} approbation(s) refusée(s).",
-      "approvedPartial": "{resolved} approbation(s) sur {total} approuvée(s) ({choice}).",
-      "deniedPartial": "{resolved} approbation(s) sur {total} refusée(s).",
-      "notFound": "Aucune approbation en attente trouvée pour l'ensemble."
-    },
-    "other": {
-      "armed": "Décrivez votre réponse pour les {count} approbation(s) en attente ; votre prochain message sera capturé comme contexte de la décision.",
-      "deniedWithReason": "{count} approbation(s) refusée(s). Votre réponse a été transmise à l'agent.",
-      "referencedNotFound": "Aucune approbation en attente trouvée pour les approbations référencées."
-    }
-  },
   "connections": {
     "title": "Sous-système de connexion universel",
     "connectedSuccess": "Connexion à **{target}** réussie !",

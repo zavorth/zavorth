@@ -10,7 +10,7 @@ import type { ZavorthBridgeControlService } from '../../../../../../services/Zav
 import type { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
 import type { WslControlService } from '../../../../../../services/WslControlService.js';
 import type { SystemCleanupService } from '../../../../../../services/SystemCleanupService.js';
-import type { ChatCleanupService } from '../../../../../../services/ChatCleanupService.js';
+import type { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
 import type { PermissionService } from '../../../../../../services/PermissionService.js';
 import type { SecurityLockService } from '../../../../../../services/SecurityLockService.js';
 import type { HoneypotMonitor } from '../../../../../../monitoring/HoneypotMonitor.js';
