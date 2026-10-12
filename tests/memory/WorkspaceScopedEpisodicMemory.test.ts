@@ -25,12 +25,25 @@ describe('Workspace-scoped episodic memory isolation', () => {
     const zavorthHits = await memoryService.listRelevant('ws-user', 'deploy window sunday', 8, { workspaceScope: 'zavorth' });
     const apiHits = await memoryService.listRelevant('ws-user', 'deploy window sunday', 8, { workspaceScope: 'api-server' });
     const unscopedHits = await memoryService.listRelevant('ws-user', 'deploy window sunday', 8);
+    // listRelevant is a relevance search with a score threshold (> 0.45), not
+    // an unfiltered inventory: 'Legacy pre-scoping memory' shares no lexical
+    // token with 'deploy window sunday' and its hashed embedding scores <= 0
+    // against that query, so the legacy episode is dropped by the relevance
+    // filter even though the unscoped query applies no workspace filter (the
+    // SQL candidate set does include it). NULL-workspace visibility in
+    // unscoped recall is therefore proven by recalling the legacy content
+    // itself, while a scoped recall must still never leak it.
+    const legacyHits = await memoryService.listRelevant('ws-user', 'legacy pre-scoping memory', 8);
+    const scopedLegacyHits = await memoryService.listRelevant('ws-user', 'legacy pre-scoping memory', 8, {
+      workspaceScope: 'zavorth',
+    });
 
     expect(zavorthHits.map((entry) => entry.key)).toContain('episode_a1');
     expect(zavorthHits.map((entry) => entry.key)).not.toContain('episode_b1');
     expect(apiHits.map((entry) => entry.key)).not.toContain('episode_a1');
     expect(unscopedHits.map((entry) => entry.key)).toContain('episode_a1');
-    expect(unscopedHits.map((entry) => entry.key)).toContain('episode_legacy');
+    expect(legacyHits.map((entry) => entry.key)).toContain('episode_legacy');
+    expect(scopedLegacyHits.map((entry) => entry.key)).not.toContain('episode_legacy');
   });
 
   it('scopes episodic bridge persistence and recall to the active workspace', async () => {

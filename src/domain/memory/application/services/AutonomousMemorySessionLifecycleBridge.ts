@@ -4,8 +4,10 @@
  * background autonomous memory consolidation when a session terminates.
  */
 
+import * as path from 'node:path';
 import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
 import { AutonomousMemoryConsolidationService } from './AutonomousMemoryConsolidationService.js';
+import { getSharedKnowledgeGraphStore } from '../../infrastructure/graph/SharedKnowledgeGraphStore.js';
 import { ZavorthComposeParserService } from '../../../../domain/surface/application/services/compose/ZavorthComposeParserService.js';
 import { logger } from '../../../../logger.js';
 
@@ -21,7 +23,10 @@ export class AutonomousMemorySessionLifecycleBridge {
       return this.activeUnsubscribe;
     }
 
-    const consolidator = new AutonomousMemoryConsolidationService({ projectRoot });
+    // Shared per-directory instance: KnowledgeGraphStore dumps the whole graph
+    // on every save, so all in-process writers must share one instance.
+    const graphStore = getSharedKnowledgeGraphStore(path.join(projectRoot, '.zavorth', 'memory'));
+    const consolidator = new AutonomousMemoryConsolidationService({ projectRoot, graphStore });
 
     this.activeUnsubscribe = SessionPersistenceService.onLifecycle((event, session) => {
       if (event === 'closed') {

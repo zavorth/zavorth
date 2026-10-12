@@ -1,4 +1,5 @@
 import type { UniversalCommandDescriptor } from '../../../../contracts/commands/UniversalCommandContract.js';
+import * as path from 'node:path';
 import { CrossSurfaceSatelliteBridgeService } from '../../../surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
 import { ShadowCheckpointStoreService } from '../../../../services/snapshot/ShadowCheckpointStoreService.js';
 import { HashlineAnchorPatcherService } from '../../../../services/editor/HashlineAnchorPatcherService.js';
@@ -7,6 +8,7 @@ import { TerminalMermaidRendererService } from '../../../../services/tui/Termina
 import { SessionTimelineNavigatorService } from '../../../../runtime/sessions/SessionTimelineNavigatorService.js';
 import { TerminalDiffViewerComponent } from '../../../../cli/components/TerminalDiffViewerComponent.js';
 import { AutonomousMemoryConsolidationService } from '../../../../services/memory/AutonomousMemoryConsolidationService.js';
+import { getSharedKnowledgeGraphStore } from '../../../memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
 import { SkillLifecycleCuratorService } from '../../../../services/skills/SkillLifecycleCuratorService.js';
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
 import { CommandSecurityStaticScannerService } from '../../../../services/security/CommandSecurityStaticScannerService.js';
@@ -28,7 +30,14 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
   const mermaidRenderer = new TerminalMermaidRendererService();
   const timelineNavigator = new SessionTimelineNavigatorService();
   const diffViewer = new TerminalDiffViewerComponent();
-  const memoryConsolidator = new AutonomousMemoryConsolidationService();
+  // Mirrors the consolidator's default projectRoot resolution (`process.cwd()`).
+  // Shared per-directory instance: KnowledgeGraphStore dumps the whole graph on
+  // every save, so all in-process writers must share one instance.
+  const memoryProjectRoot = process.cwd();
+  const memoryConsolidator = new AutonomousMemoryConsolidationService({
+    projectRoot: memoryProjectRoot,
+    graphStore: getSharedKnowledgeGraphStore(path.join(memoryProjectRoot, '.zavorth', 'memory')),
+  });
   const skillCurator = new SkillLifecycleCuratorService();
   const codeModeEngine = new ToolRuntimeCodeModeEngine();
   const securityScanner = new CommandSecurityStaticScannerService();

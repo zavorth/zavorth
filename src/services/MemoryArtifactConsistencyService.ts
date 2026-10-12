@@ -483,11 +483,15 @@ export class MemoryArtifactConsistencyService {
     try {
       const content = fs.readFileSync(absolutePath, 'utf8');
       const reexportPrefix = "export * from '";
-      if (content.trim().startsWith(reexportPrefix)) {
-        const startIndex = content.indexOf(reexportPrefix) + reexportPrefix.length;
-        const endIndex = content.indexOf("'", startIndex);
+      // Forwarder barrels may open with a doc comment (the temporary
+      // bounded-context forwarders do), so re-export detection must run on
+      // the content with leading comments stripped, not on the raw first line.
+      const strippedContent = stripLeadingComments(content);
+      if (strippedContent.startsWith(reexportPrefix)) {
+        const startIndex = reexportPrefix.length;
+        const endIndex = strippedContent.indexOf("'", startIndex);
         if (endIndex > startIndex) {
-          const rawTarget = content.slice(startIndex, endIndex);
+          const rawTarget = strippedContent.slice(startIndex, endIndex);
           const targetRel = rawTarget.endsWith('.js') ? `${rawTarget.slice(0, -3)}.ts` : rawTarget;
           const targetPath = path.resolve(path.dirname(absolutePath), targetRel);
           if (fs.existsSync(targetPath)) {
@@ -501,4 +505,25 @@ export class MemoryArtifactConsistencyService {
       return '';
     }
   }
+}
+
+/**
+ * Strips leading block comments and line comments so re-export detection
+ * also matches forwarder barrels that carry a deprecation header.
+ */
+function stripLeadingComments(source: string): string {
+  let rest = source.trim();
+  while (rest.startsWith('/*') || rest.startsWith('//')) {
+    if (rest.startsWith('/*')) {
+      const blockEnd = rest.indexOf('*/');
+      if (blockEnd === -1) {
+        return rest;
+      }
+      rest = rest.slice(blockEnd + 2).trim();
+      continue;
+    }
+    const lineEnd = rest.indexOf('\n');
+    rest = lineEnd === -1 ? '' : rest.slice(lineEnd + 1).trim();
+  }
+  return rest;
 }

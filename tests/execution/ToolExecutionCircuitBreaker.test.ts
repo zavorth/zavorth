@@ -10,12 +10,17 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+// The runtime path is a temporary re-export barrel; the canonical breaker
+// implementation lives in the execution bounded context (DDD restructure),
+// so source-level delegation assertions must target the canonical file.
 const BREAKER_SOURCE_PATH = path.resolve(
   __dirname,
   '..',
   '..',
   'src',
-  'runtime',
+  'domain',
+  'execution',
+  'infrastructure',
   'agent',
   'ToolExecutionCircuitBreaker.ts',
 );
