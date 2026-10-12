@@ -3,12 +3,10 @@ import * as path from 'node:path';
 import { CrossSurfaceSatelliteBridgeService } from '../../../surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
 import { ShadowCheckpointStoreService } from '../../../../services/snapshot/ShadowCheckpointStoreService.js';
 import { HashlineAnchorPatcherService } from '../../../../services/editor/HashlineAnchorPatcherService.js';
-import { StagnationAndLoopBreakerService } from '../../../../runtime/agent/StagnationAndLoopBreakerService.js';
-import { TerminalMermaidRendererService } from '../../../../services/tui/TerminalMermaidRendererService.js';
-import { SessionTimelineNavigatorService } from '../../../../runtime/sessions/SessionTimelineNavigatorService.js';
-import { TerminalDiffViewerComponent } from '../../../../cli/components/TerminalDiffViewerComponent.js';
-import { AutonomousMemoryConsolidationService } from '../../../../services/memory/AutonomousMemoryConsolidationService.js';
-import { getSharedKnowledgeGraphStore } from '../../../memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
+import { StagnationAndLoopBreakerService } from '../agent/StagnationAndLoopBreakerService.js';
+import { TerminalMermaidRendererService } from '../../../../domain/surface/application/services/tui/TerminalMermaidRendererService.js';
+import { SessionTimelineNavigatorService } from '../sessions/SessionTimelineNavigatorService.js';
+import { TerminalDiffViewerComponent } from '../../../../presentation/cli/components/TerminalDiffViewerComponent.js';
 import { SkillLifecycleCuratorService } from '../../../../services/skills/SkillLifecycleCuratorService.js';
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
 import { CommandSecurityStaticScannerService } from '../../../../services/security/CommandSecurityStaticScannerService.js';
@@ -23,6 +21,27 @@ import { defaultToolSearchCommandDescriptor } from './builtin/ToolSearchToolDesc
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
+/**
+ * Memory consolidation port owned by the execution command catalog. The
+ * composition root constructs the memory context's consolidator and binds it
+ * here; this module never imports the memory domain.
+ */
+export interface WaveCommandMemoryConsolidationResult {
+  factsExtracted: readonly unknown[];
+  newRulesPersisted: number;
+}
+
+export type WaveCommandMemoryConsolidationPort = {
+  consolidate(input: { maxSessionsToScan?: number }): WaveCommandMemoryConsolidationResult;
+};
+
+let boundMemoryConsolidator: WaveCommandMemoryConsolidationPort | null = null;
+
+/** Binds the memory consolidation port at the composition root. */
+export function bindWaveCommandMemoryConsolidator(port: WaveCommandMemoryConsolidationPort): void {
+  boundMemoryConsolidator = port;
+}
+
 function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescriptor[] {
   const checkpointStore = new ShadowCheckpointStoreService();
   const anchorPatcher = new HashlineAnchorPatcherService();
@@ -30,14 +49,14 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
   const mermaidRenderer = new TerminalMermaidRendererService();
   const timelineNavigator = new SessionTimelineNavigatorService();
   const diffViewer = new TerminalDiffViewerComponent();
-  // Mirrors the consolidator's default projectRoot resolution (`process.cwd()`).
-  // Shared per-directory instance: KnowledgeGraphStore dumps the whole graph on
-  // every save, so all in-process writers must share one instance.
-  const memoryProjectRoot = process.cwd();
-  const memoryConsolidator = new AutonomousMemoryConsolidationService({
-    projectRoot: memoryProjectRoot,
-    graphStore: getSharedKnowledgeGraphStore(path.join(memoryProjectRoot, '.zavorth', 'memory')),
-  });
+  const memoryConsolidator: WaveCommandMemoryConsolidationPort = {
+    consolidate(input) {
+      if (!boundMemoryConsolidator) {
+        throw new Error('Wave command memory consolidation port not bound; bind it at the composition root via bindWaveCommandMemoryConsolidator.');
+      }
+      return boundMemoryConsolidator.consolidate(input);
+    },
+  };
   const skillCurator = new SkillLifecycleCuratorService();
   const codeModeEngine = new ToolRuntimeCodeModeEngine();
   const securityScanner = new CommandSecurityStaticScannerService();

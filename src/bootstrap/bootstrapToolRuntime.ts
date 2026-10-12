@@ -9,7 +9,10 @@ import { ToolHookPipelineService } from '../services/ToolHookPipelineService.js'
 import { ZavorthMemoryConsolidator } from '../services/ZavorthMemoryConsolidator.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
-import { initializeBuiltinCommands, globalCommandRegistry } from '../domain/commands/index.js';
+import { initializeBuiltinCommands, bindWaveCommandMemoryConsolidator, globalCommandRegistry } from '../domain/commands/index.js';
+import { AutonomousMemoryConsolidationService } from '../domain/memory/application/services/AutonomousMemoryConsolidationService.js';
+import { getSharedKnowledgeGraphStore } from '../domain/memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
+import path from 'node:path';
 import { CommandBackedTool, buildCommandSecurityDefinition } from '../domain/commands/CommandBackedTool.js';
 import { capabilityRuntimeRegistry } from '../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { registerCapabilityTools } from '../tools/CapabilityToolFactory.js';
@@ -32,6 +35,15 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   registerNetworkTools(toolRegistry);
   registerMcpTools(toolRegistry);
   registerPluginTools(toolRegistry);
+
+  // Mirrors the consolidator's default projectRoot resolution (`process.cwd()`).
+  // Shared per-directory instance: KnowledgeGraphStore dumps the whole graph on
+  // every save, so all in-process writers must share one instance.
+  const memoryProjectRoot = process.cwd();
+  bindWaveCommandMemoryConsolidator(new AutonomousMemoryConsolidationService({
+    projectRoot: memoryProjectRoot,
+    graphStore: getSharedKnowledgeGraphStore(path.join(memoryProjectRoot, '.zavorth', 'memory')),
+  }));
 
   initializeBuiltinCommands();
   let commandToolsRegistered = 0;

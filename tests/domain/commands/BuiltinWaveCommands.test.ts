@@ -9,9 +9,9 @@ describe('Builtin Wave Commands & Capabilities', () => {
     initializeBuiltinCommands();
   });
 
-  it('registers all 18 builtin wave commands across waves 1 to 6, governance/harness, redeem and retry', () => {
+  it('registers all 21 builtin wave commands across waves 1 to 6, governance/harness, redeem and retry', () => {
     const commands = globalCommandRegistry.listAll();
-    expect(commands.length).toBe(18);
+    expect(commands.length).toBe(21);
 
     const commandIds = commands.map((c) => c.id);
     expect(commandIds).toContain('checkpoint.manage');
