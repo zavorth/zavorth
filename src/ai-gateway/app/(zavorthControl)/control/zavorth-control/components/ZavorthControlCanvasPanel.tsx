@@ -1769,7 +1769,7 @@ export function ZavorthControlCanvasPanel({
           />
 
           {/* Node badge & generous Edit button header */}
-          <div className="zv-bounding-box-header-row absolute -top-9 left-8 flex flex-nowrap items-center gap-2.5 whitespace-nowrap pointer-events-auto select-none">
+          <div className="zv-bounding-box-header-row absolute -top-9 left-0 flex flex-nowrap items-center gap-2.5 whitespace-nowrap pointer-events-auto select-none">
             {/* Technical dimensions badge */}
             <div
               className="zv-bounding-box-header glass-pill flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-sans text-zinc-200 shadow-2xl"
