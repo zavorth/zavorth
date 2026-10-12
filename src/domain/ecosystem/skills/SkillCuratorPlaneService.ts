@@ -276,7 +276,7 @@ export class SkillCuratorPlaneService {
   constructor(runtime: SkillCuratorPlaneRuntime = {}) {
     const catalogService = runtime.catalogService || new SkillCatalogService();
     this.catalogService = catalogService;
-    this.curationService = runtime.curationService || new SkillCurationService(catalogService as SkillCatalogService);
+    this.curationService = runtime.curationService || new SkillCurationService(catalogService as SkillCatalogService, config);
     this.proposalReviewer = runtime.proposalReviewer === undefined
       ? (process.env.NODE_ENV === 'test' ? null : new ZavorthSkillCuratorLiveLoopService())
       : runtime.proposalReviewer;

@@ -3,12 +3,15 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
-
-const config = readProviderRuntimeConfig();
+import type { ProviderRuntimeConfigPort } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import { Database } from '../../../../storage/Database.js';
 import type { SkillCatalogEntry } from '../../skills/SkillCatalogContract.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';
+
+type SkillCurationRuntimeConfig = Pick<
+  ProviderRuntimeConfigPort,
+  'dataDir' | 'projectRoot' | 'skillsDir' | 'skillsCurationEnabled' | 'skillsCurationArchiveAfterDays'
+>;
 export interface ArchivedSkillInfo {
   skillId: string;
   archivePath: string;
@@ -29,13 +32,15 @@ type SkillArchiveManifest = {
 
 export class SkillCurationService {
   private readonly catalogService: SkillCatalogService;
+  private readonly config: SkillCurationRuntimeConfig;
 
-  constructor(catalogService?: SkillCatalogService) {
+  constructor(catalogService: SkillCatalogService | null | undefined, config: SkillCurationRuntimeConfig) {
     this.catalogService = catalogService || new SkillCatalogService();
+    this.config = config;
   }
 
   public getArchiveDir(): string {
-    const archiveDir = path.join(config.dataDir, 'skills', 'archive');
+    const archiveDir = path.join(this.config.dataDir, 'skills', 'archive');
     if (!fs.existsSync(archiveDir)) {
       fs.mkdirSync(archiveDir, { recursive: true });
     }
@@ -70,7 +75,7 @@ export class SkillCurationService {
     if (!fs.existsSync(sourceDir)) {
       throw new Error(`Skill source directory does not exist: ${sourceDir}`);
     }
-    if (!isPathAllowedForSkillMutation(sourceDir)) {
+    if (!isPathAllowedForSkillMutation(sourceDir, this.config)) {
       throw new Error(`Skill source directory is outside roots managed by Zavorth: ${sourceDir}`);
     }
 
@@ -117,11 +122,11 @@ export class SkillCurationService {
 
     const manifest = this.readArchiveManifest(normalizedSkillId);
     const destDir = path.resolve(
-      manifest?.originalDirPath && isPathAllowedForSkillMutation(manifest.originalDirPath)
+      manifest?.originalDirPath && isPathAllowedForSkillMutation(manifest.originalDirPath, this.config)
         ? manifest.originalDirPath
-        : path.join(config.projectRoot, 'skill-library', normalizedSkillId),
+        : path.join(this.config.projectRoot, 'skill-library', normalizedSkillId),
     );
-    if (!isPathAllowedForSkillMutation(destDir)) {
+    if (!isPathAllowedForSkillMutation(destDir, this.config)) {
       throw new Error(`Skill restore destination is outside Zavorth-managed roots: ${destDir}`);
     }
     if (fs.existsSync(destDir) && fs.readdirSync(destDir).length > 0) {
@@ -170,12 +175,12 @@ export class SkillCurationService {
   }
 
   public async runAutoCuration(): Promise<{ archivedCount: number }> {
-    if (!config.skillsCurationEnabled) {
+    if (!this.config.skillsCurationEnabled) {
       logger.info('[SkillCurationService] Auto-curation globally disabled in settings.');
       return { archivedCount: 0 };
     }
 
-    const archiveDays = config.skillsCurationArchiveAfterDays || 30;
+    const archiveDays = this.config.skillsCurationArchiveAfterDays || 30;
     const db = await Database.getInstance();
 
     const activeEntries = this.catalogService.listEntries();
@@ -334,7 +339,7 @@ function safeResolveInside(root: string, relativePath: string): string {
   return resolvedPath;
 }
 
-function isPathAllowedForSkillMutation(candidatePath: string): boolean {
+function isPathAllowedForSkillMutation(candidatePath: string, config: SkillCurationRuntimeConfig): boolean {
   const candidate = path.resolve(candidatePath);
   const roots = [
     config.projectRoot,

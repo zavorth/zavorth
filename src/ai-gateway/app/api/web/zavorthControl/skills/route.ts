@@ -4,6 +4,7 @@ import { isUnsafeCrossSiteMutation, readJsonBody } from "../../runtime-engine-st
 
 // Robust relative imports to reference the skills module outside the Next.js folder
 import { SkillCurationService } from "../../../../../../skills/SkillCurationService.js";
+import { readProviderRuntimeConfig } from "../../../../../../contracts/runtime/ProviderRuntimeConfigPort.js";
 import { SkillCuratorPlaneService } from "../../../../../../skills/SkillCuratorPlaneService.js";
 import { SkillCatalogService } from "../../../../../../skills/SkillCatalogService.js";
 import { Database } from "../../../../../../storage/Database.js";
@@ -17,7 +18,7 @@ export const runtime = "nodejs";
  */
 async function buildUnifiedSkillsResponse() {
   const catalogService = new SkillCatalogService();
-  const curationService = new SkillCurationService(catalogService);
+  const curationService = new SkillCurationService(catalogService, readProviderRuntimeConfig());
   const curatorPlane = new SkillCuratorPlaneService({ catalogService, curationService });
 
   const activeEntries = catalogService.listEntries();
@@ -142,7 +143,7 @@ export async function POST(request: Request) {
     const skillId = String(body.skillId || "").trim();
 
     const catalogService = new SkillCatalogService();
-    const curationService = new SkillCurationService(catalogService);
+    const curationService = new SkillCurationService(catalogService, readProviderRuntimeConfig());
     const curatorPlane = new SkillCuratorPlaneService({ catalogService, curationService });
 
     if (action === "curate" || action === "curator.run") {
