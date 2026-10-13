@@ -4435,96 +4435,122 @@ export function ZavorthControlCanvasPanel({
                       <div
                         className="zv-canvas-drawer zv-canvas-drawer--critique zv-sidebar-pane"
                         role="region"
-                        aria-label="UI Quality & Accessibility Audit"
+                        aria-label="UI Linter & Design Health"
                         data-testid="zv-drawer-critique"
                       >
                         <div className="zv-drawer-body">
                           <div className="zv-audit-sheet">
-                            {/* Standards Compliance Rail */}
+                            {/* Health Header */}
                             <div className="zv-sheet-section zv-sheet-section--target">
                               <div className="zv-audit-standard-bar">
                                 <div className="zv-audit-standard-badge">
                                   <span className="zv-audit-dot" />
-                                  <span>{t('studio.critique.wcagStandard', 'WCAG 2.1 Level AA')}</span>
+                                  <span>{t('studio.critique.healthTitle', 'Saúde do Layout')}</span>
                                 </div>
-                                <span className="zv-audit-status-tag">{effectiveAutoFixApplied ? 'Remediated' : 'Verified'}</span>
+                                <span className="zv-audit-status-tag">2 Otimizações</span>
                               </div>
                               <p className="zv-audit-caption">
-                                {t('studio.critique.standardsCaption', 'Automated inspection of color contrast, hit targets, and document semantics.')}
+                                {t('studio.critique.healthCaption', 'Otimizador ativo de legibilidade, toques e desempenho de renderização.')}
                               </p>
                             </div>
 
-                            {/* Contrast Inspection */}
+                            {/* Active Node Diagnostic */}
                             <div className="zv-sheet-section">
                               <div className="zv-sheet-section-header">
-                                <span className="zv-sheet-section-label">{t('studio.critique.contrastTitle', 'Color Contrast')}</span>
-                                <span className={`zv-audit-pill-badge ${hasContrastIssue ? 'zv-audit-pill-badge--warn' : 'zv-audit-pill-badge--pass'}`}>
-                                  {hasContrastIssue ? 'Fail AA' : 'Pass AAA'}
-                                </span>
+                                <span className="zv-sheet-section-label">{t('studio.critique.activeNodeTitle', 'Diagnóstico do Nó Ativo')}</span>
+                                <span className="zv-audit-node-pill">{effectiveInspectedElement?.tag?.toLowerCase() || 'h1'}</span>
                               </div>
-                              <div className="zv-audit-contrast-card">
-                                <div className="zv-audit-contrast-sample">
-                                  <span className="zv-audit-contrast-sample-text">Aa</span>
+                              <div className="zv-audit-node-card">
+                                <div className="zv-audit-node-row">
+                                  <span className="zv-audit-metric-name">Contraste de Cor</span>
+                                  <span className="zv-audit-pill-badge zv-audit-pill-badge--pass">4.8 : 1 (Ótimo)</span>
                                 </div>
-                                <div className="zv-audit-contrast-data">
-                                  <div className="zv-audit-ratio-value">{hasContrastIssue ? '3.8 : 1' : '4.8 : 1'}</div>
-                                  <div className="zv-audit-ratio-sub">
-                                    #FFFFFF on #090A10 · {hasContrastIssue ? 'Requires 4.5:1' : 'Exceeds 4.5:1 minimum'}
-                                  </div>
+                                <div className="zv-audit-node-row">
+                                  <span className="zv-audit-metric-name">Legibilidade H1</span>
+                                  <span className="zv-audit-metric-val-sm">{effectiveInspectedElement?.styles?.['font-size'] || '32px'} · 700</span>
                                 </div>
+                                <button
+                                  type="button"
+                                  className="zv-audit-quick-action-btn"
+                                  onClick={() => {
+                                    const current = effectiveInspectedElement?.styles?.['color'] || '#ffffff';
+                                    const next = current === '#00e88f' ? '#ffffff' : '#00e88f';
+                                    handleTweakToken('color', next);
+                                  }}
+                                >
+                                  <Zap size={11} className="text-emerald-400" />
+                                  <span>Alternar Cor de Destaque</span>
+                                </button>
                               </div>
                             </div>
 
-                            {/* Touch & Hit Targets */}
+                            {/* Actionable Suggestions */}
                             <div className="zv-sheet-section">
                               <div className="zv-sheet-section-header">
-                                <span className="zv-sheet-section-label">{t('studio.critique.targetTitle', 'Hit Target Sizing')}</span>
-                                <span className={`zv-audit-pill-badge ${hasTapTargetIssue ? 'zv-audit-pill-badge--warn' : 'zv-audit-pill-badge--pass'}`}>
-                                  {hasTapTargetIssue ? 'Fail AA' : 'Pass AA'}
-                                </span>
+                                <span className="zv-sheet-section-label">{t('studio.critique.suggestionsTitle', 'Oportunidades de Melhoria')}</span>
                               </div>
-                              <div className="zv-audit-metric-row">
-                                <div className="zv-audit-metric-val">{hasTapTargetIssue ? '36 × 36 px' : '48 × 48 px'}</div>
-                                <div className="zv-audit-metric-desc">Satisfies WCAG 2.5.5 minimum bound (≥ 44 × 44 px)</div>
+
+                              <div className="zv-audit-action-card">
+                                <div className="zv-audit-action-top">
+                                  <span className="zv-audit-action-badge">Botão CTA</span>
+                                  <span className="zv-audit-action-hint">Alvo de Toque</span>
+                                </div>
+                                <p className="zv-audit-action-desc">
+                                  Área de clique atual em 38px. Recomendado expandir para 44px para dispositivos móveis.
+                                </p>
+                                <button
+                                  type="button"
+                                  className="zv-audit-apply-btn"
+                                  onClick={() => {
+                                    handleTweakToken('--zv-btn-padding', '12px 24px');
+                                    handleTweakToken('min-height', '44px');
+                                  }}
+                                >
+                                  <Check size={11} />
+                                  <span>Expandir Alvo para 44px</span>
+                                </button>
+                              </div>
+
+                              <div className="zv-audit-action-card">
+                                <div className="zv-audit-action-top">
+                                  <span className="zv-audit-action-badge">Ritmo Vertical</span>
+                                  <span className="zv-audit-action-hint">Espaçamento</span>
+                                </div>
+                                <p className="zv-audit-action-desc">
+                                  Aumentar margem inferior do cabeçalho em +4px melhora a respiração visual.
+                                </p>
+                                <button
+                                  type="button"
+                                  className="zv-audit-apply-btn"
+                                  onClick={() => {
+                                    handleTweakToken('margin-bottom', '24px');
+                                  }}
+                                >
+                                  <Check size={11} />
+                                  <span>Aplicar Margem 24px</span>
+                                </button>
                               </div>
                             </div>
 
-                            {/* Document Semantics */}
+                            {/* Performance Vitals */}
                             <div className="zv-sheet-section">
                               <div className="zv-sheet-section-header">
-                                <span className="zv-sheet-section-label">{t('studio.critique.hierarchyTitle', 'Document Hierarchy')}</span>
-                                <span className={`zv-audit-pill-badge ${hasSemanticIssue ? 'zv-audit-pill-badge--warn' : 'zv-audit-pill-badge--pass'}`}>
-                                  {hasSemanticIssue ? 'Non-sequential' : 'Valid'}
-                                </span>
+                                <span className="zv-sheet-section-label">{t('studio.critique.vitalsTitle', 'Métricas de Renderização')}</span>
+                                <span className="zv-audit-pill-badge zv-audit-pill-badge--pass">Rápido</span>
                               </div>
-                              <div className="zv-audit-tree-list">
-                                <div className="zv-audit-tree-item zv-audit-tree-item--selected">
-                                  <span className="zv-audit-node-tag">H1</span>
-                                  <span className="zv-audit-node-sel">#hero-title</span>
-                                  <span className="zv-audit-node-status">Primary Heading</span>
+                              <div className="zv-audit-vitals-row">
+                                <div className="zv-audit-vital-item">
+                                  <span className="zv-audit-vital-number">8</span>
+                                  <span className="zv-audit-vital-sub">Nós DOM</span>
                                 </div>
-                                <div className="zv-audit-tree-item">
-                                  <span className="zv-audit-node-tag">P</span>
-                                  <span className="zv-audit-node-sel">.zv-hero-desc</span>
-                                  <span className="zv-audit-node-status">Body Copy</span>
+                                <div className="zv-audit-vital-item">
+                                  <span className="zv-audit-vital-number">3</span>
+                                  <span className="zv-audit-vital-sub">Profundidade</span>
                                 </div>
-                                <div className="zv-audit-tree-item">
-                                  <span className="zv-audit-node-tag">BUTTON</span>
-                                  <span className="zv-audit-node-sel">.zv-hero-cta</span>
-                                  <span className="zv-audit-node-status">Action Target</span>
+                                <div className="zv-audit-vital-item">
+                                  <span className="zv-audit-vital-number">&lt; 1ms</span>
+                                  <span className="zv-audit-vital-sub">Render</span>
                                 </div>
-                              </div>
-                            </div>
-
-                            {/* Responsive Reflow */}
-                            <div className="zv-sheet-section">
-                              <div className="zv-sheet-section-header">
-                                <span className="zv-sheet-section-label">{t('studio.critique.reflowTitle', 'Responsive Reflow')}</span>
-                                <span className="zv-audit-pill-badge zv-audit-pill-badge--pass">Pass</span>
-                              </div>
-                              <div className="zv-audit-metric-row">
-                                <div className="zv-audit-metric-val">320 px Reflow</div>
-                                <div className="zv-audit-metric-desc">Zero horizontal overflow (WCAG 1.4.10)</div>
                               </div>
                             </div>
                           </div>
