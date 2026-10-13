@@ -180,6 +180,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
         >
           {canvas.status === 'generating' ? '...' : 'Re-gerar'}
         </button>
+      </div>
       {/* G8: quick generation prompt bar */}
       <div
         data-canvas-prompt-bar="true"
