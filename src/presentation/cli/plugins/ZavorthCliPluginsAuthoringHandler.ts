@@ -9,18 +9,18 @@ import {
   isInside,
 } from '../ZavorthCliSharedHelpers.js';
 import { idFromSpec } from '../ZavorthCliLiveNamespaces.js';
-import { PluginStateBridgeService } from '../../../services/PluginStateBridgeService.js';
-import { PluginDevService, formatSnapshotText } from '../../../services/PluginDevService.js';
-import { PluginTestHarnessService } from '../../../services/PluginTestHarnessService.js';
-import { PluginSignatureService } from '../../../services/PluginSignatureService.js';
-import { PluginNewService } from '../../../services/PluginNewService.js';
-import { PluginRouterService } from '../../../services/PluginRouterService.js';
-import { PluginForgeService } from '../../../services/PluginForgeService.js';
-import { PluginMcpBridgeService } from '../../../services/PluginMcpBridgeService.js';
+import { PluginStateBridgeService } from "../../../domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
+import { PluginDevService, formatSnapshotText } from "../../../domain/ecosystem/infrastructure/plugins/PluginDevService.js";
+import { PluginTestHarnessService } from "../../../domain/ecosystem/infrastructure/plugins/PluginTestHarnessService.js";
+import { PluginSignatureService } from "../../../domain/ecosystem/infrastructure/plugins/PluginSignatureService.js";
+import { PluginNewService } from "../../../domain/ecosystem/infrastructure/plugins/PluginNewService.js";
+import { PluginRouterService } from "../../../domain/ecosystem/infrastructure/plugins/PluginRouterService.js";
+import { PluginForgeService } from "../../../domain/ecosystem/infrastructure/plugins/PluginForgeService.js";
+import { PluginMcpBridgeService } from "../../../domain/ecosystem/infrastructure/plugins/PluginMcpBridgeService.js";
 import { ExperienceSkillLearningLoopService } from '../../../services/ExperienceSkillLearningLoopService.js';
-import { PluginOsOnboardingService } from '../../../services/PluginOsOnboardingService.js';
-import { PluginOsOnboardingWizardService } from '../../../services/PluginOsOnboardingWizardService.js';
-import { PluginOsSuggestService } from '../../../services/PluginOsSuggestService.js';
+import { PluginOsOnboardingService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsOnboardingService.js";
+import { PluginOsOnboardingWizardService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsOnboardingWizardService.js";
+import { PluginOsSuggestService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsSuggestService.js";
 import {
   resolveScaffoldOptions,
   scaffoldPlugin,

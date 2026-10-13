@@ -14,7 +14,7 @@ import {
 } from '../channels/capabilities/SurfaceCapabilityGate.js';
 import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/index.js';
 import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { softInjectPluginOsPrompt } from './PluginOsPromptInjectionService.js';
+import { softInjectPluginOsPrompt } from '../domain/ecosystem/infrastructure/plugins/PluginOsPromptInjectionService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

@@ -9,7 +9,7 @@ import type { ToolDefinition, ToolParameter } from '../../../providers/ILlmProvi
 import { definePlugin } from './api.js';
 import type { ZavorthPlugin } from './types.js';
 import type { PluginManifest } from './manifest.js';
-import { PluginMcpBridgeService, type McpServerCandidate } from '../../../services/PluginMcpBridgeService.js';
+import { PluginMcpBridgeService, type McpServerCandidate } from "../../../domain/ecosystem/infrastructure/plugins/PluginMcpBridgeService.js";
 import { logger } from '../../../logger.js';
 
 export interface McpToolSchema {

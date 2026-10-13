@@ -16,7 +16,7 @@ import {
   classifyAgentRunCostEffortRoute,
 } from '../../../../../runtime/agent/AgentRunCostEffortRouting.js';
 import { SessionModelRouteService } from '../../../../../services/SessionModelRouteService.js';
-import { softInjectPluginOsPrompt } from '../../../../../services/PluginOsPromptInjectionService.js';
+import { softInjectPluginOsPrompt } from "../../../../../domain/ecosystem/infrastructure/plugins/PluginOsPromptInjectionService.js";
 import { formatCredentialReadinessBlock } from '../../../../../services/AgentHarnessCredentialHints.js';
 import { formatAgentToolModelGuidance } from '../../../../../services/AgentToolModelGuidance.js';
 import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProductSurfaceRuntimeService.js';

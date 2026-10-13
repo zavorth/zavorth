@@ -9,7 +9,7 @@ import type {
 import type { ZavorthPlatformCatalogSyncStatus } from '../../../../services/ZavorthPlatformCatalogSyncService.js';
 import type { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearningPlaneService.js';
 import type { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
-import type { PluginStateService } from '../../../../services/PluginStateService.js';
+import type { PluginStateService } from "../../../../domain/ecosystem/infrastructure/plugins/PluginStateService.js";
 import type { SkillSourceRegistryService } from '../../../../services/SkillSourceRegistryService.js';
 import type {
   ZavorthPlatformRegistryCollection,

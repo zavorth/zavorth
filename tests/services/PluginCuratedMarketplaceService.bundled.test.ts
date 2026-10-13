@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginCuratedMarketplaceService } from '../../src/services/PluginCuratedMarketplaceService.js';
+import { PluginCuratedMarketplaceService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginCuratedMarketplaceService.js";
 
 describe('PluginCuratedMarketplaceService bundled first-party layer', () => {
   function makeCatalogRoot(): string {

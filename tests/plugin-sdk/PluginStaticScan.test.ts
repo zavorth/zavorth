@@ -7,7 +7,7 @@ import { scanPluginForSecurity } from '../../src/plugin-sdk/staticScan.js';
 import type {
   PluginUrlDownloadResult,
   PluginUrlInstallService,
-} from '../../src/services/PluginUrlInstallService.js';
+} from "../../src/domain/ecosystem/infrastructure/plugins/PluginUrlInstallService.js";
 
 function tmpPlugin(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zv-scan-'));

@@ -13,7 +13,7 @@ import {
   type BrokerActivateOptions,
   type BrokerActivationResult,
 } from '../../src/plugin-sdk/sandboxBroker.js';
-import { PluginLoadService } from '../../src/services/PluginLoadService.js';
+import { PluginLoadService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginLoadService.js";
 
 jest.setTimeout(30000);
 

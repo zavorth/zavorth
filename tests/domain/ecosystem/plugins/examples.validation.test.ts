@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginRegistryService.js";
 
 
 const EXAMPLES_ROOT = path.resolve(__dirname, '../../../../plugins/examples/');

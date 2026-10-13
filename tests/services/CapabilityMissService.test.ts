@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import { CapabilityMissService } from '../../src/services/CapabilityMissService.js';
 import { SkillSearchIndexService } from '../../src/services/SkillSearchIndexService.js';
-import { PluginOsMarketplaceService } from '../../src/services/PluginOsMarketplaceService.js';
-import { PluginCuratedMarketplaceService } from '../../src/services/PluginCuratedMarketplaceService.js';
+import { PluginOsMarketplaceService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginOsMarketplaceService.js";
+import { PluginCuratedMarketplaceService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginCuratedMarketplaceService.js";
 
 describe('CapabilityMissService', () => {
   let tempRoot: string;

@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { ZavorthPlatformActionService } from '../../src/services/ZavorthPlatformActionService.js';
 import { ZavorthPlatformRegistryService } from '../../src/services/ZavorthPlatformRegistryService.js';
-import { PluginStateService } from '../../src/services/PluginStateService.js';
+import { PluginStateService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginStateService.js";
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

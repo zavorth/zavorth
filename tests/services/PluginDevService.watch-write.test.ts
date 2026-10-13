@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginDevService } from '../../src/services/PluginDevService.js';
-import { PluginScaffoldService } from '../../src/services/PluginScaffoldService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginDevService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginDevService.js";
+import { PluginScaffoldService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginScaffoldService.js";
+import { PluginStateBridgeService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
 
 describe('PluginDevService watch + writeManifest', () => {
   const tempRoots: string[] = [];

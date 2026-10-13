@@ -4,11 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runPlugins } from '../../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
-import { PluginDiscoveryService } from '../../../../src/services/PluginDiscoveryService.js';
-import { runPluginOsHook, setPluginOsHookPipeline } from '../../../../src/services/PluginOsHookPipelineAccess.js';
-import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
-import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
-import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
+import { PluginDiscoveryService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginDiscoveryService.js";
+import { runPluginOsHook, setPluginOsHookPipeline } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginOsHookPipelineAccess.js";
+import { PluginRegistryService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginRegistryService.js";
+import { PluginRuntimeService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginRuntimeService.js";
+import { PluginStateBridgeService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
 import { ToolHookPipelineService } from "../../../../src/domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js";
 
 

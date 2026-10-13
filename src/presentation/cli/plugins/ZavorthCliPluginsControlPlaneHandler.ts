@@ -1,11 +1,11 @@
 import { readFlag, render } from '../ZavorthCliSharedHelpers.js';
-import { PluginStateBridgeService } from '../../../services/PluginStateBridgeService.js';
-import { PluginOsControlPlaneService } from '../../../services/PluginOsControlPlaneService.js';
-import { PluginOsObservabilityService } from '../../../services/PluginOsObservabilityService.js';
-import { PluginOsAgentSurfaceService } from '../../../services/PluginOsAgentSurfaceService.js';
-import { PluginOsTelemetryService } from '../../../services/PluginOsTelemetryService.js';
-import { PluginOsPromptInjectionService } from '../../../services/PluginOsPromptInjectionService.js';
-import { PluginOsReceiptTimelineService } from '../../../services/PluginOsReceiptTimelineService.js';
+import { PluginStateBridgeService } from "../../../domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
+import { PluginOsControlPlaneService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsControlPlaneService.js";
+import { PluginOsObservabilityService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsObservabilityService.js";
+import { PluginOsAgentSurfaceService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsAgentSurfaceService.js";
+import { PluginOsTelemetryService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsTelemetryService.js";
+import { PluginOsPromptInjectionService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsPromptInjectionService.js";
+import { PluginOsReceiptTimelineService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsReceiptTimelineService.js";
 
 export function isPluginsControlPlaneAction(action: string): boolean {
   return [

@@ -12,7 +12,7 @@ import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';
 import { MemoryWikiService } from './MemoryWikiService.js';
 import type { MemoryWikiPageRef } from '../contracts/HybridMemoryContract.js';
 import { OpenShellRemoteSandboxService } from './OpenShellRemoteSandboxService.js';
-import { PluginRegistryService } from './PluginRegistryService.js';
+import { PluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/PluginRegistryService.js';
 import { WorkflowRunService } from './WorkflowRunService.js';
 
 const execFileAsync = promisify(execFile);

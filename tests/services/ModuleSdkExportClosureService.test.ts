@@ -11,7 +11,7 @@ import {
 } from '../../src/sdk/module/index.js';
 
 import { ModuleSdkExportClosureService } from '../../src/services/ModuleSdkExportClosureService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginRegistryService.js";
 
 
 describe('ModuleSdkExportClosureService Worker 4', () => {

@@ -7,7 +7,7 @@
 import path from 'node:path';
 
 import { SkillSearchIndexService, type SkillSearchDocument } from './SkillSearchIndexService.js';
-import { PluginOsMarketplaceService, type PluginOsMarketplaceEntry } from './PluginOsMarketplaceService.js';
+import { PluginOsMarketplaceService, type PluginOsMarketplaceEntry } from '../domain/ecosystem/infrastructure/plugins/PluginOsMarketplaceService.js';
 
 export type CapabilityMissInput = {
   /** Exact tool name that failed or is absent (preferred structured signal). */

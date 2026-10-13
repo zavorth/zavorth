@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { PluginManifestValidator, type PluginManifest } from '../../plugin-sdk/manifest.js';
 import { SkillInstallPipelineService } from '../SkillInstallPipelineService.js';
-import { PluginOsTelemetryService } from '../PluginOsTelemetryService.js';
+import { PluginOsTelemetryService } from '../../domain/ecosystem/infrastructure/plugins/PluginOsTelemetryService.js';
 import { PluginCatalogService } from './PluginCatalogService.js';
 
 export type PluginSpec =

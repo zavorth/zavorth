@@ -5,7 +5,7 @@ import { PackageManifestAdapterService } from '../../../services/package-manifes
 import { PackageSettingsService } from '../../../services/package-manifests/PackageSettingsService.js';
 import { PackageCatalogSearchService } from '../../../services/package-manifests/PackageCatalogSearchService.js';
 import { ZavorthPackageManifestValidator } from '../../../contracts/package/ZavorthPackageManifestValidator.js';
-import { PluginScaffoldService } from '../../../services/PluginScaffoldService.js';
+import { PluginScaffoldService } from "../../../domain/ecosystem/infrastructure/plugins/PluginScaffoldService.js";
 import { loadDiskProviderPlugins } from '../../../providers/plugins/PluginLoader.js';
 
 export const PACKAGE_MANAGE_ACTIONS = [

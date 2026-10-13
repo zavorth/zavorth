@@ -1,18 +1,18 @@
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import type { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 import { logger } from '../logger.js';
-import { PluginRuntimeService } from '../services/PluginRuntimeService.js';
-import { PluginRegistryService } from '../services/PluginRegistryService.js';
-import { PluginStateBridgeService } from '../services/PluginStateBridgeService.js';
-import { PluginOsBootstrapCatalogService } from '../services/PluginOsBootstrapCatalogService.js';
-import { createPluginOsWireAdapterStores } from '../services/PluginOsWireAdapterStores.js';
+import { PluginRuntimeService } from "../domain/ecosystem/infrastructure/plugins/PluginRuntimeService.js";
+import { PluginRegistryService } from "../domain/ecosystem/infrastructure/plugins/PluginRegistryService.js";
+import { PluginStateBridgeService } from "../domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
+import { PluginOsBootstrapCatalogService } from "../domain/ecosystem/infrastructure/plugins/PluginOsBootstrapCatalogService.js";
+import { createPluginOsWireAdapterStores } from "../domain/ecosystem/infrastructure/plugins/PluginOsWireAdapterStores.js";
 import {
   setPluginOsReadyPromise,
   waitForPluginOsReady,
-} from '../services/PluginOsAgentReadiness.js';
-import { PluginOsObservabilityService } from '../services/PluginOsObservabilityService.js';
-import { PluginOsRuntimeWatchService } from '../services/PluginOsRuntimeWatchService.js';
-import { PluginOsTelemetryService } from '../services/PluginOsTelemetryService.js';
+} from "../domain/ecosystem/infrastructure/plugins/PluginOsAgentReadiness.js";
+import { PluginOsObservabilityService } from "../domain/ecosystem/infrastructure/plugins/PluginOsObservabilityService.js";
+import { PluginOsRuntimeWatchService } from "../domain/ecosystem/infrastructure/plugins/PluginOsRuntimeWatchService.js";
+import { PluginOsTelemetryService } from "../domain/ecosystem/infrastructure/plugins/PluginOsTelemetryService.js";
 import * as bridge from '../services/SkillToolRegistryBridge.js';
 import { config as runtimeConfig } from '../config/index.js';
 import { KanbanSQLiteDispatcherService } from '../services/plugins/KanbanSQLiteDispatcherService.js';

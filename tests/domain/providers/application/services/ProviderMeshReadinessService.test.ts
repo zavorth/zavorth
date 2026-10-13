@@ -1,4 +1,4 @@
-import { PluginRegistryService } from '../../../../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from "../../../../../src/domain/ecosystem/infrastructure/plugins/PluginRegistryService.js";
 import { ProviderMeshReadinessService } from '../../../../../src/domain/providers/application/services/ProviderMeshReadinessService.js';
 
 describe('ProviderMeshReadinessService Connector registry', () => {

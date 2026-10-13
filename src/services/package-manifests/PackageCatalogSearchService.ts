@@ -5,7 +5,7 @@ import {
 import {
   PluginCuratedMarketplaceService,
   type CuratedMarketplaceEntry,
-} from '../PluginCuratedMarketplaceService.js';
+} from '../../domain/ecosystem/infrastructure/plugins/PluginCuratedMarketplaceService.js';
 import { SkillRemoteCatalogService, type SkillCatalogEntry } from '../SkillRemoteCatalogService.js';
 import {
   ProviderCatalogRegistry,

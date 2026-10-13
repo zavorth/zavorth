@@ -6,7 +6,7 @@ import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js'
 
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
-import { PluginStateService } from './PluginStateService.js';
+import { PluginStateService } from '../domain/ecosystem/infrastructure/plugins/PluginStateService.js';
 import { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 
 type ZavorthPluginActionRuntime = {

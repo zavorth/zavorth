@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginForgeService } from '../../src/services/PluginForgeService.js';
+import { PluginForgeService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginForgeService.js";
 
 describe('PluginForgeService receipts (P4)', () => {
   const tempRoots: string[] = [];

@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { PluginDiscoveryService } from '../../../../src/services/PluginDiscoveryService.js';
-import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
-import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
-import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
+import { PluginDiscoveryService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginDiscoveryService.js";
+import { PluginRuntimeService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginRuntimeService.js";
+import { PluginStateBridgeService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
+import { PluginRegistryService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginRegistryService.js";
 import { ToolHookPipelineService } from "../../../../src/domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js";
-import { setPluginOsHookPipeline, runPluginOsHook } from '../../../../src/services/PluginOsHookPipelineAccess.js';
+import { setPluginOsHookPipeline, runPluginOsHook } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginOsHookPipelineAccess.js";
 
 
 const requireFromTest = createRequire(__filename);

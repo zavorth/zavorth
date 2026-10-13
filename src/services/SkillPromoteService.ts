@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
-import { PluginScaffoldService } from './PluginScaffoldService.js';
+import { PluginScaffoldService } from '../domain/ecosystem/infrastructure/plugins/PluginScaffoldService.js';
 import type { ZavorthPluginModuleKind } from '../contracts/PluginManifestContract.js';
 import {
   redact,

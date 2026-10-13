@@ -17,8 +17,8 @@ import { CommandBackedTool, buildCommandSecurityDefinition } from '../domain/com
 import { capabilityRuntimeRegistry } from '../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { registerCapabilityTools } from '../tools/CapabilityToolFactory.js';
 import { ZavorthPackageManagementTool } from '../tools/ZavorthPackageManagementTool.js';
-import { runPluginOsHook, setPluginOsHookPipeline } from '../services/PluginOsHookPipelineAccess.js';
-import { setPluginOsMcpRuntime as clearMcp } from '../services/PluginOsMcpRuntimeAccess.js';
+import { runPluginOsHook, setPluginOsHookPipeline } from "../domain/ecosystem/infrastructure/plugins/PluginOsHookPipelineAccess.js";
+import { setPluginOsMcpRuntime as clearMcp } from "../domain/ecosystem/infrastructure/plugins/PluginOsMcpRuntimeAccess.js";
 import { registerCoreTools, createUserModelMnemosBridge } from './bootstrapToolRuntime.Core.js';
 import { registerCodingTools } from './bootstrapToolRuntime.Coding.js';
 import { registerMediaTools } from './bootstrapToolRuntime.Media.js';

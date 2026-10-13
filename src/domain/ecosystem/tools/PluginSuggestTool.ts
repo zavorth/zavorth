@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { PluginOsSuggestService } from '../../../services/PluginOsSuggestService.js';
+import { PluginOsSuggestService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsSuggestService.js";
 import { CapabilityMissService } from '../../../services/CapabilityMissService.js';
 import { config as runtimeConfig } from '../../../config/index.js';
 import { logger } from '../../../logger.js';

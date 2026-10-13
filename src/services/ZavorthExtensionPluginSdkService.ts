@@ -21,7 +21,7 @@ import {
   type ZavorthExtensionPluginSdkStatus,
 } from '../contracts/ZavorthExtensionPluginSdkContract.js';
 
-import { PluginStateService } from './PluginStateService.js';
+import { PluginStateService } from '../domain/ecosystem/infrastructure/plugins/PluginStateService.js';
 import { logger } from '../logger.js';
 
 type ExtensionPluginSdkDeps = {

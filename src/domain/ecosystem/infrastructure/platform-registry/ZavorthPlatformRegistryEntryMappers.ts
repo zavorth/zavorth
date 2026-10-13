@@ -7,7 +7,7 @@ import type { ZavorthPluginEntry } from '../../../../services/ZavorthPluginRegis
 import type {
   ZavorthPlatformRegistryEntry,
 } from '../../../../services/ZavorthPlatformRegistryService.js';
-import type { PluginStateService, PluginTrustState, StoredPluginState } from '../../../../services/PluginStateService.js';
+import type { PluginStateService, PluginTrustState, StoredPluginState } from "../../../../domain/ecosystem/infrastructure/plugins/PluginStateService.js";
 import {
   buildPlatformRegistryMcpSummary,
   describePlatformRegistrySkillSource,

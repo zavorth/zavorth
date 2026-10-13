@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginScaffoldService } from '../../src/services/PluginScaffoldService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginScaffoldService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginScaffoldService.js";
+import { PluginRegistryService } from "../../src/domain/ecosystem/infrastructure/plugins/PluginRegistryService.js";
 
 const KINDS = ['tool', 'channel', 'memory', 'provider', 'agent', 'diagnostics'] as const;
 

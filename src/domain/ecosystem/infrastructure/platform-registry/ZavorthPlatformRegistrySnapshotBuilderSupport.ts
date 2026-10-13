@@ -4,7 +4,7 @@ import type {
   ZavorthPlatformRegistryEntry,
   ZavorthPlatformRegistryRecipe,
 } from '../../../../services/ZavorthPlatformRegistryService.js';
-import type { PluginStateService, PluginTrustState, StoredPluginState } from '../../../../services/PluginStateService.js';
+import type { PluginStateService, PluginTrustState, StoredPluginState } from "../../../../domain/ecosystem/infrastructure/plugins/PluginStateService.js";
 
 export function resolvePlatformSelectedEntry(
   filteredEntries: ZavorthPlatformRegistryEntry[],

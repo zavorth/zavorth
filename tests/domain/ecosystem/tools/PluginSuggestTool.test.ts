@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginSuggestTool } from '../../../../src/tools/PluginSuggestTool.js';
-import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
-import { PluginOsSuggestService } from '../../../../src/services/PluginOsSuggestService.js';
+import { PluginStateBridgeService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
+import { PluginOsSuggestService } from "../../../../src/domain/ecosystem/infrastructure/plugins/PluginOsSuggestService.js";
 
 describe('PluginSuggestTool', () => {
   const tempRoots: string[] = [];

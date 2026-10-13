@@ -4,7 +4,7 @@ import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,
 } from './ZavorthPlatformCatalogSourceService.js';
-import { PluginStateService, type PluginTrustState } from './PluginStateService.js';
+import { PluginStateService, type PluginTrustState } from '../domain/ecosystem/infrastructure/plugins/PluginStateService.js';
 
 import { WorkspaceExtensionRegistryService, type WorkspaceExtensionEntry } from './WorkspaceExtensionRegistryService.js';
 

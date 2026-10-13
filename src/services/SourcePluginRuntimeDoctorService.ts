@@ -4,7 +4,7 @@ import type {
 import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../contracts/SourcePluginPackageContract.js';
 
 import { SourcePluginPackageAdapterService } from './SourcePluginPackageAdapterService.js';
-import { PluginRegistryService } from './PluginRegistryService.js';
+import { PluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/PluginRegistryService.js';
 
 type SourcePluginRuntimeDoctorRuntime = {
   now?: () => Date;

@@ -5,7 +5,7 @@ import type {
   ZavorthPlatformRegistrySnapshot,
 } from './ZavorthPlatformRegistryService.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import { PluginStateService } from './PluginStateService.js';
+import { PluginStateService } from '../domain/ecosystem/infrastructure/plugins/PluginStateService.js';
 import {
   finishLearningDelegatedPlatformAction,
   finishPlatformCollection,

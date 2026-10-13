@@ -14,11 +14,11 @@ import {
   isInside,
 } from '../ZavorthCliSharedHelpers.js';
 import { idFromSpec, resolveNpmCommand } from '../ZavorthCliLiveNamespaces.js';
-import { PluginStateBridgeService } from '../../../services/PluginStateBridgeService.js';
-import { PluginUrlInstallService } from '../../../services/PluginUrlInstallService.js';
-import { PluginOsMarketplaceService } from '../../../services/PluginOsMarketplaceService.js';
-import { PluginDiscoveryService } from '../../../services/PluginDiscoveryService.js';
-import { PluginOsPermissionPreviewService } from '../../../services/PluginOsPermissionPreviewService.js';
+import { PluginStateBridgeService } from "../../../domain/ecosystem/infrastructure/plugins/PluginStateBridgeService.js";
+import { PluginUrlInstallService } from "../../../domain/ecosystem/infrastructure/plugins/PluginUrlInstallService.js";
+import { PluginOsMarketplaceService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsMarketplaceService.js";
+import { PluginDiscoveryService } from "../../../domain/ecosystem/infrastructure/plugins/PluginDiscoveryService.js";
+import { PluginOsPermissionPreviewService } from "../../../domain/ecosystem/infrastructure/plugins/PluginOsPermissionPreviewService.js";
 import {
   buildPluginRecord,
   calculatePluginChecksum,

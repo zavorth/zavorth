@@ -3,7 +3,7 @@ import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,
 } from '../../services/ZavorthPlatformCatalogSourceService.js';
-import { PluginStateService } from '../../services/PluginStateService.js';
+import { PluginStateService } from "../../domain/ecosystem/infrastructure/plugins/PluginStateService.js";
 
 import {
   decideSecurityPolicy,

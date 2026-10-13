@@ -6,8 +6,8 @@
  */
 
 import { logger } from '../../../logger.js';
-import { PluginUrlInstallService, type PluginUrlDownloadResult } from '../../../services/PluginUrlInstallService.js';
-import { PluginSignatureService, type PluginVerifyResult } from '../../../services/PluginSignatureService.js';
+import { PluginUrlInstallService, type PluginUrlDownloadResult } from "../../../domain/ecosystem/infrastructure/plugins/PluginUrlInstallService.js";
+import { PluginSignatureService, type PluginVerifyResult } from "../../../domain/ecosystem/infrastructure/plugins/PluginSignatureService.js";
 import { scanPluginForSecurity, type PluginSecurityScanResult } from './staticScan.js';
 
 export interface RemoteInstallOptions {

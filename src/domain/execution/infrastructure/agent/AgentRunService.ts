@@ -33,7 +33,7 @@ import {
 import { MemoryWithReceiptsService } from './MemoryWithReceiptsService.js';
 import { RunArtifactReceiptReplayService } from './RunArtifactReceiptReplayService.js';
 import { AgentRunAuditHooks } from './security/AgentRunAuditHooks.js';
-import { runPluginOsHook } from '../../../../services/PluginOsHookPipelineAccess.js';
+import { runPluginOsHook } from "../../../../domain/ecosystem/infrastructure/plugins/PluginOsHookPipelineAccess.js";
 import type { LearnedKnowledgePlaneService } from '../../../../services/learned-knowledge/index.js';
 import { logger } from '../../../../logger.js';
 

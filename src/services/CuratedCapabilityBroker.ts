@@ -1,4 +1,4 @@
-import { PluginCuratedMarketplaceService, type CuratedMarketplaceEntry } from './PluginCuratedMarketplaceService.js';
+import { PluginCuratedMarketplaceService, type CuratedMarketplaceEntry } from '../domain/ecosystem/infrastructure/plugins/PluginCuratedMarketplaceService.js';
 import { capabilityRuntimeRegistry } from '../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import type { ZavorthCapabilityRuntime } from '../runtime/capability/ZavorthCapabilityRuntime.js';
 import { buildNamespacedCapabilities } from '../runtime/capability/ZavorthCapabilityContract.js';
