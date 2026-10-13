@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {
   TrustLedgerService,
-} from '../../../src/services/trust/TrustLedgerService.js';
+} from '../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 import {
   DEFAULT_TRUST_LEDGER_POLICY,
   type TrustLedgerPolicy,

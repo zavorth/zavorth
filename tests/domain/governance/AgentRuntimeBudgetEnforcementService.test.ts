@@ -1,4 +1,4 @@
-import { AgentRuntimeBudgetEnforcementService } from '../../src/services/AgentRuntimeBudgetEnforcementService.js';
+import { AgentRuntimeBudgetEnforcementService } from '../../../src/domain/governance/application/services/AgentRuntimeBudgetEnforcementService.js';
 import type { ZavorthAutonomyBudget } from '../../src/contracts/runtime/AutonomousEngineeringPartnerContract.js';
 
 const budget: ZavorthAutonomyBudget = {
