@@ -1,7 +1,7 @@
 /**
  * CanvasDocumentRenderer tests â€” Marco G6: structural rendering of the five
  * canvas node families through react-dom/server (renderToStaticMarkup), the
- * diagnostic-card warning variant, per-node error isolation, and Beds token
+ * diagnostic-card warning variant, per-node error isolation, and design token
  * adherence.
  */
 
@@ -10,7 +10,7 @@ import { renderStatic } from './renderHelper.js';
 import { createElement, type ReactNode } from 'react';
 import { CanvasDocumentRenderer } from '../../../../../src/domain/surface/canvas/presentation/CanvasDocumentRenderer.js';
 import { CanvasErrorBoundary } from '../../../../../src/domain/surface/canvas/presentation/CanvasErrorBoundary.js';
-import { CanvasBedsTokens } from '../../../../../src/domain/surface/canvas/presentation/tokens.js';
+import { CanvasDesignTokens } from '../../../../../src/domain/surface/canvas/presentation/tokens.js';
 import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/domain/surface/canvas/presentation/nodes/diagnostic.js';
 import type { CanvasDocument } from '../../../../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
@@ -107,14 +107,14 @@ describe('CanvasDocumentRenderer â€” node family rendering', () => {
     const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
     expect(markup).toContain(`${DIAGNOSTIC_CARD_TITLE_PREFIX} nodes[2]`);
     expect(markup).toContain('bad-1');
-    expect(markup).toContain(CanvasBedsTokens.color.warningBorder);
+    expect(markup).toContain(CanvasDesignTokens.colors.border.default);
   });
 
-  it('adheres to the Beds tokens (surfaces, borders, radius)', () => {
+  it('adheres to the design tokens (surfaces, borders, radius)', () => {
     const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
-    expect(markup).toContain(CanvasBedsTokens.color.card);
-    expect(markup).toContain(CanvasBedsTokens.color.borderSubtle);
-    expect(markup).toContain(CanvasBedsTokens.radius.md);
+    expect(markup).toContain(CanvasDesignTokens.colors.surface.card);
+    expect(markup).toContain(CanvasDesignTokens.colors.border.subtle);
+    expect(markup).toContain(CanvasDesignTokens.radii.md);
     expect(markup).toContain('Segoe UI');
   });
 });

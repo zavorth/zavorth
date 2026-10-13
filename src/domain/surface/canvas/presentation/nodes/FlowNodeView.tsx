@@ -1,20 +1,20 @@
 /**
- * FlowNodeView — Beds-styled progress flow: connected steps with per-status
+ * FlowNodeView — canvas-styled progress flow: connected steps with per-status
  * visuals (pending / active / done / failed).
  */
 
 import type { ReactElement } from 'react';
-import { CanvasBedsTokens } from '../tokens.js';
+import { CanvasDesignTokens } from '../tokens.js';
 import type { CanvasFlowNode, CanvasFlowNode as FlowModel } from '../../domain/CanvasNodeSchemas.js';
 
 const STATUS_STYLE: Record<
   NonNullable<FlowModel['steps'][number]['status']>,
   { color: string; border: string; weight: number }
 > = {
-  pending: { color: CanvasBedsTokens.color.textMuted, border: CanvasBedsTokens.color.borderStrong, weight: 400 },
-  active: { color: CanvasBedsTokens.color.textPrimary, border: 'rgba(255, 255, 255, 0.45)', weight: 600 },
-  done: { color: CanvasBedsTokens.color.positive, border: 'rgba(84, 214, 144, 0.4)', weight: 500 },
-  failed: { color: CanvasBedsTokens.color.negative, border: 'rgba(255, 107, 107, 0.4)', weight: 600 },
+  pending: { color: CanvasDesignTokens.colors.text.muted, border: CanvasDesignTokens.colors.border.default, weight: 400 },
+  active: { color: CanvasDesignTokens.colors.text.primary, border: 'rgba(255, 255, 255, 0.45)', weight: 600 },
+  done: { color: CanvasDesignTokens.colors.status.positive, border: 'rgba(84, 214, 144, 0.4)', weight: 500 },
+  failed: { color: CanvasDesignTokens.colors.status.negative, border: 'rgba(255, 107, 107, 0.4)', weight: 600 },
 };
 
 function StepPill(props: { label: string; status: NonNullable<FlowModel['steps'][number]['status']>; isLast: boolean }): ReactElement {
@@ -24,12 +24,12 @@ function StepPill(props: { label: string; status: NonNullable<FlowModel['steps']
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
       <span
         style={{
-          fontFamily: CanvasBedsTokens.font.sans,
+          fontFamily: CanvasDesignTokens.typography.sans,
           fontSize: 11.5,
           fontWeight: style.weight,
           color: style.color,
           border: `1px solid ${style.border}`,
-          borderRadius: CanvasBedsTokens.radius.pill,
+          borderRadius: CanvasDesignTokens.radii.full,
           padding: '3px 10px',
           whiteSpace: 'nowrap',
         }}
@@ -41,7 +41,7 @@ function StepPill(props: { label: string; status: NonNullable<FlowModel['steps']
           style={{
             width: 14,
             height: 1,
-            background: CanvasBedsTokens.color.borderStrong,
+            background: CanvasDesignTokens.colors.border.default,
             flexShrink: 0,
           }}
         />
@@ -57,9 +57,9 @@ export function FlowNodeView(props: { node: CanvasFlowNode }): ReactElement {
     <div
       data-canvas-type="flow"
       style={{
-        background: CanvasBedsTokens.color.card,
-        border: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
-        borderRadius: CanvasBedsTokens.radius.md,
+        background: CanvasDesignTokens.colors.surface.card,
+        border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+        borderRadius: CanvasDesignTokens.radii.md,
         padding: '14px 16px',
         display: 'flex',
         flexDirection: 'column',
@@ -69,10 +69,10 @@ export function FlowNodeView(props: { node: CanvasFlowNode }): ReactElement {
     >
       <span
         style={{
-          fontFamily: CanvasBedsTokens.font.sans,
+          fontFamily: CanvasDesignTokens.typography.sans,
           fontSize: 13,
           fontWeight: 600,
-          color: CanvasBedsTokens.color.textPrimary,
+          color: CanvasDesignTokens.colors.text.primary,
         }}
       >
         {node.title}

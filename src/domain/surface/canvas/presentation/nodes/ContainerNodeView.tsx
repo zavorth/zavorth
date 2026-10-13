@@ -1,11 +1,11 @@
 /**
- * ContainerNodeView — Beds-styled grouping node with grid, columns or stack
+ * ContainerNodeView — canvas-styled grouping node with grid, columns or stack
  * child layouts. Children are delegated back to the polymorphic dispatcher
  * (recursion happens at the renderer level, not here).
  */
 
 import type { ReactElement, ReactNode } from 'react';
-import { CanvasBedsTokens } from '../tokens.js';
+import { CanvasDesignTokens } from '../tokens.js';
 import type { CanvasContainerNode } from '../../domain/CanvasNodeSchemas.js';
 
 export type ContainerLayout = CanvasContainerNode['layout'];
@@ -40,9 +40,9 @@ export function ContainerNodeView(props: {
     <div
       data-canvas-type="container"
       style={{
-        background: CanvasBedsTokens.color.background,
-        border: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
-        borderRadius: CanvasBedsTokens.radius.md,
+        background: CanvasDesignTokens.colors.surface.background,
+        border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+        borderRadius: CanvasDesignTokens.radii.md,
         padding: 16,
         display: 'flex',
         flexDirection: 'column',
@@ -53,10 +53,10 @@ export function ContainerNodeView(props: {
       {node.title ? (
         <span
           style={{
-            fontFamily: CanvasBedsTokens.font.sans,
+            fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 13,
             fontWeight: 600,
-            color: CanvasBedsTokens.color.textPrimary,
+            color: CanvasDesignTokens.colors.text.primary,
           }}
         >
           {node.title}

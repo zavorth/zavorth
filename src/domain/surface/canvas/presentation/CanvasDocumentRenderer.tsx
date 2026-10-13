@@ -1,12 +1,12 @@
 /**
  * CanvasDocumentRenderer — Marco G6 polymorphic dispatcher: walks the
  * validated CanvasDocument tree and renders each node family through its
- * canonical Beds-styled component, with per-node error isolation.
+ * canonical canvas-styled component, with per-node error isolation.
  */
 
 import type { ReactElement } from 'react';
 import type { CanvasDocument, CanvasNode } from '../domain/CanvasNodeSchemas.js';
-import { CanvasBedsTokens } from './tokens.js';
+import { CanvasDesignTokens } from './tokens.js';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary.js';
 import { CardNodeView } from './nodes/CardNodeView.js';
 import { ContainerNodeView } from './nodes/ContainerNodeView.js';
@@ -56,22 +56,22 @@ export function CanvasDocumentRenderer(props: CanvasDocumentRendererProps): Reac
       data-canvas-root={canvasDocument.canvasId}
       data-canvas-schema-version={canvasDocument.schemaVersion}
       style={{
-        background: CanvasBedsTokens.color.background,
+        background: CanvasDesignTokens.colors.surface.background,
         borderRadius: '14px',
         padding: 16,
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
-        fontFamily: CanvasBedsTokens.font.sans,
+        fontFamily: CanvasDesignTokens.typography.sans,
         minWidth: 0,
       }}
     >
       <span
         style={{
-          fontFamily: CanvasBedsTokens.font.sans,
+          fontFamily: CanvasDesignTokens.typography.sans,
           fontSize: 15,
           fontWeight: 700,
-          color: CanvasBedsTokens.color.textPrimary,
+          color: CanvasDesignTokens.colors.text.primary,
         }}
       >
         {canvasDocument.title}

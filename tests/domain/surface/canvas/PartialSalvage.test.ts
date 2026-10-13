@@ -43,7 +43,7 @@ function isDiagnosticCard(node: unknown): node is DiagnosticCard {
     node !== null &&
     (node as { type?: unknown }).type === 'card' &&
     typeof (node as { title?: unknown }).title === 'string' &&
-    String((node as { title?: unknown }).title).startsWith('Discarded node at')
+    String((node as { title?: unknown }).title).startsWith('Unsupported node discarded')
   );
 }
 

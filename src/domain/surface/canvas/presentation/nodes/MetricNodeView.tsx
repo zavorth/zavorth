@@ -1,10 +1,10 @@
 /**
- * MetricNodeView — Beds-styled KPI: tabular monospace value, label and an
+ * MetricNodeView — canvas-styled KPI: tabular monospace value, label and an
  * optional trend/delta indicator.
  */
 
 import type { ReactElement } from 'react';
-import { CanvasBedsTokens } from '../tokens.js';
+import { CanvasDesignTokens } from '../tokens.js';
 import type { CanvasMetricNode } from '../../domain/CanvasNodeSchemas.js';
 
 const TREND_GLYPH: Record<NonNullable<CanvasMetricNode['trend']>, string> = {
@@ -14,9 +14,9 @@ const TREND_GLYPH: Record<NonNullable<CanvasMetricNode['trend']>, string> = {
 };
 
 const TREND_COLOR: Record<NonNullable<CanvasMetricNode['trend']>, string> = {
-  up: CanvasBedsTokens.color.positive,
-  down: CanvasBedsTokens.color.negative,
-  flat: CanvasBedsTokens.color.neutral,
+  up: CanvasDesignTokens.colors.status.positive,
+  down: CanvasDesignTokens.colors.status.negative,
+  flat: CanvasDesignTokens.colors.status.neutral,
 };
 
 export function MetricNodeView(props: { node: CanvasMetricNode }): ReactElement {
@@ -26,9 +26,9 @@ export function MetricNodeView(props: { node: CanvasMetricNode }): ReactElement 
     <div
       data-canvas-type="metric"
       style={{
-        background: CanvasBedsTokens.color.card,
-        border: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
-        borderRadius: CanvasBedsTokens.radius.md,
+        background: CanvasDesignTokens.colors.surface.card,
+        border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+        borderRadius: CanvasDesignTokens.radii.md,
         padding: '14px 16px',
         display: 'flex',
         flexDirection: 'column',
@@ -38,12 +38,12 @@ export function MetricNodeView(props: { node: CanvasMetricNode }): ReactElement 
     >
       <span
         style={{
-          fontFamily: CanvasBedsTokens.font.sans,
+          fontFamily: CanvasDesignTokens.typography.sans,
           fontSize: 11.5,
           fontWeight: 500,
           letterSpacing: '0.04em',
           textTransform: 'uppercase',
-          color: CanvasBedsTokens.color.textMuted,
+          color: CanvasDesignTokens.colors.text.muted,
         }}
       >
         {node.label}
@@ -51,11 +51,11 @@ export function MetricNodeView(props: { node: CanvasMetricNode }): ReactElement 
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <span
           style={{
-            fontFamily: CanvasBedsTokens.font.mono,
+            fontFamily: CanvasDesignTokens.typography.mono,
             fontVariantNumeric: 'tabular-nums',
             fontSize: 22,
             fontWeight: 600,
-            color: CanvasBedsTokens.color.textPrimary,
+            color: CanvasDesignTokens.colors.text.primary,
           }}
         >
           {valueText}
@@ -63,9 +63,9 @@ export function MetricNodeView(props: { node: CanvasMetricNode }): ReactElement 
         {node.unit ? (
           <span
             style={{
-              fontFamily: CanvasBedsTokens.font.mono,
+              fontFamily: CanvasDesignTokens.typography.mono,
               fontSize: 12,
-              color: CanvasBedsTokens.color.textSecondary,
+              color: CanvasDesignTokens.colors.text.secondary,
             }}
           >
             {node.unit}
@@ -74,7 +74,7 @@ export function MetricNodeView(props: { node: CanvasMetricNode }): ReactElement 
         {node.trend ? (
           <span
             style={{
-              fontFamily: CanvasBedsTokens.font.mono,
+              fontFamily: CanvasDesignTokens.typography.mono,
               fontSize: 13,
               fontWeight: 600,
               color: TREND_COLOR[node.trend],

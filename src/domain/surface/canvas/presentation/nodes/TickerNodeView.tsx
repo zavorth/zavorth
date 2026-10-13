@@ -1,9 +1,9 @@
 /**
- * TickerNodeView — Beds-styled horizontal telemetry strip.
+ * TickerNodeView — canvas-styled horizontal telemetry strip.
  */
 
 import type { ReactElement } from 'react';
-import { CanvasBedsTokens } from '../tokens.js';
+import { CanvasDesignTokens } from '../tokens.js';
 import type { CanvasTickerNode } from '../../domain/CanvasNodeSchemas.js';
 
 export function TickerNodeView(props: { node: CanvasTickerNode }): ReactElement {
@@ -12,9 +12,9 @@ export function TickerNodeView(props: { node: CanvasTickerNode }): ReactElement 
     <div
       data-canvas-type="ticker"
       style={{
-        background: CanvasBedsTokens.color.elevated,
-        border: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
-        borderRadius: CanvasBedsTokens.radius.pill,
+        background: CanvasDesignTokens.colors.surface.elevated,
+        border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+        borderRadius: CanvasDesignTokens.radii.full,
         padding: '6px 16px',
         display: 'flex',
         alignItems: 'center',
@@ -28,20 +28,20 @@ export function TickerNodeView(props: { node: CanvasTickerNode }): ReactElement 
         <span key={`${index}-${item.label}`} style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
           <span
             style={{
-              fontFamily: CanvasBedsTokens.font.sans,
+              fontFamily: CanvasDesignTokens.typography.sans,
               fontSize: 11.5,
-              color: CanvasBedsTokens.color.textSecondary,
+              color: CanvasDesignTokens.colors.text.secondary,
             }}
           >
             {item.label}
           </span>
           <span
             style={{
-              fontFamily: CanvasBedsTokens.font.mono,
+              fontFamily: CanvasDesignTokens.typography.mono,
               fontVariantNumeric: 'tabular-nums',
               fontSize: 12,
               fontWeight: 600,
-              color: CanvasBedsTokens.color.textPrimary,
+              color: CanvasDesignTokens.colors.text.primary,
             }}
           >
             {item.value}
@@ -51,8 +51,8 @@ export function TickerNodeView(props: { node: CanvasTickerNode }): ReactElement 
               style={{
                 width: 4,
                 height: 4,
-                borderRadius: CanvasBedsTokens.radius.pill,
-                background: CanvasBedsTokens.color.borderStrong,
+                borderRadius: CanvasDesignTokens.radii.full,
+                background: CanvasDesignTokens.colors.border.default,
                 marginLeft: 8,
                 display: 'inline-block',
               }}

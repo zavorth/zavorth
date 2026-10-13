@@ -5,7 +5,7 @@
  */
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { CanvasBedsTokens } from './tokens.js';
+import { CanvasDesignTokens } from './tokens.js';
 
 export interface CanvasErrorBoundaryProps {
   /** Node id being rendered (for diagnostics). */
@@ -39,20 +39,21 @@ export class CanvasErrorBoundary extends Component<
         <div
           data-canvas-error="true"
           style={{
-            background: CanvasBedsTokens.color.warning,
-            border: `1px solid ${CanvasBedsTokens.color.warningBorder}`,
-            borderRadius: CanvasBedsTokens.radius.md,
+            background: CanvasDesignTokens.colors.surface.card,
+            border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+            borderLeft: `2px solid ${CanvasDesignTokens.colors.status.neutral}`,
+            borderRadius: CanvasDesignTokens.radii.md,
             padding: '12px 16px',
-            fontFamily: CanvasBedsTokens.font.sans,
+            fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 12.5,
-            color: CanvasBedsTokens.color.textPrimary,
+            color: CanvasDesignTokens.colors.text.muted,
             minWidth: 0,
           }}
         >
           <span style={{ fontWeight: 600, display: 'block', marginBottom: 4 }}>
             Node "{this.props.nodeId}" failed to render.
           </span>
-          <span style={{ color: CanvasBedsTokens.color.textSecondary }}>
+          <span style={{ color: CanvasDesignTokens.colors.text.secondary }}>
             {this.state.error.message}
           </span>
         </div>

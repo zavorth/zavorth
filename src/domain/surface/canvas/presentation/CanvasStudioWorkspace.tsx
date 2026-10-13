@@ -1,5 +1,5 @@
 /**
- * CanvasStudioWorkspace — Marco G7 Studio component: status bar ( Beds
+ * CanvasStudioWorkspace — Marco G7 Studio component: status bar ( Canvas
  * elevated surface), scrollable canvas viewport, skeleton view during
  * generation, and the integrity indicator driven by the G4 salvage
  * diagnostics.
@@ -7,7 +7,7 @@
 
 import { useState, type ReactElement } from 'react';
 import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationProviderPort.js';
-import { CanvasBedsTokens } from './tokens.js';
+import { CanvasDesignTokens } from './tokens.js';
 import { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 import { useCanvasDocument, type CanvasDocumentStatus } from './hooks/useCanvasDocument.js';
 import type {
@@ -19,12 +19,12 @@ export interface CanvasStudioWorkspaceProps {
   serviceOptions: CanvasPromptGenerationServiceOptions;
 }
 
-const PROMPT_PLACEHOLDER = 'Descreva o painel que deseja gerar...';
+const PROMPT_PLACEHOLDER = 'Describe the panel you want to generate...';
 
 const STATUS_LABEL: Record<CanvasDocumentStatus, string> = {
-  idle: 'Pronto',
-  generating: 'Gerando...',
-  ready: 'Pronto',
+  idle: 'Ready',
+  generating: 'Generating...',
+  ready: 'Ready',
   error: 'Erro na geração',
 };
 
@@ -37,27 +37,27 @@ function IntegrityBadge(props: {
   const isAmber = status === 'ready' && salvaged;
   const isGreen = status === 'ready' && !salvaged;
   const bg = isAmber
-    ? 'rgba(255, 176, 32, 0.18)'
+    ? 'rgba(255, 255, 255, 0.06)'
     : isGreen
-      ? 'rgba(84, 214, 144, 0.14)'
+      ? 'rgba(255, 255, 255, 0.06)'
       : 'rgba(255, 255, 255, 0.06)';
   const border = isAmber
-    ? 'rgba(255, 176, 32, 0.45)'
+    ? 'rgba(255, 255, 255, 0.15)'
     : isGreen
-      ? 'rgba(84, 214, 144, 0.4)'
-      : CanvasBedsTokens.color.borderSubtle;
+      ? 'rgba(255, 255, 255, 0.15)'
+      : CanvasDesignTokens.colors.border.subtle;
   const label = isAmber ? `${diagnosticCount} nó(s) recuperado(s)` : 'Íntegro';
   return (
     <span
       data-canvas-integrity={isAmber ? 'salvaged' : isGreen ? 'intact' : 'idle'}
       style={{
-        fontFamily: CanvasBedsTokens.font.sans,
+        fontFamily: CanvasDesignTokens.typography.sans,
         fontSize: 11,
         fontWeight: 600,
-        color: CanvasBedsTokens.color.textPrimary,
+        color: CanvasDesignTokens.colors.text.primary,
         background: bg,
         border: `1px solid ${border}`,
-        borderRadius: CanvasBedsTokens.radius.pill,
+        borderRadius: CanvasDesignTokens.radii.full,
         padding: '2px 10px',
         whiteSpace: 'nowrap',
       }}
@@ -83,8 +83,8 @@ function CanvasSkeletonView(): ReactElement {
           key={index}
           style={{
             height: 72,
-            borderRadius: CanvasBedsTokens.radius.md,
-            background: CanvasBedsTokens.color.elevated,
+            borderRadius: CanvasDesignTokens.radii.md,
+            background: CanvasDesignTokens.colors.surface.elevated,
             opacity: 0.5 - index * 0.12,
             animation: 'pulse 1.5s ease-in-out infinite',
           }}
@@ -105,19 +105,19 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
       style={{
         display: 'flex',
         flexDirection: 'column',
-        background: CanvasBedsTokens.color.background,
-        border: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
-        borderRadius: CanvasBedsTokens.radius.md,
+        background: CanvasDesignTokens.colors.surface.background,
+        border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+        borderRadius: CanvasDesignTokens.radii.md,
         overflow: 'hidden',
         minWidth: 0,
       }}
     >
-      {/* Status bar (Beds elevated surface) */}
+      {/* Status bar (elevated surface) */}
       <div
         data-canvas-status-bar="true"
         style={{
-          background: CanvasBedsTokens.color.elevated,
-          borderBottom: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
+          background: CanvasDesignTokens.colors.surface.elevated,
+          borderBottom: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
           padding: '10px 16px',
           display: 'flex',
           alignItems: 'center',
@@ -126,10 +126,10 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
       >
         <span
           style={{
-            fontFamily: CanvasBedsTokens.font.sans,
+            fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 13,
             fontWeight: 600,
-            color: CanvasBedsTokens.color.textPrimary,
+            color: CanvasDesignTokens.colors.text.primary,
             flex: 1,
             minWidth: 0,
             overflow: 'hidden',
@@ -143,11 +143,11 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           <span
             data-canvas-schema-badge="true"
             style={{
-              fontFamily: CanvasBedsTokens.font.mono,
+              fontFamily: CanvasDesignTokens.typography.mono,
               fontSize: 10.5,
-              color: CanvasBedsTokens.color.textSecondary,
-              border: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
-              borderRadius: CanvasBedsTokens.radius.pill,
+              color: CanvasDesignTokens.colors.text.secondary,
+              border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+              borderRadius: CanvasDesignTokens.radii.full,
               padding: '1px 8px',
               whiteSpace: 'nowrap',
             }}
@@ -166,19 +166,19 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           disabled={canvas.status === 'generating' || !props.serviceOptions.provider}
           onClick={() => void canvas.generate('Regenerate the canvas based on the current context.')}
           style={{
-            fontFamily: CanvasBedsTokens.font.sans,
+            fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 11.5,
             fontWeight: 600,
-            color: CanvasBedsTokens.color.textPrimary,
-            background: CanvasBedsTokens.color.card,
-            border: `1px solid ${CanvasBedsTokens.color.borderStrong}`,
-            borderRadius: CanvasBedsTokens.radius.sm,
+            color: CanvasDesignTokens.colors.text.primary,
+            background: CanvasDesignTokens.colors.surface.card,
+            border: `1px solid ${CanvasDesignTokens.colors.border.default}`,
+            borderRadius: CanvasDesignTokens.radii.sm,
             padding: '4px 12px',
             cursor: canvas.status === 'generating' ? 'not-allowed' : 'pointer',
             opacity: canvas.status === 'generating' ? 0.5 : 1,
           }}
         >
-          {canvas.status === 'generating' ? '...' : 'Re-gerar'}
+          {canvas.status === 'generating' ? '...' : 'Regenerate'}
         </button>
       </div>
       {/* G8: quick generation prompt bar */}
@@ -188,8 +188,8 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           display: 'flex',
           gap: 8,
           padding: '8px 16px',
-          borderTop: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
-          background: CanvasBedsTokens.color.card,
+          borderTop: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
+          background: CanvasDesignTokens.colors.surface.card,
         }}
       >
         <input
@@ -206,12 +206,12 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           placeholder={PROMPT_PLACEHOLDER}
           style={{
             flex: 1,
-            fontFamily: CanvasBedsTokens.font.sans,
+            fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 12.5,
-            color: CanvasBedsTokens.color.textPrimary,
-            background: CanvasBedsTokens.color.background,
-            border: `1px solid ${CanvasBedsTokens.color.borderStrong}`,
-            borderRadius: CanvasBedsTokens.radius.sm,
+            color: CanvasDesignTokens.colors.text.primary,
+            background: CanvasDesignTokens.colors.surface.background,
+            border: `1px solid ${CanvasDesignTokens.colors.border.default}`,
+            borderRadius: CanvasDesignTokens.radii.sm,
             padding: '6px 12px',
             outline: 'none',
           }}
@@ -225,13 +225,13 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             setPrompt('');
           }}
           style={{
-            fontFamily: CanvasBedsTokens.font.sans,
+            fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 11.5,
             fontWeight: 600,
-            color: CanvasBedsTokens.color.textPrimary,
-            background: CanvasBedsTokens.color.elevated,
-            border: `1px solid ${CanvasBedsTokens.color.borderStrong}`,
-            borderRadius: CanvasBedsTokens.radius.sm,
+            color: CanvasDesignTokens.colors.text.primary,
+            background: CanvasDesignTokens.colors.surface.elevated,
+            border: `1px solid ${CanvasDesignTokens.colors.border.default}`,
+            borderRadius: CanvasDesignTokens.radii.sm,
             padding: '6px 14px',
             cursor: 'pointer',
             opacity: prompt.trim().length === 0 || canvas.status === 'generating' ? 0.5 : 1,
@@ -257,9 +257,9 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           <div
             data-canvas-error-panel="true"
             style={{
-              fontFamily: CanvasBedsTokens.font.sans,
+              fontFamily: CanvasDesignTokens.typography.sans,
               fontSize: 13,
-              color: CanvasBedsTokens.color.negative,
+              color: CanvasDesignTokens.colors.status.negative,
               padding: 16,
             }}
           >
@@ -271,9 +271,9 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           <div
             data-canvas-empty="true"
             style={{
-              fontFamily: CanvasBedsTokens.font.sans,
+              fontFamily: CanvasDesignTokens.typography.sans,
               fontSize: 13,
-              color: CanvasBedsTokens.color.textMuted,
+              color: CanvasDesignTokens.colors.text.muted,
               padding: 24,
               textAlign: 'center',
             }}

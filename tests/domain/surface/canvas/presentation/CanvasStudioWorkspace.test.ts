@@ -36,7 +36,7 @@ const SALVAGED_DOC = {
     {
       id: 'diag-1',
       type: 'card' as const,
-      title: 'Discarded node at nodes[1]',
+      title: 'Unsupported node discarded at nodes[1]',
       body: 'Original id: bad. Reason: unsupported node type "alien".',
     },
   ],
@@ -79,7 +79,7 @@ describe('CanvasStudioWorkspace — structural rendering', () => {
   it('renders the regenerate button (disabled during generation)', () => {
     const { markup } = makeWorkspace({ payload: INTACT_DOC });
     expect(markup).toContain('data-canvas-regenerate="true"');
-    expect(markup).toContain('Re-gerar');
+    expect(markup).toContain('Regenerate');
   });
 
   it('renders the schemaVersion badge for a ready document', () => {
