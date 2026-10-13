@@ -460,7 +460,7 @@ describe('ApprovalCoordinator', () => {
       });
 
       expect(receipt).toBe(
-        'Approved approval-a (once).\n[high] run npm test — ref approval-b\nReply 1 (or the ref) to allow once, approve / approve session / approve always, reject (or deny) to refuse, or reply other to type your answer.',
+        'Approved approval-a (once).\n[high] run npm test — ref approval-b\nUse the interactive controls, reply with the option number, or describe your decision in your own words.',
       );
       expect(gateway.recordedApprovals.map((entry) => entry.ref)).toEqual(['approval-a']);
       // The remaining follower stays independently decidable.
