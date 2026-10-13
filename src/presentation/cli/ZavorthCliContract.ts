@@ -36,7 +36,7 @@ import type { ZavorthGatewayLauncherService } from '../../services/ZavorthGatewa
 import type { GatewayCompatibilityDoctorService } from '../../services/GatewayCompatibilityDoctorService.js';
 import type { GatewayUpstreamSyncService } from '../../services/GatewayUpstreamSyncService.js';
 import type { OperationsHealthService } from '../../observability/OperationsHealthService.js';
-import type { OperationsActionService } from '../../services/OperationsActionService.js';
+import type { OperationsActionService } from '../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 import type { OperationsCockpitService } from '../../services/OperationsDashboardService.js';
 import type { OperatorBriefService } from '../../observability/OperatorBriefService.js';
 import type { ZavorthCapabilityOsService } from '../../services/ZavorthCapabilityOsService.js';
@@ -44,7 +44,7 @@ import type { ZavorthTaskOperatingSystemService } from '../../services/ZavorthTa
 import type { ZavorthSupervisorGraphService } from '../../services/ZavorthSupervisorGraphService.js';
 import type { ZavorthWorkspaceMemoryOsService } from '../../services/ZavorthWorkspaceMemoryOsService.js';
 import type { ZavorthSelfHealControlPlaneService } from '../../services/ZavorthSelfHealControlPlaneService.js';
-import type { ZavorthReleasePresenceControlPlaneService } from '../../services/ZavorthReleasePresenceControlPlaneService.js';
+import type { ZavorthReleasePresenceControlPlaneService } from '../../domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.js';
 import type { ZavorthAgentGateway } from '../../runtime/agent/index.js';
 import type { ExperienceCoreService } from '../../services/experience/ExperienceCoreService.js';
 import type { ZavorthHeadlessApprovalMode } from './headless/ZavorthHeadlessCommand.js';

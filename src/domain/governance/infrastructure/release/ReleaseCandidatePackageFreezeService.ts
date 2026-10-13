@@ -4,13 +4,13 @@ import type {
   ReleaseCandidatePackageFreezeReceipt,
   ReleaseCandidatePackageFreezeSnapshot,
   ReleaseCandidatePackageFreezeStatus,
-} from '../contracts/ReleaseCandidatePackageFreezeContract.js';
+} from '../../../../contracts/ReleaseCandidatePackageFreezeContract.js';
 import {
   ZAVORTH_RELEASE_CANDIDATE_FREEZE_ID,
   ZAVORTH_RELEASE_CANDIDATE_PACKAGE_FREEZE_CONTRACT_VERSION,
   ZAVORTH_RELEASE_CANDIDATE_PACKAGE_NAME,
   ZAVORTH_RELEASE_CANDIDATE_PACKAGE_VERSION,
-} from '../contracts/ReleaseCandidatePackageFreezeContract.js';
+} from '../../../../contracts/ReleaseCandidatePackageFreezeContract.js';
 import { PublicLaunchSmokeEvidenceLedgerService } from './PublicLaunchSmokeEvidenceLedgerService.js';
 
 

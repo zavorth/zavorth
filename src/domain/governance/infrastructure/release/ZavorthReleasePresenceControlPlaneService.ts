@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import { PublishComparisonService, type PublishComparisonReport, type PublishSnapshotDescriptor } from './PublishComparisonService.js';
 import { PublishHistoryService, type PublishHistoryEntry } from './PublishHistoryService.js';
 import type { OperationsHealthSnapshot, OperationsHealthService } from './OperationsHealthService.js';
 import { ZavorthRemoteTransportService, type ZavorthRemoteTransportSnapshot } from './ZavorthRemoteTransportService.js';
 import { ZavorthTelemetryLedgerService, type ZavorthTelemetryLedgerSnapshot } from './ZavorthTelemetryLedgerService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 
 export type ZavorthReleasePresenceMode = 'status' | 'diff' | 'rollback-preview' | 'presence';
 export type ZavorthReleasePresenceStatus = 'ready' | 'degraded' | 'blocked';

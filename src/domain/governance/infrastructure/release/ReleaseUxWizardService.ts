@@ -1,7 +1,7 @@
 import { buildRuntimeShellHtml } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import {
   RELEASE_UX_CONTRACTS,
   RELEASE_UX_PACKAGE_SCRIPTS,
@@ -14,9 +14,9 @@ import {
   type ReleaseUxSource,
   type ReleaseUxWizardSnapshot,
   type ReleaseUxWizardStep,
-} from '../contracts/ReleaseUxWizardContract.js';
+} from '../../../../contracts/ReleaseUxWizardContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 import {
 ZavorthReleasePresenceControlPlaneService,
   type ZavorthReleaseDiffInput,

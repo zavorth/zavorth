@@ -1,4 +1,4 @@
-import type { VendorLicenseDecision } from '../contracts/VendorPlaneContract.js';
+import type { VendorLicenseDecision } from '../../../../contracts/VendorPlaneContract.js';
 import {
   VendorReleaseContractService,
   type VendorReleaseContract,

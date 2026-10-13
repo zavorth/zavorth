@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
 
 export type VendorReleaseIsolation = 'core-safe' | 'vendor-isolated';
 export type VendorCoreCopyPolicy = 'allow-with-attribution' | 'isolated-vendor-only';

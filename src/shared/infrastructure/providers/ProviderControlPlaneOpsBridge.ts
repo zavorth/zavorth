@@ -61,7 +61,7 @@ import { providerCatalogRegistry } from '../../../services/providers/catalog/Pro
 import { ZavorthProviderLiveProofStoreService } from '../../../services/ZavorthProviderLiveProofStoreService.js';
 import { resolveWorkspaceLlmStrategy } from '../../../services/WorkspaceLlmProfile.js';
 import { ProviderFactory } from '../../../providers/ProviderFactory.js';
-import { SecurityAuditLogger } from '../../../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
 import { ErrorNormalizationService } from '../../../services/ErrorNormalizationService.js';
 import { ResilientRoutePolicyService } from '../../../services/ResilientRoutePolicyService.js';
 import { ProviderInvocationService } from '../../../services/ProviderInvocationService.js';
@@ -71,10 +71,10 @@ import { ProviderConfigService } from '../../../services/ProviderConfigService.j
 import { LocalEncryptedProviderSecretStore } from '../../../services/ProviderSecretStore.js';
 import { ChannelMeshConsistencyService } from '../../../services/ChannelMeshConsistencyService.js';
 import { LiveReadinessService } from '../../../services/LiveReadinessService.js';
-import { ReleaseCertificationService } from '../../../services/ReleaseCertificationService.js';
-import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+import { ReleaseCertificationService } from '../../../domain/governance/infrastructure/release/ReleaseCertificationService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
-import { CapabilityProbeEvidenceStore } from '../../../services/llm/CapabilityProbeEvidenceStore.js';
+import { CapabilityProbeEvidenceStore } from '../../../../src/domain/providers/infrastructure/llm/CapabilityProbeEvidenceStore.js';
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
@@ -82,10 +82,10 @@ import {
 import {
   ZavorthUniversalToolCallingAdapterService,
   hasLikelyToolIntent,
-} from '../../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
-import { ModelToolCallingCapabilityTracker } from '../../../services/llm/ModelToolCallingCapabilityTracker.js';
-import { DialectLearningService } from '../../../services/llm/emulation/DialectLearningService.js';
-import { ContextImageCompressor } from '../../../services/llm/compression/ContextImageCompressor.js';
+} from '../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { ModelToolCallingCapabilityTracker } from '../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../../src/domain/providers/infrastructure/llm/emulation/DialectLearningService.js';
+import { ContextImageCompressor } from '../../../../src/domain/providers/infrastructure/llm/compression/ContextImageCompressor.js';
 
 class ProviderControlPlaneOpsBridge implements ProviderControlPlaneOpsPort {
   public createAccessRouteResolver(): ProviderAccessRouteResolver {

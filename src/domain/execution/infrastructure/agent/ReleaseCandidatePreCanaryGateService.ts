@@ -1,4 +1,4 @@
-import type { CapabilityAutopilotReleaseCandidateSnapshot } from '../../../../services/CapabilityAutopilotReleaseCandidateGateService.js';
+import type { CapabilityAutopilotReleaseCandidateSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseCandidateGateService.js';
 import type { IntegrationShowcasePartnerSurfaceSnapshot } from './IntegrationShowcasePartnerSurfaceService.js';
 import type { ReleaseAdoptionReadinessSnapshot } from './ReleaseAdoptionReadinessService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';

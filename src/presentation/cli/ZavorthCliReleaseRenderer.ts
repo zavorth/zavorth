@@ -1,5 +1,5 @@
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import type { ZavorthReleasePresenceSnapshot } from '../../services/ZavorthReleasePresenceControlPlaneService.js';
+import type { ZavorthReleasePresenceSnapshot } from '../../domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.js';
 import { formatCliValue, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';
 

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
 import {
 PUBLIC_RELEASE_BUNDLE_FORBIDDEN_CLAIMS,
   PUBLIC_RELEASE_BUNDLE_REQUIRED_COMMANDS,
@@ -11,7 +11,7 @@ PUBLIC_RELEASE_BUNDLE_FORBIDDEN_CLAIMS,
   type PublicReleaseBundleCheck,
   type PublicReleaseBundleCheckStatus,
   type PublicReleaseBundleContractSnapshot,
-} from '../contracts/PublicReleaseBundleContract.js';
+} from '../../../../contracts/PublicReleaseBundleContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

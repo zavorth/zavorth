@@ -1,7 +1,7 @@
 import type {
   VendorDiffSummary,
   VendorReleaseIndexStatus,
-} from '../contracts/VendorPlaneContract.js';
+} from '../../../../contracts/VendorPlaneContract.js';
 
 type VendorDiffSummaryInput = {
   vendorId: string;

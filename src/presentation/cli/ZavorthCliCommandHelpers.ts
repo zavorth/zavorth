@@ -34,7 +34,7 @@ import { ZavorthTaskOperatingSystemService } from '../../services/ZavorthTaskOpe
 import { ZavorthSupervisorGraphService } from '../../services/ZavorthSupervisorGraphService.js';
 import { ZavorthWorkspaceMemoryOsService } from '../../services/ZavorthWorkspaceMemoryOsService.js';
 import { ZavorthSelfHealControlPlaneService } from '../../services/ZavorthSelfHealControlPlaneService.js';
-import { ZavorthReleasePresenceControlPlaneService } from '../../services/ZavorthReleasePresenceControlPlaneService.js';
+import { ZavorthReleasePresenceControlPlaneService } from '../../domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.js';
 import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,

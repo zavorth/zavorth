@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 import type {
 ZavorthQaSecurityReleaseCheckStatus,
   ZavorthQaSecurityReleaseEvidenceKind,
   ZavorthQaSecurityReleaseSeverity,
   ZavorthReleaseAcceptanceReceipt,
   ZavorthReleaseAcceptanceSnapshot,
-} from '../contracts/ZavorthQaSecurityReleaseCertificationContract.js';
+} from '../../../../contracts/ZavorthQaSecurityReleaseCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
 import {
 HOTFIX_PLAYBOOK,
   RELEASE_CANDIDATE_CHECKLIST,
@@ -15,7 +15,7 @@ HOTFIX_PLAYBOOK,
   type ReleaseTrainCheck,
   type ReleaseTrainCheckStatus,
   type ReleaseTrainSnapshot,
-} from '../contracts/ReleaseTrainContract.js';
+} from '../../../../contracts/ReleaseTrainContract.js';
 
 type PackageLike = {
   version?: string;

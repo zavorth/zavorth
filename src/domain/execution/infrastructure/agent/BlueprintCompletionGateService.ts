@@ -1,7 +1,7 @@
 import type { CapabilityAutopilotCanaryPromotionSnapshot } from '../../../../services/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
-import type { CapabilityAutopilotReleaseDecisionSnapshot } from '../../../../services/CapabilityAutopilotReleaseDecisionService.js';
-import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../../../../services/CapabilityAutopilotReleaseExecutionGateService.js';
-import type { CapabilityAutopilotReleaseRolloutPlanSnapshot } from '../../../../services/CapabilityAutopilotReleaseRolloutPlanService.js';
+import type { CapabilityAutopilotReleaseDecisionSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseDecisionService.js';
+import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService.js';
+import type { CapabilityAutopilotReleaseRolloutPlanSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseRolloutPlanService.js';
 import type { ReleaseCandidatePreCanaryGateSnapshot } from './ReleaseCandidatePreCanaryGateService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 

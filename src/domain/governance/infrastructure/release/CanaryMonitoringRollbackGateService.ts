@@ -4,8 +4,8 @@ import type {
   CanaryMonitoringRollbackGateSnapshot,
   CanaryMonitoringRollbackGateStatus,
   CanaryMonitoringRollbackReceipt,
-} from '../contracts/CanaryMonitoringRollbackGateContract.js';
-import { ZAVORTH_CANARY_MONITORING_ROLLBACK_GATE_CONTRACT_VERSION } from '../contracts/CanaryMonitoringRollbackGateContract.js';
+} from '../../../../contracts/CanaryMonitoringRollbackGateContract.js';
+import { ZAVORTH_CANARY_MONITORING_ROLLBACK_GATE_CONTRACT_VERSION } from '../../../../contracts/CanaryMonitoringRollbackGateContract.js';
 
 import { CanaryLaunchRehearsalService } from './CanaryLaunchRehearsalService.js';
 
