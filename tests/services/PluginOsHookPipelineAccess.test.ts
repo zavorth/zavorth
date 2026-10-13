@@ -3,7 +3,7 @@ import {
   runPluginOsHook,
   setPluginOsHookPipeline,
 } from '../../src/services/PluginOsHookPipelineAccess.js';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from "../../src/domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js";
 
 describe('PluginOsHookPipelineAccess', () => {
   afterEach(() => {

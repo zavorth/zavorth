@@ -9,7 +9,7 @@ import type {
 import { GatewayCompatibilityDoctorService } from './GatewayCompatibilityDoctorService.js';
 import { AIGatewaySidecarService } from './AIGatewaySidecarService.js';
 import { RemoteTransportDoctorService } from './RemoteTransportDoctorService.js';
-import { ToolHookPipelineService } from './ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 import { logger } from '../logger.js';
 
 type RemoteTransportActionRuntime = {

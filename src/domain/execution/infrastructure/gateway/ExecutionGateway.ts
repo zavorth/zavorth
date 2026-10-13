@@ -17,7 +17,7 @@ import { ZavorthCorrelationTraceService } from '../../../../services/ZavorthCorr
 import { ExecutorRecoveryService } from '../../../../services/ExecutorRecoveryService.js';
 import { HostIdentityService } from '../../../../services/HostIdentityService.js';
 import { SelfHealingService } from '../../../../services/SelfHealingService.js';
-import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../../../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { ModeManager, OperationalMode } from '../../../../security/OperationalMode.js';
 import { PolicyEngine, type PolicyEvaluation } from '../../../../security/PolicyEngine.js';

@@ -1,5 +1,5 @@
 import type { McpRuntimeService } from '../../../../../../mcp/McpRuntimeService.js';
-import type { McpCapabilityControlPlaneService } from '../../../../../../services/McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../../../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
 import type { RuntimeProfileService } from '../../../../../../services/RuntimeProfileService.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';

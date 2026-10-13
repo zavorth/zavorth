@@ -13,7 +13,7 @@ import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.
 import type { LogRepository } from '../storage/LogRepository.js';
 import type { TaskManager } from '../orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
-import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
 import { ServiceRegistry } from './ServiceRegistry.js';

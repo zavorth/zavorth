@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
 import type {
 ZavorthToolPolicyAction,
   ZavorthToolPolicyLevel,
   ZavorthToolPolicyEntry,
-} from '../contracts/ToolPolicyContract.js';
+} from '../../../../contracts/ToolPolicyContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

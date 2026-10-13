@@ -1,7 +1,7 @@
 import type { ExecutionRequest } from '../../../../../contracts/ExecutionContract.js';
 import type { Plan } from '../../../../../contracts/PlanContract.js';
 import type { Task } from '../../../../../contracts/TaskContract.js';
-import type { ToolHookPipelineService } from '../../../../../services/ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../../../../../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { resolveExecutionGatewayWorkspace } from './ExecutionGatewayAliases.js';export async function recordExecutionGatewayTelemetry(
   telemetryRuntime: TelemetryRuntimeService | null,

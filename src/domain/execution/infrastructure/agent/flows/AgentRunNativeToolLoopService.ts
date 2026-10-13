@@ -75,8 +75,8 @@ import {
 import {
   applyDynamicSchemaOverrides,
   isToolAvailable,
-} from '../../../../../services/ToolAvailabilityService.js';
-import { filterToolsByPolicy } from '../../../../../services/ToolPolicyPipeline.js';
+} from '../../../../../domain/ecosystem/infrastructure/tools/ToolAvailabilityService.js';
+import { filterToolsByPolicy } from '../../../../../domain/ecosystem/infrastructure/tools/ToolPolicyPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';
 import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
 import {

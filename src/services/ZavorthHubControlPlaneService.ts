@@ -3,7 +3,7 @@ import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js'
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
 import { SkillLibraryPresentationService } from './SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from './SkillInstallPlanPresentationService.js';
-import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
+import { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
 
 type HubRuntime = {

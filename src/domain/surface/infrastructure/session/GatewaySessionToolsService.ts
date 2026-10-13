@@ -10,7 +10,7 @@ import {
 } from './GatewaySessionService.js';
 import { GatewaySessionStoreService } from './GatewaySessionStoreService.js';
 
-import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../../../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 
 type GatewaySessionToolsRuntime = {
   defaultWorkspace?: string | null;

@@ -5,7 +5,7 @@ import { ToolExecutor } from '../execution/ToolExecutor.js';
 import { ToolCatalogService } from '../services/tools/ToolCatalogService.js';
 import { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
 import { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
-import { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 import { ZavorthMemoryConsolidator } from '../services/ZavorthMemoryConsolidator.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';

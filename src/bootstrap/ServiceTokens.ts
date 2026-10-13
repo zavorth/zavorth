@@ -1,5 +1,5 @@
 import type { SecurityAuditLogger } from '../services/SecurityAuditLogger.js';
-import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import type { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
@@ -24,7 +24,7 @@ import type { BootstrapFoundation } from './bootstrapTypes.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import type { TaskManager } from '../orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
-import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
 import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';

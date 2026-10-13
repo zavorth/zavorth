@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
 import path from 'path';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../../../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { ToolRegistry } from '../../../../tools/ToolRegistry.js';
 import { ExternalAiRelayService } from '../../../../services/ExternalAiRelayService.js';

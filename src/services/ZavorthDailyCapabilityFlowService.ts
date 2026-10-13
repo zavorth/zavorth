@@ -8,7 +8,7 @@ import {
   type ZavorthDailyCapabilityFlowZavorthControlCard,
 } from '../contracts/ZavorthDailyCapabilityFlowContract.js';
 import type { RuntimeDeploymentTarget } from '../contracts/RuntimeProfilePlaybookContract.js';
-import { McpEcosystemIntakeService } from './McpEcosystemIntakeService.js';
+import { McpEcosystemIntakeService } from '../domain/ecosystem/infrastructure/mcp/McpEcosystemIntakeService.js';
 import { PromptEvolutionLabService } from './PromptEvolutionLabService.js';
 import { RuntimeProfilePlaybookService } from './RuntimeProfilePlaybookService.js';
 import { ZavorthOperationalRolloutEvalService } from './ZavorthOperationalRolloutEvalService.js';

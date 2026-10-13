@@ -9,7 +9,7 @@ import { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import { ZavorthTenantGovernanceService } from './ZavorthTenantGovernanceService.js';
 import { ZavorthTrustPlaneService } from './ZavorthTrustPlaneService.js';
-import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
+import { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import { SkillTrustPolicyService } from './SkillTrustPolicyService.js';
 
 export type ZavorthGovernancePosture = 'healthy' | 'attention' | 'critical';

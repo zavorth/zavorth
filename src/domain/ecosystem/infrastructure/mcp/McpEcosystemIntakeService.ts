@@ -2,8 +2,8 @@ import {
   MCP_ECOSYSTEM_INTAKE_VERSION,
   type McpEcosystemIntakeSnapshot,
   type McpEcosystemItem,
-} from '../contracts/McpEcosystemIntakeContract.js';
-import { UniversalSkillIntakeService } from '../skills/UniversalSkillIntakeService.js';
+} from '../../../../contracts/McpEcosystemIntakeContract.js';
+import { UniversalSkillIntakeService } from '../../skills/UniversalSkillIntakeService.js';
 
 type McpEcosystemIntakeDeps = {
   now?: () => Date;

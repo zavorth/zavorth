@@ -25,7 +25,7 @@ import type { ZavorthChannelActionService } from '../../../../services/ZavorthCh
 import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
 import type { ZavorthSecurityMeshService } from '../../../../services/ZavorthSecurityMeshService.js';
 import type { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
-import type { McpCapabilityControlPlaneService } from '../../../../services/McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
 import type { WorkspaceExtensionRegistryService } from '../../../../services/WorkspaceExtensionRegistryService.js';
 import type { ZavorthNodeMeshService } from '../../../../services/ZavorthNodeMeshService.js';

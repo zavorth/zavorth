@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ZavorthRuntimeSecureIntegrationService } from '../../src/services/ZavorthRuntimeSecureIntegrationService.js';
 import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
 import { TrustedWorkspacePolicyService } from '../../src/services/TrustedWorkspacePolicyService.js';
-import { McpToolPolicyFileService } from '../../src/services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from "../../src/domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js";
 
 
 class MemorySecureStorage {

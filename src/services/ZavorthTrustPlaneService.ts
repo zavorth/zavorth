@@ -7,7 +7,7 @@ import type { ZavorthPluginRegistryService, ZavorthPluginRegistrySnapshot } from
 import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import type { NodeMeshSnapshot, NodeMeshSnapshotEntry } from '../contracts/NodeMeshContract.js';
 import { McpToolPolicy, type McpSecurityProfile } from '../mcp/McpToolPolicy.js';
-import type { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import {
   SkillTrustPolicyService,
   type SkillTrustPolicyDefault,

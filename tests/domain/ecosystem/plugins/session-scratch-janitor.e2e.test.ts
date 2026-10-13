@@ -9,7 +9,7 @@ import { runPluginOsHook, setPluginOsHookPipeline } from '../../../../src/servic
 import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
 import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
 import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
-import { ToolHookPipelineService } from '../../../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from "../../../../src/domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js";
 
 
 const requireFromTest = createRequire(__filename);

@@ -1,4 +1,4 @@
-﻿export * from '../services/AgentMeshDriverRegistryService.js';
+export * from '../services/AgentMeshDriverRegistryService.js';
 export * from '../services/AgentMeshExecutionService.js';
 export * from '../services/AgentMeshLedgerService.js';
 export * from '../services/AgentMeshOrchestrationService.js';
@@ -16,7 +16,7 @@ export * from '../services/ExecutionBackendPlaybookService.js';
 export * from '../services/ZavorthControlSetupChecklistService.js';
 export * from '../services/PromptEvolutionLabService.js';
 export * from '../services/RuntimeProfilePlaybookService.js';
-export * from '../services/McpEcosystemIntakeService.js';
+export * from '../domain/ecosystem/infrastructure/mcp/McpEcosystemIntakeService.js';
 export * from '../services/ZavorthDailyCapabilityFlowService.js';
 export * from '../services/ZavorthDailyProductExperienceService.js';
 export * from '../services/ZavorthDepthModeService.js';

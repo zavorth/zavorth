@@ -1,6 +1,6 @@
-import { WorkspaceHookService } from './WorkspaceHookService.js';
-import type { WorkspaceProfile } from './WorkspaceProfileService.js';
-import { ZavorthAutomationHookService } from './ZavorthAutomationHookService.js';
+import { WorkspaceHookService } from '../../../../services/WorkspaceHookService.js';
+import type { WorkspaceProfile } from '../../../../services/WorkspaceProfileService.js';
+import { ZavorthAutomationHookService } from '../../../../services/ZavorthAutomationHookService.js';
 
 type HookListener = (payload: {
   event: string;

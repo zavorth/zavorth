@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { BaseTool } from "./BaseTool.js";
 import type { ToolDefinition } from "../../../providers/ILlmProvider.js";
-import { resetToolPolicyCache } from "../../../services/ToolPolicyPipeline.js";
+import { resetToolPolicyCache } from "../infrastructure/tools/ToolPolicyPipeline.js";
 
 export class ZavorthToolPolicyTool extends BaseTool {
   public readonly name = "zavorth_tool_policy";

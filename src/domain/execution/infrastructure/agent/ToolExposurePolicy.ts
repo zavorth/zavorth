@@ -11,8 +11,8 @@ import { resolveToolGroupCatalogEntry } from '../../../../shared/runtime/agent/t
 import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { capabilityTierFromExposureMode } from '../../../../contracts/runtime/CapabilityTierPresentation.js';
-import { isToolAvailable } from '../../../../services/ToolAvailabilityService.js';
-import { filterToolsByPolicy } from '../../../../services/ToolPolicyPipeline.js';
+import { isToolAvailable } from '../../../../domain/ecosystem/infrastructure/tools/ToolAvailabilityService.js';
+import { filterToolsByPolicy } from '../../../../domain/ecosystem/infrastructure/tools/ToolPolicyPipeline.js';
 import { logger } from '../../../../logger.js';
 
 export type ToolExposurePolicyInput = {

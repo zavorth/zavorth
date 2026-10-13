@@ -19,7 +19,7 @@ import type { ConfigVersioningService } from '../services/ConfigVersioningServic
 import type { DiscordBootPolicyService } from '../services/DiscordBootPolicyService.js';
 import type { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
 import type { MaintenanceAutomationService } from '../services/MaintenanceAutomationService.js';
-import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { PlatformCapabilityService } from '../services/PlatformCapabilityService.js';
 import type { ProcessLockService } from '../services/ProcessLockService.js';
 import type { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';

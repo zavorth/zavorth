@@ -12,7 +12,7 @@ import {
 import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from './ZavorthTrustPlaneService.js';
 
 
-import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js';
 import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
 import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
 import type { ZavorthMutationPlan } from '../contracts/ZavorthMutationPlaneContract.js';

@@ -6,7 +6,7 @@ import { PluginDiscoveryService } from '../../../../src/services/PluginDiscovery
 import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
 import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
 import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
-import { ToolHookPipelineService } from '../../../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from "../../../../src/domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js";
 import { setPluginOsHookPipeline, runPluginOsHook } from '../../../../src/services/PluginOsHookPipelineAccess.js';
 
 

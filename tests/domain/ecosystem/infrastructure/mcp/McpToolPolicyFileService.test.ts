@@ -1,5 +1,5 @@
-import { McpToolPolicyFileService } from '../../src/services/McpToolPolicyFileService.js';
-import type { McpToolPolicyDocument } from '../../src/mcp/McpToolPolicy.js';
+import { McpToolPolicyFileService } from "../../../../../src/domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js";
+import type { McpToolPolicyDocument } from '../../../../../src/mcp/McpToolPolicy.js';
 
 describe('McpToolPolicyFileService tool mutations', () => {
   it('approveTool approves pending tool and adds it to the allowlist', () => {

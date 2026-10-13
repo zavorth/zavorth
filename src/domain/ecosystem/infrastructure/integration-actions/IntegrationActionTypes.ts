@@ -14,7 +14,7 @@ import type { IntegrationInstallerService } from '../../../../services/Integrati
 import type { IntegrationProbeService } from '../../../../services/IntegrationProbeService.js';
 import type { IntegrationRegistryService } from '../../../../services/IntegrationRegistryService.js';
 import type { TerminalSidecarService } from '../../../../services/TerminalSidecarService.js';
-import type { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../../../../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 
 export type IntegrationActionExecution = IntegrationActionExecutionRecord;
 

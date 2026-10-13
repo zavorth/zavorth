@@ -30,7 +30,7 @@ export { SkillMcpSidecarService } from '../../../../../services/SkillMcpSidecarS
 export { SkillLibraryPresentationService } from '../../../../../services/SkillLibraryPresentationService.js';
 export { UniversalSkillBridgeRegistryService } from '../../../../../services/UniversalSkillBridgeRegistryService.js';
 export { SkillInstallPlanPresentationService } from '../../../../../services/SkillInstallPlanPresentationService.js';
-export { McpCapabilityControlPlaneService } from '../../../../../services/McpCapabilityControlPlaneService.js';
+export { McpCapabilityControlPlaneService } from '../../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 export { NodeInvocationStoreService } from '../../../../../services/NodeInvocationStoreService.js';
 export { NodeDeviceProfileService } from '../../../../../services/NodeDeviceProfileService.js';
 export { NodeRegistryService } from '../../../../../services/NodeRegistryService.js';

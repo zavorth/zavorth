@@ -15,7 +15,7 @@ import { ProviderControlPlaneService } from './ProviderControlPlaneService.js';
 import { ProviderDoctorService } from './ProviderDoctorService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { IntegrationRouterService } from './IntegrationRouterService.js';
-import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
+import { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import { VendorLicenseGuardService } from './VendorLicenseGuardService.js';
 import { VendorReleaseIndexService } from './VendorReleaseIndexService.js';
 

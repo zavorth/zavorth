@@ -1,9 +1,9 @@
-import { LocalVoiceDictation } from '../voice/LocalVoiceDictation.js';
+import { LocalVoiceDictation } from '../../../../voice/LocalVoiceDictation.js';
 import {
   EchoHandsService,
   type EchoHandsRequest,
   type EchoHandsResult,
-} from './EchoHandsService.js';
+} from '../../../../services/EchoHandsService.js';
 
 export type EchoVoiceResult = {
   transcript: string;

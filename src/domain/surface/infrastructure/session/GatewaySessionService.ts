@@ -24,7 +24,7 @@ import {
 import {
   ToolRunRecordService,
   type ToolRunRecord,
-} from '../../../../services/ToolRunRecordService.js';
+} from '../../../../domain/ecosystem/infrastructure/tools/ToolRunRecordService.js';
 import {
   ExecutionLifecycleLinkService,
   type ExecutionLifecycleContextLink,

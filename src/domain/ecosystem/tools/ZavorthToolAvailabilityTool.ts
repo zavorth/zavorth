@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { BaseTool } from "./BaseTool.js";
 import type { ToolDefinition } from "../../../providers/ILlmProvider.js";
-import { resetToolAvailabilityCache } from "../../../services/ToolAvailabilityService.js";
+import { resetToolAvailabilityCache } from "../infrastructure/tools/ToolAvailabilityService.js";
 
 export class ZavorthToolAvailabilityTool extends BaseTool {
   public readonly name = "zavorth_tool_availability";

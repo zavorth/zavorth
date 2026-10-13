@@ -1,5 +1,5 @@
-import type { GatewaySessionTaskSnapshot } from './GatewaySessionService.js';
-import type { WorkflowRunStageSnapshot, WorkflowRunSnapshot } from '../runtime/workflows/WorkflowRunService.js';
+import type { GatewaySessionTaskSnapshot } from '../../../../services/GatewaySessionService.js';
+import type { WorkflowRunStageSnapshot, WorkflowRunSnapshot } from '../../../../runtime/workflows/WorkflowRunService.js';
 
 export type ToolRunDiffPatch = {
   path: string | null;

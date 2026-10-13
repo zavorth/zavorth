@@ -5,7 +5,7 @@ import { ZavorthTelemetryLedgerService } from '../../../../services/ZavorthTelem
 import { ZavorthTrustPlaneActionService } from '../../../../services/ZavorthTrustPlaneActionService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../../../mcp/McpToolPolicy.js';
-import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../../../../domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js';
 import { NaturalChannelSetupTurnService } from '../../../../services/NaturalChannelSetupTurnService.js';
 import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
 import type { GatewayControlSocketDeps } from '../../../../services/ZavorthGatewayControlSocketService.js';

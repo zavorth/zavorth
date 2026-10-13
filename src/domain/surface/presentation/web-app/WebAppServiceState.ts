@@ -46,7 +46,7 @@ import type { GatewayChannelRouterService } from '../../../../services/GatewayCh
 import type { GatewayCompatibilityDoctorService } from '../../../../services/GatewayCompatibilityDoctorService.js';
 import type { GatewayUpstreamSyncService } from '../../../../services/GatewayUpstreamSyncService.js';
 import type { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
-import type { McpCapabilityControlPlaneService } from '../../../../services/McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { NodeHeartbeatService } from '../../../../services/NodeHeartbeatService.js';
 import type { NodeInvokeService } from '../../../../services/NodeInvokeService.js';
 import type { NodePairingService } from '../../../../services/NodePairingService.js';

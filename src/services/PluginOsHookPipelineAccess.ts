@@ -1,4 +1,4 @@
-import type { ToolHookPipelineService } from './ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 
 type HookPipelineHandle = Pick<ToolHookPipelineService, 'run' | 'registerListener'>;
 

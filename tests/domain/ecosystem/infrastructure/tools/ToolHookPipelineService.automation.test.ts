@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from "../../../../../src/domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js";
 
 describe('ToolHookPipelineService automation hooks', () => {
   const tempDirs: string[] = [];

@@ -78,7 +78,7 @@ import { ZavorthTrustPlaneService } from "../../../../../services/ZavorthTrustPl
 import { ZavorthTrustPlaneActionService } from "../../../../../services/ZavorthTrustPlaneActionService.js";
 import { McpToolPolicy } from "../../../../../mcp/McpToolPolicy.js";
 import { SkillTrustPolicyService } from "../../../../../services/SkillTrustPolicyService.js";
-import { McpToolPolicyFileService } from "../../../../../services/McpToolPolicyFileService.js";
+import { McpToolPolicyFileService } from "../../../../../domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js";
 import { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
 import { ProductObservabilityService } from "../../../../../services/ProductObservabilityService.js";
 import type { TaskManagerLike as ProductObservabilityTaskManagerLike } from "../../../../../services/product-observability/types.js";

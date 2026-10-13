@@ -1,7 +1,7 @@
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import { McpRuntimeService } from '../mcp/McpRuntimeService.js';
-import { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import { ZavorthMcpDoctorTool } from '../tools/ZavorthMcpDoctorTool.js';
 import { ZavorthMcpMarketplaceTool } from '../tools/ZavorthMcpMarketplaceTool.js';
 import { setPluginOsMcpRuntime } from '../services/PluginOsMcpRuntimeAccess.js';

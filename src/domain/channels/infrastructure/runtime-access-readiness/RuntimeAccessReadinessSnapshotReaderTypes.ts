@@ -1,5 +1,5 @@
 import fs from "fs";
-import type { McpCapabilityControlPlaneService } from "../../../../services/McpCapabilityControlPlaneService.js";
+import type { McpCapabilityControlPlaneService } from "../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js";
 import type { ProviderDoctorService } from "../../../../services/ProviderDoctorService.js";
 
 export type RuntimeAccessReadinessSnapshotReaderOptions = {

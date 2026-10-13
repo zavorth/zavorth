@@ -154,12 +154,12 @@ const FEATURES: FeatureSpec[] = [
     title: 'MCP and installable skills catalog',
     baselineFiles: ['tools/mcp_tool.py', 'baseline_cli/mcp_catalog.py', 'tools/skills_hub.py', 'optional-skills'],
     zavorthFiles: [
-      'src/services/McpCapabilityControlPlaneService.ts',
+      'src/domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.ts',
       'src/services/SkillLibraryPresentationService.ts',
       'src/services/SkillInstallPlanPresentationService.ts',
       'src/domain/ecosystem/skills/UniversalSkillIntakeService.ts',
       'src/services/ZavorthHubControlPlaneService.ts',
-      'tests/services/McpCapabilityControlPlaneService.test.ts',
+      'tests/domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.test.ts',
       'tests/skills/UniversalSkillIntakeService.test.ts',
     ],
     notes: [

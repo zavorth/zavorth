@@ -19,7 +19,7 @@ import { IntegrationActionPlanBuilder } from '../domain/platform-ecosystem/infra
 import { IntegrationActionRecipeService } from '../domain/platform-ecosystem/infrastructure/integration-actions/IntegrationActionRecipeService.js';
 import { IntegrationActionRuntimeBindingSupport } from '../domain/platform-ecosystem/infrastructure/integration-actions/IntegrationActionRuntimeBindingSupport.js';
 import type { IntegrationActionExecuteOptions, IntegrationActionRuntime } from '../domain/platform-ecosystem/infrastructure/integration-actions/IntegrationActionTypes.js';
-import { ToolHookPipelineService } from './ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 
 export class IntegrationActionService {
   private readonly registryService: IntegrationRegistryService;

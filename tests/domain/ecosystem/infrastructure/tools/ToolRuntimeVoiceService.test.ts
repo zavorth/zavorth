@@ -1,4 +1,4 @@
-﻿import { ToolRuntimeVoiceService } from '../../src/services/ToolRuntimeVoiceService';
+import { ToolRuntimeVoiceService } from '../../../../../src/domain/ecosystem/infrastructure/tools/ToolRuntimeVoiceService.js';
 
 describe('ToolRuntimeVoiceService', () => {
   it('routes a structured Echo Hands action from a JSON transcript', async () => {

@@ -12,7 +12,7 @@ import {
   McpManifestLoader,
   type ResolvedMcpServerManifestEntry,
 } from './McpManifest.js';
-import { McpToolPolicyFileService } from '../../../services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../../../domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js';
 
 import { SecurityAuditLogger } from '../../../services/SecurityAuditLogger.js';
 import { type AgentToolSecurityDefinition } from '../../../security/AgentSecurityPolicyEngine.js';

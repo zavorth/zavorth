@@ -21,7 +21,7 @@ import {
 import { PluginLoadService, type PluginLoadRuntime } from './PluginLoadService.js';
 import type { PluginRegistryService } from './PluginRegistryService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
-import type { ToolHookPipelineService } from './ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
 
 export type PluginRuntimeWireTargets = {
   pluginRegistry?: Pick<PluginRegistryService, 'registerManifest' | 'registerHandler' | 'getEntry'> & {

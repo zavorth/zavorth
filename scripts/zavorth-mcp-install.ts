@@ -4,7 +4,7 @@ import path from 'path';
 import { config } from '../src/config/index.js';
 import { McpManagementService } from '../src/mcp/McpManagementService.js';
 import { McpDiscoverySandbox, SafeMcpInstaller } from '../src/mcp/SafeMcpInstaller.js';
-import { McpToolPolicyFileService } from '../src/services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../src/domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js';
 import { SecurityAuditLogger } from '../src/services/SecurityAuditLogger.js';
 import { LogRepository } from '../src/storage/LogRepository.js';
 

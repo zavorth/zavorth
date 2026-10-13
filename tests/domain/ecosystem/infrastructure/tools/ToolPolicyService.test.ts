@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ToolPolicyService } from '../../src/services/ToolPolicyService';
+import { ToolPolicyService } from '../../../../../src/domain/ecosystem/infrastructure/tools/ToolPolicyService.js';
 
 describe('ToolPolicyService', () => {
   let tempDir = '';
