@@ -71,10 +71,6 @@ import {
   type CanvasTransformMatrix,
   type SelectedNodeTarget,
 } from '../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
-import {
-  ZavorthLivingDesignSystemBoard,
-  type ZavorthLivingDesignSystemBoardProps,
-} from './ZavorthLivingDesignSystemBoard.js';
 
 export {
   ZavorthGhostCursor,
@@ -85,8 +81,6 @@ export {
   ZavorthMalleableElementEditor,
   type CanvasTransformMatrix,
   type SelectedNodeTarget,
-  ZavorthLivingDesignSystemBoard,
-  type ZavorthLivingDesignSystemBoardProps,
 };
 
 export type CanvasDesignPinStatus = 'open' | 'applying' | 'applied' | 'reverted' | 'dismissed';
@@ -1995,7 +1989,6 @@ export function ZavorthControlCanvasPanel({
   const [activeFontKey, setActiveFontKey] = useState<CanvasFontKey>('inter');
   const [shareLinkToast, setShareLinkToast] = useState<string | null>(null);
   const [hoveredVariantId, setHoveredVariantId] = useState<string | null>(null);
-  const [isLivingDsBoardVisible, setIsLivingDsBoardVisible] = useState(true);
 
   const effectiveAssemblyStatus: 'assembling' | 'tokens' | 'ready' = useMemo(() => {
     if (isGenerating || isSubmittingPrompt) {
@@ -2863,18 +2856,6 @@ export function ZavorthControlCanvasPanel({
           </button>
           <button
             type="button"
-            className={`zv-btn zv-btn--xs ${isLivingDsBoardVisible ? 'zv-btn--active-tweaks' : 'zv-btn--ghost'} zv-btn--ds-board`}
-            onClick={() => setIsLivingDsBoardVisible((prev) => !prev)}
-            title={isLivingDsBoardVisible ? 'Hide Design Tokens Spec' : 'Show Design Tokens Spec'}
-            aria-label="Toggle Design Tokens Spec"
-            aria-pressed={isLivingDsBoardVisible}
-            data-testid="zv-toggle-ds-board"
-          >
-            <Palette size={13} />
-            <span>Tokens</span>
-          </button>
-          <button
-            type="button"
             className="zv-btn zv-btn--xs zv-btn--primary zv-btn--studio-export"
             onClick={() => {
               onExport?.('file');
@@ -3588,7 +3569,7 @@ export function ZavorthControlCanvasPanel({
                 <RemoteOperatorCursors cursors={remoteCursors} />
 
               <div
-                className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice} ${isLivingDsBoardVisible ? 'zv-canvas-variants-grid--with-ds-board' : ''}`}
+                className={`zv-canvas-variants-grid zv-canvas-variants-grid--${effectiveArtboardLayout} zv-canvas-variants-grid--1-up--${viewportDevice}`}
                 role="region"
                 aria-label="3-Up Variants"
                 style={{
@@ -3784,36 +3765,6 @@ export function ZavorthControlCanvasPanel({
                       );
                     })}
                 </AnimatePresence>
-
-                {isLivingDsBoardVisible && (
-                  <ZavorthLivingDesignSystemBoard
-                    activeThemeKey={activeThemeKey}
-                    customColorHex={customColorHex}
-                    activeFontKey={activeFontKey}
-                    headingSizePercent={headingSizePercent}
-                    bodySizePercent={bodySizePercent}
-                    tokenOverrides={tokenOverrides}
-                    isDarkMode={isDarkMode}
-                    onTweakToken={handleTweakToken}
-                    onThemeSelect={(tKey, hex) => {
-                      setActiveThemeKey(tKey);
-                      handleTweakToken('--zv-theme-palette', tKey);
-                      handleTweakToken('--zv-color-accent', hex);
-                      handleTweakToken('color', hex);
-                    }}
-                    onFontSelect={(fKey) => {
-                      setActiveFontKey(fKey);
-                      const fontsMap: Record<string, string> = {
-                        inter: "'Inter', -apple-system, sans-serif",
-                        playfair: "'Playfair Display', Georgia, serif",
-                        jetbrains: "'JetBrains Mono', monospace",
-                        syne: "'Syne', sans-serif",
-                      };
-                      handleTweakToken('--zv-font-sans', fontsMap[fKey] || fKey);
-                      handleTweakToken('font-family', fontsMap[fKey] || fKey);
-                    }}
-                  />
-                )}
               </div>
 
                 {/* In-Canvas Studio Comment Card */}
@@ -4488,38 +4439,6 @@ export function ZavorthControlCanvasPanel({
             </div>
 
             <div className="zv-canvas-tokens-content">
-              {/* Living Design System Board (Veridian Flow) */}
-              <div style={{ marginBottom: '24px', display: 'flex', justifyContent: 'center' }}>
-                <ZavorthLivingDesignSystemBoard
-                  activeThemeKey={activeThemeKey}
-                  customColorHex={customColorHex}
-                  activeFontKey={activeFontKey}
-                  headingSizePercent={headingSizePercent}
-                  bodySizePercent={bodySizePercent}
-                  tokenOverrides={tokenOverrides}
-                  isDarkMode={isDarkMode}
-                  onTweakToken={handleTweakToken}
-                  onThemeSelect={(tKey, hex) => {
-                    setActiveThemeKey(tKey);
-                    handleTweakToken('--zv-theme-palette', tKey);
-                    handleTweakToken('--zv-color-accent', hex);
-                    handleTweakToken('color', hex);
-                  }}
-                  onFontSelect={(fKey) => {
-                    setActiveFontKey(fKey);
-                    const fontsMap: Record<string, string> = {
-                      inter: "'Inter', -apple-system, sans-serif",
-                      playfair: "'Playfair Display', Georgia, serif",
-                      jetbrains: "'JetBrains Mono', monospace",
-                      syne: "'Syne', sans-serif",
-                    };
-                    handleTweakToken('--zv-font-sans', fontsMap[fKey] || fKey);
-                    handleTweakToken('font-family', fontsMap[fKey] || fKey);
-                  }}
-                />
-              </div>
-
-              {/* Color Tokens Swatches */}
               <section className="zv-canvas-token-section">
                 <h3 className="zv-canvas-token-heading">Brand Color Palette</h3>
                 <div className="zv-canvas-color-swatches-grid">
