@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import { SmartOutputService } from '../../../../../../services/SmartOutputService.js';
+import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type BotApiLike = {

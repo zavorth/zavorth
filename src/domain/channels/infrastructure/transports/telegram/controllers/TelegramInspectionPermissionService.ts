@@ -3,7 +3,7 @@ import { PermissionRequest } from '../../../../../../contracts/PermissionRequest
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { FileInspectionPlan, FileInspectionService } from '../../../../../../services/FileInspectionService.js';
 import { PermissionService } from '../../../../../../services/PermissionService.js';
-import { SmartOutputService } from '../../../../../../services/SmartOutputService.js';
+import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { config } from '../../../../../../config/index.js';
 
 type TelegramInspectionPermissionServiceDeps = {

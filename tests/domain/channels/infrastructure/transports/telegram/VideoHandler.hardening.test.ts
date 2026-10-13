@@ -2,9 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../../../../../src/config/index';
-import { VideoHandler } from '../../../../../../src/services/media/VideoHandler';
+import { VideoHandler } from '../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler';
 import { VideoHandlerFetchSupport } from '../../../../../../src/services/media/video-handler/VideoHandlerFetchSupport';
-import { VideoHandlerHelpers } from '../../../../../../src/services/media/video-handler/VideoHandlerHelpers';
+import { VideoHandlerHelpers } from '../../../../../../src/domain/channels/infrastructure/telegram/media/video-handler/VideoHandlerHelpers';
 import {
   MAX_REMOTE_DOWNLOAD_BYTES,
   MAX_TRANSCRIPT_EXCERPT_CHARS,

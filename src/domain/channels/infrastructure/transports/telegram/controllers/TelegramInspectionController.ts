@@ -4,7 +4,7 @@ import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { FileInspectionService } from '@zavorth/services/FileInspectionService.js';
 import { LogRepository } from '@zavorth/storage/LogRepository.js';
-import { SmartOutputService } from '@zavorth/services/SmartOutputService.js';
+import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { PermissionService } from '@zavorth/services/PermissionService.js';
 import { InlineKeyboard } from 'grammy';
 import { TelegramInspectionPermissionService } from './TelegramInspectionPermissionService.js';

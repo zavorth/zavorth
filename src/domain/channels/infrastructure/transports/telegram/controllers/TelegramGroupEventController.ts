@@ -3,7 +3,7 @@ import { Context } from 'grammy';
 import { WelcomeService } from '../../../../../../services/WelcomeService.js';
 import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
 import { MessageFilterService, type FilterableMessageType } from '../../../../../../services/MessageFilterService.js';
-import { GroupModerationService } from '../../../../../../services/GroupModerationService.js';
+import { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
 import { WarnService } from '../../../../../../services/WarnService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike';

@@ -8,7 +8,7 @@ import { OperatorModeService } from '../../../../../../services/OperatorModeServ
 import { JulesQueueWorker } from '../../../../../../orchestrator/JulesQueueWorker.js';
 import { ResearchQueueWorker } from '../../../../../../orchestrator/ResearchQueueWorker.js';
 import { SelfModificationCommandService } from '../../../../../../services/SelfModificationCommandService.js';
-import { GroupModerationService } from '../../../../../../services/GroupModerationService.js';
+import { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import { TelegramMenuController } from '../controllers/TelegramMenuController.js';
 import { TelegramOpsController } from '../controllers/TelegramOpsController.js';
 import { TelegramFunController } from '../controllers/TelegramFunController.js';
@@ -48,7 +48,7 @@ import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import type { Bot, Context, InlineKeyboard } from 'grammy';
 import type { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
 import type { AudioHandler } from '../AudioHandler.js';
-import type { VideoHandler } from '../../../../../../services/media/VideoHandler.js';
+import type { VideoHandler } from '../../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import type { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import type { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';

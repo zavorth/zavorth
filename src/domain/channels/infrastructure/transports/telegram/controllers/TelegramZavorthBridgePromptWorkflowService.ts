@@ -10,7 +10,7 @@ import {
 } from '@zavorth/services/ZavorthBridgePromptService.js';
 import { PermissionService } from '@zavorth/services/PermissionService.js';
 
-import { SmartOutputService } from '@zavorth/services/SmartOutputService.js';
+import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TenantContextService } from '@zavorth/services/TenantContextService.js';
 import { ZavorthBridgeWindowAutomatorLike } from './TelegramZavorthBridgeService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

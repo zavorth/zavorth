@@ -1,4 +1,4 @@
-import { SmartOutputService } from '../../src/services/SmartOutputService';
+import { SmartOutputService } from '../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

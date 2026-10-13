@@ -1,7 +1,7 @@
 import type { Context } from 'grammy';
 import { TelegramEchoApprovalController } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramToolRuntimeApprovalController.js';
 import type { TelegramEchoPermission } from '../../../src/domain/channels/infrastructure/transports/telegram/TelegramEchoSurfaceClient.js';
-import { ToolRuntimeDecisionPort } from '../../../src/services/approvals/ports/ToolRuntimeDecisionPort.js';
+import { ToolRuntimeDecisionPort } from '../../../src/domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
 import { createCaptureReplyIO } from '../../../src/services/approvals/SurfaceDecisionPort.js';
 import type { SurfaceDecisionPortDecideInput } from '../../../src/services/approvals/SurfaceDecisionPort.js';
 import { ApprovalCoordinator } from '../../../src/services/approvals/ApprovalCoordinator.js';

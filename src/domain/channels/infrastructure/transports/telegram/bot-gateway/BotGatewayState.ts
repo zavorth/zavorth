@@ -1,7 +1,7 @@
 import type { Bot } from 'grammy';
 import type { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
 import type { AudioHandler } from '../AudioHandler.js';
-import type { VideoHandler } from '../../../../../../services/media/VideoHandler.js';
+import type { VideoHandler } from '../../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import type { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import type { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
@@ -20,7 +20,7 @@ import type { WelcomeService } from '../../../../../../services/WelcomeService.j
 import type { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
 import type { MessageFilterService } from '../../../../../../services/MessageFilterService.js';
 import type { WarnService } from '../../../../../../services/WarnService.js';
-import type { GroupModerationService } from '../../../../../../services/GroupModerationService.js';
+import type { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import type { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
 import type { ZavorthControlService } from '../../../../../../services/ZavorthControlService.js';
 import type { DailyReportService } from '../../../../../../services/DailyReportService.js';

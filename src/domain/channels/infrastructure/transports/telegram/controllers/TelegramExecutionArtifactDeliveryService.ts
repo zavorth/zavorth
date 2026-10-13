@@ -4,7 +4,7 @@ import path from 'path';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ArtifactRecord } from '../../../../../../contracts/ArtifactContract.js';
 import { ArtifactPipelineService } from '../../../../../../runtime/artifacts/ArtifactPipelineService.js';
-import { SmartOutputService } from '../../../../../../services/SmartOutputService.js';
+import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { asRecordLike, readString } from '../../../../../../utils/metadataAccess.js';
 type PersistTaskFn = (task: Task) => void;
 

@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { WarnService } from '../../../../../../services/WarnService.js';
-import { GroupModerationService } from '../../../../../../services/GroupModerationService.js';
+import { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
 import { WelcomeService } from '../../../../../../services/WelcomeService.js';
 import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';

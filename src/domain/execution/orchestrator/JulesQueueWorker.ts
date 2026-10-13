@@ -1,7 +1,7 @@
 import { config } from '../../../config/index.js';
 import { Task } from '../../../contracts/TaskContract.js';
 import { JulesExecutor } from '../../../execution/JulesExecutor.js';
-import { SmartOutputService } from '../../../services/SmartOutputService.js';
+import { SmartOutputService } from '../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TaskManager } from './TaskManager.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

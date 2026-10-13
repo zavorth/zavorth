@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MultiAgentPipeline } from '../../src/services/MultiAgentPipeline';
+import { MultiAgentPipeline } from '../../src/domain/channels/infrastructure/telegram/pipeline/MultiAgentPipeline';
 import { WorkflowRunService } from '../../src/services/WorkflowRunService';
 
 type AnyAsPartial = {

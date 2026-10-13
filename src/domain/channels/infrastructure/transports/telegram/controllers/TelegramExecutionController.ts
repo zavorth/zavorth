@@ -7,7 +7,7 @@ import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { PermissionService } from '../../../../../../services/PermissionService.js';
-import { SmartOutputService } from '../../../../../../services/SmartOutputService.js';
+import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TelegramExecutionDirectService } from './TelegramExecutionDirectService.js';
 import type { ToolRuntimeService } from '../../../../../../services/tools/ToolRuntimeService.js';
 import { TelegramExecutionArtifactDeliveryService } from './TelegramExecutionArtifactDeliveryService.js';

@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { GroupModerationService } from '../../../../../../services/GroupModerationService.js';
+import { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import { WarnService, type WarnLimitAction } from '../../../../../../services/WarnService.js';
 
 export type TelegramGroupAdminTargetSelection = {

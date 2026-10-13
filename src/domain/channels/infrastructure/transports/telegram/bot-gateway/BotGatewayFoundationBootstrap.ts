@@ -2,7 +2,7 @@ import { logger } from '../../../../../../logger.js';
 import { Bot } from 'grammy';
 import { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
 import { AudioHandler } from '../AudioHandler.js';
-import { VideoHandler } from '../../../../../../services/media/VideoHandler.js';
+import { VideoHandler } from '../../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { LocalExecutor } from '../../../../../../execution/LocalExecutor.js';
