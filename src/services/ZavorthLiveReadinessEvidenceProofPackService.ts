@@ -15,7 +15,7 @@ import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiServi
 import type { CanonicalPublicApiRuntime } from '../api/public/canonical-public-api/types.js';
 import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
 import { ProviderChannelSmokeProofService } from './ProviderChannelSmokeProofService.js';
-import { ZavorthTerminalBackendsService } from './ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 
 type Runtime = {

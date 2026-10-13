@@ -13,7 +13,7 @@ import type { IntegrationHealthService } from '../../../../services/IntegrationH
 import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
 import type { IntegrationProbeService } from '../../../../services/IntegrationProbeService.js';
 import type { IntegrationRegistryService } from '../../../../services/IntegrationRegistryService.js';
-import type { TerminalSidecarService } from '../../../../services/TerminalSidecarService.js';
+import type { TerminalSidecarService } from '../../../../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 
 export type IntegrationActionExecution = IntegrationActionExecutionRecord;

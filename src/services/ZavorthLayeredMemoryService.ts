@@ -4,7 +4,7 @@ import {
   ZavorthMemoryPlaneService,
   type ZavorthMemoryPlaneTimelineEntry,
 } from './ZavorthMemoryPlaneService.js';
-import { MemoryService, type MemoryEntry } from './MemoryService.js';
+import { MemoryService, type MemoryEntry } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 
 import { WorkflowRunService } from './WorkflowRunService.js';
 

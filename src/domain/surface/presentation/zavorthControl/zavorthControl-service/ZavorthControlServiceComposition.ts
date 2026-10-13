@@ -96,7 +96,7 @@ import { ZavorthControlRuntimeStateService } from '../ZavorthControlRuntimeState
 import type { ZavorthControlOperationsDepsBridgeSource } from '../ZavorthControlOperationsDepsBridgeService.js';
 import type { ZavorthControlFacadeCompat } from './ZavorthControlServiceHelpers.js';
 import type { TaskManager } from '../../../../../orchestrator/TaskManager.js';
-import type { PermissionService } from '../../../../../services/PermissionService.js';
+import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { TaskManagerLike } from '../../../../../services/product-observability/types.js';
 import type { PermissionServiceLike } from '../../../../../services/product-observability/types.js';
 import type { ZavorthAgentGateway, UniversalAgentToolRuntime } from '../../../../../runtime/agent/index.js';

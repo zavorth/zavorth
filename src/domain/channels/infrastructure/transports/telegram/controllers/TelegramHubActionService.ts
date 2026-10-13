@@ -2,7 +2,7 @@ import { Context } from 'grammy';
 import { config, getModelForProvider } from '../../../../../../config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
 import { PermissionRequest, PermissionStatus } from '../../../../../../contracts/PermissionRequest.js';
-import { PermissionService } from '../../../../../../services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
 import { SkillMcpSidecarService } from '../../../../../../services/SkillMcpSidecarService.js';

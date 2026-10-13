@@ -2,7 +2,7 @@ import {
   ZavorthDistributedRuntimeControlPlaneService,
   type ZavorthDistributedRuntimeSnapshot,
 } from './ZavorthDistributedRuntimeControlPlaneService.js';
-import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import crypto from 'crypto';
 import os from 'os';
 import { config } from '../config/index.js';

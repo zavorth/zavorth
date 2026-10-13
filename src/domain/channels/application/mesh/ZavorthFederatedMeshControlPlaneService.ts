@@ -20,7 +20,7 @@ import {
   ZavorthDistributedRuntimeControlPlaneService,
   type ZavorthDistributedRuntimeSnapshot,
 } from '@zavorth/services/ZavorthDistributedRuntimeControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '@zavorth/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 
 import { ZavorthNodeMeshService } from '@zavorth/services/ZavorthNodeMeshService.js';

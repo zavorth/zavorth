@@ -11,7 +11,7 @@ import type {
   ZavorthTerminalBackendId,
   ZavorthTerminalBackendSnapshot,
 } from '../contracts/ZavorthTerminalBackendsContract.js';
-import { ZavorthTerminalBackendsService } from './ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 
 type TerminalBackendsLike = Pick<ZavorthTerminalBackendsService, 'execute'>;
 

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { findProjectRoot } from '../../../config/configHelpers.js';
-import { RuntimeResourceBudgetService, type RuntimeBudgetProfile } from '../../../services/RuntimeResourceBudgetService.js';
+import { RuntimeResourceBudgetService, type RuntimeBudgetProfile } from '../../../../src/domain/governance/application/services/RuntimeResourceBudgetService.js';
 import {
   MinimalCapabilityActivationPlanner,
   type MinimalCapabilityActivationPlan,

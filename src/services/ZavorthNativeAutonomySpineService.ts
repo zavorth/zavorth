@@ -6,7 +6,7 @@ import {
   type ZavorthNativeAutonomySpineSnapshot,
   type ZavorthSkillForgeInput,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import { MnemosDreamCycleService } from './MnemosDreamCycleService.js';
+import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 import type {
   MnemosDreamCycleInput,
   MnemosDreamCycleSnapshot,

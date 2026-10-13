@@ -1,8 +1,8 @@
 import type { ChatMessage, ToolCall } from '../../../../../providers/ILlmProvider.js';
-import type { LlmRuntimeResult } from '../../../../../services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { NativeToolLoopResult } from './AgentRunNativeToolLoopService.js';
-import type { CreateZavorthMutationPlanInput } from '../../../../../services/ZavorthMutationPlaneService.js';
+import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
 import type { PrepareZavorthSpeculativeAutonomyInput } from '../../../../../autonomy/ZavorthSpeculativeAutonomyService.js';
 import type { ToolEffectMapping } from '../../../../../tools/governance/index.js';

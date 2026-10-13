@@ -1,6 +1,6 @@
 import { TaskManager } from './TaskManager.js';
 import { Task } from '../../../contracts/TaskContract.js';
-import { ExecutionLifecycleLinkService } from '../../../services/ExecutionLifecycleLinkService.js';
+import { ExecutionLifecycleLinkService } from '../../../../src/domain/surface/infrastructure/session/context/ExecutionLifecycleLinkService.js';
 import { HighRiskConfirmationService } from '../../../services/HighRiskConfirmationService.js';
 import { readString } from '../../../utils/metadataAccess.js';
 

@@ -3,7 +3,7 @@ import { Context, InputFile, InlineKeyboard } from 'grammy';
 import { config } from '../../../../../../config/index.js';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { FinalResponseFormattingService } from '../../../../../../services/FinalResponseFormattingService.js';
-import { PermissionService } from '../../../../../../services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { FileDeliveryPlan, FileDeliveryService } from '../../../../../../runtime/artifacts/FileDeliveryService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

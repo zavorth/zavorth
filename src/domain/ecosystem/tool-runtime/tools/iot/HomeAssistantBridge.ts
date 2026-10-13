@@ -3,7 +3,7 @@ import { z } from 'zod';
 import WebSocket from 'ws';
 import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { isLocalNetworkHostname } from '../../security/WhitelistConfig.js';
-import { MemoryService } from '../../../../../services/MemoryService.js';
+import { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { config } from '../../../../../config/index.js';
 import { loadVoiceYaml } from '../../../../../config/voiceGate.js';
 import { yamlFirst } from '../../../../../config/yamlPrecedence.js';

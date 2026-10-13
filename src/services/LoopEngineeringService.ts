@@ -1,9 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import { MemoryService } from './MemoryService.js';
+import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
 import { logger } from '../logger.js';
 

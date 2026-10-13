@@ -10,7 +10,7 @@ import type {
 } from '../contracts/ZavorthMutationPlaneContract.js';
 
 import { MQTTPublisher } from '../tool-runtime/tools/iot/MQTTPublisher.js';
-import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService } from './TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from './TrustPlanePolicyLedgerService.js';
 import { logger } from '../logger.js';

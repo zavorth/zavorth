@@ -1,4 +1,4 @@
-import { ZavorthAutomationControlPlaneService } from './ZavorthAutomationControlPlaneService.js';
+import { ZavorthAutomationControlPlaneService } from '../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
 import { logger } from '../logger.js';
 import fs from 'fs';
 import path from 'path';
@@ -11,7 +11,7 @@ import type {
 } from '../contracts/ZavorthMutationPlaneContract.js';
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthHardwareActionPlaneService } from './ZavorthHardwareActionPlaneService.js';
-import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthReplayLearningService } from './ZavorthReplayLearningService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from './ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
@@ -63,7 +63,7 @@ import {
   normalizeAutonomyBudget,
 } from './autonomous-partner/AutonomousPartnerBudget.js';
 import { asErrorLike } from '../utils/errorLike.js';
-import { AgentRuntimeBudgetEnforcementService } from './AgentRuntimeBudgetEnforcementService.js';
+import { AgentRuntimeBudgetEnforcementService } from '../../src/domain/governance/application/services/AgentRuntimeBudgetEnforcementService.js';
 
 export type {
   AutonomousMissionCheckpoint,

@@ -11,7 +11,7 @@ import {
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from './GatewaySessionStoreService.js';
+} from '../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 
 
 type CodexRemoteSessionBrokerRuntime = {

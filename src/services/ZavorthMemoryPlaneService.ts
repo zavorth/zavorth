@@ -4,7 +4,7 @@ import {
 } from '../runtime/context/WorkspaceOperationalMemoryService.js';
 import type { GatewaySessionSnapshot } from '../runtime/sessions/GatewaySessionService.js';
 import { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
-import { MemoryService, type MemoryEntry } from './MemoryService.js';
+import { MemoryService, type MemoryEntry } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { logger } from '../logger.js';
 import type {
   SessionReplayArtifactSnapshot,

@@ -1,7 +1,7 @@
 import { HYBRID_MEMORY_CONTRACT_VERSION } from '../../../../contracts/HybridMemoryContract.js';
 import { WebAppGatewaySelfmodSupport } from './web-app-gateway-control/WebAppGatewaySelfmodSupport.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
-import { formatPostApprovalEffectReply } from '../../../../services/PermissionService.js';
+import { formatPostApprovalEffectReply } from '../../../../../src/domain/security/application/services/PermissionService.js';
 // Structural bag for gateway control payloads assembled from realtime
 // snapshots: tool runs, artifacts, diffs, permissions and plane payloads.
 type LooseRecord = {

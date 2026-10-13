@@ -6,7 +6,7 @@ import type { ZavorthMemoryPlaneService, ZavorthMemoryPlaneSnapshot } from './Za
 import type { ZavorthLayeredMemoryService, LayeredMemoryProcedureSnapshot } from './ZavorthLayeredMemoryService.js';
 import type { ZavorthLearningPlaneService, LearningPlaneSnapshot } from './ZavorthLearningPlaneService.js';
 import type { ZavorthTaskOperatingSystemService, ZavorthTaskOsSnapshot } from './ZavorthTaskOperatingSystemService.js';
-import type { MemoryEntry, MemoryService } from './MemoryService.js';
+import type { MemoryEntry, MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 

@@ -6,7 +6,7 @@ import {
 } from '../../runtime/agent/StructuredToolFailurePlan.js';
 import { resolveRuntimeProfileId, listExperienceRuntimeProfileIds } from '../ExperienceRuntimeProfileMap.js';
 import { ProfileManifestService } from '../ProfileManifestService.js';
-import { MemoryService, type AutoExtractResult } from '../MemoryService.js';
+import { MemoryService, type AutoExtractResult } from '../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { classifyRetry } from '../../providers/protocols/RetryPolicyEngine.js';
 import { HostErrorCatalogStore } from '../../providers/protocols/HostErrorCatalog.js';
 

@@ -6,13 +6,13 @@ import { config } from '../config/index.js';
 import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
 import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
 
-import { ComposerActionService } from './ComposerActionService.js';
-import { ComposerCatalogService } from './ComposerCatalogService.js';
-import { ComposerContextService } from './ComposerContextService.js';
-import { ComposerPayloadService, type NormalizedComposerPayload } from './ComposerPayloadService.js';
+import { ComposerActionService } from '../../src/domain/surface/application/services/compose/ComposerActionService.js';
+import { ComposerCatalogService } from '../../src/domain/surface/application/services/compose/ComposerCatalogService.js';
+import { ComposerContextService } from '../../src/domain/surface/application/services/compose/ComposerContextService.js';
+import { ComposerPayloadService, type NormalizedComposerPayload } from '../../src/domain/surface/application/services/compose/ComposerPayloadService.js';
 import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
 import type { SharedSurfaceRuntime } from '../orchestrator/SurfaceRuntime.js';
-import { WebRealtimeService } from './WebRealtimeService.js';
+import { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { IMessageContext } from '../contracts/IMessageBroker.js';
 import {
   createInternalSurfaceCommandApi,
@@ -32,7 +32,7 @@ import type {
 
 import { SurfaceOperationalIntentService } from './SurfaceOperationalIntentService.js';
 import { AttachmentIntelligenceService, type AttachmentTextProfile } from './AttachmentIntelligenceService.js';
-import { ZavorthUserResponseRendererService } from './ZavorthUserResponseRendererService.js';
+import { ZavorthUserResponseRendererService } from '../../src/domain/surface/application/services/compose/ZavorthUserResponseRendererService.js';
 import { MediaUnderstandingService } from './MediaUnderstandingService.js';
 import type { WebComposerAttachment } from '../contracts/WebComposer.js';
 import { AudioTranscriptionService } from './AudioTranscriptionService.js';
@@ -49,9 +49,9 @@ import { ZavorthFirstBootDetectionService } from './ZavorthFirstBootDetectionSer
 import {
   parseAnnotateEvidenceSubmission,
   recordAnnotateEvidence,
-} from './proof/AnnotateEvidenceProof.js';
-import { resolveProofLedgerOnce } from './proof/ProofLedgerComposition.js';
-import type { ProofLedgerService } from './proof/ProofLedgerService.js';
+} from '../../src/domain/execution/infrastructure/proof/AnnotateEvidenceProof.js';
+import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructure/proof/ProofLedgerComposition.js';
+import type { ProofLedgerService } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import { ZavorthConversationalSetupService } from './ZavorthConversationalSetupService.js';
 import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from './ZavorthContextualTipsService.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';

@@ -63,7 +63,7 @@ import {
 } from './ZavorthControlServiceDependencies.js';
 import { buildRuntimeChannelAdapters as buildChannelRuntimeAdapters } from '../../../../../services/GatewayRuntimeChannelAdapters.js';
 import type { TaskManager } from '../../../../../orchestrator/TaskManager.js';
-import type { PermissionService } from '../../../../../services/PermissionService.js';
+import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { LiveChannelGatewayContract } from '../../../../../contracts/PlatformContract.js';
 import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../ZavorthControlToolRuntimeRouteService.js';
 

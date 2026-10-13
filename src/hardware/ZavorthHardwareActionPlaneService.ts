@@ -10,7 +10,7 @@ import type {
 import { HomeAssistantBridge } from '../tool-runtime/tools/iot/HomeAssistantBridge.js';
 
 import { MQTTPublisher } from '../tool-runtime/tools/iot/MQTTPublisher.js';
-import { ZavorthMutationPlaneService } from '@zavorth/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService, type TrustDecision } from '@zavorth/services/TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from '@zavorth/services/TrustPlanePolicyLedgerService.js';
 export type HardwareProviderId =

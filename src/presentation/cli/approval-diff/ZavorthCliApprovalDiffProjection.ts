@@ -1,4 +1,4 @@
-import type { ZavorthMutationPlaneService } from '../../../services/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { redactSecretValue } from '../../../security/SecretRedactionService.js';
 import type { ZavorthMutationPlan } from '../../../contracts/ZavorthMutationPlaneContract.js';
 import type {

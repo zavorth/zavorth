@@ -23,7 +23,7 @@ import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
 } from './DesignSelectionBridge.js';
-import { ZavorthMutationPlaneService } from '../ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
 import { logger } from '../../logger.js';
 

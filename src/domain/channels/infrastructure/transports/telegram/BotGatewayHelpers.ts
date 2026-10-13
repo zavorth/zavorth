@@ -1,7 +1,7 @@
 import { config } from '../../../../../config/index.js';
 import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
 import type { Task } from '../../../../../contracts/TaskContract.js';
-import { TenantContextService } from '../../../../../services/TenantContextService.js';
+import { TenantContextService } from '../../../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
 import type { ZavorthBridgePromptCompletionResult, ZavorthBridgePromptStartResult } from '../../../../../services/ZavorthBridgePromptService.js';
 import { persistTask } from './TelegramTaskSupport.js';
 import {

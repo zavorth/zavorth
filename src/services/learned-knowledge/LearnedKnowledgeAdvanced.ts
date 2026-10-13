@@ -12,7 +12,7 @@ import {
 import {
   readDreamingPhaseReceipts,
   type DreamingPhaseName,
-} from './DreamingPhaseReceipts.js';
+} from '../../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';
 import {
   resolveDreamingPhases,
   type ResolvedDreamingPhases,
@@ -386,4 +386,4 @@ export {
   type DreamingPhaseReceiptEntry,
   type DreamingPhaseReceipts,
   type DreamingPhaseName,
-} from './DreamingPhaseReceipts.js';
+} from '../../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';

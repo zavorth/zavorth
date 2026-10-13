@@ -15,8 +15,8 @@ import { CapabilityLifecycleService } from '../services/CapabilityLifecycleServi
 import { ConfigVersioningService } from '../services/ConfigVersioningService.js';
 import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
 import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
-import { RuntimeProfileService } from '../services/RuntimeProfileService.js';
-import { TerminalSidecarService } from '../services/TerminalSidecarService.js';
+import { RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import { TerminalSidecarService } from '../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import {
   bindVoiceSteeringToAgentGateway,
 } from '../services/voice/VoiceSteeringBootstrap.js';

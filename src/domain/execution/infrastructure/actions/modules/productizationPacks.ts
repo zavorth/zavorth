@@ -13,7 +13,7 @@ import type {
 } from '../ZavorthActionContracts.js';
 import { ZavorthExtensionPluginSdkService } from '../../../../../services/ZavorthExtensionPluginSdkService.js';
 
-import { ZavorthTerminalBackendsService } from '../../../../../services/ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { ZavorthSubagentRuntimeService } from '../../../../../agents/ZavorthSubagentRuntimeService.js';
 import { HttpSpeechSynthesisLiveAdapter } from '../../../../../adapters/speech/SpeechVoiceLiveAdapters.js';
 import { SpeechRuntimeService } from '../../../../../services/SpeechRuntimeService.js';

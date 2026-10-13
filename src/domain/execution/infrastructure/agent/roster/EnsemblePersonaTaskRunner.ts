@@ -1,12 +1,12 @@
 import { ZavorthEnsembleService } from '../../../../../agents/ZavorthEnsembleService.js';
-import type { LlmRuntimeService } from '../../../../../services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ChatMessage, ToolDefinition } from '../../../../../providers/ILlmProvider.js';
 import type { SwarmRole } from '../../sessions/v2/SwarmOrchestrator.js';
 import type { PersonaIsolationMode } from './PersonaContract.js';
 import type { PersonaTaskRunner, PersonaTaskRunnerInput, PersonaTaskRunnerResult } from './PersonaTaskRunnerContract.js';
 import { ProviderResolutionLadderService } from '../../../../../services/ProviderResolutionLadderService.js';
 import { EgressNetPolicyGuard } from '../../../../../security/EgressNetPolicyGuard.js';
-import { ZavorthTerminalBackendsService } from '../../../../../services/ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { createGovernedToolProxy } from '../../ToolRuntimeCodeModeEngine.js';
 import { getSentinelHarness } from '../../../../../security/sentinel/SentinelHarnessComposition.js';
 import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';

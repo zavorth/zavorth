@@ -24,13 +24,13 @@ import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneServi
 import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
 import { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
-import { MemoryService } from '../services/MemoryService.js';
+import { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
-import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
+import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGovernanceFactories.js';
-import type { PermissionService } from '../services/PermissionService.js';
+import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';

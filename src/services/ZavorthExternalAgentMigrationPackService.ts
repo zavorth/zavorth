@@ -14,7 +14,7 @@ import {
 } from '../contracts/ZavorthExternalAgentMigrationPackContract.js';
 import type { ZavorthExternalAgentGatewayReceipt } from '../contracts/ZavorthExternalAgentGatewayContract.js';
 import { logger } from '../logger.js';
-import { MemoryService } from './MemoryService.js';
+import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import {
 ZavorthExternalAgentOnboardingService,
   type ZavorthExternalAgentOnboardingInput,

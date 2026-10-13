@@ -3,8 +3,8 @@ import { Plan } from '../../../../../../contracts/PlanContract.js';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
-import { PermissionService } from '../../../../../../services/PermissionService.js';
-import { TenantContextService } from '../../../../../../services/TenantContextService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
+import { TenantContextService } from '../../../../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { TelegramExecutionGatewayPlanService } from './TelegramExecutionGatewayPlanService.js';
 import {

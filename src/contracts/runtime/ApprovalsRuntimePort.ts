@@ -13,7 +13,7 @@
 export type { HeadlessPermissionDecisionService } from '../../services/approvals/HeadlessPermissionDecisionService.js';
 export type { TaskDecisionEngine, TaskDecisionPort } from '../../services/approvals/ports/TaskDecisionPort.js';
 export type { PermissionRegistryPort } from '../../services/approvals/ports/PermissionRegistryPort.js';
-export type { PostApprovalEffectResult } from '../../services/PermissionService.js';
+export type { PostApprovalEffectResult } from '../../../src/domain/security/application/services/PermissionService.js';
 export type { SurfaceDecisionReceipt } from '../../services/approvals/SurfaceDecisionContract.js';
 export type { SurfaceDecisionResolveInput } from '../../services/approvals/SurfaceDecisionSpine.js';
 export type {
@@ -77,13 +77,13 @@ export function resolveSurfaceChoiceScopeWord(
   return module.surfaceChoiceToPermissionScopeWord(...args);
 }
 
-type PermissionServiceModule = typeof import('../../services/PermissionService.js');
+type PermissionServiceModule = typeof import('../../../src/domain/security/application/services/PermissionService.js');
 
 /** Formats the post-approval effect reply (call-through). */
 export function formatPostApprovalEffectReplyViaPort(
   ...args: Parameters<PermissionServiceModule['formatPostApprovalEffectReply']>
 ): ReturnType<PermissionServiceModule['formatPostApprovalEffectReply']> {
-  const module = lazyRequire('../../services/PermissionService.js', 'formatPostApprovalEffectReply') as PermissionServiceModule;
+  const module = lazyRequire('../../src/domain/security/application/services/PermissionService.js', 'formatPostApprovalEffectReply') as PermissionServiceModule;
   return module.formatPostApprovalEffectReply(...args);
 }
 

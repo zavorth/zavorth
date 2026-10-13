@@ -4,7 +4,7 @@ import {
   OperatorContinuityKernel,
   type OperatorContinuityEnvelope,
 } from '../runtime/operator/OperatorContinuityEnvelope.js';
-import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   ZavorthSkillEvolutionRegistryService,
   type ZavorthEvolvedSkillRecord,

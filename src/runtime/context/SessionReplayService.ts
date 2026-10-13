@@ -1,2 +1,2 @@
-export * from '../../services/SessionReplayService.js';
+export * from '../../../src/domain/surface/application/services/session/SessionReplayService.js';
 

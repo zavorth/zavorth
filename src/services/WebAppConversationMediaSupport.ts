@@ -4,7 +4,7 @@ import { getReadyMediaAttachments, resolveReadyMediaAttachment } from './WebAppC
 import type { AttachmentIntelligenceService, AttachmentTextProfile } from './AttachmentIntelligenceService.js';
 import type { AudioTranscriptionService } from './AudioTranscriptionService.js';
 import type { MediaUnderstandingService } from './MediaUnderstandingService.js';
-import type { WebRealtimeService } from './WebRealtimeService.js';
+import type { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

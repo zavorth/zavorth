@@ -3,7 +3,7 @@ import type { PermissionRequest } from '../../../../contracts/PermissionRequest.
 import type { AgentBridgeManager } from '../AgentBridgeManager.js';
 import type { ZavorthBridgeWindowAutomator } from '../../agents/ZavorthBridgeWindowAutomator.js';
 import type { ZavorthBridgeCompanionBridge } from '../../agents/ZavorthBridgeCompanionBridge.js';
-import type { PermissionService } from '../../../../services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type {
   ZavorthBridgeUiCaptureService,
 } from '../../../../services/ZavorthBridgeUiCaptureService.js';

@@ -6,7 +6,7 @@ import {
   RuntimeResourceBudgetService,
   type RuntimeBudgetProfile,
   type RuntimeBudgetReport,
-} from '../../../../src/domain/governance/application/services/RuntimeResourceBudgetService.js';
+} from '../../../domain/governance/application/services/RuntimeResourceBudgetService.js';
 import {
   MinimalCapabilityRegistry,
   type MinimalCapabilityRegistrySnapshot,

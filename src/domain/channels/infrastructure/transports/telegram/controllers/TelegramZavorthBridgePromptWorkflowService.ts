@@ -8,10 +8,10 @@ import {
   ZavorthBridgePromptService,
   type ZavorthBridgePromptStartResult,
 } from '@zavorth/services/ZavorthBridgePromptService.js';
-import { PermissionService } from '@zavorth/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
-import { TenantContextService } from '@zavorth/services/TenantContextService.js';
+import { TenantContextService } from '../../../../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
 import { ZavorthBridgeWindowAutomatorLike } from './TelegramZavorthBridgeService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 type BotApiLike = Api;

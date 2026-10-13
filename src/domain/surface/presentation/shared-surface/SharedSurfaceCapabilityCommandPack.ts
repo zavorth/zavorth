@@ -1,9 +1,9 @@
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import type { TaskResourceImpact } from '../../../../contracts/TaskResourcePlannerContract.js';
-import { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { CapabilityLifecycleService, CapabilityApprovalScope } from '../../../../services/CapabilityLifecycleService.js';
-import type { PermissionService } from '../../../../services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { ZavorthApprovalScope } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
 import { TrustDecisionService } from '../../../../services/TrustDecisionService.js';

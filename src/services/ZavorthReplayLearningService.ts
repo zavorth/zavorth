@@ -1,4 +1,4 @@
-import { PermissionService } from './PermissionService.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -11,7 +11,7 @@ import type {
   ZavorthResourceImpact,
 } from '../contracts/ZavorthMutationPlaneContract.js';
 import type { ZavorthEvalDatasetManifest } from './ZavorthEvalControlPlaneService.js';
-import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   ZavorthReplayLearningRegistryService,
   type DigitalTwinProfile,

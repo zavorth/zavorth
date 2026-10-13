@@ -40,12 +40,12 @@ import {
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
 } from '../../runtime/agent/index.js';
-import { MemoryService } from '../../services/MemoryService.js';
+import { MemoryService } from '../../domain/memory/infrastructure/persistence/MemoryService.js';
 import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js';
 
 import { TaskLedgerService } from '../../services/TaskLedgerService.js';
-import { PermissionScopeLedgerService } from '../../services/PermissionScopeLedgerService.js';
-import { PermissionService } from '../../services/PermissionService.js';
+import { PermissionScopeLedgerService } from '../../domain/governance/application/services/PermissionScopeLedgerService.js';
+import { PermissionService } from '../../domain/security/application/services/PermissionService.js';
 import { RuntimeAccessReadinessService } from '../../runtime/access/RuntimeAccessReadinessService.js';
 import { RuntimeDiagnosticsService } from '../../services/RuntimeDiagnosticsService.js';
 import { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';

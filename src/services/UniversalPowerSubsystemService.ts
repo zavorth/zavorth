@@ -1,4 +1,4 @@
-import { ZavorthTerminalBackendsService } from './ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 /**
  * Universal Power Fabric — elastic backends, trusted operator, learning promote,
  * external harness registry, context discipline.

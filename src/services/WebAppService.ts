@@ -21,7 +21,7 @@ import {
 } from '../domain/surface/presentation/web-app/WebAppServiceComposition.js';
 
 import { ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
-import { resolveProofLedgerOnce } from './proof/ProofLedgerComposition.js';
+import { resolveProofLedgerOnce } from '../domain/execution/infrastructure/proof/ProofLedgerComposition.js';
 import { GlassBoxTraceService } from './GlassBoxTraceService.js';
 import { TrustedWorkspacePolicyService } from './TrustedWorkspacePolicyService.js';
 import { errorMessage } from '../utils/errorLike.js';

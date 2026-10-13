@@ -5,7 +5,7 @@ import type {
 } from '../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../approval/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 import {
   UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,

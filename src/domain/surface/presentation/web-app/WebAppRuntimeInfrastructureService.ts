@@ -19,17 +19,17 @@ import { GatewaySessionReadModelService } from '../../../../runtime/sessions/Gat
 import { GatewaySessionService } from '../../../../runtime/sessions/GatewaySessionService.js';
 import { GatewaySessionStoreService } from '../../../../runtime/sessions/GatewaySessionStoreService.js';
 import { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
-import { GatewaySessionLedgerService } from '../../../../services/GatewaySessionLedgerService.js';
+import { GatewaySessionLedgerService } from '../../../../../src/domain/surface/infrastructure/session/GatewaySessionLedgerService.js';
 import { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
-import { MemoryService } from '../../../../services/MemoryService.js';
+import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import type { OperationsHealthService } from '../../../../observability/OperationsHealthService.js';
 import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
 import type { SharedSurfaceRuntime } from '../../../../orchestrator/SurfaceRuntime.js';
 import { SurfaceTaskDispatchService } from '../../../../orchestrator/SurfaceTaskDispatchService.js';
-import { WebRealtimeService } from '../../../../services/WebRealtimeService.js';
+import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../runtime/context/WorkspaceOperationalMemoryService.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
-import { PermissionService } from '../../../../services/PermissionService.js';
+import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
 import { TaskManagerLike as SessionTaskManagerLike, PermissionServiceLike as SessionPermissionServiceLike } from '../../../../runtime/sessions/GatewaySessionService.js';
 

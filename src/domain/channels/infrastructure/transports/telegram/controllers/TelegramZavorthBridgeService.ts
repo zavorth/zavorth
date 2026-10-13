@@ -2,7 +2,7 @@ import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
-import { PermissionService } from '../../../../../../services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { TelegramZavorthBridgeSessionBridgeService } from './TelegramZavorthBridgeSessionBridgeService.js';
 import {

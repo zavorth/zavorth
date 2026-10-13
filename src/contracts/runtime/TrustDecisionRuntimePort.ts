@@ -9,9 +9,9 @@
  */
 
 export type { CapabilityLifecycleService } from '../../services/CapabilityLifecycleService.js';
-export type { PermissionService, PermissionMetadataValue } from '../../services/PermissionService.js';
+export type { PermissionService, PermissionMetadataValue } from '../../../src/domain/security/application/services/PermissionService.js';
 export type { ApprovalDecisionCacheService } from '../../services/ApprovalDecisionCacheService.js';
-export type { RuntimeProfileService } from '../../services/RuntimeProfileService.js';
+export type { RuntimeProfileService } from '../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
 export class TrustDecisionRuntimePortUnavailableError extends Error {
@@ -34,11 +34,11 @@ export function createCapabilityLifecycleService(
   return new module.CapabilityLifecycleService(...args);
 }
 
-type PermissionServiceModule = typeof import('../../services/PermissionService.js');
+type PermissionServiceModule = typeof import('../../../src/domain/security/application/services/PermissionService.js');
 
 /** Creates the permission service used by the trust decision engine. */
 export function createPermissionService(): InstanceType<PermissionServiceModule['PermissionService']> {
-  const module = lazyRequire('../../services/PermissionService.js', 'PermissionService') as PermissionServiceModule;
+  const module = lazyRequire('../../src/domain/security/application/services/PermissionService.js', 'PermissionService') as PermissionServiceModule;
   return new module.PermissionService();
 }
 
@@ -55,7 +55,7 @@ export function createApprovalDecisionCacheService(
   return new module.ApprovalDecisionCacheService(...args);
 }
 
-type RuntimeProfileModule = typeof import('../../services/RuntimeProfileService.js');
+type RuntimeProfileModule = typeof import('../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js');
 
 /** Creates the runtime profile service used by the trust decision engine. */
 export function createRuntimeProfileService(): InstanceType<RuntimeProfileModule['RuntimeProfileService']> {

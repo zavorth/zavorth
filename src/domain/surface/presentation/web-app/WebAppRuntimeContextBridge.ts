@@ -7,7 +7,7 @@ import { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionP
 import { HybridMemoryService } from '../../../../services/HybridMemoryService.js';
 import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
 import type { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';
-import type { WebRealtimeService } from '../../../../services/WebRealtimeService.js';
+import type { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
 
 interface GatewaySessionStore {

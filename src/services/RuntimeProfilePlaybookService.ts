@@ -7,7 +7,7 @@ import {
 } from '../contracts/RuntimeProfilePlaybookContract.js';
 import { MinimalRuntimeProfileRegistry } from '../core/MinimalRuntimeProfileRegistry.js';
 
-import type { RuntimeBudgetProfile } from './RuntimeResourceBudgetService.js';
+import type { RuntimeBudgetProfile } from '../../src/domain/governance/application/services/RuntimeResourceBudgetService.js';
 
 type RuntimeProfilePlaybookDeps = {
   now?: () => Date;

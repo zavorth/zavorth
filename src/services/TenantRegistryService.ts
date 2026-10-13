@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { TenantBoundary, TenantContext } from './TenantContextService.js';
+import type { TenantBoundary, TenantContext } from '../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
 import { logger } from '../logger.js';
 
 export type TenantRegistryRecord = {

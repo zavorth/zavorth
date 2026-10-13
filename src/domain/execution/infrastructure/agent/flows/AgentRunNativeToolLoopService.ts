@@ -3,12 +3,12 @@ import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolRe
 import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
 import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../providers/ILlmProvider.js';
 import { ContextCompactionService } from '../../../../../services/ContextCompactionService.js';
-import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../services/llm/LlmRuntimeService.js';
+import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentLlmRuntime } from './AgentRunLlmRuntimeExecutor.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
-import type { CreateZavorthMutationPlanInput } from '../../../../../services/ZavorthMutationPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../../../../services/ZavorthMutationPlaneService.js';
+import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
 import { containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../security/UntrustedContent.js';
 import {
@@ -35,7 +35,7 @@ import {
   type CanvasSpeculativeAutonomySyncService,
   type CanvasSpeculativeAutonomySyncSnapshot,
 } from '../../../../../services/CanvasRuntimeSyncService.js';
-import { ZavorthTerminalBackendsService } from '../../../../../services/ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { buildStructuredToolFailurePlan } from './StructuredToolFailurePlan.js';
 import {
   clampText,
@@ -94,7 +94,7 @@ import {
   resolveTerminalBackend,
   resolveToolAliases,
 } from './AgentRunNativeToolLoopHelpers.js';
-import { ZavorthUniversalToolCallingAdapterService } from '../../../../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ZavorthTokenEconomyPipeline } from '../../../../../application/tokens/ZavorthTokenEconomyPipeline.js';
 
 export type NativeToolLoopStats = {

@@ -1,7 +1,7 @@
 import type { SharedSurfaceRuntime, SurfaceControllerContext, PermissionControllerLike } from '../../../../orchestrator/SurfaceRuntime.js';
 import type { SharedSurfaceCommandServiceDeps } from '../shared-surface/factory/SharedSurfaceCommandServiceDeps.js';
 import type { RuntimeDiagnosticsService } from '../../../../services/RuntimeDiagnosticsService.js';
-import type { PermissionService } from '../../../../services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceCommandService.js';
 import { NaturalChannelSetupTurnService } from '../../../../services/NaturalChannelSetupTurnService.js';
@@ -18,8 +18,8 @@ import { ZavorthDistributedRuntimeControlPlaneService } from '../../../../servic
 import { ZavorthRuntimeStabilityControlPlaneService } from '../../../../services/ZavorthRuntimeStabilityControlPlaneService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from '../../../../services/ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthNaturalSetupControlPlaneService } from '../../../../services/ZavorthNaturalSetupControlPlaneService.js';
-import { ZavorthAutomationControlPlaneService } from '../../../../services/ZavorthAutomationControlPlaneService.js';
-import { ZavorthAutomationActionService } from '../../../../services/ZavorthAutomationActionService.js';
+import { ZavorthAutomationControlPlaneService } from '../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
+import { ZavorthAutomationActionService } from '../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js';
 import { ZavorthWatchModeControlPlaneService } from '../../../../services/ZavorthWatchModeControlPlaneService.js';
 import type { ZavorthChannelActionService } from '../../../../services/ZavorthChannelActionService.js';
 import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';

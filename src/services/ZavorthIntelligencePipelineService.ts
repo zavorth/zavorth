@@ -27,7 +27,7 @@ import { IntelligenceRiskGateService } from './IntelligenceRiskGateService.js';
 import {
   IntelligenceTrustModePolicyService,
   type IntelligenceTrustModePolicySnapshot,
-} from './IntelligenceTrustModePolicyService.js';
+} from '../../src/domain/governance/infrastructure/trust/IntelligenceTrustModePolicyService.js';
 
 import { ZavorthCapabilityHubApiService } from './ZavorthCapabilityHubApiService.js';
 import { ModelPickerService, type ModelPickerServiceResult } from './providers/catalog/ModelPickerService.js';

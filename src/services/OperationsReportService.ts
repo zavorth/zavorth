@@ -1,4 +1,4 @@
-import type { PermissionService } from './PermissionService.js';
+import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import type { TaskManager } from '../orchestrator/TaskManager.js';
 import type { Task } from '../contracts/TaskContract.js';
 import type { RuntimeDiagnosticsService } from './RuntimeDiagnosticsService.js';

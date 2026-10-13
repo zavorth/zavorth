@@ -5,7 +5,7 @@ import type {
   ReceiptReadyEventData,
   RuntimeStatusEventData,
 } from '../contracts/public/events/sse.js';
-import type { WebRealtimeEvent, WebSessionSnapshot } from './WebRealtimeService.js';
+import type { WebRealtimeEvent, WebSessionSnapshot } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 
 interface SerializedPermissionPayload {
   permission_id: string;

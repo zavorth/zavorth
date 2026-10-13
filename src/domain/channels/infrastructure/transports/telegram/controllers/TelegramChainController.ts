@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
-import { MemoryService } from '../../../../../../services/MemoryService.js';
+import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { SnippetService } from '../../../../../../services/SnippetService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

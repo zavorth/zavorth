@@ -3,7 +3,7 @@ import { Task } from '../../../../../../contracts/TaskContract.js';
 import type { TaskSource } from '../../../../../../contracts/PlatformContract.js';
 import { RouteIntent } from '../../../../../../orchestrator/IntentRouter.js';
 import { RiskClassification } from '../../../../../../orchestrator/RiskClassifier.js';
-import { TenantContextService, type TenantContext } from '../../../../../../services/TenantContextService.js';
+import { TenantContextService, type TenantContext } from '../../../../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
 import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/context/WorkspaceOperationalMemoryService.js';
 import {

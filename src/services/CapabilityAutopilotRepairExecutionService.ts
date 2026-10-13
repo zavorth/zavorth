@@ -10,7 +10,7 @@ import type {
   CapabilityRepairPlan,
 } from '../contracts/CapabilityAutopilotContract.js';
 import type { PermissionRequest } from '../contracts/PermissionRequest.js';
-import { PermissionService } from './PermissionService.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { logger } from '../logger.js';
 import {
 CapabilityAutopilotValidationResumeService,

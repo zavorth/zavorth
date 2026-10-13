@@ -6,7 +6,7 @@ import { config } from '../../../../config/index.js';
 import { logger } from '../../../../logger.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryEntry } from './SkillSourceRegistryService.js';
 import { ZavorthPersistentApprovalPolicyService } from '../../../../services/ZavorthPersistentApprovalPolicyService.js';
-import { TrustLedgerService } from '../../../../services/trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../../../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 
 export const ZAVORTH_SKILL_CURATOR_LIVE_LOOP_CONTRACT_VERSION = 'zavorth-skill-curator-live-loop/1' as const;
 const MAX_SKILL_FILE_BYTES = 256 * 1024;

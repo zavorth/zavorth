@@ -8,7 +8,7 @@ import type {
   SourceMemoryDocumentTerminalPackSnapshot,
   SourceMemoryDocumentTerminalPackageName,
 } from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
-import { GovernedTerminalRuntime } from './GovernedTerminalRuntime.js';
+import { GovernedTerminalRuntime } from '../../src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.js';
 import { ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION_CONTRACT_VERSION } from '../contracts/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
 import {
   packageStatus,

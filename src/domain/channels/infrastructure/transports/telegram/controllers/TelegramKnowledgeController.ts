@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { MemoryService } from '../../../../../../services/MemoryService.js';
+import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { SnippetService } from '../../../../../../services/SnippetService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 

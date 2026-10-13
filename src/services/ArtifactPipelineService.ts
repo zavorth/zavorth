@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { ArtifactDeliveryChannel, ArtifactRecord } from '../contracts/ArtifactContract.js';
 import type { ExecutionLifecycleRecord } from '../contracts/ExecutionLifecycleContract.js';
-import { ExecutionLifecycleLinkService } from './ExecutionLifecycleLinkService.js';
+import { ExecutionLifecycleLinkService } from '../../src/domain/surface/infrastructure/session/context/ExecutionLifecycleLinkService.js';
 import { logger } from '../logger.js';
 
 type ArtifactLifecycleContext = {

@@ -26,7 +26,7 @@ import type {
   ProfileAccessGateInput,
   ProfileAccessGateResult,
 } from '../tool-runtime/tools/browser/ProfileAccessGateContract.js';
-import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import {
   ZavorthProactivePermissionService,
   type PermissionRequest,

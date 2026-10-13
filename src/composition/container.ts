@@ -8,7 +8,7 @@ import { ResolveCapabilityUseCase } from '../domain/providers/application/Resolv
 import {
   ProviderNativeCapabilityMatrixService,
   type ProviderNativeCapabilityMatrixOptions,
-} from '../services/llm/ProviderNativeCapabilityMatrixService.js';
+} from '../domain/providers/infrastructure/llm/ProviderNativeCapabilityMatrixService.js';
 import type { TokenAuditRule } from '../infrastructure/skills/TokenSkillAuditorAdapter.js';
 import {
   RuleBasedExtractorAdapter,

@@ -1,2 +1,2 @@
-export * from '../../services/WorkspaceContinuityContext.js';
+export * from '../../../src/domain/surface/infrastructure/session/context/WorkspaceContinuityContext.js';
 

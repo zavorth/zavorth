@@ -18,14 +18,14 @@ import type { CapabilityLifecycleService } from '../services/CapabilityLifecycle
 import type { ConfigVersioningService } from '../services/ConfigVersioningService.js';
 import type { DiscordBootPolicyService } from '../services/DiscordBootPolicyService.js';
 import type { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
-import type { MaintenanceAutomationService } from '../../src/domain/execution/infrastructure/action/MaintenanceAutomationService.js';
+import type { MaintenanceAutomationService } from '../domain/execution/infrastructure/action/MaintenanceAutomationService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
 import type { PlatformCapabilityService } from '../services/PlatformCapabilityService.js';
 import type { ProcessLockService } from '../domain/governance/application/services/ProcessLockService.js';
 import type { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
-import type { RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import type { RuntimeProfileService } from '../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import type { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
-import type { TerminalSidecarService } from '../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
+import type { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { ToolCatalogService } from '../services/tools/ToolCatalogService.js';
 import type { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
 import type { LogRepository } from '../storage/LogRepository.js';

@@ -39,7 +39,7 @@ import {
 } from '../approvals/ApprovalCoordinator.js';
 import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from './GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
 
 export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
   safe: 1440,

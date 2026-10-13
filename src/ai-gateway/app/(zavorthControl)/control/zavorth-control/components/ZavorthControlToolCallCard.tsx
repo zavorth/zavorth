@@ -17,7 +17,7 @@ import {
   Check,
 } from 'lucide-react';
 
-import type { ToolCallStatus, ToolCallModel } from '@zavorth/services/ChatStreamSessionService.js';
+import type { ToolCallStatus, ToolCallModel } from '../../../../../../../domain/surface/application/services/ChatStreamSessionService.js';
 export type { ToolCallStatus, ToolCallModel };
 
 export interface ZavorthControlToolCallCardProps {

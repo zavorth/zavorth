@@ -1,4 +1,4 @@
-﻿import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { getUnifiedApprovalHarness } from '../../../../services/approval/UnifiedApprovalHarnessService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
@@ -21,9 +21,9 @@ import { RuntimeRemoteAccessService } from '../../../../runtime/access/RuntimeRe
 import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/core/NodeMeshContract.js';
 import type { ZavorthControlAuthService } from '../../../../services/ZavorthControlAuthService.js';
 import { ZavorthGatewayControlSocketService } from '../../../../services/ZavorthGatewayControlSocketService.js';
-import { resolveSchedulerEngineOnce } from '../../../../services/SchedulerEngineComposition.js';
+import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
-import { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTunnelService.js';
 import { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import { ChannelInstallScaffoldService } from '../../../../services/ChannelInstallScaffoldService.js';
@@ -38,7 +38,7 @@ import { DesktopResourcePlaneService } from '../../../../services/DesktopResourc
 import { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
 import { EngineeringSessionService } from '../../../../services/EngineeringSessionService.js';
 import { ModeEscalationService } from '../../../../services/ModeEscalationService.js';
-import { PermissionService } from '../../../../services/PermissionService.js';
+import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import { RuntimeBootstrapRepairService } from '../../../../services/RuntimeBootstrapRepairService.js';
 import { RuntimeStartupService } from '../../../../services/RuntimeStartupService.js';
 import { WebRemotePwaRouteService as SatellitePwaRouteService } from '../../../../services/WebRemotePwaRouteService.js';
@@ -70,8 +70,8 @@ import { WebAppRuntimeRouteService } from './WebAppRuntimeRouteService.js';
 import { WebAppSecurityService } from '../../../../services/WebAppSecurityService.js';
 import { WebAppSurfaceRouteService } from '../../../../services/WebAppSurfaceRouteService.js';
 import { WebConsoleAssetService } from '../web-console/WebConsoleAssetService.js';
-import type { WebRealtimeService } from '../../../../services/WebRealtimeService.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import type { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
+import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { WebAppOperationsAttachmentService } from './WebAppOperationsAttachmentService.js';
 import { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';

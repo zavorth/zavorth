@@ -1,5 +1,5 @@
 import * as http from 'http';
-import { WebRealtimeService, type WebRealtimeEvent } from '../../../../services/WebRealtimeService.js';
+import { WebRealtimeService, type WebRealtimeEvent } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 
 export class WebAppRealtimeTransportService {
   public openEventStream(

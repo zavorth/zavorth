@@ -14,7 +14,7 @@ import { GatewayUpstreamSyncService } from '../../../../services/GatewayUpstream
 import { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
 import { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
 import { IntegrationProbeService } from '../../../../services/IntegrationProbeService.js';
-import { TerminalSidecarService } from '../../../../services/TerminalSidecarService.js';
+import { TerminalSidecarService } from '../../../../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { IntegrationActionLedgerService } from './IntegrationActionLedgerService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 type VendorUpstreamRecipeReport = {

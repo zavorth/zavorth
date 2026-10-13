@@ -4,10 +4,10 @@ import { ApprovalLeaseService } from '../domain/governance/approval-leases/Appro
 import type { ApprovalLeaseAuditSink } from '../domain/governance/approval-leases/ApprovalLeaseAudit.js';
 import { Database } from '../storage/Database.js';
 import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
-import { resolveProofLedgerOnce } from './proof/ProofLedgerComposition.js';
-import { resolveSchedulerEngineOnce } from './SchedulerEngineComposition.js';
-import type { SchedulerProofLedger, SchedulerService } from './SchedulerService.js';
-import { SCHEDULER_BUDGET_WORKSPACE, SCHEDULER_DISPATCH_TOOL } from './SchedulerService.js';
+import { resolveProofLedgerOnce } from '../domain/execution/infrastructure/proof/ProofLedgerComposition.js';
+import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
+import type { SchedulerProofLedger, SchedulerService } from '../domain/execution/application/services/SchedulerService.js';
+import { SCHEDULER_BUDGET_WORKSPACE, SCHEDULER_DISPATCH_TOOL } from '../domain/execution/application/services/SchedulerService.js';
 
 /** A replay lease only needs to cover the dispatch it approves. */
 const REPLAY_LEASE_DURATION_MS = 15 * 60 * 1000;

@@ -2,11 +2,11 @@ import { asErrorLike } from '../../../../utils/errorLike';
 import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
-import { PtySessionApprovalService } from '../../../../services/PtySessionApprovalService.js';
-import { PtyInputPolicyService } from '../../../../services/PtyInputPolicyService.js';
+import { PtySessionApprovalService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService.js';
+import { PtyInputPolicyService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputPolicyService.js';
 import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
 import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
-import { PtySessionService } from '../../../../services/PtySessionService.js';
+import { PtySessionService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionService.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { logger } from '../../../../logger.js';
 

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { TerminalSidecarSnapshot } from './TerminalSidecarService.js';
+import type { TerminalSidecarSnapshot } from '../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { AIGatewaySidecarSnapshot } from './AIGatewaySidecarService.js';
 import type { AIGatewayProxyStatus } from './AIGatewayProxyService.js';
 import { logger } from '../logger.js';

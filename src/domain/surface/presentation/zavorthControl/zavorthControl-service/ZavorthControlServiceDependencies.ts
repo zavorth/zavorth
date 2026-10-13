@@ -2,11 +2,11 @@ export { config } from '../../../../../config/index.js';
 export { LogRepository } from '../../../../../storage/LogRepository.js';
 
 export { RuntimeAccessManifestService } from '../../../../../runtime/access/RuntimeAccessManifestService.js';
-export { SessionContinuityService } from '../../../../../services/SessionContinuityService.js';
-export { SessionHandoffService } from '../../../../../services/SessionHandoffService.js';
-export { SessionReplayService } from '../../../../../services/SessionReplayService.js';
+export { SessionContinuityService } from '../../../../../../src/domain/surface/application/services/session/SessionContinuityService.js';
+export { SessionHandoffService } from '../../../../../../src/domain/surface/application/services/session/SessionHandoffService.js';
+export { SessionReplayService } from '../../../../../../src/domain/surface/application/services/session/SessionReplayService.js';
 export { WorkflowRunService } from '../../../../../services/WorkflowRunService.js';
-export { OperationsActionService } from '../../../../../services/OperationsActionService.js';
+export { OperationsActionService } from '../../../../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 export { OperationsHealthService } from '../../../../../services/OperationsHealthService.js';
 export { OperatorBriefService } from '../../../../../services/OperatorBriefService.js';
 export { OperationsReportService } from '../../../../../services/OperationsReportService.js';
@@ -67,17 +67,17 @@ export { ZavorthRemoteTransportActionService } from '../../../../../services/Zav
 export { ZavorthRemoteTransportService } from '../../../../../services/ZavorthRemoteTransportService.js';
 export { RemoteTransportDoctorService } from '../../../../../services/RemoteTransportDoctorService.js';
 export { ZavorthSessionPlaneService } from '../../../../../services/ZavorthSessionPlaneService.js';
-export { ZavorthSessionToolsService } from '../../../../../services/ZavorthSessionToolsService.js';
+export { ZavorthSessionToolsService } from '../../../../../../src/domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 export { ZavorthToolSurfaceService } from '../../../../../services/ZavorthToolSurfaceService.js';
 export { GatewayChannelAdapterRegistryService } from '../../../../../services/GatewayChannelAdapterRegistryService.js';
 export { GatewayChannelRegistryService } from '../../../../../services/GatewayChannelRegistryService.js';
 export { GatewayChannelRouterService } from '../../../../../services/GatewayChannelRouterService.js';
-export { GatewaySessionReadModelService } from '../../../../../services/GatewaySessionReadModelService.js';
-export { GatewaySessionService } from '../../../../../services/GatewaySessionService.js';
-export { GatewaySessionStoreService } from '../../../../../services/GatewaySessionStoreService.js';
-export { GatewaySessionToolsService } from '../../../../../services/GatewaySessionToolsService.js';
+export { GatewaySessionReadModelService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
+export { GatewaySessionService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionService.js';
+export { GatewaySessionStoreService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
+export { GatewaySessionToolsService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 export { WorkspaceOperationalMemoryService } from '../../../../../services/WorkspaceOperationalMemoryService.js';
-export { MemoryService } from '../../../../../services/MemoryService.js';
+export { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 export {
   WebRuntimeChannelAdapter,
   TelegramRuntimeChannelAdapter,

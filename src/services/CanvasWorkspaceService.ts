@@ -1,4 +1,4 @@
-import { ZavorthAutomationControlPlaneService } from './ZavorthAutomationControlPlaneService.js';
+import { ZavorthAutomationControlPlaneService } from '../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -9,7 +9,7 @@ import type {
 } from '../contracts/ZavorthMutationPlaneContract.js';
 
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
-import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from './ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
 import { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';

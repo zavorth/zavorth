@@ -12,7 +12,7 @@ import type { GatewayControlSocketDeps } from '../../../../services/ZavorthGatew
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
 import type { SharedSurfaceRuntime } from '../../../../orchestrator/SurfaceRuntime.js';
-import type { WebRealtimeService, WebRealtimeEvent } from '../../../../services/WebRealtimeService.js';
+import type { WebRealtimeService, WebRealtimeEvent } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { WebAppConversationService } from '../../../../services/WebAppConversationService.js';
 import type { WebAppGatewayControlService } from './WebAppGatewayControlService.js';
 import type { WebAppNodeRouteDeps } from '../../../../services/WebAppNodeRouteService.js';

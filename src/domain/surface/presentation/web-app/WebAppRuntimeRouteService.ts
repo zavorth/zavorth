@@ -11,7 +11,7 @@ import type { RuntimeOfficialRemoteAccessService } from '../../../../runtime/acc
 import type { RuntimeRemoteAccessService } from '../../../../runtime/access/RuntimeRemoteAccessService.js';
 import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
 import { WebConsoleAssetService } from '../web-console/WebConsoleAssetService.js';
-import { WebRealtimeService } from '../../../../services/WebRealtimeService.js';
+import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { SessionV2Service } from '../../../../services/SessionV2Service.js';
 import type { ZavorthEnsembleService } from '../../../../agents/ZavorthEnsembleService.js';
 import type { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
@@ -24,11 +24,11 @@ import { ZavorthSessionToolsService } from '../../../../runtime/sessions/Zavorth
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
 import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
-import type { PermissionService } from '../../../../services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
-import type { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
 import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
 import type { CompanionControlService } from '../../../../services/CompanionControlService.js';

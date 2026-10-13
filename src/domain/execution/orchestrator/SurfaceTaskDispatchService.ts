@@ -1,6 +1,6 @@
-import { SurfaceIdentityService } from '../../../services/SurfaceIdentityService.js';
+import { SurfaceIdentityService } from '../../../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService.js';
 import { surfaceDispatchLinkedBy, surfaceDispatchVerificationMethod } from '../../../services/SurfaceDispatchDefaultsService.js';
-import { TenantContextService } from '../../../services/TenantContextService.js';
+import { TenantContextService } from '../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
 import { TenantRegistryService } from '../../../services/TenantRegistryService.js';
 import type {
   SurfaceTaskDispatchInput,

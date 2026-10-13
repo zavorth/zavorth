@@ -1,4 +1,4 @@
-import type { ZavorthMutationPlaneService } from '../../../services/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { buildZavorthCliApprovalDiffSnapshot } from '../approval-diff/ZavorthCliApprovalDiffProjection.js';
 import { buildZavorthCliHomeSnapshot } from '../home/ZavorthCliHomeProjection.js';
 import type {

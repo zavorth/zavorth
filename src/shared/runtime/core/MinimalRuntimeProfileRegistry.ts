@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { RuntimeBudgetProfile } from '../../../services/RuntimeResourceBudgetService.js';
+import type { RuntimeBudgetProfile } from '../../../../src/domain/governance/application/services/RuntimeResourceBudgetService.js';
 import type { MinimalCapabilityBootMode } from './MinimalCapabilityRegistry.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

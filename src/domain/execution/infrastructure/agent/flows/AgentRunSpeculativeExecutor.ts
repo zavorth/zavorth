@@ -1,8 +1,8 @@
 import type { ToolCall } from '../../../../../providers/ILlmProvider.js';
 import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
-import type { CreateZavorthMutationPlanInput } from '../../../../../services/ZavorthMutationPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../../../../services/ZavorthMutationPlaneService.js';
+import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
 import type { ToolEffectMapping } from '../../../../../tools/governance/index.js';
 import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/index.js';
@@ -18,7 +18,7 @@ import {
   type CanvasSpeculativeAutonomySyncService,
   type CanvasSpeculativeAutonomySyncSnapshot,
 } from '../../../../../services/CanvasRuntimeSyncService.js';
-import { ZavorthTerminalBackendsService } from '../../../../../services/ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { normalizeText } from './AgentRunNativeToolLoopUtils.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';

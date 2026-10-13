@@ -128,7 +128,7 @@ import { ToolExposurePolicy } from './ToolExposurePolicy.js';
 import type { ProfileManifestService } from '../../../../services/ProfileManifestService.js';
 import type { ZavorthIntelligenceFabricLearningService } from '../../../../services/ZavorthIntelligenceFabricLearningService.js';
 import type { ZavorthIntelligenceFabricService } from '../../../../services/ZavorthIntelligencePipelineService.js';
-import type { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   CanonicalSessionContextAssembler,
   LightweightRunProfileClassifier,

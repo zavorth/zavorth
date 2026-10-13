@@ -1,9 +1,9 @@
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
 import type { ZavorthWatchModeControlPlaneService } from '../../../../services/ZavorthWatchModeControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ComputerUseWatchModePolicyFileService } from '../../../../services/ComputerUseWatchModePolicyFileService.js';
-import { PermissionService } from '../../../../services/PermissionService.js';
+import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import { tService } from '../../../../i18n/services.js';

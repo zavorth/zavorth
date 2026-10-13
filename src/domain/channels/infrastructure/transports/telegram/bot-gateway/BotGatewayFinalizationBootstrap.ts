@@ -17,7 +17,7 @@ import type { BotGateway } from '../BotGateway.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
 import type { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
-import type { SchedulerService } from '../../../../../../../src/domain/execution/application/services/SchedulerService.js';
+import type { SchedulerService } from '../../../../../../domain/execution/application/services/SchedulerService.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
 import type { BotGatewaySupport } from './BotGatewaySupport.js';
 import type { TelegramHubController } from '../controllers/TelegramHubController.js';

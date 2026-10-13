@@ -1,2 +1,2 @@
-export * from '../../services/ZavorthSessionToolsService.js';
+export * from '../../../src/domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 

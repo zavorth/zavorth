@@ -11,7 +11,7 @@ import {
 import { ZavorthChannelCapabilityAwarenessService } from './ZavorthChannelCapabilityAwarenessService.js';
 
 import { ZavorthContextRecoveryAssimilationService } from './ZavorthContextRecoveryAssimilationService.js';
-import { ZavorthGovernedScheduledTaskRegistryService } from './ZavorthGovernedScheduledTaskRegistryService.js';
+import { ZavorthGovernedScheduledTaskRegistryService } from '../domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.js';
 import { ZavorthScheduledTaskDailyOpsReadinessService } from './ZavorthScheduledTaskDailyOpsReadinessService.js';
 
 type Runtime = {

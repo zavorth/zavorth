@@ -9,7 +9,7 @@ import {
 } from '../../../../../../agents/ZavorthBridgeWindowAutomator.js';
 import { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
 
-import { PermissionService } from '@zavorth/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { AgentBridgeManager } from '../../../../../../orchestrator/AgentBridgeManager.js';
 import {

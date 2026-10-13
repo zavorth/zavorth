@@ -7,10 +7,10 @@ import { ZavorthAutomationDeliveryService } from '../scheduler/ZavorthAutomation
 import { MaintenanceAutomationService } from './MaintenanceAutomationService.js';
 import { OperationsActionService } from './OperationsActionService.js';
 import { SchedulerService } from '../../application/services/SchedulerService.js';
-import { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService, type TrustDecision } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { RuntimeProfileService } from '../scheduler/RuntimeProfileService.js';
-import { PermissionService } from '../../../../services/PermissionService.js';
+import { PermissionService } from '../../../../domain/security/application/services/PermissionService.js';
 import { ZavorthScheduledTaskSurfaceService } from './ZavorthScheduledTaskSurfaceService.js';
 import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
 import {

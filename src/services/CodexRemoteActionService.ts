@@ -6,7 +6,7 @@ import {
   CodexRemoteProfileRegistryService,
   type CodexRemoteExecutionProfile,
 } from './CodexRemoteProfileRegistryService.js';
-import { PermissionService } from './PermissionService.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import {
   CodexRemoteSessionBrokerService,
   type CodexRemoteBrokerSessionDetail,

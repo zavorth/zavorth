@@ -5,7 +5,7 @@ import { TaskLedgerService, type TaskLedgerSnapshot, type TaskLedgerTaskSnapshot
 import {
   PermissionScopeLedgerService,
   type PermissionScopeLedgerSnapshot,
-} from './PermissionScopeLedgerService.js';
+} from '../../src/domain/governance/application/services/PermissionScopeLedgerService.js';
 
 export type ZavorthTaskOsSnapshot = {
   generatedAt: string;

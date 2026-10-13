@@ -64,7 +64,7 @@ import type { ArtifactQuery, CanonicalPublicApiRuntime } from './canonical-publi
 import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
 import { ZavorthChannelMeshService } from '../../services/ZavorthChannelMeshService.js';
 import { ZavorthChannelActionService } from '../../services/ZavorthChannelActionService.js';
-import { PermissionService, formatPostApprovalEffectReply } from '../../services/PermissionService.js';
+import { PermissionService, formatPostApprovalEffectReply } from '../../../src/domain/security/application/services/PermissionService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../services/ZavorthProviderReadinessMatrixService.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/ZavorthProviderReadinessMatrixContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from '../../services/ZavorthProductizationProtectedRuntimeService.js';

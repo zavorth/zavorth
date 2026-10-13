@@ -1,2 +1,2 @@
-export * from '../../services/GatewaySessionReadModelService.js';
+export * from '../../../src/domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
 

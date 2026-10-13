@@ -6,15 +6,15 @@ import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import { WorkspaceCommandApprovalService } from './WorkspaceCommandApprovalService.js';
 import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from './TemporaryDirectoryTrustService.js';
-import { PtySessionService } from './PtySessionService.js';
-import { PtySessionApprovalService } from './PtySessionApprovalService.js';
-import { PtyInputApprovalService } from './PtyInputApprovalService.js';
+import { PtySessionService } from '../domain/surface/infrastructure/terminal/PtySessionService.js';
+import { PtySessionApprovalService } from '../domain/surface/infrastructure/terminal/PtySessionApprovalService.js';
+import { PtyInputApprovalService } from '../domain/surface/infrastructure/terminal/PtyInputApprovalService.js';
 import { Database } from '../storage/Database.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 
 import * as schemas from '../domain/validation/controlSchemas.js';
 import { GrantVaultSqliteStore } from './approval/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from './trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../domain/governance/infrastructure/trust/TrustLedgerService.js';
 import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';

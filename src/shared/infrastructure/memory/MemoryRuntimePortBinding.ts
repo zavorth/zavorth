@@ -5,7 +5,7 @@
  * here instead of letting the port silently lie.
  */
 
-import { MemoryService } from '../../../services/MemoryService.js';
+import { MemoryService } from '../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { MemoryWriteWorker } from '../../../services/memory/MemoryWriteWorker.js';
 import { HybridMemoryService } from '../../../services/HybridMemoryService.js';
 import { sharedGovernanceMetrics } from '../../../observability/governanceMetrics.js';
