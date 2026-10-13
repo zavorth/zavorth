@@ -3742,38 +3742,168 @@
   display: none !important;
 }
 
+.zv-studio-right-sidebar .zv-drawer-body {
+  padding: 16px 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-inspector-content,
+.zv-studio-right-sidebar .zv-canvas-critique-content {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
 .zv-studio-right-sidebar .zv-canvas-inspector-card {
-  background: transparent !important;
-  border: none !important;
-  padding: 4px 0 10px !important;
+  background: rgba(255, 255, 255, 0.028) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.065) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  margin-bottom: 0 !important;
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-inspector-eyebrow {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #94a3b8 !important;
+  display: block !important;
+  margin-bottom: 6px !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-inspector-selector {
+  font-family: var(--zv-canvas-font-mono, monospace) !important;
+  font-size: 12px !important;
+  color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.08) !important;
+  padding: 5px 9px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(56, 189, 248, 0.15) !important;
+  display: block !important;
+  word-break: break-all !important;
 }
 
 .zv-studio-right-sidebar .zv-canvas-inspector-geometry-grid {
-  gap: 6px !important;
-  margin-bottom: 12px !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  margin-top: 10px !important;
+  margin-bottom: 0 !important;
 }
 
 .zv-studio-right-sidebar .zv-canvas-geometry-box {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  background: rgba(0, 0, 0, 0.25) !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
   border-radius: 8px !important;
+  padding: 8px 10px !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-geometry-label {
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-inspector-styles {
+  background: rgba(255, 255, 255, 0.028) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.065) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-inspector-subtitle {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #94a3b8 !important;
+  margin: 0 0 10px !important;
 }
 
 .zv-studio-right-sidebar .zv-canvas-rule-row {
-  background: transparent !important;
-  border: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
-  border-radius: 0 !important;
-  padding: 6px 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 6px 10px !important;
+  background: rgba(0, 0, 0, 0.22) !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  border-radius: 6px !important;
+  margin-bottom: 5px !important;
+  transition: all 0.15s ease !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-rule-row:hover {
+  background: rgba(0, 0, 0, 0.35) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-rule-name {
+  font-family: var(--zv-canvas-font-mono, monospace) !important;
+  font-size: 11px !important;
+  color: #94a3b8 !important;
 }
 
 .zv-studio-right-sidebar .zv-canvas-rule-input {
   background: transparent !important;
   border: none !important;
+  color: #f1f5f9 !important;
+  font-family: var(--zv-canvas-font-mono, monospace) !important;
+  font-size: 11px !important;
   text-align: right !important;
-  color: #f4f4f5 !important;
-  font-family: var(--zv-canvas-font-mono) !important;
-  box-shadow: none !important;
+  width: 140px !important;
+  outline: none !important;
+}
+
+/* Audit Tab (Review) Glassmorphism */
+.zv-studio-right-sidebar .zv-canvas-critique-scorecard {
+  background: rgba(255, 255, 255, 0.028) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.065) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-critique-checklist {
+  background: rgba(255, 255, 255, 0.028) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.065) !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-critique-checklist h4 {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #94a3b8 !important;
+  margin: 0 0 10px !important;
+}
+
+.zv-studio-right-sidebar .zv-canvas-check-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 7px 10px !important;
+  background: rgba(0, 0, 0, 0.22) !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  border-radius: 7px !important;
+  margin-bottom: 6px !important;
 }
 
 /* ==========================================================================
