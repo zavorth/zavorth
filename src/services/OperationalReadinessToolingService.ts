@@ -19,7 +19,7 @@ import type { ZavorthPluginManifest } from '../contracts/PluginManifestContract.
 import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
 import { ChannelMeshConsistencyService } from './ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from './MemoryArtifactConsistencyService.js';
-import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
+import { ProviderMeshReadinessService } from '../domain/providers/application/services/ProviderMeshReadinessService.js';
 import { SatelliteAppConsistencyService } from './WebRemoteAppConsistencyService.js';
 
 type OperationalReadinessToolingRuntime = {

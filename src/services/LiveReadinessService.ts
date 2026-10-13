@@ -19,7 +19,7 @@ import {
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
 } from './CapabilityNormalizationService.js';
 
-import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
+import { ProviderMeshReadinessService } from '../domain/providers/application/services/ProviderMeshReadinessService.js';
 import { RuntimeFamilyClosureService } from './RuntimeFamilyClosureService.js';
 
 type LiveReadinessRuntime = {

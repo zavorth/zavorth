@@ -15,7 +15,7 @@ import type {
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
-} from './ZavorthProviderReadinessMatrixService.js';
+} from "../../../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 import {
   ModelCatalogAggregationService,
   type AggregatedModelCatalogEntry,

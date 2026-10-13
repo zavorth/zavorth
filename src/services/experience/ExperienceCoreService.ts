@@ -77,7 +77,7 @@ import type {
   ZavorthAgentGatewaySnapshotOptions,
 } from '../../runtime/agent/ZavorthAgentGateway.js';
 
-import { ZavorthProviderReadinessMatrixService } from '../ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from "../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 import { ZavorthSelfHealingUxService } from '../ZavorthSelfHealingUxService.js';
 import {
   ZavorthSelfHealingReceiptService,

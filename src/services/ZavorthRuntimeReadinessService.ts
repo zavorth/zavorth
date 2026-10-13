@@ -8,7 +8,7 @@ import type { ZavorthApprovalActionCardsUxSnapshot } from '../contracts/ZavorthA
 import type { ZavorthTransactionLiveExecutorGateContractSnapshot } from '../contracts/ZavorthTransactionLiveExecutorGateContract.js';
 import type { ZavorthMemoryPlaneSnapshot } from './ZavorthMemoryPlaneService.js';
 import { NaturalFirstRunClassifier } from '../runtime/agent/NaturalFirstRunClassifier.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from "../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
 import { ZavorthApprovalActionCardsUxService } from './ZavorthApprovalActionCardsUxService.js';
 import { ZavorthTransactionLiveExecutorGateService } from './ZavorthTransactionLiveExecutorGateService.js';

@@ -44,7 +44,7 @@ import type { ZavorthHookPlaneService } from '../../../../services/ZavorthHookPl
 import type { ZavorthToolSurfaceService } from '../../../../services/ZavorthToolSurfaceService.js';
 import type { NodePairingService } from '../../../../services/NodePairingService.js';
 import type { NodeInvokeService } from '../../../../services/NodeInvokeService.js';
-import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
+import type { ProviderControlPlaneService } from "../../../../domain/providers/application/services/ProviderControlPlaneService.js";
 import type { ZavorthBridgeMobileAccessService } from '../../../../services/ZavorthBridgeMobileAccessService.js';
 import type { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
 import type { RuntimeInstallJourneyService } from '../../../../runtime/access/RuntimeInstallJourneyService.js';

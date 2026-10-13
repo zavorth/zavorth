@@ -14,8 +14,8 @@ import type {
   GatewayUpstreamSyncService,
   AIGatewayUpstreamSyncReport,
 } from '../../../../services/GatewayUpstreamSyncService.js';
-import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
-import type { ProviderDoctorService } from '../../../../services/ProviderDoctorService.js';
+import type { ProviderControlPlaneService } from "../../../../domain/providers/application/services/ProviderControlPlaneService.js";
+import type { ProviderDoctorService } from "../../../../domain/providers/application/services/ProviderDoctorService.js";
 import {
   buildReportSurfaceResponse,
   buildRuntimeSurfaceResponse,

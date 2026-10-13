@@ -12,7 +12,7 @@ import { LlmRoleSurfaceCommands } from '../../../../services/llm/LlmRoleSurfaceC
 import { TaskRouteSurfaceCommands } from '../../../../services/llm/TaskRouteSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
-import { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from "../../../../domain/providers/application/services/ProviderControlPlaneService.js";
 import { ExperienceSkillLearningLoopService } from '../../../../services/ExperienceSkillLearningLoopService.js';
 import {
   AboutYouService,

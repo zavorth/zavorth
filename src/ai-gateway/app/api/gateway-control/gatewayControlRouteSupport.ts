@@ -4,7 +4,7 @@ import {
 } from "../../../../services/ZavorthGatewayRuntimeService.js";
 import { AIGatewayProxyService } from "../../../../services/AIGatewayProxyService.js";
 
-import { ProviderControlPlaneService } from "../../../../services/ProviderControlPlaneService.js";
+import { ProviderControlPlaneService } from "../../../../domain/providers/application/services/ProviderControlPlaneService.js";
 import { PermissionService } from "../../../../services/PermissionService.js";
 import { logger } from '@/shared/utils/logger';
 export type GatewayControlReadResource =

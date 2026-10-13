@@ -15,7 +15,7 @@ jest.mock('../../../apps/zavorth-desktop/src/apiClient', () => ({
 }));
 
 // Mock the backend ModelSelectionService used inside ProviderRuntimeStatus
-jest.mock('../../../src/services/ModelSelectionService.js', () => ({
+jest.mock('../../../src/domain/providers/application/services/ModelSelectionService.js', () => ({
   ModelSelectionService: {
     getInstance: jest.fn().mockReturnValue({
       selectProvider: jest.fn().mockResolvedValue({

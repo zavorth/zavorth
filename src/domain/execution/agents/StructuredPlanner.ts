@@ -11,7 +11,7 @@ import {
 import {
   ProviderStrategyService,
   type ProviderStrategyDecision,
-} from '../../../services/ProviderStrategyService.js';
+} from "../../../domain/providers/application/services/ProviderStrategyService.js";
 import { logger } from '../../../logger.js';
 
 import {

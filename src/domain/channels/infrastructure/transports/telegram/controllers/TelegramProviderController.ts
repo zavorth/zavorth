@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { config } from '../../../../../../config/index.js';
-import { ProviderControlPlaneService } from '../../../../../../services/ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from "../../../../../../domain/providers/application/services/ProviderControlPlaneService.js";
 import { LlmRoleRoutingService } from '../../../../../../services/llm/LlmRoleRoutingService.js';
 import { LlmRoleSurfaceCommands } from '../../../../../../services/llm/LlmRoleSurfaceCommands.js';
 import { LlmRuntimeService } from '../../../../../../services/llm/LlmRuntimeService.js';

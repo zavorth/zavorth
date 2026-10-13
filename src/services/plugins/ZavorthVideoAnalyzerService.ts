@@ -4,7 +4,7 @@ import path from 'path';
 import os from 'os';
 import { BaseTool } from '../../tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/ILlmProvider.js';
-import { getBestProvider, callVisionProvider } from './MultimodalProviderSelector.js';
+import { getBestProvider, callVisionProvider } from '../../domain/providers/infrastructure/llm/MultimodalProviderSelector.js';
 import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';

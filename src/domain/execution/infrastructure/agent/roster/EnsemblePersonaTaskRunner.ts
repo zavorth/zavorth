@@ -4,7 +4,7 @@ import type { ChatMessage, ToolDefinition } from '../../../../../providers/ILlmP
 import type { SwarmRole } from '../../sessions/v2/SwarmOrchestrator.js';
 import type { PersonaIsolationMode } from './PersonaContract.js';
 import type { PersonaTaskRunner, PersonaTaskRunnerInput, PersonaTaskRunnerResult } from './PersonaTaskRunnerContract.js';
-import { ProviderResolutionLadderService } from '../../../../../services/ProviderResolutionLadderService.js';
+import { ProviderResolutionLadderService } from "../../../../../domain/providers/application/services/ProviderResolutionLadderService.js";
 import { EgressNetPolicyGuard } from '../../../../../security/EgressNetPolicyGuard.js';
 import { ZavorthTerminalBackendsService } from '../../../../../services/ZavorthTerminalBackendsService.js';
 import { createGovernedToolProxy } from '../../ToolRuntimeCodeModeEngine.js';

@@ -6,7 +6,7 @@ import {
   ZavorthLlmRuntimeService,
   type ZavorthLlmCallOptions,
   type ZavorthLlmSynthesisResult,
-} from '../../../src/services/ZavorthLlmRuntimeService.js';
+} from "../../../src/domain/providers/application/services/ZavorthLlmRuntimeService.js";
 
 /** Deterministic runtime seam: captures the route options the bridge forced. */
 class OptionsCapturingRuntime extends ZavorthLlmRuntimeService {

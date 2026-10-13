@@ -3,7 +3,7 @@ import { Plan } from '../../../contracts/PlanContract.js';
 import { Task } from '../../../contracts/TaskContract.js';
 import { config, getModelForProvider } from '../../../config/index.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
-import { ProviderResolutionLadderService } from '../../../services/ProviderResolutionLadderService.js';
+import { ProviderResolutionLadderService } from "../../../domain/providers/application/services/ProviderResolutionLadderService.js";
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class UniversalPlanner {

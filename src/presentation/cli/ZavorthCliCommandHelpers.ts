@@ -23,7 +23,7 @@ import { ZavorthGatewayRuntimeService } from '../../services/ZavorthGatewayRunti
 import { ZavorthGatewayLauncherService } from '../../services/ZavorthGatewayLauncherService.js';
 import { GatewayCompatibilityDoctorService } from '../../services/GatewayCompatibilityDoctorService.js';
 import { GatewayUpstreamSyncService } from '../../services/GatewayUpstreamSyncService.js';
-import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from "../../domain/providers/application/services/ProviderControlPlaneService.js";
 import { ModelPickerContractService } from '../../domain/providers/index.js';
 import { OperationsCockpitService } from '../../services/OperationsDashboardService.js';
 import { OperationsHealthService } from '../../services/OperationsHealthService.js';

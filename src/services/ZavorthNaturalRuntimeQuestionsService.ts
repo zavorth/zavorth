@@ -7,7 +7,7 @@ import {
 import type { ZavorthTerminalBackendDescriptor } from '../contracts/ZavorthTerminalBackendsContract.js';
 import { GatewaySpineService } from './GatewaySpineService.js';
 import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from "../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
 import { ZavorthTerminalBackendsService } from './ZavorthTerminalBackendsService.js';
 import { asRecordLike } from '../utils/metadataAccess.js';

@@ -1,9 +1,9 @@
 import { ProviderRuntimeClientFactory } from '../../../../../src/domain/providers/application/services/ProviderRuntimeClientFactory.js';
-import { ResolvedProviderRuntime } from '../../../../../src/services/ModelSelectionService.js';
-import { LocalEncryptedProviderSecretStore } from '../../../../../src/services/ProviderSecretStore.js';
+import { ResolvedProviderRuntime } from "../../../../../src/domain/providers/application/services/ModelSelectionService.js";
+import { LocalEncryptedProviderSecretStore } from "../../../../../src/domain/providers/application/services/ProviderSecretStore.js";
 import { asErrorLike } from '../../../../../src/utils/errorLike';
 
-jest.mock('../../../../../src/services/ProviderSecretStore.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderSecretStore.js', () => {
   return {
     LocalEncryptedProviderSecretStore: {
       getInstance: jest.fn().mockReturnValue({

@@ -1,9 +1,9 @@
 import { ProviderInvocationService } from '../../../../../src/domain/providers/application/services/ProviderInvocationService.js';
-import { ProviderRuntimeRouter } from '../../../../../src/services/ProviderRuntimeRouter.js';
-import { ProviderRuntimeClientFactory } from '../../../../../src/services/ProviderRuntimeClientFactory.js';
+import { ProviderRuntimeRouter } from "../../../../../src/domain/providers/application/services/ProviderRuntimeRouter.js";
+import { ProviderRuntimeClientFactory } from "../../../../../src/domain/providers/application/services/ProviderRuntimeClientFactory.js";
 import { SecurityAuditLogger } from '../../../../../src/services/SecurityAuditLogger.js';
 
-jest.mock('../../../../../src/services/ProviderRuntimeRouter.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderRuntimeRouter.js', () => {
   return {
     ProviderRuntimeRouter: {
       getInstance: jest.fn().mockReturnValue({
@@ -13,7 +13,7 @@ jest.mock('../../../../../src/services/ProviderRuntimeRouter.js', () => {
   };
 });
 
-jest.mock('../../../../../src/services/ProviderRuntimeClientFactory.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderRuntimeClientFactory.js', () => {
   return {
     ProviderRuntimeClientFactory: {
       getInstance: jest.fn().mockReturnValue({

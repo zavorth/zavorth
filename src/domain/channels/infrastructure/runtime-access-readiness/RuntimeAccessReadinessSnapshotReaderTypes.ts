@@ -1,6 +1,6 @@
 import fs from "fs";
 import type { McpCapabilityControlPlaneService } from "../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js";
-import type { ProviderDoctorService } from "../../../../services/ProviderDoctorService.js";
+import type { ProviderDoctorService } from "../../../../domain/providers/application/services/ProviderDoctorService.js";
 
 export type RuntimeAccessReadinessSnapshotReaderOptions = {
   now: () => Date;

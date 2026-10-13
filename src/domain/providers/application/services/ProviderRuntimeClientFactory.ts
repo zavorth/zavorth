@@ -1,5 +1,5 @@
 import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
-import type { ResolvedProviderRuntime } from './ModelSelectionService.js';
+import type { ResolvedProviderRuntime } from '../../../../domain/providers/application/services/ModelSelectionService.js';
 import type {
   ResilientRouteAttempt,
   ResilientRouteBudgetDecision,
@@ -21,7 +21,7 @@ function loadLocalEncryptedProviderSecretStore(): ProviderSecretStoreModule['Loc
   if (typeof dynamicRequire !== 'function') {
     throw new Error('Provider secret store is unavailable: the services root could not be loaded in this process.');
   }
-  return (dynamicRequire('../../../../services/ProviderSecretStore.js') as ProviderSecretStoreModule)
+  return (dynamicRequire('./ProviderSecretStore.js') as ProviderSecretStoreModule)
     .LocalEncryptedProviderSecretStore;
 }
 

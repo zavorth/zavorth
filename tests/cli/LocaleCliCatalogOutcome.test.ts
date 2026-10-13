@@ -8,7 +8,7 @@ import { ZavorthLlmTranslationBridge } from '../../src/services/localization/Zav
 import {
   ZavorthLlmRuntimeService,
   type ZavorthLlmSynthesisResult,
-} from '../../src/services/ZavorthLlmRuntimeService.js';
+} from "../../src/domain/providers/application/services/ZavorthLlmRuntimeService.js";
 
 /**
  * Deterministic runtime stand-in for the injectable runtime seam the bridge

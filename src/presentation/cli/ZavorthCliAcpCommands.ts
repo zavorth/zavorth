@@ -180,8 +180,8 @@ export async function runRuntimeReadinessFix(rawArgs: string[] = []): Promise<nu
 }
 
 export async function runRuntimeReadinessFixProvider(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthProviderLiveProofStoreService } = await import('../../services/ZavorthProviderLiveProofStoreService.js');
-  const { ZavorthProviderReadinessMatrixService } = await import('../../services/ZavorthProviderReadinessMatrixService.js');
+  const { ZavorthProviderLiveProofStoreService } = await import("../../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js");
+  const { ZavorthProviderReadinessMatrixService } = await import("../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js");
   const { ZavorthRuntimeReadinessService } = await import('../../services/ZavorthRuntimeReadinessService.js');
   const asJson = rawArgs.includes('--json');
   const baseService = new ZavorthProviderReadinessMatrixService();

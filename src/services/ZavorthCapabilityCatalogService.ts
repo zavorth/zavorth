@@ -11,7 +11,7 @@ import { IntegrationHubService } from './IntegrationHubService.js';
 import { ZavorthCapabilityActionSurfaceService } from './ZavorthCapabilityActionSurfaceService.js';
 import { ZavorthAgentOperatingSystemService } from './ZavorthAgentOperatingSystemService.js';
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';
-import { ProviderDoctorService } from './ProviderDoctorService.js';
+import { ProviderDoctorService } from '../domain/providers/application/services/ProviderDoctorService.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll' | 'getSummary'>;
 type PlatformCapabilityServiceLike = Pick<PlatformCapabilityService, 'getCapabilities'>;

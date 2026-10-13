@@ -1,7 +1,7 @@
 import { Database } from '../storage/Database.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
 import { AgentWorkspaceConfigService } from './AgentWorkspaceConfigService.js';
-import { ProviderConfigService } from './ProviderConfigService.js';
+import { ProviderConfigService } from "../domain/providers/application/services/ProviderConfigService.js";
 import { SecurityAuditLogger } from './SecurityAuditLogger.js';
 import { logger } from '../logger.js';
 

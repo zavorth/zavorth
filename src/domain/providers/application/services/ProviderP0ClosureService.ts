@@ -9,7 +9,7 @@ import {
   readProviderControlPlaneOps,
   type ReleaseCertificationSnapshotBuilder,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
-import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
+import { ProviderMeshReadinessService } from '../../../../domain/providers/application/services/ProviderMeshReadinessService.js';
 
 type ProviderP0ClosureRuntime = {
   now?: () => Date;

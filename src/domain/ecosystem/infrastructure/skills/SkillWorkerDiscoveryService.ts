@@ -16,7 +16,7 @@ import { detectSource } from '../../skills/marketplace/SkillSourceDetector.js';
 import { WorkerMeshService } from '../../../../services/WorkerMeshService.js';
 import { SkillTrustScoreService } from './SkillTrustScoreService.js';
 import { SkillSearchIndexService } from './SkillSearchIndexService.js';
-import { LlmSkillRankService, type LlmSkillRankChat } from '../../../../services/LlmSkillRankService.js';
+import { LlmSkillRankService, type LlmSkillRankChat } from "../../../../domain/providers/application/services/LlmSkillRankService.js";
 
 export type SkillDiscoveryHit = {
   kind: 'skill';

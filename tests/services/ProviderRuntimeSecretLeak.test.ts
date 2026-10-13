@@ -1,12 +1,12 @@
-import { ModelSelectionService } from '../../src/services/ModelSelectionService.js';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService.js';
-import { ProviderRuntimeClientFactory } from '../../src/services/ProviderRuntimeClientFactory.js';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore.js';
-import { ProviderInvocationService } from '../../src/services/ProviderInvocationService.js';
+import { ModelSelectionService } from "../../src/domain/providers/application/services/ModelSelectionService.js";
+import { ProviderConfigService } from "../../src/domain/providers/application/services/ProviderConfigService.js";
+import { ProviderRuntimeClientFactory } from "../../src/domain/providers/application/services/ProviderRuntimeClientFactory.js";
+import { LocalEncryptedProviderSecretStore } from "../../src/domain/providers/application/services/ProviderSecretStore.js";
+import { ProviderInvocationService } from "../../src/domain/providers/application/services/ProviderInvocationService.js";
 import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
 
 // Mock Config & Store
-jest.mock('../../src/services/ProviderConfigService.js', () => {
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService.js', () => {
   return {
     ProviderConfigService: {
       getInstance: jest.fn().mockReturnValue({
@@ -16,7 +16,7 @@ jest.mock('../../src/services/ProviderConfigService.js', () => {
   };
 });
 
-jest.mock('../../src/services/ProviderSecretStore.js', () => {
+jest.mock('../../src/domain/providers/application/services/ProviderSecretStore.js', () => {
   return {
     LocalEncryptedProviderSecretStore: {
       getInstance: jest.fn().mockReturnValue({

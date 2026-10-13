@@ -13,7 +13,7 @@ import { ZavorthAgentKernelSnapshotService } from './ZavorthAgentKernelSnapshotS
 import { ZavorthProductExcellenceService } from './ZavorthProductExcellenceService.js';
 import { ZavorthChannelLiveCanaryService } from './ZavorthChannelLiveCanaryService.js';
 import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
-import { ZavorthProviderActivationService } from './ZavorthProviderActivationService.js';
+import { ZavorthProviderActivationService } from '../domain/providers/application/services/ZavorthProviderActivationService.js';
 import { logger } from '../logger.js';
 
 type ProductCertificationRuntime = {

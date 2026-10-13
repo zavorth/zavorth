@@ -1,8 +1,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export interface StreamChunk {
   id: string;

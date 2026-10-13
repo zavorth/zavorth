@@ -13,7 +13,7 @@ import {
 import {
   UniversalSkillExpansionService,
   type UniversalSkillExpansionInput,
-} from './UniversalSkillExpansionService.js';
+} from '../domain/ecosystem/application/services/UniversalSkillExpansionService.js';
 
 import type { ZavorthUniversalSkillExpansionSnapshot } from '../contracts/ZavorthUniversalSkillExpansionContract.js';
 

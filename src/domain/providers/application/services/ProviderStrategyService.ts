@@ -8,7 +8,7 @@ import {
   ProviderControlPlaneService,
   type ProviderProfile,
   type ProviderProfileId,
-} from './ProviderControlPlaneService.js';
+} from '../../../../domain/providers/application/services/ProviderControlPlaneService.js';
 
 
 import type { SelectedModelProfile } from '../../../../contracts/ModelPickerContract.js';

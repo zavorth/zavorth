@@ -1,8 +1,8 @@
 import {
   ProviderConfig,
   ProviderConfigService,
-} from './ProviderConfigService.js';
-import { ProviderFallbackPolicyService } from './ProviderFallbackPolicyService.js';
+} from "../domain/providers/application/services/ProviderConfigService.js";
+import { ProviderFallbackPolicyService } from "../domain/providers/application/services/ProviderFallbackPolicyService.js";
 
 import {
   ResilientRouteAttempt,

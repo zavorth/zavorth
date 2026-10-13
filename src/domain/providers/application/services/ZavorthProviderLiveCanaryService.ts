@@ -12,7 +12,7 @@ import {
   type ZavorthProviderLiveCanaryStatus,
 } from '../../../../contracts/ZavorthProviderLiveCanaryContract.js';
 
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from "../../../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 import { ZavorthSubagentRuntimeService } from '../../../../agents/ZavorthSubagentRuntimeService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

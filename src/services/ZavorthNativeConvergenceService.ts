@@ -14,7 +14,7 @@ import {
 
 import { buildZavorthCliRuntimeTuiSnapshot } from '../cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import { ChannelLongTailActivationService } from './ChannelLongTailActivationService.js';
-import { ProviderLongTailActivationService } from './ProviderLongTailActivationService.js';
+import { ProviderLongTailActivationService } from '../domain/providers/application/services/ProviderLongTailActivationService.js';
 import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
 import { ZavorthNativeLearningLoopService } from './ZavorthNativeLearningLoopService.js';

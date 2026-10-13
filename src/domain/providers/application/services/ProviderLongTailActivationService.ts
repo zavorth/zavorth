@@ -22,7 +22,7 @@ import {
   readProviderControlPlaneOps,
   type LiveReadinessSnapshotBuilder,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
-import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
+import { ProviderMeshReadinessService } from '../../../../domain/providers/application/services/ProviderMeshReadinessService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

@@ -1,6 +1,6 @@
 import { DashboardSetupChecklistService } from '../../src/services/DashboardSetupChecklistService.js';
 import { ExecutionBackendPlaybookService } from '../../src/services/ExecutionBackendPlaybookService.js';
-import { ProviderConnectionPlaybookService } from '../../src/services/ProviderConnectionPlaybookService.js';
+import { ProviderConnectionPlaybookService } from "../../src/domain/providers/application/services/ProviderConnectionPlaybookService.js";
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

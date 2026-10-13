@@ -1,7 +1,7 @@
 import { AgentWorkspaceConfig } from './AgentWorkspaceConfigService.js';
 import { WorkspaceRuntimeReadinessIssue } from './WorkspaceRuntimeReadinessService.js';
-import { ProviderConfigService } from './ProviderConfigService.js';
-import { ProviderModelRegistry, type ProviderCapability } from './ProviderModelRegistry.js';
+import { ProviderConfigService } from "../domain/providers/application/services/ProviderConfigService.js";
+import { ProviderModelRegistry, type ProviderCapability } from '../domain/providers/application/services/ProviderModelRegistry.js';
 
 export interface WorkspacePolicyPreview {
   providerId?: string;

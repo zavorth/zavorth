@@ -31,7 +31,7 @@ import {
 import { ProviderHotPathCircuitBreaker } from './ProviderHotPathCircuitBreaker.js';
 import { runPluginOsHook } from "../../../../domain/ecosystem/infrastructure/plugins/PluginOsHookPipelineAccess.js";
 import { isProviderConfigured, resolveProviderDefaultModel } from '../../../../services/providers/catalog/UniversalProviderCatalog.js';
-import { LLMRouterService, type RoutingDecision } from '../../../../services/plugins/LLMRouterService.js';
+import { LLMRouterService, type RoutingDecision } from "../../../../domain/providers/infrastructure/llm/LLMRouterService.js";
 import { DynamicModelCatalogService } from '../../../../services/providers/catalog/DynamicModelCatalogService.js';
 import {
   CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,

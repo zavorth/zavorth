@@ -3,7 +3,7 @@ import {
   EchoHandsService,
   type EchoHandsRequest,
   type EchoHandsResult,
-} from '../../../../services/EchoHandsService.js';
+} from "../../../../domain/ecosystem/application/services/ToolRuntimeHandsService.js";
 
 export type EchoVoiceResult = {
   transcript: string;

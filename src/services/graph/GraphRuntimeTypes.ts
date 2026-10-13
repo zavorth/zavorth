@@ -6,7 +6,7 @@ import type {
 import type { ChatMessage } from '../../providers/ILlmProvider.js';
 import type { ExecutionIntentClassification, ExecutionModeHint } from '../ExecutionIntentClassifierService.js';
 import type { LlmRuntimeService } from '../llm/LlmRuntimeService.js';
-import type { ProviderStrategyDecision } from '../ProviderStrategyService.js';
+import type { ProviderStrategyDecision } from '../../domain/providers/application/services/ProviderStrategyService.js';
 import type { SkillRoutingDecision } from '../../domain/ecosystem/infrastructure/skills/SkillRoutingService.js';
 import type { CostBudgetService } from '../telemetry/CostBudgetService.js';
 import type { TelemetryRuntimeService } from '../telemetry/TelemetryRuntimeService.js';

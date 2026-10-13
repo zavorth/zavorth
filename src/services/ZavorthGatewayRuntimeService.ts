@@ -30,7 +30,7 @@ import type {
   ProviderCatalogEntry,
   ProviderControlPlaneService,
   ProviderProfile,
-} from './ProviderControlPlaneService.js';
+} from '../domain/providers/application/services/ProviderControlPlaneService.js';
 import type { FirstRunOnboardingContractSnapshot } from '../contracts/FirstRunOnboardingContract.js';
 import type { ModelPickerContract } from '../contracts/ModelPickerContract.js';
 import type { WebsitePublicContractSnapshot } from '../contracts/WebsitePublicContract.js';

@@ -26,7 +26,7 @@ import {
 } from '../../../../services/connection/ConnectionSemanticIntrospectionService.js';
 import {
   LocalEncryptedProviderSecretStore,
-} from '../../../../services/ProviderSecretStore.js';
+} from "../../../../domain/providers/application/services/ProviderSecretStore.js";
 import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
 import { createConnectionsAwareLocalizationService } from '../../../../services/localization/connectionsSupport.js';
 import { logger } from '../../../../logger.js';

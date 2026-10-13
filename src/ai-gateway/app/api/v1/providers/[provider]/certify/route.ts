@@ -1,5 +1,5 @@
-import { ZavorthProviderLiveCanaryService } from "../../../../../../../services/ZavorthProviderLiveCanaryService.js";
-import { ZavorthProviderLiveProofStoreService } from "../../../../../../../services/ZavorthProviderLiveProofStoreService.js";
+import { ZavorthProviderLiveCanaryService } from "../../../../../../../domain/providers/application/services/ZavorthProviderLiveCanaryService.js";
+import { ZavorthProviderLiveProofStoreService } from "../../../../../../../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js";
 
 export async function POST(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;

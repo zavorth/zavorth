@@ -1,7 +1,7 @@
-﻿import { ZavorthCapabilityAtlasService } from '../../src/services/ZavorthCapabilityAtlasService.js';
+import { ZavorthCapabilityAtlasService } from '../../src/services/ZavorthCapabilityAtlasService.js';
 import type { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
 import type { SurfacePlatformDescriptor } from '../../src/gateways/ChannelGatewayRegistry.js';
-import type { ZavorthProviderActivationRoute } from '../../src/services/ZavorthProviderActivationService.js';
+import type { ZavorthProviderActivationRoute } from "../../src/domain/providers/application/services/ZavorthProviderActivationService.js";
 import path from 'node:path';
 
 function fakeProviderRoute(overrides: Partial<ZavorthProviderActivationRoute> = {}): ZavorthProviderActivationRoute {

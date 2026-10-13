@@ -8,7 +8,7 @@ import {
 } from '../contracts/ZavorthSmartCommandSurfaceContract.js';
 
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
+import { ZavorthProviderModelCatalogService } from '../domain/providers/application/services/ZavorthProviderModelCatalogService.js';
 import type { ZavorthProviderModelCatalogSnapshot } from '../contracts/ZavorthProviderModelCatalogContract.js';
 import { logger } from '../logger.js';
 

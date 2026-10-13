@@ -14,9 +14,9 @@ import type { ZavorthProviderReadinessMatrixSnapshot } from '../contracts/Zavort
 import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
 import type { CanonicalPublicApiRuntime } from '../api/public/canonical-public-api/types.js';
 import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
-import { ProviderChannelSmokeProofService } from './ProviderChannelSmokeProofService.js';
+import { ProviderChannelSmokeProofService } from "../domain/providers/application/services/ProviderChannelSmokeProofService.js";
 import { ZavorthTerminalBackendsService } from './ZavorthTerminalBackendsService.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from "../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 
 type Runtime = {
   now?: () => Date;

@@ -7,7 +7,7 @@ import { TelemetryRuntimeService } from '../../../../observability/telemetry/Tel
 import { ToolRegistry } from '../../../../tools/ToolRegistry.js';
 import { ExternalAiRelayService } from '../../../../services/ExternalAiRelayService.js';
 import { ZavorthSandboxDebuggerService } from '../../../../services/ZavorthSandboxDebuggerService.js';
-import { ProviderResolutionLadderService } from '../../../../services/ProviderResolutionLadderService.js';
+import { ProviderResolutionLadderService } from "../../../../domain/providers/application/services/ProviderResolutionLadderService.js";
 import { PluginSdkRegistry } from '../../../../plugin-sdk/registry.js';
 import {
   AgentSecurityPolicyEngine,

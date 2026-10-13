@@ -9,7 +9,7 @@ import {
 import type {
   ZavorthProviderReadinessEntry,
 } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from "../../../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 
 type ProviderMatrixLike = Pick<ZavorthProviderReadinessMatrixService, 'buildSnapshot'>;
 

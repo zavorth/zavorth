@@ -96,7 +96,7 @@ import { AgentSelfConfigService } from './AgentSelfConfigService.js';
 import { ArtifactMemoryService } from './ArtifactMemoryService.js';
 import {
   ZavorthLlmBrainService,
-} from '../../../../services/ZavorthLlmBrainService.js';
+} from "../../../../domain/providers/application/services/ZavorthLlmBrainService.js";
 import type { ZavorthLlmBrainSnapshot } from '../../../../contracts/ZavorthLlmBrainContract.js';
 import type { ZavorthNativeAutonomySpineService } from '../../../../services/ZavorthNativeAutonomySpineService.js';
 import { SkillPromotionGate } from "../../../../domain/ecosystem/infrastructure/skills/SkillPromotionGate.js";

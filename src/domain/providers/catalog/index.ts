@@ -12,7 +12,7 @@ export * from './ModelPickerExplainabilityService.js';
 export * from './ModelPickerService.js';
 export * from './ModelProviderExperienceService.js';
 export * from './ModelReasoningVariantService.js';
-export * from './ModelSelectionService.js';
+export * from '../../../domain/providers/application/services/ModelSelectionService.js';
 export * from './ProviderAutoDiscoveryService.js';
 export * from './ProviderCatalogCompat.js';
 export * from './ProviderCatalogContracts.js';

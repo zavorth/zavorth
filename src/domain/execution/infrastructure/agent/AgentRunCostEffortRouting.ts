@@ -24,7 +24,7 @@ import { resolveCheapUserStackHop } from '../../../../services/llm/UserStackCost
 import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from '../../../../services/execution/EffortRouterService.js';
-import { ProviderResolutionLadderService } from '../../../../services/ProviderResolutionLadderService.js';
+import { ProviderResolutionLadderService } from "../../../../domain/providers/application/services/ProviderResolutionLadderService.js";
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

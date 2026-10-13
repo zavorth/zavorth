@@ -1,5 +1,5 @@
-import type { ProviderConfig } from './ProviderConfigService.js';
-import { ProviderCapability, ProviderModelRegistry } from './ProviderModelRegistry.js';
+import type { ProviderConfig } from '../../../../domain/providers/application/services/ProviderConfigService.js';
+import { ProviderCapability, ProviderModelRegistry } from '../../../../domain/providers/application/services/ProviderModelRegistry.js';
 import type { ResilientRoutePolicy } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { logger } from '../../../../logger.js';
 
@@ -19,7 +19,7 @@ function loadProviderConfigService(): ProviderConfigModule['ProviderConfigServic
   if (typeof dynamicRequire !== 'function') {
     throw new Error('Provider config store is unavailable: the services root could not be loaded in this process.');
   }
-  return (dynamicRequire('../../../../services/ProviderConfigService.js') as ProviderConfigModule)
+  return (dynamicRequire('./ProviderConfigService.js') as ProviderConfigModule)
     .ProviderConfigService;
 }
 

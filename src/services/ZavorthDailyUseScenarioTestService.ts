@@ -4,8 +4,8 @@ import path from 'node:path';
 import { config } from '../config/index.js';
 import { ZavorthEnsembleService, type ZavorthEnsembleTrackedSnapshot } from '../agents/ZavorthEnsembleService.js';
 import { ZavorthAgentReviewService, type ZavorthAgentReviewSnapshot } from './ZavorthAgentReviewService.js';
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import { ZavorthSkillCuratorLiveLoopService } from './ZavorthSkillCuratorLiveLoopService.js';
+import { ZavorthProviderModelCatalogService } from '../domain/providers/application/services/ZavorthProviderModelCatalogService.js';
+import { ZavorthSkillCuratorLiveLoopService } from '../domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
 import type { UniversalAgentRun } from '../runtime/agent/index.js';
 
 export const ZAVORTH_DAILY_USE_SCENARIO_TEST_CONTRACT_VERSION =

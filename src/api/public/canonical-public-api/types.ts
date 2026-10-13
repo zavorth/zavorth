@@ -7,14 +7,14 @@ import type { ZavorthSessionPlaneService } from '../../../services/ZavorthSessio
 import type { OperationsHealthService } from '../../../observability/OperationsHealthService.js';
 import type { ZavorthLearningPlaneService } from '../../../services/ZavorthLearningPlaneService.js';
 import type { ZavorthLayeredMemoryService } from '../../../services/ZavorthLayeredMemoryService.js';
-import type { ProviderControlPlaneService } from '../../../services/ProviderControlPlaneService.js';
+import type { ProviderControlPlaneService } from "../../../domain/providers/application/services/ProviderControlPlaneService.js";
 import type { ZavorthChannelMeshService } from '../../../services/ZavorthChannelMeshService.js';
 import type { PermissionService } from '../../../services/PermissionService.js';
 import type { SupervisedExecutionGatewayService } from '../../../services/SupervisedExecutionGatewayService.js';
 import type { WebAppConversationService } from '../../../services/WebAppConversationService.js';
 import type { WebRealtimeService } from '../../../services/WebRealtimeService.js';
 import type { ZavorthChannelActionService } from '../../../services/ZavorthChannelActionService.js';
-import type { ZavorthProviderReadinessMatrixService } from '../../../services/ZavorthProviderReadinessMatrixService.js';
+import type { ZavorthProviderReadinessMatrixService } from "../../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 
 export type CanonicalPublicApiRuntime = {
   getRuntime: () => SharedSurfaceRuntime | null;

@@ -10,7 +10,7 @@ import {
 } from './SkillRecipeService.js';
 import {
   UniversalSkillBridgeRegistryService,
-} from '../../../../services/UniversalSkillBridgeRegistryService.js';
+} from "../../../../domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.js";
 
 
 import type {

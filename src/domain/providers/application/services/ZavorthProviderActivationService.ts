@@ -1,8 +1,8 @@
 import type { ZavorthProviderModelCatalogProvider } from '../../../../contracts/ZavorthProviderModelCatalogContract.js';
-import { ZavorthProviderCapabilityCatalogService } from './ZavorthProviderCapabilityCatalogService.js';
-import { ZavorthProviderLiveProofStoreService } from './ZavorthProviderLiveProofStoreService.js';
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderCapabilityCatalogService } from '../../../../domain/providers/application/services/ZavorthProviderCapabilityCatalogService.js';
+import { ZavorthProviderLiveProofStoreService } from '../../../../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js';
+import { ZavorthProviderModelCatalogService } from '../../../../domain/providers/application/services/ZavorthProviderModelCatalogService.js';
+import { ZavorthProviderReadinessMatrixService } from "../../../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 
 export const ZAVORTH_PROVIDER_ACTIVATION_VERSION = '2026-05-17.provider-activation.v1' as const;
 

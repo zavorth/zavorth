@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { BaseTool } from '../../tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/ILlmProvider.js';
-import { getBestProvider, getAvailableProviders, callAudioProvider } from './MultimodalProviderSelector.js';
+import { getBestProvider, getAvailableProviders, callAudioProvider } from '../../domain/providers/infrastructure/llm/MultimodalProviderSelector.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 

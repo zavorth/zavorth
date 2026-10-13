@@ -18,7 +18,7 @@ import { PluginSdkRegistry } from '../../../../src/plugin-sdk/registry.js';
 import type { PluginContext } from '../../../../src/plugin-sdk/types.js';
 import type { ZavorthPlugin } from '../../../../src/plugin-sdk/types.js';
 import type { PluginManifest } from '../../../../src/plugin-sdk/manifest.js';
-import { ProviderSecretStore } from '../../../../src/services/ProviderSecretStore.js';
+import { ProviderSecretStore } from "../../../../src/domain/providers/application/services/ProviderSecretStore.js";
 import { PackageSecretVault } from '../../../../src/services/package-manifests/PackageSecretVault.js';
 import { PackageSettingsService } from '../../../../src/services/package-manifests/PackageSettingsService.js';
 import { PackageSettingsSqliteStore } from '../../../../src/storage/PackageSettingsSqliteStore.js';

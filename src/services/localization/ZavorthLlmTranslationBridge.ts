@@ -1,5 +1,5 @@
 import type { TranslationProviderBridge } from './ZavorthOnDemandTranslationService.js';
-import { ZavorthLlmRuntimeService } from '../ZavorthLlmRuntimeService.js';
+import { ZavorthLlmRuntimeService } from '../../domain/providers/application/services/ZavorthLlmRuntimeService.js';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';

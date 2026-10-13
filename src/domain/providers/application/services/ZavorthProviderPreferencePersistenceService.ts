@@ -15,7 +15,7 @@ import { logger } from '../../../../logger.js';
 import {
 ZavorthProviderSelectionUxService,
   type ZavorthProviderSelectionUxInput,
-} from './ZavorthProviderSelectionUxService.js';
+} from '../../../../domain/providers/application/services/ZavorthProviderSelectionUxService.js';
 
 export type ZavorthProviderPreferencePersistenceInput = ZavorthProviderSelectionUxInput & {
   providerId?: string | null;

@@ -1,6 +1,6 @@
 import { logger } from '../../../../logger.js';
-import type { ProviderRuntimeRequest } from './ModelSelectionService.js';
-import type { ProviderInvocationResult } from './ProviderRuntimeClientFactory.js';
+import type { ProviderRuntimeRequest } from '../../../../domain/providers/application/services/ModelSelectionService.js';
+import type { ProviderInvocationResult } from '../../../../domain/providers/application/services/ProviderRuntimeClientFactory.js';
 import {
   readProviderControlPlaneOps,
   type ResolvedProviderRuntimeRoute,

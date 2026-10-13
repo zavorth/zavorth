@@ -1,4 +1,4 @@
-import { LocalEncryptedProviderSecretStore, type ProviderSecretStore } from '../ProviderSecretStore.js';
+import { LocalEncryptedProviderSecretStore, type ProviderSecretStore } from '../../domain/providers/application/services/ProviderSecretStore.js';
 
 export const VAULT_REF_PREFIX = 'vault://';
 

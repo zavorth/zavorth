@@ -3,10 +3,10 @@ import { defaultLlmRuntimeTelemetryService } from '../../../../services/llm/LlmR
 import { ZavorthActiveMissionUxService } from '../../../../services/ZavorthActiveMissionUxService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../../../services/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthControlProviderCockpitService } from '../../../../services/ZavorthControlProviderCockpitService.js';
-import { ZavorthProviderActivationService } from '../../../../services/ZavorthProviderActivationService.js';
-import { ZavorthProviderModelCatalogService } from '../../../../services/ZavorthProviderModelCatalogService.js';
-import { ZavorthProviderPreferencePersistenceService } from '../../../../services/ZavorthProviderPreferencePersistenceService.js';
-import { ZavorthProviderSelectionUxService } from '../../../../services/ZavorthProviderSelectionUxService.js';
+import { ZavorthProviderActivationService } from "../../../../domain/providers/application/services/ZavorthProviderActivationService.js";
+import { ZavorthProviderModelCatalogService } from "../../../../domain/providers/application/services/ZavorthProviderModelCatalogService.js";
+import { ZavorthProviderPreferencePersistenceService } from "../../../../domain/providers/application/services/ZavorthProviderPreferencePersistenceService.js";
+import { ZavorthProviderSelectionUxService } from "../../../../domain/providers/application/services/ZavorthProviderSelectionUxService.js";
 import { ZavorthSensitiveActionFlowUxService } from '../../../../services/ZavorthSensitiveActionFlowUxService.js';
 import { ZavorthVisualReceiptUxService } from '../../../../services/ZavorthVisualReceiptUxService.js';
 import { ZavorthControlContractAdapterService } from '../../../../services/ZavorthControlContractAdapterService.js';

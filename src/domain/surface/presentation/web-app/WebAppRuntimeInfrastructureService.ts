@@ -23,7 +23,7 @@ import { GatewaySessionLedgerService } from '../../../../services/GatewaySession
 import { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
 import { MemoryService } from '../../../../services/MemoryService.js';
 import type { OperationsHealthService } from '../../../../observability/OperationsHealthService.js';
-import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
+import type { ProviderControlPlaneService } from "../../../../domain/providers/application/services/ProviderControlPlaneService.js";
 import type { SharedSurfaceRuntime } from '../../../../orchestrator/SurfaceRuntime.js';
 import { SurfaceTaskDispatchService } from '../../../../orchestrator/SurfaceTaskDispatchService.js';
 import { WebRealtimeService } from '../../../../services/WebRealtimeService.js';

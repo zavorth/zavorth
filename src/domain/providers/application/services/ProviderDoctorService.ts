@@ -6,7 +6,7 @@ import {
   type ProviderCatalogEntry,
   type ProviderProfile,
   type ProviderProfileRecommendation,
-} from './ProviderControlPlaneService.js';
+} from '../../../../domain/providers/application/services/ProviderControlPlaneService.js';
 
 export type ProviderDoctorReport = {
   activeProviderName: string;

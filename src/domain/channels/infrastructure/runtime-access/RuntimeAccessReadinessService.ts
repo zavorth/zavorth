@@ -4,7 +4,7 @@ import https from 'https';
 import path from 'path';
 import { config } from '../../../../config/index.js';
 import { McpCapabilityControlPlaneService } from '../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
-import { ProviderDoctorService } from '../../../../services/ProviderDoctorService.js';
+import { ProviderDoctorService } from "../../../../domain/providers/application/services/ProviderDoctorService.js";
 import { DiscordGatewayRepairFlowService } from '../../../../services/DiscordGatewayRepairFlowService.js';
 import { GatewayHealthRenewalService } from '../../../../services/GatewayHealthRenewalService.js';
 import { RuntimeAccessReadinessReportService } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessReportService.js';

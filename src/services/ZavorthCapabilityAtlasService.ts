@@ -17,7 +17,7 @@ import {
   type ChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
 } from '../gateways/ChannelGatewayRegistry.js';
-import type { ZavorthProviderActivationRoute } from './ZavorthProviderActivationService.js';
+import type { ZavorthProviderActivationRoute } from '../domain/providers/application/services/ZavorthProviderActivationService.js';
 import type {
   RuntimeCapabilityStateRecord,
 } from './lifecycle/RuntimeCapabilityStateTracker.js';

@@ -47,7 +47,7 @@ export async function runCapabilityAtlas(root: string, args: string[]): Promise<
 
 async function resolveProviderActivationRoutes() {
   try {
-    const { ZavorthProviderActivationService } = await import('../../../services/ZavorthProviderActivationService.js');
+    const { ZavorthProviderActivationService } = await import("../../../domain/providers/application/services/ZavorthProviderActivationService.js");
     const snapshot = await new ZavorthProviderActivationService().buildSnapshot();
     return snapshot.routes;
   } catch {

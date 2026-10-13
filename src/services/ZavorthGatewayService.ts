@@ -36,7 +36,7 @@ import { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
 import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import { ZavorthToolSurfaceService } from './ZavorthToolSurfaceService.js';
-import { ProviderControlPlaneService } from './ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from '../domain/providers/application/services/ProviderControlPlaneService.js';
 import {
   OperationsHealthService,
   type OperationsHealthSnapshot,

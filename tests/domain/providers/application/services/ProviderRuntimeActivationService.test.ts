@@ -7,7 +7,7 @@ import { ProviderFactory } from '../../../../../src/providers/ProviderFactory.js
 
 import { LiveReadinessService } from '../../../../../src/services/LiveReadinessService.js';
 import { ProviderRuntimeActivationService } from '../../../../../src/domain/providers/application/services/ProviderRuntimeActivationService.js';
-import { ZavorthProviderReadinessMatrixService } from '../../../../../src/services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from "../../../../../src/domain/providers/application/services/ZavorthProviderReadinessMatrixService.js";
 
 const response = (payload: Record<string, unknown>, init: { status?: number } = {}) =>
   new Response(JSON.stringify(payload), {

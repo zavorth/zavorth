@@ -1,12 +1,12 @@
 import { logger } from '../logger.js';
-import { LLMRouterService } from '../services/plugins/LLMRouterService.js';
+import { LLMRouterService } from "../domain/providers/infrastructure/llm/LLMRouterService.js";
 import { ContextCompressorService } from '../services/plugins/ContextCompressorService.js';
-import { ReasoningEffortService } from '../services/plugins/ReasoningEffortService.js';
-import { PromptCacheService } from '../services/plugins/PromptCacheService.js';
-import { LLMSelfEditContextService } from '../services/plugins/LLMSelfEditContextService.js';
-import { LLMModelSwitcherService } from '../services/plugins/LLMModelSwitcherService.js';
-import { LLMDriftDetectorService } from '../services/plugins/LLMDriftDetectorService.js';
-import { StreamingLLMService } from '../services/plugins/StreamingLLMService.js';
+import { ReasoningEffortService } from "../domain/providers/infrastructure/llm/ReasoningEffortService.js";
+import { PromptCacheService } from "../domain/providers/infrastructure/llm/PromptCacheService.js";
+import { LLMSelfEditContextService } from "../domain/providers/infrastructure/llm/LLMSelfEditContextService.js";
+import { LLMModelSwitcherService } from "../domain/providers/infrastructure/llm/LLMModelSwitcherService.js";
+import { LLMDriftDetectorService } from "../domain/providers/infrastructure/llm/LLMDriftDetectorService.js";
+import { StreamingLLMService } from "../domain/providers/infrastructure/llm/StreamingLLMService.js";
 import { DynamicModelCatalogService } from '../services/providers/catalog/DynamicModelCatalogService.js';
 
 export function createLLMRouterService(): LLMRouterService {

@@ -1,5 +1,5 @@
 import { ModelSelectionService } from '../../../../../src/domain/providers/application/services/ModelSelectionService.js';
-import { ProviderConfigService } from '../../../../../src/services/ProviderConfigService.js';
+import { ProviderConfigService } from "../../../../../src/domain/providers/application/services/ProviderConfigService.js";
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 // Mock ProviderConfigService
-jest.mock('../../../../../src/services/ProviderConfigService.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderConfigService.js', () => {
   return {
     ProviderConfigService: {
       getInstance: jest.fn().mockReturnValue({

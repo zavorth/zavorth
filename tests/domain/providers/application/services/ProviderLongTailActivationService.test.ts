@@ -6,7 +6,7 @@ import { ProviderFactory } from '../../../../../src/providers/ProviderFactory.js
 
 import { LiveReadinessService } from '../../../../../src/services/LiveReadinessService.js';
 import { ProviderLongTailActivationService } from '../../../../../src/domain/providers/application/services/ProviderLongTailActivationService.js';
-import { ProviderMeshReadinessService } from '../../../../../src/services/ProviderMeshReadinessService.js';
+import { ProviderMeshReadinessService } from "../../../../../src/domain/providers/application/services/ProviderMeshReadinessService.js";
 
 const response = (payload: Record<string, unknown>, init: { status?: number } = {}) =>
   new Response(JSON.stringify(payload), {

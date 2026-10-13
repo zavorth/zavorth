@@ -14,7 +14,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ZavorthPackageManifestValidator } from '../../../src/contracts/package/ZavorthPackageManifestValidator.js';
 import type { ZavorthPackageManifest } from '../../../src/contracts/package/ZavorthPackageManifest.js';
-import { ProviderSecretStore } from '../../../src/services/ProviderSecretStore.js';
+import { ProviderSecretStore } from "../../../src/domain/providers/application/services/ProviderSecretStore.js";
 import { PackageSecretVault } from '../../../src/services/package-manifests/PackageSecretVault.js';
 import { PackageSettingsService, type PackageSettingsForm } from '../../../src/services/package-manifests/PackageSettingsService.js';
 import { PackageSettingsSqliteStore } from '../../../src/storage/PackageSettingsSqliteStore.js';

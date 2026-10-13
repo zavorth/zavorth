@@ -14,7 +14,7 @@ import {
   readProviderControlPlaneOps,
   type ChannelMeshConsistencySnapshotBuilder,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
-import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
+import { ProviderMeshReadinessService } from '../../../../domain/providers/application/services/ProviderMeshReadinessService.js';
 
 type ProviderChannelSmokeProofRuntime = {
   now?: () => Date;

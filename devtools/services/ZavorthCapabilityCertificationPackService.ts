@@ -14,7 +14,7 @@ import {
 
 import { ZavorthCliTuiPolishService } from '../../src/services/ZavorthCliTuiPolishService.js';
 import { ZavorthControlVisualQaService } from '../../src/services/ZavorthControlVisualQaService.js';
-import { ZavorthSkillCuratorLiveLoopService } from '../../src/services/ZavorthSkillCuratorLiveLoopService.js';
+import { ZavorthSkillCuratorLiveLoopService } from '../../src/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
 import { ZavorthSkillEcosystemPackService } from '../../src/services/ZavorthSkillEcosystemPackService.js';
 import { ZavorthMaturityService } from '../../src/services/ZavorthMaturityService.js';
 

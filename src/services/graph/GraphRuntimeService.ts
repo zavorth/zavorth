@@ -11,7 +11,7 @@ import {
 import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.js';
 import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierService.js';
 import type { LlmRunOptions, LlmRuntimeService } from '../llm/LlmRuntimeService.js';
-import { ProviderStrategyService } from '../ProviderStrategyService.js';
+import { ProviderStrategyService } from '../../domain/providers/application/services/ProviderStrategyService.js';
 import { SkillRoutingService } from '../../domain/ecosystem/infrastructure/skills/SkillRoutingService.js';
 import { CostBudgetService } from '../telemetry/CostBudgetService.js';
 import { TelemetryRuntimeService } from '../telemetry/TelemetryRuntimeService.js';

@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { logger } from '../../logger.js';
-import { selectModel } from '../../providers/selection/index.js';
-import type { CapabilityFilter } from '../../providers/selection/index.js';
+import { logger } from '../../../../logger.js';
+import { selectModel } from '../../../../providers/selection/index.js';
+import type { CapabilityFilter } from '../../../../providers/selection/index.js';
 
 export interface MultimodalProvider {
   id: string;

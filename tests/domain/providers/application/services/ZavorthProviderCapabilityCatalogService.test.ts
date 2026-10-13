@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthProviderModelCatalogService } from '../../../../../src/services/ZavorthProviderModelCatalogService.js';
+import { ZavorthProviderModelCatalogService } from "../../../../../src/domain/providers/application/services/ZavorthProviderModelCatalogService.js";
 import { ZavorthProviderCapabilityCatalogService } from '../../../../../src/domain/providers/application/services/ZavorthProviderCapabilityCatalogService.js';
 
 describe('ZavorthProviderCapabilityCatalogService', () => {

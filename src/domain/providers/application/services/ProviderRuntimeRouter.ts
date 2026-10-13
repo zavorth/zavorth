@@ -1,4 +1,4 @@
-import type { ProviderRuntimeRequest, ResolvedProviderRuntime } from './ModelSelectionService.js';
+import type { ProviderRuntimeRequest, ResolvedProviderRuntime } from '../../../../domain/providers/application/services/ModelSelectionService.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
@@ -25,7 +25,7 @@ function loadServicesModule<TModule>(specifier: string): TModule {
 }
 
 function loadModelSelectionService(): ModelSelectionModule['ModelSelectionService'] {
-  return loadServicesModule<ModelSelectionModule>('../../../../services/ModelSelectionService.js').ModelSelectionService;
+  return loadServicesModule<ModelSelectionModule>('./ModelSelectionService.js').ModelSelectionService;
 }
 
 function loadAgentWorkspaceConfigService(): AgentWorkspaceConfigModule['AgentWorkspaceConfigService'] {

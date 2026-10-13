@@ -12,8 +12,8 @@ import type {
   ProviderControlPlaneSelection,
   ProviderProfile,
   ProviderProfileSelection,
-} from '../../../services/ProviderControlPlaneService.js';
-import { ProviderControlPlaneService } from '../../../services/ProviderControlPlaneService.js';
+} from "../../../domain/providers/application/services/ProviderControlPlaneService.js";
+import { ProviderControlPlaneService } from "../../../domain/providers/application/services/ProviderControlPlaneService.js";
 
 import {
   buildProviderCatalogContract,

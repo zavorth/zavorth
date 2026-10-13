@@ -1,7 +1,7 @@
 import { ProviderRuntimeRouter } from '../../../../../src/domain/providers/application/services/ProviderRuntimeRouter.js';
-import { ModelSelectionService } from '../../../../../src/services/ModelSelectionService.js';
+import { ModelSelectionService } from "../../../../../src/domain/providers/application/services/ModelSelectionService.js";
 
-jest.mock('../../../../../src/services/ModelSelectionService.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ModelSelectionService.js', () => {
   return {
     ModelSelectionService: {
       getInstance: jest.fn().mockReturnValue({

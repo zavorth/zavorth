@@ -4,7 +4,7 @@ import { SecurityAuditLogger } from './SecurityAuditLogger.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
 import { AgentWorkspaceConfigService } from './AgentWorkspaceConfigService.js';
 import { WorkspaceRuntimeReadinessService } from './WorkspaceRuntimeReadinessService.js';
-import { ProviderConfigService } from './ProviderConfigService.js';
+import { ProviderConfigService } from "../domain/providers/application/services/ProviderConfigService.js";
 import { ErrorNormalizationService } from './ErrorNormalizationService.js';
 import { logger } from '../logger.js';
 

@@ -39,8 +39,8 @@ import type { NodeCapabilityService } from "../../../../../services/NodeCapabili
 import type { NodeDeviceProfileService } from "../../../../../services/NodeDeviceProfileService.js";
 import type { NodeInvokeService } from "../../../../../services/NodeInvokeService.js";
 import type { NodePairingService } from "../../../../../services/NodePairingService.js";
-import type { ProviderControlPlaneService } from "../../../../../services/ProviderControlPlaneService.js";
-import type { ProviderDoctorService } from "../../../../../services/ProviderDoctorService.js";
+import type { ProviderControlPlaneService } from "../../../../../domain/providers/application/services/ProviderControlPlaneService.js";
+import type { ProviderDoctorService } from "../../../../../domain/providers/application/services/ProviderDoctorService.js";
 import type { CodexRemoteControlPlaneService } from "../../../../../services/CodexRemoteControlPlaneService.js";
 import type { CodexRemoteActionService } from "../../../../../services/CodexRemoteActionService.js";
 import type { CodexRemoteReadModelService } from "../../../../../services/CodexRemoteReadModelService.js";

@@ -19,8 +19,8 @@ import { FileDocumentDiffLivePlaneService } from './FileDocumentDiffLivePlaneSer
 import { LiveReadinessService } from './LiveReadinessService.js';
 import { MediaGenerationLivePlaneService } from './MediaGenerationLivePlaneService.js';
 import { MemoryArtifactsRuntimeLiveClosureService } from './MemoryArtifactsRuntimeLiveClosureService.js';
-import { ProviderLongTailActivationService } from './ProviderLongTailActivationService.js';
-import { ProviderRuntimeActivationService } from './ProviderRuntimeActivationService.js';
+import { ProviderLongTailActivationService } from '../domain/providers/application/services/ProviderLongTailActivationService.js';
+import { ProviderRuntimeActivationService } from '../domain/providers/application/services/ProviderRuntimeActivationService.js';
 import { SatelliteDeviceLivePlaneService } from './WebRemoteDeviceLivePlaneService.js';
 import { SpeechVoiceLivePlaneService } from './SpeechVoiceLivePlaneService.js';
 import { WebResearchLivePlaneService } from './WebResearchLivePlaneService.js';

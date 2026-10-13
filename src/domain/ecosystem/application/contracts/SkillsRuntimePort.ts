@@ -8,7 +8,7 @@
  * directly from this context; no legacy root is ever reached.
  */
 
-import { UniversalSkillBridgeRegistryService } from '../services/UniversalSkillBridgeRegistryService.js';
+import { UniversalSkillBridgeRegistryService } from "../../../../domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.js";
 import { SkillSourceRegistryService } from '../../infrastructure/skills/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../infrastructure/skills/SkillTrustPolicyService.js';
 
