@@ -106,162 +106,56 @@ export interface SlotConfig {
   side: number;
 }
 
+export interface SlotConfig {
+  x: number;
+  y: number;
+  radius: number;
+  role: SubagentRole;
+  side: number;
+}
+
+/**
+ * Polar swarm layout: subagents orbit the main orb on a uniform angular
+ * distribution around the orb's own radius — no screen-space rails. The ring
+ * breathes slowly (`tSec` phase, 0.35 rad/step per second) and is vertically
+ * squashed (0.72) so it reads as an ellipse hugging the body. Radii stay
+ * clamped to the caller's canvas side (`cx`/`cy` act as center-of-bounds) so
+ * small hosts (the dynamic island's ~97px canvas scaled into SWARM space)
+ * never spill a drone past the edges. `tSec` defaults to 0, yielding a
+ * deterministic static polar ring for legacy callers.
+ */
 export function computeSubagentSlots(
   count: number,
   cx: number,
   cy: number,
-  _R: number,
-  hasBadge: boolean,
+  R: number,
+  _hasBadge: boolean,
+  tSec = 0,
 ): SlotConfig[] {
   const slots: SlotConfig[] = [];
   if (count <= 0) return slots;
 
-  if (count === 1) {
+  const tierRadius = count <= 6 ? 13.5 : count <= 16 ? 9.8 : 7.0;
+  const phase = tSec * 0.35;
+  // 1px safety margin: the clamp must land strictly inside the host bounds,
+  // never exactly on the edge (float boundary reads as a 1-frame crop).
+  const maxOrbitX = cx - tierRadius - 1;
+  const maxOrbitY = cy - tierRadius - 1;
+  const orbitRx = Math.min(R * 1.55, Math.max(R + tierRadius, maxOrbitX));
+  const orbitRy = Math.min(
+    R * 1.55 * 0.72,
+    Math.max((R + tierRadius) * 0.72, maxOrbitY),
+  );
+
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + phase;
+    const cos = Math.cos(angle);
     slots.push({
-      x: cx + 88,
-      y: cy - 40,
-      radius: 15.5,
-      role: SUBAGENT_ROLES[1],
-      side: 1,
-    });
-    return slots;
-  }
-
-  if (count === 2) {
-    const evadeX = hasBadge ? -16 : 0;
-    const evadeY = hasBadge ? 18 : 0;
-    slots.push({
-      x: cx - 88 + evadeX,
-      y: cy - 40 + evadeY,
-      radius: 15.5,
-      role: SUBAGENT_ROLES[0],
-      side: -1,
-    });
-    slots.push({
-      x: cx + 88,
-      y: cy - 40,
-      radius: 15.5,
-      role: SUBAGENT_ROLES[1],
-      side: 1,
-    });
-    return slots;
-  }
-
-  if (count <= 6) {
-    const leftCount = Math.ceil(count / 2);
-    const rightCount = Math.floor(count / 2);
-
-    for (let i = 0; i < leftCount; i++) {
-      const vOffset = (i - (leftCount - 1) / 2) * 36;
-      const isTop = i === 0 && leftCount >= 2;
-      const evadeX = hasBadge && isTop ? -16 : 0;
-      const evadeY = hasBadge && isTop ? 16 : 0;
-
-      slots.push({
-        x: cx - 90 - (i % 2 === 1 ? 6 : 0) + evadeX,
-        y: cy - 18 + vOffset + evadeY,
-        radius: 13.5,
-        role: SUBAGENT_ROLES[i % SUBAGENT_ROLES.length],
-        side: -1,
-      });
-    }
-
-    for (let i = 0; i < rightCount; i++) {
-      const vOffset = (i - (rightCount - 1) / 2) * 36;
-      slots.push({
-        x: cx + 90 + (i % 2 === 1 ? 6 : 0),
-        y: cy - 18 + vOffset,
-        radius: 13.5,
-        role: SUBAGENT_ROLES[(i + 1) % SUBAGENT_ROLES.length],
-        side: 1,
-      });
-    }
-    return slots;
-  }
-
-  if (count <= 16) {
-    const leftCount = Math.ceil(count / 2);
-    const rightCount = Math.floor(count / 2);
-    const radius = 9.8;
-
-    for (let i = 0; i < leftCount; i++) {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const rows = Math.ceil(leftCount / 2);
-      const vOffset = (row - (rows - 1) / 2) * 26;
-      const baseX = col === 0 ? cx - 84 : cx - 105;
-      const baseY = cy - 14 + vOffset;
-      const evadeX = hasBadge && baseY < cy - 25 ? -14 : 0;
-      const evadeY = hasBadge && baseY < cy - 25 ? 14 : 0;
-
-      slots.push({
-        x: baseX + evadeX,
-        y: baseY + evadeY,
-        radius,
-        role: SUBAGENT_ROLES[i % SUBAGENT_ROLES.length],
-        side: -1,
-      });
-    }
-
-    for (let i = 0; i < rightCount; i++) {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const rows = Math.ceil(rightCount / 2);
-      const vOffset = (row - (rows - 1) / 2) * 26;
-      const baseX = col === 0 ? cx + 84 : cx + 105;
-      const baseY = cy - 14 + vOffset;
-
-      slots.push({
-        x: baseX,
-        y: baseY,
-        radius,
-        role: SUBAGENT_ROLES[(i + 1) % SUBAGENT_ROLES.length],
-        side: 1,
-      });
-    }
-    return slots;
-  }
-
-  // High-Density Constellation Fleet (17 to 32)
-  const leftCount = Math.ceil(count / 2);
-  const rightCount = Math.floor(count / 2);
-  const radius = 7.0;
-
-  for (let i = 0; i < leftCount; i++) {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const rows = Math.ceil(leftCount / 3);
-    const vOffset = (row - (rows - 1) / 2) * 17;
-    const colXs = [cx - 78, cx - 94, cx - 110];
-    const baseX = colXs[col];
-    const baseY = cy - 12 + vOffset;
-    const evadeX = hasBadge && baseY < cy - 30 ? -12 : 0;
-    const evadeY = hasBadge && baseY < cy - 30 ? 12 : 0;
-
-    slots.push({
-      x: baseX + evadeX,
-      y: baseY + evadeY,
-      radius,
+      x: cx + cos * orbitRx,
+      y: cy + Math.sin(angle) * orbitRy,
+      radius: tierRadius,
       role: SUBAGENT_ROLES[i % SUBAGENT_ROLES.length],
-      side: -1,
-    });
-  }
-
-  for (let i = 0; i < rightCount; i++) {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const rows = Math.ceil(rightCount / 3);
-    const vOffset = (row - (rows - 1) / 2) * 17;
-    const colXs = [cx + 78, cx + 94, cx + 110];
-    const baseX = colXs[col];
-    const baseY = cy - 12 + vOffset;
-
-    slots.push({
-      x: baseX,
-      y: baseY,
-      radius,
-      role: SUBAGENT_ROLES[(i + 1) % SUBAGENT_ROLES.length],
-      side: 1,
+      side: cos >= 0 ? 1 : -1,
     });
   }
   return slots;
@@ -295,6 +189,53 @@ export function hexRgb(hex: string): [number, number, number] {
 
 export function rgba(c: [number, number, number], a: number = 1): string {
   return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+}
+
+/** Fail-closed 6-digit hex parser for skin shading derivation. */
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const match = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
+  if (!match) return null;
+  const v = parseInt(match[1], 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+/**
+ * Per-skin volumetric shading, derived (not contracted): the island's skin
+ * contract carries no fresnel/subsurface channels, so the engine extracts
+ * them from the palette itself. `strength` is the chromaticity of the deepest
+ * base stop — neutral/ceramic decks stay at 0 and keep the legacy flat-light
+ * look exactly, while tinted transient skins get rim + subsurface volume.
+ */
+interface SkinShading {
+  strength: number;
+  fresnel: string;
+  subsurface: string;
+}
+
+const NEUTRAL_SKIN_SHADING: SkinShading = { strength: 0, fresnel: 'rgba(0,0,0,0)', subsurface: 'rgba(0,0,0,0)' };
+
+function deriveSkinShading(palette: OrbSkin): SkinShading {
+  const baseDeep = parseHexRgb(palette.base[3]);
+  if (!baseDeep) return NEUTRAL_SKIN_SHADING;
+  // Saturation alone is not enough: light tinted decks (resting emerald reads
+  // #A7F3D0) have channel spread but stay luminous. Real tint strength needs
+  // BOTH channel spread and depth, so the resting orb keeps its legacy look.
+  const spread = Math.max(...baseDeep) - Math.min(...baseDeep);
+  const lum = 0.2126 * baseDeep[0] + 0.7152 * baseDeep[1] + 0.0722 * baseDeep[2];
+  const strength = clamp((spread - 40) / 90, 0, 1) * clamp((180 - lum) / 90, 0, 1);
+  if (strength <= 0) return NEUTRAL_SKIN_SHADING;
+
+  const rimRgb: [number, number, number] = [
+    Math.round(baseDeep[0] * 0.55),
+    Math.round(baseDeep[1] * 0.55),
+    Math.round(baseDeep[2] * 0.55),
+  ];
+  const glowRgb = parseHexRgb(palette.glow) ?? baseDeep;
+  return {
+    strength,
+    fresnel: rgba(rimRgb, 0.55 * strength),
+    subsurface: rgba(glowRgb, 0.35 * strength),
+  };
 }
 
 export function roundRectPath(
@@ -676,6 +617,11 @@ export class AegisOrbBot {
   subagents: ZavorthSubagent[] = [];
   subagentIdCounter = 0;
   subagentCount = 0;
+  /** Last center the body was DRAWN at — the fleet anchors to this, not to
+   *  an independently-recomputed center, so ring and orb never drift apart. */
+  private orbCenterX: number | null = null;
+  private orbCenterY: number | null = null;
+  private skinShading: SkinShading = NEUTRAL_SKIN_SHADING;
   smoothedSwarmCount = 0;
   assimilationPulses: AssimilationPulse[] = [];
   lastAssimilation = performance.now();
@@ -708,6 +654,7 @@ export class AegisOrbBot {
     this.x = ctx || ({} as CanvasRenderingContext2D);
     this.tg = { ...this.s };
     this.palette = ZAVORTH_ORB_SKINS[skinKey] || ZAVORTH_ORB_SKINS.emerald;
+    this.skinShading = deriveSkinShading(this.palette);
     this.t0 = performance.now() - Math.random() * 5000;
     this.nextBlink = performance.now() + 1800 + Math.random() * 2000;
   }
@@ -715,12 +662,14 @@ export class AegisOrbBot {
   setSkin(skinKey: string): void {
     if (ZAVORTH_ORB_SKINS[skinKey]) {
       this.palette = ZAVORTH_ORB_SKINS[skinKey];
+      this.skinShading = deriveSkinShading(this.palette);
     }
   }
 
   setSkinDefinition(skin: OrbSkin): void {
     if (!isOrbSkinShape(skin)) return;
     this.palette = skin;
+    this.skinShading = deriveSkinShading(skin);
   }
 
   anim(p: string, keys: [number, number, (t: number) => number][], after?: () => void): void {
@@ -958,9 +907,16 @@ export class AegisOrbBot {
       const W = this.c.width;
       const H = this.c.height;
       const R = W * 0.33;
-      const cx = W / 2;
-      const cy = H / 2;
-      const initialSlots = computeSubagentSlots(targetCount, cx, cy, R, this.badge !== null);
+      const cx = this.orbCenterX ?? W / 2;
+      const cy = this.orbCenterY ?? H / 2;
+      const initialSlots = computeSubagentSlots(
+        targetCount,
+        cx,
+        cy,
+        R,
+        this.badge !== null,
+        performance.now() / 1000,
+      );
 
       for (let i = 0; i < diff; i++) {
         const slotIdx = active.length + i;
@@ -1060,15 +1016,24 @@ export class AegisOrbBot {
       if (c.sweat && Math.random() < 0.5) this.emit('sweat', 1);
     }
 
-    // Update fleet
+    // Update fleet — anchored at the last DRAWN orb center so the ring and
+    // the body share one origin (previously tick used H/2 while draw added
+    // particleOverhang/2, offsetting the swarm above the mascot).
     const W = this.c.width;
     const H = this.c.height;
     const R = W * 0.33;
-    const cx = W / 2 + s.ox * R + this.dragOffset.x;
-    const cy = H / 2 + s.oy * R + R * 0.04 + this.dragOffset.y;
+    const cx = this.orbCenterX ?? W / 2 + s.ox * R + this.dragOffset.x;
+    const cy = this.orbCenterY ?? H / 2 + s.oy * R + R * 0.04 + this.dragOffset.y;
 
     const activeSubagents = this.subagents.filter((sub) => sub.state === 'active');
-    const activeSlots = computeSubagentSlots(activeSubagents.length, cx, cy, R, this.badge !== null);
+    const activeSlots = computeSubagentSlots(
+      activeSubagents.length,
+      cx,
+      cy,
+      R,
+      this.badge !== null,
+      n / 1000,
+    );
 
     activeSubagents.forEach((sub, idx) => {
       if (activeSlots[idx]) {
@@ -1115,6 +1080,10 @@ export class AegisOrbBot {
     const R = W * 0.3;
     const cx = W / 2 + s.ox * R + this.dragOffset.x;
     const cy = H / 2 + this.particleOverhang / 2 + s.oy * R + R * 0.04 + this.dragOffset.y;
+    // Single source of truth: the fleet (tick) orbits exactly where the body
+    // is drawn (overhang included) — no tick-vs-draw center skew.
+    this.orbCenterX = cx;
+    this.orbCenterY = cy;
     const col = this.col;
     const rollT = s.roll || 0;
 
@@ -1217,6 +1186,30 @@ export class AegisOrbBot {
     x.fillStyle = gBase;
     x.fill(spherePath);
 
+    // 4b. Fresnel rim + subsurface bloom — chromatic skins only. Neutral
+    // decks have strength 0 and render exactly the legacy flat-light sphere.
+    const shading = this.skinShading;
+    if (shading.strength > 0.01) {
+      const gFresnel = x.createRadialGradient(0, 0, R * 0.72, 0, 0, R);
+      gFresnel.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      gFresnel.addColorStop(1, shading.fresnel);
+      x.fillStyle = gFresnel;
+      x.fill(spherePath);
+
+      const gSubsurface = x.createRadialGradient(
+        R * 0.45,
+        R * 0.55,
+        R * 0.08,
+        R * 0.45,
+        R * 0.55,
+        R * 0.95,
+      );
+      gSubsurface.addColorStop(0, shading.subsurface);
+      gSubsurface.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      x.fillStyle = gSubsurface;
+      x.fill(spherePath);
+    }
+
     // 5. Volume Highlight
     let lx = -R * 0.32 + Math.sin(rollT) * R * 0.08;
     let ly = -R * 0.34 - Math.abs(Math.sin(rollT)) * R * 0.05;
@@ -1225,12 +1218,29 @@ export class AegisOrbBot {
       ly += (this.look.y || 0) * R * 0.25;
     }
     const gVolume = x.createRadialGradient(lx, ly, R * 0.04, 0, 0, R * 1.15);
-    gVolume.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-    gVolume.addColorStop(0.35, 'rgba(255, 255, 255, 0.4)');
-    gVolume.addColorStop(0.75, 'rgba(0, 0, 0, 0)');
-    gVolume.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
+    if (shading.strength > 0.01) {
+      // Chromatic skins: this gradient carries ONLY shading; the highlight
+      // lives in the hard specular lobe below so color never muddies light.
+      gVolume.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      gVolume.addColorStop(0.75, 'rgba(0, 0, 0, 0)');
+      gVolume.addColorStop(1, `rgba(0, 0, 0, ${0.28 + 0.12 * shading.strength})`);
+    } else {
+      gVolume.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      gVolume.addColorStop(0.35, 'rgba(255, 255, 255, 0.4)');
+      gVolume.addColorStop(0.75, 'rgba(0, 0, 0, 0)');
+      gVolume.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
+    }
     x.fillStyle = gVolume;
     x.fill(spherePath);
+
+    if (shading.strength > 0.01) {
+      // 5b. Hard specular lobe — small, pure white, 100% dye-immune.
+      const gSpec = x.createRadialGradient(lx, ly, R * 0.02, lx, ly, R * 0.34);
+      gSpec.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+      gSpec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      x.fillStyle = gSpec;
+      x.fill(spherePath);
+    }
 
     // 6. Dynamic Mood Tint
     if (s.tint > 0.01) {
