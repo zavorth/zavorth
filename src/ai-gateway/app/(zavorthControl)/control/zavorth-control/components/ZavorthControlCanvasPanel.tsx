@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
   Code2,
+  Type,
+  BookOpen,
   Eye,
   GitCompare,
   Network,
@@ -378,21 +380,16 @@ interface StudioAssemblyPillProps {
  * Replaces un-synchronized cursor animation with an honest, non-blocking stage status.
  */
 function StudioAssemblyPill({ status, locale, t }: StudioAssemblyPillProps) {
+  if (status === 'ready') return null;
   const isPt = locale?.toLowerCase().startsWith('pt');
   const label =
     status === 'assembling'
       ? (t?.('studio.assembly.layout', isPt ? 'Criando layout...' : 'Assembling layout...') ?? (isPt ? 'Criando layout...' : 'Assembling layout...'))
-      : status === 'tokens'
-      ? (t?.('studio.assembly.tokens', isPt ? 'Aplicando tokens...' : 'Applying tokens...') ?? (isPt ? 'Aplicando tokens...' : 'Applying tokens...'))
-      : (t?.('studio.assembly.ready', isPt ? 'Concluído' : 'Ready') ?? (isPt ? 'Concluído' : 'Ready'));
+      : (t?.('studio.assembly.tokens', isPt ? 'Aplicando tokens...' : 'Applying tokens...') ?? (isPt ? 'Aplicando tokens...' : 'Applying tokens...'));
 
   return (
     <div className={`zv-studio-assembly-pill zv-studio-assembly-pill--${status}`} role="status" aria-live="polite">
-      {status !== 'ready' ? (
-        <span className="zv-assembly-spinner" aria-hidden="true" />
-      ) : (
-        <span className="zv-assembly-dot" aria-hidden="true" />
-      )}
+      <span className="zv-assembly-spinner" aria-hidden="true" />
       <span className="zv-assembly-label">{label}</span>
     </div>
   );
@@ -3557,10 +3554,12 @@ export function ZavorthControlCanvasPanel({
                   isPointerActive={stitchPointer.isActive}
                 />
 
-                {/* Zavorth Assembly Stage Indicator */}
-                <div className="zv-studio-assembly-container" data-testid="zv-studio-assembly-container">
-                  <StudioAssemblyPill status={effectiveAssemblyStatus} locale={locale} t={t} />
-                </div>
+                {/* Zavorth Assembly Stage Indicator (rendered only during active generation) */}
+                {effectiveAssemblyStatus !== 'ready' && (
+                  <div className="zv-studio-assembly-container" data-testid="zv-studio-assembly-container">
+                    <StudioAssemblyPill status={effectiveAssemblyStatus} locale={locale} t={t} />
+                  </div>
+                )}
 
                 {/* Living GhostCursor Presence */}
                 <ZavorthGhostCursor state={ghostCursor} isDimmed={isMicroInputOpen} />
@@ -3979,40 +3978,48 @@ export function ZavorthControlCanvasPanel({
                             </div>
                             <div className="zv-beds-font-grid" role="radiogroup" aria-label="Font Family Selection">
                               {[
-                                { id: 'inter', category: 'SANS', label: 'Inter', role: 'Modern & Clean', glyph: 'Aa', font: "'Inter', sans-serif" },
-                                { id: 'playfair', category: 'SERIF', label: 'Playfair', role: 'Editorial & Refined', glyph: 'Ag', font: "'Playfair Display', serif" },
-                                { id: 'jetbrains', category: 'MONO', label: 'JetBrains', role: 'Code & Technical', glyph: '</>', font: "'JetBrains Mono', monospace" },
-                                { id: 'syne', category: 'DISPLAY', label: 'Syne', role: 'Bold & Geometric', glyph: '✦', font: "'Syne', sans-serif" },
-                              ].map((f) => (
-                                <button
-                                  key={f.id}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={activeFontKey === f.id}
-                                  className={`zv-beds-font-tile ${activeFontKey === f.id ? 'zv-beds-font-tile--active' : ''}`}
-                                  onClick={() => {
-                                    setActiveFontKey(f.id as CanvasFontKey);
-                                    const fontsMap: Record<string, string> = {
-                                      inter: "'Inter', -apple-system, sans-serif",
-                                      playfair: "'Playfair Display', Georgia, serif",
-                                      jetbrains: "'JetBrains Mono', monospace",
-                                      syne: "'Syne', sans-serif",
-                                    };
-                                    handleTweakToken('--zv-font-sans', fontsMap[f.id] || f.id);
-                                    handleTweakToken('font-family', fontsMap[f.id] || f.id);
-                                  }}
-                                  aria-label={`Select ${f.label} (${f.category}) Font`}
-                                >
-                                  <div className="zv-beds-font-tile__info">
-                                    <span className="zv-beds-font-tile__category">{f.category}</span>
-                                    <span className="zv-beds-font-tile__name">{f.label}</span>
-                                    <span className="zv-beds-font-tile__role">{f.role}</span>
-                                  </div>
-                                  <div className="zv-beds-font-tile__preview" style={{ fontFamily: f.font }}>
-                                    {f.glyph}
-                                  </div>
-                                </button>
-                              ))}
+                                { id: 'inter', category: 'SANS', label: 'Inter', role: 'Modern & Clean', font: "'Inter', -apple-system, sans-serif", icon: Type },
+                                { id: 'playfair', category: 'SERIF', label: 'Playfair Display', role: 'Editorial & Refined', font: "'Playfair Display', Georgia, serif", icon: BookOpen },
+                                { id: 'jetbrains', category: 'MONO', label: 'JetBrains Mono', role: 'Code & Technical', font: "'JetBrains Mono', monospace", icon: Code2 },
+                                { id: 'syne', category: 'DISPLAY', label: 'Syne', role: 'Bold & Geometric', font: "'Syne', sans-serif", icon: Sparkles },
+                              ].map((f) => {
+                                const IconComp = f.icon;
+                                const isSelected = activeFontKey === f.id;
+                                return (
+                                  <button
+                                    key={f.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={isSelected}
+                                    className={`zv-beds-font-tile ${isSelected ? 'zv-beds-font-tile--active' : ''}`}
+                                    onClick={() => {
+                                      setActiveFontKey(f.id as CanvasFontKey);
+                                      const fontsMap: Record<string, string> = {
+                                        inter: "'Inter', -apple-system, sans-serif",
+                                        playfair: "'Playfair Display', Georgia, serif",
+                                        jetbrains: "'JetBrains Mono', monospace",
+                                        syne: "'Syne', sans-serif",
+                                      };
+                                      handleTweakToken('--zv-font-sans', fontsMap[f.id] || f.id);
+                                      handleTweakToken('font-family', fontsMap[f.id] || f.id);
+                                    }}
+                                    aria-label={`Select ${f.label} (${f.category}) Font`}
+                                  >
+                                    <div className="zv-beds-font-tile__body">
+                                      <div className="zv-beds-font-tile__top-row">
+                                        <span className="zv-beds-font-tile__category">{f.category}</span>
+                                        <span className="zv-beds-font-tile__icon-wrapper" aria-hidden="true">
+                                          <IconComp size={14} className="zv-beds-font-tile__icon" />
+                                        </span>
+                                      </div>
+                                      <span className="zv-beds-font-tile__name" style={{ fontFamily: f.font }}>
+                                        {f.label}
+                                      </span>
+                                      <span className="zv-beds-font-tile__role">{f.role}</span>
+                                    </div>
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
 
@@ -4090,14 +4097,6 @@ export function ZavorthControlCanvasPanel({
                                 </div>
                               </div>
                             </div>
-                          </div>
-
-                          {/* Section 4: Beds-style Pulsing Status Footer */}
-                          <div className="zv-beds-tweaks-footer">
-                            <span className="zv-beds-status-indicator">
-                              <span className="zv-beds-status-dot zv-beds-status-dot--pulse" />
-                              <span className="zv-beds-status-text">Live Dynamic Preview</span>
-                            </span>
                           </div>
                         </div>
                       </div>
