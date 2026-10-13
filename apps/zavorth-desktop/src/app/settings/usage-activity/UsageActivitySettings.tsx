@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { useUsageActivityState } from './use-usage-activity-state';
-import { LifecycleActivitySection } from './lifecycle-activity-section';
 import type { HeatmapDayCell, ToolUsageStat } from './types';
 
 const AGNOSTIC_TOOL_GRADIENTS = [
@@ -466,8 +465,6 @@ export function UsageActivitySettings() {
           )}
         </div>
       </div>
-
-      <LifecycleActivitySection />
 
       {/* Interactive Floating Tooltip */}
       {tooltip.visible && (
