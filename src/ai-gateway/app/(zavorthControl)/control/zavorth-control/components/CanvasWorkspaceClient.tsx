@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   ZavorthControlCanvasPanel,
   type CanvasPanelProps,
@@ -13,6 +13,8 @@ import {
 import { CanvasCollabClient } from '../collab/CanvasCollabClient.js';
 import type { RemoteOperatorCursorState } from './RemoteOperatorCursor.js';
 import type { ZavorthGhostCursorState } from './ZavorthGhostCursor.js';
+import { CanvasStudioWorkspace } from '../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
+import type { ICanvasGenerationProviderPort } from '../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 
 type CanvasWorkspaceClientProps = {
   panelProps?: CanvasPanelProps;
@@ -41,6 +43,49 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
   const [collabClient, setCollabClient] = useState<CanvasCollabClient | null>(null);
   const [agentGhostCursor, setAgentGhostCursor] = useState<ZavorthGhostCursorState | null>(null);
   const [remoteHumanCursors, setRemoteHumanCursors] = useState<RemoteOperatorCursorState[]>([]);
+  const [viewMode, setViewMode] = useState<'entities' | 'document'>('entities');
+
+  /**
+   * G8: compound generation provider — tries the gateway route first
+   * (POST /api/canvas/generate), gracefully falls back to a local mock
+   * canvas when the gateway is offline or still building.
+   */
+  const studioProvider: ICanvasGenerationProviderPort = useMemo(() => ({
+    async generateCanvasPayload(request) {
+      try {
+        const response = await fetch('/api/canvas/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: request.prompt, context: request.context }),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const body = (await response.json()) as Record<string, unknown>;
+        if (body.ok === false) throw new Error(String(body.error || 'generation failed'));
+        return body.canvas;
+      } catch {
+        return {
+          canvasId: `canvas-local-${Date.now().toString(36)}`,
+          title: request.prompt.slice(0, 60),
+          nodes: [
+            {
+              id: 'local-container',
+              type: 'container' as const,
+              title: 'Local canvas (gateway offline)',
+              layout: 'stack' as const,
+              children: [
+                {
+                  id: 'local-card',
+                  type: 'card' as const,
+                  title: 'Aguardando gateway',
+                  body: 'O gateway de geração ainda não está disponível. Este canvas local será substituído quando a rota estiver ativa.',
+                },
+              ],
+            },
+          ],
+        };
+      }
+    },
+  }), []);
 
   const currentUser = panelProps.currentUser || 'operator';
 
@@ -464,7 +509,41 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
 
   return (
     <div data-canvas-workspace-status={status} aria-busy={status === 'loading'}>
-      <ZavorthControlCanvasPanel
+      {/* G8: mode toggle between entity graph and document view */}
+      <div style={{ display: 'flex', gap: 4, padding: '4px 8px' }}>
+        <button
+          type="button"
+          data-canvas-mode="entities"
+          onClick={() => setViewMode('entities')}
+          style={{
+            fontSize: 11, fontWeight: viewMode === 'entities' ? 700 : 400,
+            padding: '3px 10px', cursor: 'pointer',
+            border: '1px solid rgba(255,255,255,0.12)', borderRadius: '999px',
+            background: viewMode === 'entities' ? 'rgba(255,255,255,0.12)' : 'transparent',
+            color: viewMode === 'entities' ? '#fff' : 'rgba(255,255,255,0.5)',
+          }}
+        >
+          Entidades
+        </button>
+        <button
+          type="button"
+          data-canvas-mode="document"
+          onClick={() => setViewMode('document')}
+          style={{
+            fontSize: 11, fontWeight: viewMode === 'document' ? 700 : 400,
+            padding: '3px 10px', cursor: 'pointer',
+            border: '1px solid rgba(255,255,255,0.12)', borderRadius: '999px',
+            background: viewMode === 'document' ? 'rgba(255,255,255,0.12)' : 'transparent',
+            color: viewMode === 'document' ? '#fff' : 'rgba(255,255,255,0.5)',
+          }}
+        >
+          Documento
+        </button>
+      </div>
+      {viewMode === 'document' ? (
+        <CanvasStudioWorkspace serviceOptions={{ provider: studioProvider }} />
+      ) : (
+        <ZavorthControlCanvasPanel
         {...panelProps}
         snapshot={snapshot}
         artifacts={panelProps.artifacts || artifacts}
@@ -548,6 +627,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       <p className="daily-muted" data-canvas-sandbox-status aria-live="polite">
         Sandbox: {sandboxStatus}
       </p>
+      )}
       {status === 'error' ? <p role="alert">Canvas workspace is unavailable. Retry by reopening the Canvas surface.</p> : null}
     </div>
   );

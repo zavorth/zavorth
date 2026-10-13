@@ -5,7 +5,7 @@
  * diagnostics.
  */
 
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationProviderPort.js';
 import { CanvasBedsTokens } from './tokens.js';
 import { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
@@ -18,6 +18,8 @@ export interface CanvasStudioWorkspaceProps {
   /** Provider construction options for the G1 service (the Studio injects the wired client). */
   serviceOptions: CanvasPromptGenerationServiceOptions;
 }
+
+const PROMPT_PLACEHOLDER = 'Descreva o painel que deseja gerar...';
 
 const STATUS_LABEL: Record<CanvasDocumentStatus, string> = {
   idle: 'Pronto',
@@ -94,6 +96,7 @@ function CanvasSkeletonView(): ReactElement {
 
 export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactElement {
   const canvas = useCanvasDocument(props.serviceOptions);
+  const [prompt, setPrompt] = useState('');
   const doc = canvas.document;
 
   return (
@@ -177,6 +180,64 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
         >
           {canvas.status === 'generating' ? '...' : 'Re-gerar'}
         </button>
+      {/* G8: quick generation prompt bar */}
+      <div
+        data-canvas-prompt-bar="true"
+        style={{
+          display: 'flex',
+          gap: 8,
+          padding: '8px 16px',
+          borderTop: `1px solid ${CanvasBedsTokens.color.borderSubtle}`,
+          background: CanvasBedsTokens.color.card,
+        }}
+      >
+        <input
+          data-canvas-prompt-input="true"
+          type="text"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && prompt.trim().length > 0 && canvas.status !== 'generating') {
+              void canvas.generate(prompt.trim());
+              setPrompt('');
+            }
+          }}
+          placeholder={PROMPT_PLACEHOLDER}
+          style={{
+            flex: 1,
+            fontFamily: CanvasBedsTokens.font.sans,
+            fontSize: 12.5,
+            color: CanvasBedsTokens.color.textPrimary,
+            background: CanvasBedsTokens.color.background,
+            border: `1px solid ${CanvasBedsTokens.color.borderStrong}`,
+            borderRadius: CanvasBedsTokens.radius.sm,
+            padding: '6px 12px',
+            outline: 'none',
+          }}
+        />
+        <button
+          type="button"
+          data-canvas-prompt-submit="true"
+          disabled={prompt.trim().length === 0 || canvas.status === 'generating'}
+          onClick={() => {
+            void canvas.generate(prompt.trim());
+            setPrompt('');
+          }}
+          style={{
+            fontFamily: CanvasBedsTokens.font.sans,
+            fontSize: 11.5,
+            fontWeight: 600,
+            color: CanvasBedsTokens.color.textPrimary,
+            background: CanvasBedsTokens.color.elevated,
+            border: `1px solid ${CanvasBedsTokens.color.borderStrong}`,
+            borderRadius: CanvasBedsTokens.radius.sm,
+            padding: '6px 14px',
+            cursor: 'pointer',
+            opacity: prompt.trim().length === 0 || canvas.status === 'generating' ? 0.5 : 1,
+          }}
+        >
+          Gerar
+        </button>
       </div>
 
       {/* Scrollable viewport */}
@@ -226,5 +287,3 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
 
 // Re-export the hook for tree-shaking consumers that only need the state.
 export { useCanvasDocument };
-// Re-export the provider port type so the Studio can wire the engine easily.
-export type { ICanvasGenerationProviderPort };
