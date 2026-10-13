@@ -39,6 +39,12 @@ export interface TakeWheelOptions {
    */
   readonly rollbackLastAction?: boolean;
   /**
+   * G9.5: when true, undoes ALL pending compensations for the session in
+   * reverse order (LIFO — most recent mutation undone first). Requires a
+   * configured ActionCompensator; fails closed without one.
+   */
+  readonly rollbackAll?: boolean;
+  /**
    * Interception scope. 'all' freezes every agent tool; narrower scopes
    * freeze only the matching capability namespace while the agent keeps
    * working on unrelated tools. Defaults to 'all'.

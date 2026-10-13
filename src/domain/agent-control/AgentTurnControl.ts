@@ -140,6 +140,18 @@ export class AgentTurnControl {
         });
       }
     }
+    if (options.rollbackAll === true) {
+      if (!this.opts.compensator) {
+        throw new Error('AgentTurnControl.takeWheel: rollbackAll requires a configured ActionCompensator.');
+      }
+      const count = await this.opts.compensator.compensateAll(sessionId);
+      if (count > 0) {
+        this.eventBus.dispatch(sessionId, {
+          type: AgentControlEventTypes.ActionCompensated,
+          payload: { action: 'rollback-all', count },
+        });
+      }
+    }
 
     const owner: TurnOwner = options.shadow === false ? 'human' : 'shadow';
     await this.store.setOwner(sessionId, owner);
