@@ -1,8 +1,7 @@
 /**
- * CanvasStudioWorkspace — Marco G7 Studio component: status bar ( Canvas
- * elevated surface), scrollable canvas viewport, skeleton view during
- * generation, and the integrity indicator driven by the G4 salvage
- * diagnostics.
+ * CanvasStudioWorkspace — Marco G7/G8 Studio component: status bar,
+ * scrollable canvas viewport, prompt bar for quick generation, skeleton
+ * view, integrity indicator, and locale support via injected props (G9.4).
  */
 
 import { useState, type ReactElement } from 'react';
@@ -10,30 +9,24 @@ import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationP
 import { CanvasDesignTokens } from './tokens.js';
 import { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 import { useCanvasDocument, type CanvasDocumentStatus } from './hooks/useCanvasDocument.js';
+import { resolveCanvasLocale } from './localeStrings.js';
+import type { CanvasLocaleStrings } from './localeStrings.js';
 import type {
   CanvasPromptGenerationServiceOptions,
 } from '../application/services/CanvasPromptGenerationService.js';
 
 export interface CanvasStudioWorkspaceProps {
-  /** Provider construction options for the G1 service (the Studio injects the wired client). */
   serviceOptions: CanvasPromptGenerationServiceOptions;
+  /** G9.4: localized strings injected by the Studio from the Locales catalog. */
+  locale?: Partial<CanvasLocaleStrings>;
 }
 
-const PROMPT_PLACEHOLDER = 'Describe the panel you want to generate...';
-
-const STATUS_LABEL: Record<CanvasDocumentStatus, string> = {
-  idle: 'Ready',
-  generating: 'Generating...',
-  ready: 'Ready',
-  error: 'Erro na geração',
-};
-
-function IntegrityBadge(props: {
-  status: CanvasDocumentStatus;
-  salvaged: boolean;
-  diagnosticCount: number;
-}): ReactElement {
-  const { status, salvaged, diagnosticCount } = props;
+function buildIntegrityBadge(
+  status: CanvasDocumentStatus,
+  salvaged: boolean,
+  diagnosticCount: number,
+  locale: { integrityIntact: string; integritySalvaged: (count: number) => string },
+): ReactElement {
   const isAmber = status === 'ready' && salvaged;
   const isGreen = status === 'ready' && !salvaged;
   const bg = isAmber
@@ -46,7 +39,7 @@ function IntegrityBadge(props: {
     : isGreen
       ? 'rgba(255, 255, 255, 0.15)'
       : CanvasDesignTokens.colors.border.subtle;
-  const label = isAmber ? `${diagnosticCount} nó(s) recuperado(s)` : 'Íntegro';
+  const label = isAmber ? locale.integritySalvaged(diagnosticCount) : locale.integrityIntact;
   return (
     <span
       data-canvas-integrity={isAmber ? 'salvaged' : isGreen ? 'intact' : 'idle'}
@@ -96,7 +89,8 @@ function CanvasSkeletonView(): ReactElement {
 
 export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactElement {
   const canvas = useCanvasDocument(props.serviceOptions);
-  const [prompt, setPrompt] = useState('');
+  const locale = resolveCanvasLocale(props.locale);
+  const [promptInput, setPromptInput] = useState('');
   const doc = canvas.document;
 
   return (
@@ -112,7 +106,6 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
         minWidth: 0,
       }}
     >
-      {/* Status bar (elevated surface) */}
       <div
         data-canvas-status-bar="true"
         style={{
@@ -155,11 +148,12 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             v{doc.schemaVersion}
           </span>
         ) : null}
-        <IntegrityBadge
-          status={canvas.status}
-          salvaged={canvas.health.isPartiallySalvaged}
-          diagnosticCount={canvas.health.diagnosticCount}
-        />
+        {buildIntegrityBadge(
+          canvas.status,
+          canvas.health.isPartiallySalvaged,
+          canvas.health.diagnosticCount,
+          locale,
+        )}
         <button
           type="button"
           data-canvas-regenerate="true"
@@ -178,10 +172,10 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             opacity: canvas.status === 'generating' ? 0.5 : 1,
           }}
         >
-          {canvas.status === 'generating' ? '...' : 'Regenerate'}
+          {canvas.status === 'generating' ? '...' : locale.regenerate}
         </button>
       </div>
-      {/* G8: quick generation prompt bar */}
+
       <div
         data-canvas-prompt-bar="true"
         style={{
@@ -195,15 +189,15 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
         <input
           data-canvas-prompt-input="true"
           type="text"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
+          value={promptInput}
+          onChange={(e) => setPromptInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && prompt.trim().length > 0 && canvas.status !== 'generating') {
-              void canvas.generate(prompt.trim());
-              setPrompt('');
+            if (e.key === 'Enter' && promptInput.trim().length > 0 && canvas.status !== 'generating') {
+              void canvas.generate(promptInput.trim());
+              setPromptInput('');
             }
           }}
-          placeholder={PROMPT_PLACEHOLDER}
+          placeholder={locale.promptPlaceholder}
           style={{
             flex: 1,
             fontFamily: CanvasDesignTokens.typography.sans,
@@ -219,10 +213,10 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
         <button
           type="button"
           data-canvas-prompt-submit="true"
-          disabled={prompt.trim().length === 0 || canvas.status === 'generating'}
+          disabled={promptInput.trim().length === 0 || canvas.status === 'generating'}
           onClick={() => {
-            void canvas.generate(prompt.trim());
-            setPrompt('');
+            void canvas.generate(promptInput.trim());
+            setPromptInput('');
           }}
           style={{
             fontFamily: CanvasDesignTokens.typography.sans,
@@ -234,14 +228,13 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             borderRadius: CanvasDesignTokens.radii.sm,
             padding: '6px 14px',
             cursor: 'pointer',
-            opacity: prompt.trim().length === 0 || canvas.status === 'generating' ? 0.5 : 1,
+            opacity: promptInput.trim().length === 0 || canvas.status === 'generating' ? 0.5 : 1,
           }}
         >
-          Gerar
+          {locale.generate}
         </button>
       </div>
 
-      {/* Scrollable viewport */}
       <div
         data-canvas-viewport="true"
         style={{
@@ -263,7 +256,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
               padding: 16,
             }}
           >
-            {canvas.error?.message ?? 'Erro desconhecido.'}
+            {canvas.error?.message ?? 'Unknown error.'}
           </div>
         ) : doc ? (
           <CanvasDocumentRenderer document={doc} />
@@ -278,7 +271,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
               textAlign: 'center',
             }}
           >
-            Nenhum canvas gerado ainda. Envie um prompt para começar.
+            {locale.emptyState}
           </div>
         )}
       </div>
@@ -286,5 +279,4 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
   );
 }
 
-// Re-export the hook for tree-shaking consumers that only need the state.
 export { useCanvasDocument };

@@ -144,26 +144,46 @@ export class CanvasPromptGenerationService {
    * Normalizes the raw provider payload into a schema candidate:
    * - a bare node array becomes a document with generated identity;
    * - a document object keeps its declared identity when well-formed.
-   * Returns null when the payload shape is unrecognizable.
+   * G9.1: when `nodes` is not a direct array, attempts structural coercion
+   * (embedded arrays, string collections converted to card nodes).
+   * Returns null when the payload shape is unrecognizable even after coercion.
    */
   private normalizeCandidate(raw: unknown, prompt: string): Record<string, unknown> | null {
+    // G9.1: coerce string collections into card nodes.
+    if (Array.isArray(raw) && raw.every((item) => typeof item === 'string')) {
+      return {
+        canvasId: this.idFactory('canvas'),
+        title: this.deriveTitle(prompt),
+        nodes: (raw as string[]).map((text, index) => ({
+          id: this.idFactory('node'),
+          type: 'card' as const,
+          title: text.slice(0, 200),
+          body: text,
+        })),
+      };
+    }
     if (Array.isArray(raw)) {
       return { canvasId: this.idFactory('canvas'), title: this.deriveTitle(prompt), nodes: raw };
     }
     if (raw !== null && typeof raw === 'object') {
       const record = raw as Record<string, unknown>;
-      if (!Array.isArray(record.nodes)) {
-        return null;
+      if (Array.isArray(record.nodes)) {
+        const canvasId =
+          typeof record.canvasId === 'string' && record.canvasId.trim().length > 0
+            ? record.canvasId.trim()
+            : this.idFactory('canvas');
+        const title =
+          typeof record.title === 'string' && record.title.trim().length > 0
+            ? record.title.trim().slice(0, 200)
+            : this.deriveTitle(prompt);
+        return { canvasId, title, nodes: record.nodes };
       }
-      const canvasId =
-        typeof record.canvasId === 'string' && record.canvasId.trim().length > 0
-          ? record.canvasId.trim()
-          : this.idFactory('canvas');
-      const title =
-        typeof record.title === 'string' && record.title.trim().length > 0
-          ? record.title.trim().slice(0, 200)
-          : this.deriveTitle(prompt);
-      return { canvasId, title, nodes: record.nodes };
+      // G9.1: try extracting an embedded nodes array from a nested structure.
+      for (const value of Object.values(record)) {
+        if (Array.isArray(value) && value.length > 0) {
+          return { canvasId: this.idFactory('canvas'), title: this.deriveTitle(prompt), nodes: value };
+        }
+      }
     }
     return null;
   }

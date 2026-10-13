@@ -73,7 +73,7 @@ describe('CanvasStudioWorkspace — structural rendering', () => {
   it('renders the empty state when no document has been generated', () => {
     const { markup } = makeWorkspace({ payload: INTACT_DOC });
     expect(markup).toContain('data-canvas-empty="true"');
-    expect(markup).toContain('Nenhum canvas gerado ainda');
+    expect(markup).toContain('No canvas generated yet');
   });
 
   it('renders the regenerate button (disabled during generation)', () => {

@@ -10,6 +10,7 @@
  */
 
 import type { CanvasDocument, CanvasNode } from '../../domain/CanvasNodeSchemas.js';
+import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../presentation/nodes/diagnostic.js';
 
 export interface CanvasWorkspaceContextInput {
   /** The current canvas document (or a bare node list) when editing incrementally. */
@@ -41,6 +42,8 @@ export type EnrichedCanvasContext = {
   incrementalHints: string[];
   /** Output language for human-readable node text (G4; default 'pt-BR'). */
   outputLanguage: string;
+  /** G9.2: diagnostic nodes from the current tree (previous generation failures). */
+  failedNodes: { id: string; reason: string; originalType: string }[];
   /** Project-level facts (verbatim). */
   project: Record<string, unknown>;
 } & Record<string, unknown>;
@@ -68,6 +71,7 @@ export class CanvasWorkspaceContextEnricher {
         incrementalHints: [
           'Create a brand-new canvas document from scratch based on the user request.',
         ],
+        failedNodes: [],
         project: input.projectContext ?? {},
       };
     }
@@ -78,6 +82,7 @@ export class CanvasWorkspaceContextEnricher {
 
     const inventory: CanvasNodeInventoryEntry[] = [];
     this.collectInventory(nodes, inventory);
+    const failedNodes = this.extractFailedNodes(nodes);
 
     return {
       canvasMode: 'incremental',
@@ -87,9 +92,35 @@ export class CanvasWorkspaceContextEnricher {
       canvasTitle,
       outputLanguage,
       incrementalHints: this.buildIncrementalHints(inventory),
+      failedNodes,
       project: input.projectContext ?? {},
     };
   }
+
+  /** G9.2: extracts diagnostic cards from the tree as failedNodes entries. */
+  private extractFailedNodes(
+    nodes: readonly CanvasNode[],
+  ): { id: string; reason: string; originalType: string }[] {
+    const failed: { id: string; reason: string; originalType: string }[] = [];
+    const walk = (list: readonly CanvasNode[]): void => {
+      for (const node of list) {
+        if (node.type === 'card' && node.title.startsWith(DIAGNOSTIC_CARD_TITLE_PREFIX)) {
+          const reasonMatch = node.body.match(/Reason: (.+?)\./);
+          failed.push({
+            id: node.id,
+            reason: reasonMatch?.[1] ?? 'unknown validation failure',
+            originalType: 'card',
+          });
+        }
+        if (node.type === 'container') {
+          walk(node.children);
+        }
+      }
+    };
+    walk(nodes);
+    return failed;
+  }
+
 
   /** Flat inventory walk (containers report their direct child count). */
   private collectInventory(

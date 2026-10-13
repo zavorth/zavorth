@@ -11,8 +11,12 @@ import { CanvasDesignTokens } from '../tokens.js';
 import { DIAGNOSTIC_CARD_TITLE_PREFIX } from './diagnostic.js';
 import type { CanvasCardNode } from '../../domain/CanvasNodeSchemas.js';
 
-export function CardNodeView(props: { node: CanvasCardNode }): ReactElement {
-  const { node } = props;
+export function CardNodeView(props: {
+  node: CanvasCardNode;
+  /** G9.3: retry callback rendered only on diagnostic cards. */
+  onRetry?: () => void;
+}): ReactElement {
+  const { node, onRetry } = props;
   const isDiagnostic = node.title.startsWith(DIAGNOSTIC_CARD_TITLE_PREFIX);
   return (
     <div
@@ -53,6 +57,27 @@ export function CardNodeView(props: { node: CanvasCardNode }): ReactElement {
       >
         {node.body}
       </span>
+      {isDiagnostic && onRetry ? (
+        <button
+          type="button"
+          data-canvas-retry="true"
+          onClick={onRetry}
+          style={{
+            fontFamily: CanvasDesignTokens.typography.sans,
+            fontSize: 11,
+            fontWeight: 600,
+            color: CanvasDesignTokens.colors.status.neutral,
+            background: 'transparent',
+            border: `1px solid ${CanvasDesignTokens.colors.border.default}`,
+            borderRadius: CanvasDesignTokens.radii.sm,
+            padding: '3px 10px',
+            cursor: 'pointer',
+            alignSelf: 'flex-start',
+          }}
+        >
+          Retry this block
+        </button>
+      ) : null}
     </div>
   );
 }
