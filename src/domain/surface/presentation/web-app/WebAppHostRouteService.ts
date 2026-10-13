@@ -3,7 +3,7 @@ import * as http from 'http';
 import * as path from 'path';
 import { config } from '../../../../config/index.js';
 import type { HostIdentityStatus } from '../../../../services/HostIdentityService.js';
-import { DiskMutationGateService } from '../../../../services/DiskMutationGateService.js';
+import { DiskMutationGateService } from '../../../../domain/governance/infrastructure/control-planes/DiskMutationGateService.js';
 import { ProjectConstitutionImportService } from '../../../../services/ProjectConstitutionImportService.js';
 import { AcpGenericChannelAdapterService } from '../../../../services/AcpGenericChannelAdapterService.js';
 import { ZavorthExternalAgentGatewayService } from '../../../../services/ZavorthExternalAgentGatewayService.js';

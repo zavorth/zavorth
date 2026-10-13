@@ -39,7 +39,7 @@ import { logger } from '../../../../logger.js';
 
 import type {
   SelfModificationCommandService,
-} from '../../../../services/SelfModificationCommandService.js';
+} from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type {
   ComputerUseWatchModeService,
 } from '../../../../services/ComputerUseWatchModeService.js';

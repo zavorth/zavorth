@@ -14,18 +14,18 @@ import {
   type DiskMutationGateReceiptOperation,
   type DiskMutationGateRequestedOperation,
   type DiskMutationGateStatus,
-} from '../contracts/DiskMutationGateContract.js';
-import { decideSecurityPolicy } from '../security/SecurityPolicyBroker.js';
+} from '../../../../contracts/DiskMutationGateContract.js';
+import { decideSecurityPolicy } from '../../../../security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,
   digestOperatorPayload,
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
-} from '../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
 
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 const MAX_CONTENT_BYTES = 1_000_000;
 

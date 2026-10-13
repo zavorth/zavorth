@@ -1,9 +1,9 @@
 import path from 'path';
 import crypto from 'crypto';
 import fs from 'fs';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import type { ILlmProvider } from '../providers/ILlmProvider.js';
 import { SafeModificationService } from './SafeModificationService.js';
@@ -47,8 +47,8 @@ import {
   SelfModificationPathPolicyService,
   type SelfmodPathCheckContext,
 } from './selfmod-command/SelfModificationPathPolicyService.js';
-import { CanonicalExecutionPipelineService } from './CanonicalExecutionPipelineService.js';
-import type { CanonicalExecutionPipelineLink } from './CanonicalExecutionPipelineService.js';
+import { CanonicalExecutionPipelineService } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
+import type { CanonicalExecutionPipelineLink } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 import {
   findSelfModificationProjectRoot,
   formatSelfModificationResourceImpact,

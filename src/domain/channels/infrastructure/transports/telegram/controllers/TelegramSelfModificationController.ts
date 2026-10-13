@@ -7,7 +7,7 @@ import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.j
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import {
   SelfModificationCommandService,
-} from '@zavorth/services/SelfModificationCommandService.js';
+} from '@zavorth/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { SelfmodPathCheckContext } from '@zavorth/services/selfmod-command/SelfModificationPathPolicyService.js';
 import { TelegramSelfModificationExecutionService } from './TelegramSelfModificationExecutionService.js';
 

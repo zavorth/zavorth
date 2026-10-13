@@ -49,7 +49,7 @@ import type {
   SatelliteHeartbeatPingPayload,
 } from '../../../../contracts/SatelliteContract.js';
 
-import { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
+import { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
 import { SkillCatalogApiService } from '../../../../services/SkillCatalogApiService.js';
 import { SkillInstallPlanPresentationService } from '../../../../services/SkillInstallPlanPresentationService.js';

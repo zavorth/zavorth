@@ -3,7 +3,7 @@ import * as path from 'path';
 import type { DiskMutationGateRequestedOperation } from '../../../contracts/DiskMutationGateContract.js';
 
 export async function runDiskMutationGateCommand(rawArgs: string[]): Promise<number> {
-  const { DiskMutationGateService } = await import('../../../services/DiskMutationGateService.js');
+  const { DiskMutationGateService } = await import('../../../domain/governance/infrastructure/control-planes/DiskMutationGateService.js');
   const service = new DiskMutationGateService();
   const asJson = rawArgs.includes('--json');
   const workspaceRoot = readFlexibleStringFlag(rawArgs, 'workspace') || readFlexibleStringFlag(rawArgs, 'workspaceRoot') || process.cwd();

@@ -1,9 +1,9 @@
 
 import type { AutoRepairReport, AutoRepairRunResult, AutoRepairService } from './AutoRepairService.js';
 import type { OperationsHealthSnapshot, OperationsHealthService } from './OperationsHealthService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 interface AutoRepairRunInput {
   dryRun: boolean;

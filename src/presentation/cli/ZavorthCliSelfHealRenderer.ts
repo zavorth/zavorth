@@ -2,7 +2,7 @@ import type {
   ZavorthSelfHealPlanSnapshot,
   ZavorthSelfHealProbe,
   ZavorthSelfHealRecoveryAction,
-} from '../../services/ZavorthSelfHealControlPlaneService.js';
+} from '../../domain/governance/infrastructure/control-planes/ZavorthSelfHealControlPlaneService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { formatCliValue, sanitizeHumanCliText } from './ZavorthCliText.js';
 

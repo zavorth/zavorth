@@ -2,7 +2,7 @@ import * as http from 'http';
 import { ZavorthEvalControlPlaneService } from '../../../../observability/ZavorthEvalControlPlaneService.js';
 import { ZavorthEvalHistoryFileService } from '../../../../services/ZavorthEvalHistoryFileService.js';
 import { ZavorthTelemetryLedgerService } from '../../../../services/ZavorthTelemetryLedgerService.js';
-import { ZavorthTrustPlaneActionService } from '../../../../services/ZavorthTrustPlaneActionService.js';
+import { ZavorthTrustPlaneActionService } from '../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../../../mcp/McpToolPolicy.js';
 import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';

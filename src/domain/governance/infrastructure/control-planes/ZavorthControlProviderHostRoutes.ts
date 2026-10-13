@@ -2,12 +2,12 @@ import { asErrorLike } from '../utils/errorLike';
 
 import * as http from 'http';
 import path from 'path';
-import { Database } from '../storage/Database.js';
+import { Database } from '../../../../storage/Database.js';
 import { ErrorNormalizationService } from './ErrorNormalizationService.js';
 
 import { AgentWorkspaceConfigService } from './AgentWorkspaceConfigService.js';
-import { SecurityAuditLogger } from './SecurityAuditLogger.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { ProviderConfigService } from './ProviderConfigService.js';
 import { LocalEncryptedProviderSecretStore } from './ProviderSecretStore.js';
 import { ProviderConnectionTestService } from './ProviderConnectionTestService.js';

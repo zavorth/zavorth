@@ -2,7 +2,7 @@ import { McpToolPolicy, type McpSecurityProfile, type McpToolPolicyDocument } fr
 import type {
   ZavorthApprovalScope,
   ZavorthMutationRiskLevel,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../../../../contracts/ZavorthMutationPlaneContract.js';
 import {
   SkillTrustPolicyService,
   type SkillAllowMode,
@@ -15,7 +15,7 @@ import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from './Zavo
 import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
-import type { ZavorthMutationPlan } from '../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import {
   TrustPlanePolicyLedgerService,

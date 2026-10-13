@@ -60,8 +60,8 @@ import type { SkillInstallPlanPresentationService } from "../../../../../service
 import type { UniversalSkillBridgeActivationService } from "../../../../../services/UniversalSkillBridgeActivationService.js";
 import type { ZavorthNaturalInvocationRouter } from "../../../../../services/ZavorthNaturalInvocationRouter.js";
 import type { ZavorthSubagentInvocationGatewayService } from "../../../../../services/ZavorthSubagentInvocationGatewayService.js";
-import type { PermissionService } from "../../../../../services/PermissionService.js";
-import type { SelfModificationCommandService } from "../../../../../services/SelfModificationCommandService.js";
+import type { PermissionService } from "../../../../../../src/domain/security/application/services/PermissionService.js";
+import type { SelfModificationCommandService } from "../../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js";
 import type { EngineeringCoreService } from "../../../../../services/EngineeringCoreService.js";
 import type { ChannelInstallScaffoldService } from "../../../../../services/ChannelInstallScaffoldService.js";
 import type { ChannelSetupAssistantService } from "../../../../../services/ChannelSetupAssistantService.js";
@@ -76,12 +76,12 @@ import type { ZavorthDistributedRuntimeControlPlaneService } from "../../../../.
 import type { ZavorthRuntimeStabilityControlPlaneService } from "../../../../../services/ZavorthRuntimeStabilityControlPlaneService.js";
 import type { ZavorthRolloutReadinessControlPlaneService } from "../../../../../services/ZavorthRolloutReadinessControlPlaneService.js";
 import type { ZavorthNaturalSetupControlPlaneService } from "../../../../../services/ZavorthNaturalSetupControlPlaneService.js";
-import type { ZavorthAutomationControlPlaneService } from "../../../../../services/ZavorthAutomationControlPlaneService.js";
-import type { ZavorthAutomationActionService } from "../../../../../services/ZavorthAutomationActionService.js";
+import type { ZavorthAutomationControlPlaneService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js";
+import type { ZavorthAutomationActionService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js";
 import type { ZavorthEvalControlPlaneService } from "../../../../../services/ZavorthEvalControlPlaneService.js";
 import type { ZavorthWatchModeControlPlaneService } from "../../../../../services/ZavorthWatchModeControlPlaneService.js";
 import type { ZavorthTrustPlaneService } from "../../../../../services/ZavorthTrustPlaneService.js";
-import type { ZavorthTrustPlaneActionService } from "../../../../../services/ZavorthTrustPlaneActionService.js";
+import type { ZavorthTrustPlaneActionService } from "../../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js";
 import type { AutomaticBrowserDoctorService } from "../../../../../mcp/AutomaticBrowserDoctorService.js";
 import type { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
 import type { CapabilityLifecycleService } from "../../../../../services/CapabilityLifecycleService.js";

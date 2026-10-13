@@ -68,14 +68,14 @@ import { ZavorthDistributedRuntimeControlPlaneService } from "../../../../../ser
 import { ZavorthRuntimeStabilityControlPlaneService } from "../../../../../services/ZavorthRuntimeStabilityControlPlaneService.js";
 import { ZavorthRolloutReadinessControlPlaneService } from "../../../../../services/ZavorthRolloutReadinessControlPlaneService.js";
 import { ZavorthNaturalSetupControlPlaneService } from "../../../../../services/ZavorthNaturalSetupControlPlaneService.js";
-import { ZavorthAutomationControlPlaneService } from "../../../../../services/ZavorthAutomationControlPlaneService.js";
-import { ZavorthAutomationActionService } from "../../../../../services/ZavorthAutomationActionService.js";
+import { ZavorthAutomationControlPlaneService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js";
+import { ZavorthAutomationActionService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js";
 import { ZavorthEvalControlPlaneService } from "../../../../../services/ZavorthEvalControlPlaneService.js";
 import { ZavorthEvalHistoryFileService } from "../../../../../services/ZavorthEvalHistoryFileService.js";
 import { ZavorthTelemetryLedgerService } from "../../../../../services/ZavorthTelemetryLedgerService.js";
 import { ZavorthWatchModeControlPlaneService } from "../../../../../services/ZavorthWatchModeControlPlaneService.js";
 import { ZavorthTrustPlaneService } from "../../../../../services/ZavorthTrustPlaneService.js";
-import { ZavorthTrustPlaneActionService } from "../../../../../services/ZavorthTrustPlaneActionService.js";
+import { ZavorthTrustPlaneActionService } from "../../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js";
 import { McpToolPolicy } from "../../../../../mcp/McpToolPolicy.js";
 import { SkillTrustPolicyService } from "../../../../../services/SkillTrustPolicyService.js";
 import { McpToolPolicyFileService } from "../../../../../services/McpToolPolicyFileService.js";

@@ -43,7 +43,7 @@ import type { ZavorthCapabilityOsService } from '../../services/ZavorthCapabilit
 import type { ZavorthTaskOperatingSystemService } from '../../services/ZavorthTaskOperatingSystemService.js';
 import type { ZavorthSupervisorGraphService } from '../../services/ZavorthSupervisorGraphService.js';
 import type { ZavorthWorkspaceMemoryOsService } from '../../services/ZavorthWorkspaceMemoryOsService.js';
-import type { ZavorthSelfHealControlPlaneService } from '../../services/ZavorthSelfHealControlPlaneService.js';
+import type { ZavorthSelfHealControlPlaneService } from '../../domain/governance/infrastructure/control-planes/ZavorthSelfHealControlPlaneService.js';
 import type { ZavorthReleasePresenceControlPlaneService } from '../../domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.js';
 import type { ZavorthAgentGateway } from '../../runtime/agent/index.js';
 import type { ExperienceCoreService } from '../../services/experience/ExperienceCoreService.js';

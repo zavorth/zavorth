@@ -1,5 +1,5 @@
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
-import type { ZavorthSelfHealPlanInput } from '../../services/ZavorthSelfHealControlPlaneService.js';
+import type { ZavorthSelfHealPlanInput } from '../../domain/governance/infrastructure/control-planes/ZavorthSelfHealControlPlaneService.js';
 import { formatSelfHealPlan } from './ZavorthCliSelfHealRenderer.js';
 
 type RegistryCommandParams = {

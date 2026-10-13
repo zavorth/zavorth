@@ -1,4 +1,4 @@
-import type { SecurityAuditLogger } from '../services/SecurityAuditLogger.js';
+import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
@@ -43,7 +43,7 @@ import type { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlane
 import type { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
 import type { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
 import type { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
-import type { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
+import type { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import type { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import type { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
@@ -318,3 +318,25 @@ export const ServiceTokens = {
     description: 'DistributedRelayControlService',
   } as ServiceToken<DistributedRelayControlService>,
 } as const;
+
+const dynamicTokens = new Map<string, ServiceToken<unknown>>();
+
+export function registerDynamicToken<T>(name: string, description?: string): ServiceToken<T> {
+  const existing = dynamicTokens.get(name);
+  if (existing) {
+    return existing as ServiceToken<T>;
+  }
+  const token: ServiceToken<T> = {
+    id: Symbol.for(`zavorth.dynamic.${name}`),
+    description: description || `Dynamic:${name}`,
+  };
+  dynamicTokens.set(name, token as ServiceToken<unknown>);
+  return token;
+}
+
+export function isDynamicToken<T>(token: ServiceToken<T>): boolean {
+  if (!token || !token.id) return false;
+  return Array.from(dynamicTokens.values()).some(
+    (t) => t === token || (t.id === token.id && t.description === token.description),
+  );
+}

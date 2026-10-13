@@ -27,7 +27,7 @@ import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthG
 import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
-import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
+import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
 import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';

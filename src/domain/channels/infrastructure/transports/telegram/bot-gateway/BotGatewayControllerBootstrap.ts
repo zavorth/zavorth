@@ -7,7 +7,7 @@ import { MemoryService } from '../../../../../../domain/memory/infrastructure/pe
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import { JulesQueueWorker } from '../../../../../../orchestrator/JulesQueueWorker.js';
 import { ResearchQueueWorker } from '../../../../../../orchestrator/ResearchQueueWorker.js';
-import { SelfModificationCommandService } from '../../../../../../services/SelfModificationCommandService.js';
+import { SelfModificationCommandService } from '../../../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { GroupModerationService } from '../../../../../../domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import { TelegramMenuController } from '../controllers/TelegramMenuController.js';
 import { TelegramOpsController } from '../controllers/TelegramOpsController.js';

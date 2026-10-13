@@ -5,8 +5,8 @@ import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.j
 import type { Task } from '../../../../contracts/TaskContract.js';
 import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import { formatPostApprovalEffectReply } from '../../../../../src/domain/security/application/services/PermissionService.js';
-import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
-import type { SelfModificationPreviewResult } from '../../../../services/SelfModificationCommandService.js';
+import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
+import type { SelfModificationPreviewResult } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import {
   buildPermissionApprovalCardSpec,
   permissionApprovalCardEngine,

@@ -1,7 +1,7 @@
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
-import { SelfModificationCommandService } from '../services/SelfModificationCommandService.js';
+import { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { registerSelfmodTools } from '../services/tools/SelfmodToolAdapter.js';
 
 /**

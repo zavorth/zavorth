@@ -14,7 +14,7 @@ import {
   SelfModificationCommandService,
   SelfModificationPreviewResult,
   SelfModificationRollbackResult,
-} from '../../../../../../services/SelfModificationCommandService.js';
+} from '../../../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 
 type PersistTaskFn = (task: Task) => void;
 
