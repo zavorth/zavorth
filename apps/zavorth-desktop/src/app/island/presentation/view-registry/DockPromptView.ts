@@ -10,6 +10,9 @@ export interface PromptMessageItem {
   id: number;
   role: 'user' | 'assistant';
   content: string;
+  /** Raw model id that produced this assistant row (e.g. 'claude-3-7-sonnet').
+   *  Assistant rows only; displayed verbatim, no provider sniffing. */
+  model?: string;
 }
 
 export interface DockPromptViewActions {
@@ -127,10 +130,13 @@ function renderBubbleBody(content: string): HTMLElement {
 }
 
 function renderBubbleMeta(msg: PromptMessageItem): HTMLElement {
+  // The model rides the reserved `data-model` slot as the raw string the
+  // gateway reported — assistant rows only (a user row is the human's).
+  // CSS (island.css ::before, attr(data-model)) paints it; JS never truncates.
+  const model = msg.role === 'assistant' ? msg.model ?? '' : '';
   const status = createElement('span', {
     class: 'z-dock-bubble-status',
-    // Reserved for Frente C: model id rides here when the backend pipes it.
-    'data-model': '',
+    'data-model': model,
     text: msg.role === 'user' ? 'Sent' : 'Delivered',
   });
   return createElement(

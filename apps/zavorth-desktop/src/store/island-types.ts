@@ -42,6 +42,14 @@ export interface IslandChatEntry {
   id: number;
   role: 'user' | 'assistant';
   content: string;
+  /**
+   * Model that produced this row, relayed verbatim from the active session's
+   * runtime state (the gateway's session.info `payload.model`). Assistant
+   * rows only — a user row is the human's words and never carries it.
+   * Optional so payloads without it (older bridges, model-less sessions)
+   * remain valid wire shapes; no provider sniffing happens on either side.
+   */
+  model?: string;
 }
 
 /**

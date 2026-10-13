@@ -52,6 +52,23 @@ const $activeMessages = computed(
   }
 );
 
+/**
+ * The active session's model, as the gateway reports it (session.info
+ * `payload.model`, mirrored per-runtime in `ClientSessionState.model`).
+ * A computed twin of `$activeMessages`' state read: a model-only patch
+ * republishes `$sessionStates` without changing the messages reference,
+ * so this dedicated atom is what turns that patch into an island push.
+ * Undefined when the active session has no state or no model — never a
+ * fallback to the composer's selection, which is intent, not server truth.
+ */
+const $activeSessionModel = computed(
+  [$activeSessionId, $sessionStates],
+  (activeId, states) => {
+    const model = activeId ? states[activeId]?.model : undefined;
+    return typeof model === 'string' && model ? model : undefined;
+  }
+);
+
 /** Stage island-dropped files as composer attachments (shared by the
  * file-drop control and chat queries carrying a file context). */
 function islandFileAttachments(
@@ -102,6 +119,7 @@ function readBridgeInput(): IslandPayloadInput {
 
   return {
     activeSessionId,
+    activeModel: $activeSessionModel.get(),
     isBusy: $busy.get(),
     isAwaiting: $awaitingResponse.get(),
     activeSubagentsCount: activeCount,
@@ -155,6 +173,7 @@ export function useIslandBridge({ submitText }: IslandBridgeParams): void {
       $busy.subscribe(pushState),
       $awaitingResponse.subscribe(pushState),
       $activeMessages.subscribe(pushState),
+      $activeSessionModel.subscribe(pushState),
       $currentUsage.subscribe(pushState),
       $subagentsBySession.subscribe(pushState),
       $approvalRequest.subscribe(pushState),

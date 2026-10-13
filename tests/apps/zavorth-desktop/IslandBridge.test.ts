@@ -11,6 +11,7 @@ import {
   ISLAND_LIVE_DIFF_SNIPPET_LINES,
   buildIslandStatePayload,
   dispatchIslandChatQuery,
+  islandChatHistory,
   islandLiveDiff,
   islandPlanUsage,
   islandPlanUsageSourceFromUsage,
@@ -662,5 +663,110 @@ describe('islandPlanUsage tokensUsed seam (FASE C)', () => {
     const clean = buildIslandStatePayload(baseInput({ messages: cleanMessages() }));
 
     expect(clean.planUsage).toBeUndefined();
+  });
+});
+
+describe('Island chat entry model projection (FRENTE C)', () => {
+  // Same fixture pattern as the sibling describes: an injected text reader
+  // (extraction is not under test) plus user/assistant builders for the
+  // transcripts the chat-history seam mirrors.
+  const messageText = (message: ChatMessage): string =>
+    message.parts
+      .filter((part): part is Extract<ChatMessagePart, { type: 'text' }> => part.type === 'text')
+      .map((part) => part.text)
+      .join('');
+
+  const userMessage = (text: string): ChatMessage => ({
+    id: `user-${text}`,
+    role: 'user',
+    parts: [{ type: 'text', text }],
+  });
+
+  const assistantMessage = (text: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
+    id: `assistant-${text}`,
+    role: 'assistant',
+    parts: [{ type: 'text', text }],
+    ...extra,
+  });
+
+  const baseInput = (overrides: Partial<IslandPayloadInput> = {}): IslandPayloadInput => ({
+    activeApproval: null,
+    activeSessionId: 'sess-alpha-001',
+    activeSubagentsCount: 0,
+    isAwaiting: false,
+    isBusy: false,
+    messageText,
+    messages: [],
+    subagents: [],
+    toolDiff: () => '',
+    ...overrides,
+  });
+
+  it('stamps the active session model onto assistant rows only', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        activeModel: 'claude-3-7-sonnet',
+        messages: [userMessage('hello'), assistantMessage('hi there')],
+      })
+    );
+
+    expect(payload.chatHistory).toEqual([
+      { id: 0, role: 'user', content: 'hello' },
+      { id: 1, role: 'assistant', content: 'hi there', model: 'claude-3-7-sonnet' },
+    ]);
+  });
+
+  it('keeps user rows model-less even when the session reports a model', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({
+        activeModel: 'gpt-4o',
+        messages: [
+          assistantMessage('first answer'),
+          userMessage('and you?'),
+          assistantMessage('second answer'),
+        ],
+      })
+    );
+
+    const [first, second, third] = payload.chatHistory ?? [];
+
+    expect(first).toMatchObject({ role: 'assistant', model: 'gpt-4o' });
+    expect(second).toMatchObject({ id: 1, role: 'user', content: 'and you?' });
+    expect('model' in (second ?? {})).toBe(false);
+    expect(third).toMatchObject({ role: 'assistant', model: 'gpt-4o' });
+  });
+
+  it('leaves every entry model-less when the session has no model (old wire contract)', () => {
+    const payload = buildIslandStatePayload(
+      baseInput({ messages: [userMessage('hello'), assistantMessage('all good')] })
+    );
+
+    expect(payload.chatHistory).toEqual([
+      { id: 0, role: 'user', content: 'hello' },
+      { id: 1, role: 'assistant', content: 'all good' },
+    ]);
+    expect(payload.chatHistory?.every((entry) => entry.model === undefined)).toBe(true);
+  });
+
+  it('relays the raw model string verbatim — no provider sniffing or reshaping', () => {
+    const entries = islandChatHistory(
+      [userMessage('hi'), assistantMessage('ok')],
+      messageText,
+      'openrouter/z-ai/glm-5.3'
+    );
+
+    expect(entries).toEqual([
+      { id: 0, role: 'user', content: 'hi' },
+      { id: 1, role: 'assistant', content: 'ok', model: 'openrouter/z-ai/glm-5.3' },
+    ]);
+  });
+
+  it('keeps the two-argument islandChatHistory call model-less (regression)', () => {
+    const entries = islandChatHistory([userMessage('hi'), assistantMessage('ok')], messageText);
+
+    expect(entries).toEqual([
+      { id: 0, role: 'user', content: 'hi' },
+      { id: 1, role: 'assistant', content: 'ok' },
+    ]);
   });
 });

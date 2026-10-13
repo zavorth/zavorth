@@ -35,6 +35,9 @@ export interface PromptChatMessage {
   id: number;
   role: 'user' | 'assistant';
   content: string;
+  /** Model that produced this assistant row (raw session.info model id).
+   *  Assistant rows only; optional so legacy payloads without it stay valid. */
+  model?: string;
 }
 
 /** Live token-delta sample surfaced by the bridge through payload.liveDiff. */

@@ -91,7 +91,8 @@ export function IslandApp() {
       }
 
       // 4. Mirror the active chat transcript into the dock prompt view.
-      // Entry shape matches PromptChatMessage (id/role/content) exactly.
+      // Entry shape matches PromptChatMessage (id/role/content, optional
+      // model on assistant rows) — the assignment needs no field picking.
       if (payload.chatHistory) {
         DockStore.chatHistory = payload.chatHistory;
       }

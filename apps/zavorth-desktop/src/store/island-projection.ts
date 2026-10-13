@@ -84,6 +84,13 @@ export interface IslandPlanUsageSource {
 
 export interface IslandPayloadInput {
   activeApproval: IslandApprovalSource | null;
+  /**
+   * Model of the active session, as the gateway reports it (session.info
+   * `payload.model`, mirrored per-runtime in `ClientSessionState.model`).
+   * Injected by the bridge like every other runtime dependency; undefined
+   * when the active session has no state or no model — never fabricated.
+   */
+  activeModel?: string;
   activeSessionId: string | null;
   activeSubagentsCount: number;
   isAwaiting: boolean;
@@ -163,10 +170,15 @@ function islandSubagentSummaries(
  * Bounded user/assistant mirror of the active transcript: hidden rows,
  * non-conversational roles (system/tool), and empty-text bubbles are skipped;
  * only the trailing `ISLAND_CHAT_HISTORY_LIMIT` entries ride the payload.
+ * Assistant rows carry `model` — the active session's injected model string,
+ * relayed verbatim with zero provider sniffing; user rows never do. Absent
+ * `activeModel` keeps every entry model-less, so the old wire contract stays
+ * intact.
  */
 export function islandChatHistory(
   messages: readonly ChatMessage[],
-  messageText: (message: ChatMessage) => string
+  messageText: (message: ChatMessage) => string,
+  activeModel?: string
 ): IslandChatEntry[] {
   // Only the trailing window can enter the history; bound the scan so long
   // transcripts don't pay full-text extraction on every streaming flush.
@@ -187,7 +199,14 @@ export function islandChatHistory(
       continue;
     }
 
-    entries.push({ id: entries.length, role: message.role, content });
+    entries.push({
+      id: entries.length,
+      role: message.role,
+      content,
+      ...(message.role === 'assistant' && activeModel
+        ? { model: activeModel }
+        : {}),
+    });
   }
 
   return entries.slice(-ISLAND_CHAT_HISTORY_LIMIT);
@@ -437,7 +456,7 @@ export function buildIslandStatePayload(
     approvalRequest: input.activeApproval
       ? islandApprovalRequest(input.activeApproval)
       : null,
-    chatHistory: islandChatHistory(input.messages, input.messageText),
+    chatHistory: islandChatHistory(input.messages, input.messageText, input.activeModel),
     ...(islandRateLimited(input.messages)
       ? { moodOverride: 'ratelimit' as const }
       : {}),
