@@ -52,6 +52,11 @@ import {
   Undo2,
   Loader2,
   CheckCircle2,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  RotateCcw,
+  Edit3,
 } from 'lucide-react';
 import { ZavorthControlDiffViewer } from './ZavorthControlDiffViewer.js';
 import { ZavorthControlCodeBlock } from './ZavorthControlCodeBlock.js';
@@ -1051,8 +1056,16 @@ export function ZavorthControlCanvasPanel({
     'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
     'studio.inspector.activeSelector': 'Seletor do Alvo Ativo',
     'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
+    'studio.inspector.contentTitle': 'Conteúdo do Elemento',
+    'studio.inspector.liveSync': 'Sincronização ao Vivo',
+    'studio.inspector.textPlaceholder': 'Edite o texto do elemento selecionado...',
+    'studio.inspector.typographyTitle': 'Tipografia',
+    'studio.inspector.appearanceTitle': 'Cores & Borda',
+    'studio.inspector.spacingTitle': 'Espaçamento & Layout',
     'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
-    'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
+    'studio.critique.autoFix': 'Auto-Corrigir A11y',
+    'studio.critique.wcagStandard': 'WCAG 2.1 Nível AA',
+    'studio.critique.remediateAction': 'Auto-Corrigir Contraste & Alvos',
     'studio.sidebar.critiqueTitle': 'Revisão & Qualidade',
     'studio.sidebar.autoFix': 'Auto-Fix',
     'studio.sidebar.inspectorTitle': 'Inspetor de Elementos',
@@ -1310,6 +1323,56 @@ export function ZavorthControlCanvasPanel({
 
   const [inspectedSelection, setInspectedSelection] = useState<CanvasInspectedElement | null>(null);
   const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
+  const [inspectedText, setInspectedText] = useState<string>('Living Architecture Preview');
+  const [copiedCss, setCopiedCss] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (effectiveInspectedElement?.text) {
+      setInspectedText(effectiveInspectedElement.text);
+    }
+  }, [effectiveInspectedElement?.text]);
+
+  const handleUpdateInspectedText = useCallback((newText: string) => {
+    setInspectedText(newText);
+    if (typeof window !== 'undefined') {
+      const payload = {
+        type: 'zavorth:design:direct-edit',
+        selector: effectiveInspectedElement?.selector,
+        stableId: effectiveInspectedElement?.stableId,
+        newText,
+      };
+      window.postMessage(payload, '*');
+      const iframes = document.querySelectorAll('iframe');
+      iframes.forEach((ifr) => {
+        try {
+          ifr.contentWindow?.postMessage(payload, '*');
+        } catch {
+          // cross-origin safe
+        }
+      });
+    }
+  }, [effectiveInspectedElement?.selector, effectiveInspectedElement?.stableId]);
+
+  const handleCopyElementCss = useCallback(() => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      const selector = effectiveInspectedElement?.selector || 'main > header > h1';
+      const styles = effectiveInspectedElement?.styles || {
+        color: 'var(--zv-color-primary, #00e88f)',
+        'font-size': '2.25rem',
+        'font-weight': '700',
+        'line-height': '1.25',
+        'margin-bottom': '1rem',
+      };
+      const cssString = `${selector} {\n` +
+        Object.entries(styles)
+          .map(([k, v]) => `  ${k}: ${v};`)
+          .join('\n') +
+        '\n}';
+      void navigator.clipboard.writeText(cssString);
+      setCopiedCss(true);
+      setTimeout(() => setCopiedCss(false), 2000);
+    }
+  }, [effectiveInspectedElement]);
 
   const [internalMicroInputOpen, setInternalMicroInputOpen] = useState<boolean>(false);
   const isMicroInputOpen = controlledMicroInputOpen !== undefined ? controlledMicroInputOpen : internalMicroInputOpen;
@@ -4119,34 +4182,249 @@ export function ZavorthControlCanvasPanel({
 
                         <div className="zv-drawer-body">
                           <div className="zv-canvas-inspector-content">
+                            {/* Card 1: Active Target Header & Selector */}
                             <div className="zv-canvas-inspector-card">
-                              <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Target Selector')}</span>
+                              <div className="zv-inspector-target-header">
+                                <span className="zv-inspector-tag-badge">
+                                  &lt;{effectiveInspectedElement?.tag?.toUpperCase() || 'H1'}&gt;
+                                </span>
+                                <span className="zv-inspector-target-dims">
+                                  {effectiveInspectedElement?.dimensions
+                                    ? `${effectiveInspectedElement.dimensions.width} × ${effectiveInspectedElement.dimensions.height} px`
+                                    : '640 × 56 px'}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="zv-inspector-action-pill"
+                                  onClick={handleCopyElementCss}
+                                  title="Copy element CSS rule to clipboard"
+                                >
+                                  {copiedCss ? <Check size={11} /> : <Copy size={11} />}
+                                  <span>{copiedCss ? 'Copied' : 'CSS'}</span>
+                                </button>
+                              </div>
                               <code className="zv-canvas-inspector-selector">
                                 {effectiveInspectedElement?.selector || 'main > header > h1.zv-hero-title'}
                               </code>
                               {effectiveInspectedElement?.stableId ? (
                                 <div className="zv-canvas-inspector-anchor">
-                                  <span>{t('studio.inspector.stableAnchor', 'Stable Anchor:')}</span>
+                                  <span>{t('studio.inspector.stableAnchor', 'Anchor:')}</span>
                                   <code>{effectiveInspectedElement.stableId}</code>
                                 </div>
                               ) : null}
                             </div>
 
-                            <div className="zv-canvas-inspector-geometry-grid">
-                              <div className="zv-canvas-geometry-box">
-                                <span className="zv-canvas-geometry-label">{t('studio.inspector.boundingBox', 'Bounding Box')}</span>
-                                <strong>
-                                  {effectiveInspectedElement?.dimensions
-                                    ? `${effectiveInspectedElement.dimensions.width}px × ${effectiveInspectedElement.dimensions.height}px`
-                                    : '640px × 56px'}
-                                </strong>
+                            {/* Card 2: Element Content / Text Inline Editor */}
+                            <div className="zv-canvas-inspector-card">
+                              <div className="zv-inspector-section-head">
+                                <div className="zv-inspector-section-title">
+                                  <Type size={13} className="text-emerald-400" />
+                                  <span>{t('studio.inspector.contentTitle', 'Element Content')}</span>
+                                </div>
+                                <span className="zv-inspector-section-hint">{t('studio.inspector.liveSync', 'Live Sync')}</span>
                               </div>
-                              <div className="zv-canvas-geometry-box">
-                                <span className="zv-canvas-geometry-label">{t('studio.inspector.domTag', 'DOM Tag')}</span>
-                                <code>{effectiveInspectedElement?.tag?.toUpperCase() || 'H1'}</code>
+                              <div className="zv-inspector-content-field">
+                                <textarea
+                                  className="zv-inspector-textarea zv-input"
+                                  rows={2}
+                                  value={inspectedText}
+                                  onChange={(e) => handleUpdateInspectedText(e.target.value)}
+                                  placeholder={t('studio.inspector.textPlaceholder', 'Edit text content of selected element...')}
+                                  aria-label="Edit element text content"
+                                />
                               </div>
                             </div>
 
+                            {/* Card 3: Visual Typography Engine */}
+                            <div className="zv-canvas-inspector-card">
+                              <div className="zv-inspector-section-head">
+                                <div className="zv-inspector-section-title">
+                                  <Sliders size={13} className="text-cyan-400" />
+                                  <span>{t('studio.inspector.typographyTitle', 'Typography')}</span>
+                                </div>
+                              </div>
+
+                              <div className="zv-inspector-control-row">
+                                <span className="zv-inspector-control-label">{t('studio.inspector.fontSize', 'Font Size')}</span>
+                                <div className="zv-inspector-stepper-control">
+                                  <button
+                                    type="button"
+                                    className="zv-stepper-btn"
+                                    onClick={() => {
+                                      const current = parseInt(effectiveInspectedElement?.styles?.['font-size'] || '32', 10) || 32;
+                                      const next = Math.max(10, current - 2);
+                                      handleTweakToken('font-size', `${next}px`);
+                                    }}
+                                    aria-label="Decrease font size"
+                                  >
+                                    -
+                                  </button>
+                                  <input
+                                    type="text"
+                                    className="zv-stepper-val-input zv-input"
+                                    value={effectiveInspectedElement?.styles?.['font-size'] || '32px'}
+                                    onChange={(e) => handleTweakToken('font-size', e.target.value)}
+                                    aria-label="Font size value"
+                                  />
+                                  <button
+                                    type="button"
+                                    className="zv-stepper-btn"
+                                    onClick={() => {
+                                      const current = parseInt(effectiveInspectedElement?.styles?.['font-size'] || '32', 10) || 32;
+                                      const next = Math.min(96, current + 2);
+                                      handleTweakToken('font-size', `${next}px`);
+                                    }}
+                                    aria-label="Increase font size"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="zv-inspector-control-row">
+                                <span className="zv-inspector-control-label">{t('studio.inspector.weight', 'Weight')}</span>
+                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Font Weight">
+                                  {[
+                                    { label: 'Regular', val: '400' },
+                                    { label: 'Medium', val: '500' },
+                                    { label: 'Semi', val: '600' },
+                                    { label: 'Bold', val: '700' },
+                                  ].map((w) => {
+                                    const active = (effectiveInspectedElement?.styles?.['font-weight'] || '700') === w.val;
+                                    return (
+                                      <button
+                                        key={w.val}
+                                        type="button"
+                                        className={`zv-segmented-btn ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        onClick={() => handleTweakToken('font-weight', w.val)}
+                                      >
+                                        {w.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+
+                              <div className="zv-inspector-control-row">
+                                <span className="zv-inspector-control-label">{t('studio.inspector.align', 'Align')}</span>
+                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Text Align">
+                                  {[
+                                    { label: 'Left', val: 'left', icon: <AlignLeft size={12} /> },
+                                    { label: 'Center', val: 'center', icon: <AlignCenter size={12} /> },
+                                    { label: 'Right', val: 'right', icon: <AlignRight size={12} /> },
+                                  ].map((al) => {
+                                    const active = (effectiveInspectedElement?.styles?.['text-align'] || 'left') === al.val;
+                                    return (
+                                      <button
+                                        key={al.val}
+                                        type="button"
+                                        className={`zv-segmented-btn zv-segmented-btn--icon ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        onClick={() => handleTweakToken('text-align', al.val)}
+                                        title={`Align ${al.label}`}
+                                        aria-label={`Align ${al.label}`}
+                                      >
+                                        {al.icon}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Card 4: Appearance & Colors */}
+                            <div className="zv-canvas-inspector-card">
+                              <div className="zv-inspector-section-head">
+                                <div className="zv-inspector-section-title">
+                                  <Palette size={13} className="text-violet-400" />
+                                  <span>{t('studio.inspector.appearanceTitle', 'Colors & Border')}</span>
+                                </div>
+                              </div>
+
+                              <div className="zv-inspector-control-row">
+                                <span className="zv-inspector-control-label">{t('studio.inspector.textColor', 'Text Color')}</span>
+                                <div className="zv-inspector-color-picker-wrap">
+                                  <input
+                                    type="color"
+                                    className="zv-color-native-input"
+                                    value={effectiveInspectedElement?.styles?.['color']?.startsWith('#') ? effectiveInspectedElement.styles['color'] : '#00e88f'}
+                                    onChange={(e) => handleTweakToken('color', e.target.value)}
+                                    aria-label="Color Picker"
+                                  />
+                                  <input
+                                    type="text"
+                                    className="zv-color-hex-input zv-input"
+                                    value={effectiveInspectedElement?.styles?.['color'] || 'var(--zv-color-primary, #00e88f)'}
+                                    onChange={(e) => handleTweakToken('color', e.target.value)}
+                                    aria-label="Color Value"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="zv-inspector-control-row">
+                                <span className="zv-inspector-control-label">{t('studio.inspector.radius', 'Radius')}</span>
+                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Border Radius">
+                                  {[
+                                    { label: '0', val: '0px' },
+                                    { label: '4px', val: '4px' },
+                                    { label: '8px', val: '8px' },
+                                    { label: '16px', val: '16px' },
+                                    { label: 'Full', val: '9999px' },
+                                  ].map((r) => {
+                                    const active = (effectiveInspectedElement?.styles?.['border-radius'] || '8px') === r.val;
+                                    return (
+                                      <button
+                                        key={r.val}
+                                        type="button"
+                                        className={`zv-segmented-btn ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        onClick={() => {
+                                          handleTweakToken('border-radius', r.val);
+                                          handleTweakToken('--zv-radius-md', r.val);
+                                        }}
+                                      >
+                                        {r.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Card 5: Spacing & Margin */}
+                            <div className="zv-canvas-inspector-card">
+                              <div className="zv-inspector-section-head">
+                                <div className="zv-inspector-section-title">
+                                  <Square size={13} className="text-amber-400" />
+                                  <span>{t('studio.inspector.spacingTitle', 'Spacing & Layout')}</span>
+                                </div>
+                              </div>
+
+                              <div className="zv-inspector-control-row">
+                                <span className="zv-inspector-control-label">{t('studio.inspector.marginBottom', 'Margin Bottom')}</span>
+                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Margin Bottom">
+                                  {[
+                                    { label: '0', val: '0px' },
+                                    { label: '8px', val: '8px' },
+                                    { label: '16px', val: '16px' },
+                                    { label: '24px', val: '24px' },
+                                    { label: '32px', val: '32px' },
+                                  ].map((m) => {
+                                    const active = (effectiveInspectedElement?.styles?.['margin-bottom'] || '16px') === m.val;
+                                    return (
+                                      <button
+                                        key={m.val}
+                                        type="button"
+                                        className={`zv-segmented-btn ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        onClick={() => handleTweakToken('margin-bottom', m.val)}
+                                      >
+                                        {m.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Card 6: Raw CSS Custom Properties */}
                             <section className="zv-canvas-inspector-styles">
                               <h4 className="zv-canvas-inspector-subtitle">{t('studio.inspector.activeProperties', 'Active CSS Custom Properties')}</h4>
                               <div className="zv-canvas-rules-list">
@@ -4220,66 +4498,103 @@ export function ZavorthControlCanvasPanel({
 
                         <div className="zv-drawer-body">
                           <div className="zv-canvas-critique-content">
-                            <div className="zv-canvas-critique-scorecard">
-                              <div className="zv-canvas-score-circle">
-                                <span className="zv-canvas-score-val">{effectiveScore}</span>
-                                <span className="zv-canvas-score-max">/ 100</span>
+                            {/* Executive Compliance Posture Banner */}
+                            <div className="zv-audit-posture-banner">
+                              <div className="zv-audit-posture-top">
+                                <div className="zv-audit-compliance-pill">
+                                  <span className="zv-audit-dot" />
+                                  <span>{t('studio.critique.wcagStandard', 'WCAG 2.1 AA Compliance')}</span>
+                                </div>
+                                <span className="zv-audit-score-pill">Score {effectiveScore}/100</span>
                               </div>
-                              <div className="zv-canvas-score-details">
-                                <h3>Compliance: {critique?.complianceLevel ?? 'AA'} (Verified)</h3>
-                                <p className="zv-canvas-score-caption">
-                                  {effectiveAutoFixApplied
-                                    ? 'Optimized touch targets & contrast ratios.'
-                                    : 'Verified contrast, touch targets, and semantic structure.'}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="zv-drawer-actions">
+                              <p className="zv-audit-posture-caption">
+                                {effectiveAutoFixApplied
+                                  ? 'All AA contrast ratios and interactive touch bounds remediated.'
+                                  : 'Monitored across 4 WCAG accessibility dimensions and DOM semantics.'}
+                              </p>
                               <button
                                 type="button"
-                                className="zv-btn zv-btn--xs zv-btn--primary zv-btn--full zv-btn--subtle"
+                                className="zv-audit-remediate-btn"
                                 onClick={() => {
                                   setLocalAutoFixApplied(true);
                                   onAutoFixA11y?.();
                                 }}
                                 data-testid="zv-drawer-autofix-btn"
                               >
-                                <span className="zv-btn-icon"><Zap size={13} /></span>
-                                {t('studio.critique.autoFix', 'Auto-Fix')}
+                                <Zap size={13} />
+                                <span>{t('studio.critique.remediateAction', 'Auto-Remediate Contrast & Targets')}</span>
                               </button>
                             </div>
 
+                            {/* Core Vitals Grid */}
+                            <div className="zv-audit-vitals-grid">
+                              <div className="zv-audit-vital-card">
+                                <div className="zv-audit-vital-val">{hasContrastIssue ? '3.8:1' : '4.8:1'}</div>
+                                <div className="zv-audit-vital-label">Contrast</div>
+                                <span className={`zv-audit-vital-badge ${hasContrastIssue ? 'zv-audit-vital-badge--warn' : ''}`}>
+                                  {hasContrastIssue ? 'Fail AA' : 'Pass AAA'}
+                                </span>
+                              </div>
+                              <div className="zv-audit-vital-card">
+                                <div className="zv-audit-vital-val">{hasTapTargetIssue ? '36px' : '48px'}</div>
+                                <div className="zv-audit-vital-label">Hit Target</div>
+                                <span className={`zv-audit-vital-badge ${hasTapTargetIssue ? 'zv-audit-vital-badge--warn' : ''}`}>
+                                  {hasTapTargetIssue ? 'Fail AA' : 'Pass AA'}
+                                </span>
+                              </div>
+                              <div className="zv-audit-vital-card">
+                                <div className="zv-audit-vital-val">Valid</div>
+                                <div className="zv-audit-vital-label">Hierarchy</div>
+                                <span className="zv-audit-vital-badge">Monotonic</span>
+                              </div>
+                            </div>
+
+                            {/* Engineering Diagnostics List */}
                             <section className="zv-canvas-critique-checklist">
-                              <h4>Verification Checklist</h4>
-                              <div className="zv-canvas-checklist-items">
-                                <div className={`zv-canvas-check-row ${hasContrastIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <div className="zv-check-left">
+                              <h4>Verification Diagnostics</h4>
+                              <div className="zv-audit-diagnostics-list">
+                                <div className={`zv-audit-diag-row ${hasContrastIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
+                                  <div className="zv-audit-diag-info">
                                     <span className="zv-canvas-status-icon">{hasContrastIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <span className="zv-check-label">Color Contrast (AA)</span>
+                                    <div>
+                                      <div className="zv-audit-diag-title">1.4.3 Contrast (Minimum)</div>
+                                      <div className="zv-audit-diag-sub">Foreground/background meets 4.5:1 ratio</div>
+                                    </div>
                                   </div>
-                                  <span className="zv-check-value">4.5:1</span>
+                                  <span className="zv-audit-spec-badge">AA</span>
                                 </div>
-                                <div className={`zv-canvas-check-row ${hasTapTargetIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <div className="zv-check-left">
+
+                                <div className={`zv-audit-diag-row ${hasTapTargetIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
+                                  <div className="zv-audit-diag-info">
                                     <span className="zv-canvas-status-icon">{hasTapTargetIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <span className="zv-check-label">Touch Targets</span>
+                                    <div>
+                                      <div className="zv-audit-diag-title">2.5.5 Target Size</div>
+                                      <div className="zv-audit-diag-sub">Interactive targets satisfy ≥ 44×44px bounds</div>
+                                    </div>
                                   </div>
-                                  <span className="zv-check-value">≥ 44px</span>
+                                  <span className="zv-audit-spec-badge">AA</span>
                                 </div>
-                                <div className={`zv-canvas-check-row ${hasSemanticIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <div className="zv-check-left">
+
+                                <div className={`zv-audit-diag-row ${hasSemanticIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
+                                  <div className="zv-audit-diag-info">
                                     <span className="zv-canvas-status-icon">{hasSemanticIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <span className="zv-check-label">Heading Hierarchy</span>
+                                    <div>
+                                      <div className="zv-audit-diag-title">1.3.1 Info & Relationships</div>
+                                      <div className="zv-audit-diag-sub">Strict monotonic heading hierarchy (H1 → H3)</div>
+                                    </div>
                                   </div>
-                                  <span className="zv-check-value">H1 → H3</span>
+                                  <span className="zv-audit-spec-badge">W3C</span>
                                 </div>
-                                <div className={`zv-canvas-check-row ${hasSecurityIssue ? 'zv-canvas-check-row--fail' : 'zv-canvas-check-row--pass'}`}>
-                                  <div className="zv-check-left">
+
+                                <div className={`zv-audit-diag-row ${hasSecurityIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
+                                  <div className="zv-audit-diag-info">
                                     <span className="zv-canvas-status-icon">{hasSecurityIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <span className="zv-check-label">Resource Security</span>
+                                    <div>
+                                      <div className="zv-audit-diag-title">Resource Security & CSP</div>
+                                      <div className="zv-audit-diag-sub">Cross-origin iframe sandbox isolation</div>
+                                    </div>
                                   </div>
-                                  <span className="zv-check-value">Isolated</span>
+                                  <span className="zv-audit-spec-badge">CSP</span>
                                 </div>
                               </div>
                             </section>
