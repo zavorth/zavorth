@@ -289,7 +289,7 @@ export interface CanvasWorkspaceSnapshot {
 export interface CanvasPanelProps {
   initialTab?: CanvasTabKind | CanvasTabId;
   activeTab?: CanvasTabKind | CanvasTabId;
-  initialSidebarTab?: 'tweaks' | 'inspector' | 'critique';
+  initialSidebarTab?: 'tweaks' | 'inspector';
   initialViewportDevice?: 'desktop' | 'tablet' | 'mobile';
   activeSessionId?: string;
   codeContent?: string;
@@ -2040,8 +2040,8 @@ export function ZavorthControlCanvasPanel({
   const [tokenOverrides, setTokenOverrides] = useState<Record<string, string>>({});
   const [isTweaksOpen, setIsTweaksOpen] = useState(true);
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
-  const [sidebarTab, setSidebarTab] = useState<'tweaks' | 'inspector' | 'critique'>(
-    initialSidebarTab ?? (initialTab === 'critique' ? 'critique' : 'tweaks')
+  const [sidebarTab, setSidebarTab] = useState<'tweaks' | 'inspector'>(
+    initialSidebarTab ?? 'tweaks'
   );
   const [isCommentCardOpen, setIsCommentCardOpen] = useState(false);
   const [commentCardText, setCommentCardText] = useState('Add a dark mode toggle');
@@ -3918,21 +3918,6 @@ export function ZavorthControlCanvasPanel({
                         <InspectorIcon size={12} />
                         <span>Element</span>
                       </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={sidebarTab === 'critique'}
-                        className={`zv-sidebar-tab-btn ${sidebarTab === 'critique' ? 'zv-sidebar-tab-btn--active' : ''}`}
-                        onClick={() => {
-                          setSidebarTab('critique');
-                          setLocalCritiqueDrawerOpen(true);
-                        }}
-                        title="Accessibility & Design Quality Audit"
-                        data-testid="zv-sidebar-tab-critique"
-                      >
-                        <CritiqueIcon size={12} />
-                        <span>Audit</span>
-                      </button>
                     </div>
                     <div className="zv-sidebar-header-actions">
                       <button
@@ -4424,133 +4409,6 @@ export function ZavorthControlCanvasPanel({
                                     <span className="zv-sheet-rule-val">{val};</span>
                                   </div>
                                 ))}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {sidebarTab === 'critique' && (
-                      <div
-                        className="zv-canvas-drawer zv-canvas-drawer--critique zv-sidebar-pane"
-                        role="region"
-                        aria-label="UI Linter & Design Health"
-                        data-testid="zv-drawer-critique"
-                      >
-                        <div className="zv-drawer-body">
-                          <div className="zv-audit-sheet">
-                            {/* Health Header */}
-                            <div className="zv-sheet-section zv-sheet-section--target">
-                              <div className="zv-audit-standard-bar">
-                                <div className="zv-audit-standard-badge">
-                                  <span className="zv-audit-dot" />
-                                  <span>{t('studio.critique.healthTitle', 'Saúde do Layout')}</span>
-                                </div>
-                                <span className="zv-audit-status-tag">2 Otimizações</span>
-                              </div>
-                              <p className="zv-audit-caption">
-                                {t('studio.critique.healthCaption', 'Otimizador ativo de legibilidade, toques e desempenho de renderização.')}
-                              </p>
-                            </div>
-
-                            {/* Active Node Diagnostic */}
-                            <div className="zv-sheet-section">
-                              <div className="zv-sheet-section-header">
-                                <span className="zv-sheet-section-label">{t('studio.critique.activeNodeTitle', 'Diagnóstico do Nó Ativo')}</span>
-                                <span className="zv-audit-node-pill">{effectiveInspectedElement?.tag?.toLowerCase() || 'h1'}</span>
-                              </div>
-                              <div className="zv-audit-node-card">
-                                <div className="zv-audit-node-row">
-                                  <span className="zv-audit-metric-name">Contraste de Cor</span>
-                                  <span className="zv-audit-pill-badge zv-audit-pill-badge--pass">4.8 : 1 (Ótimo)</span>
-                                </div>
-                                <div className="zv-audit-node-row">
-                                  <span className="zv-audit-metric-name">Legibilidade H1</span>
-                                  <span className="zv-audit-metric-val-sm">{effectiveInspectedElement?.styles?.['font-size'] || '32px'} · 700</span>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="zv-audit-quick-action-btn"
-                                  onClick={() => {
-                                    const current = effectiveInspectedElement?.styles?.['color'] || '#ffffff';
-                                    const next = current === '#00e88f' ? '#ffffff' : '#00e88f';
-                                    handleTweakToken('color', next);
-                                  }}
-                                >
-                                  <Zap size={11} className="text-emerald-400" />
-                                  <span>Alternar Cor de Destaque</span>
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Actionable Suggestions */}
-                            <div className="zv-sheet-section">
-                              <div className="zv-sheet-section-header">
-                                <span className="zv-sheet-section-label">{t('studio.critique.suggestionsTitle', 'Oportunidades de Melhoria')}</span>
-                              </div>
-
-                              <div className="zv-audit-action-card">
-                                <div className="zv-audit-action-top">
-                                  <span className="zv-audit-action-badge">Botão CTA</span>
-                                  <span className="zv-audit-action-hint">Alvo de Toque</span>
-                                </div>
-                                <p className="zv-audit-action-desc">
-                                  Área de clique atual em 38px. Recomendado expandir para 44px para dispositivos móveis.
-                                </p>
-                                <button
-                                  type="button"
-                                  className="zv-audit-apply-btn"
-                                  onClick={() => {
-                                    handleTweakToken('--zv-btn-padding', '12px 24px');
-                                    handleTweakToken('min-height', '44px');
-                                  }}
-                                >
-                                  <Check size={11} />
-                                  <span>Expandir Alvo para 44px</span>
-                                </button>
-                              </div>
-
-                              <div className="zv-audit-action-card">
-                                <div className="zv-audit-action-top">
-                                  <span className="zv-audit-action-badge">Ritmo Vertical</span>
-                                  <span className="zv-audit-action-hint">Espaçamento</span>
-                                </div>
-                                <p className="zv-audit-action-desc">
-                                  Aumentar margem inferior do cabeçalho em +4px melhora a respiração visual.
-                                </p>
-                                <button
-                                  type="button"
-                                  className="zv-audit-apply-btn"
-                                  onClick={() => {
-                                    handleTweakToken('margin-bottom', '24px');
-                                  }}
-                                >
-                                  <Check size={11} />
-                                  <span>Aplicar Margem 24px</span>
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Performance Vitals */}
-                            <div className="zv-sheet-section">
-                              <div className="zv-sheet-section-header">
-                                <span className="zv-sheet-section-label">{t('studio.critique.vitalsTitle', 'Métricas de Renderização')}</span>
-                                <span className="zv-audit-pill-badge zv-audit-pill-badge--pass">Rápido</span>
-                              </div>
-                              <div className="zv-audit-vitals-row">
-                                <div className="zv-audit-vital-item">
-                                  <span className="zv-audit-vital-number">8</span>
-                                  <span className="zv-audit-vital-sub">Nós DOM</span>
-                                </div>
-                                <div className="zv-audit-vital-item">
-                                  <span className="zv-audit-vital-number">3</span>
-                                  <span className="zv-audit-vital-sub">Profundidade</span>
-                                </div>
-                                <div className="zv-audit-vital-item">
-                                  <span className="zv-audit-vital-number">&lt; 1ms</span>
-                                  <span className="zv-audit-vital-sub">Render</span>
-                                </div>
                               </div>
                             </div>
                           </div>
