@@ -1,14 +1,9 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import {
-  Palette,
-  Sparkles,
   Copy,
   Check,
   Search,
-  CheckCircle2,
-  Sliders,
-  Type,
-  Layers,
 } from 'lucide-react';
 import type { CanvasThemeKey, CanvasFontKey } from './ZavorthControlCanvasPanel.js';
 
@@ -143,7 +138,6 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
   headingSizePercent,
   bodySizePercent,
   tokenOverrides = {},
-  isDarkMode = true,
   onTweakToken,
 }) => {
   const [copiedTokenId, setCopiedTokenId] = useState<string | null>(null);
@@ -186,35 +180,30 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
         name: 'Primary',
         varName: '--zv-color-primary',
         hex: resolvedPrimaryHex,
-        description: 'Brand core anchor',
       },
       {
         id: 'accent',
         name: 'Accent',
         varName: '--zv-color-accent',
         hex: resolvedAccentHex,
-        description: 'Vibrant highlight',
       },
       {
         id: 'secondary',
         name: 'Secondary',
         varName: '--zv-color-secondary',
         hex: resolvedSecondaryHex,
-        description: 'Supporting background',
       },
       {
         id: 'muted',
         name: 'Muted',
         varName: '--zv-color-muted',
         hex: resolvedMutedHex,
-        description: 'Subtle captions & icons',
       },
       {
         id: 'border',
         name: 'Border',
         varName: '--zv-color-border',
         hex: resolvedBorderToken,
-        description: 'Perimeter structure',
       },
     ],
     [
@@ -233,7 +222,7 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
     setCopiedTokenId(id);
     setTimeout(() => {
       setCopiedTokenId(null);
-    }, 2000);
+    }, 1800);
   }, []);
 
   const handleCopyCssVariables = useCallback(() => {
@@ -254,7 +243,7 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
     setCopiedCssBlock(true);
     setTimeout(() => {
       setCopiedCssBlock(false);
-    }, 2500);
+    }, 2000);
   }, [
     activeThemeKey,
     resolvedPrimaryHex,
@@ -272,183 +261,148 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
       className="zv-canvas-variant-card zv-living-ds-board-card"
       data-testid="zv-living-ds-board"
       role="region"
-      aria-label="Veridian Flow Living Design System Board"
+      aria-label="Design Tokens Specification Board"
       style={{
         fontFamily: currentFont.family,
       }}
     >
-      {/* Board Header */}
+      {/* Board Header: Clean, modern, distraction-free */}
       <header className="zv-ds-board-header">
-        <div className="zv-ds-board-title-group">
-          <div className="zv-ds-brand-badge" style={{ backgroundColor: resolvedPrimaryHex }}>
-            <Sparkles size={14} className="text-white" />
+        <div className="zv-ds-title-texts">
+          <div className="zv-ds-title-row">
+            <h2 className="zv-ds-main-title">Design Tokens</h2>
+            <span className="zv-ds-meta-tag">
+              {basePalette.name} · {currentFont.label}
+            </span>
           </div>
-          <div className="zv-ds-title-texts">
-            <div className="zv-ds-title-row">
-              <h2 className="zv-ds-main-title">Veridian Flow</h2>
-              <span className="zv-ds-status-pill" data-testid="zv-ds-sync-status">
-                <span className="zv-ds-status-dot" style={{ backgroundColor: resolvedAccentHex }} />
-                <span>Live Synced</span>
-              </span>
-            </div>
-            <p className="zv-ds-eyebrow">Living Design System Board</p>
-          </div>
+          <p className="zv-ds-eyebrow">Living Spec</p>
         </div>
 
-        <div className="zv-ds-board-actions">
-          <span className="zv-ds-preset-pill">
-            {basePalette.name} · {currentFont.label}
-          </span>
-          <button
-            type="button"
-            className="zv-btn zv-btn--xs zv-btn--ghost zv-ds-copy-css-btn"
-            onClick={handleCopyCssVariables}
-            title="Copy CSS Tokens"
-            aria-label="Copy CSS Tokens"
-          >
-            {copiedCssBlock ? (
-              <>
-                <Check size={12} className="text-emerald-400" />
-                <span className="text-emerald-400">Tokens Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy size={12} />
-                <span>Copy CSS</span>
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="zv-ds-copy-btn"
+          onClick={handleCopyCssVariables}
+          title="Copy CSS Variables"
+          aria-label="Copy CSS Variables"
+        >
+          {copiedCssBlock ? (
+            <>
+              <Check size={12} className="text-emerald-400" />
+              <span className="text-emerald-400">Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy size={12} />
+              <span>Copy CSS</span>
+            </>
+          )}
+        </button>
       </header>
 
-      {/* Grid Content: 3 Canonical Sections */}
+      {/* Grid Content: Minimalist, information-dense, elegant */}
       <div className="zv-ds-board-content">
-        {/* Section 1: Color Tokens */}
-        <section className="zv-ds-section zv-ds-section--colors">
-          <div className="zv-ds-section-header">
-            <span className="zv-ds-section-icon"><Palette size={13} /></span>
-            <h3 className="zv-ds-section-title">Color Tokens</h3>
-            <span className="zv-ds-section-badge">5 Swatches</span>
+        {/* Section 1: Color Tokens Palette */}
+        <section className="zv-ds-section">
+          <div className="zv-ds-section-bar">
+            <span className="zv-ds-section-label">Palette</span>
           </div>
 
           <div className="zv-ds-swatches-grid" role="list">
             {colorSwatches.map((swatch) => {
               const isCopied = copiedTokenId === swatch.id;
               return (
-                <div
+                <motion.div
                   key={swatch.id}
-                  className="zv-ds-swatch-card"
+                  className="zv-ds-swatch-item"
                   role="listitem"
                   onClick={() => handleCopySwatch(swatch.id, swatch.hex)}
                   title={`Click to copy ${swatch.hex}`}
                   data-swatch-id={swatch.id}
                   data-swatch-hex={swatch.hex}
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
                 >
                   <div
                     className="zv-ds-swatch-chip"
                     style={{ backgroundColor: swatch.hex }}
-                  >
-                    {isCopied && (
-                      <span className="zv-ds-swatch-copied-badge">
-                        <Check size={12} />
-                      </span>
-                    )}
-                  </div>
-                  <div className="zv-ds-swatch-details">
+                  />
+                  <div className="zv-ds-swatch-text">
                     <span className="zv-ds-swatch-name">{swatch.name}</span>
-                    <code className="zv-ds-swatch-var">{swatch.varName}</code>
-                    <strong className="zv-ds-swatch-hex">{swatch.hex.toUpperCase()}</strong>
+                    <span className="zv-ds-swatch-hex">
+                      {isCopied ? 'Copied' : swatch.hex.toUpperCase()}
+                    </span>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
         </section>
 
         {/* Section 2: Typography Scale Specimen */}
-        <section className="zv-ds-section zv-ds-section--type">
-          <div className="zv-ds-section-header">
-            <span className="zv-ds-section-icon"><Type size={13} /></span>
-            <h3 className="zv-ds-section-title">Type Scale</h3>
-            <span className="zv-ds-section-badge">{currentFont.label} · {currentFont.category}</span>
+        <section className="zv-ds-section">
+          <div className="zv-ds-section-bar">
+            <span className="zv-ds-section-label">Typography</span>
+            <span className="zv-ds-section-sub">
+              {currentFont.label} ({currentFont.category.toLowerCase()})
+            </span>
           </div>
 
-          <div className="zv-ds-type-scale-grid">
-            {/* Display specimen */}
-            <div className="zv-ds-type-card" data-scale="display">
-              <span className="zv-ds-type-glyph zv-ds-type-glyph--display" style={{ fontFamily: currentFont.family }}>
+          <div className="zv-ds-type-scale-row">
+            <div className="zv-ds-type-metric-item" data-scale="display">
+              <span className="zv-ds-type-glyph" style={{ fontSize: '28px' }}>
                 {currentFont.glyph}
               </span>
-              <div className="zv-ds-type-meta">
-                <span className="zv-ds-type-label">Display</span>
-                <span className="zv-ds-type-metrics">32px · Weight 700</span>
-              </div>
+              <span className="zv-ds-type-role">Display 32px</span>
             </div>
 
-            {/* Heading specimen */}
-            <div className="zv-ds-type-card" data-scale="heading">
+            <div className="zv-ds-type-metric-item" data-scale="heading">
               <span
-                className="zv-ds-type-glyph zv-ds-type-glyph--heading"
-                style={{
-                  fontFamily: currentFont.family,
-                  fontSize: `${effectiveHeadingPx}px`,
-                }}
+                className="zv-ds-type-glyph"
+                style={{ fontSize: `${effectiveHeadingPx}px` }}
               >
                 {currentFont.glyph}
               </span>
-              <div className="zv-ds-type-meta">
-                <span className="zv-ds-type-label">Heading</span>
-                <span className="zv-ds-type-metrics">{effectiveHeadingPx}px · {headingSizePercent}%</span>
-              </div>
+              <span className="zv-ds-type-role">Heading {effectiveHeadingPx}px</span>
             </div>
 
-            {/* Body specimen */}
-            <div className="zv-ds-type-card" data-scale="body">
+            <div className="zv-ds-type-metric-item" data-scale="body">
               <span
-                className="zv-ds-type-glyph zv-ds-type-glyph--body"
-                style={{
-                  fontFamily: currentFont.family,
-                  fontSize: `${effectiveBodyPx}px`,
-                }}
+                className="zv-ds-type-glyph"
+                style={{ fontSize: `${effectiveBodyPx}px` }}
               >
                 Aa
               </span>
-              <div className="zv-ds-type-meta">
-                <span className="zv-ds-type-label">Body</span>
-                <span className="zv-ds-type-metrics">{effectiveBodyPx}px · {bodySizePercent}%</span>
-              </div>
+              <span className="zv-ds-type-role">Body {effectiveBodyPx}px</span>
             </div>
 
-            {/* Caption specimen */}
-            <div className="zv-ds-type-card" data-scale="caption">
-              <span className="zv-ds-type-glyph zv-ds-type-glyph--caption" style={{ fontFamily: currentFont.family }}>
+            <div className="zv-ds-type-metric-item" data-scale="caption">
+              <span className="zv-ds-type-glyph" style={{ fontSize: '11px' }}>
                 12
               </span>
-              <div className="zv-ds-type-meta">
-                <span className="zv-ds-type-label">Caption</span>
-                <span className="zv-ds-type-metrics">11px · Regular</span>
-              </div>
+              <span className="zv-ds-type-role">Caption 11px</span>
             </div>
           </div>
 
-          <div className="zv-ds-specimen-paragraph" style={{ fontFamily: currentFont.family }}>
-            <p style={{ fontSize: `${effectiveBodyPx}px`, color: resolvedMutedHex }}>
-              Adaptive design system tokens dynamically synchronized across UI surfaces.
-            </p>
-          </div>
+          <p
+            className="zv-ds-specimen-text"
+            style={{
+              fontSize: `${effectiveBodyPx}px`,
+              color: resolvedMutedHex,
+            }}
+          >
+            Adaptive interface tokens synchronized with harmonic precision.
+          </p>
         </section>
 
         {/* Section 3: Canonical Interactive Components Showcase */}
-        <section className="zv-ds-section zv-ds-section--components">
-          <div className="zv-ds-section-header">
-            <span className="zv-ds-section-icon"><Layers size={13} /></span>
-            <h3 className="zv-ds-section-title">Canonical Components</h3>
-            <span className="zv-ds-section-badge">Live Tokens</span>
+        <section className="zv-ds-section">
+          <div className="zv-ds-section-bar">
+            <span className="zv-ds-section-label">Components</span>
           </div>
 
-          <div className="zv-ds-components-showcase">
-            {/* Row 1: Canonical Button States */}
-            <div className="zv-ds-comp-row">
+          <div className="zv-ds-components-wrap">
+            {/* Buttons Row */}
+            <div className="zv-ds-buttons-row">
               <button
                 type="button"
                 className="zv-ds-btn zv-ds-btn--primary"
@@ -457,7 +411,7 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
                   color: '#ffffff',
                 }}
               >
-                <span>Primary Action</span>
+                Primary
               </button>
 
               <button
@@ -467,7 +421,7 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
                   borderColor: resolvedBorderToken,
                 }}
               >
-                <span>Secondary</span>
+                Secondary
               </button>
 
               <button
@@ -478,7 +432,7 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
                   color: resolvedAccentHex,
                 }}
               >
-                <span>Outline</span>
+                Outline
               </button>
 
               <button
@@ -488,51 +442,26 @@ export const ZavorthLivingDesignSystemBoard: React.FC<ZavorthLivingDesignSystemB
                   color: resolvedMutedHex,
                 }}
               >
-                <span>Ghost</span>
+                Ghost
               </button>
             </div>
 
-            {/* Row 2: Live Form Search & Badges */}
-            <div className="zv-ds-comp-row zv-ds-comp-row--form">
-              <div
-                className="zv-ds-search-box"
-                style={{
-                  borderColor: resolvedBorderToken,
-                }}
-              >
-                <Search size={13} style={{ color: resolvedAccentHex }} />
-                <input
-                  type="text"
-                  placeholder="Search design components..."
-                  readOnly
-                  value=""
-                  className="zv-ds-search-input"
-                />
-                <span className="zv-ds-search-badge">⌘K</span>
-              </div>
-
-              <div className="zv-ds-chips-wrap">
-                <span
-                  className="zv-ds-chip zv-ds-chip--accent"
-                  style={{
-                    backgroundColor: `${resolvedAccentHex}22`,
-                    borderColor: `${resolvedAccentHex}55`,
-                    color: resolvedAccentHex,
-                  }}
-                >
-                  <CheckCircle2 size={11} />
-                  <span>{basePalette.name} Theme</span>
-                </span>
-                <span
-                  className="zv-ds-chip zv-ds-chip--neutral"
-                  style={{
-                    borderColor: resolvedBorderToken,
-                    color: resolvedMutedHex,
-                  }}
-                >
-                  {currentFont.label} Font
-                </span>
-              </div>
+            {/* Input Search Control */}
+            <div
+              className="zv-ds-search-bar"
+              style={{
+                borderColor: resolvedBorderToken,
+              }}
+            >
+              <Search size={13} style={{ color: resolvedMutedHex }} />
+              <input
+                type="text"
+                placeholder="Search..."
+                readOnly
+                value=""
+                className="zv-ds-search-input"
+              />
+              <span className="zv-ds-search-kbd">⌘K</span>
             </div>
           </div>
         </section>

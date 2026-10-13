@@ -2865,13 +2865,13 @@ export function ZavorthControlCanvasPanel({
             type="button"
             className={`zv-btn zv-btn--xs ${isLivingDsBoardVisible ? 'zv-btn--active-tweaks' : 'zv-btn--ghost'} zv-btn--ds-board`}
             onClick={() => setIsLivingDsBoardVisible((prev) => !prev)}
-            title={isLivingDsBoardVisible ? 'Hide Living Design System Board' : 'Show Living Design System Board'}
-            aria-label="Toggle Living Design System Board"
+            title={isLivingDsBoardVisible ? 'Hide Design Tokens Spec' : 'Show Design Tokens Spec'}
+            aria-label="Toggle Design Tokens Spec"
             aria-pressed={isLivingDsBoardVisible}
             data-testid="zv-toggle-ds-board"
           >
             <Palette size={13} />
-            <span>Design System</span>
+            <span>Tokens</span>
           </button>
           <button
             type="button"
