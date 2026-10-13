@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { SkillWorkerDiscoveryService } from '../../src/services/SkillWorkerDiscoveryService.js';
+import { SkillWorkerDiscoveryService } from "../../src/domain/ecosystem/infrastructure/skills/SkillWorkerDiscoveryService.js";
 import { SkillLocalRegistry } from '../../src/skills/marketplace/SkillLocalRegistry.js';
-import { SkillSearchIndexService } from '../../src/services/SkillSearchIndexService.js';
+import { SkillSearchIndexService } from "../../src/domain/ecosystem/infrastructure/skills/SkillSearchIndexService.js";
 import { LlmSkillRankService } from '../../src/services/LlmSkillRankService.js';
 
 describe('SkillWorkerDiscoveryService search', () => {

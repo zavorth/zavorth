@@ -16,7 +16,7 @@ import { ZavorthPlatformRegistryCollectionRecipeMapper } from './ZavorthPlatform
 import { logger } from '../../../../logger';
 
 import { PluginStateService } from "../../../../domain/ecosystem/infrastructure/plugins/PluginStateService.js";
-import { SkillSourceRegistryService } from '../../../../services/SkillSourceRegistryService.js';
+import { SkillSourceRegistryService } from "../../../../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
 import { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearningPlaneService.js';
 import {
   buildPlatformRegistryFeaturedCollectionIds,

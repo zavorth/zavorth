@@ -13,8 +13,8 @@ import {
 } from '../contracts/native/ZavorthNativeIntelligencePackContract.js';
 
 import { SkillLoader } from '../skills/SkillLoader.js';
-import { SkillSourceRegistryService } from './SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from './SkillTrustPolicyService.js';
+import { SkillSourceRegistryService } from '../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
+import { SkillTrustPolicyService } from '../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 
 type Runtime = {
   now?: () => Date;

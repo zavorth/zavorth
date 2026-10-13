@@ -6,7 +6,7 @@
 
 import path from 'node:path';
 
-import { SkillSearchIndexService, type SkillSearchDocument } from './SkillSearchIndexService.js';
+import { SkillSearchIndexService, type SkillSearchDocument } from '../domain/ecosystem/infrastructure/skills/SkillSearchIndexService.js';
 import { PluginOsMarketplaceService, type PluginOsMarketplaceEntry } from '../domain/ecosystem/infrastructure/plugins/PluginOsMarketplaceService.js';
 
 export type CapabilityMissInput = {

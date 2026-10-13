@@ -4,9 +4,9 @@ import type { CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { SkillLocalRegistry } from '../../../skills/marketplace/SkillLocalRegistry.js';
 import { SkillDependencyResolver } from '../../../skills/marketplace/SkillDependencyResolver.js';
-import { SkillInstallPipelineService } from '../../../services/SkillInstallPipelineService.js';
-import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscoveryService.js';
-import { SkillRemoteCatalogService } from '../../../services/SkillRemoteCatalogService.js';
+import { SkillInstallPipelineService } from "../../../domain/ecosystem/infrastructure/skills/SkillInstallPipelineService.js";
+import { SkillWorkerDiscoveryService } from "../../../domain/ecosystem/infrastructure/skills/SkillWorkerDiscoveryService.js";
+import { SkillRemoteCatalogService } from "../../../domain/ecosystem/infrastructure/skills/SkillRemoteCatalogService.js";
 import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
 
 export async function handleSkillCatalog(rest: string[], writer: CliWriter): Promise<CliExecutionResult> {

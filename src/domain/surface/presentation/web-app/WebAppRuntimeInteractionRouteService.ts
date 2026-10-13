@@ -712,7 +712,7 @@ export class WebAppRuntimeInteractionRouteService {
     installed: boolean;
   }> {
     try {
-      const { SkillPromotionGate } = await import('../../../../services/SkillPromotionGate.js');
+      const { SkillPromotionGate } = await import("../../../../domain/ecosystem/infrastructure/skills/SkillPromotionGate.js");
       const gate = new SkillPromotionGate();
       const state = this.readLearningState();
       const entry = state.entries[input.candidateId] || {};

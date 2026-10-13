@@ -15,7 +15,7 @@ import {
 import { ZavorthMnemosUnifiedMemoryService } from './ZavorthMnemosUnifiedMemoryService.js';
 import { ZavorthSatelliteApprovalDailyService } from './ZavorthSatelliteApprovalDailyService.js';
 import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
-import { SkillQuarantinePipelineService } from './SkillQuarantinePipelineService.js';
+import { SkillQuarantinePipelineService } from '../domain/ecosystem/infrastructure/skills/SkillQuarantinePipelineService.js';
 
 export type ZavorthOperationalRefinementInput = {
   applyMemory?: boolean;

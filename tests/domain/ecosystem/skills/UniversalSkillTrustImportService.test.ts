@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 import JSZip from 'jszip';
 import { SkillLoader } from '../../../../src/skills/SkillLoader.js';
-import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
+import { SkillSourceRegistryService } from "../../../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
+import { SkillTrustPolicyService } from "../../../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 import { UniversalSkillTrustImportService } from '../../../../src/skills/UniversalSkillTrustImportService.js';
 
 function writeSkill(root: string, input: {

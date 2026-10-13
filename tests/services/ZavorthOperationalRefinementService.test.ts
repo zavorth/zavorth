@@ -5,7 +5,7 @@ import path from 'node:path';
 import { ZavorthOperationalRefinementService } from '../../src/services/ZavorthOperationalRefinementService.js';
 import { ZavorthMnemosUnifiedMemoryService } from '../../src/services/ZavorthMnemosUnifiedMemoryService.js';
 import { VoiceWakeDetectorSetupService } from '../../src/services/VoiceWakeDetectorSetupService.js';
-import { SkillQuarantinePipelineService } from '../../src/services/SkillQuarantinePipelineService.js';
+import { SkillQuarantinePipelineService } from "../../src/domain/ecosystem/infrastructure/skills/SkillQuarantinePipelineService.js";
 import { ZavorthSatelliteApprovalDailyService } from '../../src/services/ZavorthSatelliteApprovalDailyService.js';
 
 function makeRoot(): string {

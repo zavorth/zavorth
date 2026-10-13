@@ -4,9 +4,9 @@ import type { ZavorthPackagePublisher } from '../../../../platform/publish/Zavor
 import type { ZavorthPlatformActionService } from '../../../../services/ZavorthPlatformActionService.js';
 import type { ZavorthPlatformCatalogSyncService } from '../../../../services/ZavorthPlatformCatalogSyncService.js';
 import type { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';
-import type { SkillInstallPlanPresentationService } from '../../../../services/SkillInstallPlanPresentationService.js';
-import type { SkillLibraryPresentationService } from '../../../../services/SkillLibraryPresentationService.js';
-import type { SkillMcpSidecarService } from '../../../../services/SkillMcpSidecarService.js';
+import type { SkillInstallPlanPresentationService } from "../../../../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js";
+import type { SkillLibraryPresentationService } from "../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
+import type { SkillMcpSidecarService } from "../../../../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js";
 import type { UniversalSkillBridgeActivationService } from '../../../../services/UniversalSkillBridgeActivationService.js';
 import {
   ZavorthNaturalInvocationRouter,

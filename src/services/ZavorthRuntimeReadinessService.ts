@@ -13,7 +13,7 @@ import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceH
 import { ZavorthApprovalActionCardsUxService } from './ZavorthApprovalActionCardsUxService.js';
 import { ZavorthTransactionLiveExecutorGateService } from './ZavorthTransactionLiveExecutorGateService.js';
 import { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
-import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from './SkillSourceRegistryService.js';
+import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
 import { logger } from '../logger.js';
 
 export const ZAVORTH_RUNTIME_READINESS_CONTRACT_VERSION = 'zavorth-runtime-readiness/1' as const;

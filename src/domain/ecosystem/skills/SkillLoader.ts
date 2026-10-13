@@ -12,8 +12,8 @@ import {
 import {
   SkillSourceRegistryService,
   type SkillSourceRegistryEntry,
-} from '../../../services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../../services/SkillTrustPolicyService.js';
+} from "../../../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
+import { SkillTrustPolicyService } from "../../../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 
 import type {
   SkillImportAuditReference,

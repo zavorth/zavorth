@@ -15,7 +15,7 @@ import {
 import {
   SkillPromoteService,
   normalizePromoteKind,
-} from '../SkillPromoteService.js';
+} from '../../domain/ecosystem/infrastructure/skills/SkillPromoteService.js';
 
 export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCore {
   /**

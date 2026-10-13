@@ -20,7 +20,7 @@ import {
 } from './ZavorthSkillEvolutionRegistryService.js';
 
 import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from './SandboxExecutionService.js';
-import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from './SkillTrustPolicyService.js';
+import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from '../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
 import { PermissionService } from './PermissionService.js';
 

@@ -13,7 +13,7 @@ import {
 import { PluginOsObservabilityService } from "../domain/ecosystem/infrastructure/plugins/PluginOsObservabilityService.js";
 import { PluginOsRuntimeWatchService } from "../domain/ecosystem/infrastructure/plugins/PluginOsRuntimeWatchService.js";
 import { PluginOsTelemetryService } from "../domain/ecosystem/infrastructure/plugins/PluginOsTelemetryService.js";
-import * as bridge from '../services/SkillToolRegistryBridge.js';
+import * as bridge from "../domain/ecosystem/infrastructure/skills/SkillToolRegistryBridge.js";
 import { config as runtimeConfig } from '../config/index.js';
 import { KanbanSQLiteDispatcherService } from '../services/plugins/KanbanSQLiteDispatcherService.js';
 

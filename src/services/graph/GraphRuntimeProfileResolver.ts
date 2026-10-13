@@ -2,7 +2,7 @@ import type {
   ExecutionIntentClassifierService,
 } from '../ExecutionIntentClassifierService.js';
 import type { ProviderStrategyDecision, ProviderStrategyService } from '../ProviderStrategyService.js';
-import type { SkillRoutingDecision, SkillRoutingService } from '../SkillRoutingService.js';
+import type { SkillRoutingDecision, SkillRoutingService } from '../../domain/ecosystem/infrastructure/skills/SkillRoutingService.js';
 import type {
   WorkspaceResponseStyle,
   WorkspaceTaskKind,

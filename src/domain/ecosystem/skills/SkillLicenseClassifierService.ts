@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
-import type { SkillSourceRegistryEntry } from '../../../services/SkillSourceRegistryService.js';
+import type { SkillSourceRegistryEntry } from "../../../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
 type SkillLicenseClassification = {
   license: string | null;
   confidence: 'high' | 'medium' | 'low';

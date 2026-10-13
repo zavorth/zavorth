@@ -7,7 +7,7 @@ import { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExt
 import type { ZavorthExternalAgentAdapterKind } from '../../../contracts/ZavorthExternalAgentGatewayContract.js';
 import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
 import { WorkerDelegationRouterService } from '../../../services/WorkerDelegationRouterService.js';
-import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscoveryService.js';
+import { SkillWorkerDiscoveryService } from "../../../domain/ecosystem/infrastructure/skills/SkillWorkerDiscoveryService.js";
 import { logger } from '../../../logger.js';
 
 type AgentDiscoveryResult = {

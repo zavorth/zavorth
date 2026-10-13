@@ -31,10 +31,10 @@ export type { WebAppOperationsDeps } from '../domain/surface/presentation/web-ap
 export type WebAppServiceOptions = {
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
-  skillCatalogApi?: import('./SkillCatalogApiService.js').SkillCatalogApiService | null;
-  skillMcpSidecar?: import('./SkillMcpSidecarService.js').SkillMcpSidecarService | null;
-  skillLibraryPresentation?: import('./SkillLibraryPresentationService.js').SkillLibraryPresentationService | null;
-  skillInstallPlanPresentation?: import('./SkillInstallPlanPresentationService.js').SkillInstallPlanPresentationService | null;
+  skillCatalogApi?: import('../domain/ecosystem/infrastructure/skills/SkillCatalogApiService.js').SkillCatalogApiService | null;
+  skillMcpSidecar?: import('../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js').SkillMcpSidecarService | null;
+  skillLibraryPresentation?: import('../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js').SkillLibraryPresentationService | null;
+  skillInstallPlanPresentation?: import('../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js').SkillInstallPlanPresentationService | null;
 };
 
 export class WebAppService {

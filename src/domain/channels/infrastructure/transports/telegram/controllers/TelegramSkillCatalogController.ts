@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
-import { SkillMcpSidecarService } from '../../../../../../services/SkillMcpSidecarService.js';
-import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
-import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
+import { SkillMcpSidecarService } from "../../../../../../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js";
+import { SkillLibraryPresentationService } from "../../../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
+import { SkillInstallPlanPresentationService } from "../../../../../../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js";
 import { UniversalSkillBridgeActivationService } from '../../../../../../services/UniversalSkillBridgeActivationService.js';
 import { buildReportSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';

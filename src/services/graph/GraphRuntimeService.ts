@@ -12,7 +12,7 @@ import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.j
 import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierService.js';
 import type { LlmRunOptions, LlmRuntimeService } from '../llm/LlmRuntimeService.js';
 import { ProviderStrategyService } from '../ProviderStrategyService.js';
-import { SkillRoutingService } from '../SkillRoutingService.js';
+import { SkillRoutingService } from '../../domain/ecosystem/infrastructure/skills/SkillRoutingService.js';
 import { CostBudgetService } from '../telemetry/CostBudgetService.js';
 import { TelemetryRuntimeService } from '../telemetry/TelemetryRuntimeService.js';
 import { TokenBudgetService } from '../telemetry/TokenBudgetService.js';

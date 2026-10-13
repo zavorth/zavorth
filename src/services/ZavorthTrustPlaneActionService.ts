@@ -8,7 +8,7 @@ import {
   type SkillAllowMode,
   type SkillTrustPolicyDefault,
   type SkillTrustPolicyDocument,
-} from './SkillTrustPolicyService.js';
+} from '../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from './ZavorthTrustPlaneService.js';
 
 

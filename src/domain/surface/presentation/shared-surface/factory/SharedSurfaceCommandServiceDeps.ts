@@ -53,10 +53,10 @@ import type { GatewayCompatibilityDoctorService } from "../../../../../services/
 import type { GatewayUpstreamSyncService } from "../../../../../services/GatewayUpstreamSyncService.js";
 import type { ZavorthGatewayLauncherService } from "../../../../../services/ZavorthGatewayLauncherService.js";
 import type { SharedSurfaceConsistencyService } from "../../../../../services/SharedSurfaceConsistencyService.js";
-import type { SkillCatalogApiService } from "../../../../../services/SkillCatalogApiService.js";
-import type { SkillMcpSidecarService } from "../../../../../services/SkillMcpSidecarService.js";
-import type { SkillLibraryPresentationService } from "../../../../../services/SkillLibraryPresentationService.js";
-import type { SkillInstallPlanPresentationService } from "../../../../../services/SkillInstallPlanPresentationService.js";
+import type { SkillCatalogApiService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillCatalogApiService.js";
+import type { SkillMcpSidecarService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js";
+import type { SkillLibraryPresentationService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
+import type { SkillInstallPlanPresentationService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js";
 import type { UniversalSkillBridgeActivationService } from "../../../../../services/UniversalSkillBridgeActivationService.js";
 import type { ZavorthNaturalInvocationRouter } from "../../../../../services/ZavorthNaturalInvocationRouter.js";
 import type { ZavorthSubagentInvocationGatewayService } from "../../../../../services/ZavorthSubagentInvocationGatewayService.js";

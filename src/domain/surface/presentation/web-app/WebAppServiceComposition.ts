@@ -1,4 +1,4 @@
-﻿import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { getUnifiedApprovalHarness } from '../../../../services/approval/UnifiedApprovalHarnessService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
@@ -51,10 +51,10 @@ import type {
 
 import { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
 import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
-import { SkillCatalogApiService } from '../../../../services/SkillCatalogApiService.js';
-import { SkillInstallPlanPresentationService } from '../../../../services/SkillInstallPlanPresentationService.js';
-import { SkillLibraryPresentationService } from '../../../../services/SkillLibraryPresentationService.js';
-import { SkillMcpSidecarService } from '../../../../services/SkillMcpSidecarService.js';
+import { SkillCatalogApiService } from "../../../../domain/ecosystem/infrastructure/skills/SkillCatalogApiService.js";
+import { SkillInstallPlanPresentationService } from "../../../../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js";
+import { SkillLibraryPresentationService } from "../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
+import { SkillMcpSidecarService } from "../../../../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js";
 import { UniversalSkillBridgeActivationService } from '../../../../services/UniversalSkillBridgeActivationService.js';
 import { SupervisedExecutionGatewayService } from '../../../../services/SupervisedExecutionGatewayService.js';
 import { SupervisedRuntimeAdapterRegistryService } from '../../../../services/SupervisedRuntimeAdapterRegistryService.js';

@@ -25,7 +25,7 @@ import { GatewayChannelRegistryService } from './GatewayChannelRegistryService.j
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { SkillCatalogService } from '../skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
-import { SkillRecipeService, type SkillRecipeSnapshot } from './SkillRecipeService.js';
+import { SkillRecipeService, type SkillRecipeSnapshot } from '../domain/ecosystem/infrastructure/skills/SkillRecipeService.js';
 import { ZavorthCapabilityImportService } from './ZavorthCapabilityImportService.js';
 import { logger } from '../logger.js';
 

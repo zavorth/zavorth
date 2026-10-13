@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { ExternalAgentCapabilityImportService } from '../../src/services/ExternalAgentCapabilityImportService.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
-import { SkillSearchIndexService } from '../../src/services/SkillSearchIndexService.js';
+import { SkillSearchIndexService } from "../../src/domain/ecosystem/infrastructure/skills/SkillSearchIndexService.js";
 
 describe('ExternalAgentCapabilityImportService', () => {
   let root: string;

@@ -25,11 +25,11 @@ export { CodexRemoteActionService } from '../../../../../services/CodexRemoteAct
 export { IntegrationHubService } from '../../../../../services/IntegrationHubService.js';
 export { NodeCapabilityService } from '../../../../../services/NodeCapabilityService.js';
 export { NodeHeartbeatService } from '../../../../../services/NodeHeartbeatService.js';
-export { SkillCatalogApiService } from '../../../../../services/SkillCatalogApiService.js';
-export { SkillMcpSidecarService } from '../../../../../services/SkillMcpSidecarService.js';
-export { SkillLibraryPresentationService } from '../../../../../services/SkillLibraryPresentationService.js';
+export { SkillCatalogApiService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillCatalogApiService.js";
+export { SkillMcpSidecarService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js";
+export { SkillLibraryPresentationService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
 export { UniversalSkillBridgeRegistryService } from '../../../../../services/UniversalSkillBridgeRegistryService.js';
-export { SkillInstallPlanPresentationService } from '../../../../../services/SkillInstallPlanPresentationService.js';
+export { SkillInstallPlanPresentationService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js";
 export { McpCapabilityControlPlaneService } from '../../../../../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 export { NodeInvocationStoreService } from '../../../../../services/NodeInvocationStoreService.js';
 export { NodeDeviceProfileService } from '../../../../../services/NodeDeviceProfileService.js';

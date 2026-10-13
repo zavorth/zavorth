@@ -10,7 +10,7 @@ import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import { ZavorthTenantGovernanceService } from './ZavorthTenantGovernanceService.js';
 import { ZavorthTrustPlaneService } from './ZavorthTrustPlaneService.js';
 import { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
-import { SkillTrustPolicyService } from './SkillTrustPolicyService.js';
+import { SkillTrustPolicyService } from '../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 
 export type ZavorthGovernancePosture = 'healthy' | 'attention' | 'critical';
 export type ZavorthGovernanceDecisionSeverity = 'info' | 'warn' | 'critical';

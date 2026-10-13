@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { SkillSourceRegistryEntry } from '../../../services/SkillSourceRegistryService.js';
+import type { SkillSourceRegistryEntry } from "../../../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
 import type {
   SkillImportAuditReference,
   SkillLicensePolicyDecision,

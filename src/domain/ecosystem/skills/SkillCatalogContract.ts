@@ -2,7 +2,7 @@ import type {
   SkillSourceIngestionMode,
   SkillSourceKind,
   SkillSourceTrust,
-} from '../../../services/SkillSourceRegistryService.js';
+} from "../../../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
 
 export type SkillSupportFileKind = 'root' | 'reference' | 'step' | 'example' | 'agent' | 'external';
 export type SkillImportMode = SkillSourceIngestionMode | 'imported-copy' | 'unknown';

@@ -4,7 +4,7 @@ import { type ProductObservabilitySnapshot } from '../../../../../../services/Pr
 import { SharedSurfaceConsistencyService } from '../../../../../../services/SharedSurfaceConsistencyService.js';
 import { logger } from '../../../../../../logger';
 
-import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
+import { SkillLibraryPresentationService } from "../../../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
 import { getDefaultCapabilityRegistry } from '../../../../../../capabilities/CapabilityRegistry.js';
 import {
   createSurfaceResponse,

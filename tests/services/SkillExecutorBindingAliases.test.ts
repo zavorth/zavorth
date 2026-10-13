@@ -4,7 +4,7 @@ import {
   mergeAliasMaps,
   resolveSkillToolName,
   SKILL_TOOL_ALIASES,
-} from '../../src/services/SkillExecutorBindingService.js';
+} from "../../src/domain/ecosystem/infrastructure/skills/SkillExecutorBindingService.js";
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

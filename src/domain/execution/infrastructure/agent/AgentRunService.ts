@@ -99,7 +99,7 @@ import {
 } from '../../../../services/ZavorthLlmBrainService.js';
 import type { ZavorthLlmBrainSnapshot } from '../../../../contracts/ZavorthLlmBrainContract.js';
 import type { ZavorthNativeAutonomySpineService } from '../../../../services/ZavorthNativeAutonomySpineService.js';
-import { SkillPromotionGate } from '../../../../services/SkillPromotionGate.js';
+import { SkillPromotionGate } from "../../../../domain/ecosystem/infrastructure/skills/SkillPromotionGate.js";
 import { CapabilityAutopilotService } from './CapabilityAutopilotService.js';
 import { AgentTeamCompilerService } from './AgentTeamCompilerService.js';
 import { CrossChannelContinuityService } from './CrossChannelContinuityService.js';

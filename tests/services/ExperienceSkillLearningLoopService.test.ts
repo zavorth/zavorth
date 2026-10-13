@@ -8,8 +8,8 @@ import {
   isExperienceSkillLearningLoopEnabled,
 } from '../../src/services/ExperienceSkillLearningLoopService';
 import { SkillLoader } from '../../src/skills/SkillLoader.js';
-import { SkillSourceRegistryService } from '../../src/services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../src/services/SkillTrustPolicyService.js';
+import { SkillSourceRegistryService } from "../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
+import { SkillTrustPolicyService } from "../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

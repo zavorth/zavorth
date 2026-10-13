@@ -24,7 +24,7 @@ import {
   type ZavorthControlOperationsActionRouteDeps,
 } from './ZavorthControlOperationsActionRouteService.js';
 import { PluginOsHttpApiService } from '../domain/ecosystem/infrastructure/plugins/PluginOsHttpApiService.js';
-import { SkillRegistryOpsHttpApiService } from './SkillRegistryOpsHttpApiService.js';
+import { SkillRegistryOpsHttpApiService } from '../domain/ecosystem/infrastructure/skills/SkillRegistryOpsHttpApiService.js';
 
 
 

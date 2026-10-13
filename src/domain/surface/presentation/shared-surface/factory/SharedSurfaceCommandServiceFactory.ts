@@ -46,10 +46,10 @@ import { GatewayCompatibilityDoctorService } from "../../../../../services/Gatew
 import { GatewayUpstreamSyncService } from "../../../../../services/GatewayUpstreamSyncService.js";
 import { ZavorthGatewayLauncherService } from "../../../../../services/ZavorthGatewayLauncherService.js";
 import { SharedSurfaceConsistencyService } from "../../../../../services/SharedSurfaceConsistencyService.js";
-import { SkillCatalogApiService } from "../../../../../services/SkillCatalogApiService.js";
-import { SkillMcpSidecarService } from "../../../../../services/SkillMcpSidecarService.js";
-import { SkillLibraryPresentationService } from "../../../../../services/SkillLibraryPresentationService.js";
-import { SkillInstallPlanPresentationService } from "../../../../../services/SkillInstallPlanPresentationService.js";
+import { SkillCatalogApiService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillCatalogApiService.js";
+import { SkillMcpSidecarService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js";
+import { SkillLibraryPresentationService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
+import { SkillInstallPlanPresentationService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js";
 import { UniversalSkillBridgeActivationService } from "../../../../../services/UniversalSkillBridgeActivationService.js";
 import { ZavorthNaturalInvocationRouter } from "../../../../../services/ZavorthNaturalInvocationRouter.js";
 import { ZavorthSubagentInvocationGatewayService } from "../../../../../services/ZavorthSubagentInvocationGatewayService.js";
@@ -77,7 +77,7 @@ import { ZavorthWatchModeControlPlaneService } from "../../../../../services/Zav
 import { ZavorthTrustPlaneService } from "../../../../../services/ZavorthTrustPlaneService.js";
 import { ZavorthTrustPlaneActionService } from "../../../../../services/ZavorthTrustPlaneActionService.js";
 import { McpToolPolicy } from "../../../../../mcp/McpToolPolicy.js";
-import { SkillTrustPolicyService } from "../../../../../services/SkillTrustPolicyService.js";
+import { SkillTrustPolicyService } from "../../../../../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 import { McpToolPolicyFileService } from "../../../../../domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js";
 import { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
 import { ProductObservabilityService } from "../../../../../services/ProductObservabilityService.js";

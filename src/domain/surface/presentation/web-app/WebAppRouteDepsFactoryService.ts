@@ -7,7 +7,7 @@ import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlane
 import { McpToolPolicy } from '../../../../mcp/McpToolPolicy.js';
 import { McpToolPolicyFileService } from '../../../../domain/ecosystem/infrastructure/mcp/McpToolPolicyFileService.js';
 import { NaturalChannelSetupTurnService } from '../../../../services/NaturalChannelSetupTurnService.js';
-import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
+import { SkillTrustPolicyService } from "../../../../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 import type { GatewayControlSocketDeps } from '../../../../services/ZavorthGatewayControlSocketService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';

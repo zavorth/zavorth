@@ -718,7 +718,7 @@ async function buildDefaultCliRuntime(options: {
   // P2: reconcile skill firewall tool maps with the live registry.
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { reconcileSkillToolsWithRegistry } = require('../../services/SkillToolRegistryBridge.js');
+    const { reconcileSkillToolsWithRegistry } = require('../domain/ecosystem/infrastructure/skills/SkillToolRegistryBridge.js');
     const runtime = toolRuntimeServices.toolRuntime as {
       hasTool?(name: string): boolean;
       getToolDefinitions?(): Array<{ name: string }>;

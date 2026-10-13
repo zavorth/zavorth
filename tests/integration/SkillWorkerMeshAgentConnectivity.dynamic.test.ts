@@ -18,7 +18,7 @@ import {
   resetSurfaceAgentFirstMetrics,
   getSurfaceAgentFirstMetrics,
 } from '../../src/domain/surface/presentation/shared-surface/SurfaceAgentFirstMode.js';
-import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
+import { SkillInstallPipelineService } from "../../src/domain/ecosystem/infrastructure/skills/SkillInstallPipelineService.js";
 import { AgentManagerTool } from '../../src/tools/AgentManagerTool.js';
 import { ZavorthSkillMarketplaceTool } from '../../src/tools/ZavorthSkillMarketplaceTool.js';
 import { assertTrustedGitSource } from '../../src/skills/marketplace/SkillGitRegistry.js';

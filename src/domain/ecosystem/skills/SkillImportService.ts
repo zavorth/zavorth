@@ -5,8 +5,8 @@ import { config } from '../../../config/index.js';
 import {
   SkillSourceRegistryService,
   type SkillSourceRegistryEntry,
-} from '../../../services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../../services/SkillTrustPolicyService.js';
+} from "../../../domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js";
+import { SkillTrustPolicyService } from "../../../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 import { SkillLicenseClassifierService } from './SkillLicenseClassifierService.js';
 
 import type { SkillOriginDocument } from './SkillCatalogContract.js';

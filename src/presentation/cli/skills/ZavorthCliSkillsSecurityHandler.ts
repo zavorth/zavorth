@@ -8,11 +8,11 @@ import { SkillLocalRegistry } from '../../../skills/marketplace/SkillLocalRegist
 import { SkillGitRegistry } from '../../../skills/marketplace/SkillGitRegistry.js';
 import { validateSkillPackage } from '../../../skills/marketplace/SkillPackageValidator.js';
 import { signSkillPackage, getAuditLog } from '../../../skills/marketplace/SkillMarketplaceSecurity.js';
-import { SkillRegistryOpsService } from '../../../services/SkillRegistryOpsService.js';
+import { SkillRegistryOpsService } from "../../../domain/ecosystem/infrastructure/skills/SkillRegistryOpsService.js";
 import { SkillBundleManager } from '../../../skills/marketplace/SkillBundle.js';
 import { setAuthToken, removeAuthToken } from '../../../skills/marketplace/SkillAuth.js';
 import { asErrorLike } from '../../../utils/errorLike';
-import { SkillInstallPipelineService } from '../../../services/SkillInstallPipelineService.js';
+import { SkillInstallPipelineService } from "../../../domain/ecosystem/infrastructure/skills/SkillInstallPipelineService.js";
 
 export function resolveSkillDirArg(token: string, skillsDir: string): string {
   const raw = String(token || '').trim();

@@ -7,7 +7,7 @@ import { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceC
 import { NaturalChannelSetupTurnService } from '../../../../services/NaturalChannelSetupTurnService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../../../mcp/McpToolPolicy.js';
-import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
+import { SkillTrustPolicyService } from "../../../../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 import { ZavorthHubControlPlaneService } from '../../../../services/ZavorthHubControlPlaneService.js';
 import { ZavorthHubActionService } from '../../../../services/ZavorthHubActionService.js';
 import { ZavorthQaControlPlaneService } from '../../../../services/ZavorthQaControlPlaneService.js';
@@ -58,10 +58,10 @@ import type { AIGatewayProxyService } from '../../../../services/AIGatewayProxyS
 import type { ZavorthGatewayLauncherService } from '../../../../services/ZavorthGatewayLauncherService.js';
 import type { GatewayCompatibilityDoctorService } from '../../../../services/GatewayCompatibilityDoctorService.js';
 import type { GatewayUpstreamSyncService } from '../../../../services/GatewayUpstreamSyncService.js';
-import type { SkillCatalogApiService } from '../../../../services/SkillCatalogApiService.js';
-import type { SkillMcpSidecarService } from '../../../../services/SkillMcpSidecarService.js';
-import type { SkillLibraryPresentationService } from '../../../../services/SkillLibraryPresentationService.js';
-import type { SkillInstallPlanPresentationService } from '../../../../services/SkillInstallPlanPresentationService.js';
+import type { SkillCatalogApiService } from "../../../../domain/ecosystem/infrastructure/skills/SkillCatalogApiService.js";
+import type { SkillMcpSidecarService } from "../../../../domain/ecosystem/infrastructure/skills/SkillMcpSidecarService.js";
+import type { SkillLibraryPresentationService } from "../../../../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js";
+import type { SkillInstallPlanPresentationService } from "../../../../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js";
 import type { UniversalSkillBridgeActivationService } from '../../../../services/UniversalSkillBridgeActivationService.js';
 import type { AutomaticBrowserDoctorService } from '../../../../mcp/AutomaticBrowserDoctorService.js';
 import type { McpRuntimeService } from '../../../../mcp/McpRuntimeService.js';

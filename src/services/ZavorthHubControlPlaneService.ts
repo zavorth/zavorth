@@ -1,8 +1,8 @@
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import { SkillLibraryPresentationService } from './SkillLibraryPresentationService.js';
-import { SkillInstallPlanPresentationService } from './SkillInstallPlanPresentationService.js';
+import { SkillLibraryPresentationService } from '../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js';
+import { SkillInstallPlanPresentationService } from '../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js';
 import { McpCapabilityControlPlaneService } from '../domain/ecosystem/infrastructure/mcp/McpCapabilityControlPlaneService.js';
 import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
 

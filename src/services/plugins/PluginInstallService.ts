@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { PluginManifestValidator, type PluginManifest } from '../../plugin-sdk/manifest.js';
-import { SkillInstallPipelineService } from '../SkillInstallPipelineService.js';
+import { SkillInstallPipelineService } from '../../domain/ecosystem/infrastructure/skills/SkillInstallPipelineService.js';
 import { PluginOsTelemetryService } from '../../domain/ecosystem/infrastructure/plugins/PluginOsTelemetryService.js';
 import { PluginCatalogService } from './PluginCatalogService.js';
 
