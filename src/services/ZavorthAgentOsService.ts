@@ -16,7 +16,7 @@ import {
   ReputationScoreboardService,
   type AgentOsReputationEval,
 } from './ReputationScoreboardService.js';
-import { TransactionalExecutionService } from './TransactionalExecutionService.js';
+import { TransactionalExecutionService } from '../domain/governance/infrastructure/transaction/TransactionalExecutionService.js';
 
 import { ZavorthIntelligenceFabricService } from './ZavorthIntelligencePipelineService.js';
 

@@ -20,7 +20,7 @@ import type {
 } from '../../../../contracts/ZavorthTransactionIntentContract.js';
 import type { ZavorthTransactionActionKind } from '../../../../contracts/ZavorthTransactionPlaneContract.js';
 import type { ZavorthTransactionPreview } from '../../../../contracts/ZavorthTransactionPreviewContract.js';
-import { ZavorthTransactionPreviewService } from '../../../../services/ZavorthTransactionPreviewService.js';
+import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
 import { resolveToolApprovalSigningKeyDetails } from '../../../../security/ApprovalSigningKeyService.js';
 
 type ApprovalLedgerRuntime = {

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ZavorthTransactionPlanePolicyService } from '../domain/governance/application/services/ZavorthTransactionPlanePolicyService.js';
+import { ZavorthTransactionPlanePolicyService } from '../../application/services/ZavorthTransactionPlanePolicyService.js';
 
 import {
   buildZavorthTransactionIntentContractSnapshot,
@@ -17,12 +17,12 @@ import {
   type ZavorthTransactionIntentTarget,
   type ZavorthTransactionIntentTargetKind,
   type ZavorthTransactionIntentWindow,
-} from '../contracts/ZavorthTransactionIntentContract.js';
+} from '../../../../contracts/ZavorthTransactionIntentContract.js';
 import type {
   ZavorthTransactionActionKind,
   ZavorthTransactionExecutionMode,
   ZavorthTransactionPlaneSafetyInput,
-} from '../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
 
 /**
  * Structured kind → default action/target mapping.

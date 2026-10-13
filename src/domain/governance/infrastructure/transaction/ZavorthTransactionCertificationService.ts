@@ -9,19 +9,19 @@ import {
   type ZavorthTransactionCertificationScenarioCheck,
   type ZavorthTransactionCertificationScenarioId,
   type ZavorthTransactionCertificationStatus,
-} from '../contracts/ZavorthTransactionCertificationContract.js';
+} from '../../../../contracts/ZavorthTransactionCertificationContract.js';
 import type {
   ZavorthTransactionZavorthControlProjectInput,
   ZavorthTransactionZavorthControlProjection,
   ZavorthTransactionZavorthControlTone,
-} from '../contracts/ZavorthTransactionZavorthControlContract.js';
-import type { ZavorthTransactionSurfaceKind } from '../contracts/ZavorthTransactionSurfaceContract.js';
-import type { ZavorthTransactionRuntimeStatus } from '../contracts/ZavorthTransactionRuntimeContract.js';
+} from '../../../../contracts/ZavorthTransactionZavorthControlContract.js';
+import type { ZavorthTransactionSurfaceKind } from '../../../../contracts/ZavorthTransactionSurfaceContract.js';
+import type { ZavorthTransactionRuntimeStatus } from '../../../../contracts/ZavorthTransactionRuntimeContract.js';
 import { ZavorthTransactionApprovalLedgerService } from './ZavorthTransactionApprovalLedgerService.js';
 
 import { ZavorthTransactionZavorthControlProjectionService } from './ZavorthTransactionZavorthControlProjectionService.js';
 import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthTransactionCredentialRefService } from './ZavorthTransactionCredentialRefService.js';
+import { ZavorthTransactionCredentialRefService } from '../../application/services/ZavorthTransactionCredentialRefService.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
 import { ZavorthTransactionRuntimeOrchestratorService } from './ZavorthTransactionRuntimeOrchestratorService.js';
 import { ZavorthTransactionSurfaceGatewayService } from './ZavorthTransactionSurfaceGatewayService.js';

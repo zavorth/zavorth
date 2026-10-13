@@ -9,20 +9,20 @@ import {
   type ZavorthTransactionRuntimeRunResult,
   type ZavorthTransactionRuntimeStageReceipt,
   type ZavorthTransactionRuntimeStatus,
-} from '../contracts/ZavorthTransactionRuntimeContract.js';
-import type { ZavorthTransactionApprovalLedgerEntry } from '../contracts/ZavorthTransactionApprovalContract.js';
-import type { ZavorthTransactionConnectorMode } from '../contracts/ZavorthTransactionConnectorContract.js';
-import type { ZavorthTransactionCredentialValidationResult } from '../contracts/ZavorthTransactionCredentialContract.js';
+} from '../../../../contracts/ZavorthTransactionRuntimeContract.js';
+import type { ZavorthTransactionApprovalLedgerEntry } from '../../../../contracts/ZavorthTransactionApprovalContract.js';
+import type { ZavorthTransactionConnectorMode } from '../../../../contracts/ZavorthTransactionConnectorContract.js';
+import type { ZavorthTransactionCredentialValidationResult } from '../../../../contracts/ZavorthTransactionCredentialContract.js';
 
 import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthTransactionCredentialRefService } from './ZavorthTransactionCredentialRefService.js';
+import { ZavorthTransactionCredentialRefService } from '../../application/services/ZavorthTransactionCredentialRefService.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
-import { ZavorthPaperPaymentConnector } from './transaction/ZavorthPaperPaymentConnector.js';
-import { UniversalAssetSettlementEngine } from './transaction/UniversalAssetSettlementEngine.js';
+import { ZavorthPaperPaymentConnector } from '../../../../services/transaction/ZavorthPaperPaymentConnector.js';
+import { UniversalAssetSettlementEngine } from '../../../../services/transaction/UniversalAssetSettlementEngine.js';
 import type {
   SettlementTransactionCandidate,
   SettlementTransactionReceipt,
-} from '../contracts/transaction/UniversalAssetSettlementContract.js';
+} from '../../../../contracts/transaction/UniversalAssetSettlementContract.js';
 
 type RuntimeDeps = {
   now?: () => Date;

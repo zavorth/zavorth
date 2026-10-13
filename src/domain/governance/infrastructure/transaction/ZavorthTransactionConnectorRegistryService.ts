@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   ZAVORTH_TRANSACTION_REAL_MONEY_ACTIONS,
-} from '../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
 import {
   buildZavorthTransactionConnectorContractSnapshot,
   ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION,
@@ -13,26 +13,26 @@ import {
   type ZavorthTransactionConnectorRunResult,
   type ZavorthTransactionConnectorRunStatus,
   type ZavorthTransactionTypedConnectorDefinition,
-} from '../contracts/ZavorthTransactionConnectorContract.js';
-import { isAllowedZavorthTransactionCredentialRef } from './ZavorthTransactionCredentialRefService.js';
+} from '../../../../contracts/ZavorthTransactionConnectorContract.js';
+import { isAllowedZavorthTransactionCredentialRef } from '../../application/services/ZavorthTransactionCredentialRefService.js';
 
 import type {
   ZavorthTransactionActionKind,
   ZavorthValueRailAdapter,
   ZavorthValueRailActionInput,
   ZavorthValueRailActionResult,
-} from '../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
 
 import type {
   ZavorthTransactionApprovalLedgerEntry,
-} from '../contracts/ZavorthTransactionApprovalContract.js';
+} from '../../../../contracts/ZavorthTransactionApprovalContract.js';
 import type {
   ZavorthTransactionPreview,
-} from '../contracts/ZavorthTransactionPreviewContract.js';
+} from '../../../../contracts/ZavorthTransactionPreviewContract.js';
 import {
   type ZavorthPaymentConnector,
   NeedsConnectorError,
-} from '../contracts/transaction/ZavorthPaymentConnectorContract.js';
+} from '../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
 
 
 const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] = [

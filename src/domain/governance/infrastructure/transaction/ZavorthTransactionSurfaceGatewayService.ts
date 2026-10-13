@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   NaturalFirstRunClassifier,
-} from '../runtime/agent/NaturalFirstRunClassifier.js';
+} from '../../../../runtime/agent/NaturalFirstRunClassifier.js';
 import { ZavorthTransactionRuntimeOrchestratorService } from './ZavorthTransactionRuntimeOrchestratorService.js';
 
 import {
@@ -14,12 +14,12 @@ import {
   type ZavorthTransactionSurfaceProjectInput,
   type ZavorthTransactionSurfaceProjection,
   type ZavorthTransactionSurfaceSeverity,
-} from '../contracts/ZavorthTransactionSurfaceContract.js';
+} from '../../../../contracts/ZavorthTransactionSurfaceContract.js';
 import type {
   ZavorthTransactionRuntimeRunResult,
   ZavorthTransactionRuntimeStatus,
-} from '../contracts/ZavorthTransactionRuntimeContract.js';
-import type { UniversalAgentChannel } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../../contracts/ZavorthTransactionRuntimeContract.js';
+import type { UniversalAgentChannel } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 
 type SurfaceGatewayDeps = {
   now?: () => Date;

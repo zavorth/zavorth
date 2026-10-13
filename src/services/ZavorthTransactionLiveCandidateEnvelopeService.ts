@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { ZavorthTransactionApprovalLedgerService } from './ZavorthTransactionApprovalLedgerService.js';
+import { ZavorthTransactionApprovalLedgerService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
 
 import {
   buildZavorthTransactionLiveCandidateContractSnapshot,
@@ -17,13 +17,13 @@ import {
 } from '../contracts/ZavorthTransactionLiveCandidateContract.js';
 import type { ZavorthTransactionZavorthControlProjection } from '../contracts/ZavorthTransactionZavorthControlContract.js';
 
-import { ZavorthTransactionCertificationService } from './ZavorthTransactionCertificationService.js';
-import { ZavorthTransactionZavorthControlProjectionService } from './ZavorthTransactionZavorthControlProjectionService.js';
-import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthTransactionCredentialRefService } from './ZavorthTransactionCredentialRefService.js';
-import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
-import { ZavorthTransactionRuntimeOrchestratorService } from './ZavorthTransactionRuntimeOrchestratorService.js';
-import { ZavorthTransactionSurfaceGatewayService } from './ZavorthTransactionSurfaceGatewayService.js';
+import { ZavorthTransactionCertificationService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionCertificationService.js';
+import { ZavorthTransactionZavorthControlProjectionService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionZavorthControlProjectionService.js';
+import { ZavorthTransactionConnectorRegistryService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
+import { ZavorthTransactionCredentialRefService } from '../domain/governance/application/services/ZavorthTransactionCredentialRefService.js';
+import { ZavorthTransactionPreviewService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionPreviewService.js';
+import { ZavorthTransactionRuntimeOrchestratorService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionRuntimeOrchestratorService.js';
+import { ZavorthTransactionSurfaceGatewayService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionSurfaceGatewayService.js';
 
 type LiveCandidateDeps = {
   now?: () => Date;
