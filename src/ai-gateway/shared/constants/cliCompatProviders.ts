@@ -1,4 +1,4 @@
-import { CLI_TOOLS } from "./cliTools";
+import { CLI_TOOLS } from "../../../../ai-gateway/shared/constants/cliTools.js";
 
 /**
  * Provider IDs toggled in Settings -> CLI Fingerprint.
