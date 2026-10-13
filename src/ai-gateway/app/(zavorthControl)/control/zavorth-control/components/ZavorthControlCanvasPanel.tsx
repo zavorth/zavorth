@@ -4158,74 +4158,47 @@ export function ZavorthControlCanvasPanel({
                         aria-label="DOM Element Inspector Rail"
                         data-testid="zv-drawer-inspector"
                       >
-                        <header className="zv-drawer-header">
-                          <div className="zv-drawer-header-meta">
-                            <span className="zv-drawer-icon"><SlidersIcon size={14} /></span>
-                            <h3 className="zv-drawer-title">{t('studio.inspector.title', 'Element Inspector')}</h3>
-                          </div>
-                          <div className="zv-drawer-header-actions">
-                            <button
-                              type="button"
-                              className="zv-drawer-close-btn"
-                              onClick={() => {
-                                setLocalInspectorDrawerOpen(false);
-                                onToggleInspectorDrawer?.(false);
-                                setSidebarTab('tweaks');
-                              }}
-                              aria-label={t('studio.drawers.close', 'Close Drawer')}
-                              data-testid="zv-drawer-inspector-close"
-                            >
-                              <CloseIcon />
-                            </button>
-                          </div>
-                        </header>
-
                         <div className="zv-drawer-body">
-                          <div className="zv-canvas-inspector-content">
-                            {/* Card 1: Active Target Header & Selector */}
-                            <div className="zv-canvas-inspector-card">
-                              <div className="zv-inspector-target-header">
-                                <span className="zv-inspector-tag-badge">
-                                  &lt;{effectiveInspectedElement?.tag?.toUpperCase() || 'H1'}&gt;
+                          <div className="zv-inspector-sheet">
+                            {/* Target Header Strip */}
+                            <div className="zv-sheet-section zv-sheet-section--target">
+                              <div className="zv-sheet-target-bar">
+                                <span className="zv-sheet-tag-badge">
+                                  &lt;{effectiveInspectedElement?.tag?.toLowerCase() || 'h1'}&gt;
                                 </span>
-                                <span className="zv-inspector-target-dims">
+                                <span className="zv-sheet-target-selector" title={effectiveInspectedElement?.selector || '#hero-title'}>
+                                  {effectiveInspectedElement?.stableId ? `#${effectiveInspectedElement.stableId}` : (effectiveInspectedElement?.selector || '#hero-title')}
+                                </span>
+                                <span className="zv-sheet-target-dims">
                                   {effectiveInspectedElement?.dimensions
-                                    ? `${effectiveInspectedElement.dimensions.width} × ${effectiveInspectedElement.dimensions.height} px`
-                                    : '640 × 56 px'}
+                                    ? `${effectiveInspectedElement.dimensions.width} × ${effectiveInspectedElement.dimensions.height}`
+                                    : '620 × 38'}
                                 </span>
                                 <button
                                   type="button"
-                                  className="zv-inspector-action-pill"
+                                  className="zv-sheet-copy-btn"
                                   onClick={handleCopyElementCss}
-                                  title="Copy element CSS rule to clipboard"
+                                  title="Copy CSS rules to clipboard"
+                                  aria-label="Copy CSS rules"
                                 >
-                                  {copiedCss ? <Check size={11} /> : <Copy size={11} />}
+                                  {copiedCss ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
                                   <span>{copiedCss ? 'Copied' : 'CSS'}</span>
                                 </button>
                               </div>
-                              <code className="zv-canvas-inspector-selector">
-                                {effectiveInspectedElement?.selector || 'main > header > h1.zv-hero-title'}
-                              </code>
-                              {effectiveInspectedElement?.stableId ? (
-                                <div className="zv-canvas-inspector-anchor">
-                                  <span>{t('studio.inspector.stableAnchor', 'Anchor:')}</span>
-                                  <code>{effectiveInspectedElement.stableId}</code>
-                                </div>
-                              ) : null}
                             </div>
 
-                            {/* Card 2: Element Content / Text Inline Editor */}
-                            <div className="zv-canvas-inspector-card">
-                              <div className="zv-inspector-section-head">
-                                <div className="zv-inspector-section-title">
-                                  <Type size={13} className="text-emerald-400" />
-                                  <span>{t('studio.inspector.contentTitle', 'Element Content')}</span>
-                                </div>
-                                <span className="zv-inspector-section-hint">{t('studio.inspector.liveSync', 'Live Sync')}</span>
+                            {/* Direct Content Editor */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.inspector.contentTitle', 'Content')}</span>
+                                <span className="zv-sheet-live-tag">
+                                  <span className="zv-sheet-live-dot" />
+                                  <span>{t('studio.inspector.liveSync', 'Live')}</span>
+                                </span>
                               </div>
-                              <div className="zv-inspector-content-field">
+                              <div className="zv-sheet-field-wrap">
                                 <textarea
-                                  className="zv-inspector-textarea zv-input"
+                                  className="zv-sheet-textarea"
                                   rows={2}
                                   value={inspectedText}
                                   onChange={(e) => handleUpdateInspectedText(e.target.value)}
@@ -4235,21 +4208,18 @@ export function ZavorthControlCanvasPanel({
                               </div>
                             </div>
 
-                            {/* Card 3: Visual Typography Engine */}
-                            <div className="zv-canvas-inspector-card">
-                              <div className="zv-inspector-section-head">
-                                <div className="zv-inspector-section-title">
-                                  <Sliders size={13} className="text-cyan-400" />
-                                  <span>{t('studio.inspector.typographyTitle', 'Typography')}</span>
-                                </div>
+                            {/* Typography */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.inspector.typographyTitle', 'Typography')}</span>
                               </div>
 
-                              <div className="zv-inspector-control-row">
-                                <span className="zv-inspector-control-label">{t('studio.inspector.fontSize', 'Font Size')}</span>
-                                <div className="zv-inspector-stepper-control">
+                              <div className="zv-sheet-row">
+                                <span className="zv-sheet-row-label">{t('studio.inspector.fontSize', 'Size')}</span>
+                                <div className="zv-sheet-stepper">
                                   <button
                                     type="button"
-                                    className="zv-stepper-btn"
+                                    className="zv-sheet-step-btn"
                                     onClick={() => {
                                       const current = parseInt(effectiveInspectedElement?.styles?.['font-size'] || '32', 10) || 32;
                                       const next = Math.max(10, current - 2);
@@ -4261,14 +4231,14 @@ export function ZavorthControlCanvasPanel({
                                   </button>
                                   <input
                                     type="text"
-                                    className="zv-stepper-val-input zv-input"
+                                    className="zv-sheet-step-input"
                                     value={effectiveInspectedElement?.styles?.['font-size'] || '32px'}
                                     onChange={(e) => handleTweakToken('font-size', e.target.value)}
                                     aria-label="Font size value"
                                   />
                                   <button
                                     type="button"
-                                    className="zv-stepper-btn"
+                                    className="zv-sheet-step-btn"
                                     onClick={() => {
                                       const current = parseInt(effectiveInspectedElement?.styles?.['font-size'] || '32', 10) || 32;
                                       const next = Math.min(96, current + 2);
@@ -4281,22 +4251,23 @@ export function ZavorthControlCanvasPanel({
                                 </div>
                               </div>
 
-                              <div className="zv-inspector-control-row">
-                                <span className="zv-inspector-control-label">{t('studio.inspector.weight', 'Weight')}</span>
-                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Font Weight">
+                              <div className="zv-sheet-row">
+                                <span className="zv-sheet-row-label">{t('studio.inspector.weight', 'Weight')}</span>
+                                <div className="zv-sheet-segments" role="radiogroup" aria-label="Font Weight">
                                   {[
-                                    { label: 'Regular', val: '400' },
-                                    { label: 'Medium', val: '500' },
-                                    { label: 'Semi', val: '600' },
-                                    { label: 'Bold', val: '700' },
+                                    { label: '400', val: '400', name: 'Regular' },
+                                    { label: '500', val: '500', name: 'Medium' },
+                                    { label: '600', val: '600', name: 'Semi' },
+                                    { label: '700', val: '700', name: 'Bold' },
                                   ].map((w) => {
                                     const active = (effectiveInspectedElement?.styles?.['font-weight'] || '700') === w.val;
                                     return (
                                       <button
                                         key={w.val}
                                         type="button"
-                                        className={`zv-segmented-btn ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        className={`zv-sheet-seg-btn ${active ? 'zv-sheet-seg-btn--active' : ''}`}
                                         onClick={() => handleTweakToken('font-weight', w.val)}
+                                        title={`${w.name} (${w.label})`}
                                       >
                                         {w.label}
                                       </button>
@@ -4305,9 +4276,9 @@ export function ZavorthControlCanvasPanel({
                                 </div>
                               </div>
 
-                              <div className="zv-inspector-control-row">
-                                <span className="zv-inspector-control-label">{t('studio.inspector.align', 'Align')}</span>
-                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Text Align">
+                              <div className="zv-sheet-row">
+                                <span className="zv-sheet-row-label">{t('studio.inspector.align', 'Align')}</span>
+                                <div className="zv-sheet-segments" role="radiogroup" aria-label="Text Align">
                                   {[
                                     { label: 'Left', val: 'left', icon: <AlignLeft size={12} /> },
                                     { label: 'Center', val: 'center', icon: <AlignCenter size={12} /> },
@@ -4318,7 +4289,7 @@ export function ZavorthControlCanvasPanel({
                                       <button
                                         key={al.val}
                                         type="button"
-                                        className={`zv-segmented-btn zv-segmented-btn--icon ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        className={`zv-sheet-seg-btn zv-sheet-seg-btn--icon ${active ? 'zv-sheet-seg-btn--active' : ''}`}
                                         onClick={() => handleTweakToken('text-align', al.val)}
                                         title={`Align ${al.label}`}
                                         aria-label={`Align ${al.label}`}
@@ -4331,38 +4302,54 @@ export function ZavorthControlCanvasPanel({
                               </div>
                             </div>
 
-                            {/* Card 4: Appearance & Colors */}
-                            <div className="zv-canvas-inspector-card">
-                              <div className="zv-inspector-section-head">
-                                <div className="zv-inspector-section-title">
-                                  <Palette size={13} className="text-violet-400" />
-                                  <span>{t('studio.inspector.appearanceTitle', 'Colors & Border')}</span>
-                                </div>
+                            {/* Appearance & Color */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.inspector.appearanceTitle', 'Appearance')}</span>
                               </div>
 
-                              <div className="zv-inspector-control-row">
-                                <span className="zv-inspector-control-label">{t('studio.inspector.textColor', 'Text Color')}</span>
-                                <div className="zv-inspector-color-picker-wrap">
-                                  <input
-                                    type="color"
-                                    className="zv-color-native-input"
-                                    value={effectiveInspectedElement?.styles?.['color']?.startsWith('#') ? effectiveInspectedElement.styles['color'] : '#00e88f'}
-                                    onChange={(e) => handleTweakToken('color', e.target.value)}
-                                    aria-label="Color Picker"
-                                  />
+                              <div className="zv-sheet-row">
+                                <span className="zv-sheet-row-label">{t('studio.inspector.textColor', 'Color')}</span>
+                                <div className="zv-sheet-color-cluster">
+                                  <label className="zv-sheet-swatch-trigger" title="Select color">
+                                    <span
+                                      className="zv-sheet-swatch-preview"
+                                      style={{ backgroundColor: effectiveInspectedElement?.styles?.['color'] || '#ffffff' }}
+                                    />
+                                    <input
+                                      type="color"
+                                      className="zv-sheet-color-native"
+                                      value={effectiveInspectedElement?.styles?.['color']?.startsWith('#') ? effectiveInspectedElement.styles['color'] : '#ffffff'}
+                                      onChange={(e) => handleTweakToken('color', e.target.value)}
+                                      aria-label="Color Picker"
+                                    />
+                                  </label>
                                   <input
                                     type="text"
-                                    className="zv-color-hex-input zv-input"
-                                    value={effectiveInspectedElement?.styles?.['color'] || 'var(--zv-color-primary, #00e88f)'}
+                                    className="zv-sheet-hex-input"
+                                    value={effectiveInspectedElement?.styles?.['color'] || '#ffffff'}
                                     onChange={(e) => handleTweakToken('color', e.target.value)}
-                                    aria-label="Color Value"
+                                    aria-label="Color Hex"
                                   />
+                                  <div className="zv-sheet-quick-palette">
+                                    {['#ffffff', '#00e88f', '#94a3b8'].map((c) => (
+                                      <button
+                                        key={c}
+                                        type="button"
+                                        className="zv-sheet-palette-dot"
+                                        style={{ backgroundColor: c }}
+                                        onClick={() => handleTweakToken('color', c)}
+                                        title={`Preset ${c}`}
+                                        aria-label={`Preset ${c}`}
+                                      />
+                                    ))}
+                                  </div>
                                 </div>
                               </div>
 
-                              <div className="zv-inspector-control-row">
-                                <span className="zv-inspector-control-label">{t('studio.inspector.radius', 'Radius')}</span>
-                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Border Radius">
+                              <div className="zv-sheet-row">
+                                <span className="zv-sheet-row-label">{t('studio.inspector.radius', 'Radius')}</span>
+                                <div className="zv-sheet-segments" role="radiogroup" aria-label="Border Radius">
                                   {[
                                     { label: '0', val: '0px' },
                                     { label: '4px', val: '4px' },
@@ -4370,12 +4357,12 @@ export function ZavorthControlCanvasPanel({
                                     { label: '16px', val: '16px' },
                                     { label: 'Full', val: '9999px' },
                                   ].map((r) => {
-                                    const active = (effectiveInspectedElement?.styles?.['border-radius'] || '8px') === r.val;
+                                    const active = (effectiveInspectedElement?.styles?.['border-radius'] || '0px') === r.val;
                                     return (
                                       <button
                                         key={r.val}
                                         type="button"
-                                        className={`zv-segmented-btn ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        className={`zv-sheet-seg-btn ${active ? 'zv-sheet-seg-btn--active' : ''}`}
                                         onClick={() => {
                                           handleTweakToken('border-radius', r.val);
                                           handleTweakToken('--zv-radius-md', r.val);
@@ -4389,31 +4376,28 @@ export function ZavorthControlCanvasPanel({
                               </div>
                             </div>
 
-                            {/* Card 5: Spacing & Margin */}
-                            <div className="zv-canvas-inspector-card">
-                              <div className="zv-inspector-section-head">
-                                <div className="zv-inspector-section-title">
-                                  <Square size={13} className="text-amber-400" />
-                                  <span>{t('studio.inspector.spacingTitle', 'Spacing & Layout')}</span>
-                                </div>
+                            {/* Spacing */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.inspector.spacingTitle', 'Spacing')}</span>
                               </div>
 
-                              <div className="zv-inspector-control-row">
-                                <span className="zv-inspector-control-label">{t('studio.inspector.marginBottom', 'Margin Bottom')}</span>
-                                <div className="zv-inspector-segmented-group" role="radiogroup" aria-label="Margin Bottom">
+                              <div className="zv-sheet-row">
+                                <span className="zv-sheet-row-label">{t('studio.inspector.marginBottom', 'Margin Bottom')}</span>
+                                <div className="zv-sheet-segments" role="radiogroup" aria-label="Margin Bottom">
                                   {[
                                     { label: '0', val: '0px' },
-                                    { label: '8px', val: '8px' },
-                                    { label: '16px', val: '16px' },
-                                    { label: '24px', val: '24px' },
-                                    { label: '32px', val: '32px' },
+                                    { label: '8', val: '8px' },
+                                    { label: '16', val: '16px' },
+                                    { label: '24', val: '24px' },
+                                    { label: '32', val: '32px' },
                                   ].map((m) => {
                                     const active = (effectiveInspectedElement?.styles?.['margin-bottom'] || '16px') === m.val;
                                     return (
                                       <button
                                         key={m.val}
                                         type="button"
-                                        className={`zv-segmented-btn ${active ? 'zv-segmented-btn--active' : ''}`}
+                                        className={`zv-sheet-seg-btn ${active ? 'zv-sheet-seg-btn--active' : ''}`}
                                         onClick={() => handleTweakToken('margin-bottom', m.val)}
                                       >
                                         {m.label}
@@ -4424,35 +4408,24 @@ export function ZavorthControlCanvasPanel({
                               </div>
                             </div>
 
-                            {/* Card 6: Raw CSS Custom Properties */}
-                            <section className="zv-canvas-inspector-styles">
-                              <h4 className="zv-canvas-inspector-subtitle">{t('studio.inspector.activeProperties', 'Active CSS Custom Properties')}</h4>
-                              <div className="zv-canvas-rules-list">
+                            {/* Applied Rules */}
+                            <div className="zv-sheet-section zv-sheet-section--rules">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.inspector.activeProperties', 'Applied Rules')}</span>
+                              </div>
+                              <div className="zv-sheet-rules-table">
                                 {Object.entries(effectiveInspectedElement?.styles || {
-                                  'color': 'var(--zv-color-primary, #00e88f)',
-                                  'font-size': '2.25rem',
+                                  'font-size': '32px',
                                   'font-weight': '700',
-                                  'line-height': '1.25',
-                                  'margin-bottom': '1rem',
+                                  'color': '#ffffff',
                                 }).map(([rule, val]) => (
-                                  <div key={rule} className="zv-canvas-rule-row">
-                                    <span className="zv-canvas-rule-name">{rule}:</span>
-                                    <input
-                                      type="text"
-                                      className="zv-canvas-rule-input zv-input zv-input--xs"
-                                      defaultValue={val}
-                                      onBlur={(e) => {
-                                        const newVal = e.target.value.trim();
-                                        if (newVal && newVal !== val) {
-                                          handleTweakToken(rule, newVal);
-                                        }
-                                      }}
-                                      aria-label={`Rule ${rule}`}
-                                    />
+                                  <div key={rule} className="zv-sheet-rule-line">
+                                    <span className="zv-sheet-rule-prop">{rule}:</span>
+                                    <span className="zv-sheet-rule-val">{val};</span>
                                   </div>
                                 ))}
                               </div>
-                            </section>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -4462,158 +4435,98 @@ export function ZavorthControlCanvasPanel({
                       <div
                         className="zv-canvas-drawer zv-canvas-drawer--critique zv-sidebar-pane"
                         role="region"
-                        aria-label="UI Critique & Quality Governance"
+                        aria-label="UI Quality & Accessibility Audit"
                         data-testid="zv-drawer-critique"
                       >
-                        <header className="zv-drawer-header">
-                          <div className="zv-drawer-header-meta">
-                            <span className="zv-drawer-icon"><CritiqueIcon size={14} /></span>
-                            <h3 className="zv-drawer-title">{t('studio.critique.title', 'Review & Quality')}</h3>
-                          </div>
-                          <div className="zv-drawer-header-actions">
-                            <div
-                              className={`zv-verifier-pill zv-verifier-pill--${effectiveVerifierStatus}`}
-                              data-testid="zv-verifier-pill"
-                              title={`Studio Verifier: ${effectiveVerifierLabel}`}
-                              aria-label={`Studio Verifier: ${effectiveVerifierLabel}`}
-                            >
-                              <span className="zv-verifier-dot" aria-hidden="true" />
-                              <span className="zv-verifier-label">{effectiveVerifierLabel}</span>
-                            </div>
-                            <button
-                              type="button"
-                              className="zv-drawer-close-btn"
-                              onClick={() => {
-                                setLocalCritiqueDrawerOpen(false);
-                                onToggleCritiqueDrawer?.(false);
-                                setSidebarTab('tweaks');
-                              }}
-                              aria-label={t('studio.drawers.close', 'Close Drawer')}
-                              data-testid="zv-drawer-critique-close"
-                            >
-                              <CloseIcon />
-                            </button>
-                          </div>
-                        </header>
-
                         <div className="zv-drawer-body">
-                          <div className="zv-canvas-critique-content">
-                            {/* Executive Compliance Posture Banner */}
-                            <div className="zv-audit-posture-banner">
-                              <div className="zv-audit-posture-top">
-                                <div className="zv-audit-compliance-pill">
+                          <div className="zv-audit-sheet">
+                            {/* Standards Compliance Rail */}
+                            <div className="zv-sheet-section zv-sheet-section--target">
+                              <div className="zv-audit-standard-bar">
+                                <div className="zv-audit-standard-badge">
                                   <span className="zv-audit-dot" />
-                                  <span>{t('studio.critique.wcagStandard', 'WCAG 2.1 AA Compliance')}</span>
+                                  <span>{t('studio.critique.wcagStandard', 'WCAG 2.1 Level AA')}</span>
                                 </div>
-                                <span className="zv-audit-score-pill">Score {effectiveScore}/100</span>
+                                <span className="zv-audit-status-tag">{effectiveAutoFixApplied ? 'Remediated' : 'Verified'}</span>
                               </div>
-                              <p className="zv-audit-posture-caption">
-                                {effectiveAutoFixApplied
-                                  ? 'All AA contrast ratios and interactive touch bounds remediated.'
-                                  : 'Monitored across 4 WCAG accessibility dimensions and DOM semantics.'}
+                              <p className="zv-audit-caption">
+                                {t('studio.critique.standardsCaption', 'Automated inspection of color contrast, hit targets, and document semantics.')}
                               </p>
-                              <button
-                                type="button"
-                                className="zv-audit-remediate-btn"
-                                onClick={() => {
-                                  setLocalAutoFixApplied(true);
-                                  onAutoFixA11y?.();
-                                }}
-                                data-testid="zv-drawer-autofix-btn"
-                              >
-                                <Zap size={13} />
-                                <span>{t('studio.critique.remediateAction', 'Auto-Remediate Contrast & Targets')}</span>
-                              </button>
                             </div>
 
-                            {/* Core Vitals Grid */}
-                            <div className="zv-audit-vitals-grid">
-                              <div className="zv-audit-vital-card">
-                                <div className="zv-audit-vital-val">{hasContrastIssue ? '3.8:1' : '4.8:1'}</div>
-                                <div className="zv-audit-vital-label">Contrast</div>
-                                <span className={`zv-audit-vital-badge ${hasContrastIssue ? 'zv-audit-vital-badge--warn' : ''}`}>
+                            {/* Contrast Inspection */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.critique.contrastTitle', 'Color Contrast')}</span>
+                                <span className={`zv-audit-pill-badge ${hasContrastIssue ? 'zv-audit-pill-badge--warn' : 'zv-audit-pill-badge--pass'}`}>
                                   {hasContrastIssue ? 'Fail AA' : 'Pass AAA'}
                                 </span>
                               </div>
-                              <div className="zv-audit-vital-card">
-                                <div className="zv-audit-vital-val">{hasTapTargetIssue ? '36px' : '48px'}</div>
-                                <div className="zv-audit-vital-label">Hit Target</div>
-                                <span className={`zv-audit-vital-badge ${hasTapTargetIssue ? 'zv-audit-vital-badge--warn' : ''}`}>
-                                  {hasTapTargetIssue ? 'Fail AA' : 'Pass AA'}
-                                </span>
-                              </div>
-                              <div className="zv-audit-vital-card">
-                                <div className="zv-audit-vital-val">Valid</div>
-                                <div className="zv-audit-vital-label">Hierarchy</div>
-                                <span className="zv-audit-vital-badge">Monotonic</span>
+                              <div className="zv-audit-contrast-card">
+                                <div className="zv-audit-contrast-sample">
+                                  <span className="zv-audit-contrast-sample-text">Aa</span>
+                                </div>
+                                <div className="zv-audit-contrast-data">
+                                  <div className="zv-audit-ratio-value">{hasContrastIssue ? '3.8 : 1' : '4.8 : 1'}</div>
+                                  <div className="zv-audit-ratio-sub">
+                                    #FFFFFF on #090A10 · {hasContrastIssue ? 'Requires 4.5:1' : 'Exceeds 4.5:1 minimum'}
+                                  </div>
+                                </div>
                               </div>
                             </div>
 
-                            {/* Engineering Diagnostics List */}
-                            <section className="zv-canvas-critique-checklist">
-                              <h4>Verification Diagnostics</h4>
-                              <div className="zv-audit-diagnostics-list">
-                                <div className={`zv-audit-diag-row ${hasContrastIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
-                                  <div className="zv-audit-diag-info">
-                                    <span className="zv-canvas-status-icon">{hasContrastIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <div>
-                                      <div className="zv-audit-diag-title">1.4.3 Contrast (Minimum)</div>
-                                      <div className="zv-audit-diag-sub">Foreground/background meets 4.5:1 ratio</div>
-                                    </div>
-                                  </div>
-                                  <span className="zv-audit-spec-badge">AA</span>
-                                </div>
+                            {/* Touch & Hit Targets */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.critique.targetTitle', 'Hit Target Sizing')}</span>
+                                <span className={`zv-audit-pill-badge ${hasTapTargetIssue ? 'zv-audit-pill-badge--warn' : 'zv-audit-pill-badge--pass'}`}>
+                                  {hasTapTargetIssue ? 'Fail AA' : 'Pass AA'}
+                                </span>
+                              </div>
+                              <div className="zv-audit-metric-row">
+                                <div className="zv-audit-metric-val">{hasTapTargetIssue ? '36 × 36 px' : '48 × 48 px'}</div>
+                                <div className="zv-audit-metric-desc">Satisfies WCAG 2.5.5 minimum bound (≥ 44 × 44 px)</div>
+                              </div>
+                            </div>
 
-                                <div className={`zv-audit-diag-row ${hasTapTargetIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
-                                  <div className="zv-audit-diag-info">
-                                    <span className="zv-canvas-status-icon">{hasTapTargetIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <div>
-                                      <div className="zv-audit-diag-title">2.5.5 Target Size</div>
-                                      <div className="zv-audit-diag-sub">Interactive targets satisfy ≥ 44×44px bounds</div>
-                                    </div>
-                                  </div>
-                                  <span className="zv-audit-spec-badge">AA</span>
+                            {/* Document Semantics */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.critique.hierarchyTitle', 'Document Hierarchy')}</span>
+                                <span className={`zv-audit-pill-badge ${hasSemanticIssue ? 'zv-audit-pill-badge--warn' : 'zv-audit-pill-badge--pass'}`}>
+                                  {hasSemanticIssue ? 'Non-sequential' : 'Valid'}
+                                </span>
+                              </div>
+                              <div className="zv-audit-tree-list">
+                                <div className="zv-audit-tree-item zv-audit-tree-item--selected">
+                                  <span className="zv-audit-node-tag">H1</span>
+                                  <span className="zv-audit-node-sel">#hero-title</span>
+                                  <span className="zv-audit-node-status">Primary Heading</span>
                                 </div>
-
-                                <div className={`zv-audit-diag-row ${hasSemanticIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
-                                  <div className="zv-audit-diag-info">
-                                    <span className="zv-canvas-status-icon">{hasSemanticIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <div>
-                                      <div className="zv-audit-diag-title">1.3.1 Info & Relationships</div>
-                                      <div className="zv-audit-diag-sub">Strict monotonic heading hierarchy (H1 → H3)</div>
-                                    </div>
-                                  </div>
-                                  <span className="zv-audit-spec-badge">W3C</span>
+                                <div className="zv-audit-tree-item">
+                                  <span className="zv-audit-node-tag">P</span>
+                                  <span className="zv-audit-node-sel">.zv-hero-desc</span>
+                                  <span className="zv-audit-node-status">Body Copy</span>
                                 </div>
-
-                                <div className={`zv-audit-diag-row ${hasSecurityIssue ? 'zv-audit-diag-row--fail' : 'zv-audit-diag-row--pass'}`}>
-                                  <div className="zv-audit-diag-info">
-                                    <span className="zv-canvas-status-icon">{hasSecurityIssue ? <AlertIcon size={13} /> : <CheckIcon size={13} />}</span>
-                                    <div>
-                                      <div className="zv-audit-diag-title">Resource Security & CSP</div>
-                                      <div className="zv-audit-diag-sub">Cross-origin iframe sandbox isolation</div>
-                                    </div>
-                                  </div>
-                                  <span className="zv-audit-spec-badge">CSP</span>
+                                <div className="zv-audit-tree-item">
+                                  <span className="zv-audit-node-tag">BUTTON</span>
+                                  <span className="zv-audit-node-sel">.zv-hero-cta</span>
+                                  <span className="zv-audit-node-status">Action Target</span>
                                 </div>
                               </div>
-                            </section>
+                            </div>
 
-                            {(critique?.issues && critique.issues.length > 0) ? (
-                              <section className="zv-canvas-critique-issues">
-                                <h4>Identified Issues ({critique.issues.length})</h4>
-                                <ul className="zv-canvas-issues-list">
-                                  {critique.issues.map((issue) => (
-                                    <li key={issue.id} className={`zv-canvas-issue-item zv-canvas-issue-item--${issue.severity}`}>
-                                      <span className={`zv-badge zv-badge--${issue.severity === 'high' ? 'danger' : 'warning'}`}>
-                                        {issue.severity.toUpperCase()}
-                                      </span>
-                                      <span>{issue.label}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </section>
-                            ) : null}
+                            {/* Responsive Reflow */}
+                            <div className="zv-sheet-section">
+                              <div className="zv-sheet-section-header">
+                                <span className="zv-sheet-section-label">{t('studio.critique.reflowTitle', 'Responsive Reflow')}</span>
+                                <span className="zv-audit-pill-badge zv-audit-pill-badge--pass">Pass</span>
+                              </div>
+                              <div className="zv-audit-metric-row">
+                                <div className="zv-audit-metric-val">320 px Reflow</div>
+                                <div className="zv-audit-metric-desc">Zero horizontal overflow (WCAG 1.4.10)</div>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
