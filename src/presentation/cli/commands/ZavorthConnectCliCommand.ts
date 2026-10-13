@@ -7,8 +7,8 @@ import {
   StripePaymentConnector,
   PixPaymentConnector,
   OpenBankingPaymentConnector,
-} from '../../../services/transaction/adapters/index.js';
-import { ZavorthTransactionConnectorRegistryService } from '../../../services/ZavorthTransactionConnectorRegistryService.js';
+} from '../../../domain/governance/infrastructure/transaction/connectors/index.js';
+import { ZavorthTransactionConnectorRegistryService } from '../../../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { PhysicalAdapterRegistry } from '../../../runtime/capability/packs/office/PhysicalAdapterRegistry.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 

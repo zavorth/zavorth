@@ -18,10 +18,10 @@ import {
   type ZavorthTransactionLiveActivationReviewStatus,
   type ZavorthTransactionLiveActivationRollbackDrill,
   type ZavorthTransactionLiveActivationOwnerReview,
-} from '../contracts/ZavorthTransactionLiveActivationReviewContract.js';
+} from '../../../../contracts/ZavorthTransactionLiveActivationReviewContract.js';
 import type {
   ZavorthTransactionLiveCandidateEnvelope,
-} from '../contracts/ZavorthTransactionLiveCandidateContract.js';
+} from '../../../../contracts/ZavorthTransactionLiveCandidateContract.js';
 
 type LiveActivationReviewDeps = {
   now?: () => Date;

@@ -252,7 +252,7 @@ export class LazyCommandRegistry {
         { name: 'json', description: 'Output cards in JSON format', valueType: 'boolean' },
       ],
       load: async () => {
-        const { UniversalAssetSettlementEngine } = await import('../../../services/transaction/UniversalAssetSettlementEngine.js');
+        const { UniversalAssetSettlementEngine } = await import('../../../domain/governance/infrastructure/transaction/UniversalAssetSettlementEngine.js');
         const engine = new UniversalAssetSettlementEngine();
         return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
           const cards = engine.getCardService().listCards();

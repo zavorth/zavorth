@@ -17,11 +17,11 @@ import {
   type ZavorthTransactionLiveMicroRolloutLimits,
   type ZavorthTransactionLiveMicroRolloutOwnerReview,
   type ZavorthTransactionLiveMicroRolloutStage,
-} from '../contracts/ZavorthTransactionLiveMicroRolloutCertificationContract.js';
+} from '../../../../contracts/ZavorthTransactionLiveMicroRolloutCertificationContract.js';
 import type {
   ZavorthTransactionSandboxControlledExecutorResult,
   ZavorthTransactionSandboxExecutionReceipt,
-} from '../contracts/ZavorthTransactionSandboxControlledExecutorContract.js';
+} from '../../../../contracts/ZavorthTransactionSandboxControlledExecutorContract.js';
 
 type LiveMicroRolloutDeps = {
   now?: () => Date;

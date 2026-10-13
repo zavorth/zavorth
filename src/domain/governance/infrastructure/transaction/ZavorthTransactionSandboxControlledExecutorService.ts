@@ -13,11 +13,11 @@ import {
   type ZavorthTransactionSandboxControlledExecutorSafety,
   type ZavorthTransactionSandboxControlledExecutorStatus,
   type ZavorthTransactionSandboxExecutionReceipt,
-} from '../contracts/ZavorthTransactionSandboxControlledExecutorContract.js';
+} from '../../../../contracts/ZavorthTransactionSandboxControlledExecutorContract.js';
 import type {
   ZavorthTransactionSandboxAdapterCertificationPacket,
   ZavorthTransactionSandboxAdapterCertificationResult,
-} from '../contracts/ZavorthTransactionSandboxAdapterCertificationContract.js';
+} from '../../../../contracts/ZavorthTransactionSandboxAdapterCertificationContract.js';
 
 type SandboxControlledExecutorDeps = {
   now?: () => Date;

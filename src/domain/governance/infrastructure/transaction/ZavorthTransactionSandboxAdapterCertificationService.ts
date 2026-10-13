@@ -13,15 +13,15 @@ import {
   type ZavorthTransactionSandboxAdapterCertificationStatus,
   type ZavorthTransactionSandboxAdapterEnvironment,
   type ZavorthTransactionSandboxAdapterManifest,
-} from '../contracts/ZavorthTransactionSandboxAdapterCertificationContract.js';
+} from '../../../../contracts/ZavorthTransactionSandboxAdapterCertificationContract.js';
 import type {
   ZavorthTransactionConnectorKind,
-} from '../contracts/ZavorthTransactionPreviewContract.js';
+} from '../../../../contracts/ZavorthTransactionPreviewContract.js';
 import type {
   ZavorthTransactionLiveActivationReviewResult,
-} from '../contracts/ZavorthTransactionLiveActivationReviewContract.js';
+} from '../../../../contracts/ZavorthTransactionLiveActivationReviewContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 
 type SandboxCertificationDeps = {
   now?: () => Date;

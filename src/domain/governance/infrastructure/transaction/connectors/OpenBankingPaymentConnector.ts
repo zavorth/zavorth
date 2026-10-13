@@ -10,7 +10,7 @@ import type {
   ZavorthPaymentConnector,
 } from '../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
 import { ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE } from '../../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
-import { ZavorthTransactionApprovalLedgerService } from '../../ZavorthTransactionApprovalLedgerService.js';
+import { ZavorthTransactionApprovalLedgerService } from '../../../domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../logger.js';
 
 export interface OpenBankingConnectorConfig {
