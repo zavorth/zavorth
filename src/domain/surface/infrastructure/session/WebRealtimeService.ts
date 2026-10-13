@@ -4,7 +4,7 @@ import type { PermissionRequest } from '../../../../contracts/PermissionRequest.
 import type { Task } from '../../../../contracts/TaskContract.js';
 import type { WebComposerMention } from '../../../../contracts/WebComposer.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
-import { PermissionService } from '../../../../services/PermissionService.js';
+import { PermissionService } from '../../../security/application/services/PermissionService.js';
 import type { SessionContinuitySnapshot } from '../../application/services/session/SessionContinuityService.js';
 import type { SessionReplaySnapshot } from '../../application/services/session/SessionReplayService.js';
 import type { SessionHandoffSnapshot } from '../../application/services/session/SessionHandoffService.js';

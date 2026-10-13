@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthMutationPlaneService } from '../../src/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 describe('ZavorthMutationPlaneService', () => {
   it('persists redacted mutation plans and advances approval/apply state', () => {
