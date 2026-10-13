@@ -13,15 +13,15 @@ import {
   type ZavorthTransactionApprovalLedgerSummary,
   type ZavorthTransactionApprovalQuoteSnapshot,
   type ZavorthTransactionApprovalSignatureSource,
-} from '../contracts/ZavorthTransactionApprovalContract.js';
+} from '../../../../contracts/ZavorthTransactionApprovalContract.js';
 import type {
   ZavorthTransactionIntentKind,
   ZavorthTransactionIntentTargetKind,
-} from '../contracts/ZavorthTransactionIntentContract.js';
-import type { ZavorthTransactionActionKind } from '../contracts/ZavorthTransactionPlaneContract.js';
-import type { ZavorthTransactionPreview } from '../contracts/ZavorthTransactionPreviewContract.js';
-import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
-import { resolveToolApprovalSigningKeyDetails } from '../security/ApprovalSigningKeyService.js';
+} from '../../../../contracts/ZavorthTransactionIntentContract.js';
+import type { ZavorthTransactionActionKind } from '../../../../contracts/ZavorthTransactionPlaneContract.js';
+import type { ZavorthTransactionPreview } from '../../../../contracts/ZavorthTransactionPreviewContract.js';
+import { ZavorthTransactionPreviewService } from '../../../../services/ZavorthTransactionPreviewService.js';
+import { resolveToolApprovalSigningKeyDetails } from '../../../../security/ApprovalSigningKeyService.js';
 
 type ApprovalLedgerRuntime = {
   ledgerFile?: string;

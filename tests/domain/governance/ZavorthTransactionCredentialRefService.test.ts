@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthTransactionCredentialRefService } from '../../src/services/ZavorthTransactionCredentialRefService.js';
+import { ZavorthTransactionCredentialRefService } from '../../../src/domain/governance/application/services/ZavorthTransactionCredentialRefService.js';
 
 const now = new Date('2026-05-11T12:00:00.000Z');
 

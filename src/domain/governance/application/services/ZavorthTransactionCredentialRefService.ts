@@ -11,14 +11,14 @@ import {
   type ZavorthTransactionCredentialStoreSummary,
   type ZavorthTransactionCredentialValidationInput,
   type ZavorthTransactionCredentialValidationResult,
-} from '../contracts/ZavorthTransactionCredentialContract.js';
+} from '../../../../contracts/ZavorthTransactionCredentialContract.js';
 
 import type {
   ZavorthTransactionActionKind,
-} from '../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
 import type {
   ZavorthTransactionConnectorKind,
-} from '../contracts/ZavorthTransactionPreviewContract.js';
+} from '../../../../contracts/ZavorthTransactionPreviewContract.js';
 
 type CredentialRuntime = {
   storeFile?: string;
