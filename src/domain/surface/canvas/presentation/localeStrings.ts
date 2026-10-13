@@ -1,8 +1,8 @@
 /**
- * CanvasLocaleStrings — typed locale strings for the canvas presentation
+ * CanvasLocaleStrings — typed locale contract for the canvas presentation
  * layer. The Studio injects translations from the Locales catalog via the
- * `locale` prop; English-first defaults are used when no translation is
- * provided (fallback contract per /clean-code).
+ * `locale` prop. The domain exports ONLY the contract — no hardcoded
+ * English defaults (those live in the composition root per DDD).
  */
 
 export interface CanvasLocaleStrings {
@@ -16,7 +16,8 @@ export interface CanvasLocaleStrings {
   generationError: string;
 }
 
-export const ENGLISH_CANVAS_LOCALE: CanvasLocaleStrings = {
+/** English defaults for the composition root (NOT exported from the domain barrel). */
+export const CANVAS_LOCALE_DEFAULTS: CanvasLocaleStrings = {
   regenerate: 'Regenerate',
   generate: 'Generate',
   promptPlaceholder: 'Describe the panel you want to generate...',
@@ -27,9 +28,9 @@ export const ENGLISH_CANVAS_LOCALE: CanvasLocaleStrings = {
   generationError: 'Generation error',
 };
 
-/** Merges user-provided locale strings over the English defaults. */
+/** Merges user-provided locale strings over the English composition-root defaults. */
 export function resolveCanvasLocale(
   locale?: Partial<CanvasLocaleStrings>,
 ): CanvasLocaleStrings {
-  return { ...ENGLISH_CANVAS_LOCALE, ...locale };
+  return { ...CANVAS_LOCALE_DEFAULTS, ...locale };
 }

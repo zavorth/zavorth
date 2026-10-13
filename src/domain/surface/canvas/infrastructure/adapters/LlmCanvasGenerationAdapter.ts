@@ -109,6 +109,20 @@ export class LlmCanvasGenerationAdapter implements ICanvasGenerationProviderPort
   private buildMessages(request: CanvasGenerationRequest): LlmChatMessage[] {
     const languageInstruction = buildLanguageInstruction(resolveOutputLanguage(request.context));
     const systemLines = [SYSTEM_INSTRUCTION, languageInstruction];
+
+    // G9.2: inject failedNodes for targeted regeneration.
+    const failedNodes = request.context?.failedNodes;
+    if (Array.isArray(failedNodes) && failedNodes.length > 0) {
+      const failureList = failedNodes
+        .map((f) => `- ${String((f as { id?: unknown }).id ?? 'unknown')}: ${String((f as { reason?: unknown }).reason ?? 'unknown')}`)
+        .join('\n');
+      systemLines.push(
+        `IMPORTANT: The following nodes failed generation in a previous attempt and are currently placeholder diagnostic cards.`,
+        `Generate proper replacements for them in this attempt:`,
+        failureList,
+      );
+    }
+
     if (this.modelHint) {
       systemLines.push(`Target model hint: ${this.modelHint}.`);
     }

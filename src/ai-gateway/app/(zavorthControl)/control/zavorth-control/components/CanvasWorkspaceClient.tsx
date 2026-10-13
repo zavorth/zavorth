@@ -53,7 +53,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
   const studioProvider: ICanvasGenerationProviderPort = useMemo(() => ({
     async generateCanvasPayload(request) {
       try {
-        const response = await fetch('/api/canvas/generate', {
+        const response = await fetch('/api/web/canvas/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt: request.prompt, context: request.context }),

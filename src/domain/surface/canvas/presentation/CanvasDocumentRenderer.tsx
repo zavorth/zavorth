@@ -16,22 +16,24 @@ import { TickerNodeView } from './nodes/TickerNodeView.js';
 
 export interface CanvasDocumentRendererProps {
   document: CanvasDocument;
+  /** G9.3: callback for retrying a failed node. */
+  onRetryNode?: (nodeId: string) => void;
 }
 
-function renderNode(node: CanvasNode): ReactElement {
+function renderNode(node: CanvasNode, onRetry?: (nodeId: string) => void): ReactElement {
   switch (node.type) {
     case 'container':
       return (
         <ContainerNodeView node={node}>
           {node.children.map((child) => (
             <CanvasErrorBoundary key={child.id} nodeId={child.id}>
-              {renderNode(child)}
+              {renderNode(child, onRetry)}
             </CanvasErrorBoundary>
           ))}
         </ContainerNodeView>
       );
     case 'card':
-      return <CardNodeView node={node} />;
+      return <CardNodeView node={node} onRetry={onRetry ? () => onRetry(node.id) : undefined} />;
     case 'metric':
       return <MetricNodeView node={node} />;
     case 'flow':
@@ -41,16 +43,16 @@ function renderNode(node: CanvasNode): ReactElement {
   }
 }
 
-function renderNodeWithBoundary(node: CanvasNode): ReactElement {
+function renderNodeWithBoundary(node: CanvasNode, onRetry?: (nodeId: string) => void): ReactElement {
   return (
     <CanvasErrorBoundary key={node.id} nodeId={node.id}>
-      {renderNode(node)}
+      {renderNode(node, onRetry)}
     </CanvasErrorBoundary>
   );
 }
 
 export function CanvasDocumentRenderer(props: CanvasDocumentRendererProps): ReactElement {
-  const { document: canvasDocument } = props;
+  const { document: canvasDocument, onRetryNode } = props;
   return (
     <div
       data-canvas-root={canvasDocument.canvasId}
@@ -76,7 +78,7 @@ export function CanvasDocumentRenderer(props: CanvasDocumentRendererProps): Reac
       >
         {canvasDocument.title}
       </span>
-      {canvasDocument.nodes.map((node) => renderNodeWithBoundary(node))}
+      {canvasDocument.nodes.map((node) => renderNodeWithBoundary(node, onRetryNode))}
     </div>
   );
 }

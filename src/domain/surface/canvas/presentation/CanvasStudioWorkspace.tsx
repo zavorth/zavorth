@@ -19,6 +19,8 @@ export interface CanvasStudioWorkspaceProps {
   serviceOptions: CanvasPromptGenerationServiceOptions;
   /** G9.4: localized strings injected by the Studio from the Locales catalog. */
   locale?: Partial<CanvasLocaleStrings>;
+  /** G9.3: retry callback forwarded to the renderer for diagnostic cards. */
+  onRetryNode?: (nodeId: string) => void;
 }
 
 function buildIntegrityBadge(
@@ -259,7 +261,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             {canvas.error?.message ?? 'Unknown error.'}
           </div>
         ) : doc ? (
-          <CanvasDocumentRenderer document={doc} />
+          <CanvasDocumentRenderer document={doc} onRetryNode={props.onRetryNode} />
         ) : (
           <div
             data-canvas-empty="true"
