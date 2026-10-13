@@ -10,7 +10,7 @@ import { CanvasBedsTokens } from './tokens.js';
 export interface CanvasErrorBoundaryProps {
   /** Node id being rendered (for diagnostics). */
   nodeId: string;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 interface CanvasErrorBoundaryState {
