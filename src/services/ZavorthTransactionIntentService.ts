@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ZavorthTransactionPlanePolicyService } from './ZavorthTransactionPlanePolicyService.js';
+import { ZavorthTransactionPlanePolicyService } from '../domain/governance/application/services/ZavorthTransactionPlanePolicyService.js';
 
 import {
   buildZavorthTransactionIntentContractSnapshot,

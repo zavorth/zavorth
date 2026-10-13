@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
 
 export type ZavorthBridgeAccessLeaseMode = 'public' | 'lan';
 export type ZavorthBridgeAccessLeaseStatus = 'active' | 'revoked' | 'expired' | 'missing';

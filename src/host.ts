@@ -12,7 +12,7 @@ import {
   ZAVORTH_PROCESS_LOCK_CONFLICT_EXIT_CODE,
   ZavorthProcessLockConflictError,
   ProcessLockService,
-} from './services/ProcessLockService.js';
+} from './domain/governance/application/services/ProcessLockService.js';
 
 import { sanitizeWindowsEnv } from './host/HostEnvironment.js';
 import { asErrorLike } from './utils/errorLike.js';

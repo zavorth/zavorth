@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
-import { ProcessLockService } from '../services/ProcessLockService.js';
+import { ProcessLockService } from '../domain/governance/application/services/ProcessLockService.js';
 import { Database } from '../storage/Database.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { TaskRepository } from '../storage/TaskRepository.js';

@@ -27,8 +27,8 @@ import { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBr
 import { WslControlService } from '../../../../../../services/WslControlService.js';
 import { SystemCleanupService } from '../../../../../../services/SystemCleanupService.js';
 import { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
-import { PermissionService } from '../../../../../../services/PermissionService.js';
-import { SecurityLockService } from '../../../../../../services/SecurityLockService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
+import { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
 import { FunGamesService } from '../../../../../../services/FunGamesService.js';
 import { WelcomeService } from '../../../../../../services/WelcomeService.js';
 import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
@@ -40,9 +40,9 @@ import { RuntimeCompositionService } from '../../../../../../services/RuntimeCom
 import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import { WorkspaceCommandService } from '../../../../../../services/WorkspaceCommandService.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
-import { SurfaceIdentityService } from '../../../../../../services/SurfaceIdentityService.js';
+import { SurfaceIdentityService } from '../../../../../../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService.js';
 import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
-import { RuntimeProfileService } from '../../../../../../services/RuntimeProfileService.js';
+import { RuntimeProfileService } from '../../../../../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { SupervisedRuntimeNotificationService } from '../../../../../../services/SupervisedRuntimeNotificationService.js';
 import { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import { createTelegramHoneypotMonitor } from './BotGatewayHoneypotBootstrap.js';

@@ -18,7 +18,7 @@ const LAUNCHER_DOMAIN_FILES = new Set([
 ]);
 const HOST_DOMAIN_FILES = new Set([
   'src/host.ts',
-  'src/services/ProcessLockService.ts',
+  'src/domain/governance/application/services/ProcessLockService.ts',
   'src/services/SupervisedRuntimeService.ts',
   'src/services/RuntimeBootstrapService.ts',
   'src/services/RuntimeBootstrapRepairService.ts',

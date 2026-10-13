@@ -6,7 +6,7 @@ import type { TaskLifecycleAffordanceService } from '../domain/surface/applicati
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import type { RuntimeCapabilityStateTracker } from '../services/lifecycle/RuntimeCapabilityStateTracker.js';
-import type { PermissionService } from '../services/PermissionService.js';
+import type { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import type { OperatorModeService } from '../services/OperatorModeService.js';
 import type { HostIdentityService } from '../services/HostIdentityService.js';
 import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';
@@ -16,7 +16,7 @@ import type { OperationsReportService } from '../observability/OperationsReportS
 import type { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
 import type { AuditLogger } from '../monitoring/AuditLogger.js';
-import type { SecurityLockService } from '../services/SecurityLockService.js';
+import type { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';
 import type { WslControlService } from '../services/WslControlService.js';
 import type { SurfaceDecisionSpine } from '../services/approvals/SurfaceDecisionSpine.js';
 import type { SurfaceTaskDispatchService } from '../orchestrator/SurfaceTaskDispatchService.js';
@@ -38,7 +38,7 @@ import type { GatewaySessionToolsService } from '../runtime/sessions/GatewaySess
 import type { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
 import type { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
 import type { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
-import type { MemoryService } from '../services/MemoryService.js';
+import type { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import type { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
 import type { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
 import type { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
@@ -56,8 +56,8 @@ import type {
   ActorCommandDispatcher,
 } from '../application/actors/index.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { ProofLedgerService } from '../services/proof/ProofLedgerService.js';
-import type { SchedulerService } from '../services/SchedulerService.js';
+import type { ProofLedgerService } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
+import type { SchedulerService } from '../../src/domain/execution/application/services/SchedulerService.js';
 import type { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import type { ZavorthPersistentApprovalPolicyService } from '../services/ZavorthPersistentApprovalPolicyService.js';

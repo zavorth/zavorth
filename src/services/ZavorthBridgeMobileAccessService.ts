@@ -19,11 +19,11 @@ import {
 } from './ZavorthBridgeMobileGuideService.js';
 
 
-import { TerminalSidecarService } from './TerminalSidecarService.js';
+import { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import {
   ZavorthBridgeAccessLeaseService,
   type ZavorthBridgeAccessLeaseSnapshot,
-} from './ZavorthBridgeAccessLeaseService.js';
+} from '../domain/governance/infrastructure/lease/ZavorthBridgeAccessLeaseService.js';
 
 
 import {

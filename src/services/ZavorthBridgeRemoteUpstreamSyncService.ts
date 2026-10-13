@@ -4,7 +4,7 @@ import path from 'path';
 import { spawnCommand, spawnNativeCommand } from '../core/CommandSpawn.js';
 import { config } from '../config/index.js';
 import { ZavorthBridgeRemoteDoctorService, type ZavorthBridgeRemoteDoctorReport } from './ZavorthBridgeRemoteDoctorService.js';
-import { TerminalSidecarService } from './TerminalSidecarService.js';
+import { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import { VendorReleaseIndexService } from './VendorReleaseIndexService.js';
 import { logger } from '../logger.js';
 import type {

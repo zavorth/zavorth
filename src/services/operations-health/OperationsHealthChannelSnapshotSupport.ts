@@ -1,5 +1,5 @@
 import { config } from '../../config/index.js';
-import { ZavorthBridgeAccessLeaseService } from '../ZavorthBridgeAccessLeaseService.js';
+import { ZavorthBridgeAccessLeaseService } from '../../domain/governance/infrastructure/lease/ZavorthBridgeAccessLeaseService.js';
 import { logger } from '../../logger.js';
 import type {
 ChannelsSnapshot,

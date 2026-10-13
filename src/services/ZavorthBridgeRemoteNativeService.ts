@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { config } from '../config/index.js';
 import { ZavorthBridgeCompanionBridge } from '../agents/ZavorthBridgeCompanionBridge.js';
-import type { TerminalSidecarSnapshot } from './TerminalSidecarService.js';
+import type { TerminalSidecarSnapshot } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
 import { WindowsSessionService, type WindowsSessionStatus } from './WindowsSessionService.js';
 import { safeFetch } from '../security/SafeFetchService.js';

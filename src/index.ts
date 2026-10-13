@@ -1,6 +1,6 @@
 import {
   ZAVORTH_PROCESS_LOCK_CONFLICT_EXIT_CODE,
-} from './services/ProcessLockService.js';
+} from './domain/governance/application/services/ProcessLockService.js';
 import { bootstrapZavorthRuntime } from './bootstrap/bootstrapRuntime.js';
 
 async function bootstrap(): Promise<void> {

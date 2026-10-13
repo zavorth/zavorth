@@ -1,7 +1,7 @@
 import {
   TerminalSidecarService,
   type TerminalSidecarSnapshot,
-} from './TerminalSidecarService.js';
+} from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
 
 import fs from 'fs';

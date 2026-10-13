@@ -1,7 +1,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 
 const SALT = 'zavorth-vritra-soulfire-2026';
 

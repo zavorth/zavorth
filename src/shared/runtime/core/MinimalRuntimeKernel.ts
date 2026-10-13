@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { findProjectRoot } from '../../../config/configHelpers.js';
-import { ProcessLockService } from '../../../services/ProcessLockService.js';
+import { ProcessLockService } from '../../../domain/governance/application/services/ProcessLockService.js';
 import {
   RuntimeResourceBudgetService,
   type RuntimeBudgetProfile,
   type RuntimeBudgetReport,
-} from '../../../services/RuntimeResourceBudgetService.js';
+} from '../../../../src/domain/governance/application/services/RuntimeResourceBudgetService.js';
 import {
   MinimalCapabilityRegistry,
   type MinimalCapabilityRegistrySnapshot,

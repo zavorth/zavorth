@@ -5,7 +5,7 @@ import {
   RuntimeAccessManifestService,
   type RuntimeAccessManifest,
 } from '@zavorth/runtime/access/RuntimeAccessManifestService.js';
-import { SecurityLockService } from '@zavorth/services/SecurityLockService.js';
+import { SecurityLockService } from '@zavorth/domain/governance/application/services/SecurityLockService.js';
 
 import { SystemCleanupService } from '@zavorth/services/SystemCleanupService.js';
 import { t } from '../i18n.js';

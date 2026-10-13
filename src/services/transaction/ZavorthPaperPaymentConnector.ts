@@ -11,7 +11,7 @@ import {
 } from '../../contracts/transaction/ZavorthPaymentConnectorContract.js';
 import { ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE } from '../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
-import { ZavorthTransactionPlanePolicyService } from '../ZavorthTransactionPlanePolicyService.js';
+import { ZavorthTransactionPlanePolicyService } from '../../domain/governance/application/services/ZavorthTransactionPlanePolicyService.js';
 
 export type PaperPaymentConnectorOptions = {
   id?: string;
