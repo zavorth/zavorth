@@ -1,15 +1,4 @@
-import { OpenAIProvider } from '../OpenAIProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const openaiPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'openai',
-    description: 'OpenAI',
-    authType: 'api_key',
-    envVars: ['OPENAI_API_KEY'],
-    defaultModel: 'gpt-4o',
-  },
-  create: () => new OpenAIProvider(),
-};
-
-export default openaiPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/openai.plugin.js';

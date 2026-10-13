@@ -1,10 +1,5 @@
-export type { TransportAdapter } from './TransportAdapter.js';
-export { OpenAITransport } from './OpenAITransport.js';
-export { AnthropicTransport } from './AnthropicTransport.js';
-export { BedrockTransport } from './BedrockTransport.js';
-export { CodexTransport } from './CodexTransport.js';
-export { GeminiTransport } from './GeminiTransport.js';
-export { GeminiInteractionsTransport } from './GeminiInteractionsTransport.js';
-export type { GeminiInteractionsTransportOptions } from './GeminiInteractionsTransport.js';
-export { RotatingKeyClient } from './RotatingKeyClient.js';
-export type { KeyRotationHooks, StreamingKeyOperation } from './RotatingKeyClient.js';
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export type { TransportAdapter, GeminiInteractionsTransportOptions, KeyRotationHooks, StreamingKeyOperation } from '../../domain/providers/infrastructure/transports/index.js';
+export { OpenAITransport, AnthropicTransport, BedrockTransport, CodexTransport, GeminiTransport, GeminiInteractionsTransport, RotatingKeyClient } from '../../domain/providers/infrastructure/transports/index.js';

@@ -1,15 +1,4 @@
-import { DeepSeekProvider } from '../DeepSeekProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const deepseekPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'deepseek',
-    description: 'DeepSeek',
-    authType: 'api_key',
-    envVars: ['DEEPSEEK_API_KEY'],
-    defaultModel: 'deepseek-chat',
-  },
-  create: () => new DeepSeekProvider(),
-};
-
-export default deepseekPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/deepseek.plugin.js';

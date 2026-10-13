@@ -1,34 +1,4 @@
-import type {
-  ChatMessage,
-  ILlmProvider,
-  LlmResponse,
-  LlmStreamEvent,
-  ProviderChatOptions,
-  ToolDefinition,
-} from './ILlmProvider.js';
-import {
-  UniversalCapabilityBroker,
-  type UniversalCapabilityBrokerOptions,
-  ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
-  ZAVORTH_STRUCTURED_OUTPUT_MARKER,
-} from '../domain/providers/application/services/UniversalCapabilityBroker.js';
-
-export {
-  ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
-  ZAVORTH_STRUCTURED_OUTPUT_MARKER,
-  UniversalCapabilityBrokerOptions,
-};
-
 /**
- * EmulatedToolCallingProviderDecorator is a backward-compatible wrapper of
- * UniversalCapabilityBroker. It preserves the existing decorator contract
- * while unifying tool calling, structured JSON output, and context budgeting.
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
  */
-export class EmulatedToolCallingProviderDecorator extends UniversalCapabilityBroker {
-  constructor(
-    inner: ILlmProvider,
-    runtime: UniversalCapabilityBrokerOptions = {},
-  ) {
-    super(inner, runtime);
-  }
-}
+export * from '../domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.js';

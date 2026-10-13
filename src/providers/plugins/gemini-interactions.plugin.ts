@@ -1,21 +1,4 @@
-import { GeminiInteractionsProviderAdapter } from '../GeminiInteractionsProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const geminiInteractionsPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'gemini-interactions',
-    aliases: ['google-interactions-api', 'interactions-api'],
-    description: 'Gemini Interactions API (Beta)',
-    authType: 'api_key',
-    envVars: ['GEMINI_INTERACTIONS_API_KEY', 'GEMINI_API_KEY'],
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    defaultModel: 'gemini-2.5-flash',
-  },
-  create: (target) => new GeminiInteractionsProviderAdapter({
-    apiKey: target.apiKey,
-    baseUrl: target.baseUrl,
-    modelName: target.modelName,
-  }),
-};
-
-export default geminiInteractionsPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/gemini-interactions.plugin.js';

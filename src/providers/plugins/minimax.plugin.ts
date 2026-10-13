@@ -1,14 +1,4 @@
-import { MiniMaxProvider } from '../MiniMaxProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const minimaxPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'minimax',
-    description: 'MiniMax',
-    authType: 'api_key',
-    envVars: ['MINIMAX_API_KEY'],
-  },
-  create: () => new MiniMaxProvider(),
-};
-
-export default minimaxPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/minimax.plugin.js';

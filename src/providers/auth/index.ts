@@ -1,7 +1,5 @@
-export type { AuthProvider, ResolvedCredentials } from './types.js';
-export { ApiKeyAuth } from './ApiKeyAuth.js';
-export { OAuthAuth } from './OAuthAuth.js';
-export { DeviceCodeAuth } from './DeviceCodeAuth.js';
-export { AwsSdkAuth } from './AwsSdkAuth.js';
-export { VertexAuth } from './VertexAuth.js';
-export { registerAuth, getAuth } from './Registry.js';
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export type { AuthProvider, ResolvedCredentials } from '../../domain/providers/infrastructure/auth/index.js';
+export { ApiKeyAuth, OAuthAuth, DeviceCodeAuth, AwsSdkAuth, VertexAuth, registerAuth, getAuth } from '../../domain/providers/infrastructure/auth/index.js';

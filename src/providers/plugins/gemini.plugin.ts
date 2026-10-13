@@ -1,15 +1,4 @@
-import { GeminiProvider } from '../GeminiProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const geminiPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'gemini',
-    description: 'Google Gemini',
-    authType: 'api_key',
-    envVars: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
-    defaultModel: 'gemini-2.5-flash',
-  },
-  create: () => new GeminiProvider(),
-};
-
-export default geminiPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/gemini.plugin.js';

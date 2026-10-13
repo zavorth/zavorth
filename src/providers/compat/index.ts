@@ -1,6 +1,5 @@
-export type { CompatLayer } from './types.js';
-export { OpenAICompat } from './OpenAICompat.js';
-export { AnthropicCompat } from './AnthropicCompat.js';
-export { GoogleCompat } from './GoogleCompat.js';
-export { DeepSeekCompat } from './DeepSeekCompat.js';
-export { registerCompat, getCompat } from './Registry.js';
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export type { CompatLayer } from '../../domain/providers/infrastructure/compat/index.js';
+export { OpenAICompat, AnthropicCompat, GoogleCompat, DeepSeekCompat, registerCompat, getCompat } from '../../domain/providers/infrastructure/compat/index.js';

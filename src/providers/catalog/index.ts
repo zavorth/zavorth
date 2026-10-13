@@ -1,15 +1,5 @@
-export type { ModelInfo, ModelCatalog } from './types.js';
-export { StaticCatalog } from './StaticCatalog.js';
-export { FetchCatalog } from './FetchCatalog.js';
-export { registerCatalog, getCatalog, listCatalogs } from './Registry.js';
-export {
-  resolveVisionSync,
-  resolveVisionWithOptionalLive,
-  setLiveVisionDepsForTests,
-} from './ModelCapabilitiesSource.js';
-export type {
-  VisionCapabilitySource,
-  VisionQuery,
-  VisionResolution,
-  ModelCapabilitiesSourceDeps,
-} from './ModelCapabilitiesSource.js';
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export type { ModelInfo, ModelCatalog, VisionCapabilitySource, VisionQuery, VisionResolution, ModelCapabilitiesSourceDeps } from '../../domain/providers/infrastructure/catalog/index.js';
+export { StaticCatalog, FetchCatalog, registerCatalog, getCatalog, listCatalogs, resolveVisionSync, resolveVisionWithOptionalLive, setLiveVisionDepsForTests } from '../../domain/providers/infrastructure/catalog/index.js';

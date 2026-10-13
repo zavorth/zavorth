@@ -14,7 +14,7 @@ const CONFIG_SECTIONS_DIR = path.resolve(__dirname, '../../src/config/sections')
  * so follow the chain to the implementation the assertions actually describe.
  */
 function readImplementation(startFile: string): string {
-  const barrelPattern = /^\s*(?:export\s*\{[^}]*\}\s*from|export\s*\*\s*from)\s*['"]([^'"]+)['"];?\s*$/;
+  const barrelPattern = /(?:export\s*\{[^}]*\}\s*from|export\s*\*\s*from)\s*['"]([^'"]+)['"];?\s*$/m;
   let current = startFile;
   for (let hop = 0; hop < 8; hop += 1) {
     const content = fs.readFileSync(current, 'utf-8');
@@ -63,6 +63,7 @@ const PROVIDER_FILES = [
   'GeminiProvider.ts',
   'GeminiVideoService.ts',
   'GeminiVoiceService.ts',
+  'GenericOpenAiCompatibleProvider.ts',
   'GroqProvider.ts',
   'ILlmProvider.ts',
   'InflectionProvider.ts',

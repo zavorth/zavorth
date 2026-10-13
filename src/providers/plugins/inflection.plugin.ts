@@ -1,16 +1,4 @@
-import { InflectionProvider } from '../InflectionProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const inflectionPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'inflection',
-    description: 'Inflection AI',
-    authType: 'api_key',
-    envVars: ['INFLECTION_API_KEY'],
-    baseUrl: 'https://api.inflection.ai/v1',
-    defaultModel: 'inflection-3',
-  },
-  create: () => new InflectionProvider(),
-};
-
-export default inflectionPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/inflection.plugin.js';

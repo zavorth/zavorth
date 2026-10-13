@@ -1,19 +1,4 @@
-import { GoogleGenAiProviderAdapter } from '../../adapters/providers/GoogleGenAiProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const googleGenaiPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'google-genai',
-    aliases: ['genai', 'google_genai', 'google-ai'],
-    description: 'Google GenAI SDK',
-    authType: 'api_key',
-    envVars: ['GOOGLE_GENAI_API_KEY', 'GEMINI_API_KEY'],
-    defaultModel: 'gemini-2.5-flash',
-  },
-  create: (target) => new GoogleGenAiProviderAdapter({
-    apiKey: target.apiKey,
-    modelName: target.modelName,
-  }),
-};
-
-export default googleGenaiPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/google-genai.plugin.js';

@@ -1,15 +1,4 @@
-import { OpenRouterProvider } from '../OpenRouterProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const openrouterPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'openrouter',
-    description: 'OpenRouter',
-    authType: 'api_key',
-    envVars: ['OPENROUTER_API_KEY'],
-    defaultModel: 'openrouter/auto',
-  },
-  create: () => new OpenRouterProvider(),
-};
-
-export default openrouterPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/openrouter.plugin.js';

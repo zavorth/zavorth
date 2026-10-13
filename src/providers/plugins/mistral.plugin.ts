@@ -1,16 +1,4 @@
-import { MistralProvider } from '../MistralProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-
-const mistralPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'mistral',
-    description: 'Mistral AI',
-    authType: 'api_key',
-    envVars: ['MISTRAL_API_KEY'],
-    baseUrl: 'https://api.mistral.ai/v1',
-    defaultModel: 'mistral-large-latest',
-  },
-  create: () => new MistralProvider(),
-};
-
-export default mistralPlugin;
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/plugins/mistral.plugin.js';

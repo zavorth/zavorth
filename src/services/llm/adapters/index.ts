@@ -1,6 +1,4 @@
-export * from './ProviderNativeCapabilityAdapter.js';
-export * from './GeminiNativeCapabilityAdapter.js';
-export * from './GrokNativeCapabilityAdapter.js';
-export * from './TokenStreamingNativeCapabilityAdapter.js';
-export * from './ZavorthFallbackSearchAdapter.js';
-export * from './GenericFallbackCapabilityAdapter.js';
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../../domain/providers/infrastructure/llm/adapters/index.js';

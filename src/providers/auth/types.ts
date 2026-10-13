@@ -1,19 +1,4 @@
-export interface AuthProvider {
-  readonly authType: string;
-  resolveCredentials(env: Record<string, string | undefined>): Promise<ResolvedCredentials>;
-  buildHeaders(credentials: ResolvedCredentials): Record<string, string>;
-  buildRequestInit(credentials: ResolvedCredentials): RequestInit;
-}
-
-export interface ResolvedCredentials {
-  apiKey?: string;
-  token?: string;
-  baseUrl?: string;
-  awsAccessKey?: string;
-  awsSecretKey?: string;
-  awsSessionToken?: string;
-  awsRegion?: string;
-  projectId?: string;
-  region?: string;
-  extra?: Record<string, string>;
-}
+/**
+ * @deprecated Legacy root path kept for strangler compatibility until M13.
+ */
+export * from '../../domain/providers/infrastructure/auth/types.js';
