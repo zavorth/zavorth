@@ -18,6 +18,7 @@ import {
   Smartphone,
   Sliders,
   ShieldCheck,
+  PanelRight,
   Zap,
   Check,
   MessageSquare,
@@ -1034,6 +1035,7 @@ export function ZavorthControlCanvasPanel({
     'studio.tabs.critique': 'Crítica de UI',
     'studio.drawers.inspectorBtn': 'Inspecionar',
     'studio.drawers.critiqueBtn': 'Revisão',
+    'studio.drawers.studioTools': 'Ferramentas',
     'studio.drawers.close': 'Fechar Gaveta',
     'studio.drawers.toggleInspector': 'Alternar Gaveta do Inspetor de Elementos',
     'studio.drawers.toggleCritique': 'Alternar Gaveta de Crítica de Acessibilidade',
@@ -1088,6 +1090,7 @@ export function ZavorthControlCanvasPanel({
     'studio.tabs.critique': 'UI Critique',
     'studio.drawers.inspectorBtn': 'Inspect',
     'studio.drawers.critiqueBtn': 'Review',
+    'studio.drawers.studioTools': 'Studio Tools',
     'studio.drawers.close': 'Close Drawer',
     'studio.drawers.toggleInspector': 'Toggle Element Inspector Drawer',
     'studio.drawers.toggleCritique': 'Toggle Accessibility Critique Drawer',
@@ -1980,7 +1983,48 @@ export function ZavorthControlCanvasPanel({
   const [isCommentCardOpen, setIsCommentCardOpen] = useState(false);
   const [commentCardText, setCommentCardText] = useState('Add a dark mode toggle');
   const [activeThemeKey, setActiveThemeKey] = useState<CanvasThemeKey>('stone');
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(true);
+
+  // Agnostic host environment theme synchronizer (Desktop, Web Dashboard, OS preference)
+  useEffect(() => {
+    const resolveAgnosticTheme = (): boolean => {
+      if (typeof document === 'undefined') return true;
+      const doc = document.documentElement;
+      const body = document.body;
+      const dataTheme = doc.getAttribute('data-theme') || body?.getAttribute('data-theme');
+      if (dataTheme === 'dark') return true;
+      if (dataTheme === 'light') return false;
+      if (doc.classList.contains('dark') || body?.classList.contains('dark')) return true;
+      if (doc.classList.contains('light') || body?.classList.contains('light')) return false;
+      if (typeof window !== 'undefined' && window.matchMedia) {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+      return true;
+    };
+
+    setIsDarkMode(resolveAgnosticTheme());
+
+    const mediaQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      setIsDarkMode(e.matches);
+    };
+    mediaQuery?.addEventListener?.('change', handleMediaChange);
+
+    const observer = typeof MutationObserver !== 'undefined' && document.documentElement
+      ? new MutationObserver(() => {
+          setIsDarkMode(resolveAgnosticTheme());
+        })
+      : null;
+
+    if (observer && document.documentElement) {
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    }
+
+    return () => {
+      mediaQuery?.removeEventListener?.('change', handleMediaChange);
+      observer?.disconnect();
+    };
+  }, []);
   const [headingSizePercent, setHeadingSizePercent] = useState(100);
   const [bodySizePercent, setBodySizePercent] = useState(100);
   const [activeFontKey, setActiveFontKey] = useState<CanvasFontKey>('inter');
@@ -2864,70 +2908,22 @@ export function ZavorthControlCanvasPanel({
             <span>Export</span>
           </button>
 
-          {/* Toggle Sidebar Button */}
+          {/* Single Unified Studio Sidebar Toggle */}
           <button
             type="button"
-            className={`zv-btn zv-btn--xs ${isRightSidebarOpen && sidebarTab === 'tweaks' ? 'zv-btn--active-tweaks' : 'zv-btn--ghost'}`}
+            className={`zv-btn zv-btn--xs ${isRightSidebarOpen ? 'zv-btn--active-tweaks' : 'zv-btn--ghost'}`}
             onClick={() => {
-              if (isRightSidebarOpen && sidebarTab === 'tweaks') {
-                setIsRightSidebarOpen(false);
-                setIsTweaksOpen(false);
-              } else {
-                setIsRightSidebarOpen(true);
-                setSidebarTab('tweaks');
-                setIsTweaksOpen(true);
-              }
+              setIsRightSidebarOpen((prev) => !prev);
+              setIsTweaksOpen((prev) => !prev);
             }}
-            title="Toggle Tweaks Panel"
-            aria-label="Toggle Tweaks Panel"
+            title={isRightSidebarOpen ? 'Close Studio Sidebar' : 'Open Studio Sidebar'}
+            aria-label="Toggle Studio Sidebar"
+            aria-expanded={isRightSidebarOpen}
+            data-testid="zv-toggle-sidebar-button"
           >
-            <SlidersIcon size={13} />
-            <span>Tweaks</span>
+            <PanelRight size={13} />
+            <span>{t('studio.drawers.studioTools', 'Studio Tools')}</span>
           </button>
-
-          {/* Drawer Toggles */}
-          <div className="zv-canvas-drawer-toggles" role="toolbar" aria-label="Inspector and Review Drawers">
-            <button
-              type="button"
-              className={`zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet ${isRightSidebarOpen && sidebarTab === 'inspector' ? 'zv-canvas-btn-quiet--active' : ''}`}
-              onClick={() => {
-                if (isRightSidebarOpen && sidebarTab === 'inspector') {
-                  setIsRightSidebarOpen(false);
-                } else {
-                  setIsRightSidebarOpen(true);
-                  setSidebarTab('inspector');
-                }
-                toggleInspectorDrawer();
-              }}
-              aria-expanded={isRightSidebarOpen && sidebarTab === 'inspector'}
-              aria-label={t('studio.drawers.toggleInspector', 'Toggle Element Inspector Drawer')}
-              title={t('studio.drawers.toggleInspector', 'Toggle Element Inspector Drawer')}
-              data-testid="zv-toggle-inspector-drawer"
-            >
-              <SlidersIcon size={13} />
-              <span>{t('studio.drawers.inspectorBtn', 'Inspect')}</span>
-            </button>
-            <button
-              type="button"
-              className={`zv-btn zv-btn--xs zv-btn--ghost zv-canvas-btn-quiet ${isRightSidebarOpen && sidebarTab === 'critique' ? 'zv-canvas-btn-quiet--active' : ''}`}
-              onClick={() => {
-                if (isRightSidebarOpen && sidebarTab === 'critique') {
-                  setIsRightSidebarOpen(false);
-                } else {
-                  setIsRightSidebarOpen(true);
-                  setSidebarTab('critique');
-                }
-                toggleCritiqueDrawer();
-              }}
-              aria-expanded={isRightSidebarOpen && sidebarTab === 'critique'}
-              aria-label={t('studio.drawers.toggleCritique', 'Toggle Accessibility Review Drawer')}
-              title={t('studio.drawers.toggleCritique', 'Toggle Accessibility Review Drawer')}
-              data-testid="zv-toggle-critique-drawer"
-            >
-              <CritiqueIcon size={13} />
-              <span>{t('studio.drawers.critiqueBtn', 'Review')}</span>
-            </button>
-          </div>
 
           {/* View Mode Switchers */}
           <div className="zv-canvas-view-toggle zv-canvas-viewmode-picker" role="group" aria-label="Canvas View Modes">
@@ -3828,7 +3824,7 @@ export function ZavorthControlCanvasPanel({
               {isRightSidebarOpen && (
                 <aside className="zv-studio-right-sidebar" aria-label="Studio Workbench Tools">
                   <header className="zv-sidebar-header">
-                    <div className="zv-sidebar-segmented-tabs" role="tablist" aria-label="Sidebar Panes">
+                    <div className="zv-sidebar-segmented-tabs" role="tablist" aria-label="Studio Panes">
                       <button
                         type="button"
                         role="tab"
@@ -3838,9 +3834,11 @@ export function ZavorthControlCanvasPanel({
                           setSidebarTab('tweaks');
                           setIsTweaksOpen(true);
                         }}
+                        title="Design Tokens & Styling"
+                        data-testid="zv-sidebar-tab-tweaks"
                       >
-                        <SlidersIcon size={13} />
-                        <span>Tweaks</span>
+                        <SlidersIcon size={12} />
+                        <span>Tokens</span>
                       </button>
                       <button
                         type="button"
@@ -3851,10 +3849,11 @@ export function ZavorthControlCanvasPanel({
                           setSidebarTab('inspector');
                           setLocalInspectorDrawerOpen(true);
                         }}
+                        title="Selected DOM Element Inspector"
                         data-testid="zv-sidebar-tab-inspector"
                       >
-                        <InspectorIcon size={13} />
-                        <span>Inspector</span>
+                        <InspectorIcon size={12} />
+                        <span>Element</span>
                       </button>
                       <button
                         type="button"
@@ -3865,27 +3864,14 @@ export function ZavorthControlCanvasPanel({
                           setSidebarTab('critique');
                           setLocalCritiqueDrawerOpen(true);
                         }}
+                        title="Accessibility & Design Quality Audit"
                         data-testid="zv-sidebar-tab-critique"
                       >
-                        <CritiqueIcon size={13} />
-                        <span>Review</span>
+                        <CritiqueIcon size={12} />
+                        <span>Audit</span>
                       </button>
                     </div>
                     <div className="zv-sidebar-header-actions">
-                      <button
-                        type="button"
-                        className={`zv-sidebar-theme-toggle ${isDarkMode ? 'zv-sidebar-theme-toggle--dark' : ''}`}
-                        onClick={() => {
-                          const next = !isDarkMode;
-                          setIsDarkMode(next);
-                          handleTweakToken('color-scheme', next ? 'dark' : 'light');
-                        }}
-                        title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-                        aria-label="Toggle Light/Dark Theme"
-                        data-testid="zv-sidebar-theme-toggle"
-                      >
-                        {isDarkMode ? <MoonIcon size={13} /> : <SunIcon size={13} />}
-                      </button>
                       <button
                         type="button"
                         className="zv-sidebar-close-btn"
@@ -4133,94 +4119,6 @@ export function ZavorthControlCanvasPanel({
 
                         <div className="zv-drawer-body">
                           <div className="zv-canvas-inspector-content">
-                            {/* Live Studio Visual Styling Section */}
-                            <div className="zv-canvas-live-tweak-section" data-testid="zv-canvas-live-tweaks">
-                              <div className="zv-live-tweak-group">
-                                <span className="zv-live-tweak-label">{t('studio.liveEditor.palette', 'Theme Palette & Accents')}</span>
-                                <div className="zv-palette-swatches-row" role="radiogroup" aria-label="Color Palette Swatches">
-                                  {[
-                                    { name: 'Indigo Horizon', hex: '#6366f1' },
-                                    { name: 'Electric Sky', hex: '#38bdf8' },
-                                    { name: 'Emerald Clean', hex: '#10b981' },
-                                    { name: 'Amber Solar', hex: '#f59e0b' },
-                                    { name: 'Rose Luxe', hex: '#f43f5e' },
-                                    { name: 'Violet Iris', hex: '#a855f7' },
-                                  ].map((swatch) => (
-                                    <button
-                                      key={swatch.hex}
-                                      type="button"
-                                      className="zv-palette-swatch-dot"
-                                      style={{ backgroundColor: swatch.hex }}
-                                      title={swatch.name}
-                                      aria-label={swatch.name}
-                                      onClick={() => {
-                                        handleTweakToken('--zv-color-primary', swatch.hex);
-                                        handleTweakToken('color', swatch.hex);
-                                      }}
-                                    />
-                                  ))}
-                                </div>
-                              </div>
-
-                              <div className="zv-live-tweak-group">
-                                <span className="zv-live-tweak-label">{t('studio.liveEditor.typography', 'Typography Engine')}</span>
-                                <div className="zv-typography-pills-row" role="radiogroup" aria-label="Typography Family">
-                                  {[
-                                    { name: 'Inter', font: 'Inter, system-ui, sans-serif' },
-                                    { name: 'Playfair', font: 'Playfair Display, serif' },
-                                    { name: 'JetBrains', font: 'JetBrains Mono, monospace' },
-                                    { name: 'Syne', font: 'Syne, sans-serif' },
-                                  ].map((fontItem) => (
-                                    <button
-                                      key={fontItem.name}
-                                      type="button"
-                                      className="zv-typography-pill"
-                                      title={fontItem.name}
-                                      aria-label={`Font ${fontItem.name}`}
-                                      onClick={() => {
-                                        handleTweakToken('--zv-font-sans', fontItem.font);
-                                        handleTweakToken('font-family', fontItem.font);
-                                      }}
-                                    >
-                                      {fontItem.name}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-
-                              <div className="zv-live-tweak-group">
-                                <div className="zv-live-slider-row">
-                                  <span className="zv-live-tweak-label">{t('studio.liveEditor.fontSize', 'Font Size')}</span>
-                                  <input
-                                    type="range"
-                                    min="16"
-                                    max="56"
-                                    defaultValue="32"
-                                    className="zv-live-range-slider"
-                                    aria-label="Font Size Slider"
-                                    onChange={(e) => {
-                                      handleTweakToken('font-size', `${e.target.value}px`);
-                                    }}
-                                  />
-                                </div>
-                                <div className="zv-live-slider-row">
-                                  <span className="zv-live-tweak-label">{t('studio.liveEditor.radius', 'Border Radius')}</span>
-                                  <input
-                                    type="range"
-                                    min="0"
-                                    max="24"
-                                    defaultValue="8"
-                                    className="zv-live-range-slider"
-                                    aria-label="Border Radius Slider"
-                                    onChange={(e) => {
-                                      handleTweakToken('border-radius', `${e.target.value}px`);
-                                      handleTweakToken('--zv-radius-md', `${e.target.value}px`);
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-
                             <div className="zv-canvas-inspector-card">
                               <span className="zv-canvas-inspector-eyebrow">{t('studio.inspector.activeSelector', 'Target Selector')}</span>
                               <code className="zv-canvas-inspector-selector">
