@@ -1,9 +1,9 @@
 /**
- * Canvas presentation barrel — Beds-styled React renderers for the five
+ * Canvas presentation barrel — canvas-styled React renderers for the five
  * canvas node families plus the polymorphic document renderer (Marco G6).
  */
 
-export { CanvasBedsTokens, canvasBedsCssVariables } from './tokens.js';
+export { CanvasDesignTokens, canvasDesignCssVariables } from './tokens.js';
 export { ContainerNodeView } from './nodes/ContainerNodeView.js';
 export type { ContainerLayout } from './nodes/ContainerNodeView.js';
 export { CardNodeView } from './nodes/CardNodeView.js';

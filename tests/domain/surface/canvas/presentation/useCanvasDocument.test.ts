@@ -49,7 +49,7 @@ const SALVAGED_NODES = [
   {
     id: 'diag-1',
     type: 'card' as const,
-    title: 'Discarded node at nodes[1]',
+    title: 'Unsupported node discarded at nodes[1]',
     body: 'Original id: bad. Reason: unsupported node type "alien".',
   },
   { id: 'metric-ok', type: 'metric' as const, label: 'Uptime', value: '99.9%' },
@@ -103,7 +103,7 @@ describe('inspectCanvasHealth — pure health computation', () => {
           {
             id: 'diag-deep',
             type: 'card' as const,
-            title: 'Discarded node at root.children[1]',
+            title: 'Unsupported node discarded at root.children[1]',
             body: 'Reason: malformed.',
           },
         ],

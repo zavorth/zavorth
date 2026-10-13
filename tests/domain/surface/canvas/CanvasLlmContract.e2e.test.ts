@@ -28,13 +28,13 @@ const isE2E = process.env.CANVAS_LLM_E2E === '1';
 const PT_BR_MOCK_COMPLETION = JSON.stringify({
   schemaVersion: '1.0.0',
   canvasId: 'canvas-e2e-mock',
-  title: 'Painel de vendas',
+  title: 'Sales panel',
   nodes: [
     {
       id: 'card-status',
       type: 'card',
-      title: 'Status de vendas',
-      body: 'Todos os sistemas de vendas estão nominais.',
+      title: 'Sales status',
+      body: 'All sales systems estão nominais.',
     },
   ],
 });
@@ -94,7 +94,7 @@ async function resolveClient(): Promise<{ client: LlmChatClient; real: boolean }
       expect(card?.title.length ?? 0).toBeGreaterThan(0);
       if (!real) {
         // Deterministic mock: the pt-BR payload is asserted verbatim.
-        expect(body.canvas.title).toBe('Painel de vendas');
+        expect(body.canvas.title).toBe('Sales panel');
       }
     },
     120_000,
@@ -110,7 +110,7 @@ async function resolveClient(): Promise<{ client: LlmChatClient; real: boolean }
           return {
             content: JSON.stringify({
               canvasId: 'canvas-e2e-mixed',
-              title: 'Painel com falha',
+              title: 'Panel with failure',
               nodes: [
                 { id: 'card-ok', type: 'card', title: 'Status', body: 'Nominal.' },
                 { id: 'bad', type: 'alien', chaos: true },
@@ -124,7 +124,7 @@ async function resolveClient(): Promise<{ client: LlmChatClient; real: boolean }
       const response = await mixedHandler.dispatch({
         method: 'POST',
         path: CANVAS_GENERATE_PATH,
-        body: { prompt: 'canvas com nó inválido no meio', outputLanguage: 'pt-BR' },
+        body: { prompt: 'canvas with invalid node in the middle', outputLanguage: 'pt-BR' },
       });
 
       expect(response?.status).toBe(200);
