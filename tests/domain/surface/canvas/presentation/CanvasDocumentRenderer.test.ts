@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderStatic } from './renderHelper.js';
 import { createElement, type ReactNode } from 'react';
 import { CanvasDocumentRenderer } from '../../../../../src/domain/surface/canvas/presentation/CanvasDocumentRenderer.js';
 import { CanvasErrorBoundary } from '../../../../../src/domain/surface/canvas/presentation/CanvasErrorBoundary.js';
@@ -64,7 +64,7 @@ const fullDocument: CanvasDocument = {
 
 describe('CanvasDocumentRenderer â€” node family rendering', () => {
   it('renders all five node families structurally', () => {
-    const markup = renderToStaticMarkup(createElement(CanvasDocumentRenderer, { document: fullDocument }));
+    const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
 
     expect(markup).toContain('data-canvas-type="container"');
     expect(markup).toContain('data-canvas-type="card"');
@@ -76,14 +76,14 @@ describe('CanvasDocumentRenderer â€” node family rendering', () => {
   });
 
   it('renders the root envelope with canvas identity and schema version', () => {
-    const markup = renderToStaticMarkup(createElement(CanvasDocumentRenderer, { document: fullDocument }));
+    const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
     expect(markup).toContain('data-canvas-root="canvas-render"');
     expect(markup).toContain('data-canvas-schema-version="1.0.0"');
     expect(markup).toContain('Ops overview');
   });
 
   it('renders metric values in tabular monospace with the trend glyph', () => {
-    const markup = renderToStaticMarkup(createElement(CanvasDocumentRenderer, { document: fullDocument }));
+    const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
     expect(markup).toContain('Latency');
     expect(markup).toContain('120');
     expect(markup).toContain('-8%');
@@ -91,27 +91,27 @@ describe('CanvasDocumentRenderer â€” node family rendering', () => {
   });
 
   it('renders flow step statuses as pills', () => {
-    const markup = renderToStaticMarkup(createElement(CanvasDocumentRenderer, { document: fullDocument }));
+    const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
     expect(markup).toContain('build');
     expect(markup).toContain('deploy');
     expect(markup).toContain('verify');
   });
 
   it('renders ticker items with labels and values', () => {
-    const markup = renderToStaticMarkup(createElement(CanvasDocumentRenderer, { document: fullDocument }));
+    const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
     expect(markup).toContain('CPU');
     expect(markup).toContain('31%');
   });
 
   it('renders the diagnostic card from partial salvage with the warning surface', () => {
-    const markup = renderToStaticMarkup(createElement(CanvasDocumentRenderer, { document: fullDocument }));
+    const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
     expect(markup).toContain(`${DIAGNOSTIC_CARD_TITLE_PREFIX} nodes[2]`);
     expect(markup).toContain('bad-1');
     expect(markup).toContain(CanvasBedsTokens.color.warningBorder);
   });
 
   it('adheres to the Beds tokens (surfaces, borders, radius)', () => {
-    const markup = renderToStaticMarkup(createElement(CanvasDocumentRenderer, { document: fullDocument }));
+    const markup = renderStatic(createElement(CanvasDocumentRenderer, { document: fullDocument }));
     expect(markup).toContain(CanvasBedsTokens.color.card);
     expect(markup).toContain(CanvasBedsTokens.color.borderSubtle);
     expect(markup).toContain(CanvasBedsTokens.radius.md);
@@ -127,7 +127,7 @@ describe('CanvasErrorBoundary - per-node error isolation', () => {
   });
 
   it('renders children unchanged when no error occurred (passthrough)', () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderStatic(
       createElement(
         CanvasErrorBoundary,
         { nodeId: 'healthy' },
@@ -137,5 +137,4 @@ describe('CanvasErrorBoundary - per-node error isolation', () => {
     expect(markup).toContain('healthy sibling');
     expect(markup).not.toContain('data-canvas-error');
   });
-});
 });

@@ -15,3 +15,17 @@ export { CanvasErrorBoundary } from './CanvasErrorBoundary.js';
 export type { CanvasErrorBoundaryProps } from './CanvasErrorBoundary.js';
 export { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 export type { CanvasDocumentRendererProps } from './CanvasDocumentRenderer.js';
+export {
+  CanvasStudioWorkspace,
+  useCanvasDocument,
+} from './CanvasStudioWorkspace.js';
+export type {
+  CanvasStudioWorkspaceProps,
+} from './CanvasStudioWorkspace.js';
+export type {
+  CanvasDocumentStatus,
+  CanvasDocumentHealth,
+  CanvasDocumentState,
+  CanvasGenerateOptions,
+  UseCanvasDocumentResult,
+} from './hooks/useCanvasDocument.js';
