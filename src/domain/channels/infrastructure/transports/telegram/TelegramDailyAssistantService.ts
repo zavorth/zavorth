@@ -9,7 +9,8 @@ import {
   type UniversalApprovalPresentation,
   type ZavorthAgentGateway,
 } from '../../../../../runtime/agent/index.js';
-import { ZavorthUserResponseRendererService } from '../../../../../../src/domain/surface/application/services/compose/ZavorthUserResponseRendererService.js';
+import { resolveSurfaceProjection } from '../../../domain/ports/ISurfaceProjection.js';
+import type { ISurfaceProjection } from '../../../domain/ports/ISurfaceProjection.js';
 import type { SurfaceResponse } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 
 type AgentGatewayLike = Pick<ZavorthAgentGateway, 'handle' | 'buildSnapshot' | 'resolveApprovalIntent'>;
@@ -67,14 +68,14 @@ export type TelegramDailyAssistantApprovalInput = {
 export class TelegramDailyAssistantService {
   private readonly now: () => Date;
   private readonly receiptReplay: RunArtifactReceiptReplayService;
-  private readonly responseRenderer: ZavorthUserResponseRendererService;
+  private readonly responseRenderer: ISurfaceProjection;
 
   public constructor(
     private readonly runtime: {
       agentGateway: AgentGatewayLike;
       now?: () => Date;
       receiptReplay?: RunArtifactReceiptReplayService;
-      responseRenderer?: ZavorthUserResponseRendererService | null;
+      responseRenderer?: ISurfaceProjection | null;
     },
   ) {
     this.now = runtime.now || (() => new Date());
@@ -83,7 +84,7 @@ export class TelegramDailyAssistantService {
       new RunArtifactReceiptReplayService({
         now: this.now,
       });
-    this.responseRenderer = runtime.responseRenderer || new ZavorthUserResponseRendererService();
+    this.responseRenderer = runtime.responseRenderer || resolveSurfaceProjection();
   }
 
   public async handleApprovalIntent(
@@ -226,7 +227,7 @@ export class TelegramDailyAssistantService {
   }
 
   private decorateWithReceipt(text: string, receipt: TelegramDailyAssistantReceipt): string {
-    return this.responseRenderer.render({
+    return this.responseRenderer.renderUserResponse({
       text: normalizeReply(text),
       channel: 'telegram',
       audience: 'normal-user',

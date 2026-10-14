@@ -40,7 +40,8 @@ import { RuntimeCompositionService } from '../../../../../../services/RuntimeCom
 import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import { WorkspaceCommandService } from '../../../../../../services/WorkspaceCommandService.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
-import { SurfaceIdentityService } from '../../../../../../domain/surface/infrastructure/session/context/SurfaceIdentityService.js';
+import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
+import type { ISurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
 import { RuntimeProfileService } from '../../../../../../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { SupervisedRuntimeNotificationService } from '../../../../../../services/SupervisedRuntimeNotificationService.js';
@@ -77,7 +78,7 @@ type BotGatewayFoundationTarget = {
   telegramChannelContractService: TelegramChannelContractService;
   telemetryRuntime: TelemetryRuntimeService;
   supervisedRuntimeNotificationService: SupervisedRuntimeNotificationService;
-  surfaceIdentityService: SurfaceIdentityService;
+  surfaceIdentityService: ISurfaceProjection;
   executionGateway: ExecutionGateway;
   auditLogger: AuditLogger;
   wslControl: WslControlService;
@@ -147,7 +148,7 @@ export function initializeBotGatewayFoundation(
   gateway.telemetryRuntime = gateway.runtimeComposition.getTelemetryRuntime();
   gateway.supervisedRuntimeNotificationService =
     new SupervisedRuntimeNotificationService();
-  gateway.surfaceIdentityService = new SurfaceIdentityService();
+  gateway.surfaceIdentityService = resolveSurfaceProjection();
 
   gateway.executionGateway = new ExecutionGateway(
     logRepo,

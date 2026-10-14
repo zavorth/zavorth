@@ -11,7 +11,7 @@ import {
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
-import { TenantContextService } from '../../../../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
+import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import { ZavorthBridgeWindowAutomatorLike } from './TelegramZavorthBridgeService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 type BotApiLike = Api;
@@ -139,7 +139,7 @@ export class TelegramZavorthBridgePromptWorkflowService {
           'zavorthBridge',
           'ui_permission',
           task.workspace || config.defaultWorkspace,
-          TenantContextService.buildPermissionMetadataMatchFromTask(task) as never,
+          resolveSurfaceProjection().buildPermissionMetadataMatchFromTask(task) as never,
         );
         const alreadyAutoApproved = Boolean(task.metadata?.zavorthBridgeAutoPermissionApplied);
 

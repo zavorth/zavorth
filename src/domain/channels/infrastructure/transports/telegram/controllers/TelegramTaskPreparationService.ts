@@ -3,7 +3,8 @@ import { Task } from '../../../../../../contracts/TaskContract.js';
 import type { TaskSource } from '../../../../../../contracts/PlatformContract.js';
 import { RouteIntent } from '../../../../../../orchestrator/IntentRouter.js';
 import { RiskClassification } from '../../../../../../orchestrator/RiskClassifier.js';
-import { TenantContextService, type TenantContext } from '../../../../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
+import type { TenantContext } from '../../../../../../../src/contracts/core/TenantContext.js';
+import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/context/WorkspaceOperationalMemoryService.js';
 import {
@@ -74,7 +75,7 @@ export class TelegramTaskPreparationService {
     const threadId = String(input.surfaceMetadata?.threadId || '').trim() || null;
 
     return {
-      ...TenantContextService.buildTaskMetadataFromContext(input.surfaceMetadata?.tenant || null),
+      ...resolveSurfaceProjection().buildTaskMetadataFromContext(input.surfaceMetadata?.tenant || null),
       runtime_user_id: runtimeUserId || input.userId,
       source_user_id: sourceUserId || input.userId,
       surface_identity: {

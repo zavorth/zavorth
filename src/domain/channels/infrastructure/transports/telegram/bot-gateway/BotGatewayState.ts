@@ -60,7 +60,7 @@ import type { TelegramFileDeliveryController } from '../controllers/TelegramFile
 import type { TelegramSkillCatalogController } from '../controllers/TelegramSkillCatalogController.js';
 import type { SupervisedRuntimeNotificationService } from '../../../../../../services/SupervisedRuntimeNotificationService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
-import type { SurfaceIdentityService } from '../../../../../../domain/surface/infrastructure/session/context/SurfaceIdentityService.js';
+import type { ISurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import type { SurfaceTaskDispatchService } from '../../../../../../orchestrator/SurfaceTaskDispatchService.js';
 import type { TelegramCommandRoutingService } from '../TelegramCommandRoutingService.js';
 import type { TelegramPriorityCommandService } from '../TelegramPriorityCommandService.js';
@@ -140,7 +140,7 @@ export abstract class BotGatewayState {
   protected runtimeComposition!: RuntimeCompositionService;
   protected telemetryRuntime!: TelemetryRuntimeService;
   protected supervisedRuntimeNotificationService!: SupervisedRuntimeNotificationService;
-  protected surfaceIdentityService!: SurfaceIdentityService;
+  protected surfaceIdentityService!: ISurfaceProjection;
   protected surfaceTaskDispatcher!: SurfaceTaskDispatchService;
   protected sharedSurfaceCommandService: SurfaceCommandBoundary | null = null;
   protected readonly runtimeProfileService!: RuntimeProfileService;

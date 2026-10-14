@@ -4,7 +4,7 @@ import { PermissionRequest } from '../../../../../../contracts/PermissionRequest
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
-import { TenantContextService } from '../../../../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
+import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { TelegramExecutionGatewayPlanService } from './TelegramExecutionGatewayPlanService.js';
 import {
@@ -86,7 +86,7 @@ export class TelegramExecutionGatewaySubmissionService {
     if (isExternalExecutor(executor)) {
       const workspace = effectivePlan.workspace_recommendation || task.workspace || config.defaultWorkspace;
       const agentRole = this.deps.gatewayPlanService.resolveRuntimeAdapterRole(task);
-      const tenantMetadata = TenantContextService.buildPermissionMetadataMatchFromTask(task);
+      const tenantMetadata = resolveSurfaceProjection().buildPermissionMetadataMatchFromTask(task);
       const approvedBindings = [
         ...(await this.deps.permissionService.listApprovedRequests(EXTERNAL_EXECUTOR_ID, 'agent_binding', workspace, {
           agent_role: agentRole,

@@ -31,7 +31,7 @@ import {
 } from './SupervisedRuntimeService.js';
 
 import { AutoRepairValidationService } from './autorepair/AutoRepairValidationService.js';
-import { ExternalServiceSmokeService } from './ExternalServiceSmokeService.js';
+import { ExternalServiceSmokeService } from '../domain/governance/infrastructure/health/ExternalServiceSmokeService.js';
 import { AutoRepairCodeAttemptRunner } from './autorepair/AutoRepairCodeAttemptRunner.js';
 import {
   buildAutoRepairPlannerMessages,
