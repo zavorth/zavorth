@@ -29,5 +29,5 @@ export type {
   CanvasGenerateOptions,
   UseCanvasDocumentResult,
 } from './hooks/useCanvasDocument.js';
-export { resolveCanvasLocale, CANVAS_LOCALE_DEFAULTS } from './localeStrings.js';
+export { CANVAS_LOCALE_CATALOG, resolveCanvasLocaleFromCatalog } from './canvasLocaleCatalog.js';
 export type { CanvasLocaleStrings } from './localeStrings.js';

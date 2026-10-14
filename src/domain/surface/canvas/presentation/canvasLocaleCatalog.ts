@@ -1,9 +1,3 @@
-/*
- * CanvasLocaleCatalog — localized strings for the canvas presentation layer,
-keyed by language code. The Studio resolves the user's language and picks
-the matching entry. English is the canonical fallback.
- */
-
 import type { CanvasLocaleStrings } from './localeStrings.js';
 
 export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {

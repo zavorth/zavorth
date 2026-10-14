@@ -12,6 +12,17 @@ import { CanvasStudioWorkspace } from '../../../../../src/domain/surface/canvas/
 import { CanvasPromptGenerationService } from '../../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 
+const TEST_LOCALE = {
+  regenerate: 'Regenerate',
+  generate: 'Generate',
+  promptPlaceholder: 'Describe the panel you want to generate...',
+  emptyState: 'No canvas generated yet. Send a prompt to start.',
+  integrityIntact: 'Intact',
+  integritySalvaged: (count: number) => `${count} recovered node(s)`,
+  generating: 'Generating...',
+  generationError: 'Generation error',
+};
+
 class StaticProvider implements ICanvasGenerationProviderPort {
   constructor(private readonly payload: unknown) {}
 
@@ -57,6 +68,7 @@ function makeWorkspace(props: {
   const provider = new StaticProvider(props.payload);
   const element = createElement(CanvasStudioWorkspace, {
     serviceOptions: { provider },
+    locale: TEST_LOCALE,
   });
   return { markup: renderStatic(element) };
 }
@@ -106,6 +118,7 @@ describe('CanvasStudioWorkspace — skeleton view', () => {
     };
     const element = createElement(CanvasStudioWorkspace, {
       serviceOptions: { provider: slowProvider },
+      locale: TEST_LOCALE,
     });
     const markup = renderStatic(element);
     expect(markup).toContain('data-canvas-workspace="true"');

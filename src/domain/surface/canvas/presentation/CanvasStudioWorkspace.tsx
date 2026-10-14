@@ -9,7 +9,6 @@ import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationP
 import { CanvasDesignTokens } from './tokens.js';
 import { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 import { useCanvasDocument, type CanvasDocumentStatus } from './hooks/useCanvasDocument.js';
-import { resolveCanvasLocale } from './localeStrings.js';
 import type { CanvasLocaleStrings } from './localeStrings.js';
 import type {
   CanvasPromptGenerationServiceOptions,
@@ -18,7 +17,7 @@ import type {
 export interface CanvasStudioWorkspaceProps {
   serviceOptions: CanvasPromptGenerationServiceOptions;
   /** G9.4: localized strings injected by the Studio from the Locales catalog. */
-  locale?: Partial<CanvasLocaleStrings>;
+  locale: CanvasLocaleStrings;
   /** G9.3: retry callback forwarded to the renderer for diagnostic cards. */
   onRetryNode?: (nodeId: string) => void;
 }
@@ -91,7 +90,7 @@ function CanvasSkeletonView(): ReactElement {
 
 export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactElement {
   const canvas = useCanvasDocument(props.serviceOptions);
-  const locale = resolveCanvasLocale(props.locale);
+  const locale = props.locale;
   const [promptInput, setPromptInput] = useState('');
   const doc = canvas.document;
 
@@ -174,7 +173,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             opacity: canvas.status === 'generating' ? 0.5 : 1,
           }}
         >
-          {canvas.status === 'generating' ? '...' : locale.regenerate}
+          {canvas.status === 'generating' ? '...' : props.locale.regenerate}
         </button>
       </div>
 
@@ -199,7 +198,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
               setPromptInput('');
             }
           }}
-          placeholder={locale.promptPlaceholder}
+          placeholder={props.locale.promptPlaceholder}
           style={{
             flex: 1,
             fontFamily: CanvasDesignTokens.typography.sans,
@@ -233,7 +232,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             opacity: promptInput.trim().length === 0 || canvas.status === 'generating' ? 0.5 : 1,
           }}
         >
-          {locale.generate}
+          {props.locale.generate}
         </button>
       </div>
 
@@ -273,7 +272,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
               textAlign: 'center',
             }}
           >
-            {locale.emptyState}
+            {props.locale.emptyState}
           </div>
         )}
       </div>
