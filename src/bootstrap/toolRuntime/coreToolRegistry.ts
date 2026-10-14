@@ -1,0 +1,119 @@
+/**
+ * Core tool registry - vital system tooling of the tool runtime.
+ *
+ * Category slice of the bootstrapToolRuntime decomposition:
+ *   - core family tools (workspace, environment, recall, automation, session,
+ *     agent, selfmod, control) via `registerCoreToolCategory`;
+ *   - universal command-backed tools and capability tools via
+ *     `registerCoreCommandAndCapabilityTools` (must run after every other
+ *     category registry so pre-registered names win collisions);
+ *   - the runtime spine services (telemetry, hook pipeline, memory
+ *     consolidator) via `createToolRuntimeSpineServices`;
+ *   - the shared memory consolidator binding via `bindCoreMemoryConsolidator`.
+ */
+
+import path from 'node:path';
+import type { ToolRegistry } from '../../tools/ToolRegistry.js';
+import { logger } from '../../logger.js';
+import { CommandBackedTool, buildCommandSecurityDefinition } from '../../domain/commands/CommandBackedTool.js';
+import { initializeBuiltinCommands, bindWaveCommandMemoryConsolidator, globalCommandRegistry } from '../../domain/commands/index.js';
+import { capabilityRuntimeRegistry } from '../../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
+import { registerCapabilityTools } from '../../tools/CapabilityToolFactory.js';
+import { TelemetryRuntimeService } from '../../observability/telemetry/TelemetryRuntimeService.js';
+import { ToolHookPipelineService } from '../../services/ToolHookPipelineService.js';
+import { ZavorthMemoryConsolidator } from '../../services/ZavorthMemoryConsolidator.js';
+import { ServiceRegistry } from '../ServiceRegistry.js';
+import { ServiceTokens } from '../ServiceTokens.js';
+import { AutonomousMemoryConsolidationService } from '../../domain/memory/application/services/AutonomousMemoryConsolidationService.js';
+import { getSharedKnowledgeGraphStore } from '../../domain/memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
+import { registerCoreTools, createUserModelMnemosBridge } from '../bootstrapToolRuntime.Core.js';
+
+export { registerCoreTools, createUserModelMnemosBridge };
+
+/** Registers the core family tools (workspace, environment, recall, automation, session, agent, selfmod, control). */
+export function registerCoreToolCategory(toolRegistry: ToolRegistry): void {
+  registerCoreTools(toolRegistry);
+}
+
+export interface CoreCommandCapabilityReport {
+  /** Number of universal command-backed tools actually registered. */
+  commandToolsRegistered: number;
+}
+
+/**
+ * Registers universal command-backed tools and capability tools.
+ *
+ * Must be invoked after every other category registry: pre-registered tool
+ * names win over colliding command descriptors (the loop skips them).
+ */
+export function registerCoreCommandAndCapabilityTools(toolRegistry: ToolRegistry): CoreCommandCapabilityReport {
+  initializeBuiltinCommands();
+  let commandToolsRegistered = 0;
+  for (const descriptor of globalCommandRegistry.listAll()) {
+    if (toolRegistry.getTool(descriptor.toolName)) {
+      logger.warn(`[BOOT] command tool name collision, skipping: ${descriptor.toolName}`);
+      continue;
+    }
+    toolRegistry.register(
+      new CommandBackedTool(descriptor),
+      buildCommandSecurityDefinition(descriptor),
+    );
+    commandToolsRegistered += 1;
+  }
+
+  {
+    const capabilityRuntime = capabilityRuntimeRegistry.get();
+    registerCapabilityTools(toolRegistry, capabilityRuntime, capabilityRuntime.listCapabilities());
+  }
+
+  return { commandToolsRegistered };
+}
+
+/**
+ * Binds the wave-command memory consolidator shared instance.
+ *
+ * Mirrors the consolidator's default projectRoot resolution (`process.cwd()`).
+ * Shared per-directory instance: KnowledgeGraphStore dumps the whole graph on
+ * every save, so all in-process writers must share one instance.
+ */
+export function bindCoreMemoryConsolidator(): void {
+  const memoryProjectRoot = process.cwd();
+  bindWaveCommandMemoryConsolidator(new AutonomousMemoryConsolidationService({
+    projectRoot: memoryProjectRoot,
+    graphStore: getSharedKnowledgeGraphStore(path.join(memoryProjectRoot, '.zavorth', 'memory')),
+  }));
+}
+
+export interface ToolRuntimeSpineServices {
+  telemetryRuntime: TelemetryRuntimeService;
+  hookPipelineService: ToolHookPipelineService;
+  memoryConsolidator: ZavorthMemoryConsolidator;
+  spineDisposers: Array<() => void>;
+}
+
+/**
+ * Creates the tool runtime spine services (telemetry, hook pipeline and the
+ * memory consolidator) plus their ServiceRegistry disposers. The consolidator
+ * is returned unregistered; the caller decides when to `register()` it after
+ * the hook pipeline is published to the plugin OS surface.
+ */
+export function createToolRuntimeSpineServices(): ToolRuntimeSpineServices {
+  const telemetryRuntime = new TelemetryRuntimeService();
+  const hookPipelineService = new ToolHookPipelineService();
+  const spineDisposers: Array<() => void> = [];
+
+  if (!ServiceRegistry.has(ServiceTokens.TelemetryRuntimeService)) {
+    spineDisposers.push(
+      ServiceRegistry.registerDisposable(ServiceTokens.TelemetryRuntimeService, telemetryRuntime),
+    );
+  }
+  if (!ServiceRegistry.has(ServiceTokens.ToolHookPipelineService)) {
+    spineDisposers.push(
+      ServiceRegistry.registerDisposable(ServiceTokens.ToolHookPipelineService, hookPipelineService),
+    );
+  }
+
+  const memoryConsolidator = new ZavorthMemoryConsolidator(hookPipelineService);
+
+  return { telemetryRuntime, hookPipelineService, memoryConsolidator, spineDisposers };
+}
