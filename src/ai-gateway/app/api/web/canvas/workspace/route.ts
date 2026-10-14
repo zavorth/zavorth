@@ -43,6 +43,29 @@ function isCanvasRuntimeErrorLike(value: unknown): value is CanvasRuntimeError {
   );
 }
 
+/**
+ * Resolve the canvas session that owns a design comment. DesignComment is
+ * session-agnostic (it references its owning attempt), so ownership is
+ * derived by scanning sessions for the comment's attemptId.
+ */
+function resolveSessionIdForComment(
+  sessionService: {
+    list(): ReadonlyArray<{
+      sessionId: string;
+      attempts: ReadonlyArray<{ id: string }>;
+    }>;
+  },
+  rawSessionId: string | null,
+  comment: { readonly attemptId: string } | null,
+): string | null {
+  if (rawSessionId) return rawSessionId;
+  if (!comment) return null;
+  const owner = sessionService
+    .list()
+    .find((session) => session.attempts.some((attempt) => attempt.id === comment.attemptId));
+  return owner?.sessionId ?? null;
+}
+
 const workspace = new CanvasWorkspaceService();
 const sandbox = new ZavorthSandboxActionService();
 const sandboxExecutor = new SandboxExecutionService();
@@ -327,7 +350,7 @@ export async function POST(request: Request) {
       let commentId = String(body.commentId || "");
       let comment = commentId ? commentService.getComment(commentId) : null;
       const rawSessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
-      const sessionId = rawSessionId || comment?.sessionId || null;
+      const sessionId = resolveSessionIdForComment(sessionService, rawSessionId, comment);
       const session = await sessionService.getOrCreate(sessionId);
       const pinId = String(body.pinId || "");
       const instruction = String(body.instruction || body.body || body.note || "").trim();
@@ -354,8 +377,8 @@ export async function POST(request: Request) {
         const selectionId = `sel_geo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         selectionBridge.registerSelection({
           id: selectionId,
-          attemptId: session.currentAttemptId || session.activeAttemptId || "initial",
-          round: session.currentRound || 1,
+        attemptId: session.activeAttemptId || "initial",
+        round: session.attempts.length > 0 ? session.attempts.length : 1,
           anchor: stableId ? "stable-id" : "geometry",
           selector,
           stableId,
@@ -429,12 +452,15 @@ export async function POST(request: Request) {
       let commentId = String(body.commentId || "");
       let comment = commentId ? commentService.getComment(commentId) : null;
       const rawSessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
-      const sessionId = rawSessionId || comment?.sessionId || null;
+      const sessionId = resolveSessionIdForComment(sessionService, rawSessionId, comment);
       const session = await sessionService.getOrCreate(sessionId);
       const pinId = String(body.pinId || "");
 
       if (!commentId && !comment) {
-        const sessionComments = commentService.listComments().filter((c) => c.sessionId === session.sessionId);
+        const sessionAttemptIds = new Set(session.attempts.map((attempt) => attempt.id));
+        const sessionComments = commentService
+          .listComments()
+          .filter((c) => sessionAttemptIds.has(c.attemptId));
         if (sessionComments.length > 0) {
           comment = sessionComments[sessionComments.length - 1]!;
           commentId = comment.id;
