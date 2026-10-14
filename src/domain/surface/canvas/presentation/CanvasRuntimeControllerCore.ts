@@ -8,6 +8,13 @@
  * with an explicit subscribe/notify contract — fully unit-testable under a
  * node environment with no DOM.
  *
+ * The one-click auto-heal supports two modes behind a single trigger: the
+ * CODE-AWARE editor path (when `codeHealer` and `getSourceCode` are wired,
+ * the current source is repaired through the code repair port and applied
+ * via `applyHealedCode`) and the DOCUMENT path (the generation provider
+ * regenerates the canvas document). Both paths share the concurrent-heal
+ * guard and never throw.
+ *
  * The React adapter is `useCanvasRuntimeController`. NO visual concerns live
  * here; the externally-injected UX layer (toast, console drawer, motion) is
  * a pure consumer of this contract.
@@ -26,6 +33,10 @@ import {
 import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationProviderPort.js';
 import type { CanvasDocument } from '../domain/CanvasNodeSchemas.js';
 import type { CanvasLocaleStrings } from './localeStrings.js';
+import type {
+  CanvasEditorCodeHealInput,
+  CanvasEditorCodeHealResult,
+} from '../application/services/CanvasEditorCodeHealService.js';
 
 /**
  * Structural handle over the telemetry bridge consumed by the controller.
@@ -54,8 +65,24 @@ export interface CanvasRuntimeControllerOptions {
   getDocument?: () => CanvasDocument | undefined;
   /** Sink for a healed document (auto-heal success in document mode). */
   applyHealedDocument?: (document: CanvasDocument) => void;
+  /** Editor-mode code healer; wired together with getSourceCode it takes precedence over the document path. */
+  codeHealer?: (input: CanvasEditorCodeHealInput) => Promise<CanvasEditorCodeHealResult>;
+  /** Sink for healed source code (auto-heal success in editor mode). */
+  applyHealedCode?: (code: string) => void;
+  /** Getter for the artifact language token of the current source (editor mode). */
+  getSourceLanguage?: () => string | undefined;
   /** Resolved locale for the whole runtime-feedback surface. */
   localeStrings: CanvasLocaleStrings;
+}
+
+/**
+ * Outcome of triggerAutoHeal across both heal modes: the document path
+ * fills `document`, the code-aware editor path fills `code`. Structurally
+ * assignable to AutoHealResult so document-mode consumers keep compiling.
+ */
+export interface CanvasRuntimeHealOutcome extends AutoHealResult {
+  /** Repaired source code (code-aware editor heal success). */
+  code?: string;
 }
 
 export interface CanvasRuntimeControllerState {
@@ -156,11 +183,16 @@ export class CanvasRuntimeControllerCore {
   }
 
   /**
-   * One-click auto-heal: packages the active error + console tail + current
-   * artifact + outputLanguage, invokes the provider port, applies the healed
-   * document on success and clears the active error. Never throws.
+   * One-click auto-heal. Mode selection with an active error present:
+   * - CODE-AWARE editor path when a codeHealer and getSourceCode are
+   *   wired — repairs the current source through the code repair port
+   *   and applies it via applyHealedCode;
+   * - DOCUMENT path otherwise — regenerates the canvas document through
+   *   the generation provider and applies it via applyHealedDocument.
+   * Both paths share the concurrent-heal guard, clear the active error
+   * on success and never throw.
    */
-  public async triggerAutoHeal(): Promise<AutoHealResult> {
+  public async triggerAutoHeal(): Promise<CanvasRuntimeHealOutcome> {
     if (this.state.isHealing) {
       return { status: 'failed', message: 'heal already in progress' };
     }
@@ -169,6 +201,10 @@ export class CanvasRuntimeControllerCore {
       return { status: 'failed', message: 'no active runtime error' };
     }
     this.patch({ isHealing: true, healAttemptMessage: null });
+    const codeHealer = this.options.codeHealer;
+    if (codeHealer && this.options.getSourceCode) {
+      return this.runCodeAwareHeal(codeHealer, error);
+    }
     try {
       const currentDocument = this.options.getDocument?.();
       const input: RuntimeAutoHealInput = {
@@ -189,6 +225,43 @@ export class CanvasRuntimeControllerCore {
         this.patch({ isHealing: false, healAttemptMessage: result.message ?? null });
       }
       return result;
+    } catch (healError) {
+      const message = healError instanceof Error ? healError.message : String(healError);
+      this.patch({ isHealing: false, healAttemptMessage: message });
+      return { status: 'failed', message };
+    }
+  }
+
+  /**
+   * Code-aware editor heal: packages the structured error, the mirrored
+   * console tail, the current source and the artifact language token into
+   * a CanvasEditorCodeHealInput, delegates to the injected codeHealer,
+   * applies the repaired code on success and clears the active error.
+   * Never throws.
+   */
+  private async runCodeAwareHeal(
+    codeHealer: (input: CanvasEditorCodeHealInput) => Promise<CanvasEditorCodeHealResult>,
+    error: CanvasRuntimeError,
+  ): Promise<CanvasRuntimeHealOutcome> {
+    const input: CanvasEditorCodeHealInput = {
+      sourceCode: this.options.getSourceCode?.() ?? '',
+      languageToken: this.options.getSourceLanguage?.() ?? 'plaintext',
+      error,
+      consoleEntries: this.state.consoleEntries,
+      outputLanguage: this.options.outputLanguage,
+    };
+    try {
+      const healResult = await codeHealer(input);
+      const code = typeof healResult.code === 'string' ? healResult.code : '';
+      if (healResult.status === 'healed' && code.trim().length > 0) {
+        this.options.applyHealedCode?.(code);
+        this.options.bridge?.clearActiveError?.();
+        this.patch({ isHealing: false, activeRuntimeError: null, healAttemptMessage: null });
+        return { status: 'healed', code };
+      }
+      const message = healResult.message ?? 'editor code heal produced no repaired code';
+      this.patch({ isHealing: false, healAttemptMessage: message });
+      return { status: 'failed', message };
     } catch (healError) {
       const message = healError instanceof Error ? healError.message : String(healError);
       this.patch({ isHealing: false, healAttemptMessage: message });

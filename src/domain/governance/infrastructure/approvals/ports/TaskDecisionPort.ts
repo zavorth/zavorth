@@ -1,5 +1,5 @@
 import type { SurfaceDecisionReceipt } from '../SurfaceDecisionContract.js';
-import type { TaskApprovalService, TaskDecisionContext } from '../../../../services/TaskApprovalService.js';
+import type { TaskApprovalService, TaskDecisionContext } from '../TaskApprovalService.js';
 import {
   createCaptureReplyIO,
   type CaptureReplyIO,

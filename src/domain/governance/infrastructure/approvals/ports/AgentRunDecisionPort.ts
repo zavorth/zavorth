@@ -1,4 +1,4 @@
-import type { ApprovalCoordinatorGatewayPort } from '../../../../services/ApprovalCoordinator.js';
+import type { ApprovalCoordinatorGatewayPort } from '../ApprovalCoordinator.js';
 import type { SurfaceDecisionReceipt } from '../SurfaceDecisionContract.js';
 import type { SurfaceDecisionPort, SurfaceDecisionPortDecideInput } from '../SurfaceDecisionPort.js';
 

@@ -41,15 +41,58 @@ export interface ZavorthGhostCursorState {
 }
 
 /**
- * Locale-override keys for operational stage labels. The keys mirror the
- * GhostCursorAction values they override (plus the rollback trigger);
- * internal defaults are English-first.
+ * Locale-override keys for every user-visible operational label in this
+ * component. Stage keys mirror the GhostCursorAction values they label
+ * (resolving-node, calculating-mutation, synchronizing-tree, inspecting)
+ * plus the semantic stage labels for the remaining actions (applying-patch
+ * for clicking, optimizing-contrast for generating, reviewing-structure
+ * for pointing, inspecting-element for the target-less inspecting
+ * variant) and the rollback trigger keys (button label + title/aria).
+ * Internal defaults are English-first.
  */
-export type ZavorthGhostCursorActionLabelKey =
+export type GhostCursorActionLabelKey =
   | 'resolving-node'
   | 'calculating-mutation'
   | 'synchronizing-tree'
-  | 'rollback';
+  | 'inspecting'
+  | 'inspecting-element'
+  | 'applying-patch'
+  | 'optimizing-contrast'
+  | 'reviewing-structure'
+  | 'rollback'
+  | 'rollback-title';
+
+/** Backward-compatible alias for the label key union. */
+export type ZavorthGhostCursorActionLabelKey = GhostCursorActionLabelKey;
+
+/**
+ * Internal EN-first default map. Every user-visible label string in this
+ * component lives here — the render path routes through
+ * resolveGhostCursorActionLabel, so no other literals are user-visible.
+ */
+const GHOST_CURSOR_ACTION_LABELS_EN: Readonly<Record<GhostCursorActionLabelKey, string>> = {
+  'resolving-node': 'Resolving AST node',
+  'calculating-mutation': 'Calculating mutation',
+  'synchronizing-tree': 'Syncing CRDT tree',
+  'inspecting': 'Inspecting',
+  'inspecting-element': 'Inspecting element',
+  'applying-patch': 'Applying patch',
+  'optimizing-contrast': 'Optimizing WCAG contrast',
+  'reviewing-structure': 'Reviewing structure',
+  'rollback': 'Revert change',
+  'rollback-title': 'Revert intervention',
+};
+
+/**
+ * Pure label resolver: an override supplied by the host (Locales pipeline)
+ * wins; otherwise the internal EN default is returned.
+ */
+export function resolveGhostCursorActionLabel(
+  key: GhostCursorActionLabelKey,
+  overrides?: Partial<Record<GhostCursorActionLabelKey, string>>,
+): string {
+  return overrides?.[key] ?? GHOST_CURSOR_ACTION_LABELS_EN[key];
+}
 
 export interface ZavorthGhostCursorProps {
   readonly state?: ZavorthGhostCursorState;
@@ -57,11 +100,11 @@ export interface ZavorthGhostCursorProps {
   readonly className?: string;
   readonly onRollback?: () => void;
   /**
-   * Optional overrides for the operational stage labels, sourced from the
-   * host Locales pipeline (t()). Unmapped keys fall back to the internal
-   * English defaults.
+   * Optional overrides for every user-visible operational label, sourced
+   * from the host Locales pipeline (t()). Unmapped keys fall back to the
+   * internal English defaults through resolveGhostCursorActionLabel.
    */
-  readonly actionLabels?: Partial<Record<ZavorthGhostCursorActionLabelKey, string>>;
+  readonly actionLabels?: Partial<Record<GhostCursorActionLabelKey, string>>;
 }
 
 const DEFAULT_OPERATOR = 'ZAVORTH';
@@ -114,21 +157,21 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
     if (state?.message) return state.message;
     switch (action) {
       case 'resolving-node':
-        return actionLabels?.['resolving-node'] ?? 'Resolving AST node';
+        return resolveGhostCursorActionLabel('resolving-node', actionLabels);
       case 'calculating-mutation':
-        return actionLabels?.['calculating-mutation'] ?? 'Calculating mutation';
+        return resolveGhostCursorActionLabel('calculating-mutation', actionLabels);
       case 'synchronizing-tree':
-        return actionLabels?.['synchronizing-tree'] ?? 'Syncing CRDT tree';
+        return resolveGhostCursorActionLabel('synchronizing-tree', actionLabels);
       case 'inspecting':
         return state?.targetElementId
-          ? `Inspecting [${state.targetElementId}]`
-          : 'Inspecting element';
+          ? `${resolveGhostCursorActionLabel('inspecting', actionLabels)} [${state.targetElementId}]`
+          : resolveGhostCursorActionLabel('inspecting-element', actionLabels);
       case 'clicking':
-        return 'Applying patch';
+        return resolveGhostCursorActionLabel('applying-patch', actionLabels);
       case 'generating':
-        return 'Optimizing WCAG contrast';
+        return resolveGhostCursorActionLabel('optimizing-contrast', actionLabels);
       case 'pointing':
-        return 'Reviewing structure';
+        return resolveGhostCursorActionLabel('reviewing-structure', actionLabels);
       default:
         return null;
     }
@@ -263,9 +306,10 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
                 onRollback();
               }}
               className="pointer-events-auto ml-1 rounded px-1.5 py-0.2 text-[9.5px] text-zinc-300 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-colors cursor-pointer"
-              title={`Revert intervention ${diffHash}`}
+              title={`${resolveGhostCursorActionLabel('rollback-title', actionLabels)} ${diffHash}`}
+              aria-label={`${resolveGhostCursorActionLabel('rollback-title', actionLabels)} ${diffHash}`}
             >
-              {actionLabels?.rollback ?? 'Revert change'} ({diffHash})
+              {resolveGhostCursorActionLabel('rollback', actionLabels)} ({diffHash})
             </button>
           )}
         </div>

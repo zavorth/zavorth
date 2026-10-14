@@ -42,6 +42,14 @@ export type {
   RuntimeAutoHealInput,
   AutoHealResult,
 } from './application/services/RuntimeAutoHealService.js';
+export { requestEditorCodeHeal } from './application/services/CanvasEditorCodeHealService.js';
+export type {
+  CanvasCodeRepairRequest,
+  CanvasCodeRepairOutcome,
+  ICanvasCodeRepairPort,
+  CanvasEditorCodeHealInput,
+  CanvasEditorCodeHealResult,
+} from './application/services/CanvasEditorCodeHealService.js';
 export {
   CanvasGenerationTransportError,
   LlmCanvasGenerationAdapter,
@@ -52,6 +60,10 @@ export type {
   LlmChatCompletion,
   LlmCanvasGenerationAdapterOptions,
 } from './infrastructure/adapters/LlmCanvasGenerationAdapter.js';
+export { LlmCanvasCodeRepairAdapter } from './infrastructure/adapters/LlmCanvasCodeRepairAdapter.js';
+export type {
+  LlmCanvasCodeRepairAdapterOptions,
+} from './infrastructure/adapters/LlmCanvasCodeRepairAdapter.js';
 export { CanvasGenerateEndpoint } from './infrastructure/http/CanvasGenerateEndpoint.js';
 export type {
   CanvasGenerateEndpointDeps,

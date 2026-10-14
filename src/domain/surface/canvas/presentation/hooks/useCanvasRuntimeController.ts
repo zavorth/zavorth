@@ -53,6 +53,15 @@ export function useCanvasRuntimeController(
       get getSourceCode() {
         return optionsRef.current.getSourceCode;
       },
+      get getSourceLanguage() {
+        return optionsRef.current.getSourceLanguage;
+      },
+      get codeHealer() {
+        return optionsRef.current.codeHealer;
+      },
+      get applyHealedCode() {
+        return optionsRef.current.applyHealedCode;
+      },
       get getDocument() {
         return optionsRef.current.getDocument;
       },

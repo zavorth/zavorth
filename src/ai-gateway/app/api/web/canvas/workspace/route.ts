@@ -13,9 +13,35 @@ import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
 } from "../../../../../../services/design/DesignSelectionBridge.js";
+import { LlmCanvasCodeRepairAdapter } from "../../../../../../domain/surface/canvas/infrastructure/adapters/LlmCanvasCodeRepairAdapter.js";
+import {
+  requestEditorCodeHeal,
+  type ICanvasCodeRepairPort,
+} from "../../../../../../domain/surface/canvas/application/services/CanvasEditorCodeHealService.js";
+import { LlmRuntimeService } from "../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js";
+import type {
+  CanvasConsoleEntry,
+  CanvasRuntimeError,
+} from "../../../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js";
 import { isUnsafeCrossSiteMutation, readJsonBody } from "../../runtime-engine-state";
 
 export const runtime = "nodejs";
+
+/**
+ * Minimal structural check for a forwarded canvas runtime error: the heal
+ * pipeline needs at least kind + message + timestamp (the canonical
+ * CanvasRuntimeError fields). Deeper validation belongs to the domain heal
+ * service, which treats every inbound payload as untrusted.
+ */
+function isCanvasRuntimeErrorLike(value: unknown): value is CanvasRuntimeError {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as { kind?: unknown; message?: unknown; timestamp?: unknown };
+  return (
+    typeof candidate.kind === "string" &&
+    typeof candidate.message === "string" &&
+    typeof candidate.timestamp === "number"
+  );
+}
 
 const workspace = new CanvasWorkspaceService();
 const sandbox = new ZavorthSandboxActionService();
@@ -99,6 +125,60 @@ export async function POST(request: Request) {
         language: typeof body.language === "string" ? body.language as "javascript" : "javascript",
       });
       return NextResponse.json({ ok: true, result: { applied, execution } });
+    }
+    if (action === "heal-code") {
+      const code = typeof body.code === "string" ? body.code : "";
+      const language = typeof body.language === "string" ? body.language : null;
+      const outputLanguage = typeof body.outputLanguage === "string" ? body.outputLanguage : null;
+      const consoleTail: CanvasConsoleEntry[] | null = Array.isArray(body.consoleTail)
+        ? (body.consoleTail as unknown as CanvasConsoleEntry[])
+        : null;
+      const error = isCanvasRuntimeErrorLike(body.error) ? body.error : null;
+      if (!code || language === null || outputLanguage === null || error === null || consoleTail === null) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "heal-code requires a non-empty code string, language, outputLanguage, consoleTail array and a runtime error (kind, message, timestamp)",
+          },
+          { status: 400 },
+        );
+      }
+      let repairPort: ICanvasCodeRepairPort;
+      try {
+        // Mirrors the canvas generate mount: LlmRuntimeService structurally
+        // satisfies the canvas LlmChatClient port.
+        repairPort = new LlmCanvasCodeRepairAdapter({ client: new LlmRuntimeService() });
+      } catch {
+        // LLM client construction is availability-dependent; the heal path
+        // degrades to a failed outcome instead of a 5xx.
+        return NextResponse.json({ ok: true, result: { status: "failed", message: "code repair unavailable" } });
+      }
+      try {
+        const result = await requestEditorCodeHeal(repairPort, {
+          sourceCode: code,
+          languageToken: language,
+          error,
+          consoleEntries: consoleTail,
+          outputLanguage,
+        });
+        return NextResponse.json({
+          ok: true,
+          result: {
+            status: result.status,
+            ...(result.code !== undefined ? { code: result.code } : {}),
+            ...(result.message !== undefined ? { message: result.message } : {}),
+          },
+        });
+      } catch (healError: unknown) {
+        return NextResponse.json({
+          ok: true,
+          result: {
+            status: "failed",
+            message: healError instanceof Error ? healError.message : String(healError),
+          },
+        });
+      }
     }
     if (action === "select-variant") {
       const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
@@ -203,8 +283,8 @@ export async function POST(request: Request) {
 
       selectionBridge.registerSelection({
         id: selectionId,
-        attemptId: session.currentAttemptId || session.activeAttemptId || "initial",
-        round: session.currentRound || 1,
+        attemptId: session.activeAttemptId || "initial",
+        round: session.attempts.length > 0 ? session.attempts.length : 1,
         anchor: stableId ? "stable-id" : "geometry",
         selector,
         stableId,

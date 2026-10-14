@@ -94,6 +94,12 @@ import {
 import {
   useCanvasRuntimeController,
 } from '../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
+import { HttpCanvasCodeRepairAdapter } from './CanvasCodeHealHttpAdapter.js';
+import {
+  requestEditorCodeHeal,
+  type CanvasEditorCodeHealInput,
+  type CanvasEditorCodeHealResult,
+} from '../../../../../../domain/surface/canvas/application/services/CanvasEditorCodeHealService.js';
 import {
   resolveCanvasLocaleFromCatalog,
 } from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
@@ -494,7 +500,13 @@ const STUDIO_TRANSLATIONS_EN: Record<string, string> = {
   'studio.ghost.resolvingAst': 'Resolving AST node',
   'studio.ghost.calculatingMutation': 'Calculating mutation',
   'studio.ghost.syncingCrdt': 'Syncing CRDT tree',
+  'studio.ghost.inspecting': 'Inspecting',
+  'studio.ghost.inspectingElement': 'Inspecting element',
+  'studio.ghost.applyingPatch': 'Applying patch',
+  'studio.ghost.optimizingContrast': 'Optimizing WCAG contrast',
+  'studio.ghost.reviewingStructure': 'Reviewing structure',
   'studio.ghost.rollback': 'Revert change',
+  'studio.ghost.rollbackTitle': 'Revert intervention',
   'studio.viewMode.code': 'Code',
   'studio.viewMode.preview': 'Preview',
   'studio.viewMode.split': 'Split View',
@@ -2576,20 +2588,47 @@ export function ZavorthControlCanvasPanel({
   /**
    * Panel-local headless runtime controller (L-series): mirrors the shared
    * telemetry bridge and powers the CanvasRuntimeUxOverlay on the preview
-   * pane. `provider` is intentionally null here — code-level heal has no
-   * code-aware provider yet; the Fix button surfaces the 'no provider'
-   * outcome through healAttemptMessage. Document mode owns the real heal
-   * path (CanvasStudioWorkspace).
+   * pane. `provider` stays null — document-mode generation heal is owned by
+   * CanvasStudioWorkspace — while the CODE heal path runs through the
+   * memoized HttpCanvasCodeRepairAdapter against the governed
+   * 'heal-code' workspace action. triggerAutoHeal picks the code path
+   * because codeHealer + getSourceCode are present.
    */
   const canvasUxLocaleStrings = useMemo(
     () => resolveCanvasLocaleFromCatalog(locale || 'pt-BR'),
     [locale],
   );
+
+  const codeHealAdapter = useMemo(
+    () => new HttpCanvasCodeRepairAdapter(currentUser),
+    [currentUser],
+  );
+
+  /**
+   * Healed-code sink: flush any queued keystroke burst BEFORE scheduling so
+   * a stale pending edit can never overwrite the heal. The gate sink then
+   * propagates setDebouncedCode + onCodeChange + onDocumentContentChange
+   * after the debounce window, and debouncedCode drives the preview
+   * re-render.
+   */
+  const applyHealedCode = useCallback(
+    (code: string): void => {
+      if (codeSyncGate.isPending()) codeSyncGate.flush();
+      setLocalCode(code);
+      codeSyncGate.schedule(code);
+    },
+    [codeSyncGate],
+  );
+
   const runtimeController = useCanvasRuntimeController({
     bridge: runtimeBridge ?? null,
     provider: null,
     outputLanguage: locale ?? 'en',
     getSourceCode: () => debouncedCode,
+    getSourceLanguage: () => activeDoc?.language || codeLanguage,
+    codeHealer: (input: CanvasEditorCodeHealInput): Promise<CanvasEditorCodeHealResult> =>
+      requestEditorCodeHeal(codeHealAdapter, input),
+    applyHealedCode,
     localeStrings: canvasUxLocaleStrings,
   });
 
@@ -4023,7 +4062,13 @@ export function ZavorthControlCanvasPanel({
                     'resolving-node': t('studio.ghost.resolvingAst', 'Resolving AST node'),
                     'calculating-mutation': t('studio.ghost.calculatingMutation', 'Calculating mutation'),
                     'synchronizing-tree': t('studio.ghost.syncingCrdt', 'Syncing CRDT tree'),
-                    rollback: t('studio.ghost.rollback', 'Revert change'),
+                    'inspecting': t('studio.ghost.inspecting', 'Inspecting'),
+                    'inspecting-element': t('studio.ghost.inspectingElement', 'Inspecting element'),
+                    'applying-patch': t('studio.ghost.applyingPatch', 'Applying patch'),
+                    'optimizing-contrast': t('studio.ghost.optimizingContrast', 'Optimizing WCAG contrast'),
+                    'reviewing-structure': t('studio.ghost.reviewingStructure', 'Reviewing structure'),
+                    'rollback': t('studio.ghost.rollback', 'Revert change'),
+                    'rollback-title': t('studio.ghost.rollbackTitle', 'Revert intervention'),
                   }}
                 />
 

@@ -81,10 +81,7 @@ export class SelfModCanaryMonitor {
 
       if (errors.length === 0 && durationMs > 0) {
         await new Promise<void>((resolve) => {
-          const timer = setTimeout(resolve, Math.min(durationMs, 500));
-          if (typeof timer.unref === 'function') {
-            timer.unref();
-          }
+          setTimeout(resolve, Math.min(durationMs, 500));
         });
       }
     } catch (err: unknown) {

@@ -13,6 +13,10 @@ import type {
 } from '../../../../../src/domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 import type { CanvasRuntimeBridgeHandle } from '../../../../../src/domain/surface/canvas/presentation/CanvasRuntimeControllerCore.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
+import type {
+  CanvasEditorCodeHealInput,
+  CanvasEditorCodeHealResult,
+} from '../../../../../src/domain/surface/canvas/application/services/CanvasEditorCodeHealService.js';
 import { resolveCanvasLocaleFromCatalog } from '../../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
 
 const healedDocumentPayload = {
@@ -261,5 +265,115 @@ describe('CanvasRuntimeControllerCore — auto-heal', () => {
     expect(provider.calls).toBe(1);
     expect(applied).toHaveLength(1);
     expect(core.getState().activeRuntimeError).toBeNull();
+  });
+});
+
+describe('CanvasRuntimeControllerCore — code-aware heal path', () => {
+  const seededEditorFailure: CanvasRuntimeError = {
+    kind: 'compile',
+    message: 'artifact failed to compile in the preview',
+    source: 'artifact',
+    timestamp: 2000,
+  };
+
+  it('heals through the code healer, applies the repaired code and clears the error', async () => {
+    const healerInputs: CanvasEditorCodeHealInput[] = [];
+    const appliedCode: string[] = [];
+    const codeHealer = async (
+      input: CanvasEditorCodeHealInput,
+    ): Promise<CanvasEditorCodeHealResult> => {
+      healerInputs.push(input);
+      return { status: 'healed', code: 'const repaired = true;' };
+    };
+    const { core, bridge, provider, applied } = createCore({
+      codeHealer,
+      applyHealedCode: (code) => appliedCode.push(code),
+      getSourceCode: () => 'const broken = ;',
+      getSourceLanguage: () => 'typescript',
+    });
+    core.start();
+    bridge.emit(consoleEntry);
+    core.seedActiveError(seededEditorFailure);
+
+    const result = await core.triggerAutoHeal();
+
+    expect(result.status).toBe('healed');
+    expect(result.code).toBe('const repaired = true;');
+    expect(appliedCode).toEqual(['const repaired = true;']);
+    expect(core.getState().activeRuntimeError).toBeNull();
+    expect(core.getState().isHealing).toBe(false);
+    expect(bridge.clearActiveErrorCount).toBe(1);
+
+    expect(healerInputs).toHaveLength(1);
+    const healerInput = healerInputs[0];
+    if (!healerInput) {
+      throw new Error('expected the heal input to reach the code healer');
+    }
+    expect(healerInput.sourceCode).toBe('const broken = ;');
+    expect(healerInput.languageToken).toBe('typescript');
+    expect(healerInput.outputLanguage).toBe('pt-BR');
+    expect(healerInput.error).toEqual(seededEditorFailure);
+    expect(healerInput.consoleEntries).toEqual([consoleEntry]);
+
+    // The code-aware path takes precedence: the document flow stays idle.
+    expect(provider.calls).toBe(0);
+    expect(applied).toHaveLength(0);
+  });
+
+  it('records the failure when the code healer resolves failed', async () => {
+    const codeHealer = async (): Promise<CanvasEditorCodeHealResult> => ({
+      status: 'failed',
+      message: 'repair engine offline',
+    });
+    const { core, bridge } = createCore({
+      codeHealer,
+      getSourceCode: () => 'const broken = ;',
+    });
+    core.start();
+    bridge.emit(runtimeFailure);
+
+    const result = await core.triggerAutoHeal();
+
+    expect(result.status).toBe('failed');
+    expect(result.message).toContain('repair engine offline');
+    expect(core.getState().isHealing).toBe(false);
+    expect(core.getState().healAttemptMessage).toContain('repair engine offline');
+    expect(core.getState().activeRuntimeError).toEqual(runtimeFailure);
+    expect(bridge.clearActiveErrorCount).toBe(0);
+  });
+
+  it('never throws when the code healer rejects', async () => {
+    const codeHealer = async (): Promise<CanvasEditorCodeHealResult> => {
+      throw new Error('repair engine exploded');
+    };
+    const { core, bridge } = createCore({
+      codeHealer,
+      getSourceCode: () => 'const broken = ;',
+    });
+    core.start();
+    bridge.emit(runtimeFailure);
+
+    const result = await core.triggerAutoHeal();
+
+    expect(result.status).toBe('failed');
+    expect(result.message).toContain('repair engine exploded');
+    expect(core.getState().isHealing).toBe(false);
+    expect(core.getState().healAttemptMessage).toContain('repair engine exploded');
+  });
+
+  it('falls back to the document heal path when only getSourceCode is wired', async () => {
+    const { core, bridge, provider, applied } = createCore({
+      getSourceCode: () => 'const broken = ;',
+    });
+    core.start();
+    bridge.emit(runtimeFailure);
+
+    const result = await core.triggerAutoHeal();
+
+    expect(result.status).toBe('healed');
+    expect(result.code).toBeUndefined();
+    expect(provider.calls).toBe(1);
+    expect(applied).toHaveLength(1);
+    expect(bridge.clearActiveErrorCount).toBe(1);
   });
 });
