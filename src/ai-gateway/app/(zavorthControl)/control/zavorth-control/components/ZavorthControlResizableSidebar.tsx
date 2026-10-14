@@ -3,6 +3,8 @@ import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlDeveloperWorkspace } from './ZavorthControlDeveloperWorkspace';
 import { ZavorthControlSkillCatalog, ZavorthControlContextRail } from './ZavorthControlContextRail';
 import type { ZavorthControlModel, ZavorthControlFocusedSectorViewModel } from './ZavorthControlControlShell';
+import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
+import type { CanvasRuntimeTelemetryBridge } from '../../../../../../domain/surface/canvas/index.js';
 
 export type SidebarSlotId = 'studio' | 'terminal' | 'skills' | 'inspect';
 
@@ -17,6 +19,10 @@ export interface ZavorthControlResizableSidebarProps {
   readonly defaultWidth?: number;
   readonly minWidth?: number;
   readonly maxWidth?: number;
+  /** Extra canvas panel props forwarded into the Studio Canvas mount. */
+  readonly canvasPanelProps?: CanvasPanelProps;
+  /** Host-side telemetry bridge forwarded to the canvas workspace client. */
+  readonly canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
 }
 
 const SIDEBAR_TABS: readonly { readonly id: SidebarSlotId; readonly label: string; readonly icon: string }[] = [
@@ -37,6 +43,8 @@ export function ZavorthControlResizableSidebar({
   defaultWidth = 560,
   minWidth = 360,
   maxWidth = 1100,
+  canvasPanelProps,
+  canvasRuntimeBridge,
 }: ZavorthControlResizableSidebarProps) {
   const [currentSlot, setCurrentSlot] = useState<SidebarSlotId>(activeSlot || initialSlot);
   const [width, setWidth] = useState<number>(defaultWidth);
@@ -113,12 +121,24 @@ export function ZavorthControlResizableSidebar({
    */
   const renderActiveContent = () => {
     switch (currentSlot) {
-      case 'studio':
+      case 'studio': {
+        // Typed props object spread into the client: CanvasWorkspaceClient
+        // accepts `runtimeBridge` (wired by the controller lane in parallel),
+        // and the spread keeps this shell compiling identically before and
+        // after that prop lands on the client's public surface.
+        const canvasClientProps: {
+          panelProps: CanvasPanelProps;
+          runtimeBridge?: CanvasRuntimeTelemetryBridge;
+        } = {
+          panelProps: { currentUser: model.operator?.userId || 'operator', ...canvasPanelProps },
+          runtimeBridge: canvasRuntimeBridge,
+        };
         return (
           <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--canvas">
-            <CanvasWorkspaceClient panelProps={{ currentUser: model.operator?.userId || 'operator' }} />
+            <CanvasWorkspaceClient {...canvasClientProps} />
           </div>
         );
+      }
       case 'terminal':
         return (
           <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--terminal">

@@ -15,6 +15,7 @@ import {
   ArtifactTreeSchema,
   type ArtifactTree,
 } from '../domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
+import { createCanvasRuntimeBridgeScript } from '../domain/surface/canvas/index.js';
 import { logger } from '../logger.js';
 
 type PreviewRecord = {
@@ -62,6 +63,36 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+/** Marker comment identifying an already-injected canvas telemetry agent. */
+const CANVAS_TELEMETRY_AGENT_MARKER = '/* zavorth:telemetry-agent */';
+
+const CANVAS_TELEMETRY_AGENT_SCRIPT = `<script>${CANVAS_TELEMETRY_AGENT_MARKER}\n${createCanvasRuntimeBridgeScript()}\n</script>`;
+
+/**
+ * Injects the canvas runtime telemetry agent as the FIRST element of <head>
+ * (fallback: right after the <body> open tag, or a plain prepend for
+ * headless fragments). Idempotent via the agent marker comment, so attempts
+ * already carrying the agent are returned untouched. Mirrors the panel-side
+ * injectCanvasTelemetryAgent semantics so every preview source streams
+ * runtime console/error telemetry to the host bridge.
+ */
+function injectCanvasTelemetryAgent(html: string): string {
+  if (html.includes(CANVAS_TELEMETRY_AGENT_MARKER)) {
+    return html;
+  }
+  const headOpen = /<head(\s[^>]*)?>/i.exec(html);
+  if (headOpen) {
+    const insertAt = headOpen.index + headOpen[0].length;
+    return html.slice(0, insertAt) + CANVAS_TELEMETRY_AGENT_SCRIPT + html.slice(insertAt);
+  }
+  const bodyOpen = /<body(\s[^>]*)?>/i.exec(html);
+  if (bodyOpen) {
+    const insertAt = bodyOpen.index + bodyOpen[0].length;
+    return html.slice(0, insertAt) + CANVAS_TELEMETRY_AGENT_SCRIPT + html.slice(insertAt);
+  }
+  return CANVAS_TELEMETRY_AGENT_SCRIPT + html;
 }
 
 function mimeFor(filePath: string): string {
@@ -690,7 +721,7 @@ export class CanvasPreviewServer {
 
     if (parsedTree) {
       const rendered = renderArtifactTree(parsedTree);
-      return `<!doctype html>
+      return injectCanvasTelemetryAgent(`<!doctype html>
       <html lang="en">
         <head>
           <meta charset="utf-8">
@@ -703,19 +734,20 @@ ${rendered.css}
         <body>
 ${rendered.html}
         </body>
-      </html>`;
+      </html>`);
     }
 
     const index = attempt.files.find((file) => /(^|\/)index\.html?$/i.test(file.path));
     if (index) {
-      return /<head(\s[^>]*)?>/i.test(index.content)
+      const html = /<head(\s[^>]*)?>/i.test(index.content)
         ? index.content.replace(/<head(\s[^>]*)?>/i, (match) => `${match}${injectedScripts}`)
         : `${injectedScripts}${index.content}`;
+      return injectCanvasTelemetryAgent(html);
     }
 
     const fileList = attempt.files.map((file) => `<li><code>${escapeHtml(file.path)}</code></li>`).join('');
     const logs = attempt.logs.map((log) => `<li>${escapeHtml(log)}</li>`).join('');
-    return `<!doctype html>
+    return injectCanvasTelemetryAgent(`<!doctype html>
       <html lang="en">
         <head>
           <meta charset="utf-8">
@@ -734,7 +766,7 @@ ${rendered.html}
             <h2>Logs</h2><ul>${logs || '<li>No logs yet</li>'}</ul>
           </div>
         </body>
-      </html>`;
+      </html>`);
   }
 
   private renderExpiredShareHtml(reason: string): string {

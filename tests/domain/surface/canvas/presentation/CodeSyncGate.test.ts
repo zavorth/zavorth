@@ -8,8 +8,12 @@ import { describe, expect, it, jest, beforeEach, afterEach } from '@jest/globals
 import { CodeSyncGate } from '../../../../../src/domain/surface/canvas/presentation/hooks/CodeSyncGate.js';
 
 describe('CodeSyncGate', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
 
   it('flushes the latest value once after the default quiet window', () => {
     const sink = jest.fn<(code: string) => void>();

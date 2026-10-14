@@ -27,6 +27,12 @@ import type { CanvasGenerationRequest } from '../../../../../../domain/surface/c
 
 type CanvasWorkspaceClientProps = {
   panelProps?: CanvasPanelProps;
+  /**
+   * L1: externally-provided telemetry bridge (single shared inbox). When
+   * absent, the client creates and owns one. Mounting shells forward
+   * `canvasRuntimeBridge` here.
+   */
+  runtimeBridge?: CanvasRuntimeTelemetryBridge;
 };
 
 function isSnapshot(value: unknown): value is CanvasWorkspaceSnapshot {
@@ -39,7 +45,7 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClientProps) {
+export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: CanvasWorkspaceClientProps) {
   const [snapshot, setSnapshot] = useState<CanvasWorkspaceSnapshot | null>(panelProps.snapshot || null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [sandboxStatus, setSandboxStatus] = useState('not previewed');
@@ -59,7 +65,10 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
    * attached to the host window so every preview iframe (srcDoc or served)
    * streaming postMessage telemetry lands in one shared inbox.
    */
-  const telemetryBridge = useMemo(() => new CanvasRuntimeTelemetryBridge(), []);
+  const telemetryBridge = useMemo(
+    () => runtimeBridge ?? new CanvasRuntimeTelemetryBridge(),
+    [runtimeBridge],
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -573,6 +582,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
         <>
         <ZavorthControlCanvasPanel
         {...panelProps}
+        runtimeBridge={telemetryBridge}
         snapshot={snapshot}
         artifacts={panelProps.artifacts || artifacts}
         logs={panelProps.logs || logs}

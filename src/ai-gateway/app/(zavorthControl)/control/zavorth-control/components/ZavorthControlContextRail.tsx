@@ -242,8 +242,8 @@ export function ZavorthControlContextRail({
   viewModel?: AnyRecord;
   nexusWorkbench?: AnyRecord;
   onRunObservatoryQueryChange?: (query: AnyRecord) => void;
-  onResolveNexusApproval?: (approval: AnyRecord | null) => void;
-  onRunNexusWorkbenchAction?: (action: AnyRecord | null) => void;
+  onResolveNexusApproval?: (approval: unknown) => void;
+  onRunNexusWorkbenchAction?: (action: unknown) => void;
   onViewReceipt?: ActionCallback;
   onEditMemory?: ActionCallback;
   onForgetMemory?: ActionCallback;

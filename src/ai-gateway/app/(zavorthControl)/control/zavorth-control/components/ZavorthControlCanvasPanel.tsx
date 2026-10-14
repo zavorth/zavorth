@@ -79,6 +79,18 @@ import {
   type CanvasTransformMatrix,
   type SelectedNodeTarget,
 } from '../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
+import {
+  CodeSyncGate,
+  CanvasPreviewRegistry,
+  MarkdownPreviewAdapter,
+  SandboxRunnerPreviewAdapter,
+  StaticMarkupPreviewAdapter,
+  createCanvasRuntimeBridgeScript,
+  type CanvasPreviewArtifact,
+  type CanvasPreviewRenderResult,
+  type CanvasRuntimeTelemetryBridge,
+  type ICanvasSandboxRunPort,
+} from '../../../../../../domain/surface/canvas/index.js';
 
 export {
   ZavorthGhostCursor,
@@ -130,6 +142,13 @@ export type CanvasTabId = CanvasTabKind | 'code' | 'preview' | 'spatial';
 export type CanvasViewMode = 'split' | 'full' | 'collapsed' | 'variants-3up' | 'spatial';
 
 export type CanvasInteractionMode = 'select' | 'frame' | 'pan';
+
+/**
+ * Preview pipeline compile status observed by the panel. Today only the
+ * synchronous adapters are registered (idle → ready / error); 'compiling'
+ * becomes reachable once a transforming adapter joins the registry.
+ */
+export type CanvasPreviewStatus = 'idle' | 'ready' | 'compiling' | 'error';
 
 export type CanvasThemeKey = 'stone' | 'moss' | 'mist' | 'clay' | 'dusk' | 'sakura' | 'ink' | 'custom';
 export type CanvasFontKey = 'inter' | 'playfair' | 'jetbrains' | 'syne';
@@ -294,6 +313,12 @@ export interface CanvasPanelProps {
   activeSessionId?: string;
   codeContent?: string;
   codeLanguage?: string;
+  /**
+   * Live-edit debounce window (ms) applied between typing and the preview /
+   * persistence callbacks (onCodeChange, onDocumentContentChange).
+   * Default 300.
+   */
+  codeSyncDelayMs?: number;
   markdownContent?: string;
   diffOriginal?: string;
   diffModified?: string;
@@ -371,6 +396,20 @@ export interface CanvasPanelProps {
   isMicroInputOpen?: boolean;
   onToggleMicroInput?: (open: boolean) => void;
   onClearSelection?: () => void;
+  /**
+   * Headless render slot for preview pipeline statuses (adapter 'error' /
+   * 'compiling' outcomes). Absent by default: non-ready outcomes render
+   * nothing and the plain code block keeps showing the artifact unchanged.
+   */
+  renderPreviewStatus?: (result: CanvasPreviewRenderResult) => React.ReactNode;
+  /** Fired on preview compile-status transitions ('idle' | 'ready' | 'compiling' | 'error'). */
+  onPreviewStatusChange?: (status: CanvasPreviewStatus) => void;
+  /**
+   * Host-side telemetry bridge for preview runtimes. Accepted for
+   * composition-root wiring; controller attachment is owned by the runtime
+   * bridge lane.
+   */
+  runtimeBridge?: CanvasRuntimeTelemetryBridge;
 }
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
@@ -445,28 +484,127 @@ function downloadCanvasExport(format: 'file' | 'diff' | 'markdown' | 'json', cod
   URL.revokeObjectURL(url);
 }
 
+/** Marker comment identifying an already-injected telemetry agent script. */
+const CANVAS_TELEMETRY_AGENT_MARKER = '/* zavorth:telemetry-agent */';
+
+/**
+ * Self-contained telemetry agent script tag injected into preview srcDoc
+ * documents. Built once at module load: `createCanvasRuntimeBridgeScript`
+ * patches console, installs window.onerror / onunhandledrejection and
+ * forwards envelopes over the canonical 'zavorth.canvas.telemetry' channel.
+ */
+const CANVAS_TELEMETRY_AGENT_SCRIPT = `<script>${CANVAS_TELEMETRY_AGENT_MARKER}\n${createCanvasRuntimeBridgeScript()}\n</script>`;
+
+/**
+ * Pure string helper (no DOM APIs) that injects the canvas runtime telemetry
+ * agent as the FIRST element of <head>. Headless fragments fall back to a
+ * position right after the <body> open tag, or a plain prepend when the
+ * string has neither. Idempotent: html already carrying the agent marker is
+ * returned untouched, so repeated injections never duplicate the script.
+ */
+export function injectCanvasTelemetryAgent(html: string): string {
+  if (html.includes(CANVAS_TELEMETRY_AGENT_MARKER)) {
+    return html;
+  }
+  const headOpen = /<head(\s[^>]*)?>/i.exec(html);
+  if (headOpen) {
+    const insertAt = headOpen.index + headOpen[0].length;
+    return html.slice(0, insertAt) + CANVAS_TELEMETRY_AGENT_SCRIPT + html.slice(insertAt);
+  }
+  const bodyOpen = /<body(\s[^>]*)?>/i.exec(html);
+  if (bodyOpen) {
+    const insertAt = bodyOpen.index + bodyOpen[0].length;
+    return html.slice(0, insertAt) + CANVAS_TELEMETRY_AGENT_SCRIPT + html.slice(insertAt);
+  }
+  return CANVAS_TELEMETRY_AGENT_SCRIPT + html;
+}
+
+/**
+ * Headless safe code preview: resolves the {language, code} artifact through
+ * the panel's CanvasPreviewRegistry and renders the adapter-decided modality
+ * — iframe srcDoc for static markup, the sandbox-runner diagnostics document
+ * for everything the markup/markdown adapters do not claim. The telemetry
+ * agent is injected into every srcDoc this component builds so preview
+ * runtime errors and console traffic stream back to the host bridge.
+ * 'markdown' keeps the host-owned rendering (the markdown tab renders live;
+ * the editor pane keeps the read-only code block below). 'error' /
+ * 'compiling' outcomes surface through the optional renderStatus slot — by
+ * default nothing renders and the code block stays unchanged.
+ */
 function CanvasSafeCodePreview({
   code,
   language,
   previewUrl,
+  registry,
+  renderStatus,
+  onStatusChange,
 }: {
   code: string;
   language: string;
   previewUrl?: string | null;
+  registry: CanvasPreviewRegistry;
+  renderStatus?: (result: CanvasPreviewRenderResult) => React.ReactNode;
+  onStatusChange?: (status: CanvasPreviewStatus) => void;
 }) {
+  const [renderResult, setRenderResult] = useState<CanvasPreviewRenderResult | null>(null);
+
+  useEffect(() => {
+    if (previewUrl) {
+      // URL-served previews bypass the registry pipeline entirely.
+      return;
+    }
+    let cancelled = false;
+    const artifact: CanvasPreviewArtifact = { language, content: code };
+    const adapter = registry.resolve(artifact);
+    if (!adapter) {
+      setRenderResult(null);
+      return;
+    }
+    void adapter
+      .render(artifact)
+      .then((result) => {
+        if (!cancelled) setRenderResult(result);
+      })
+      .catch(() => {
+        // Adapters never throw by contract; a hostile one still must not
+        // break the pane — fall back to the plain code block.
+        if (!cancelled) setRenderResult(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [code, language, previewUrl, registry]);
+
+  useEffect(() => {
+    if (!renderResult) return;
+    if (renderResult.status === 'ready') onStatusChange?.('ready');
+    else if (renderResult.status === 'compiling') onStatusChange?.('compiling');
+    else if (renderResult.status === 'error') onStatusChange?.('error');
+    else onStatusChange?.('idle');
+  }, [renderResult, onStatusChange]);
+
   if (previewUrl) {
     return <iframe className="zv-canvas-code-preview" title="HTML preview" sandbox="allow-scripts allow-same-origin" src={previewUrl} />;
   }
-  const normalizedLanguage = language.toLowerCase();
-  if (normalizedLanguage === 'html' || normalizedLanguage === 'htm') {
-    return <iframe className="zv-canvas-code-preview" title="HTML preview" sandbox="allow-scripts" srcDoc={code} />;
+  if (renderResult && (renderResult.status === 'error' || renderResult.status === 'compiling')) {
+    return renderStatus ? renderStatus(renderResult) : null;
   }
-  if (normalizedLanguage === 'css') {
-    return <iframe className="zv-canvas-code-preview" title="CSS preview" sandbox="" srcDoc={`<!doctype html><html><head><style>${code}</style></head><body><main><h1>CSS preview</h1><p>Styles are rendered in an isolated document.</p><button>Example button</button></main></body></html>`} />;
+  if (!renderResult || renderResult.status !== 'ready') {
+    return null;
   }
-  if (normalizedLanguage === 'tsx' || normalizedLanguage === 'jsx' || normalizedLanguage === 'react') {
-    return <div className="zv-canvas-runner-placeholder" role="status"><strong>React preview unavailable</strong><p>A governed browser compiler is not connected to this workspace.</p></div>;
+  if (renderResult.modality === 'iframe-srcdoc' || renderResult.modality === 'sandbox-runner') {
+    const html = typeof renderResult.html === 'string' ? renderResult.html : '';
+    return (
+      <iframe
+        className="zv-canvas-code-preview"
+        title={renderResult.modality === 'sandbox-runner' ? 'Sandbox runner preview' : 'HTML preview'}
+        sandbox="allow-scripts"
+        srcDoc={injectCanvasTelemetryAgent(html)}
+      />
+    );
   }
+  // 'markdown' modality: the markdown tab already renders markdown live and
+  // the editor pane keeps the read-only code block rendered below this pane.
   return null;
 }
 
@@ -1028,6 +1166,12 @@ export function ZavorthControlCanvasPanel({
   isMicroInputOpen: controlledMicroInputOpen,
   onToggleMicroInput,
   onClearSelection,
+  codeSyncDelayMs,
+  renderPreviewStatus,
+  onPreviewStatusChange,
+  // Accepted for composition-root wiring only; the controller attachment is
+  // owned by the runtime bridge lane.
+  runtimeBridge,
 }: ZavorthControlCanvasPanelProps) {
   const studioPtTranslations: Record<string, string> = {
     'studio.title': 'Bancada Zavorth Studio',
@@ -2402,10 +2546,145 @@ export function ZavorthControlCanvasPanel({
   }, [controlledActiveDoc, selectedDocId, documents]);
 
   // Code & Markdown content states
-  const [localCode, setLocalCode] = useState<string>(
+  const initialCodeValue =
     controlledCodeContent !== undefined
       ? controlledCodeContent
-      : activeDoc?.content || '// Welcome to Zavorth Canvas Code Workspace\nexport function executeTask() {\n  return "Canvas Active";\n}\n'
+      : activeDoc?.content || '// Welcome to Zavorth Canvas Code Workspace\nexport function executeTask() {\n  return "Canvas Active";\n}\n';
+  const [localCode, setLocalCode] = useState<string>(initialCodeValue);
+  // Debounced mirror of localCode feeding the preview and the persistence
+  // callbacks: typing stays instant while the preview re-renders once per
+  // edit burst instead of once per keystroke.
+  const [debouncedCode, setDebouncedCode] = useState<string>(initialCodeValue);
+
+  /**
+   * Latest sink targets for the debounce gate. The gate instance lives for
+   * the whole delay configuration, so the sink reads the CURRENT callbacks
+   * and active document id through this ref on every flush — no stale
+   * closures, no lost edits on document switches.
+   */
+  const codeSyncSinkRef = useRef<{
+    onCodeChange?: (newCode: string) => void;
+    onDocumentContentChange?: (docId: string, newContent: string) => void;
+    activeDocId: string | null;
+  }>({
+    onCodeChange,
+    onDocumentContentChange,
+    activeDocId: activeDoc?.id ?? null,
+  });
+  codeSyncSinkRef.current = {
+    onCodeChange,
+    onDocumentContentChange,
+    activeDocId: activeDoc?.id ?? null,
+  };
+
+  const codeSyncGate = useMemo(
+    () =>
+      new CodeSyncGate(
+        (next: string) => {
+          setDebouncedCode(next);
+          const { onCodeChange: propagateCodeChange, onDocumentContentChange: propagateDocContent, activeDocId } =
+            codeSyncSinkRef.current;
+          propagateCodeChange?.(next);
+          if (activeDocId) {
+            propagateDocContent?.(activeDocId, next);
+          }
+        },
+        { delayMs: codeSyncDelayMs },
+      ),
+    // A new gate is built only when the debounce window itself changes; the
+    // sink always targets the latest callbacks/doc through the ref above.
+    [codeSyncDelayMs],
+  );
+
+  // Flush pending edits on unmount (and if the gate is ever replaced) so the
+  // last edit burst is never silently dropped.
+  useEffect(() => {
+    return () => {
+      codeSyncGate.flush();
+    };
+  }, [codeSyncGate]);
+
+  // Live dirty state: the debounced buffer vs the active document's
+  // persisted baseline (doc.content). The callbacks behind that baseline
+  // fire only after the gate flushes, so the dot tracks what persistence
+  // has actually seen.
+  const isActiveDocDirty = activeDoc ? debouncedCode !== activeDoc.content : false;
+
+  /**
+   * Preview adapter registry: static markup (html/htm/css/svg/xml) renders
+   * as iframe srcDoc, markdown resolves to the host-owned renderer, and
+   * everything else (ts, tsx, js, ...) falls through to the sandbox runner,
+   * which POSTs to the governed preview-code route — mirroring the exact
+   * fetch/headers/response shape used by the onExecuteCode default path.
+   */
+  const previewRegistry = useMemo(() => {
+    const registry = new CanvasPreviewRegistry();
+    registry.register(new StaticMarkupPreviewAdapter(['html', 'htm', 'css', 'svg', 'xml']));
+    registry.register(new MarkdownPreviewAdapter(['md', 'markdown']));
+    const sandboxRunPort: ICanvasSandboxRunPort = {
+      async run({ code, languageToken }) {
+        try {
+          const response = await fetch('/api/web/canvas/workspace', {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'preview-code',
+              code,
+              language: languageToken,
+              requestedBy: currentUser,
+            }),
+          });
+          const payload = (await response.json()) as {
+            ok?: boolean;
+            result?: {
+              status?: string;
+              summary?: string;
+              details?: string[];
+            };
+            error?: string;
+          };
+          if (!response.ok || payload.ok !== true) {
+            return {
+              ok: false,
+              stdout: '',
+              stderr: payload.error || payload.result?.summary || 'Sandbox preview blocked.',
+              exitCode: 2,
+            };
+          }
+          const details = Array.isArray(payload.result?.details) ? payload.result.details : [];
+          return {
+            ok: true,
+            stdout: [payload.result?.summary, ...details].filter(Boolean).join('\n'),
+            stderr: '',
+            exitCode: payload.result?.status === 'ready' ? 0 : 2,
+          };
+        } catch (error: unknown) {
+          return {
+            ok: false,
+            stdout: '',
+            stderr: error instanceof Error ? error.message : String(error),
+            exitCode: 2,
+          };
+        }
+      },
+    };
+    registry.registerFallback(new SandboxRunnerPreviewAdapter(sandboxRunPort));
+    return registry;
+  }, [currentUser]);
+
+  // Preview compile status surface: transitions are forwarded to the host
+  // through onPreviewStatusChange; the state itself is the headless flag a
+  // later status surface (renderPreviewStatus consumers) observes.
+  const [previewCompileStatus, setPreviewCompileStatus] = useState<CanvasPreviewStatus>('idle');
+  const previewStatusRef = useRef<CanvasPreviewStatus>('idle');
+  const handlePreviewStatusChange = useCallback(
+    (next: CanvasPreviewStatus) => {
+      if (previewStatusRef.current === next) return;
+      previewStatusRef.current = next;
+      setPreviewCompileStatus(next);
+      onPreviewStatusChange?.(next);
+    },
+    [onPreviewStatusChange],
   );
 
   const [localMarkdown, setLocalMarkdown] = useState<string>(
@@ -2454,8 +2733,10 @@ export function ZavorthControlCanvasPanel({
   useEffect(() => {
     if (controlledCodeContent !== undefined) {
       setLocalCode(controlledCodeContent);
+      setDebouncedCode(controlledCodeContent);
     } else if (activeDoc?.content !== undefined) {
       setLocalCode(activeDoc.content);
+      setDebouncedCode(activeDoc.content);
     }
   }, [controlledCodeContent, activeDoc]);
 
@@ -2519,11 +2800,16 @@ export function ZavorthControlCanvasPanel({
 
   // Document selection
   const handleSelectDocument = (docId: string) => {
+    // Flush BEFORE the active document changes so pending edits land on the
+    // document they were typed into — the sink reports through the ref,
+    // which still points at the outgoing document id.
+    codeSyncGate.flush();
     setSelectedDocId(docId);
     onSelectDocument?.(docId);
     const targetDoc = documents.find((d) => d.id === docId);
     if (targetDoc) {
       setLocalCode(targetDoc.content);
+      setDebouncedCode(targetDoc.content);
     }
   };
 
@@ -2532,13 +2818,12 @@ export function ZavorthControlCanvasPanel({
     onCloseDocument?.(docId);
   };
 
-  // Code change
+  // Code change: typing updates the editor instantly; the preview and the
+  // persistence callbacks (onCodeChange / onDocumentContentChange) fire
+  // once per edit burst through the debounce gate.
   const handleCodeChange = (newCode: string) => {
     setLocalCode(newCode);
-    onCodeChange?.(newCode);
-    if (activeDoc) {
-      onDocumentContentChange?.(activeDoc.id, newCode);
-    }
+    codeSyncGate.schedule(newCode);
   };
 
   // Markdown change
@@ -2681,6 +2966,7 @@ export function ZavorthControlCanvasPanel({
       data-active-tab={currentTab}
       data-view-mode={currentViewMode}
       data-canvas-root="true"
+      data-canvas-preview-status={previewCompileStatus}
       ref={containerRef}
     >
       {/* Canvas Top Bar (Unified Single Bar - 48px Height) */}
@@ -3047,6 +3333,12 @@ export function ZavorthControlCanvasPanel({
         <div className="zv-canvas-doc-bar" role="tablist" aria-label="Open Documents">
           {documents.map((doc) => {
             const isSelected = activeDoc?.id === doc.id;
+            // The active tab reflects the LIVE dirty state (debounced buffer
+            // vs the document's persisted baseline); other tabs keep their
+            // declared flag. CanvasActiveDocument is merged, not retyped.
+            const renderedDoc: CanvasActiveDocument = isSelected
+              ? { ...doc, isDirty: doc.isDirty || isActiveDocDirty }
+              : doc;
             return (
               <div
                 key={doc.id}
@@ -3059,7 +3351,7 @@ export function ZavorthControlCanvasPanel({
                 <span className="zv-canvas-doc-title" title={doc.filePath || doc.title}>
                   {doc.title || doc.filename || 'untitled'}
                 </span>
-                {doc.isDirty ? <span className="zv-canvas-dirty-dot" title="Unsaved changes">●</span> : null}
+                {renderedDoc.isDirty ? <span className="zv-canvas-dirty-dot" title="Unsaved changes">●</span> : null}
                 {onCloseDocument ? (
                   <button
                     type="button"
@@ -3210,9 +3502,16 @@ export function ZavorthControlCanvasPanel({
                     </div>
 
                     <div className="zv-canvas-live-code-block">
-                      <CanvasSafeCodePreview code={localCode} language={activeDoc?.language || codeLanguage} previewUrl={previewUrl} />
+                      <CanvasSafeCodePreview
+                        code={debouncedCode}
+                        language={activeDoc?.language || codeLanguage}
+                        previewUrl={previewUrl}
+                        registry={previewRegistry}
+                        renderStatus={renderPreviewStatus}
+                        onStatusChange={handlePreviewStatusChange}
+                      />
                       <ZavorthControlCodeBlock
-                        code={localCode}
+                        code={debouncedCode}
                         language={activeDoc?.language || codeLanguage}
                         filename={activeDoc?.filename || diffFilename}
                         showLineNumbers={true}
@@ -3740,7 +4039,7 @@ export function ZavorthControlCanvasPanel({
                                     title={`Preview ${variant.label || variant.name || variant.id}`}
                                     sandbox="allow-scripts allow-same-origin"
                                     src={variant.previewUrl || previewUrl || undefined}
-                                    srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
+                                    srcDoc={(!variant.previewUrl && !previewUrl) ? injectCanvasTelemetryAgent(variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
                                   />
                                 </div>
                                 {mobileDeviceModel === 'iphone-17-pro' && (
@@ -3772,7 +4071,12 @@ export function ZavorthControlCanvasPanel({
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
                                   sandbox="allow-scripts allow-same-origin"
                                   src={variant.previewUrl || previewUrl || undefined}
-                                  srcDoc={(!variant.previewUrl && !previewUrl) ? (variant.codeContent || (variant as any).previewHtml || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)) : undefined}
+                                  srcDoc={(!variant.previewUrl && !previewUrl) ? injectCanvasTelemetryAgent(
+                                    variant.codeContent ||
+                                    (variant as CanvasVariantItem & { previewHtml?: string }).previewHtml ||
+                                    controlledCodeContent ||
+                                    buildDefaultCanvasHtml(isDarkMode)
+                                  ) : undefined}
                                 />
                                 {renderPinsLayer()}
                               </div>
@@ -3789,7 +4093,7 @@ export function ZavorthControlCanvasPanel({
                                   className="zv-canvas-variant-iframe"
                                   title={`Preview ${variant.label || variant.name || variant.id}`}
                                   sandbox="allow-scripts allow-same-origin"
-                                  srcDoc={variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode)}
+                                  srcDoc={injectCanvasTelemetryAgent(variant.codeContent || controlledCodeContent || buildDefaultCanvasHtml(isDarkMode))}
                                 />
                               )
                             )}

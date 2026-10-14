@@ -175,9 +175,10 @@ function perceptionControlFromSource(source: AnyRecord): AnyRecord | null {
   const zavorthControlProjection = source.zavorthControlProjection && typeof source.zavorthControlProjection === 'object'
     ? source.zavorthControlProjection as AnyRecord
     : {};
+  // zavorthControlProjection is always truthy (the empty-object fallback is
+  // an object), so the two operands that used to follow it were unreachable
+  // and — after TS falsiness narrowing — typed `never`.
   const projection = source.perceptionControl
-    || zavorthControlProjection
-    || zavorthControlProjection.perceptionControl
     || zavorthControlProjection
     || null;
   return projection && typeof projection === 'object' && !Array.isArray(projection)

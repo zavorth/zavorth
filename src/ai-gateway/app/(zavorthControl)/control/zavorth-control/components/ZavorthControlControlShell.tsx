@@ -29,6 +29,8 @@ import { ZavorthControlResizableSidebar } from './ZavorthControlResizableSidebar
 import { ExtensionSlotRenderer } from '@/shared/components/extensions/ExtensionSlotRenderer';
 import { logger } from '@/shared/utils/logger';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
+import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
+import type { CanvasRuntimeTelemetryBridge } from '../../../../../../domain/surface/canvas/index.js';
 
 export interface ZavorthControlModel {
   [key: string]: unknown;
@@ -55,7 +57,7 @@ interface ZavorthControlAgentTeamRole {
   actions: { previewCommand: string; inspectCommand: string };
 }
 
-interface ZavorthControlFocusedSectorViewModel {
+export interface ZavorthControlFocusedSectorViewModel {
   [key: string]: unknown;
   agentTeamCompiler?: {
     status: string;
@@ -143,6 +145,9 @@ export function renderZavorthControlFocusedSector({
   onApplyDiffPreview,
   onDemoteIntelligenceFabric,
   salesPackBusinessMode,
+  canvasPanelProps,
+  canvasRuntimeBridge,
+  onSelectSector,
 }: {
   activeSectorId: string;
   model: ZavorthControlModel;
@@ -151,6 +156,10 @@ export function renderZavorthControlFocusedSector({
   onApplyDiffPreview: (preview: ZavorthControlDiffPreview) => unknown;
   onDemoteIntelligenceFabric: (health: ZavorthControlFabricHealth) => unknown;
   salesPackBusinessMode?: ReturnType<typeof useZavorthControlSalesPackBusinessMode>;
+  /** Extra canvas panel props forwarded into the Studio Canvas mount. */
+  canvasPanelProps?: CanvasPanelProps;
+  /** Host-side telemetry bridge forwarded to the Studio Canvas mount. */
+  canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
   onSelectSector?: (sectorId: string) => void;
 }) {
   const agentTeamCompiler = viewModel.agentTeamCompiler;
@@ -182,6 +191,8 @@ export function renderZavorthControlFocusedSector({
             model={model}
             viewModel={viewModel}
             nexusWorkbench={nexusWorkbench}
+            canvasPanelProps={canvasPanelProps}
+            canvasRuntimeBridge={canvasRuntimeBridge}
           />
         </div>
       );
@@ -275,7 +286,17 @@ export function renderZavorthControlFocusedSector({
   }
 }
 
-export function ZavorthControlControlShell({ model = {} }: { model?: ZavorthControlModel }) {
+export function ZavorthControlControlShell({
+  model = {},
+  canvasPanelProps,
+  canvasRuntimeBridge,
+}: {
+  model?: ZavorthControlModel;
+  /** Extra canvas panel props forwarded into the Studio Canvas mount. */
+  canvasPanelProps?: CanvasPanelProps;
+  /** Host-side telemetry bridge forwarded into the Studio Canvas mount. */
+  canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
+}) {
   const [activeSectorId, setActiveSectorId] = useState("chat");
   const handleSelectSector = (sectorId: string) => {
     setActiveSectorId(sectorId);
@@ -343,6 +364,8 @@ export function ZavorthControlControlShell({ model = {} }: { model?: ZavorthCont
         onApplyDiffPreview,
         onDemoteIntelligenceFabric,
         salesPackBusinessMode,
+        canvasPanelProps,
+        canvasRuntimeBridge,
         onSelectSector: handleSelectSector,
       })}
       <ZavorthControlCommandPalette onAction={() => {}} />
