@@ -258,7 +258,7 @@ export async function runDoItWithMe(rawArgs: string[] = []): Promise<number> {
 }
 
 export async function runTrustPanel(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthTrustPanelService } = await import('../../../services/ZavorthTrustPanelService.js');
+  const { ZavorthTrustPanelService } = await import('../../../domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js');
   const service = new ZavorthTrustPanelService();
   const positionalQuery = rawArgs.filter((arg) => !arg.startsWith('--')).join(' ').trim();
   const snapshot = service.buildContract({

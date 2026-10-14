@@ -25,7 +25,7 @@ import {
 import {
   ZavorthTrustOverviewService,
   type ZavorthTrustOverviewSnapshot,
-} from '../../../../services/ZavorthTrustOverviewService.js';
+} from '../../../../domain/governance/infrastructure/attestation/ZavorthTrustOverviewService.js';
 
 
 

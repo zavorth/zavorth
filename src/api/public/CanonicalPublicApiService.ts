@@ -70,7 +70,7 @@ import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/Zav
 import { ZavorthProductizationProtectedRuntimeService } from '../../services/ZavorthProductizationProtectedRuntimeService.js';
 import { ZavorthVisualReceiptUxService } from '../../services/ZavorthVisualReceiptUxService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../services/ZavorthApprovalActionCardsUxService.js';
-import { ZavorthApprovalReceiptTrustUxService } from '../../services/ZavorthApprovalReceiptTrustUxService.js';
+import { ZavorthApprovalReceiptTrustUxService } from '../../domain/governance/infrastructure/attestation/ZavorthApprovalReceiptTrustUxService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from '../../services/ZavorthSubagentSkillLiveCompletionService.js';
 import { PublicRuntimeEventService } from '../../services/PublicRuntimeEventService.js';
 import type { PublicRuntimeEvent } from '../../contracts/public/events/sse.js';

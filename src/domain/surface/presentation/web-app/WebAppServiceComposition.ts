@@ -63,7 +63,7 @@ import { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePl
 import type { SharedSurfaceRuntime } from '../../../../orchestrator/SurfaceRuntime.js';
 import { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
 import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
-import { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { WebAppConversationService } from '../../../../services/WebAppConversationService.js';
 import { WebAppNodeRouteService } from '../../../../services/WebAppNodeRouteService.js';
 import { WebAppRuntimeRouteService } from './WebAppRuntimeRouteService.js';

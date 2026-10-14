@@ -43,7 +43,7 @@ export * from '../services/ZavorthContextRecoveryAssimilationService.js';
 export * from '../services/ZavorthToolOrchestrationVerificationService.js';
 export * from '../services/ZavorthCrossSurfaceRuntimeProjectionService.js';
 export * from '../services/ZavorthOperationalRolloutEvalService.js';
-export * from '../services/ZavorthUxRolloutEvidenceCanaryService.js';
+export * from '../domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.js';
 export * from '../services/ZavorthLiveCanaryExecutionAdapterReviewService.js';
 export * from '../services/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
 export * from '../services/ZavorthLiveCanaryControlledExecutorService.js';

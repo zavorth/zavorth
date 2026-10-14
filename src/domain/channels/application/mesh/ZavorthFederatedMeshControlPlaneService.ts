@@ -28,7 +28,7 @@ import { NodeCapabilityService } from '@zavorth/services/NodeCapabilityService.j
 import { NodeInvokeService } from '@zavorth/services/NodeInvokeService.js';
 import { NodePairingService } from '@zavorth/services/NodePairingService.js';
 import { NodeRegistryService } from '@zavorth/services/NodeRegistryService.js';
-import { TrustDecisionService, type TrustDecision } from '@zavorth/services/TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '@zavorth/domain/security/application/services/TrustDecisionService.js';
 export type FederatedMeshProfile =
   | 'local'
   | 'lan'

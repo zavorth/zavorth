@@ -4,7 +4,7 @@ import type { ZavorthWatchModeControlPlaneService } from '../../../../services/Z
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ComputerUseWatchModePolicyFileService } from '../../../../services/ComputerUseWatchModePolicyFileService.js';
 import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
-import { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import { tService } from '../../../../i18n/services.js';
 

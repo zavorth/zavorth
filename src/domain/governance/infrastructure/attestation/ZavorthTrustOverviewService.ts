@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import type { ZavorthGovernanceControlPlaneSnapshot } from './ZavorthGovernanceControlPlaneService.js';
 import { ZavorthGovernanceControlPlaneService } from './ZavorthGovernanceControlPlaneService.js';
 import type { ZavorthTenantGovernanceEntry, ZavorthTenantGovernanceSnapshot } from './ZavorthTenantGovernanceService.js';

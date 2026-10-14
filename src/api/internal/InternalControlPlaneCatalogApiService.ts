@@ -4,7 +4,7 @@ import {
   type ZavorthControlPlaneCatalogSnapshot,
 } from '../../domain/observability/infrastructure/control-plane/ZavorthControlPlaneCatalogService.js';
 import type { ZavorthOperationalOverviewService } from '../../services/ZavorthOperationalOverviewService.js';
-import type { ZavorthTrustOverviewService } from '../../services/ZavorthTrustOverviewService.js';
+import type { ZavorthTrustOverviewService } from '../../domain/governance/infrastructure/attestation/ZavorthTrustOverviewService.js';
 import type { ZavorthProductOverviewService } from '../../services/ZavorthProductOverviewService.js';
 import type { OverviewServiceLike } from '../../domain/observability/infrastructure/control-plane/ZavorthControlPlaneCatalogService.js';
 

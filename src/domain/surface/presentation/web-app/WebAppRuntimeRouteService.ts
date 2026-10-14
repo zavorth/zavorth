@@ -29,7 +29,7 @@ import type { CanonicalPublicApiService } from '../../../../api/public/Canonical
 import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
+import type { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
 import type { CompanionControlService } from '../../../../services/CompanionControlService.js';
 import type { TaskResourceImpact } from '../../../../contracts/TaskResourcePlannerContract.js';

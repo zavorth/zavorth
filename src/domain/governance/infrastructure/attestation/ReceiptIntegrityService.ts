@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ZavorthVisualReceiptContract } from '../contracts/ZavorthVisualReceiptContract.js';
+import type { ZavorthVisualReceiptContract } from '../../../../contracts/ZavorthVisualReceiptContract.js';
 
 export type ReceiptIntegrity = {
   algorithm: 'sha256';

@@ -1,16 +1,16 @@
 import type {
   ChannelMeshSnapshot,
-} from '../contracts/ChannelMeshContract.js';
-import type { ProviderChannelSmokeProofSnapshot } from '../contracts/ProviderChannelSmokeProofContract.js';
+} from '../../../../contracts/ChannelMeshContract.js';
+import type { ProviderChannelSmokeProofSnapshot } from '../../../../contracts/ProviderChannelSmokeProofContract.js';
 import {
   ZAVORTH_LIVE_READINESS_EVIDENCE_PROOF_PACK_CONTRACT_VERSION,
   type ZavorthLiveReadinessEvidenceEntry,
   type ZavorthLiveReadinessOperationalClosure,
   type ZavorthLiveReadinessEvidenceProofPackSnapshot,
   type ZavorthLiveReadinessEvidenceStatus,
-} from '../contracts/ZavorthLiveReadinessEvidenceProofPackContract.js';
-import type { ZavorthTerminalBackendSnapshot } from '../contracts/ZavorthTerminalBackendsContract.js';
-import type { ZavorthProviderReadinessMatrixSnapshot } from '../contracts/ZavorthProviderReadinessMatrixContract.js';
+} from '../../../../contracts/ZavorthLiveReadinessEvidenceProofPackContract.js';
+import type { ZavorthTerminalBackendSnapshot } from '../../../../contracts/ZavorthTerminalBackendsContract.js';
+import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
 import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
 import type { CanonicalPublicApiRuntime } from '../api/public/canonical-public-api/types.js';
 import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';

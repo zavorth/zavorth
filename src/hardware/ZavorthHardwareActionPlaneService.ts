@@ -11,7 +11,7 @@ import { HomeAssistantBridge } from '../tool-runtime/tools/iot/HomeAssistantBrid
 
 import { MQTTPublisher } from '../tool-runtime/tools/iot/MQTTPublisher.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService, type TrustDecision } from '@zavorth/services/TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '@zavorth/domain/security/application/services/TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from '@zavorth/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 export type HardwareProviderId =
   | 'home-assistant'

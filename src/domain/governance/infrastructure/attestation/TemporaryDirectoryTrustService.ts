@@ -2,11 +2,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
-import { SecurityAuditLogger } from './SecurityAuditLogger.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import { LogRepository } from '../../../../storage/LogRepository.js';
+import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 
 export interface TemporaryDirectoryTrust {
   trustId: string;

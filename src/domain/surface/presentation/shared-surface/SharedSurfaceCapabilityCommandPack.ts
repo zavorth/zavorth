@@ -6,7 +6,7 @@ import type { CapabilityLifecycleService, CapabilityApprovalScope } from '../../
 import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { ZavorthApprovalScope } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
-import { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import {
   buildReportSurfaceResponse,

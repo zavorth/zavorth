@@ -1,4 +1,4 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike';
 
 import * as http from 'http';
 import path from 'path';
@@ -9,12 +9,12 @@ import { TemporaryDirectoryTrustService } from './TemporaryDirectoryTrustService
 import { PtySessionService } from '../domain/surface/infrastructure/terminal/PtySessionService.js';
 import { PtySessionApprovalService } from '../domain/surface/infrastructure/terminal/PtySessionApprovalService.js';
 import { PtyInputApprovalService } from '../domain/surface/infrastructure/terminal/PtyInputApprovalService.js';
-import { Database } from '../storage/Database.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { Database } from '../../../../storage/Database.js';
+import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 
 import * as schemas from '../domain/validation/controlSchemas.js';
 import { GrantVaultSqliteStore } from './approval/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../domain/governance/infrastructure/trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../../infrastructure/trust/TrustLedgerService.js';
 import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';

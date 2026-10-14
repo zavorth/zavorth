@@ -10,7 +10,7 @@ import {
   WorkspaceMcpSessionRoots,
   type McpSessionBindingProvider,
 } from './WorkspaceMcpSessionRoots.js';
-import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { WorkspaceWriteApprovalService } from '../../../../services/WorkspaceWriteApprovalService.js';
 import { Database } from '../../../../storage/Database.js';
@@ -262,7 +262,7 @@ function resolveAndValidatePathForMcp(
     checkBlocklist(realTarget);
 
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { TemporaryDirectoryTrustService } = require('../../../../services/TemporaryDirectoryTrustService.js');
+    const { TemporaryDirectoryTrustService } = require('../../../../domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService.js');
     const tmpTrustService = TemporaryDirectoryTrustService.getInstance();
     const checkResult = tmpTrustService.checkPathAccess(sessionId, workspaceRoot, realTarget, operation);
 
