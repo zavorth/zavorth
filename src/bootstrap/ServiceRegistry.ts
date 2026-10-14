@@ -45,17 +45,17 @@ export class ServiceRegistry {
   public static resolve<T extends object>(token: ServiceToken<T>): T {
     this.validateToken(token);
     return new Proxy({} as T, {
-      get: (_target, prop, receiver) => {
+      get: (_target, prop) => {
         const currentInstance = ServiceRegistry.get(token);
-        const value = Reflect.get(currentInstance as object, prop, receiver);
+        const value = Reflect.get(currentInstance as object, prop, currentInstance);
         if (typeof value === 'function') {
           return (value as Function).bind(currentInstance);
         }
         return value;
       },
-      set: (_target, prop, value, receiver) => {
+      set: (_target, prop, value) => {
         const currentInstance = ServiceRegistry.get(token);
-        return Reflect.set(currentInstance as object, prop, value, receiver);
+        return Reflect.set(currentInstance as object, prop, value, currentInstance);
       },
       has: (_target, prop) => {
         const currentInstance = ServiceRegistry.get(token);
@@ -67,7 +67,11 @@ export class ServiceRegistry {
   public static async hotSwap<T>(
     token: ServiceToken<T>,
     nextInstance: T,
-  ): Promise<{ previousInstance: T | null; rollback: () => Promise<void> }> {
+  ): Promise<{
+    previousInstance: T | null;
+    rollback: () => Promise<void>;
+    commit: () => Promise<void>;
+  }> {
     this.validateToken(token);
     if (nextInstance === undefined || nextInstance === null) {
       throw new Error(`Cannot hotSwap null or undefined instance for service "${token.description}".`);
@@ -84,14 +88,6 @@ export class ServiceRegistry {
 
     const previous = (this.services.get(token.id) as T) ?? null;
 
-    if (previous && typeof (previous as { dispose?: () => unknown }).dispose === 'function') {
-      try {
-        await Promise.resolve((previous as { dispose: () => unknown }).dispose());
-      } catch (err: unknown) {
-        logger.warn(`[ServiceRegistry] Teardown warning on previous instance of "${token.description}":`, err);
-      }
-    }
-
     if (previous !== null) {
       const history = this.hotSwapHistory.get(token.id) || [];
       history.push(previous);
@@ -103,7 +99,24 @@ export class ServiceRegistry {
 
     logger.info(`[ServiceRegistry] Hot-swapped instance for service "${token.description}"`);
 
+    const commit = async () => {
+      if (previous && typeof (previous as { dispose?: () => unknown }).dispose === 'function') {
+        try {
+          await Promise.resolve((previous as { dispose: () => unknown }).dispose());
+        } catch (err: unknown) {
+          logger.warn(`[ServiceRegistry] Teardown warning on consolidated instance of "${token.description}":`, err);
+        }
+      }
+    };
+
     const rollback = async () => {
+      if (nextInstance && typeof (nextInstance as { dispose?: () => unknown }).dispose === 'function') {
+        try {
+          await Promise.resolve((nextInstance as { dispose: () => unknown }).dispose());
+        } catch (err: unknown) {
+          logger.warn(`[ServiceRegistry] Teardown warning on rejected instance of "${token.description}":`, err);
+        }
+      }
       if (previous !== null) {
         this.services.set(token.id, previous);
         logger.info(`[ServiceRegistry] Rolled back hot-swap for service "${token.description}"`);
@@ -113,18 +126,26 @@ export class ServiceRegistry {
       }
     };
 
-    return { previousInstance: previous, rollback };
+    return { previousInstance: previous, rollback, commit };
   }
 
-  public static register<T>(token: ServiceToken<T>, instance: T): void {
+  public static register<T>(
+    token: ServiceToken<T>,
+    instance: T,
+    options?: { allowOverride?: boolean },
+  ): void {
     this.validateToken(token);
     if (instance === undefined || instance === null) {
       throw new Error(`Cannot register null or undefined instance for service "${token.description}".`);
     }
-    if (this.services.has(token.id) || this.factories.has(token.id)) {
+    if ((this.services.has(token.id) || this.factories.has(token.id)) && !options?.allowOverride) {
       throw new Error(`Duplicate service registration: Service "${token.description}" is already registered.`);
     }
     this.services.set(token.id, instance);
+  }
+
+  public static registerOrReplace<T>(token: ServiceToken<T>, instance: T): void {
+    this.register(token, instance, { allowOverride: true });
   }
 
   public static registerFactory<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {

@@ -309,7 +309,12 @@ export class NaturalCapabilityDiscoveryService {
         confidence: confidenceFromScore(candidate.score),
         nextSafeAction: this.nextSafeActionFor(candidate),
       }));
-    const recommendedToolNames = Array.from(new Set(recommendations.flatMap((entry) => entry.toolIds))).slice(0, 18);
+    const recommendedToolNames = Array.from(
+      new Set([
+        ...TIER_0_INTRINSIC_META_TOOLS,
+        ...recommendations.flatMap((entry) => entry.toolIds),
+      ]),
+    ).slice(0, 24);
     const groups = Array.from(new Set(recommendations.flatMap((entry) => entry.groups))).slice(0, 8);
     const highestRisk = maxRisk(recommendations.map((entry) => entry.risk));
     const confidence = recommendations.length === 0

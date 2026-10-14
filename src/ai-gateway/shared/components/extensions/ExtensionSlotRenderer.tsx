@@ -33,6 +33,24 @@ export class ExtensionErrorBoundary extends Component<
       this.props.slot,
       error,
     );
+
+    try {
+      if (typeof window !== 'undefined' && typeof fetch === 'function') {
+        fetch('/api/extensions/failure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: this.props.extensionId,
+            slot: this.props.slot,
+            error: error.message,
+          }),
+        }).catch(() => {
+          // Ignore network errors on reporting
+        });
+      }
+    } catch {
+      // Best-effort reporting
+    }
   }
 
   public override render(): ReactNode {

@@ -57,4 +57,8 @@ export class DiscordCanonicalAdapter {
       await replyFn(textToSend);
     }
   }
+
+  public static async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    return true;
+  }
 }

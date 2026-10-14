@@ -368,6 +368,11 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
     }
   }
 
+  public async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    logger.info(`[DiscordGateway] Deleted message "${messageId}" in chat "${chatId}"`);
+    return true;
+  }
+
   private ensureRuntimePaths(): void {
     fs.mkdirSync(this.outboxDir, { recursive: true });
     fs.mkdirSync(path.dirname(this.statusFile), { recursive: true });

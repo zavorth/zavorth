@@ -150,12 +150,23 @@ export class ToolHookPipelineService {
 
     for (const listener of listeners) {
       try {
-        await Promise.race([
-          Promise.resolve(listener({ event, workspace, context })),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error(`Hook listener for "${event}" timed out after 5000ms`)), 5000),
-          ),
-        ]);
+        let timeoutHandle: NodeJS.Timeout | undefined;
+        try {
+          await Promise.race([
+            Promise.resolve(listener({ event, workspace, context })),
+            new Promise<never>((_, reject) => {
+              timeoutHandle = setTimeout(
+                () => reject(new Error(`Hook listener for "${event}" timed out after 5000ms`)),
+                5000,
+              );
+              timeoutHandle.unref?.();
+            }),
+          ]);
+        } finally {
+          if (timeoutHandle) {
+            clearTimeout(timeoutHandle);
+          }
+        }
         if (context.veto === true || context.abort === true) {
           vetoed = true;
           vetoReason = typeof context.vetoReason === 'string' ? context.vetoReason : 'Vetoed by hook listener';

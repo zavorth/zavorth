@@ -8,6 +8,7 @@ import { SearchField } from '@/components/ui/search-field'
 import { Tip } from '@/components/ui/tooltip'
 import { translateNow } from '@/i18n'
 import { cn } from '@/lib/utils'
+import { ExtensionSlotRenderer } from '@/components/extensions/ExtensionSlotRenderer'
 
 import { OVERLAY_TOP_CLEARANCE, OverlayView } from './overlay-view'
 
@@ -54,6 +55,7 @@ export function Panel({
       rootClassName={cn('flex h-full w-full flex-col', className)}
     >
       {children}
+      <ExtensionSlotRenderer slot="desktop.modal" />
     </OverlayView>
   )
 }

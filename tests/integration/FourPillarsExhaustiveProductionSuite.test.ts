@@ -19,6 +19,7 @@ import { UiExtensionRegistry } from '../../src/services/ui-extensions/UiExtensio
 import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
 import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus.js';
 import { getUnifiedApprovalHarness } from '../../src/services/approval/UnifiedApprovalHarnessService.js';
+import { NaturalCapabilityDiscoveryService } from '../../src/domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
 import type { GatewayChannelAdapter } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
 
 describe('Four Pillars Exhaustive Production Integration Suite', () => {
@@ -259,13 +260,14 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     });
 
     // Emit UI Extension failure during canary observation window
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       bus.publish('ui:extension_failed', {
         id: 'test-extension-widget',
         slot: 'desktop.card',
         error: 'Critical canvas rendering failure: uncaught WebGL context lost',
       });
     }, 50);
+    if (typeof timer.unref === 'function') timer.unref();
 
     const result = await canaryPromise;
     expect(result.passed).toBe(false);
@@ -276,8 +278,9 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
   });
 
   // Scenario 6: Universal ServiceRegistry Hot-Swap with Transparent Dynamic Proxy
-  it('Scenario 6: ServiceRegistry.resolve returns live ES Proxy that seamlessly tracks hotSwap', async () => {
+  it('Scenario 6: ServiceRegistry.resolve returns live ES Proxy that seamlessly tracks hotSwap and private fields', async () => {
     interface IGreetingService {
+      readonly secret: string;
       greet(name: string): string;
       healthcheck?(): boolean;
       dispose?(): void;
@@ -286,6 +289,12 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     const GreetingToken = registerDynamicToken<IGreetingService>('app:greeting-service');
 
     class InitialGreetingService implements IGreetingService {
+      readonly #salt = 'sovereign-salt-v1';
+
+      public get secret(): string {
+        return this.#salt;
+      }
+
       public greet(name: string): string {
         return `Hello, ${name} (v1)`;
       }
@@ -295,6 +304,12 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     }
 
     class UpgradedGreetingService implements IGreetingService {
+      readonly #salt = 'sovereign-salt-v2';
+
+      public get secret(): string {
+        return this.#salt;
+      }
+
       public greet(name: string): string {
         return `Greetings, ${name} (v2 sovereign)`;
       }
@@ -308,9 +323,11 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     // Consumer receives the transparent live proxy
     const proxyService = ServiceRegistry.resolve(GreetingToken);
     expect(proxyService.greet('Zavorth')).toBe('Hello, Zavorth (v1)');
+    // Access getter with private field without receiver error
+    expect(proxyService.secret).toBe('sovereign-salt-v1');
 
     // Hot-swap instance to v2 at runtime
-    const { previousInstance, rollback } = await ServiceRegistry.hotSwap(
+    const { previousInstance, rollback, commit } = await ServiceRegistry.hotSwap(
       GreetingToken,
       new UpgradedGreetingService(),
     );
@@ -318,10 +335,17 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
 
     // The SAME proxy reference immediately delegates to the new instance
     expect(proxyService.greet('Zavorth')).toBe('Greetings, Zavorth (v2 sovereign)');
+    expect(proxyService.secret).toBe('sovereign-salt-v2');
 
     // Rollback restoring previous instance
     await rollback();
     expect(proxyService.greet('Zavorth')).toBe('Hello, Zavorth (v1)');
+    expect(proxyService.secret).toBe('sovereign-salt-v1');
+
+    // Test commit swap
+    const swap2 = await ServiceRegistry.hotSwap(GreetingToken, new UpgradedGreetingService());
+    await swap2.commit();
+    expect(proxyService.greet('Zavorth')).toBe('Greetings, Zavorth (v2 sovereign)');
   });
 
   // Scenario 7: UI Extension Registration, Containment, and Lifecycle Publication
@@ -404,5 +428,37 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     expect(vetoResult.ok).toBe(false);
     expect(vetoResult.vetoed).toBe(true);
     expect(vetoResult.vetoReason).toContain('sovereign policy guard');
+  });
+
+  // Scenario 9: Language-Agnostic Inclusion of Tier-0 Intrinsic Meta-Tools
+  it('Scenario 9: NaturalCapabilityDiscoveryService always includes Tier-0 Intrinsic Meta-Tools regardless of prompt language or phrasing', () => {
+    const discovery = new NaturalCapabilityDiscoveryService();
+
+    // 1. Casual Portuguese query without technical keywords
+    const ptResult = discovery.discover({
+      text: 'Você ainda tem acesso para rodar comandos no meu computador sem pedir permissão?',
+      surface: 'desktop',
+    });
+    expect(ptResult.recommendedToolNames).toEqual(
+      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod_preview']),
+    );
+
+    // 2. Casual non-technical greeting
+    const casualResult = discovery.discover({
+      text: 'Olá bom dia, como você está hoje?',
+      surface: 'conversation',
+    });
+    expect(casualResult.recommendedToolNames).toEqual(
+      expect.arrayContaining(['system_introspect', 'system_config']),
+    );
+
+    // 3. Colloquial English query
+    const enResult = discovery.discover({
+      text: 'Can you show me what you know about yourself and modify your config?',
+      surface: 'cli',
+    });
+    expect(enResult.recommendedToolNames).toEqual(
+      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod_preview', 'selfmod_apply']),
+    );
   });
 });

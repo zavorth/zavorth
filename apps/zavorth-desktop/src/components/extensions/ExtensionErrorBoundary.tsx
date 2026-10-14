@@ -33,6 +33,21 @@ export class ExtensionErrorBoundary extends Component<
       this.props.slot,
       error,
     );
+
+    try {
+      if (typeof window !== 'undefined') {
+        const desktopIpc = (window as unknown as { zavorthDesktop?: { send?: (ch: string, payload: unknown) => void } }).zavorthDesktop;
+        if (desktopIpc?.send) {
+          desktopIpc.send('ui:extension_failed', {
+            id: this.props.extensionId,
+            slot: this.props.slot,
+            error: error.message,
+          });
+        }
+      }
+    } catch {
+      // IPC dispatch is best-effort
+    }
   }
 
   public override render(): ReactNode {
