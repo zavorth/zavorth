@@ -3,7 +3,7 @@ import { requireManagementAuth } from '@/lib/api/requireManagementAuth';
 import {
   attachSystemLifecycleStream,
   readRecentLifecycleJournalEvents,
-} from '../../../../../../services/lifecycle/SystemLifecycleStreamService.js';
+} from '../../../../../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
 
 const KEEP_ALIVE_MS = 15_000;
 const DEFAULT_REPLAY_LIMIT = 25;

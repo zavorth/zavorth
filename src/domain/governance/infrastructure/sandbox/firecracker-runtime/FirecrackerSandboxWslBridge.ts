@@ -1,10 +1,10 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import type { ChildProcess } from 'child_process';
-import { config } from '../../../config/index.js';
+import { config } from '../../../../config/index.js';
 import { execNativeCommandSync, spawnNativeCommand } from '../../../core/CommandSpawn.js';
-import type { SandboxRequest, SandboxResult } from '../ISandboxRuntime.js';
-import { logger } from '../../../logger.js';
+import type { SandboxRequest, SandboxResult } from '../../../../services/ISandboxRuntime.js';
+import { logger } from '../../../../logger.js';
 import {
 buildWslBaseArgs,
   buildWslEnvParts,
@@ -16,7 +16,7 @@ buildWslBaseArgs,
   toRequiredWslPath,
   type FirecrackerSandboxStatus,
 } from './FirecrackerSandboxEnvironment.js';
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type WslBridgeReadyEnvelope = {
   event: 'ready';

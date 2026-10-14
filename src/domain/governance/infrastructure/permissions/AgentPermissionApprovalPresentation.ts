@@ -12,26 +12,26 @@ import {
   type SurfaceResponse,
   type SurfaceResponseAction,
   type SurfaceRenderTarget,
-} from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { renderSurfaceResponseForTarget } from '../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
+} from '../../../surface/application/surface-response/SurfaceResponseContract.js';
+import { renderSurfaceResponseForTarget } from '../../../surface/application/surface-response/SurfaceResponseRenderers.js';
 import {
   resolveSurfaceProfileForChannel,
   type SurfaceProfile,
-} from '../../domain/surface/application/surface-affordance/index.js';
+} from '../../../surface/application/surface-affordance/index.js';
 import {
   SEMANTIC_CARD_CONTRACT_VERSION,
   projectSemanticCard,
   type ProjectedSurfaceMessage,
   type SemanticCard,
-} from '../../domain/surface/application/surface-projection/index.js';
+} from '../../../surface/application/surface-projection/index.js';
 import {
   AGENT_PERMISSION_CHOICES,
   type AgentPermissionChoice,
-} from '../../contracts/permission/AgentPermissionContract.js';
+} from '../../../../contracts/permission/AgentPermissionContract.js';
 import {
   formatChannelApprovalString,
   type ChannelApprovalMessageKey,
-} from '../localization/channelApprovalStrings.js';
+} from '../../../../services/localization/channelApprovalStrings.js';
 
 export type AgentPermissionApprovalPromptInput = {
   approvalId: string;

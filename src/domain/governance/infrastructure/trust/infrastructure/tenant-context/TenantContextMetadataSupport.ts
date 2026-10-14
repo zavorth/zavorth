@@ -1,10 +1,10 @@
-import type { Task } from '../../../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../contracts/TaskContract.js';
 import type {
   TenantBoundary,
   TenantIsolationMode,
   TenantOnboardingStatus,
   TenantType,
-} from '../../../../../../contracts/core/TenantContext.js';
+} from '../../../../contracts/core/TenantContext.js';
 import type { TenantContext } from './TenantContextTypes.js';
 import {
   asTenantContextRecord,

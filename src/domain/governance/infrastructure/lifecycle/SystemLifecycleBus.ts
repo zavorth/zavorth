@@ -1,4 +1,4 @@
-import type { RuntimeCapabilityStatePublication } from '../../contracts/runtime/RuntimeCapabilityDescriptor.js';
+import type { RuntimeCapabilityStatePublication } from '../../../../contracts/runtime/RuntimeCapabilityDescriptor.js';
 
 export type SystemLifecycleEvents = {
   'subsystem:registered': {
@@ -88,6 +88,26 @@ export type SystemLifecycleEvents = {
   'selfmod:canary_failed': {
     readonly previewId: string;
     readonly reason: string;
+    readonly diagnostic?: SystemLifecycleSelfHealingDiagnostic;
+  };
+  'selfmod:auto_heal_started': {
+    readonly incidentId: string;
+    readonly previewId: string;
+    readonly attempt: number;
+    readonly maxAttempts: number;
+    readonly reason: string;
+  };
+  'selfmod:auto_heal_succeeded': {
+    readonly incidentId: string;
+    readonly previewId: string;
+    readonly newPreviewId?: string;
+    readonly attempt: number;
+  };
+  'selfmod:auto_heal_exhausted': {
+    readonly incidentId: string;
+    readonly previewId: string;
+    readonly totalAttempts: number;
+    readonly finalError: string;
   };
   'mod:registered': {
     readonly id: string;
@@ -100,6 +120,18 @@ export type SystemLifecycleEvents = {
     readonly error: string;
   };
 };
+
+export interface SystemLifecycleSelfHealingDiagnostic {
+  readonly previewId: string;
+  readonly triggeredAt: string;
+  readonly reason: string;
+  readonly rolledBack: boolean;
+  readonly errors: readonly string[];
+  readonly modifiedFiles?: readonly string[];
+  readonly originalCode?: Record<string, string>;
+  readonly failedCode?: Record<string, string>;
+  readonly incidentId?: string;
+}
 
 export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;
 
@@ -120,6 +152,9 @@ export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'selfmod:canary_started',
   'selfmod:canary_passed',
   'selfmod:canary_failed',
+  'selfmod:auto_heal_started',
+  'selfmod:auto_heal_succeeded',
+  'selfmod:auto_heal_exhausted',
   'mod:registered',
   'mod:failure',
 ];

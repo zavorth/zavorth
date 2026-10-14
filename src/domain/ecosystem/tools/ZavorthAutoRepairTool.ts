@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ZavorthAutoRepairOrchestratorService } from '../../../services/repair/ZavorthAutoRepairOrchestratorService.js';
+import { ZavorthAutoRepairOrchestratorService } from '../../../domain/governance/infrastructure/self-modification/ZavorthAutoRepairOrchestratorService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthAutoRepairTool extends BaseTool {

@@ -29,26 +29,26 @@ import {
   type SelfModificationRollbackResult,
   type SelfmodValidationReport,
   type StagedValidationChange,
-} from '../../../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
-import { SelfModificationApplySupport } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationApplySupport.js';
+} from '../../infrastructure/self-modification/SelfModificationCommandTypes.js';
+import { SelfModificationApplySupport } from '../../infrastructure/self-modification/SelfModificationApplySupport.js';
 
-import { SelfModificationArtifactStore } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationArtifactStore.js';
-import { SelfModificationGoalPlanner } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationGoalPlanner.js';
+import { SelfModificationArtifactStore } from '../../infrastructure/self-modification/SelfModificationArtifactStore.js';
+import { SelfModificationGoalPlanner } from '../../infrastructure/self-modification/SelfModificationGoalPlanner.js';
 import {
   SelfModificationJournal,
   DEFAULT_SELFMOD_JOURNAL_SURFACE,
   type SelfmodJournalEntry,
   type SelfmodOperationContext,
-} from '../../../../domain/governance/infrastructure/self-modification/SelfModificationJournal.js';
+} from '../../infrastructure/self-modification/SelfModificationJournal.js';
 import {
   SelfModificationPreviewSupport,
   type SelfmodValidationSandboxLike,
-} from '../../../../domain/governance/infrastructure/self-modification/SelfModificationPreviewSupport.js';
-import { SelfModificationValidationSupport } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationValidationSupport.js';
+} from '../../infrastructure/self-modification/SelfModificationPreviewSupport.js';
+import { SelfModificationValidationSupport } from '../../infrastructure/self-modification/SelfModificationValidationSupport.js';
 import {
   SelfModificationPathPolicyService,
   type SelfmodPathCheckContext,
-} from '../../../../domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
+} from '../../infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { CanonicalExecutionPipelineService } from '../../../execution/application/services/action/CanonicalExecutionPipelineService.js';
 import type { CanonicalExecutionPipelineLink } from '../../../execution/application/services/action/CanonicalExecutionPipelineService.js';
 import {
@@ -58,7 +58,7 @@ import {
   toSelfModificationRelativePath,
   tryGenerateSelfModificationDiff,
   validateSelfModificationTarget,
-} from '../../../../domain/governance/infrastructure/self-modification/SelfModificationCommandUtils.js';
+} from '../../infrastructure/self-modification/SelfModificationCommandUtils.js';
 
 export type {
   ChangeSetManifest,
@@ -70,15 +70,15 @@ export type {
   SelfModificationRollbackReceipt,
   SelfModificationRollbackResult,
   SelfmodValidationReport,
-} from '../../../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
-export { SelfModificationPathPolicyService } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
+} from '../../infrastructure/self-modification/SelfModificationCommandTypes.js';
+export { SelfModificationPathPolicyService } from '../../infrastructure/self-modification/SelfModificationPathPolicyService.js';
 export type {
   SelfmodJournalEntry,
   SelfmodJournalOperation,
   SelfmodJournalRecordResult,
   SelfmodOperationContext,
-} from '../../../../domain/governance/infrastructure/self-modification/SelfModificationJournal.js';
-export { SelfModificationJournal } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationJournal.js';
+} from '../../infrastructure/self-modification/SelfModificationJournal.js';
+export { SelfModificationJournal } from '../../infrastructure/self-modification/SelfModificationJournal.js';
 
 /**
  * Mirror of the central permission request fields consumed by the selfmod

@@ -1,4 +1,4 @@
-import { ZavorthPublicError } from '../../contracts/public/errors.js';
+import { ZavorthPublicError } from '../../../../contracts/public/errors.js';
 
 export class SandboxPortExhaustionException extends ZavorthPublicError {
   public readonly startPort: number;

@@ -6,8 +6,8 @@ import { MessageActionRegistry } from '../domain/surface/application/surface-res
 import { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { RuntimeCapabilityStateTracker } from '../services/lifecycle/RuntimeCapabilityStateTracker.js';
-import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
+import { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
+import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { registerOperatorSurfaceFactories } from './operatorSurfaceFactories.js';
 
 export class ServiceCompositionRoot {

@@ -11,6 +11,10 @@ export interface SelfHealingDiagnostic {
   readonly reason: string;
   readonly rolledBack: boolean;
   readonly errors: readonly string[];
+  readonly modifiedFiles?: readonly string[];
+  readonly originalCode?: Record<string, string>;
+  readonly failedCode?: Record<string, string>;
+  readonly incidentId?: string;
 }
 
 export interface CanaryOptions {
@@ -19,6 +23,10 @@ export interface CanaryOptions {
   readonly healthcheck?: () => Promise<boolean> | boolean;
   readonly onCommit?: () => Promise<void> | void;
   readonly onRollback: (reason: string) => Promise<void> | void;
+  readonly modifiedFiles?: readonly string[];
+  readonly originalCode?: Record<string, string>;
+  readonly failedCode?: Record<string, string>;
+  readonly incidentId?: string;
 }
 
 export interface CanaryResult {
@@ -89,11 +97,6 @@ export class SelfModCanaryMonitor {
       const reason = errors.join('; ');
       logger.error(`[SelfModCanaryMonitor] Canary failed for "${previewId}": ${reason}. Initiating automatic rollback.`);
 
-      this.lifecycleBus.publish('selfmod:canary_failed', {
-        previewId,
-        reason,
-      });
-
       let rollbackSucceeded = false;
       try {
         await Promise.resolve(options.onRollback(reason));
@@ -108,8 +111,18 @@ export class SelfModCanaryMonitor {
         reason,
         rolledBack: rollbackSucceeded,
         errors,
+        modifiedFiles: options.modifiedFiles,
+        originalCode: options.originalCode,
+        failedCode: options.failedCode,
+        incidentId: options.incidentId,
       };
       this.diagnostics.push(diagnostic);
+
+      this.lifecycleBus.publish('selfmod:canary_failed', {
+        previewId,
+        reason,
+        diagnostic,
+      });
 
       return {
         passed: false,

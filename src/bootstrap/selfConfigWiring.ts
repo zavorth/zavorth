@@ -11,11 +11,11 @@ import {
 import { ApprovalReceiptJournal } from '../domain/governance/infrastructure/approvals/ApprovalReceiptJournal.js';
 import { JsonFileApprovalSnapshotStore } from '../domain/governance/infrastructure/approvals/JsonFileApprovalSnapshotStore.js';
 import type { QueueSnapshotMap } from '../application/governance/OrderedApprovalQueueService.js';
-import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
+import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import {
   attachSystemLifecycleJournal,
   type SystemLifecycleJournalHandle,
-} from '../services/lifecycle/SystemLifecycleJournal.js';
+} from '../domain/governance/infrastructure/lifecycle/SystemLifecycleJournal.js';
 
 export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;

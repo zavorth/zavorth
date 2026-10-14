@@ -2,7 +2,7 @@ import type {
   TrustGovernanceDomainPort,
   TrustGovernanceDomainReadModel,
   TrustGovernanceReadinessInput,
-} from '../domain/TrustGovernanceDomainTypes.js';
+} from '../../../../services/domain/TrustGovernanceDomainTypes.js';
 
 type TrustGovernanceUseCasesRuntime = {
   now?: () => Date;

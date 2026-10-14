@@ -16,9 +16,9 @@ import {
   type AgentPermissionEvaluateResult,
   type AgentPermissionRespondInput,
   type AgentPermissionRespondResult,
-} from '../../contracts/permission/AgentPermissionContract.js';
-import { WorkspaceSessionGrantCache } from '../WorkspaceSessionGrantCache.js';
-import { HighRiskConfirmationService } from '../HighRiskConfirmationService.js';
+} from '../../../../contracts/permission/AgentPermissionContract.js';
+import { WorkspaceSessionGrantCache } from '../../../../services/WorkspaceSessionGrantCache.js';
+import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
 
 type AlwaysRule = {
   toolName: string;

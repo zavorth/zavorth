@@ -5,8 +5,8 @@ import { FirecrackerSandboxRuntime } from './FirecrackerSandboxRuntime.js';
 import { LocalJailSandboxRuntime } from './LocalJailSandboxRuntime.js';
 import { WasmSandboxRuntime } from './WasmSandboxRuntime.js';
 import { SandboxPolicyService } from './SandboxPolicyService.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export class SecurityOrchestratorEngine {
   private readonly policyService: SandboxPolicyService;

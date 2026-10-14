@@ -3,7 +3,7 @@ import {
   ZavorthPersistentApprovalPolicyService,
   type ZavorthPersistentApprovalPolicy,
   type ZavorthPersistentApprovalPolicySnapshot,
-} from '../policy/ZavorthPersistentApprovalPolicyService.js';
+} from '../../../../services/policy/ZavorthPersistentApprovalPolicyService.js';
 import {
   ZavorthTrustOverviewService,
   type ZavorthTrustOverviewSnapshot,

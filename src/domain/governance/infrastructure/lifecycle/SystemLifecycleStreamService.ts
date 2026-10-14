@@ -1,11 +1,11 @@
 import fs from 'node:fs';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 import {
   SYSTEM_LIFECYCLE_EVENT_KEYS,
   getSystemLifecycleBus,
   type SystemLifecycleBus,
 } from './SystemLifecycleBus.js';
-import type { LifecycleActivityEvent } from '../../contracts/desktop-bridge/DesktopLifecycleActivityContract.js';
+import type { LifecycleActivityEvent } from '../../../../contracts/desktop-bridge/DesktopLifecycleActivityContract.js';
 
 export function readRecentLifecycleJournalEvents(
   journalPath: string,

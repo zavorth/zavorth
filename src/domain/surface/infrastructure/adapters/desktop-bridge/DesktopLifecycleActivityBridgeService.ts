@@ -1,5 +1,5 @@
 import { logger } from '../../../../../logger.js';
-import { readRecentLifecycleJournalEvents } from '../../../../../services/lifecycle/SystemLifecycleStreamService.js';
+import { readRecentLifecycleJournalEvents } from '../../../../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
 import type {
   LifecycleActivityGrantSummary,
   LifecycleActivitySnapshot,

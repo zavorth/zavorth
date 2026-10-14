@@ -18,7 +18,7 @@ import {
   type ReceiptAuditResult,
   type ReceiptAuditEntry,
   type ReceiptAuditSummary,
-} from '../../contracts/audit/ReceiptAuditContract.js';
+} from '../../../../contracts/audit/ReceiptAuditContract.js';
 
 export interface ReceiptAuditDeps {
   /** Override the receipt journal file path (tests). Default: ZAVORTH_HOME/.zavorth/approval-receipts.jsonl */

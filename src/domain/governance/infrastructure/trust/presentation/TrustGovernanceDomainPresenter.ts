@@ -1,5 +1,5 @@
 import type { DomainMetricValue } from '../../../../../shared/kernel/DomainFacadeBase.js';
-import type { TrustGovernanceDomainReadModel } from '../domain/TrustGovernanceDomainTypes.js';
+import type { TrustGovernanceDomainReadModel } from '../../../../services/domain/TrustGovernanceDomainTypes.js';
 
 export class TrustGovernanceDomainPresenter {
   public presentReadiness(readModel: TrustGovernanceDomainReadModel): {

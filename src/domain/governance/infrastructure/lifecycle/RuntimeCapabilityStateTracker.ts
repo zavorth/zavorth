@@ -1,5 +1,5 @@
 import type { SystemLifecycleBus } from './SystemLifecycleBus.js';
-import type { RuntimeCapabilityStatePublication, RuntimeCapabilityRuntimeState } from '../../contracts/runtime/RuntimeCapabilityDescriptor.js';
+import type { RuntimeCapabilityStatePublication, RuntimeCapabilityRuntimeState } from '../../../../contracts/runtime/RuntimeCapabilityDescriptor.js';
 
 export type RuntimeCapabilityStateRecord = {
   readonly capabilityId: string;

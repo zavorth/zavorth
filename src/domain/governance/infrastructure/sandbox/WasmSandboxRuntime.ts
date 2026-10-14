@@ -1,8 +1,8 @@
 
 import { Worker } from 'worker_threads';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { config } from '../../config/index.js';
-import { logger } from '../../logger.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
 import type { ISandboxRuntime, SandboxRequest, SandboxResult } from './ISandboxRuntime.js';
 
 export type WasmSandboxRequest = {

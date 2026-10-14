@@ -6,7 +6,7 @@ import { OperatorModeService } from '../../../../../../services/OperatorModeServ
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../services/UserFacingResponseService.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
-import { buildAgentPermissionApprovalResponse } from '../../../../../../services/permission/AgentPermissionApprovalPresentation.js';
+import { buildAgentPermissionApprovalResponse } from '../../../../../../domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
 
 type TaskManagerLike = {
   advanceState(

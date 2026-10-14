@@ -19,7 +19,7 @@ import {
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../../../services/lifecycle/SystemLifecycleBus.js';
+} from '../../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 export type SystemConfigChannel = 'conversation' | 'cli' | 'dashboard' | 'api' | 'system';
 

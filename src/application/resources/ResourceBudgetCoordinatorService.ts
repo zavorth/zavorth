@@ -8,7 +8,7 @@ import type {
   ApprovalPostureSource,
 } from '../../domain/governance/posture/ApprovalPostureContract.js';
 import { SessionApprovalLeaseCoordinator } from '../governance/SessionApprovalLeaseCoordinator.js';
-import { RiskBudgetService } from '../../services/risk/RiskBudgetService.js';
+import { RiskBudgetService } from '../../domain/governance/infrastructure/budget/RiskBudgetService.js';
 import type {
   RiskBudgetDimension,
   RiskBudgetMode,

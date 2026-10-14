@@ -10,7 +10,7 @@ import {
   type ChannelGatewayProbeSource,
   type ChannelGatewayWiring,
 } from '../gateways/channels/channelGatewayBoot.js';
-import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
+import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 export async function startChannelGateways(
   foundation: BootstrapFoundation,

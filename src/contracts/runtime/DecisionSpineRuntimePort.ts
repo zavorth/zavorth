@@ -9,7 +9,7 @@
  * factories take the concrete constructor signatures via typeof import.
  */
 
-export type { AgentPermissionService } from '../../services/permission/AgentPermissionService.js';
+export type { AgentPermissionService } from '../../domain/governance/infrastructure/permissions/AgentPermissionService.js';
 export type { SmartDecisionAdvisor } from '../../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 export type { ApprovalCoordinatorGatewayPort } from '../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 export type { SurfaceDecisionSpine } from '../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
@@ -22,14 +22,14 @@ export class DecisionSpineRuntimePortUnavailableError extends Error {
   }
 }
 
-type AgentPermissionModule = typeof import('../../services/permission/AgentPermissionService.js');
+type AgentPermissionModule = typeof import('../../domain/governance/infrastructure/permissions/AgentPermissionService.js');
 
 /** Resolves the agent permission service acting as the decision spine scope memory. */
 export function resolveAgentPermissionService(
   input: Parameters<AgentPermissionModule['getAgentPermissionService']>[0],
 ): ReturnType<AgentPermissionModule['getAgentPermissionService']> {
   const module = lazyRequire(
-    '../../services/permission/AgentPermissionService.js',
+    '../../domain/governance/infrastructure/permissions/AgentPermissionService.js',
     'getAgentPermissionService',
   ) as AgentPermissionModule;
   return module.getAgentPermissionService(input);

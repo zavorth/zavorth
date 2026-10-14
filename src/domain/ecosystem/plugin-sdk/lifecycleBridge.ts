@@ -2,7 +2,7 @@ import {
   SYSTEM_LIFECYCLE_EVENT_KEYS,
   getSystemLifecycleBus,
   type SystemLifecycleBus,
-} from '../../../services/lifecycle/SystemLifecycleBus.js';
+} from '../../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 export type PluginEventDispatch = (event: string, payload: unknown) => void;
 

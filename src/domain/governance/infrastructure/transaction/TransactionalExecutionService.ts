@@ -12,7 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { AgentOsRollbackManagerService } from '../../../../services/AgentOsRollbackManagerService.js';
-import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { agentOsHash, isAgentOsSensitivePath, looksLikeAgentOsSecret, truncateAgentOsText } from '../../../../services/AgentOsTextSafety.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

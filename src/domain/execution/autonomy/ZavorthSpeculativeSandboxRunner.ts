@@ -3,7 +3,7 @@ import path from 'node:path';
 import { redactSecretValue } from '../../../security/SecretRedactionService.js';
 import { config } from '../../../config/index.js';
 import { linkAbortToKill, spawnCommand } from '../../../core/CommandSpawn.js';
-import type { DockerSandboxStatus, DockerSandboxRuntime } from '../../../services/sandbox/DockerSandboxRuntime.js';
+import type { DockerSandboxStatus, DockerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import type {
   ZavorthSpeculativeValidationResult,
   ZavorthSpeculativeCommandRunnerInput,

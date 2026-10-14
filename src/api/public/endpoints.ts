@@ -22,7 +22,7 @@ import {
 } from '../../services/desktop-bridge/index.js';
 import { TelemetryLedgerService } from '../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { attachSystemLifecycleStream } from '../../services/lifecycle/SystemLifecycleStreamService.js';
+import { attachSystemLifecycleStream } from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
   return new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);

@@ -3,7 +3,7 @@ import {
   type ApprovalCoordinatorGatewayPort,
   type ApprovalPresenterDismissal,
 } from './ApprovalCoordinator.js';
-import type { AgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
+import type { AgentPermissionService } from '../../../../services/permissions/AgentPermissionService.js';
 import type {
   SmartDecisionAdvice,
   SmartDecisionAdvisor,

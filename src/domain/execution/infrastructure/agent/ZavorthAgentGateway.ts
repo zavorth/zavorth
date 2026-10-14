@@ -85,7 +85,7 @@ import type {
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 import { logger } from '../../../../logger.js';
 import { normalizeAgentPermissionChoice } from '../../../../contracts/permission/AgentPermissionContract.js';
-import { getAgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
+import { getAgentPermissionService } from '../../../../domain/governance/infrastructure/permissions/AgentPermissionService.js';
 import { assertSurfaceApproveGate } from '../../../../services/surface/SurfaceApprovalGate.js';
 import { ApprovalCoordinator } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { RiskGovernor } from '../../../../domain/surface/application/approval/RiskGovernor.js';

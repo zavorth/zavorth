@@ -1,10 +1,10 @@
 import http from 'node:http';
 import { spawn, execSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { logger } from '../../logger.js';
-import { config } from '../../config/index.js';
-import { CanvasEgressGuardService } from '../CanvasEgressGuardService.js';
-import { GlassBoxTraceService } from '../GlassBoxTraceService.js';
+import { logger } from '../../../../logger.js';
+import { config } from '../../../../config/index.js';
+import { CanvasEgressGuardService } from '../../../../services/CanvasEgressGuardService.js';
+import { GlassBoxTraceService } from '../../../../services/GlassBoxTraceService.js';
 import { SandboxPolicyService } from './SandboxPolicyService.js';
 import { SandboxPortHuntingService } from './SandboxPortHuntingService.js';
 import { SandboxPortExhaustionException } from './SandboxExceptions.js';
@@ -16,7 +16,7 @@ import type {
   SandboxServeProcess,
   SandboxServeRequest,
 } from './ISandboxRuntime.js';
-import type { CanvasEgressEvent } from '../../contracts/ExecutionEngineContract.js';
+import type { CanvasEgressEvent } from '../../../../contracts/ExecutionEngineContract.js';
 
 interface ActiveServerEntry {
   process: SandboxServeProcess;

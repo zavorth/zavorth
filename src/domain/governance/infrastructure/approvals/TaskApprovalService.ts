@@ -8,7 +8,7 @@ import { TaskSecurityPostureService } from '../../../../services/TaskSecurityPos
 import type { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import { getAgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
+import { getAgentPermissionService } from '../../../../services/permissions/AgentPermissionService.js';
 
 export interface TaskDecisionContext {
   reply(text: string, options?: Record<string, unknown>): Promise<unknown>;

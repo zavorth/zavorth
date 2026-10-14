@@ -185,7 +185,7 @@ export const PRIMITIVES: CapabilityPrimitiveDefinition[] = [
     contractTarget: 'src/contracts/RemoteSandboxContract.ts',
     serviceTarget: 'src/services/OpenShellRemoteSandboxService.ts',
     adapterTarget: 'src/adapters/sandbox',
-    policyTarget: 'src/services/sandbox/SandboxPolicyService.ts',
+    policyTarget: 'src/domain/governance/infrastructure/sandbox/SandboxPolicyService.ts',
     commandName: 'sandbox',
     artifactKinds: ['sandbox.session', 'sandbox.command', 'sandbox.workspace-delta'],
     receiptKinds: ['sandbox.remote.receipt'],

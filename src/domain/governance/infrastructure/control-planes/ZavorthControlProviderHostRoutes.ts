@@ -6,14 +6,14 @@ import { Database } from '../../../../storage/Database.js';
 import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
 
 import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
-import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../security/application/services/SecurityAuditLogger.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { ProviderConfigService } from '../../../../services/ProviderConfigService.js';
 import { LocalEncryptedProviderSecretStore } from '../../../../services/ProviderSecretStore.js';
 import { ProviderConnectionTestService } from '../../../../services/ProviderConnectionTestService.js';
-import { WorkspaceRuntimeReadinessService } from '../health/WorkspaceRuntimeReadinessService.js';
-import { WorkspacePolicyPreviewService } from '../policy/WorkspacePolicyPreviewService.js';
-import { InternalBetaDiagnosticsService } from '../health/InternalBetaDiagnosticsService.js';
+import { WorkspaceRuntimeReadinessService } from '../../../../services/health/WorkspaceRuntimeReadinessService.js';
+import { WorkspacePolicyPreviewService } from '../../../../services/policy/WorkspacePolicyPreviewService.js';
+import { InternalBetaDiagnosticsService } from '../../../../services/health/InternalBetaDiagnosticsService.js';
 import { InternalBetaChecklistService } from '../../../../services/InternalBetaChecklistService.js';
 import * as schemas from '../../../validation/controlSchemas.js';
 

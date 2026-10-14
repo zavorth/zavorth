@@ -25,7 +25,7 @@ import {
   RiskBudgetService,
   defaultRiskBudgetStatePath,
   suggestModeFromAutonomyLevel,
-} from '../../services/risk/RiskBudgetService.js';
+} from '../../domain/governance/infrastructure/budget/RiskBudgetService.js';
 import {
   ProofLedgerService,
   defaultProofLedgerJsonlPath,

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { AgentContextTaintTracker, globalAgentContextTaintTracker, TaintViolationError } from '../../../security/sentinel/AgentContextTaintTracker.js';
-import { LocalEgressProxy } from '../../../security/sentinel/LocalEgressProxy.js';
+import { AgentContextTaintTracker, globalAgentContextTaintTracker, TaintViolationError } from '../../../../security/sentinel/AgentContextTaintTracker.js';
+import { LocalEgressProxy } from '../../../../security/sentinel/LocalEgressProxy.js';
 import { ZavorthTransactionApprovalLedgerService } from './ZavorthTransactionApprovalLedgerService.js';
 
 export type VirtualCardGrant = {

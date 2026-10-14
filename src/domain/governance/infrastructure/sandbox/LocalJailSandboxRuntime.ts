@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { spawnCommand } from '../../core/CommandSpawn.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 import type {
 ISandboxRuntime,
   SandboxLanguage,

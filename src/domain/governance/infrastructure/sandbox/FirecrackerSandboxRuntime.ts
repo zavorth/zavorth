@@ -4,8 +4,8 @@ import http from 'http';
 import os from 'os';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { logger } from '../../logger.js';
-import { config } from '../../config/index.js';
+import { logger } from '../../../../logger.js';
+import { config } from '../../../../config/index.js';
 import { spawnNativeCommand } from '../../core/CommandSpawn.js';
 import { FirecrackerSandboxPayloadSupport } from './FirecrackerSandboxPayloadSupport.js';
 import {

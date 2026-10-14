@@ -4,7 +4,7 @@ import type {
   TrustGovernanceDomainReadModel,
   TrustGovernanceReadinessInput,
   TrustPlaneSnapshotPort,
-} from '../domain/TrustGovernanceDomainTypes.js';
+} from '../../../../services/domain/TrustGovernanceDomainTypes.js';
 
 type TrustGovernancePlaneAdapterRuntime = {
   now?: () => Date;

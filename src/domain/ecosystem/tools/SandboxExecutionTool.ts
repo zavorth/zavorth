@@ -1,12 +1,12 @@
 
 import { BaseTool } from './BaseTool.js';
 import { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { DockerSandboxRuntime } from '../../../services/sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from '../../../services/sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage } from '../../../services/sandbox/ISandboxRuntime.js';
-import { LocalJailSandboxRuntime } from '../../../services/sandbox/LocalJailSandboxRuntime.js';
-import { SandboxPolicyService } from '../../../services/sandbox/SandboxPolicyService.js';
-import { WasmSandboxRuntime } from '../../../services/sandbox/WasmSandboxRuntime.js';
+import { DockerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import type { SandboxLanguage } from '../../../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
+import { LocalJailSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
+import { SandboxPolicyService } from '../../../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
+import { WasmSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/WasmSandboxRuntime.js';
 import { WasmSandboxCapabilityService } from '../../../services/WasmSandboxCapabilityService.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';

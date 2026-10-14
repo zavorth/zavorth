@@ -1,6 +1,6 @@
-import type { ApprovalCoordinatorGatewayPort } from '../ApprovalCoordinator.js';
-import type { SurfaceDecisionReceipt } from '../SurfaceDecisionContract.js';
-import type { SurfaceDecisionPort, SurfaceDecisionPortDecideInput } from '../SurfaceDecisionPort.js';
+import type { ApprovalCoordinatorGatewayPort } from '../../../../services/ApprovalCoordinator.js';
+import type { SurfaceDecisionReceipt } from '../../../../services/SurfaceDecisionContract.js';
+import type { SurfaceDecisionPort, SurfaceDecisionPortDecideInput } from '../../../../services/SurfaceDecisionPort.js';
 
 export type AgentRunDecisionGateway = Pick<
   ApprovalCoordinatorGatewayPort,

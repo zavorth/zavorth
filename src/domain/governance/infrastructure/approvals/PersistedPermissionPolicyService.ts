@@ -7,7 +7,7 @@ import {
 } from '../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../contracts/TaskContract.js';
 
-import { PermissionService, type PermissionMetadataValue } from '../../../security/application/services/PermissionService.js';
+import { PermissionService, type PermissionMetadataValue } from '../../../../security/application/services/PermissionService.js';
 import { TenantContextService } from '../../../surface/infrastructure/session/context/TenantContextService.js';
 
 type TenantMetadataMatch = { tenant_id: string; tenant_policy_profile?: string } | undefined;

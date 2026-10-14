@@ -4,8 +4,8 @@ import path from 'path';
 import { execNativeCommandSync } from '../../core/CommandSpawn.js';
 import type { SandboxLanguage } from './ISandboxRuntime.js';
 import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type FirecrackerPayloadHost = {
   getCodeFilename(language: SandboxLanguage): string;

@@ -1,6 +1,6 @@
-import type { ExecutionIsolation, ExecutionRequest } from '../../contracts/ExecutionContract.js';
+import type { ExecutionIsolation, ExecutionRequest } from '../../../../contracts/ExecutionContract.js';
 import type { SandboxLanguage, SandboxSecurityLevel } from './ISandboxRuntime.js';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
 
 
