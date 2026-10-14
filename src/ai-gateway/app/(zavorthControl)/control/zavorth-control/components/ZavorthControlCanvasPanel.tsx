@@ -177,7 +177,7 @@ export interface CanvasInspectedElement {
   selector: string;
   stableId?: string | null;
   tag?: string;
-  dimensions?: { width: number; height: number };
+  dimensions?: { x?: number; y?: number; width: number; height: number };
   styles?: Record<string, string>;
   text?: string;
 }
@@ -1600,16 +1600,16 @@ export function ZavorthControlCanvasPanel({
 
   const selectedTarget: SelectedNodeTarget | null = useMemo(() => {
     if (!effectiveInspectedElement) return null;
-    const label = getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t);
+    const label = getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId ?? undefined, t);
     const width = effectiveInspectedElement.dimensions?.width ?? 280;
     const height = effectiveInspectedElement.dimensions?.height ?? 44;
     const x = effectiveInspectedElement.dimensions?.x ?? 24;
     const y = effectiveInspectedElement.dimensions?.y ?? 48;
     return {
-      id: effectiveInspectedElement.stableId,
+      id: effectiveInspectedElement.stableId ?? effectiveInspectedElement.selector,
       label,
       dimensions: `${width} × ${height}`,
-      initialValue: microInputText || effectiveInspectedElement.textSnippet || '',
+      initialValue: microInputText || effectiveInspectedElement.text || '',
       rect: { x, y, width, height },
     };
   }, [effectiveInspectedElement, microInputText, t]);
@@ -1865,7 +1865,7 @@ export function ZavorthControlCanvasPanel({
               data-testid="zv-bounding-box-badge"
             >
               <span className="flex items-center gap-1.5 text-white font-medium tracking-normal">
-                <span>{getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId, t)}</span>
+                <span>{getFriendlyElementLabel(effectiveInspectedElement.tag, effectiveInspectedElement.stableId ?? undefined, t)}</span>
               </span>
               <span className="text-white/20 select-none">|</span>
               <span className="text-zinc-400 text-[10px] tabular-nums font-mono">
@@ -2695,7 +2695,7 @@ export function ZavorthControlCanvasPanel({
           <h2 className="zv-canvas-title">
             {(currentTab === 'variants' && activeVariantId && activeVariant)
               ? activeVariant.label
-              : (activeDoc?.name || activeDoc?.filename || t('studio.title', 'Interactive Canvas Workspace'))}
+              : (activeDoc?.title || activeDoc?.filename || t('studio.title', 'Interactive Canvas Workspace'))}
           </h2>
           <span className="zv-sr-only" data-testid="zv-view-mode-badge">{currentViewMode.toUpperCase()}</span>
           <div className="zv-canvas-design-mode-picker zv-sr-only" data-testid="zv-canvas-design-mode">

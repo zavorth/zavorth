@@ -15,8 +15,9 @@ import type { RemoteOperatorCursorState } from './RemoteOperatorCursor.js';
 import type { ZavorthGhostCursorState } from './ZavorthGhostCursor.js';
 import { resolveCanvasLocaleFromCatalog } from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
 import type { CanvasLocaleStrings } from '../../../../../../domain/surface/canvas/presentation/localeStrings.js';
-import { CanvasStudioWorkspace } from '../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
-import type { ICanvasGenerationProviderPort } from '../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
+import { CanvasStudioWorkspace } from '../../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
+import type { ICanvasGenerationProviderPort } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
+import type { CanvasGenerationRequest } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 
 type CanvasWorkspaceClientProps = {
   panelProps?: CanvasPanelProps;
@@ -53,7 +54,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
    * canvas when the gateway is offline or still building.
    */
   const studioProvider: ICanvasGenerationProviderPort = useMemo(() => ({
-    async generateCanvasPayload(request) {
+    async generateCanvasPayload(request: CanvasGenerationRequest) {
       try {
         const response = await fetch('/api/web/canvas/generate', {
           method: 'POST',
@@ -545,9 +546,10 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       {viewMode === 'document' ? (
         <CanvasStudioWorkspace
           serviceOptions={{ provider: studioProvider }}
-          locale={resolveCanvasLocaleFromCatalog('pt-BR')}
+          locale={resolveCanvasLocaleFromCatalog(panelProps.locale || 'pt-BR')}
         />
       ) : (
+        <>
         <ZavorthControlCanvasPanel
         {...panelProps}
         snapshot={snapshot}
@@ -632,6 +634,7 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
       <p className="daily-muted" data-canvas-sandbox-status aria-live="polite">
         Sandbox: {sandboxStatus}
       </p>
+        </>
       )}
       {status === 'error' ? <p role="alert">Canvas workspace is unavailable. Retry by reopening the Canvas surface.</p> : null}
     </div>
