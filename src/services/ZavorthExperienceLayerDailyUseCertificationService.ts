@@ -15,7 +15,7 @@ import { ZavorthGuidedMissionsService } from './ZavorthGuidedMissionsService.js'
 import { ZavorthModelCostGuardService } from './ZavorthModelCostGuardService.js';
 import { ZavorthNaturalRuntimeQuestionsService } from './ZavorthNaturalRuntimeQuestionsService.js';
 import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
-import { ZavorthTrustPanelService } from './ZavorthTrustPanelService.js';
+import { ZavorthTrustPanelService } from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
 import { ZavorthVisualReceiptsV2Service } from './ZavorthVisualReceiptsV2Service.js';
 
 export type ZavorthExperienceLayerDailyUseCertificationRuntime = {

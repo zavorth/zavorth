@@ -10,7 +10,7 @@ import type {
 
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { ZavorthRolloutReadinessControlPlaneService } from './ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthRolloutReadinessControlPlaneService } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
 import { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';
 import { logger } from '../logger.js';

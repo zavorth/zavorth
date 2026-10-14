@@ -20,7 +20,7 @@ import type {
 
 import type { LiveReadinessEntry } from '../contracts/LiveReadinessContract.js';
 import { channelIdsEqual, normalizeChannelId } from '../channels/normalizeChannelId.js';
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

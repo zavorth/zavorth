@@ -13,7 +13,7 @@ import type {
 } from '../contracts/FileDocumentDiffLivePlaneContract.js';
 import { ZAVORTH_FILE_DOCUMENT_DIFF_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/FileDocumentDiffLivePlaneContract.js';
 
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type FileDocumentDiffLivePlaneRuntime = {
   now?: () => Date;

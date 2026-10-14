@@ -4,7 +4,7 @@ import type {
   SurfaceExperienceProjection,
 } from '../contracts/ProfileManifestContract.js';
 import { resolveSurfaceExperiencePresentation } from '../domain/surface/application/surface-affordance/SurfaceExperiencePresentationCatalog.js';
-import { ProfileEnforcementReceiptService } from './ProfileEnforcementReceiptService.js';
+import { ProfileEnforcementReceiptService } from '../../src/domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 
 export type SurfaceExperienceProjectionInput = {
   surface?: string | null;

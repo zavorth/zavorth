@@ -19,7 +19,7 @@ import {
   type ReplayLearningRecord,
 } from './ZavorthReplayLearningRegistryService.js';
 
-import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { logger } from '../logger.js';
 
 type ReplayLearningRuntime = {

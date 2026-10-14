@@ -10,7 +10,7 @@ import { ZAVORTH_CHANNEL_LIVE_ACTIVATION_CONTRACT_VERSION } from '../contracts/C
 
 import type { LiveReadinessEntry } from '../contracts/LiveReadinessContract.js';
 import { channelIdsEqual, normalizeChannelId } from '../channels/normalizeChannelId.js';
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type ChannelLiveActivationRuntime = {
   now?: () => Date;

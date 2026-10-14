@@ -3,7 +3,7 @@ import { ZavorthHubControlPlaneService, type ZavorthHubControlPlaneSnapshot } fr
 import { ZavorthEcosystemControlPlaneService, type ZavorthEcosystemControlPlaneSnapshot } from './ZavorthEcosystemControlPlaneService.js';
 import { ZavorthEvalControlPlaneService, type ZavorthEvalControlPlaneSnapshot, type ZavorthEvalRegression, type ZavorthEvalSelfmodBinding } from './ZavorthEvalControlPlaneService.js';
 import type { ZavorthEvalHistorySnapshot } from './ZavorthEvalHistoryFileService.js';
-import { ZavorthRolloutReadinessControlPlaneService, type ZavorthRolloutReadinessSnapshot } from './ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthRolloutReadinessControlPlaneService, type ZavorthRolloutReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import {
   buildOverviewCard,
   buildOverviewNarrative,

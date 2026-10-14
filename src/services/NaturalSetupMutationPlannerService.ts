@@ -1,6 +1,6 @@
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthNaturalSetupControlPlaneService } from './ZavorthNaturalSetupControlPlaneService.js';
-import { TrustDecisionService } from './TrustDecisionService.js';
+import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { ChannelSetupAssistantService } from './ChannelSetupAssistantService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import type {
@@ -9,7 +9,7 @@ import type {
   ZavorthResourceImpact,
 } from '../contracts/ZavorthMutationPlaneContract.js';
 import type { ZavorthNaturalSetupControlPlaneSnapshot } from './ZavorthNaturalSetupControlPlaneService.js';
-import type { TrustDecision } from './TrustDecisionService.js';
+import type { TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import type {
   ChannelSetupAssistantApplyResult,
   ChannelSetupAssistantDoctorResult,

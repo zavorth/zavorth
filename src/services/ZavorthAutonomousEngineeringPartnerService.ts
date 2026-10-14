@@ -13,11 +13,11 @@ import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshC
 import { ZavorthHardwareActionPlaneService } from './ZavorthHardwareActionPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthReplayLearningService } from './ZavorthReplayLearningService.js';
-import { ZavorthRolloutReadinessControlPlaneService } from './ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthRolloutReadinessControlPlaneService } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
-import { TrustDecisionService } from './TrustDecisionService.js';
-import { TrustPlanePolicyLedgerService } from './TrustPlanePolicyLedgerService.js';
+import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
+import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import { CanvasWorkspaceService } from './CanvasWorkspaceService.js';
 import type {
   AutonomousMissionCheckpoint,

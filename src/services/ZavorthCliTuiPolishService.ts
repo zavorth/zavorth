@@ -8,7 +8,7 @@ import {
   stripCliAnsi,
 } from '../cli/ZavorthCliVisualTheme.js';
 
-import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessSnapshot } from './ZavorthRuntimeReadinessService.js';
+import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from './ZavorthRuntimeGuidedFixesService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';

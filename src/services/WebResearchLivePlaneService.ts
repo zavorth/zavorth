@@ -13,7 +13,7 @@ import type {
 } from '../contracts/WebResearchLivePlaneContract.js';
 import { ZAVORTH_WEB_RESEARCH_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/WebResearchLivePlaneContract.js';
 
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type WebResearchLivePlaneRuntime = {
   now?: () => Date;

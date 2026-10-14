@@ -6,7 +6,7 @@ import type {
 import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
 
 import { GlassBoxTraceService } from './GlassBoxTraceService';
-import { TrustedWorkspacePolicyService } from './TrustedWorkspacePolicyService';
+import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 
 export type ExecutionEngineRouteOperation =
   | 'chat'

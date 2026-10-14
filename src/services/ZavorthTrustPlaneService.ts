@@ -20,7 +20,7 @@ import {
   TrustPlanePolicyLedgerService,
   type TrustPlanePolicyDomain,
   type TrustPlanePolicyLedgerSummary,
-} from './TrustPlanePolicyLedgerService.js';
+} from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import { tService } from '../i18n/services.js';
 
 type TrustPlaneSeverity = 'info' | 'warn' | 'critical';

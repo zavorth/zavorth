@@ -10,7 +10,7 @@ import {
   type ZavorthLiveCanaryExecutionEnvelope,
 } from '../contracts/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
 import type { ZavorthUxRolloutEvidenceCanaryInput } from '../contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
-import { ZavorthUxRolloutEvidenceCanaryService } from './ZavorthUxRolloutEvidenceCanaryService.js';
+import { ZavorthUxRolloutEvidenceCanaryService } from '../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPreflightEntrypointService.js';
-import type { CapabilityAutopilotReleaseExecutionSnapshot } from './CapabilityAutopilotReleaseExecutionGateService.js';
+import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService.js';
 
 export type CapabilityAutopilotCanaryPromotionStatus =
   | 'canary_promotion_ready'

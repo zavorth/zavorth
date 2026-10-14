@@ -12,7 +12,7 @@ import { ZavorthChannelCapabilityAwarenessService } from './ZavorthChannelCapabi
 
 import { ZavorthContextRecoveryAssimilationService } from './ZavorthContextRecoveryAssimilationService.js';
 import { ZavorthGovernedScheduledTaskRegistryService } from '../domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.js';
-import { ZavorthScheduledTaskDailyOpsReadinessService } from './ZavorthScheduledTaskDailyOpsReadinessService.js';
+import { ZavorthScheduledTaskDailyOpsReadinessService } from '../../src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
 
 type Runtime = {
   now?: () => Date;

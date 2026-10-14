@@ -7,7 +7,7 @@ import type {
 } from '../contracts/PreCanaryGoNoGoAlignmentContract.js';
 import { ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT_CONTRACT_VERSION } from '../contracts/PreCanaryGoNoGoAlignmentContract.js';
 
-import { ReleaseCandidateDistributionRehearsalService } from './ReleaseCandidateDistributionRehearsalService.js';
+import { ReleaseCandidateDistributionRehearsalService } from '../../src/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.js';
 
 type PreCanaryGoNoGoAlignmentRuntime = {
   now?: () => Date;

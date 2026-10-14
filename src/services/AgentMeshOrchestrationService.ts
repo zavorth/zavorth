@@ -1,4 +1,4 @@
-import { AgentMeshPolicyService } from './AgentMeshPolicyService.js';
+import { AgentMeshPolicyService } from '../../src/domain/governance/infrastructure/policy/AgentMeshPolicyService.js';
 import { logger } from '../logger.js';
 import * as fs from 'fs';
 import * as path from 'path';

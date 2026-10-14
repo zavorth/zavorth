@@ -10,7 +10,7 @@ import { ZavorthCliFinalProductPolishService } from './ZavorthCliFinalProductPol
 
 import { ZavorthControlFinalProductPolishService } from './ZavorthControlFinalProductPolishService.js';
 import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from './ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
-import { ZavorthLiveReadinessEvidenceProofPackService } from './ZavorthLiveReadinessEvidenceProofPackService.js';
+import { ZavorthLiveReadinessEvidenceProofPackService } from '../../src/domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from './ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from './ZavorthSubagentSkillLiveCompletionService.js';

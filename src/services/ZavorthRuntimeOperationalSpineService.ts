@@ -5,7 +5,7 @@ import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.j
 import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
 import { ZavorthScheduledTaskSurfaceService } from '../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
 import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
-import { TrustedWorkspacePolicyService } from './TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
 import { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
 

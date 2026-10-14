@@ -30,8 +30,8 @@ import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { logger } from '../logger.js';
 import { handleControlPlatformRoutes } from './ZavorthControlPlatformRoutes.js';
 import { handleControlWorkspaceApprovalRoutes } from './ZavorthControlWorkspaceApprovalRoutes.js';
-import { handleControlWorkspaceTrustRoutes } from './ZavorthControlWorkspaceTrustRoutes.js';
-import { handleControlProviderHostRoutes } from './ZavorthControlProviderHostRoutes.js';
+import { handleControlWorkspaceTrustRoutes } from '../../src/domain/governance/infrastructure/attestation/ZavorthControlWorkspaceTrustRoutes.js';
+import { handleControlProviderHostRoutes } from '../../src/domain/governance/infrastructure/control-planes/ZavorthControlProviderHostRoutes.js';
 import { handleControlPermissionRoutes } from './ZavorthControlPermissionRoutes.js';
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;

@@ -10,7 +10,7 @@ import type {
 import type { AgentMeshPolicyDecision } from '../contracts/AgentMeshConsentContract.js';
 import type { AgentMeshOrchestrationService } from './AgentMeshOrchestrationService.js';
 import type { AgentMeshLedgerService } from './AgentMeshLedgerService.js';
-import { AgentMeshPolicyService } from './AgentMeshPolicyService.js';
+import { AgentMeshPolicyService } from '../../src/domain/governance/infrastructure/policy/AgentMeshPolicyService.js';
 import {
   AgentMeshDriverRegistryService,
   AgentMeshDriverUnavailableException,

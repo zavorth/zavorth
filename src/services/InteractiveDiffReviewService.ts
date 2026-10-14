@@ -12,7 +12,7 @@ import type {
   InteractiveDiffReview,
 } from '../contracts/ExecutionEngineContract';
 
-import { TrustedWorkspacePolicyService } from './TrustedWorkspacePolicyService';
+import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 import { asErrorLike } from '../utils/errorLike.js';
 
 export type InteractiveDiffReviewInput = {

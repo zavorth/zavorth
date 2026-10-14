@@ -16,7 +16,7 @@ import { ZAVORTH_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../c
 
 import { ZavorthPatchRiskLedgerService } from './ZavorthPatchRiskLedgerService.js';
 import { ZavorthQaScenarioImporterService } from './ZavorthQaScenarioImporterService.js';
-import { ZavorthReleaseAcceptanceCheckService } from './ZavorthReleaseAcceptanceCheckService.js';
+import { ZavorthReleaseAcceptanceCheckService } from '../../src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService.js';
 import { ZavorthSecurityCertificationCheckService } from './ZavorthSecurityCertificationCheckService.js';
 import { ZavorthWorkflowSemanticCheckService } from './ZavorthWorkflowSemanticCheckService.js';
 

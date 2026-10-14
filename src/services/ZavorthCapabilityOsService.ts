@@ -1,5 +1,5 @@
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
-import { TrustPlanePolicyLedgerService } from './TrustPlanePolicyLedgerService.js';
+import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 
 import type {
   CapabilityDefinition,
@@ -9,7 +9,7 @@ import type {
   CapabilityType,
 } from '../contracts/CapabilityContract.js';
 
-import type { TrustPlanePolicyLedgerEntry } from './TrustPlanePolicyLedgerService.js';
+import type { TrustPlanePolicyLedgerEntry } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'findByCommand' | 'getAll' | 'getSummary'>;

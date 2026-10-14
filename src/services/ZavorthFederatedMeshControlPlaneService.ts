@@ -26,7 +26,7 @@ import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
-import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { logger } from '../logger.js';
 
 export type FederatedMeshProfile =

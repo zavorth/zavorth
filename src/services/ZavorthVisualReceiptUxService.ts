@@ -8,7 +8,7 @@ import {
 } from '../contracts/ZavorthVisualReceiptUxContract.js';
 import type { ZavorthVisualReceiptContract } from '../contracts/ZavorthVisualReceiptContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from './ZavorthProductizationProtectedRuntimeService.js';
-import { attachReceiptIntegrity, verifyReceiptIntegrity } from './ReceiptIntegrityService.js';
+import { attachReceiptIntegrity, verifyReceiptIntegrity } from '../../src/domain/governance/infrastructure/attestation/ReceiptIntegrityService.js';
 
 export type ZavorthVisualReceiptUxInput = {
   receipts?: ZavorthVisualReceiptContract[];

@@ -21,7 +21,7 @@ import {
 
 import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from './SandboxExecutionService.js';
 import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from './SkillTrustPolicyService.js';
-import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 
 type SkillEvolutionEvalGateStatus = 'passed' | 'warning' | 'failed' | 'blocked';

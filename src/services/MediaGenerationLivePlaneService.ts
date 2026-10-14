@@ -12,7 +12,7 @@ import { ZAVORTH_MEDIA_GENERATION_LIVE_PLANE_CONTRACT_VERSION } from '../contrac
 
 import type { LiveReadinessStatus } from '../contracts/LiveReadinessContract.js';
 import type { MediaGenerationModality } from '../contracts/MediaGenerationContract.js';
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type MediaGenerationLivePlaneRuntime = {
   now?: () => Date;

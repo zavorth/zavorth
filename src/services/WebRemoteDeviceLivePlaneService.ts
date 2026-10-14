@@ -13,7 +13,7 @@ import type {
 } from '../contracts/SatelliteDeviceLivePlaneContract.js';
 import { ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/SatelliteDeviceLivePlaneContract.js';
 
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type SatelliteDeviceLivePlaneRuntime = {
   now?: () => Date;

@@ -13,7 +13,7 @@ import {
 import {
   ZavorthTrustPanelService,
   type ZavorthTrustPanelInput,
-} from './ZavorthTrustPanelService.js';
+} from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
 
 export type ZavorthAutonomySliderInput = {
   profile?: unknown;

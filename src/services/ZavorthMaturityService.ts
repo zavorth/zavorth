@@ -8,9 +8,9 @@ import type {
 } from '../contracts/ZavorthMaturityContract.js';
 
 import { ChannelExperienceCertificationService } from './ChannelExperienceCertificationService.js';
-import { LiveReadinessCertificationService } from './LiveReadinessCertificationService.js';
+import { LiveReadinessCertificationService } from '../../src/domain/governance/infrastructure/health/LiveReadinessCertificationService.js';
 import { ZavorthControlVisualQaService } from './ZavorthControlVisualQaService.js';
-import { ZavorthDataLifecyclePolicyService } from './ZavorthDataLifecyclePolicyService.js';
+import { ZavorthDataLifecyclePolicyService } from '../../src/domain/governance/infrastructure/policy/ZavorthDataLifecyclePolicyService.js';
 import { ZavorthHostLiveCertificationService } from './ZavorthHostLiveCertificationService.js';
 import { logger } from '../logger.js';
 

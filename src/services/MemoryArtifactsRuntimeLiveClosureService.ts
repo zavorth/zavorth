@@ -13,7 +13,7 @@ import type {
 } from '../contracts/MemoryArtifactsRuntimeLiveClosureContract.js';
 import { ZAVORTH_MEMORY_ARTIFACTS_RUNTIME_LIVE_CLOSURE_CONTRACT_VERSION } from '../contracts/MemoryArtifactsRuntimeLiveClosureContract.js';
 
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type MemoryArtifactsRuntimeLiveClosureRuntime = {
   now?: () => Date;

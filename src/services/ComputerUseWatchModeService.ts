@@ -4,7 +4,7 @@ import { ComputerUseWatchModeStateFileService } from './ComputerUseWatchModeStat
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { CapabilityLifecycleService, type CapabilityApprovalScope } from './CapabilityLifecycleService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
-import { TrustDecisionService } from './TrustDecisionService.js';
+import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import type { ZavorthMutationPlan } from '../contracts/ZavorthMutationPlaneContract.js';
 import { ComputerUseWatchModeLifecycleSupport } from './computer-use-watch-mode/ComputerUseWatchModeLifecycleSupport.js';

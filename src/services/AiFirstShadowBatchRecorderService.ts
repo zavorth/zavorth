@@ -13,7 +13,7 @@ import type { ZavorthResponseDecision } from '../contracts/ZavorthResponseDecisi
 import {
   AiFirstPolicyGuardrailService,
   type AiFirstPolicyGuardrailInput,
-} from './AiFirstPolicyGuardrailService.js';
+} from '../../src/domain/governance/infrastructure/policy/AiFirstPolicyGuardrailService.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 
 type AiFirstShadowBatchRecorderRuntime = {

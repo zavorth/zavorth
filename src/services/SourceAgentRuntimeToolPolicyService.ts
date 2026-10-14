@@ -7,7 +7,7 @@ import type {
 import { ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE_CONTRACT_VERSION } from '../contracts/SourceAgentRuntimeBridgeContract.js';
 
 import { ToolExposurePolicy } from '../runtime/agent/ToolExposurePolicy.js';
-import { ToolPolicyService } from './ToolPolicyService.js';
+import { ToolPolicyService } from '../domain/governance/infrastructure/policy/ToolPolicyService.js';
 import type { ZavorthToolPolicyAction, ZavorthToolPolicyLevel } from '../contracts/ToolPolicyContract.js';
 
 export type SourceAgentRuntimeToolPolicyInput = {

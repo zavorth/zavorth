@@ -19,7 +19,7 @@ import {
 
 import { OpenShellSshTransportAdapter } from '../adapters/sandbox/OpenShellSshTransportAdapter.js';
 import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
-import { OpenShellReadinessService } from './OpenShellReadinessService.js';
+import { OpenShellReadinessService } from '../../src/domain/governance/infrastructure/health/OpenShellReadinessService.js';
 import { OpenShellWorkspaceBridgeService } from './OpenShellWorkspaceBridgeService.js';
 
 type OpenShellRemoteSandboxRuntime = {

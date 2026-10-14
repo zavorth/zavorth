@@ -7,7 +7,7 @@ import {
 import { ZavorthNativeCompanionDevicePackService } from './ZavorthNativeCompanionDevicePackService.js';
 
 import { ZavorthPerceptionCrossSurfaceCertificationService } from './ZavorthPerceptionCrossSurfaceCertificationService.js';
-import { ZavorthScheduledTaskDailyOpsReadinessService } from './ZavorthScheduledTaskDailyOpsReadinessService.js';
+import { ZavorthScheduledTaskDailyOpsReadinessService } from '../../src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
 
 type Runtime = {
   now?: () => Date;

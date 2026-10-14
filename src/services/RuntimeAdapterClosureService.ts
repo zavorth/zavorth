@@ -9,7 +9,7 @@ import { ZAVORTH_RUNTIME_ADAPTER_CLOSURE_CONTRACT_VERSION } from '../contracts/R
 
 import type { ProviderMeshReadinessProviderEntry } from '../contracts/ProviderMeshReadinessContract.js';
 import { ChannelMeshConsistencyService } from './ChannelMeshConsistencyService.js';
-import { ReleaseCertificationService } from './ReleaseCertificationService.js';
+import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
 
 type RuntimeAdapterClosureRuntime = {

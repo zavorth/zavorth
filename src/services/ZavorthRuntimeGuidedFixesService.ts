@@ -4,7 +4,7 @@ import type {
   ZavorthRuntimeReadinessCheckId,
   ZavorthRuntimeReadinessSnapshot,
   ZavorthRuntimeReadinessStatus,
-} from './ZavorthRuntimeReadinessService.js';
+} from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../contracts/ZavorthProviderReadinessMatrixContract.js';
 import { logger } from '../logger.js';

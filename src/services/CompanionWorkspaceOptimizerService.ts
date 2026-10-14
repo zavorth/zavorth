@@ -14,7 +14,7 @@ import type {
 } from '../contracts/WorkspaceOptimizerContract.js';
 
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { WorkspaceProfileService } from './WorkspaceProfileService.js';
 import { logger } from '../logger.js';
 

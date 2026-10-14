@@ -13,7 +13,7 @@ import type {
 } from '../contracts/SpeechVoiceLivePlaneContract.js';
 import { ZAVORTH_SPEECH_VOICE_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/SpeechVoiceLivePlaneContract.js';
 
-import { LiveReadinessService } from './LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type SpeechVoiceLivePlaneRuntime = {
   now?: () => Date;

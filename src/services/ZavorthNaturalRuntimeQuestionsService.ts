@@ -11,7 +11,7 @@ import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadines
 import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
 import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { asRecordLike } from '../utils/metadataAccess.js';
-import { ZavorthTrustPanelService } from './ZavorthTrustPanelService.js';
+import { ZavorthTrustPanelService } from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
 import { ZavorthVisualReceiptsV2Service } from './ZavorthVisualReceiptsV2Service.js';
 
 const MAX_EXECUTION_BACKEND_LABELS = 4;
