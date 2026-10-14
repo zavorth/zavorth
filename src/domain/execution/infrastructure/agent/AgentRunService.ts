@@ -144,6 +144,11 @@ import type {
   UniversalAgentSteeringEntry,
 } from './UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import type { ToolCall, ToolDefinition } from '../../../../providers/ILlmProvider.js';
+import type {
+  LlmRunOptions,
+  LlmRuntimeResult,
+} from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { AgentRunLifecycleSupport } from './flows/AgentRunLifecycleSupport.js';
 import { AgentRunGovernanceSupport } from './flows/AgentRunGovernanceSupport.js';
 import { AgentRunApprovalGovernanceSupport } from './flows/AgentRunApprovalGovernanceSupport.js';
@@ -276,6 +281,32 @@ export type AgentRunSteeringInput = {
 type SwarmHierarchyRuntime = Pick<DynamicHierarchySwarmService, 'launchHierarchy'>
   & Partial<Pick<DynamicHierarchySwarmService, 'launchHierarchyAndWait'>>;
 type SwarmScalePlaneRuntime = Pick<SwarmScalePlaneService, 'launch' | 'resume' | 'listRuns' | 'getRun'>;
+
+/**
+ * Structural ports mirroring SwarmScalePlaneService's private runtime contracts
+ * (its LlmRuntimeLike/ToolRuntimeLike are not exported). The adapters below
+ * narrow the canonical agent runtimes to these shapes without unsafe casts.
+ */
+type SwarmScaleChatMessagePort = {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string;
+  toolCallId?: string;
+  toolName?: string;
+  toolCalls?: ToolCall[];
+};
+
+type SwarmScaleLlmRuntimePort = {
+  chatDetailed(
+    messages: SwarmScaleChatMessagePort[],
+    tools: ToolDefinition[],
+    options: LlmRunOptions,
+  ): Promise<LlmRuntimeResult>;
+};
+
+type SwarmScaleToolRuntimePort = {
+  getToolDefinitions(): ToolDefinition[];
+  executeTool(toolName: string, args: unknown): Promise<string>;
+};
 
 export type SelfModificationRuntime = Pick<SelfModificationCommandService, 'createGoalPreview' | 'applyPreview' | 'rollbackChangeSet'>;
 export type WatchModeRuntime = Pick<ComputerUseWatchModeService, 'startRun'>;
@@ -456,8 +487,8 @@ export class AgentRunService {
     });
     this.swarmHierarchyService = runtime.swarmHierarchyService || null;
     this.swarmScalePlaneService = runtime.swarmScalePlaneService || new SwarmScalePlaneService({
-      llmRuntime: runtime.llmRuntime as any || null, // eslint-disable-line @typescript-eslint/no-explicit-any
-      toolRuntime: runtime.toolRuntime as any || null, // eslint-disable-line @typescript-eslint/no-explicit-any
+      llmRuntime: this.toSwarmScaleLlmRuntimePort(runtime.llmRuntime),
+      toolRuntime: this.toSwarmScaleToolRuntimePort(runtime.toolRuntime),
     });
     this.selfModificationService = runtime.selfModificationService || null;
     this.watchModeService = runtime.watchModeService || null;
@@ -467,7 +498,7 @@ export class AgentRunService {
       executor: this.executor,
       toolRuntime: this.toolRuntime,
       llmRuntimeExecutor: this.llmRuntimeExecutor,
-      echoHandsExecutor: this.toolRuntimeHandsExecutor as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+      echoHandsExecutor: this.toolRuntimeHandsExecutor,
     });
     this.toolPolicy = runtime.toolPolicy || new ToolExposurePolicy();
     this.runBudgetPolicy = runtime.runBudgetPolicy || new RunBudgetPolicy();
@@ -627,6 +658,29 @@ export class AgentRunService {
     this.approvalGovernanceSupport = new AgentRunApprovalGovernanceSupport(this);
     this.runtimeEventSupport = new AgentRunRuntimeEventSupport(this);
     this.executionSupport = new AgentRunExecutionSupport(this);
+  }
+
+  private toSwarmScaleLlmRuntimePort(
+    runtime: UniversalAgentLlmRuntime | null | undefined,
+  ): SwarmScaleLlmRuntimePort | null {
+    if (!runtime) {
+      return null;
+    }
+    return {
+      chatDetailed: (messages, tools, options) => runtime.chatDetailed(messages, tools, options),
+    };
+  }
+
+  private toSwarmScaleToolRuntimePort(
+    runtime: UniversalAgentToolRuntime | null | undefined,
+  ): SwarmScaleToolRuntimePort | null {
+    if (!runtime) {
+      return null;
+    }
+    return {
+      getToolDefinitions: () => runtime.getToolDefinitions?.() ?? [],
+      executeTool: (toolName, args) => runtime.executeTool(toolName, args),
+    };
   }
 
   public attachSelfModificationService(service: SelfModificationRuntime | null | undefined): void {

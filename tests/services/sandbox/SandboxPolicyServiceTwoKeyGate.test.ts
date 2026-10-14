@@ -7,7 +7,7 @@
  * that contract so a future change cannot quietly turn 'auto' back into a
  * heuristic that downgrades isolation because no risk pattern matched.
  */
-import { SandboxPolicyService } from '../../../src/services/sandbox/SandboxPolicyService';
+import { SandboxPolicyService } from '../../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService';
 
 const LOCAL_JAIL_ENV = 'ZAVORTH_ALLOW_LOCAL_JAIL_SANDBOX';
 const BENIGN_CODE = "logger.info('ok')";

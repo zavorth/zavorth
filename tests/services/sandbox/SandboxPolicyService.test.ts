@@ -1,4 +1,4 @@
-import { SandboxPolicyService } from '../../../src/services/sandbox/SandboxPolicyService';
+import { SandboxPolicyService } from '../../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService';
 
 
 describe('SandboxPolicyService', () => {
@@ -253,5 +253,46 @@ describe('SandboxPolicyService', () => {
 
   it('defaults to shell for unknown commands', () => {
     expect(service.inferExecutionSandboxLanguage('ls -la')).toBe('shell');
+  });
+
+  describe('isolation fallback authorization (microvm -> container)', () => {
+    const FALLBACK_ENV = 'ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK';
+    const originalFallbackEnv = process.env[FALLBACK_ENV];
+
+    afterEach(() => {
+      if (originalFallbackEnv === undefined) {
+        delete process.env[FALLBACK_ENV];
+      } else {
+        process.env[FALLBACK_ENV] = originalFallbackEnv;
+      }
+    });
+
+    it('fails closed: high-risk microvm policies do not authorize a driver downgrade by default', () => {
+      delete process.env[FALLBACK_ENV];
+      const policy = service.resolveCodeExecutionPolicy('shell', 'sudo whoami');
+      expect(policy.securityLevel).toBe('microvm');
+      expect(policy.allowFallback).toBe(false);
+    });
+
+    it('authorizes the downgrade only through the governed env opt-in', () => {
+      process.env[FALLBACK_ENV] = 'true';
+      const policy = service.resolveCodeExecutionPolicy('shell', 'sudo whoami');
+      expect(policy.securityLevel).toBe('microvm');
+      expect(policy.allowFallback).toBe(true);
+    });
+
+    it('propagates the authorization to explicitly requested microvm isolation', () => {
+      process.env[FALLBACK_ENV] = 'true';
+      const policy = service.resolveCodeExecutionPolicy('javascript', 'console.log("safe")', 'microvm');
+      expect(policy.securityLevel).toBe('microvm');
+      expect(policy.allowFallback).toBe(true);
+    });
+
+    it('does not declare allowFallback for non-microvm policies', () => {
+      process.env[FALLBACK_ENV] = 'true';
+      const policy = service.resolveCodeExecutionPolicy('shell', 'echo hi');
+      expect(policy.securityLevel).toBe('container');
+      expect(policy.allowFallback).toBeUndefined();
+    });
   });
 });

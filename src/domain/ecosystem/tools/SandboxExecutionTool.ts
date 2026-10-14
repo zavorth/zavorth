@@ -3,18 +3,55 @@ import { BaseTool } from './BaseTool.js';
 import { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { DockerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import { FirecrackerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage } from '../../../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
+import type {
+  SandboxLanguage,
+  SandboxRequest,
+  SandboxResult,
+} from '../../../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
 import { LocalJailSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
+import type { CodeSandboxPolicy } from '../../../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { SandboxPolicyService } from '../../../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { WasmSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/WasmSandboxRuntime.js';
 import { WasmSandboxCapabilityService } from '../../../services/WasmSandboxCapabilityService.js';
 import { logger } from '../../../logger.js';
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { asErrorLike, type ErrorLike } from '../../../utils/errorLike.js';
 
 type SandboxToolLanguage = SandboxLanguage | 'wasm';
+type SandboxToolSecurityLevel = 'auto' | 'wasm' | 'local-jail' | 'container' | 'microvm';
+
+/** Narrow runtime ports so isolation decisions are testable without host-coupled drivers. */
+export interface LocalJailRuntimePort {
+  execute(request: SandboxRequest): Promise<SandboxResult>;
+}
+
+export interface ContainerRuntimePort {
+  execute(request: SandboxRequest): Promise<SandboxResult>;
+  getStatus(language: SandboxLanguage): { canRun: boolean; daemonReachable: boolean; detail: string };
+}
+
+export interface MicrovmRuntimePort {
+  execute(request: SandboxRequest): Promise<SandboxResult>;
+  isAvailable(): boolean;
+}
+
+export interface SandboxExecutionToolDependencies {
+  localJail?: LocalJailRuntimePort;
+  container?: ContainerRuntimePort;
+  microvm?: MicrovmRuntimePort;
+}
 
 /**
- * SandboxExecutionTool ? runs experiments through 4 isolation paths:
+ * Explicit execution failure payload. Extends the existing SandboxResult
+ * contract minimally: success=false, a human/machine readable error message,
+ * and a non-zero exit code (1 when the error carries none).
+ */
+export type SandboxExecutionFailure = SandboxResult & {
+  success: false;
+  error: string;
+};
+
+/**
+ * SandboxExecutionTool — runs experiments through 4 isolation paths:
  *
  *   1. wasm         -> precompiled Wasm module in a restricted host runtime
  *   2. local-jail   -> ephemeral local process (fast, trusted code)
@@ -63,65 +100,149 @@ export class SandboxExecutionTool extends BaseTool {
     required: ['language', 'code'],
   };
 
-  private readonly localJail = new LocalJailSandboxRuntime();
+  private readonly localJail: LocalJailRuntimePort;
   private readonly wasmSandbox = new WasmSandboxRuntime();
-  private readonly dockerSandbox = new DockerSandboxRuntime();
-  private readonly firecrackerSandbox = new FirecrackerSandboxRuntime();
+  private readonly dockerSandbox: ContainerRuntimePort;
+  private readonly firecrackerSandbox: MicrovmRuntimePort;
   private readonly sandboxPolicy = new SandboxPolicyService();
   private readonly wasmCapability = new WasmSandboxCapabilityService();
+
+  constructor(dependencies: SandboxExecutionToolDependencies = {}) {
+    super();
+    this.localJail = dependencies.localJail ?? new LocalJailSandboxRuntime();
+    this.dockerSandbox = dependencies.container ?? new DockerSandboxRuntime();
+    this.firecrackerSandbox = dependencies.microvm ?? new FirecrackerSandboxRuntime();
+  }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
     const language = String(args.language || '').trim().toLowerCase() as SandboxToolLanguage;
     const code = String(args.code || '');
-    const preferredLevel = String(args.security_level || 'auto') as
-      | 'auto'
-      | 'wasm'
-      | 'local-jail'
-      | 'container'
-      | 'microvm';
+    const preferredLevel = String(args.security_level || 'auto') as SandboxToolSecurityLevel;
     const timeoutMs = Number(args.timeout_ms || 15_000);
 
     if (language === 'wasm') {
       return this.executeWasmModule(code, args, preferredLevel, timeoutMs);
     }
 
-    const policy = this.sandboxPolicy.resolveCodeExecutionPolicy(language as SandboxLanguage, code, preferredLevel);
+    const codeLanguage: SandboxLanguage = language;
+    const policy = this.sandboxPolicy.resolveCodeExecutionPolicy(codeLanguage, code, preferredLevel);
 
     try {
-      const securityLevel = policy.securityLevel;
-      if (securityLevel === 'wasm') {
-        throw new Error(
-          'Invalid policy: securityLevel=wasm can only be used when language=wasm.',
-        );
-      }
-
-      const runtime = this.resolveRuntime(
-        securityLevel as 'local-jail' | 'container' | 'microvm',
-        language as SandboxLanguage,
-      );
+      const runtime = this.resolveRuntime(policy, codeLanguage);
       const result = await runtime.execute({
         code,
-        language: language as SandboxLanguage,
+        language: codeLanguage,
         timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 15_000,
       });
+      return this.renderResult(result, policy.reason);
+    } catch (error: unknown) {
+      const failure = this.buildExecutionFailure(policy, error);
+      logger.warn('[Sandbox Execution] process execution failed', failure);
+      return JSON.stringify(failure);
+    }
+  }
 
-      let out = `Sandbox ${result.securityLevel} (${result.runtime}) - exit code ${result.exitCode} - ${result.executionTimeMs}ms\n`;
-      out += `Policy reason: ${policy.reason}\n`;
-      if (result.stdout) {
-        out += `--- STDOUT ---\n${result.stdout}\n`;
-      }
-      if (result.stderr) {
-        out += `--- STDERR ---\n${result.stderr}\n`;
-      }
+  /**
+   * Resolves the runtime for the policy's required security level.
+   *
+   * Security decision: a microvm requirement is only downgradable to a
+   * container when the policy explicitly declares allowFallback=true
+   * (operator opt-in). Default is fail-closed: the downgrade is blocked.
+   * An authorized downgrade is audit-logged (warn) before proceeding.
+   * A container requirement never downgrades to local-jail.
+   */
+  private resolveRuntime(
+    policy: CodeSandboxPolicy,
+    language: SandboxLanguage,
+  ): LocalJailRuntimePort | ContainerRuntimePort | MicrovmRuntimePort {
+    if (policy.securityLevel === 'wasm') {
+      throw new Error(
+        'Execution blocked: wasm level is only valid for precompiled WebAssembly modules with language=wasm.',
+      );
+    }
 
-      return out;
-    } catch (error: unknown) {logger.warn('[Sandbox Execution] process execution failed', error); return ''; }
+    if (policy.securityLevel === 'microvm') {
+      return this.resolveMicrovmRuntime(policy, language);
+    }
+
+    if (policy.securityLevel === 'container') {
+      return this.resolveContainerRuntime(language);
+    }
+
+    return this.localJail;
+  }
+
+  private resolveMicrovmRuntime(
+    policy: CodeSandboxPolicy,
+    language: SandboxLanguage,
+  ): MicrovmRuntimePort | ContainerRuntimePort {
+    if (this.firecrackerSandbox.isAvailable()) {
+      return this.firecrackerSandbox;
+    }
+
+    if (policy.allowFallback === true && this.dockerSandbox.getStatus(language).canRun) {
+      // Audit BEFORE proceeding: the operator authorized running this code
+      // with degraded isolation, and the audit trail must show it.
+      logger.warn('[Sandbox Execution] isolation downgrade authorized by sandbox policy', {
+        policy: policy.reason,
+        requiredDriver: 'microvm',
+        usedDriver: 'container',
+        reason: 'Firecracker MicroVM driver unavailable on this host',
+      });
+      return this.dockerSandbox;
+    }
+
+    throw new Error(
+      policy.allowFallback === true
+        ? 'Execution blocked: policy requires MicroVM (Firecracker) isolation with container fallback authorized, ' +
+          'but Docker+gVisor is unavailable on this host as well. Install Firecracker or configure Docker with gVisor.'
+        : 'Execution blocked: policy requires MicroVM (Firecracker) isolation and the container downgrade is blocked ' +
+          'by default (allowFallback not declared). Install Firecracker, or authorize the fallback explicitly via ' +
+          'ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK.',
+    );
+  }
+
+  private resolveContainerRuntime(language: SandboxLanguage): ContainerRuntimePort {
+    const dockerStatus = this.dockerSandbox.getStatus(language);
+    if (!dockerStatus.daemonReachable && !dockerStatus.canRun) {
+      throw new Error(
+        `Sandbox blocked: policy required a Docker container (gVisor), ` +
+        `but the strong runtime is not ready on this host. Detail: ${dockerStatus.detail}`,
+      );
+    }
+    return this.dockerSandbox;
+  }
+
+  private buildExecutionFailure(policy: CodeSandboxPolicy, error: unknown): SandboxExecutionFailure {
+    const err = asErrorLike(error);
+    return {
+      success: false,
+      error: err.message,
+      exitCode: readFailureExitCode(err),
+      stdout: readErrorPayloadText(err.stdout),
+      stderr: readErrorPayloadText(err.stderr),
+      executionTimeMs: 0,
+      securityLevel: policy.securityLevel,
+      runtime: 'unresolved',
+    };
+  }
+
+  private renderResult(result: SandboxResult, policyReason: string): string {
+    let out = `Sandbox ${result.securityLevel} (${result.runtime}) - exit code ${result.exitCode} - ${result.executionTimeMs}ms\n`;
+    out += `Policy reason: ${policyReason}\n`;
+    if (result.stdout) {
+      out += `--- STDOUT ---\n${result.stdout}\n`;
+    }
+    if (result.stderr) {
+      out += `--- STDERR ---\n${result.stderr}\n`;
+    }
+    return out;
   }
 
   private async executeWasmModule(
     moduleBase64: string,
     rawArgs: Record<string, unknown>,
-    preferredLevel: 'auto' | 'wasm' | 'local-jail' | 'container' | 'microvm',
+    preferredLevel: SandboxToolSecurityLevel,
     timeoutMs: number,
   ): Promise<string> {
     if (preferredLevel === 'container' || preferredLevel === 'microvm' || preferredLevel === 'local-jail') {
@@ -160,53 +281,6 @@ export class SandboxExecutionTool extends BaseTool {
     return out;
   }
 
-  /**
-   * Resolves which runtime to use based on the required security level.
-   * Automatic fallback:
-   *   microvm unavailable -> try container
-   *   container unavailable -> blocks execution and does not downgrade to local-jail
-   */
-  private resolveRuntime(
-    securityLevel: 'local-jail' | 'container' | 'microvm' | 'wasm',
-    language: SandboxLanguage,
-  ) {
-    if (securityLevel === 'wasm') {
-      throw new Error(
-        'Execution blocked: wasm level is only valid for precompiled WebAssembly modules with language=wasm.',
-      );
-    }
-
-    if (securityLevel === 'microvm') {
-      if (this.firecrackerSandbox.isAvailable()) {
-        return this.firecrackerSandbox;
-      }
-
-      const dockerStatus = this.dockerSandbox.getStatus(language);
-      if (dockerStatus.canRun) {
-        return this.dockerSandbox;
-      }
-
-      throw new Error(
-        'Execution blocked: high-risk code requires MicroVM (Firecracker) or container (Docker+gVisor), ' +
-        'but neither is available on this host. ' +
-        'Install Firecracker or configure Docker with gVisor.',
-      );
-    }
-
-    if (securityLevel === 'container') {
-      const dockerStatus = this.dockerSandbox.getStatus(language);
-      if (!dockerStatus.daemonReachable && !dockerStatus.canRun) {
-        throw new Error(
-          `Sandbox blocked: policy required a Docker container (gVisor), ` +
-          `but the strong runtime is not ready on this host. Detail: ${dockerStatus.detail}`,
-        );
-      }
-      return this.dockerSandbox;
-    }
-
-    return this.localJail;
-  }
-
   private parseWasmArgs(rawValue: unknown): { ok: true; value: number[] } | { ok: false; error: string } {
     const normalized = String(rawValue || '').trim();
     if (!normalized) {
@@ -226,7 +300,27 @@ export class SandboxExecutionTool extends BaseTool {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Sandbox Execution] parsing failed', error);
-    return { ok: false, error: `invalid args_json: ${err.message}` };
+      return { ok: false, error: `invalid args_json: ${err.message}` };
+    }
   }
+}
+
+function readFailureExitCode(err: ErrorLike): number {
+  const candidates = [err.status, err.exitCode];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate !== 0) {
+      return candidate;
+    }
   }
+  return 1;
+}
+
+function readErrorPayloadText(value: unknown): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (Buffer.isBuffer(value)) {
+    return value.toString('utf8');
+  }
+  return '';
 }

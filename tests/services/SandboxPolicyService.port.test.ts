@@ -1,4 +1,4 @@
-import { SandboxPolicyService } from '../../src/services/sandbox/SandboxPolicyService.js';
+import { SandboxPolicyService } from '../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 
 describe('SandboxPolicyService: Port Allowlist & Serve Safety Policy Suite (P8/G3)', () => {
   let policyService: SandboxPolicyService;
