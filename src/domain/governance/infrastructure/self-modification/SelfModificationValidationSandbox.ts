@@ -33,9 +33,9 @@ import path from 'path';
 import { spawn, type ChildProcess } from 'child_process';
 import ts from 'typescript';
 import yaml from 'js-yaml';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 import { execCommandSync, killChildProcess } from '../../core/CommandSpawn.js';
-import { asErrorLike, errorMessage } from '../../utils/errorLike.js';
+import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 
 export const SANDBOX_TYPECHECK_EXTENSIONS: readonly string[] = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
 /** Docs-tier extensions validated by the trivial markdown check. */

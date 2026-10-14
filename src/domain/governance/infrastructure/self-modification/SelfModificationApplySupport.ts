@@ -2,10 +2,10 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import type { SafeModificationService } from '../SafeModificationService.js';
-import type { SelfmodPatternMemory } from '../SelfmodPatternMemory.js';
-import { logger } from '../../logger.js';
-import { tService } from '../../i18n/services.js';
+import type { SafeModificationService } from '../../../../services/SafeModificationService.js';
+import type { SelfmodPatternMemory } from '../../../../services/SelfmodPatternMemory.js';
+import { logger } from '../../../../logger.js';
+import { tService } from '../../../../i18n/services.js';
 import { IsolationPlane } from '../../isolation/isolationPlane.js';
 import { SelfModificationPathPolicyService } from './SelfModificationPathPolicyService.js';
 import {
@@ -28,7 +28,7 @@ import {
   type SelfModificationRollbackResult,
   type SelfmodValidationReport,
 } from './SelfModificationCommandTypes.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type SelfModificationApplySupportOptions = {
   projectRoot: string;

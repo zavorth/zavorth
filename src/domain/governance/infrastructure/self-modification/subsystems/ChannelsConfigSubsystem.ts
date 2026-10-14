@@ -4,8 +4,8 @@ import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
   SelfConfigValidation,
-} from '../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
-import { logger } from '../../../logger.js';
+} from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import { logger } from '../../../../../logger.js';
 
 export interface ChannelRecord {
   channelId: string;

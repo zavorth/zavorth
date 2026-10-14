@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 
 export type SelfmodPathTier = 'standard' | 'core' | 'blocked';
 

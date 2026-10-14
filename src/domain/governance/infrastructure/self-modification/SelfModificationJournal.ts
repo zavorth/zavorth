@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 /** Selfmod operation kinds tracked by the journal. */
 export type SelfmodJournalOperation = 'preview' | 'apply' | 'rollback';

@@ -2,14 +2,14 @@ import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
   SelfConfigValidation,
-} from '../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+} from '../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import type {
   TaskRouteEffort,
   TaskRouteRole,
   TaskRouteBinding,
-} from '../../contracts/runtime/TaskRouteContract.js';
+} from '../../../../contracts/runtime/TaskRouteContract.js';
 import { TaskRouteService } from '../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
-import { config } from '../../config/index.js';
+import { config } from '../../../../config/index.js';
 
 const ALLOWED_OPERATIONS = ['set', 'remove'] as const;
 const ALLOWED_EFFORTS: readonly TaskRouteEffort[] = ['none', 'low', 'medium', 'high', 'xhigh'];

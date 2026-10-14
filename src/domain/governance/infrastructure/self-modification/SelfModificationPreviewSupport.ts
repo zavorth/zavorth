@@ -1,12 +1,12 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { SafeModificationService } from '../SafeModificationService.js';
-import type { SelfModificationService } from '../SelfModificationService.js';
-import type { SelfmodImpactAnalyzer } from '../SelfmodImpactAnalyzer.js';
-import type { SelfmodPatternMemory } from '../SelfmodPatternMemory.js';
-import { logger } from '../../logger.js';
-import { tService } from '../../i18n/services.js';
+import type { SafeModificationService } from '../../../../services/SafeModificationService.js';
+import type { SelfModificationService } from '../../../../services/SelfModificationService.js';
+import type { SelfmodImpactAnalyzer } from '../../../../services/SelfmodImpactAnalyzer.js';
+import type { SelfmodPatternMemory } from '../../../../services/SelfmodPatternMemory.js';
+import { logger } from '../../../../logger.js';
+import { tService } from '../../../../i18n/services.js';
 import type {
   FilePreviewArtifact,
   GoalPlannerResult,
@@ -18,7 +18,7 @@ import type {
   SelfmodValidationReport,
   StagedValidationChange,
 } from './SelfModificationCommandTypes.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { SelfmodPathCheckContext } from './SelfModificationPathPolicyService.js';
 import {
   SelfModificationValidationSandbox,

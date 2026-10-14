@@ -1,11 +1,11 @@
 import fs from 'fs';
-import { config } from '../../config/index.js';
-import type { SelfModificationPreviewResult, SelfModificationService } from '../SelfModificationService.js';
-import type { SafeModificationService } from '../SafeModificationService.js';
+import { config } from '../../../../config/index.js';
+import type { SelfModificationPreviewResult, SelfModificationService } from '../../../../services/SelfModificationService.js';
+import type { SafeModificationService } from '../../../../services/SafeModificationService.js';
 import type { AutoRepairValidationService } from './AutoRepairValidationService.js';
 import type { AutoRepairAttempt, AutoRepairPlan } from './AutoRepairTypes.js';
 import { normalizeAutoRepairError, trimAutoRepairOutput } from './AutoRepairTextUtils.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 
 export type AutoRepairCodeAttemptRunnerDependencies = {
   selfModificationService: Pick<SelfModificationService, 'previewModification'>;

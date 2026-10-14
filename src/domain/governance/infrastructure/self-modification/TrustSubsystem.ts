@@ -2,18 +2,18 @@ import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
   SelfConfigValidation,
-} from '../../contracts/selfconfig/SelfConfigSubsystemContract.js';
-import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
+} from '../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import type { IGrantVaultStore } from '../../../../contracts/approval/GrantVaultContract.js';
+import { GrantVaultSqliteStore } from '../../infrastructure/approvals/GrantVaultSqliteStore.js';
+import { TrustLedgerService } from '../../infrastructure/trust/TrustLedgerService.js';
 import {
   UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
-} from '../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+} from '../../infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../lifecycle/SystemLifecycleBus.js';
+} from '../../../../services/lifecycle/SystemLifecycleBus.js';
 
 export interface TrustSubsystemOptions {
   readonly grantStore?: IGrantVaultStore;

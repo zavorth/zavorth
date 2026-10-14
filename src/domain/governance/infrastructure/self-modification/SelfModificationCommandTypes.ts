@@ -1,5 +1,5 @@
-import type { SelfmodOptimizationAnalysis } from '../../contracts/SelfmodOptimizationContract.js';
-import type { ExecutionLifecycleRecord } from '../../contracts/ExecutionLifecycleContract.js';
+import type { SelfmodOptimizationAnalysis } from '../../../../contracts/SelfmodOptimizationContract.js';
+import type { ExecutionLifecycleRecord } from '../../../../contracts/ExecutionLifecycleContract.js';
 
 export type SelfmodResourceImpact = {
  ramIdleMb: number;

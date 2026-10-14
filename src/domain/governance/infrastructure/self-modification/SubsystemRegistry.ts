@@ -1,4 +1,4 @@
-import type { SelfConfigSubsystem } from '../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import type { SelfConfigSubsystem } from '../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 
 export class SubsystemRegistry {
   private readonly subsystems = new Map<string, SelfConfigSubsystem>();

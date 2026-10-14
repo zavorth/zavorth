@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { spawn, spawnSync, type ChildProcess } from 'child_process';
 import { killChildProcess } from '../../core/CommandSpawn.js';
-import { logger } from '../../logger.js';
-import { errorMessage } from '../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
+import { errorMessage } from '../../../../utils/errorLike.js';
 import {
   LAUNCHER_TOUCH_PATTERNS,
   type SelfmodValidationReport,

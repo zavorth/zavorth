@@ -6,8 +6,8 @@
  * the spec never widens the approval scope.
  */
 
-import type { ApprovalCardSpec } from '../../domain/surface/application/approval-card/index.js';
-import { tService } from '../../i18n/services.js';
+import type { ApprovalCardSpec } from '../../../surface/application/approval-card/index.js';
+import { tService } from '../../../../i18n/services.js';
 
 export type SelfmodApprovalCardInput = {
   /** Humanized reason the surface prepared for this preview result. */

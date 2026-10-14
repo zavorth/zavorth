@@ -1,4 +1,4 @@
-import type { AutoRepairIncidentMemoryService } from '../AutoRepairIncidentMemoryService.js';
+import type { AutoRepairIncidentMemoryService } from '../../../../services/AutoRepairIncidentMemoryService.js';
 import {
   collectAutoRepairSmokeValidationStats,
   describeAutoRepairValidationStatus,
@@ -7,7 +7,7 @@ import {
   describeRemoteTransportBootstrapStatus,
 } from './AutoRepairReportNarrative.js';
 import type { AutoRepairReport } from './AutoRepairTypes.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 
 export function describeAutoRepairIncidentMemoryStatus(
   incidentMemoryService: Pick<AutoRepairIncidentMemoryService, 'summarizeForStatus'>,
