@@ -37,7 +37,7 @@ import {
 } from '../skills/UniversalSkillBridgeRuntimeService.js';
 
 
-import { ZavorthSandboxLifecycleManager } from './ZavorthSandboxLifecycleManager.js';
+import { ZavorthSandboxLifecycleManager } from '../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxLifecycleManager.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import type { ILlmProvider, ChatMessage } from '../providers/ILlmProvider.js';
 import { logger } from '../logger.js';

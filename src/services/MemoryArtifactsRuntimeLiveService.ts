@@ -11,7 +11,7 @@ import { ArtifactPipelineService } from './ArtifactPipelineService.js';
 import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';
 import { MemoryWikiService } from './MemoryWikiService.js';
 import type { MemoryWikiPageRef } from '../contracts/HybridMemoryContract.js';
-import { OpenShellRemoteSandboxService } from './OpenShellRemoteSandboxService.js';
+import { OpenShellRemoteSandboxService } from '../domain/ecosystem/infrastructure/sandbox/OpenShellRemoteSandboxService.js';
 import { PluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/PluginRegistryService.js';
 import { WorkflowRunService } from './WorkflowRunService.js';
 

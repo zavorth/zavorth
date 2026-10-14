@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { SandboxProcessRuntime } from '../../../services/sandbox/SandboxProcessRuntime.js';
+import { SandboxProcessRuntime } from "../../../domain/ecosystem/infrastructure/sandbox/SandboxProcessRuntime.js";
 import { logger } from '../../../logger.js';
 
 let defaultRuntimeInstance: SandboxProcessRuntime | null = null;

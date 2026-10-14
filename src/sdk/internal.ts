@@ -68,8 +68,8 @@ export * from '../services/ZavorthTransactionZavorthControlProjectionService.js'
 export * from '../services/ZavorthTransactionCertificationService.js';
 export * from '../services/ZavorthTransactionLiveCandidateEnvelopeService.js';
 export * from '../services/ZavorthTransactionLiveActivationReviewService.js';
-export * from '../services/ZavorthTransactionSandboxAdapterCertificationService.js';
-export * from '../services/ZavorthTransactionSandboxControlledExecutorService.js';
+export * from "../domain/ecosystem/infrastructure/sandbox/ZavorthTransactionSandboxAdapterCertificationService.js";
+export * from "../domain/ecosystem/infrastructure/sandbox/ZavorthTransactionSandboxControlledExecutorService.js";
 export * from '../services/ZavorthTransactionLiveMicroRolloutCertificationService.js';
 export * from '../services/ZavorthTransactionLiveExecutorGateService.js';
 export * from '../services/ZavorthPerceptionCrossSurfaceCertificationService.js';
@@ -139,4 +139,4 @@ export * from '../services/GoalLoopWorkerService.js';
 export * from '../services/TaskPlaneService.js';
 export * from '../services/ZavorthFriendlyWorkCommandService.js';
 export * from '../services/ChannelGovernanceEnvelopeService.js';
-export * from '../services/SandboxExecutionReceiptService.js';
+export * from "../domain/ecosystem/infrastructure/sandbox/SandboxExecutionReceiptService.js";

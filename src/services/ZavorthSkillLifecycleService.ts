@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { asErrorLike } from '../utils/errorLike';
 
 import { config } from '../config/index.js';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from '../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js';
 
 const logger = console;
 

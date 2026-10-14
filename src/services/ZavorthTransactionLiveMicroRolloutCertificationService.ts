@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ZavorthTransactionSandboxControlledExecutorService } from './ZavorthTransactionSandboxControlledExecutorService.js';
+import { ZavorthTransactionSandboxControlledExecutorService } from '../domain/ecosystem/infrastructure/sandbox/ZavorthTransactionSandboxControlledExecutorService.js';
 
 import {
   buildZavorthTransactionLiveMicroRolloutCertificationContractSnapshot,

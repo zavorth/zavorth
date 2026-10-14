@@ -35,7 +35,7 @@ import {
 import { buildNotebookScopedMcpSelfTestReadiness } from '@zavorth/services/RemoteMeshNotebookScopedMcpSelfTestReadiness.js';
 
 import type { RemoteMeshJson } from '../../../../contracts/RemoteMeshSandboxContract.js';
-import { RemoteMeshSandboxScopedMcpStatusTransportService } from '@zavorth/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';
+import { RemoteMeshSandboxScopedMcpStatusTransportService } from '../../../../domain/ecosystem/infrastructure/sandbox/RemoteMeshSandboxScopedMcpStatusTransportService.js';
 import type { RemoteMeshSandboxReadinessSnapshot } from '../../../../contracts/RemoteMeshSandboxReadinessContract.js';
 import {
   DockerCliObservabilityProvider,

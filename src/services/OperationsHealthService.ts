@@ -4,11 +4,11 @@ import { config } from '../config/index.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { OperationalSecurityService, type OperationalSecuritySnapshot } from './OperationalSecurityService.js';
 import { SidecarStatusService, type SidecarStatusSummary } from './SidecarStatusService.js';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
-import type { DockerSandboxStatus } from './sandbox/DockerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from './sandbox/FirecrackerSandboxRuntime.js';
+import { SandboxExecutionService } from '../domain/ecosystem/infrastructure/sandbox/SandboxExecutionService.js';
+import type { DockerSandboxStatus } from '../domain/ecosystem/infrastructure/sandbox/DockerSandboxRuntime.js';
+import type { FirecrackerSandboxStatus } from '../domain/ecosystem/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 import { TenantRegistryService, type TenantRegistrySummary } from './TenantRegistryService.js';
-import { WasmSandboxCapabilityService, type WasmSandboxStatus } from './WasmSandboxCapabilityService.js';
+import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../domain/ecosystem/infrastructure/sandbox/WasmSandboxCapabilityService.js';
 import { OperationsHealthSnapshotService } from './operations-health/OperationsHealthSnapshotService.js';
 import { logger } from '../logger.js';
 import type {

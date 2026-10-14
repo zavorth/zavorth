@@ -29,7 +29,7 @@ import {
   SandboxHostReadinessService,
   type SandboxHostReadinessSnapshot,
   type SandboxHostTierId,
-} from './SandboxHostReadinessService.js';
+} from '../domain/ecosystem/infrastructure/sandbox/SandboxHostReadinessService.js';
 
 export type ZavorthProductizationProtectedRuntimeView =
   | 'all'

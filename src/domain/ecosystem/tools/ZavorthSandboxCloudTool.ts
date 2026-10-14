@@ -7,7 +7,7 @@ import { logger } from '../../../logger.js';
 import {
 ZavorthCloudSandboxAdapterService,
   type ZavorthCloudSandboxExecutionResult,
-} from '../../../services/ZavorthCloudSandboxAdapterService.js';
+} from "../../../domain/ecosystem/infrastructure/sandbox/ZavorthCloudSandboxAdapterService.js";
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 type SandboxService = Pick<ZavorthCloudSandboxAdapterService, 'execute' | 'listProviders'>;

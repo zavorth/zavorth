@@ -6,7 +6,7 @@ import { describe, expect, it } from '@jest/globals';
 import { ZavorthCapabilityAdapterDraftService } from '../../src/services/ZavorthCapabilityAdapterDraftService.js';
 import { ZavorthCapabilityAdapterVerificationService } from '../../src/services/ZavorthCapabilityAdapterVerificationService.js';
 import { ZavorthCapabilityCandidateRegistryService } from '../../src/services/ZavorthCapabilityCandidateRegistryService.js';
-import { ZavorthCapabilityPrototypeSandboxService } from '../../src/services/ZavorthCapabilityPrototypeSandboxService.js';
+import { ZavorthCapabilityPrototypeSandboxService } from "../../src/domain/ecosystem/infrastructure/sandbox/ZavorthCapabilityPrototypeSandboxService.js";
 import { ZavorthInnovationRadarService } from '../../src/services/ZavorthInnovationRadarService.js';
 
 describe('ZavorthCapabilityAdapterVerificationService', () => {

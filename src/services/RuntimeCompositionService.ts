@@ -5,7 +5,7 @@ import { GraphRuntimeService } from './graph/GraphRuntimeService.js';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { MemoryRuntimeService } from './memory/MemoryRuntimeService.js';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
+import { SandboxExecutionService } from '../domain/ecosystem/infrastructure/sandbox/SandboxExecutionService.js';
 import { TelemetryRuntimeService } from './telemetry/TelemetryRuntimeService.js';
 import { ToolRuntimeService } from './tools/ToolRuntimeService.js';
 

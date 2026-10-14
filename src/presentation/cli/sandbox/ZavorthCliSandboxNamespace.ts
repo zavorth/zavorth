@@ -28,7 +28,7 @@ export async function runSandbox(root: string, args: string[]): Promise<{ exitCo
   const sandboxDir = path.join(stateDir(root), 'sandboxes');
   await ensureDir(sandboxDir);
   if (action === 'doctor') {
-    const { ZavorthSandboxControlPlaneService } = await import('../../../services/ZavorthSandboxControlPlaneService.js');
+    const { ZavorthSandboxControlPlaneService } = await import('../../../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js');
     const service = new ZavorthSandboxControlPlaneService({ workspaceRoot: root });
     const snapshot = service.buildSnapshot({
       command: readFlag(args, 'command') || args.slice(1).filter((arg) => !arg.startsWith('--')).join(' ') || null,

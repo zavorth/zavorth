@@ -1,8 +1,8 @@
 import crypto from 'crypto';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
+import { SandboxExecutionService } from '../domain/ecosystem/infrastructure/sandbox/SandboxExecutionService.js';
 import { SidecarExecutionReceiptService } from './SidecarExecutionReceiptService.js';
-import { SandboxPolicyService } from './sandbox/SandboxPolicyService.js';
-import type { SandboxResult, SandboxSecurityLevel } from './sandbox/ISandboxRuntime.js';
+import { SandboxPolicyService } from '../domain/ecosystem/infrastructure/sandbox/SandboxPolicyService.js';
+import type { SandboxResult, SandboxSecurityLevel } from '../domain/ecosystem/infrastructure/sandbox/ISandboxRuntime.js';
 import { logger } from '../logger.js';
 
 export type RuntimeShellSidecarLevel = 'auto' | 'container' | 'microvm';

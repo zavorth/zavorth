@@ -1,5 +1,5 @@
 import { ZavorthProductizationProtectedRuntimeService } from '../../src/services/ZavorthProductizationProtectedRuntimeService.js';
-import type { SandboxHostReadinessSnapshot } from '../../src/services/SandboxHostReadinessService.js';
+import type { SandboxHostReadinessSnapshot } from "../../src/domain/ecosystem/infrastructure/sandbox/SandboxHostReadinessService.js";
 
 describe('ZavorthProductizationProtectedRuntimeService', () => {
   it('builds the daily product contract with modes, journey, templates and receipts', () => {

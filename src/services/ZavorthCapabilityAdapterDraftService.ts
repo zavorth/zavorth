@@ -21,7 +21,7 @@ import type {
   ZavorthCapabilityPrototypeSandboxSnapshot,
 } from '../contracts/ZavorthCapabilityPrototypeSandboxContract.js';
 
-import { ZavorthCapabilityPrototypeSandboxService } from './ZavorthCapabilityPrototypeSandboxService.js';
+import { ZavorthCapabilityPrototypeSandboxService } from '../domain/ecosystem/infrastructure/sandbox/ZavorthCapabilityPrototypeSandboxService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { logger } from '../logger.js';
 import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';

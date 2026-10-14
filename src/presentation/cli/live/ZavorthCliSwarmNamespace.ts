@@ -1,4 +1,4 @@
-﻿import * as fs from 'fs/promises';
+import * as fs from 'fs/promises';
 import * as path from 'path';
 import { ZavorthBackgroundTaskService } from '../../../services/ZavorthBackgroundTaskService.js';
 import { ZavorthSchedulerTool } from '../../../tools/ZavorthSchedulerTool.js';
@@ -197,7 +197,7 @@ export async function runSwarm(root: string, args: string[]): Promise<{ exitCode
   const stateFilePath = path.join(stateDir(root), 'swarm-scale-plane.json');
   const service = new SwarmScalePlaneService({ stateFilePath });
   if (action === 'cloud-pool' || action === 'cloud' || action === 'backends') {
-    const { ZavorthCloudSandboxPoolService } = await import('../../../services/ZavorthCloudSandboxPoolService.js');
+    const { ZavorthCloudSandboxPoolService } = await import('../../../domain/ecosystem/infrastructure/sandbox/ZavorthCloudSandboxPoolService.js');
     const snapshot = new ZavorthCloudSandboxPoolService().buildSnapshot({
       preferredBackend: (readFlag(args, 'backend') || readFlag(args, 'execution-backend') || null) as ZavorthTerminalBackendId | null,
     });

@@ -18,7 +18,7 @@ import { ProviderLongTailActivationService } from '../domain/providers/applicati
 import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
 import { ZavorthNativeLearningLoopService } from './ZavorthNativeLearningLoopService.js';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from '../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js';
 import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
 import { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';

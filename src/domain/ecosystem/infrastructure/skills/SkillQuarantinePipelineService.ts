@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { ZavorthSandboxControlPlaneService } from '../../../../services/ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from "../../../../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js";
 
 import { config } from '../../../../config/index.js';
 import type {

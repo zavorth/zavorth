@@ -53,7 +53,7 @@ import {
   ZavorthProductizationContractService,
   type ZavorthProductizationContractSnapshot,
 } from './ZavorthProductizationContractService.js';
-import type { ZavorthSandboxControlPlaneSnapshot } from './ZavorthSandboxControlPlaneService.js';
+import type { ZavorthSandboxControlPlaneSnapshot } from '../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js';
 import type { SharedSurfaceRuntime } from '../orchestrator/SurfaceRuntime.js';
 import {
   WebAppRuntimeInfrastructureService,

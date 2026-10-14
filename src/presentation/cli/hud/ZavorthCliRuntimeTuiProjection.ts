@@ -10,7 +10,7 @@ import { VoiceWakeRuntimeService } from '../../../services/VoiceWakeRuntimeServi
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
 import { ZavorthAgentKernelSnapshotService } from '../../../services/ZavorthAgentKernelSnapshotService.js';
 import { ZavorthDailyProductQuietAutonomyService } from '../../../services/ZavorthDailyProductQuietAutonomyService.js';
-import { ZavorthSandboxControlPlaneService } from '../../../services/ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from "../../../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js";
 import { ZavorthCapabilityActionSurfaceService } from '../../../services/ZavorthCapabilityActionSurfaceService.js';
 import type { ZavorthCliRuntimeTuiItem, ZavorthCliRuntimeTuiRow, ZavorthCliRuntimeTuiSnapshot, ZavorthCliRuntimeTuiStatus } from './ZavorthCliRuntimeTuiTypes.js';
 import { logger } from '../../../logger.js';

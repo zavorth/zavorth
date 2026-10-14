@@ -13,7 +13,7 @@ import {
   type ZavorthProductizationProtectedRuntimeSnapshot,
 } from './ZavorthProductizationProtectedRuntimeService.js';
 
-import type { SandboxHostReadinessSnapshot } from './SandboxHostReadinessService.js';
+import type { SandboxHostReadinessSnapshot } from '../domain/ecosystem/infrastructure/sandbox/SandboxHostReadinessService.js';
 import { logger } from '../logger.js';
 
 type ProviderDoctorLike = Pick<ProviderDoctorService, 'inspect'>;

@@ -184,7 +184,7 @@ import { logger } from '../../logger.js';
 
 import { WebsitePublicContractService } from '../../services/WebsitePublicContractService.js';
 import { ZavorthProductizationContractService } from '../../services/ZavorthProductizationContractService.js';
-import { ZavorthSandboxControlPlaneService } from '../../services/ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from "../../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js";
 import {
   buildCliOperationsCockpitSnapshot,
   formatCliOperationsCockpitSnapshot,

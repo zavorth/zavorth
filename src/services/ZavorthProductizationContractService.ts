@@ -14,7 +14,7 @@ import type {
   ZavorthGatewayControlApiSnapshot,
   ZavorthGatewayRuntimeSnapshot,
 } from './ZavorthGatewayRuntimeService.js';
-import type { ZavorthSandboxControlPlaneSnapshot } from './ZavorthSandboxControlPlaneService.js';
+import type { ZavorthSandboxControlPlaneSnapshot } from '../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js';
 
 export type ZavorthProductizationStatus = 'ready' | 'partial' | 'blocked';
 

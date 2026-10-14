@@ -1,6 +1,6 @@
 import { SandboxServeTool } from '../../../../src/domain/ecosystem/tools/SandboxServeTool.js';
-import { SandboxProcessRuntime } from '../../../../src/services/sandbox/SandboxProcessRuntime.js';
-import { SandboxPolicyService } from '../../../../src/services/sandbox/SandboxPolicyService.js';
+import { SandboxProcessRuntime } from "../../../../src/domain/ecosystem/infrastructure/sandbox/SandboxProcessRuntime.js";
+import { SandboxPolicyService } from "../../../../src/domain/ecosystem/infrastructure/sandbox/SandboxPolicyService.js";
 import { CanvasEgressGuardService } from '../../../../src/services/CanvasEgressGuardService.js';
 import { GlassBoxTraceService } from '../../../../src/services/GlassBoxTraceService.js';
 import { EventEmitter } from 'node:events';

@@ -6,7 +6,7 @@ import type {
   RemoteMeshNotebookProjectFileReadProvider,
 } from '@zavorth/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 
-import { RemoteMeshSandboxScopedMcpStatusTransportService } from '../../src/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';
+import { RemoteMeshSandboxScopedMcpStatusTransportService } from "../../src/domain/ecosystem/infrastructure/sandbox/RemoteMeshSandboxScopedMcpStatusTransportService.js";
 import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
 import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
 
