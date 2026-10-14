@@ -3,7 +3,7 @@ import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { WorkspaceCommandRiskClassifier } from '../../../../services/WorkspaceCommandRiskClassifier.js';
-import { WorkspaceCommandApprovalService } from '../../../../services/WorkspaceCommandApprovalService.js';
+import { WorkspaceCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
 import { WorkspaceCommandRunnerService } from '../../../../services/WorkspaceCommandRunnerService.js';
 import { TrustedWorkspaceService } from '../../../../services/TrustedWorkspaceService.js';
 import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';

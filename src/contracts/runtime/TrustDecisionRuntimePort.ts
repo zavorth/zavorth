@@ -10,7 +10,7 @@
 
 export type { CapabilityLifecycleService } from '../../services/CapabilityLifecycleService.js';
 export type { PermissionService, PermissionMetadataValue } from '../../../src/domain/security/application/services/PermissionService.js';
-export type { ApprovalDecisionCacheService } from '../../services/ApprovalDecisionCacheService.js';
+export type { ApprovalDecisionCacheService } from '../../domain/governance/infrastructure/approvals/ApprovalDecisionCacheService.js';
 export type { RuntimeProfileService } from '../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
@@ -42,14 +42,14 @@ export function createPermissionService(): InstanceType<PermissionServiceModule[
   return new module.PermissionService();
 }
 
-type ApprovalDecisionCacheModule = typeof import('../../services/ApprovalDecisionCacheService.js');
+type ApprovalDecisionCacheModule = typeof import('../../domain/governance/infrastructure/approvals/ApprovalDecisionCacheService.js');
 
 /** Creates the approval decision cache used by the trust decision engine. */
 export function createApprovalDecisionCacheService(
   ...args: ConstructorParameters<ApprovalDecisionCacheModule['ApprovalDecisionCacheService']>
 ): InstanceType<ApprovalDecisionCacheModule['ApprovalDecisionCacheService']> {
   const module = lazyRequire(
-    '../../services/ApprovalDecisionCacheService.js',
+    '../../domain/governance/infrastructure/approvals/ApprovalDecisionCacheService.js',
     'ApprovalDecisionCacheService',
   ) as ApprovalDecisionCacheModule;
   return new module.ApprovalDecisionCacheService(...args);

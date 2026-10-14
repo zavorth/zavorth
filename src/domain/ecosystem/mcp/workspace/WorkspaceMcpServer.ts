@@ -12,7 +12,7 @@ import {
 } from './WorkspaceMcpSessionRoots.js';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import { WorkspaceWriteApprovalService } from '../../../../services/WorkspaceWriteApprovalService.js';
+import { WorkspaceWriteApprovalService } from '../../../../domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
 import { Database } from '../../../../storage/Database.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 

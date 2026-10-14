@@ -5,7 +5,7 @@ import { Database } from '../../../../storage/Database.js';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
-import { assertSurfaceApproveGate } from './surface/SurfaceApprovalGate.js';
+import { assertSurfaceApproveGate } from '../../../../services/surface/SurfaceApprovalGate.js';
 
 /** Process-local non-prod fallback — never a well-known constant. */
 let nonProdHostCommandAuditHashKey: string | null = null;

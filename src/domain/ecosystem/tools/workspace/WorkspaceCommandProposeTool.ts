@@ -5,7 +5,7 @@ import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { WorkspacePathGuard } from '../../mcp/workspace/WorkspacePathGuard.js';
 import { WorkspaceSessionGrantCache } from '../../../../services/WorkspaceSessionGrantCache.js';
 import { WorkspaceCommandRiskClassifier } from '../../../../services/WorkspaceCommandRiskClassifier.js';
-import { WorkspaceCommandApprovalService } from '../../../../services/WorkspaceCommandApprovalService.js';
+import { WorkspaceCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
 import { logger } from '../../../../logger.js';
 
 export class WorkspaceCommandProposeTool extends BaseTool {
