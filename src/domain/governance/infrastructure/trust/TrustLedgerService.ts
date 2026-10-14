@@ -6,7 +6,7 @@ import { logger } from '../../../../logger.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../../../../services/lifecycle/SystemLifecycleBus.js';
+} from '../lifecycle/SystemLifecycleBus.js';
 import type { ApprovalReceipt } from '../../../../contracts/approval/UnifiedApprovalContract.js';
 import type { ApprovalPostureRiskLevel } from '../../posture/ApprovalPostureContract.js';
 import {

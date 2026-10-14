@@ -10,7 +10,7 @@ import { PtySessionService } from '../../../surface/infrastructure/terminal/PtyS
 import { PtySessionApprovalService } from '../../../surface/infrastructure/terminal/PtySessionApprovalService.js';
 import { PtyInputApprovalService } from '../../../surface/infrastructure/terminal/PtyInputApprovalService.js';
 import { Database } from '../../../../storage/Database.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 
 import * as schemas from '../../../validation/controlSchemas.js';
 import { GrantVaultSqliteStore } from '../../../../services/approvals/GrantVaultSqliteStore.js';

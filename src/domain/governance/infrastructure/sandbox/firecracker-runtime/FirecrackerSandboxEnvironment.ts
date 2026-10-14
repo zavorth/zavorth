@@ -1,6 +1,6 @@
 import fs from 'fs';
-import { execNativeCommandSync } from '../../../core/CommandSpawn.js';
-import { logger } from '../../../../logger.js';
+import { execNativeCommandSync } from '../../../../../core/CommandSpawn.js';
+import { logger } from '../../../../../logger.js';
 
 export type FirecrackerSandboxStatus = {
   enabled: boolean;

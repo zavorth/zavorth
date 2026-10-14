@@ -1,9 +1,9 @@
 
 import fs from 'fs';
 import path from 'path';
-import { execNativeCommandSync } from '../../core/CommandSpawn.js';
+import { execNativeCommandSync } from '../../../../core/CommandSpawn.js';
 import type { SandboxLanguage } from './ISandboxRuntime.js';
-import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
+import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

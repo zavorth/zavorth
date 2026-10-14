@@ -15,7 +15,7 @@ import type { ApprovalSnapshotStore } from '../../../../contracts/approval/Appro
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../../../../services/lifecycle/SystemLifecycleBus.js';
+} from '../lifecycle/SystemLifecycleBus.js';
 import {
   OrderedApprovalQueueService,
   type ApprovalChoice as LegacyApprovalChoice,
@@ -39,7 +39,7 @@ import {
 } from './ApprovalCoordinator.js';
 import type { IGrantVaultStore } from '../../../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from './GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../../../services/trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../trust/TrustLedgerService.js';
 
 export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
   safe: 1440,

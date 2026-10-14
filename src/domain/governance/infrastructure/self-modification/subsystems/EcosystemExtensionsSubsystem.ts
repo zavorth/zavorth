@@ -4,12 +4,12 @@ import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
   SelfConfigValidation,
-} from '../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
-import type { ZavorthPluginRuntimeHookEvent } from '../../../../contracts/core/PluginRuntimeContract.js';
-import { logger } from '../../../../logger.js';
-import { ToolHookPipelineService, type HookListenerResult } from '../../../../services/ToolHookPipelineService.js';
-import { SystemLifecycleBus } from '../../../../services/lifecycle/SystemLifecycleBus.js';
-import { PluginForgeService, type PluginForgeApplyResult } from '../../../../services/PluginForgeService.js';
+} from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import type { ZavorthPluginRuntimeHookEvent } from '../../../../../contracts/core/PluginRuntimeContract.js';
+import { logger } from '../../../../../logger.js';
+import { ToolHookPipelineService, type HookListenerResult } from '../../../../../services/ToolHookPipelineService.js';
+import { SystemLifecycleBus } from '../../lifecycle/SystemLifecycleBus.js';
+import { PluginForgeService, type PluginForgeApplyResult } from '../../../../../services/PluginForgeService.js';
 
 export interface McpServerConfig {
   serverId: string;

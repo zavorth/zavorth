@@ -1,9 +1,9 @@
-import type { SurfaceDecisionChoice, SurfaceDecisionReceipt } from '../../../../services/SurfaceDecisionContract.js';
+import type { SurfaceDecisionChoice, SurfaceDecisionReceipt } from '../SurfaceDecisionContract.js';
 import type {
   SurfaceDecisionPendingFilter,
   SurfaceDecisionPort,
   SurfaceDecisionPortDecideInput,
-} from '../../../../services/SurfaceDecisionPort.js';
+} from '../SurfaceDecisionPort.js';
 
 export type PermissionRegistryDecider = (input: {
   reference: string;

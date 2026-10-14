@@ -18,7 +18,7 @@ import type {
 } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { ZavorthRuntimeStateBusSnapshot } from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import type { ZavorthAgentGatewaySnapshot } from '../../runtime/agent/ZavorthAgentGateway.js';
-import { buildAgentPermissionApprovalResponse } from '../permission/AgentPermissionApprovalPresentation.js';
+import { buildAgentPermissionApprovalResponse } from '../../domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
 import { projectResponseForChannel } from '../../domain/surface/application/surface-projection/projectors/SurfaceProjectorRegistry.js';
 import { normalizeText, recordOrNull } from '../../runtime/agent/AgentRunValueHelpers.js';
 

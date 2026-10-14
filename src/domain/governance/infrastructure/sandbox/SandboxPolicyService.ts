@@ -3,9 +3,6 @@ import type { SandboxLanguage, SandboxSecurityLevel } from './ISandboxRuntime.js
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
 
-
-
-
 const JAVASCRIPT_COMMAND_PATTERNS = [
   /\bnpm\b/i,
   /\bpnpm\b/i,
@@ -129,11 +126,22 @@ const HIGH_RISK_CODE_PATTERNS = [
 export type CodeSandboxPolicy = {
   securityLevel: SandboxSecurityLevel;
   reason: string;
+  /**
+   * Operator authorization to degrade microvm isolation to a container when
+   * the Firecracker driver is unavailable. Security decision: absent or false
+   * fails closed and the downgrade is blocked. Governed by
+   * ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK=true.
+   */
+  allowFallback?: boolean;
 };
 
 export class SandboxPolicyService {
   private canUseLocalJail(): boolean {
     return process.env.ZAVORTH_ALLOW_LOCAL_JAIL_SANDBOX === 'true';
+  }
+
+  private canAllowIsolationFallback(): boolean {
+    return process.env.ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK === 'true';
   }
 
   /**
@@ -157,6 +165,7 @@ export class SandboxPolicyService {
       return {
         securityLevel: 'microvm',
         reason: 'MicroVM Firecracker explicitly requested',
+        allowFallback: this.canAllowIsolationFallback(),
       };
     }
 
@@ -167,6 +176,7 @@ export class SandboxPolicyService {
       return {
         securityLevel: 'microvm',
         reason: `Code with high-risk pattern detected (${highRiskMatch.source}). Maximum isolation via MicroVM.`,
+        allowFallback: this.canAllowIsolationFallback(),
       };
     }
 

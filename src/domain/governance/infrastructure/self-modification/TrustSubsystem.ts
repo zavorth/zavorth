@@ -13,7 +13,7 @@ import {
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../../../../services/lifecycle/SystemLifecycleBus.js';
+} from '../lifecycle/SystemLifecycleBus.js';
 
 export interface TrustSubsystemOptions {
   readonly grantStore?: IGrantVaultStore;

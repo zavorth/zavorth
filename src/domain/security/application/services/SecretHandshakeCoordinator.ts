@@ -1,6 +1,6 @@
-import type { GatewayChannelAdapter } from '../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import type { GatewayChannelAdapter } from '../../../channels/infrastructure/gateway/GatewayChannelAdapter.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export interface PendingSecretSlot {
   readonly id: string;

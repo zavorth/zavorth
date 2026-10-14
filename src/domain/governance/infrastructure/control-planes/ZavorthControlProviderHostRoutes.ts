@@ -6,8 +6,8 @@ import { Database } from '../../../../storage/Database.js';
 import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
 
 import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
-import { SecurityAuditLogger } from '../../../../security/application/services/SecurityAuditLogger.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
+import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 import { ProviderConfigService } from '../../../../services/ProviderConfigService.js';
 import { LocalEncryptedProviderSecretStore } from '../../../../services/ProviderSecretStore.js';
 import { ProviderConnectionTestService } from '../../../../services/ProviderConnectionTestService.js';

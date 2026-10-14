@@ -1,7 +1,7 @@
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../../../../services/lifecycle/SystemLifecycleBus.js';
+} from '../lifecycle/SystemLifecycleBus.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

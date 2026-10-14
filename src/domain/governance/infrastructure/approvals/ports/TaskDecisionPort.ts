@@ -1,4 +1,4 @@
-import type { SurfaceDecisionReceipt } from '../../../../services/SurfaceDecisionContract.js';
+import type { SurfaceDecisionReceipt } from '../SurfaceDecisionContract.js';
 import type { TaskApprovalService, TaskDecisionContext } from '../../../../services/TaskApprovalService.js';
 import {
   createCaptureReplyIO,
@@ -7,7 +7,7 @@ import {
   type SurfaceDecisionPort,
   type SurfaceDecisionPortDecideInput,
   type SurfaceDecisionPortDecideRawInput,
-} from '../../../../services/SurfaceDecisionPort.js';
+} from '../SurfaceDecisionPort.js';
 
 function assertTaskDecisionContext(context: unknown): asserts context is TaskDecisionContext {
   if (!context || typeof (context as Record<string, unknown>).reply !== 'function') {
