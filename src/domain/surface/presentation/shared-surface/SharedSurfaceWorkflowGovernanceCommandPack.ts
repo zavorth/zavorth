@@ -10,8 +10,8 @@ import type { SelfModificationPreviewResult } from '../../../../domain/governanc
 import {
   buildPermissionApprovalCardSpec,
   permissionApprovalCardEngine,
-} from '../../../../services/approvals/PermissionApprovalCardSpec.js';
-import { parseApprovalScopeWord } from '../../../../services/approvals/PermissionScopePolicy.js';
+} from '../../../../domain/governance/infrastructure/approvals/PermissionApprovalCardSpec.js';
+import { parseApprovalScopeWord } from '../../../../domain/governance/infrastructure/approvals/PermissionScopePolicy.js';
 import {
   buildSelfmodApprovalCardSpec,
 } from '../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';

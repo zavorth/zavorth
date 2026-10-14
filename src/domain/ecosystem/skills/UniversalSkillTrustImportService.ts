@@ -25,11 +25,11 @@ import type {
 import { LicensePolicyService } from './LicensePolicyService.js';
 import { UniversalSkillIntakeService } from './UniversalSkillIntakeService.js';
 import type { IGrantVaultStore } from '../../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import {
   UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
-} from '../../../services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { ProfileTieredAutonomyService } from '../../../services/ProfileTieredAutonomyService.js';
 import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
 

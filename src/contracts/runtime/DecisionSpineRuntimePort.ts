@@ -10,9 +10,9 @@
  */
 
 export type { AgentPermissionService } from '../../services/permission/AgentPermissionService.js';
-export type { SmartDecisionAdvisor } from '../../services/approvals/SmartDecisionAdvisor.js';
-export type { ApprovalCoordinatorGatewayPort } from '../../services/approvals/ApprovalCoordinator.js';
-export type { SurfaceDecisionSpine } from '../../services/approvals/SurfaceDecisionSpine.js';
+export type { SmartDecisionAdvisor } from '../../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
+export type { ApprovalCoordinatorGatewayPort } from '../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
+export type { SurfaceDecisionSpine } from '../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
 export class DecisionSpineRuntimePortUnavailableError extends Error {
@@ -35,14 +35,14 @@ export function resolveAgentPermissionService(
   return module.getAgentPermissionService(input);
 }
 
-type SmartDecisionAdvisorModule = typeof import('../../services/approvals/SmartDecisionAdvisor.js');
+type SmartDecisionAdvisorModule = typeof import('../../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js');
 
 /** Creates the smart decision advisor used by the decision spine. */
 export function createSmartDecisionAdvisor(
   input: ConstructorParameters<SmartDecisionAdvisorModule['SmartDecisionAdvisor']>[0],
 ): InstanceType<SmartDecisionAdvisorModule['SmartDecisionAdvisor']> {
   const module = lazyRequire(
-    '../../services/approvals/SmartDecisionAdvisor.js',
+    '../../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js',
     'SmartDecisionAdvisor',
   ) as SmartDecisionAdvisorModule;
   return new module.SmartDecisionAdvisor(input);
@@ -59,27 +59,27 @@ export function createPeerReviewAdvisoryService(): InstanceType<PeerReviewAdviso
   return new module.PeerReviewAdvisoryService();
 }
 
-type ApprovalCoordinatorModule = typeof import('../../services/approvals/ApprovalCoordinator.js');
+type ApprovalCoordinatorModule = typeof import('../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js');
 
 /** Creates the approval coordinator used by the decision spine. */
 export function createApprovalCoordinator(
   input: ConstructorParameters<ApprovalCoordinatorModule['ApprovalCoordinator']>[0],
 ): InstanceType<ApprovalCoordinatorModule['ApprovalCoordinator']> {
   const module = lazyRequire(
-    '../../services/approvals/ApprovalCoordinator.js',
+    '../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js',
     'ApprovalCoordinator',
   ) as ApprovalCoordinatorModule;
   return new module.ApprovalCoordinator(input);
 }
 
-type SurfaceDecisionSpineModule = typeof import('../../services/approvals/SurfaceDecisionSpine.js');
+type SurfaceDecisionSpineModule = typeof import('../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js');
 
 /** Creates the surface decision spine the governance tier composes. */
 export function createSurfaceDecisionSpine(
   input: ConstructorParameters<SurfaceDecisionSpineModule['SurfaceDecisionSpine']>[0],
 ): InstanceType<SurfaceDecisionSpineModule['SurfaceDecisionSpine']> {
   const module = lazyRequire(
-    '../../services/approvals/SurfaceDecisionSpine.js',
+    '../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js',
     'SurfaceDecisionSpine',
   ) as SurfaceDecisionSpineModule;
   return new module.SurfaceDecisionSpine(input);

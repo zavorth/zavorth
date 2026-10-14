@@ -11,7 +11,7 @@ import { NodeInvokeService } from './NodeInvokeService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
 import { globalLiveNodeRegistry, LiveNodeRegistryService } from './LiveNodeRegistryService.js';
-import { NodeCapabilityReapprovalService } from './NodeCapabilityReapprovalService.js';
+import { NodeCapabilityReapprovalService } from '../domain/governance/infrastructure/approvals/NodeCapabilityReapprovalService.js';
 
 type NodeHeartbeatRuntime = {
   now?: () => Date;

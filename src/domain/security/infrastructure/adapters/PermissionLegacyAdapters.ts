@@ -7,8 +7,8 @@ import { HighRiskConfirmationService } from '../../../../services/HighRiskConfir
 import {
   getUnifiedApprovalHarness,
   PENDING_APPROVAL_TTL_MINUTES,
-} from '../../../../services/approval/UnifiedApprovalHarnessService.js';
-import { surfaceChoiceToUnified } from '../../../../services/approvals/SurfaceDecisionContract.js';
+} from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { surfaceChoiceToUnified } from '../../../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
 import type {
   ApprovalReceiptRecorder,
   ConfigSnapshotter,

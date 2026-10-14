@@ -15,7 +15,7 @@ import type {
 import {
   UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
-} from '../../../services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,

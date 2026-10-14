@@ -8,7 +8,7 @@ import type {
   NodeMeshRegistryEntry,
 } from '../contracts/NodeMeshContract.js';
 import { DeviceCapabilityPolicy } from '../nodes/policy/DeviceCapabilityPolicy.js';
-import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { NodeInvocationStoreService } from './NodeInvocationStoreService.js';

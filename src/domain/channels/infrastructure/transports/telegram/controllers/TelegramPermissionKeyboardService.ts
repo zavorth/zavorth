@@ -3,7 +3,7 @@ import { PermissionRequest, PermissionScope } from '@zavorth/contracts/Permissio
 import {
   resolveApprovalScopes,
   type PermissionScopeContext,
-} from '../../../../../../services/approvals/PermissionScopePolicy.js';
+} from '../../../../../../domain/governance/infrastructure/approvals/PermissionScopePolicy.js';
 
 export type TelegramPermissionKeyboardServiceDeps = {
   shortPermissionId: (permission: PermissionRequest) => string;

@@ -57,7 +57,7 @@ import type { GovernanceMetricsLedger } from '../../../../observability/governan
 
 import { logger } from '../../../../logger.js';
 import { ApprovalPostureResolver } from '../../../../domain/governance/posture/ApprovalPostureResolver.js';
-import { GrantVaultSqliteStore } from '../../../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import type { UserModelMnemosProceduralBridgeService } from '../../../../services/user-model/UserModelMnemosProceduralBridgeService.js';
 
 type ToolExecutorRuntime = {

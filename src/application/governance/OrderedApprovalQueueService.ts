@@ -2,7 +2,7 @@ import { v4 as randomUUID } from 'uuid';
 import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
 import type { ApprovalSnapshotStore } from '../../contracts/approval/ApprovalPersistenceContract.js';
 import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 
 export type ApprovalChoice = 'once' | 'session' | 'always' | 'deny';
 export type StandingGrantScope = 'session' | 'always';

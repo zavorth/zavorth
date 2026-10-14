@@ -15,7 +15,7 @@ import type { TelegramOpsController } from './controllers/TelegramOpsController.
 import type { TelegramExecutionController } from './controllers/TelegramExecutionController.js';
 import type { TelegramPipelineController } from './controllers/TelegramPipelineController.js';
 import type { SurfaceTaskDispatchService } from '../../../../../orchestrator/SurfaceTaskDispatchService.js';
-import type { SurfaceDecisionSpine } from '../../../../../services/approvals/SurfaceDecisionSpine.js';
+import type { SurfaceDecisionSpine } from '../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type { ChannelCommandParser } from '../../../../../channels/commands/ChannelCommandParser.js';
 import type { TelegramTaskOrchestrationController } from './controllers/TelegramTaskOrchestrationController.js';
 import type { HostIdentityService } from '../../../../../services/HostIdentityService.js';

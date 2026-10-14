@@ -18,7 +18,7 @@ import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../config/sections/providerConf
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { InternalControlPlaneApiService } from '../api/internal/InternalControlPlaneApiService.js';
 import { ZavorthEchoOrchestrator } from '../tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
-import { SmartDecisionAdvisor } from './approvals/SmartDecisionAdvisor.js';
+import { SmartDecisionAdvisor } from '../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import { getAgentPermissionService } from './permission/AgentPermissionService.js';
 import type {

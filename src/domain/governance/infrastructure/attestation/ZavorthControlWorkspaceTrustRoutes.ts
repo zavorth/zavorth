@@ -3,7 +3,7 @@ import { asErrorLike } from '../../../../utils/errorLike';
 import * as http from 'http';
 import path from 'path';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
-import { WorkspaceCommandApprovalService } from './WorkspaceCommandApprovalService.js';
+import { WorkspaceCommandApprovalService } from '../approvals/WorkspaceCommandApprovalService.js';
 import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from './TemporaryDirectoryTrustService.js';
 import { PtySessionService } from '../domain/surface/infrastructure/terminal/PtySessionService.js';

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { resolveZavorthLocalStateFile } from '../../config/localStatePaths.js';
 import type { NodeMeshCapabilityId } from '../../contracts/NodeMeshContract.js';
-import { getUnifiedApprovalHarness } from '../../services/approval/UnifiedApprovalHarnessService.js';export type CapabilityId = NodeMeshCapabilityId;
+import { getUnifiedApprovalHarness } from '../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';export type CapabilityId = NodeMeshCapabilityId;
 export type DevicePolicyRiskLevel = 'low' | 'medium' | 'high';
 export type DevicePolicySource = 'manual' | 'pairing-credentials';
 

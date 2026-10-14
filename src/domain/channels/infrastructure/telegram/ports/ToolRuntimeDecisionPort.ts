@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import type { SurfaceDecisionReceipt } from '../../../../../../src/services/approvals/SurfaceDecisionContract.js';
+import type { SurfaceDecisionReceipt } from '../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
 import {
   createCaptureReplyIO,
   type CaptureReplyIO,
@@ -7,7 +7,7 @@ import {
   type SurfaceDecisionPort,
   type SurfaceDecisionPortDecideInput,
   type SurfaceDecisionPortDecideRawInput,
-} from '../../../../../../src/services/approvals/SurfaceDecisionPort.js';
+} from '../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
 
 function assertEngineContext(context: unknown): asserts context is Context {
   if (!context || typeof (context as Record<string, unknown>).reply !== 'function') {

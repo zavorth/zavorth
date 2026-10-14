@@ -15,7 +15,7 @@ import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../ru
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import type { AgentRunService } from '../../../../../runtime/agent/AgentRunService.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
-import { GrantVaultSqliteStore } from '../../../../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 
 export class AgentRunApprovalGovernanceSupport {
   public constructor(private readonly owner: AgentRunService) {}

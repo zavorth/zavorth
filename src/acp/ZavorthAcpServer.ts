@@ -5,8 +5,8 @@ import { Readable, Writable } from 'node:stream';
 import { PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
 import { asErrorLike } from '../utils/errorLike';
 import { AcpApprovalQueue } from './AcpApprovalQueue.js';
-import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../services/approval/UnifiedApprovalHarnessService.js';
-import { surfaceChoiceToUnified } from '../services/approvals/SurfaceDecisionContract.js';
+import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { surfaceChoiceToUnified } from '../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
 import { ZAVORTH_ACP_SERVER_CONTRACT_VERSION, buildDefaultManifest } from './AcpServerManifest.js';
 
 import type { ToolRegistry } from '../tools/ToolRegistry.js';

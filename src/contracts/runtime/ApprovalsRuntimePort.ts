@@ -10,12 +10,12 @@
  * signatures via typeof import.
  */
 
-export type { HeadlessPermissionDecisionService } from '../../services/approvals/HeadlessPermissionDecisionService.js';
-export type { TaskDecisionEngine, TaskDecisionPort } from '../../services/approvals/ports/TaskDecisionPort.js';
-export type { PermissionRegistryPort } from '../../services/approvals/ports/PermissionRegistryPort.js';
+export type { HeadlessPermissionDecisionService } from '../../domain/governance/infrastructure/approvals/HeadlessPermissionDecisionService.js';
+export type { TaskDecisionEngine, TaskDecisionPort } from '../../domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js';
+export type { PermissionRegistryPort } from '../../domain/governance/infrastructure/approvals/ports/PermissionRegistryPort.js';
 export type { PostApprovalEffectResult } from '../../../src/domain/security/application/services/PermissionService.js';
-export type { SurfaceDecisionReceipt } from '../../services/approvals/SurfaceDecisionContract.js';
-export type { SurfaceDecisionResolveInput } from '../../services/approvals/SurfaceDecisionSpine.js';
+export type { SurfaceDecisionReceipt } from '../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
+export type { SurfaceDecisionResolveInput } from '../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 export type {
   HighRiskConfirmationService,
   HighRiskGateResult,
@@ -30,24 +30,24 @@ export class ApprovalsRuntimePortUnavailableError extends Error {
   }
 }
 
-type TaskDecisionPortModule = typeof import('../../services/approvals/ports/TaskDecisionPort.js');
+type TaskDecisionPortModule = typeof import('../../domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js');
 
 /** Creates the task decision port used by the operator decision spine. */
 export function createTaskDecisionPort(
   ...args: ConstructorParameters<TaskDecisionPortModule['TaskDecisionPort']>
 ): InstanceType<TaskDecisionPortModule['TaskDecisionPort']> {
-  const module = lazyRequire('../../services/approvals/ports/TaskDecisionPort.js', 'TaskDecisionPort') as TaskDecisionPortModule;
+  const module = lazyRequire('../../domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js', 'TaskDecisionPort') as TaskDecisionPortModule;
   return new module.TaskDecisionPort(...args);
 }
 
-type PermissionRegistryPortModule = typeof import('../../services/approvals/ports/PermissionRegistryPort.js');
+type PermissionRegistryPortModule = typeof import('../../domain/governance/infrastructure/approvals/ports/PermissionRegistryPort.js');
 
 /** Creates the permission registry port used by the operator decision spine. */
 export function createPermissionRegistryPort(
   ...args: ConstructorParameters<PermissionRegistryPortModule['PermissionRegistryPort']>
 ): InstanceType<PermissionRegistryPortModule['PermissionRegistryPort']> {
   const module = lazyRequire(
-    '../../services/approvals/ports/PermissionRegistryPort.js',
+    '../../domain/governance/infrastructure/approvals/ports/PermissionRegistryPort.js',
     'PermissionRegistryPort',
   ) as PermissionRegistryPortModule;
   return new module.PermissionRegistryPort(...args);
@@ -64,14 +64,14 @@ export function createHighRiskConfirmationService(): InstanceType<HighRiskConfir
   return new module.HighRiskConfirmationService();
 }
 
-type HeadlessPermissionModule = typeof import('../../services/approvals/HeadlessPermissionDecisionService.js');
+type HeadlessPermissionModule = typeof import('../../domain/governance/infrastructure/approvals/HeadlessPermissionDecisionService.js');
 
 /** Resolves the permission scope word for a surface choice (call-through). */
 export function resolveSurfaceChoiceScopeWord(
   ...args: Parameters<HeadlessPermissionModule['surfaceChoiceToPermissionScopeWord']>
 ): ReturnType<HeadlessPermissionModule['surfaceChoiceToPermissionScopeWord']> {
   const module = lazyRequire(
-    '../../services/approvals/HeadlessPermissionDecisionService.js',
+    '../../domain/governance/infrastructure/approvals/HeadlessPermissionDecisionService.js',
     'surfaceChoiceToPermissionScopeWord',
   ) as HeadlessPermissionModule;
   return module.surfaceChoiceToPermissionScopeWord(...args);

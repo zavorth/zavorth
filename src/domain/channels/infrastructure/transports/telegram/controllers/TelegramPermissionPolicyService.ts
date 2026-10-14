@@ -6,7 +6,7 @@ import {
   PermissionScope,
   PermissionStatus,
 } from '../../../../../../contracts/PermissionRequest.js';
-import { PermissionDescriptorService } from '../../../../../../services/approvals/PermissionDescriptorService.js';
+import { PermissionDescriptorService } from '../../../../../../domain/governance/infrastructure/approvals/PermissionDescriptorService.js';
 
 export type TelegramPermissionPathPolicy = {
   path: string;

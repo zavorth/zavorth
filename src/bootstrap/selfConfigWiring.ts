@@ -7,9 +7,9 @@ import {
   getUnifiedApprovalHarness,
   registerApprovalReceiptSink,
   type HarnessSnapshotMap,
-} from '../services/approval/UnifiedApprovalHarnessService.js';
-import { ApprovalReceiptJournal } from '../services/approval/ApprovalReceiptJournal.js';
-import { JsonFileApprovalSnapshotStore } from '../services/approval/JsonFileApprovalSnapshotStore.js';
+} from '../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { ApprovalReceiptJournal } from '../domain/governance/infrastructure/approvals/ApprovalReceiptJournal.js';
+import { JsonFileApprovalSnapshotStore } from '../domain/governance/infrastructure/approvals/JsonFileApprovalSnapshotStore.js';
 import type { QueueSnapshotMap } from '../application/governance/OrderedApprovalQueueService.js';
 import { getSystemLifecycleBus } from '../services/lifecycle/SystemLifecycleBus.js';
 import {

@@ -61,7 +61,7 @@ import {
   buildOutboundTypingEvent,
   type CanonicalChannelPlatform,
 } from '../../../../channels/contracts/ChannelMessageContract.js';
-import type { ApprovalMenuRegistrationOptions } from '../../../../services/approvals/ApprovalCoordinator.js';
+import type { ApprovalMenuRegistrationOptions } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { config } from '../../../../config/index.js';
 import { computeRetryDelayMs } from '../../../../providers/protocols/RetryPolicyEngine.js';
 
@@ -87,7 +87,7 @@ import { logger } from '../../../../logger.js';
 import { normalizeAgentPermissionChoice } from '../../../../contracts/permission/AgentPermissionContract.js';
 import { getAgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
 import { assertSurfaceApproveGate } from '../../../../services/surface/SurfaceApprovalGate.js';
-import { ApprovalCoordinator } from '../../../../services/approvals/ApprovalCoordinator.js';
+import { ApprovalCoordinator } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { RiskGovernor } from '../../../../domain/surface/application/approval/RiskGovernor.js';
 import {
   SemanticApprovalClassifier,

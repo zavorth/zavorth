@@ -21,7 +21,7 @@ import {
   DesktopCommandBridgeService,
 } from '../../services/desktop-bridge/index.js';
 import { TelemetryLedgerService } from '../../services/telemetry/TelemetryLedgerService.js';
-import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { attachSystemLifecycleStream } from '../../services/lifecycle/SystemLifecycleStreamService.js';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {

@@ -87,7 +87,7 @@ import type { ComputerUseWatchModePolicyFileService } from "../../../../../servi
 import type { CapabilityLifecycleService } from "../../../../../services/CapabilityLifecycleService.js";
 import type { TaskResourcePlannerService } from "../../../../../services/TaskResourcePlannerService.js";
 import type { SharedSurfaceOpsPort } from "../SharedSurfaceOpsCommandPack.js";
-import type { SurfaceDecisionSpine } from "../../../../../services/approvals/SurfaceDecisionSpine.js";
+import type { SurfaceDecisionSpine } from "../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js";
 
 type TaskAdvanceOptions = {
   actor?: string | null;

@@ -20,17 +20,17 @@ import {
 } from './TelegramPermissionDecisionService.js';
 
 import { TelegramPermissionInteractionService } from './TelegramPermissionInteractionService.js';
-import type { ParsedPermissionCallback } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
-import { toTaskApprovalChoice } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
+import type { ParsedPermissionCallback } from '../../../../../../domain/governance/infrastructure/approvals/PermissionCallbackAlias.js';
+import { toTaskApprovalChoice } from '../../../../../../domain/governance/infrastructure/approvals/PermissionCallbackAlias.js';
 import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
 import { TelegramPermissionPresentationService } from './TelegramPermissionPresentationService.js';
-import { PersistedPermissionPolicyService } from '../../../../../../services/approvals/PersistedPermissionPolicyService.js';
-import { TaskApprovalService } from '../../../../../../services/approvals/TaskApprovalService.js';
-import { SurfaceDecisionSpine } from '../../../../../../services/approvals/SurfaceDecisionSpine.js';
-import type { SurfaceDecisionResolveInput } from '../../../../../../services/approvals/SurfaceDecisionSpine.js';
+import { PersistedPermissionPolicyService } from '../../../../../../domain/governance/infrastructure/approvals/PersistedPermissionPolicyService.js';
+import { TaskApprovalService } from '../../../../../../domain/governance/infrastructure/approvals/TaskApprovalService.js';
+import { SurfaceDecisionSpine } from '../../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
+import type { SurfaceDecisionResolveInput } from '../../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import {
   HeadlessPermissionDecisionService,
-} from '../../../../../../services/approvals/HeadlessPermissionDecisionService.js';
+} from '../../../../../../domain/governance/infrastructure/approvals/HeadlessPermissionDecisionService.js';
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import type { ChannelOperatorDecisionSpineDeps } from '../../../../application/surface-ports/ChannelSurfaceOpsPort.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';

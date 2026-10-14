@@ -1,5 +1,5 @@
 import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
-import { getUnifiedApprovalHarness } from '../../../../services/approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
 import { ComputerUseAgent } from '../../../../agents/ComputerUseAgent.js';

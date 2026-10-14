@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { ToolRegistry } from '../../../tools/ToolRegistry.js';
 import { BaseTool } from '../../../tools/BaseTool.js';
 import type { IGrantVaultStore } from '../../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import {
   type UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
   matchesNamespacePattern,
-} from '../../../services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 export interface ToolManifestEntry<TInput = unknown, TOutput = unknown> {
   readonly name: string;

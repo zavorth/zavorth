@@ -1,6 +1,6 @@
 import { Context, InlineKeyboard } from 'grammy';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
-import type { ParsedPermissionCallback } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
+import type { ParsedPermissionCallback } from '../../../../../../domain/governance/infrastructure/approvals/PermissionCallbackAlias.js';
 import { TelegramPermissionCallbackService } from './TelegramPermissionCallbackService.js';
 import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
 import { TelegramPermissionKeyboardService } from './TelegramPermissionKeyboardService.js';

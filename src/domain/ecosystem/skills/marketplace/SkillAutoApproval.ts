@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../../../../logger.js';
-import { getUnifiedApprovalHarness } from '../../../../services/approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 // Types
 

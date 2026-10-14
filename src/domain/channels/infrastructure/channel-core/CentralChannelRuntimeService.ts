@@ -40,8 +40,8 @@ import {
 } from './InterruptSteeringController.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../../../security/sentinel/SentinelHarnessComposition.js';
 import { PersonaRoutineScheduler } from '../../../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
-import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../../../../services/approval/UnifiedApprovalHarnessService.js';
-import { surfaceChoiceToUnified } from '../../../../services/approvals/SurfaceDecisionContract.js';
+import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { surfaceChoiceToUnified } from '../../../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
 import { resolveSurfaceLocale } from '../../../../services/localization/surfaceLocaleRuntime.js';
 
 export interface CentralAgentOrchestratorPort {

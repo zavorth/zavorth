@@ -4,7 +4,7 @@ import * as http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { WorkspaceWriteApprovalPayloadCache } from './WorkspaceWriteApprovalPayloadCache.js';
-import { WorkspaceWriteApprovalService } from './WorkspaceWriteApprovalService.js';
+import { WorkspaceWriteApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
 import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
 import { WorkspacePathGuard } from '../mcp/workspace/WorkspacePathGuard.js';
 import { Database } from '../storage/Database.js';

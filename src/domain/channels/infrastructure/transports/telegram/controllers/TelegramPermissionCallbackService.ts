@@ -4,9 +4,9 @@ import { PermissionRequest } from '../../../../../../contracts/PermissionRequest
 import {
   INLINE_PERMISSION_REJECTION_NOTE,
   buildPermissionApprovalPatch,
-} from '../../../../../../services/approvals/HeadlessPermissionDecisionService.js';
-import type { ParsedPermissionCallback } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
-import { parsePermissionCallbackData } from '../../../../../../services/approvals/PermissionCallbackAlias.js';
+} from '../../../../../../domain/governance/infrastructure/approvals/HeadlessPermissionDecisionService.js';
+import type { ParsedPermissionCallback } from '../../../../../../domain/governance/infrastructure/approvals/PermissionCallbackAlias.js';
+import { parsePermissionCallbackData } from '../../../../../../domain/governance/infrastructure/approvals/PermissionCallbackAlias.js';
 import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
 import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

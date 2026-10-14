@@ -19,14 +19,14 @@ import {
   ApprovalPresentationService,
   createApprovalPresentationDemoCards,
   type ApprovalLeaseLike,
-} from '../../services/approval/ApprovalPresentationService.js';
+} from '../../domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
 import {
   formatLeaseExpiry,
   formatRiskLabel,
   formatScopeLine,
   mapLeaseRiskToProofRisk,
   buildEffectsSummaryFromLease,
-} from '../../services/approval/approvalPresentationFormatters.js';
+} from '../../domain/governance/infrastructure/approvals/approvalPresentationFormatters.js';
 import {
   APPROVAL_PRESENTATION_CONTRACT_VERSION,
   type ApprovalDecisionAction,

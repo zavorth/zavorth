@@ -3,8 +3,8 @@ import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import type {
   SurfaceDecisionChoice,
   SurfaceDecisionType,
-} from '../../../../services/approvals/SurfaceDecisionContract.js';
-import type { SurfaceDecisionSpine } from '../../../../services/approvals/SurfaceDecisionSpine.js';
+} from '../../../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
+import type { SurfaceDecisionSpine } from '../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 
 export type SharedSurfaceDecisionCommandPackDeps = {
   decisionSpine?: SurfaceDecisionSpine | null;

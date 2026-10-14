@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
-import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 export interface WorkspaceTaskMandate {
   mandateId: string;

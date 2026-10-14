@@ -37,7 +37,7 @@ import { logger } from '../../../logger.js';
 
 import { validateNoSecrets } from './ApprovalLeaseAudit.js';
 import type { IGrantVaultStore } from '../../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { ApprovalLeasePolicy, type ApprovalLeasePolicyConfig } from './ApprovalLeasePolicy.js';
 import { validateGateReceipt } from './ApprovalLeaseIntegrationPolicy.js';
 import type {

@@ -8,10 +8,10 @@
  * cancellation ('deny'); raw text maps to an option id or a write-in answer.
  */
 
-type SurfaceDecisionPort = import('../../../../services/approvals/SurfaceDecisionPort.js').SurfaceDecisionPort;
-type SurfaceDecisionPortDecideInput = import('../../../../services/approvals/SurfaceDecisionPort.js').SurfaceDecisionPortDecideInput;
-type SurfaceDecisionPortDecideRawInput = import('../../../../services/approvals/SurfaceDecisionPort.js').SurfaceDecisionPortDecideRawInput;
-type SurfaceDecisionReceipt = import('../../../../services/approvals/SurfaceDecisionContract.js').SurfaceDecisionReceipt;
+type SurfaceDecisionPort = import('../../../../domain/governance/infrastructure/approvals/SurfaceDecisionPort.js').SurfaceDecisionPort;
+type SurfaceDecisionPortDecideInput = import('../../../../domain/governance/infrastructure/approvals/SurfaceDecisionPort.js').SurfaceDecisionPortDecideInput;
+type SurfaceDecisionPortDecideRawInput = import('../../../../domain/governance/infrastructure/approvals/SurfaceDecisionPort.js').SurfaceDecisionPortDecideRawInput;
+type SurfaceDecisionReceipt = import('../../../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js').SurfaceDecisionReceipt;
 import type { InteractiveInquiryCoordinator } from '../../../../application/interaction/index.js';
 import type { InquiryPromptEntity } from './index.js';
 

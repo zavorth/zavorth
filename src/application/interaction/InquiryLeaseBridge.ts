@@ -15,8 +15,8 @@
 import { randomUUID } from 'node:crypto';
 import type { InquiryDecisionResult, InquiryOption } from '../../domain/interaction/index.js';
 import type { ApprovalLease } from '../../approval-leases/ApprovalLeaseTypes.js';
-import type { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
-import type { UnifiedApprovalHarnessService } from '../../services/approval/UnifiedApprovalHarnessService.js';
+import type { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import type { UnifiedApprovalHarnessService } from '../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 export interface InquiryLeaseBridgeDeps {
   vault: Pick<GrantVaultSqliteStore, 'createLease'>;

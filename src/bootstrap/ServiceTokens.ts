@@ -18,7 +18,7 @@ import type { ProductObservabilityService } from '../observability/ProductObserv
 import type { AuditLogger } from '../monitoring/AuditLogger.js';
 import type { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';
 import type { WslControlService } from '../services/WslControlService.js';
-import type { SurfaceDecisionSpine } from '../services/approvals/SurfaceDecisionSpine.js';
+import type { SurfaceDecisionSpine } from '../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type { SurfaceTaskDispatchService } from '../orchestrator/SurfaceTaskDispatchService.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
 import type { LogRepository } from '../storage/LogRepository.js';

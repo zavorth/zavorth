@@ -4,7 +4,7 @@ import type {
   ApprovalPostureEvaluationResult,
   ApprovalPostureProfilePolicy,
 } from '../../../domain/governance/posture/ApprovalPostureContract.js';
-import { GrantVaultSqliteStore } from '../../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import {
   paintCliBadge,
   paintCliTone,

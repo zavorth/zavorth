@@ -1,6 +1,6 @@
 import type { ApprovalLease, ApprovalLeaseRiskClass } from './ApprovalLeaseTypes.js';
 import type { IGrantVaultStore } from '../../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { ApprovalLeasePolicy, type ApprovalLeaseQuery, type ApprovalLeasePolicyConfig } from './ApprovalLeasePolicy.js';
 import { type ApprovalLeaseAuditSink, validateNoSecrets } from './ApprovalLeaseAudit.js';
 

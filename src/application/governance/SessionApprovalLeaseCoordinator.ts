@@ -3,7 +3,7 @@ import type {
   ApprovalPostureRiskLevel,
 } from '../../domain/governance/posture/ApprovalPostureContract.js';
 import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../../services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../approval-leases/ApprovalLeaseService.js';
 import type { ApprovalLeaseAuditSink } from '../../approval-leases/ApprovalLeaseAudit.js';
 

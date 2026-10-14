@@ -7,7 +7,7 @@ import { Database } from '../storage/Database.js';
 import * as schemas from '../domain/validation/controlSchemas.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
-import { HostCommandApprovalService } from './HostCommandApprovalService.js';
+import { HostCommandApprovalService } from '../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
 import { HostCommandRunnerService } from './HostCommandRunnerService.js';
 import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
 import { HostPowerModeService } from './HostPowerModeService.js';
