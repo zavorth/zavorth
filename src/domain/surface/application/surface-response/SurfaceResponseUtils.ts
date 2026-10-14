@@ -193,7 +193,7 @@ export function collectSurfaceActions(
 ): SurfaceRenderedAction[] {
   const actions = [
     ...(response.actions || []),
-    ...response.blocks.flatMap((block) => {
+    ...(response.blocks || []).flatMap((block) => {
       if (block.kind === 'actions') return block.actions;
       if (block.kind === 'form') return [block.submitAction];
       return [];
@@ -246,7 +246,7 @@ export function buildSurfaceText(response: SurfaceResponse, options: SurfaceRend
     response.summary ? compactSurfaceLine(response.summary) : '',
   ].filter((line) => line.length > 0);
 
-  for (const block of response.blocks) {
+  for (const block of (response.blocks || [])) {
     const blockLines = renderSurfaceBlock(block);
     if (blockLines.length > 0) {
       if (lines.length > 0) {

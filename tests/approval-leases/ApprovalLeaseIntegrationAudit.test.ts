@@ -6,7 +6,7 @@
  */
 
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';
-import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService';
 import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult';
 import type { ApprovalLeaseIntegrationAuditEvent } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';

@@ -17,10 +17,10 @@ import {
   type PowerFabricSnapshot,
 } from '../contracts/UniversalPowerFabricContract.js';
 
-import { TrustedOperatorModeService } from './power/TrustedOperatorModeService.js';
-import { LearningPromoteService } from './power/LearningPromoteService.js';
-import { ExternalHarnessRegistryService } from './power/ExternalHarnessRegistryService.js';
-import { ContextDisciplineService } from './power/ContextDisciplineService.js';
+import { TrustedOperatorModeService } from '../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
+import { LearningPromoteService } from '../domain/governance/infrastructure/telemetry/LearningPromoteService.js';
+import { ExternalHarnessRegistryService } from '../domain/governance/infrastructure/telemetry/ExternalHarnessRegistryService.js';
+import { ContextDisciplineService } from '../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
 import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
 import { getConfig } from '../core/config/ConfigLoader.js';
 import { logger } from '../logger.js';
@@ -98,7 +98,7 @@ export class UniversalPowerSubsystemService {
       backendsReady: backends.filter((b) => b.liveReady || b.posture === 'ready' || b.posture === 'available-on-demand').length,
       backendsElastic: backends.filter((b) => b.elastic).length,
       yellowCandidates: yellowCandidates.length,
-      harnessesReady: harnesses.filter((h) => h.status === 'ready').length,
+      harnessesReady: harnesses.filter((h: { status?: string }) => h.status === 'ready').length,
       trustedOperatorEnabled: trustedOperator.enabled,
     };
 

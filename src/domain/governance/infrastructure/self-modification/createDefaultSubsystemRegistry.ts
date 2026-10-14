@@ -5,7 +5,7 @@ import { ProvidersConfigSubsystem } from './subsystems/ProvidersConfigSubsystem.
 import { ChannelsConfigSubsystem } from './subsystems/ChannelsConfigSubsystem.js';
 import { EcosystemExtensionsSubsystem } from './subsystems/EcosystemExtensionsSubsystem.js';
 import { RuntimeGovernanceSubsystem } from './subsystems/RuntimeGovernanceSubsystem.js';
-import type { TaskRouteService } from '../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
+import type { TaskRouteService } from '../../../providers/infrastructure/llm/TaskRouteService.js';
 
 export function createDefaultSubsystemRegistry(options?: {
   routeService?: TaskRouteService;

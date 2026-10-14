@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { ChatMessage, ILlmProvider } from '../../../../services/providers/ILlmProvider.js';
+import type { ChatMessage, ILlmProvider } from '../../../../providers/ILlmProvider.js';
 import {
   type GoalPlannerResponse,
   type GoalPlannerResult,

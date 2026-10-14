@@ -8,7 +8,7 @@ import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import {
   SelfModificationCommandService,
 } from '@zavorth/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import type { SelfmodPathCheckContext } from '@zavorth/services/selfmod-command/SelfModificationPathPolicyService.js';
+import type { SelfmodPathCheckContext } from '@zavorth/domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { TelegramSelfModificationExecutionService } from './TelegramSelfModificationExecutionService.js';
 
 type PersistTaskFn = (task: Task) => void;

@@ -8,7 +8,7 @@ import { PersonaRegistryService } from '../../src/runtime/agent/roster/PersonaRe
 import { DynamicPersonaCompilerService } from '../../src/runtime/agent/roster/DynamicPersonaCompilerService.js';
 import { SharedSurfaceBotCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
 import { PeerReviewAdvisoryService } from '../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { SmartDecisionAdvisor } from '../../src/services/approvals/SmartDecisionAdvisor.js';
+import { SmartDecisionAdvisor } from '../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter.js';
 import type { IMessageContext } from '../../src/contracts/IMessageBroker.js';
 import type { AgentPermissionService } from '../../src/services/permission/AgentPermissionService.js';

@@ -28,7 +28,7 @@ import type {
   SelfModificationApplyResult,
   SelfModificationPreviewResult,
   SelfModificationRollbackResult,
-} from '../selfmod-command/SelfModificationCommandTypes.js';
+} from '../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
 
 /** Structural slice of the command service the adapter depends on. */
 export type SelfmodCommandServiceLike = Pick<

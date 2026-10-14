@@ -2,11 +2,11 @@ import type { Context } from 'grammy';
 import { TelegramEchoApprovalController } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramToolRuntimeApprovalController.js';
 import type { TelegramEchoPermission } from '../../../src/domain/channels/infrastructure/transports/telegram/TelegramEchoSurfaceClient.js';
 import { ToolRuntimeDecisionPort } from '../../../src/domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
-import { createCaptureReplyIO } from '../../../src/services/approvals/SurfaceDecisionPort.js';
-import type { SurfaceDecisionPortDecideInput } from '../../../src/services/approvals/SurfaceDecisionPort.js';
-import { ApprovalCoordinator } from '../../../src/services/approvals/ApprovalCoordinator.js';
-import type { ApprovalCoordinatorGatewayPort } from '../../../src/services/approvals/ApprovalCoordinator.js';
-import { SurfaceDecisionSpine } from '../../../src/services/approvals/SurfaceDecisionSpine.js';
+import { createCaptureReplyIO } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
+import type { SurfaceDecisionPortDecideInput } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
+import { ApprovalCoordinator } from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
+import type { ApprovalCoordinatorGatewayPort } from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
+import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,

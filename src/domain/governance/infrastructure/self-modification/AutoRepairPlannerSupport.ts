@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../../../services/providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../../providers/ILlmProvider.js';
 import type { RuntimeBootstrapRepairReport } from '../../../../runtime/access/RuntimeBootstrapRepairService.js';
 import type { AutoRepairAttempt, AutoRepairGoal, AutoRepairPlan, AutoRepairRunInput } from './AutoRepairTypes.js';
 import {

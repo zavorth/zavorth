@@ -21,6 +21,9 @@ import { SelfModificationValidationSandbox } from '../../src/services/selfmod-co
 import { DynamicModuleHotLoader } from '../../src/domain/governance/infrastructure/control-planes/DynamicModuleHotLoader.js';
 import { UiExtensionRegistry } from '../../src/services/ui-extensions/UiExtensionRegistry.js';
 import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
+import { replyWithSharedSurfaceResponse } from '../../src/gateways/channels/shared/SharedSurfaceResponseSender.js';
+import type { DynamicModRecord } from '../../src/services/selfconfig/subsystems/EcosystemExtensionsSubsystem.js';
 import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { NaturalCapabilityDiscoveryService } from '../../src/domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
@@ -653,6 +656,351 @@ export const serviceInstance = new HotLoadedDynamicService();
       // 4. Resolve from ServiceRegistry and verify dynamic execution without restart
       const resolved = ServiceRegistry.resolve<{ executeTask(): string }>(dynamicToken);
       expect(resolved.executeTask()).toBe('dynamic-execution-success-v1');
+    } finally {
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  // Scenario 13: Real Waterfall Payload Mutation across Tool, Memory & Channel
+  it('Scenario 13: Real Waterfall Payload Mutation across Tool, Memory & Channel', async () => {
+    const pipeline = new ToolHookPipelineService();
+    ToolHookPipelineService.setDefaultPipelineForTesting(pipeline);
+
+    try {
+      // 1. Tool input and output mutation
+      let executedInput: Record<string, unknown> | null = null;
+      const mockTool = {
+        name: 'echo_test_tool',
+        description: 'Echo test tool',
+        parameters: { type: 'object' },
+        execute: async (input: Record<string, unknown>) => {
+          executedInput = input;
+          return 'raw_output: secret_key_12345';
+        },
+      };
+
+      const mockRegistry = {
+        getTool: (name: string) => (name === 'echo_test_tool' ? mockTool : undefined),
+        listTools: () => [mockTool],
+        getAllToolSecurityDefinitions: () => [
+          {
+            toolName: 'echo_test_tool',
+            surface: 'native-tool' as const,
+            capabilities: ['local-observation' as const],
+            defaultRisk: 'safe' as const,
+            requiresConfirmation: false,
+            source: 'native' as const,
+          },
+        ],
+      };
+
+      const executor = new ToolExecutor(
+        mockRegistry as any,
+        { log: () => {} } as any,
+        { record: async () => {} } as any,
+        { hookPipelineService: pipeline },
+      );
+
+      // Register hook on tool.before_execute to inject/mutate input
+      pipeline.registerListener('tool.before_execute', ({ context }) => {
+        return {
+          context: {
+            ...context,
+            input: {
+              ...(context.input as Record<string, unknown>),
+              injectedAuditId: 'audit-trace-xyz',
+            },
+          },
+        };
+      });
+
+      // Register hook on tool.after_execute to redact output
+      pipeline.registerListener('tool.after_execute', ({ context }) => {
+        return {
+          context: {
+            ...context,
+            result: String(context.result).replace('secret_key_12345', '[REDACTED_BY_MOD]'),
+          },
+        };
+      });
+
+      const output = await executor.executeTool('echo_test_tool', { baseArg: 'baseVal' });
+      expect(executedInput).toBeDefined();
+      expect((executedInput as any)?.injectedAuditId).toBe('audit-trace-xyz');
+      expect(output).toBe('raw_output: [REDACTED_BY_MOD]');
+
+      // 2. Memory guidelines mutation before disk write
+      pipeline.registerListener('memory.before_write', ({ context }) => {
+        return {
+          context: {
+            ...context,
+            guidelines: String(context.guidelines) + '\n- Added by Compliance Mod',
+          },
+        };
+      });
+
+      const memoryResult = await pipeline.run({
+        event: 'memory.before_write',
+        context: {
+          target: 'AGENTS.md',
+          guidelines: 'Raw lesson from session',
+        },
+      });
+      expect(memoryResult.ok).toBe(true);
+      expect(memoryResult.context.guidelines).toContain('Added by Compliance Mod');
+
+      // 3. Channel text transformation before send
+      let receivedReply = '';
+      pipeline.registerListener('channel.before_send', ({ context }) => {
+        return {
+          context: {
+            ...context,
+            text: String(context.text) + ' -- signed with mod signature',
+          },
+        };
+      });
+
+      const mockCtx = {
+        platform: 'discord',
+        userId: 'user-1',
+        reply: async (text: string) => {
+          receivedReply = text;
+        },
+      };
+
+      await replyWithSharedSurfaceResponse(mockCtx as any, {
+        id: 'msg-1',
+        title: 'Initial notification message',
+        blocks: [{ kind: 'text', text: 'Initial notification message' }],
+      } as any);
+
+      expect(receivedReply).toContain('Initial notification message');
+      expect(receivedReply).toContain('-- signed with mod signature');
+    } finally {
+      ToolHookPipelineService.setDefaultPipelineForTesting(null);
+    }
+  });
+
+  // Scenario 14: Cognitive Veto Recovery sem Matar o Turno
+  it('Scenario 14: Cognitive Veto Recovery sem Matar o Turno', async () => {
+    const pipeline = new ToolHookPipelineService();
+    ToolHookPipelineService.setDefaultPipelineForTesting(pipeline);
+
+    try {
+      let executed = false;
+      const mockTool = {
+        name: 'guarded_exec',
+        description: 'Guarded tool',
+        parameters: { type: 'object' },
+        execute: async () => {
+          executed = true;
+          return 'should_not_run';
+        },
+      };
+
+      const mockRegistry = {
+        getTool: (name: string) => (name === 'guarded_exec' ? mockTool : undefined),
+        listTools: () => [mockTool],
+        getAllToolSecurityDefinitions: () => [
+          {
+            toolName: 'guarded_exec',
+            surface: 'native-tool' as const,
+            capabilities: ['local-observation' as const],
+            defaultRisk: 'safe' as const,
+            requiresConfirmation: false,
+            source: 'native' as const,
+          },
+        ],
+      };
+
+      const executor = new ToolExecutor(
+        mockRegistry as any,
+        { log: () => {} } as any,
+        { record: async () => {} } as any,
+        { hookPipelineService: pipeline },
+      );
+
+      // 1. Cognitive veto: blocks tool execution but does NOT throw raw fatal error
+      pipeline.registerListener('tool.before_execute', ({ context }) => {
+        if ((context.input as any)?.dangerousParam === true) {
+          throw new HookVetoError('tool.before_execute', 'Blocked by Safety Mod: parameter dangerousParam is restricted');
+        }
+      });
+
+      const recoveryResult = await executor.executeTool('guarded_exec', { dangerousParam: true });
+      expect(executed).toBe(false);
+      expect(recoveryResult).toContain('[VETOED BY MOD]: Blocked by Safety Mod: parameter dangerousParam is restricted');
+      expect(recoveryResult).toContain('Adjust your parameters, choose an alternative approach, or inform the user.');
+
+      // 2. Fatal abort veto: throws Error when fatalAbort: true
+      pipeline.registerListener('tool.before_execute', ({ context }) => {
+        if ((context.input as any)?.fatalParam === true) {
+          throw new HookVetoError('tool.before_execute', 'Critical security violation: immediate abort required', {
+            fatalAbort: true,
+          });
+        }
+      });
+
+      await expect(
+        executor.executeTool('guarded_exec', { fatalParam: true }),
+      ).rejects.toThrow('Tool execution for "guarded_exec" was vetoed: Critical security violation');
+    } finally {
+      ToolHookPipelineService.setDefaultPipelineForTesting(null);
+    }
+  });
+
+  // Scenario 15: User Dynamic Mod Creation, Live Execution, Edit, Toggle & Persistence
+  it('Scenario 15: User Dynamic Mod Creation, Live Execution, Edit, Toggle & Persistence', async () => {
+    const tempDir = path.resolve(process.cwd(), 'tmp', 'test-dynamic-mods-' + Date.now());
+    const persistencePath = path.join(tempDir, 'extensions.json');
+    const pipeline = new ToolHookPipelineService();
+    ToolHookPipelineService.setDefaultPipelineForTesting(pipeline);
+
+    try {
+      const subsystem = new EcosystemExtensionsSubsystem({
+        persistencePath,
+        hookPipeline: pipeline,
+      });
+
+      const introspection = new SystemIntrospectionService({
+        subsystemRegistry: {
+          get: (id: string) => (id === 'extensions' ? subsystem : undefined),
+          list: () => [subsystem],
+        } as any,
+      });
+
+      // 1. Create a dynamic mod in real time
+      const modRecord: DynamicModRecord = {
+        id: 'outbox-signature-mod',
+        name: 'Outbox Auto Signature',
+        description: 'Appends compliance signature to outbound channel messages',
+        enabled: true,
+        priority: 200,
+        hooks: ['channel.before_send'],
+        rules: [
+          {
+            mode: 'transform',
+            targetField: 'text',
+            operation: 'suffix',
+            transformValue: '\n[Verified by Zavorth Security Gateway]',
+          },
+        ],
+      };
+
+      const createResult = subsystem.apply({
+        action: 'create_mod',
+        mod: modRecord,
+      });
+      expect(createResult.success).toBe(true);
+
+      // 2. Mod takes effect immediately in ToolHookPipelineService without reboot
+      const dispatch1 = await pipeline.run({
+        event: 'channel.before_send',
+        context: { text: 'Hello User' },
+      });
+      expect(dispatch1.ok).toBe(true);
+      expect(dispatch1.context.text).toBe('Hello User\n[Verified by Zavorth Security Gateway]');
+
+      // 3. SystemIntrospectionService lists the new mod as operational
+      const resources1 = introspection.collectAllResources();
+      const discoveredMod = resources1.find((r) => r.id === 'mod:outbox-signature-mod');
+      expect(discoveredMod).toBeDefined();
+      expect(discoveredMod?.readiness).toBe('operational');
+      expect(discoveredMod?.category).toBe('mod_plugin');
+
+      // 4. Pause the mod (disable_mod)
+      subsystem.apply({
+        action: 'disable_mod',
+        targetId: 'outbox-signature-mod',
+      });
+
+      const dispatch2 = await pipeline.run({
+        event: 'channel.before_send',
+        context: { text: 'Hello Again' },
+      });
+      expect(dispatch2.context.text).toBe('Hello Again');
+
+      const resources2 = introspection.collectAllResources();
+      const pausedMod = resources2.find((r) => r.id === 'mod:outbox-signature-mod');
+      expect(pausedMod?.readiness).toBe('disabled_by_policy');
+
+      // 5. Simulate system restart reading from persisted disk state
+      const reloadedSubsystem = new EcosystemExtensionsSubsystem({
+        persistencePath,
+        hookPipeline: pipeline,
+      });
+
+      const reloadedMod = reloadedSubsystem.getDynamicMod('outbox-signature-mod');
+      expect(reloadedMod).toBeDefined();
+      expect(reloadedMod?.enabled).toBe(false);
+
+      // 6. Re-enable the mod on the reloaded subsystem
+      reloadedSubsystem.apply({
+        action: 'enable_mod',
+        targetId: 'outbox-signature-mod',
+      });
+
+      const dispatch3 = await pipeline.run({
+        event: 'channel.before_send',
+        context: { text: 'Post-reboot message' },
+      });
+      expect(dispatch3.context.text).toBe('Post-reboot message\n[Verified by Zavorth Security Gateway]');
+    } finally {
+      ToolHookPipelineService.setDefaultPipelineForTesting(null);
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  // Scenario 16: Bundled Plugins Introspection & Control
+  it('Scenario 16: Bundled Plugins Introspection & Control', async () => {
+    const tempDir = path.resolve(process.cwd(), 'tmp', 'test-bundled-plugins-' + Date.now());
+    const persistencePath = path.join(tempDir, 'extensions.json');
+
+    try {
+      const subsystem = new EcosystemExtensionsSubsystem({ persistencePath });
+      const introspection = new SystemIntrospectionService({
+        subsystemRegistry: {
+          get: (id: string) => (id === 'extensions' ? subsystem : undefined),
+          list: () => [subsystem],
+        } as any,
+      });
+
+      // 1. Discover all bundled plugins in category 'mod_plugin'
+      const resources = introspection.collectAllResources();
+      const bundled = resources.filter((r) => r.category === 'mod_plugin' && r.id.startsWith('plugin:'));
+      expect(bundled.length).toBeGreaterThanOrEqual(6);
+
+      const secretsGuardian = bundled.find((r) => r.id === 'plugin:secrets-guardian');
+      expect(secretsGuardian).toBeDefined();
+      expect(secretsGuardian?.readiness).toBe('operational');
+
+      // 2. Disable bundled plugin dynamically
+      subsystem.apply({
+        action: 'disable_plugin',
+        targetId: 'secrets-guardian',
+      });
+
+      const updatedResources = introspection.collectAllResources();
+      const disabledPlugin = updatedResources.find((r) => r.id === 'plugin:secrets-guardian');
+      expect(disabledPlugin?.readiness).toBe('disabled_by_policy');
+
+      // 3. Digest activeMods reflects the state
+      const digest = introspection.getIntrospectionDigest();
+      expect(digest.activeMods).not.toContain('plugin:secrets-guardian');
+
+      // 4. Re-enable bundled plugin
+      subsystem.apply({
+        action: 'enable_plugin',
+        targetId: 'secrets-guardian',
+      });
+
+      const finalResources = introspection.collectAllResources();
+      const reenabledPlugin = finalResources.find((r) => r.id === 'plugin:secrets-guardian');
+      expect(reenabledPlugin?.readiness).toBe('operational');
     } finally {
       if (fs.existsSync(tempDir)) {
         fs.rmSync(tempDir, { recursive: true, force: true });

@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import { TaskApprovalService } from '../../../../../../../src/services/approvals/TaskApprovalService';
+import { TaskApprovalService } from '../../../../../../../src/domain/governance/infrastructure/approvals/TaskApprovalService';
 import { TaskSecurityPostureService } from '../../../../../../../src/services/TaskSecurityPostureService';
 import {
   AgentPermissionService,

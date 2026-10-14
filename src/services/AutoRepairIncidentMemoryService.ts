@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { AutoRepairReport } from './AutoRepairService.js';
+import type { AutoRepairReport, AutoRepairAttempt, AutoRepairValidationStep } from './AutoRepairService.js';
 import { logger } from '../logger.js';
 
 export type AutoRepairIncidentMemoryEntry = {
@@ -59,13 +59,13 @@ export class AutoRepairIncidentMemoryService {
     const entries = this.readEntries();
     const lastAttempt = report.attempts[report.attempts.length - 1];
     const validationFailures = report.attempts
-      .flatMap((attempt) => attempt.validation || [])
-      .filter((step) => step.status === 'failed')
-      .map((step) => `${step.label}: ${String(step.output || '').trim()}`.trim())
+      .flatMap((attempt: AutoRepairAttempt) => attempt.validation || [])
+      .filter((step: AutoRepairValidationStep) => step.status === 'failed')
+      .map((step: AutoRepairValidationStep) => `${step.label}: ${String(step.output || '').trim()}`.trim())
       .filter(Boolean);
     const bootstrapFailures = report.bootstrapRepair.steps
-      .filter((step) => step.status === 'failed')
-      .map((step) => `${step.title}: ${String(step.error || step.output || '').trim()}`.trim())
+      .filter((step: { status?: string }) => step.status === 'failed')
+      .map((step: { title?: string; error?: string; output?: string }) => `${step.title}: ${String(step.error || step.output || '').trim()}`.trim())
       .filter(Boolean);
 
     const entry: AutoRepairIncidentMemoryEntry = {

@@ -1,9 +1,9 @@
 import {
   ApprovalCoordinator,
   type ApprovalCoordinatorGatewayPort,
-} from '../../../src/services/approvals/ApprovalCoordinator.js';
-import { SurfaceDecisionSpine } from '../../../src/services/approvals/SurfaceDecisionSpine.js';
-import { TaskDecisionPort } from '../../../src/services/approvals/ports/TaskDecisionPort.js';
+} from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
+import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
+import { TaskDecisionPort } from '../../../src/domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js';
 import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
 import {
   ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION,

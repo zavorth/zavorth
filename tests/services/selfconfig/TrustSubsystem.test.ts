@@ -4,9 +4,9 @@ import os from 'node:os';
 import { SystemConfigTool } from '../../../src/tools/SystemConfigTool.js';
 import { SubsystemRegistry } from '../../../src/services/selfconfig/SubsystemRegistry.js';
 import { TrustSubsystem } from '../../../src/services/selfconfig/TrustSubsystem.js';
-import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
-import { UnifiedApprovalHarnessService } from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
+import { UnifiedApprovalHarnessService } from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
 import { handleControlWorkspaceTrustRoutes } from '../../../src/services/ZavorthControlWorkspaceTrustRoutes.js';
 

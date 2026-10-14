@@ -6,7 +6,7 @@ import {
   type TrajectoryTurn,
   type CompressionResult,
 } from '../compression/ZavorthTrajectoryCompressorService.js';
-import { ZavorthSystemPowerService, type PowerWakeLock } from '../power/ZavorthSystemPowerService.js';
+import { ZavorthSystemPowerService, type PowerWakeLock } from '../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
 
 export interface PreToolHookResult {
   readonly snapshotId?: string;

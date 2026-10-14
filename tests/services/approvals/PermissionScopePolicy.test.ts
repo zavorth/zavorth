@@ -1,7 +1,7 @@
 import {
   parseApprovalScopeWord,
   resolveApprovalScopes,
-} from '../../../src/services/approvals/PermissionScopePolicy.js';
+} from '../../../src/domain/governance/infrastructure/approvals/PermissionScopePolicy.js';
 
 describe('PermissionScopePolicy', () => {
   it('offers workspace and persistent scopes for agent bindings', () => {

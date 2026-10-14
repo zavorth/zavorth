@@ -4,7 +4,7 @@ import {
   INLINE_PERMISSION_REJECTION_NOTE,
   buildPermissionApprovalPatch,
   surfaceChoiceToPermissionScopeWord,
-} from '../../../src/services/approvals/HeadlessPermissionDecisionService.js';
+} from '../../../src/domain/governance/infrastructure/approvals/HeadlessPermissionDecisionService.js';
 
 function buildPermission(overrides: Partial<PermissionRequest> = {}): PermissionRequest {
   return {

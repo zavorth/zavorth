@@ -1,6 +1,6 @@
-import { SmartDecisionAdvisor } from '../../../src/services/approvals/SmartDecisionAdvisor.js';
+import { SmartDecisionAdvisor } from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { SurfaceDecisionSpine } from '../../../src/services/approvals/SurfaceDecisionSpine.js';
+import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
 
 describe('SmartDecisionAdvisor with PeerReviewAdvisoryService', () => {

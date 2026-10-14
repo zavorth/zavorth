@@ -8,7 +8,7 @@
 import { DynamicCostEstimator } from '../../../../services/pricing/DynamicCostEstimator.js';
 import { DynamicModelCatalogService } from '../../../../services/providers/catalog/DynamicModelCatalogService.js';
 import { getModelForProvider } from '../../../../config/index.js';
-import { OPENAI_PROVIDER_ID } from '../../../../services/providers/ids.js';
+import { OPENAI_PROVIDER_ID } from '../../../providers/infrastructure/adapters/ids.js';
 
 export interface ContextWindowSnapshot {
   model: string;

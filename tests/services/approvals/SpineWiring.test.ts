@@ -8,9 +8,9 @@ import { PermissionService } from '../../../src/domain/security/application/serv
 import { HostIdentityService } from '../../../src/services/HostIdentityService';
 import type { Task, TaskStatus } from '../../../src/contracts/TaskContract';
 import type { TaskManager } from '../../../src/orchestrator/TaskManager';
-import { ApprovalCoordinator } from '../../../src/services/approvals/ApprovalCoordinator';
-import { SurfaceDecisionSpine } from '../../../src/services/approvals/SurfaceDecisionSpine';
-import { TaskDecisionPort } from '../../../src/services/approvals/ports/TaskDecisionPort';
+import { ApprovalCoordinator } from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator';
+import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine';
+import { TaskDecisionPort } from '../../../src/domain/governance/infrastructure/approvals/ports/TaskDecisionPort';
 
 const USER_ID = 42;
 const CHAT_ID = 9001;

@@ -10,7 +10,7 @@ import {
 } from '../../../src/contracts/trust/TrustLedgerContract.js';
 import {
   UnifiedApprovalHarnessService,
-} from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   SystemLifecycleBus,
 } from '../../../src/services/lifecycle/SystemLifecycleBus.js';

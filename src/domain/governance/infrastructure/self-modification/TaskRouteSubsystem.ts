@@ -8,7 +8,7 @@ import type {
   TaskRouteRole,
   TaskRouteBinding,
 } from '../../../../contracts/runtime/TaskRouteContract.js';
-import { TaskRouteService } from '../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
+import { TaskRouteService } from '../../../providers/infrastructure/llm/TaskRouteService.js';
 import { config } from '../../../../config/index.js';
 
 const ALLOWED_OPERATIONS = ['set', 'remove'] as const;

@@ -89,6 +89,16 @@ export type SystemLifecycleEvents = {
     readonly previewId: string;
     readonly reason: string;
   };
+  'mod:registered': {
+    readonly id: string;
+    readonly name: string;
+    readonly hooks: readonly string[];
+  };
+  'mod:failure': {
+    readonly id: string;
+    readonly event: string;
+    readonly error: string;
+  };
 };
 
 export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;
@@ -110,6 +120,8 @@ export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'selfmod:canary_started',
   'selfmod:canary_passed',
   'selfmod:canary_failed',
+  'mod:registered',
+  'mod:failure',
 ];
 
 export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (
@@ -117,6 +129,10 @@ export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (
 ) => void | Promise<void>;
 
 export class SystemLifecycleBus {
+  public static getInstance(): SystemLifecycleBus {
+    return getSystemLifecycleBus();
+  }
+
   private readonly listeners = new Map<SystemLifecycleEventKey, Set<(payload: never) => void | Promise<void>>>();
 
   public on<E extends SystemLifecycleEventKey>(

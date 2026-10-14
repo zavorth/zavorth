@@ -4,7 +4,7 @@
  * Verifies the lease rollback and clearing capabilities.
  */
 
-import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 import { ZavorthExtensionFacade } from '../../src/sdk/ZavorthExtensionFacade.js';

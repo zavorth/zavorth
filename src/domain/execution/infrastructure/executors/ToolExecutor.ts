@@ -641,7 +641,7 @@ export class ToolExecutor {
       }
     }
 
-    const effectiveInput = scopedProceduralGuidance.length > 0
+    let effectiveInput = scopedProceduralGuidance.length > 0
       ? {
           ...input,
           metadata: {
@@ -687,7 +687,31 @@ export class ToolExecutor {
         toolName,
         operatorContinuity: this.continuityKernel.toPublicView(continuity),
       });
-      throw new Error(`Tool execution for "${toolName}" was vetoed: ${vetoMsg}`);
+
+      if (beforeTool.fatalAbort === true) {
+        throw new Error(`Tool execution for "${toolName}" was vetoed: ${vetoMsg}`);
+      }
+
+      continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
+        ok: false,
+        status: 'vetoed',
+        summary: `[VETOED BY MOD]: ${vetoMsg}`,
+        data: {
+          policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
+          vetoReason: vetoMsg,
+          vetoedByHook: true,
+        },
+      }));
+      continuity = this.continuityKernel.finalizeReceipt(continuity, {
+        receiptId: securityBrokerDecision.receipt.receiptId,
+      });
+      this.lastContinuityEnvelope = continuity;
+
+      return `[VETOED BY MOD]: ${vetoMsg}. Adjust your parameters, choose an alternative approach, or inform the user.`;
+    }
+
+    if (beforeTool.context?.input && typeof beforeTool.context.input === 'object') {
+      effectiveInput = beforeTool.context.input as Record<string, unknown>;
     }
 
     try {
@@ -739,15 +763,19 @@ export class ToolExecutor {
           resultLength: String(finalResult || '').length,
         },
       });
-      await this.hookPipeline.run({
+      const afterTool = await this.hookPipeline.run({
         event: 'tool.after_execute',
         workspace,
         context: {
           traceId,
           toolName,
+          result: finalResult,
           resultLength: String(finalResult || '').length,
         },
       });
+      if (afterTool.context && typeof afterTool.context.result === 'string') {
+        finalResult = afterTool.context.result;
+      }
       this.toolCircuitBreaker.recordSuccess(toolName);
       return this.appendLoopAdvisory(finalResult, loopWarnReflection);
     } catch (error: unknown) {

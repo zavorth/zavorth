@@ -9,13 +9,13 @@ import {
   mapLeaseRiskToProofRisk,
   buildEffectsSummaryFromLease,
   normalizePresentationRisk,
-} from '../../../src/services/approval/approvalPresentationFormatters.js';
+} from '../../../src/domain/governance/infrastructure/approvals/approvalPresentationFormatters.js';
 import {
   ApprovalPresentationService,
   decisionActionToProofStatus,
   isOpenCard,
   type ApprovalLeaseLike,
-} from '../../../src/services/approval/ApprovalPresentationService.js';
+} from '../../../src/domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,

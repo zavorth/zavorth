@@ -1,7 +1,7 @@
 import { SessionApprovalLeaseCoordinator } from '../../../src/application/governance/SessionApprovalLeaseCoordinator.js';
 import { BatchApprovalCoordinator } from '../../../src/application/governance/BatchApprovalCoordinator.js';
 import { NaturalLanguageOverrideBridge } from '../../../src/application/governance/NaturalLanguageOverrideBridge.js';
-import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 
 describe('Governance Application Coordinators (DDD Application Layer)', () => {
   const baseTime = '2026-09-12T10:00:00.000Z';

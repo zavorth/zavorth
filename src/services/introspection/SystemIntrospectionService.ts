@@ -7,14 +7,16 @@ import type {
   SystemIntrospectionFilter,
   SystemIntrospectionView,
 } from '../../contracts/introspection/SystemIntrospectionContract.js';
-import { SubsystemRegistry } from '../selfconfig/SubsystemRegistry.js';
+import { SubsystemRegistry } from '../../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import { ChannelGatewayRegistry, type SurfaceReadinessResult } from '../../gateways/ChannelGatewayRegistry.js';
 import { providerCatalogRegistry } from '../../domain/providers/catalog/ProviderCatalogRegistry.js';
 import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';
 import { TaskRouteStoreService } from '../../domain/providers/infrastructure/llm/TaskRouteStoreService.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
-import { SelfModificationPathPolicyService } from '../selfmod-command/SelfModificationPathPolicyService.js';
+import { SelfModificationPathPolicyService } from '../../domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
+import { EcosystemExtensionsSubsystem } from '../../domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
+import { ToolHookPipelineService } from '../ToolHookPipelineService.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
@@ -277,6 +279,68 @@ export class SystemIntrospectionService {
       // Non-fatal if sqlite store is not initialized
     }
 
+    // 6. Inspect Mods and Plugins (Dynamic and Bundled)
+    try {
+      const extSubsystem = this.subsystemRegistry.get('extensions') as EcosystemExtensionsSubsystem | undefined;
+
+      // Dynamic mods from EcosystemExtensionsSubsystem
+      if (extSubsystem && typeof extSubsystem.getDynamicMods === 'function') {
+        for (const mod of extSubsystem.getDynamicMods()) {
+          resources.push({
+            id: `mod:${mod.id}`,
+            category: 'mod_plugin',
+            readiness: mod.enabled ? 'operational' : 'disabled_by_policy',
+            summary: `Dynamic Mod: ${mod.name} (${mod.description || 'No description'})`,
+            configSchema: {
+              type: 'object',
+              properties: {
+                enabled: { type: 'boolean', description: `Toggle dynamic mod ${mod.name}` },
+                priority: { type: 'number', description: 'Execution priority order' },
+              },
+            },
+            metadata: {
+              modId: mod.id,
+              isDynamic: true,
+              enabled: mod.enabled,
+              priority: mod.priority ?? 100,
+              hooks: mod.hooks,
+              rulesCount: mod.rules?.length ?? 0,
+            },
+          });
+        }
+      }
+
+      // Bundled plugins in plugins/
+      const bundledPlugins: Array<{ id: string; name: string; description: string; hooks: string[] }> = [
+        { id: 'cost-tracker', name: 'Cost Tracker', description: 'Tracks LLM usage, tokens, and model costs', hooks: ['llm.before_request', 'llm.after_request'] },
+        { id: 'secrets-guardian', name: 'Secrets Guardian', description: 'Prevents credential leaks in tool outputs', hooks: ['tool.after_execute'] },
+        { id: 'security-guidance', name: 'Security Guidance', description: 'Injects contextual safety tips post-execution', hooks: ['tool.after_execute'] },
+        { id: 'session-scratch-janitor', name: 'Session Scratch Janitor', description: 'Automatically cleans temporary session scratch files', hooks: ['tool.after_execute', 'agent.after_turn', 'shutdown.before'] },
+        { id: 'middleware-rate-limit', name: 'Middleware Rate Limiter', description: 'Enforces rate limits on high-frequency tool invocations', hooks: ['tool.before_execute'] },
+        { id: 'example-hook', name: 'Example Hook', description: 'Template and demo hook listener for plugin developers', hooks: ['tool.before_execute', 'agent.after_turn'] },
+      ];
+
+      for (const bp of bundledPlugins) {
+        const isDisabled = extSubsystem?.isPluginDisabled(bp.id) === true;
+        resources.push({
+          id: `plugin:${bp.id}`,
+          category: 'mod_plugin',
+          readiness: isDisabled ? 'disabled_by_policy' : 'operational',
+          summary: `Bundled Plugin: ${bp.name} - ${bp.description}`,
+          metadata: {
+            pluginId: bp.id,
+            isBundled: true,
+            enabled: !isDisabled,
+            hooks: bp.hooks,
+          },
+        });
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect mods and plugins', {
+        error: asErrorLike(err).message,
+      });
+    }
+
     return resources;
   }
 
@@ -318,11 +382,18 @@ export class SystemIntrospectionService {
       readiness: c.readiness,
     }));
 
+    const activeMods: string[] = [];
+    for (const r of resources) {
+      if ((r.category === 'mod' || r.category === 'mod_plugin') && r.readiness === 'operational') {
+        activeMods.push(r.id);
+      }
+    }
+
     const executiveSummary =
       `Zavorth Ecosystem Health: ${counts.operational} operational, ` +
       `${counts.unconfigured} unconfigured (credentials needed), ` +
       `${counts.partial_stub} partial stubs (outbox-only), ` +
-      `${counts.degraded} degraded. Active routes: ${activeRoutes.length}. Grants: ${activeGrantsCount}.`;
+      `${counts.degraded} degraded. Active routes: ${activeRoutes.length}. Grants: ${activeGrantsCount}. Active mods: ${activeMods.length}.`;
 
     return {
       timestamp: new Date().toISOString(),
@@ -334,7 +405,7 @@ export class SystemIntrospectionService {
       activeTaskRoutes: activeRoutes,
       activeGrantsCount,
       activeChannels,
-      activeMods: ['builtin:core-guard'],
+      activeMods,
       availableToolsCount: resources.filter((r) => r.category === 'tool').length,
       executiveSummary,
     };
@@ -344,7 +415,11 @@ export class SystemIntrospectionService {
     let resources = this.collectAllResources();
 
     if (filter?.category) {
-      resources = resources.filter((r) => r.category === filter.category);
+      if (filter.category === 'mod' || filter.category === 'mod_plugin') {
+        resources = resources.filter((r) => r.category === 'mod' || r.category === 'mod_plugin');
+      } else {
+        resources = resources.filter((r) => r.category === filter.category);
+      }
     }
     if (filter?.targetId) {
       resources = resources.filter((r) => r.id === filter.targetId);

@@ -4,7 +4,7 @@ import type { EchoPendingExecutionStoreService } from '../../../src/domain/execu
 import type {
   SmartDecisionAdvisor,
   SmartDecisionAdvice,
-} from '../../../src/services/approvals/SmartDecisionAdvisor.js';
+} from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import type { ProfileAccessGate } from '../../../src/tool-runtime/tools/browser/ProfileAccessGateContract.js';
 
 type GateFactory = (advisor: Pick<SmartDecisionAdvisor, 'advise'>) => ProfileAccessGate;

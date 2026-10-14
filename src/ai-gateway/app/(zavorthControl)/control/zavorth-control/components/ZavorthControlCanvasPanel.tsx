@@ -414,9 +414,82 @@ export interface CanvasPanelProps {
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
 
+/**
+ * EN-first internal fallback dictionary for the studio surface. Keys are
+ * gateway-Locales keys: runtime translations for 37+ languages are
+ * supplied by the Locales pipeline (the `t` prop / window.ZavorthLocale) —
+ * this map is only the English baseline used when the pipeline is
+ * unavailable. No non-English fallback values live in code.
+ */
+const STUDIO_TRANSLATIONS_EN: Record<string, string> = {
+  'studio.title': 'Zavorth Studio Workbench',
+  'studio.tabs.editor': 'Code Editor',
+  'studio.tabs.markdown': 'Live Markdown',
+  'studio.tabs.diff': 'Diff Viewer',
+  'studio.tabs.variants': 'Variants (3-Up)',
+  'studio.tabs.tokens': 'Design Tokens',
+  'studio.tabs.inspector': 'Inspector',
+  'studio.tabs.critique': 'UI Critique',
+  'studio.drawers.inspectorBtn': 'Inspect',
+  'studio.drawers.critiqueBtn': 'Review',
+  'studio.drawers.studioTools': 'Studio Tools',
+  'studio.drawers.close': 'Close Drawer',
+  'studio.drawers.toggleInspector': 'Toggle Element Inspector Drawer',
+  'studio.drawers.toggleCritique': 'Toggle Accessibility Critique Drawer',
+  'studio.artboard.layout1up': 'Focus 1-Up',
+  'studio.artboard.layout3up': 'Comparative 3-Up',
+  'studio.artboard.layoutGrid': 'Gallery Grid',
+  'studio.artboard.zoomIn': 'Zoom In',
+  'studio.artboard.zoomOut': 'Zoom Out',
+  'studio.artboard.zoomReset': 'Reset Zoom (100%)',
+  'studio.verifier.ready': 'Ready',
+  'studio.composer.placeholder': 'Ask Zavorth to generate variants, adjust styles or critique the UI...',
+  'studio.composer.send': 'Send Command',
+  'studio.inspector.title': 'DOM Rail Element Inspector',
+  'studio.inspector.activeSelector': 'Active Target Selector',
+  'studio.inspector.activeProperties': 'Active Custom CSS Properties',
+  'studio.inspector.contentTitle': 'Element Content',
+  'studio.inspector.liveSync': 'Live Sync',
+  'studio.inspector.textPlaceholder': 'Edit the text of the selected element...',
+  'studio.inspector.typographyTitle': 'Typography',
+  'studio.inspector.appearanceTitle': 'Colors & Border',
+  'studio.inspector.spacingTitle': 'Spacing & Layout',
+  'studio.critique.title': 'UI Critique & Quality Governance',
+  'studio.critique.autoFix': 'Auto-Fix A11y (0 tokens)',
+  'studio.critique.wcagStandard': 'WCAG 2.1 Level AA',
+  'studio.critique.remediateAction': 'Auto-Fix Contrast & Targets',
+  'studio.sidebar.critiqueTitle': 'Review & Quality',
+  'studio.sidebar.autoFix': 'Auto-Fix',
+  'studio.sidebar.inspectorTitle': 'Element Inspector',
+  'studio.sidebar.activeSelector': 'Active Selector',
+  'studio.assembly.creatingLayout': 'Creating layout...',
+  'studio.assembly.applyingTokens': 'Applying tokens...',
+  'studio.assembly.a11y': 'Validating accessibility...',
+  'studio.assembly.ready': 'Done',
+  'studio.element.heading': 'Heading',
+  'studio.element.paragraph': 'Paragraph',
+  'studio.element.button': 'Button',
+  'studio.element.image': 'Image',
+  'studio.element.text': 'Text',
+  'studio.element.container': 'Container',
+  'studio.element.generic': 'Element',
+  'studio.malleable.title': 'Edit element',
+  'studio.microInput.title': 'Edit element',
+  'studio.microInput.editElement': 'Edit element',
+  'studio.microInput.edit': 'Edit',
+  'studio.microInput.placeholder': 'What would you like to change?',
+  'studio.microInput.apply': 'Apply',
+  'studio.microInput.cancel': 'Cancel',
+  'studio.microInput.escToClose': 'Esc to close',
+  'studio.microInput.hint': 'Enter to apply · Esc to cancel',
+  'studio.ghost.resolvingAst': 'Resolving AST node',
+  'studio.ghost.calculatingMutation': 'Calculating mutation',
+  'studio.ghost.syncingCrdt': 'Syncing CRDT tree',
+  'studio.ghost.rollback': 'Revert change',
+};
+
 interface StudioAssemblyPillProps {
   status: 'assembling' | 'tokens' | 'ready';
-  locale?: string;
   t?: (key: string, fallback: string) => string;
 }
 
@@ -424,13 +497,12 @@ interface StudioAssemblyPillProps {
  * Minimalist, elegant stage indicator following Claude Design and Linear principles.
  * Replaces un-synchronized cursor animation with an honest, non-blocking stage status.
  */
-function StudioAssemblyPill({ status, locale, t }: StudioAssemblyPillProps) {
+function StudioAssemblyPill({ status, t }: StudioAssemblyPillProps) {
   if (status === 'ready') return null;
-  const isPt = locale?.toLowerCase().startsWith('pt');
   const label =
     status === 'assembling'
-      ? (t?.('studio.assembly.layout', isPt ? 'Criando layout...' : 'Assembling layout...') ?? (isPt ? 'Criando layout...' : 'Assembling layout...'))
-      : (t?.('studio.assembly.tokens', isPt ? 'Aplicando tokens...' : 'Applying tokens...') ?? (isPt ? 'Aplicando tokens...' : 'Applying tokens...'));
+      ? (t?.('studio.assembly.creatingLayout', 'Creating layout...') ?? 'Creating layout...')
+      : (t?.('studio.assembly.applyingTokens', 'Applying tokens...') ?? 'Applying tokens...');
 
   return (
     <div className={`zv-studio-assembly-pill zv-studio-assembly-pill--${status}`} role="status" aria-live="polite">
@@ -1153,7 +1225,6 @@ export function ZavorthControlCanvasPanel({
   onToggleInspectorDrawer,
   isCritiqueDrawerOpen: controlledCritiqueDrawerOpen,
   onToggleCritiqueDrawer,
-  locale,
   t: customT,
   pins: controlledPins,
   onAddPin,
@@ -1173,138 +1244,13 @@ export function ZavorthControlCanvasPanel({
   // owned by the runtime bridge lane.
   runtimeBridge,
 }: ZavorthControlCanvasPanelProps) {
-  const studioPtTranslations: Record<string, string> = {
-    'studio.title': 'Bancada Zavorth Studio',
-    'studio.tabs.editor': 'Editor de Código',
-    'studio.tabs.markdown': 'Markdown ao Vivo',
-    'studio.tabs.diff': 'Visualizador de Diffs',
-    'studio.tabs.variants': 'Variantes (3-Up)',
-    'studio.tabs.tokens': 'Tokens de Design',
-    'studio.tabs.inspector': 'Inspetor',
-    'studio.tabs.critique': 'Crítica de UI',
-    'studio.drawers.inspectorBtn': 'Inspecionar',
-    'studio.drawers.critiqueBtn': 'Revisão',
-    'studio.drawers.studioTools': 'Ferramentas',
-    'studio.drawers.close': 'Fechar Gaveta',
-    'studio.drawers.toggleInspector': 'Alternar Gaveta do Inspetor de Elementos',
-    'studio.drawers.toggleCritique': 'Alternar Gaveta de Crítica de Acessibilidade',
-    'studio.artboard.layout1up': 'Foco 1-Up',
-    'studio.artboard.layout3up': 'Comparativo 3-Up',
-    'studio.artboard.layoutGrid': 'Grade Galeria',
-    'studio.artboard.zoomIn': 'Aumentar Zoom',
-    'studio.artboard.zoomOut': 'Diminuir Zoom',
-    'studio.artboard.zoomReset': 'Redefinir Zoom (100%)',
-    'studio.verifier.ready': 'Pronto',
-    'studio.composer.placeholder': 'Peça ao Zavorth para gerar variantes, ajustar estilos ou criticar UI...',
-    'studio.composer.send': 'Enviar Comando',
-    'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
-    'studio.inspector.activeSelector': 'Seletor do Alvo Ativo',
-    'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
-    'studio.inspector.contentTitle': 'Conteúdo do Elemento',
-    'studio.inspector.liveSync': 'Sincronização ao Vivo',
-    'studio.inspector.textPlaceholder': 'Edite o texto do elemento selecionado...',
-    'studio.inspector.typographyTitle': 'Tipografia',
-    'studio.inspector.appearanceTitle': 'Cores & Borda',
-    'studio.inspector.spacingTitle': 'Espaçamento & Layout',
-    'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
-    'studio.critique.autoFix': 'Auto-Corrigir A11y',
-    'studio.critique.wcagStandard': 'WCAG 2.1 Nível AA',
-    'studio.critique.remediateAction': 'Auto-Corrigir Contraste & Alvos',
-    'studio.sidebar.critiqueTitle': 'Revisão & Qualidade',
-    'studio.sidebar.autoFix': 'Auto-Fix',
-    'studio.sidebar.inspectorTitle': 'Inspetor de Elementos',
-    'studio.sidebar.activeSelector': 'Seletor Ativo',
-    'studio.assembly.layout': 'Criando layout...',
-    'studio.assembly.tokens': 'Aplicando tokens...',
-    'studio.assembly.a11y': 'Validando acessibilidade...',
-    'studio.assembly.ready': 'Concluído',
-    'studio.element.heading': 'Título',
-    'studio.element.paragraph': 'Parágrafo',
-    'studio.element.button': 'Botão',
-    'studio.element.image': 'Imagem',
-    'studio.element.text': 'Texto',
-    'studio.element.container': 'Bloco',
-    'studio.element.generic': 'Elemento',
-    'studio.malleable.title': 'Editar elemento',
-    'studio.microInput.title': 'Editar elemento',
-    'studio.microInput.editElement': 'Editar elemento',
-    'studio.microInput.edit': 'Editar',
-    'studio.microInput.placeholder': 'O que você deseja alterar?',
-    'studio.microInput.apply': 'Aplicar',
-    'studio.microInput.cancel': 'Cancelar',
-    'studio.microInput.escToClose': 'Esc para fechar',
-    'studio.microInput.hint': 'Enter para confirmar · Esc para cancelar',
-  };
-
-  const studioEnTranslations: Record<string, string> = {
-    'studio.title': 'Zavorth Studio Workbench',
-    'studio.tabs.editor': 'Code Editor',
-    'studio.tabs.markdown': 'Live Markdown',
-    'studio.tabs.diff': 'Diff Viewer',
-    'studio.tabs.variants': 'Variants (3-Up)',
-    'studio.tabs.tokens': 'Design Tokens',
-    'studio.tabs.inspector': 'Inspector',
-    'studio.tabs.critique': 'UI Critique',
-    'studio.drawers.inspectorBtn': 'Inspect',
-    'studio.drawers.critiqueBtn': 'Review',
-    'studio.drawers.studioTools': 'Studio Tools',
-    'studio.drawers.close': 'Close Drawer',
-    'studio.drawers.toggleInspector': 'Toggle Element Inspector Drawer',
-    'studio.drawers.toggleCritique': 'Toggle Accessibility Critique Drawer',
-    'studio.artboard.layout1up': 'Focus 1-Up',
-    'studio.artboard.layout3up': 'Comparative 3-Up',
-    'studio.artboard.layoutGrid': 'Gallery Grid',
-    'studio.artboard.zoomIn': 'Zoom In',
-    'studio.artboard.zoomOut': 'Zoom Out',
-    'studio.artboard.zoomReset': 'Reset Zoom (100%)',
-    'studio.verifier.ready': 'Ready',
-    'studio.composer.placeholder': 'Ask Zavorth to generate variants, tweak styling, or critique UI...',
-    'studio.composer.send': 'Send Command',
-    'studio.inspector.title': 'DOM Rail Element Inspector',
-    'studio.inspector.activeSelector': 'Active Target Selector',
-    'studio.inspector.activeProperties': 'Active Custom CSS Properties',
-    'studio.critique.title': 'UI Critique & Quality Governance',
-    'studio.critique.autoFix': 'Auto-Fix A11y (0 tokens)',
-    'studio.sidebar.critiqueTitle': 'Review & Quality',
-    'studio.sidebar.autoFix': 'Auto-Fix',
-    'studio.sidebar.inspectorTitle': 'Element Inspector',
-    'studio.sidebar.activeSelector': 'Active Selector',
-    'studio.assembly.layout': 'Creating layout...',
-    'studio.assembly.tokens': 'Applying tokens...',
-    'studio.assembly.a11y': 'Validating accessibility...',
-    'studio.assembly.ready': 'Ready',
-    'studio.element.heading': 'Heading',
-    'studio.element.paragraph': 'Paragraph',
-    'studio.element.button': 'Button',
-    'studio.element.image': 'Image',
-    'studio.element.text': 'Text',
-    'studio.element.container': 'Container',
-    'studio.element.generic': 'Element',
-    'studio.malleable.title': 'Edit element',
-    'studio.microInput.title': 'Edit element',
-    'studio.microInput.editElement': 'Edit element',
-    'studio.microInput.edit': 'Edit',
-    'studio.microInput.placeholder': 'What would you like to change?',
-    'studio.microInput.apply': 'Apply',
-    'studio.microInput.cancel': 'Cancel',
-    'studio.microInput.escToClose': 'Esc to close',
-    'studio.microInput.hint': 'Enter to apply · Esc to cancel',
-  };
-
   const t = useCallback(
     (key: string, fallback: string): string => {
       if (typeof customT === 'function') {
         return customT(key, fallback);
       }
-      const effectiveLocale = locale || (typeof navigator !== 'undefined' ? navigator.language : 'en');
-      const isPt = Boolean(effectiveLocale?.toLowerCase().startsWith('pt'));
-      if (isPt) {
-        const ptVal = studioPtTranslations[key];
-        if (ptVal) return ptVal;
-      } else {
-        const enVal = studioEnTranslations[key];
-        if (enVal) return enVal;
-      }
+      const internal = STUDIO_TRANSLATIONS_EN[key];
+      if (internal) return internal;
       if (typeof window !== 'undefined') {
         const windowI18n = (window as unknown as { ZavorthLocale?: { t?: (k: string) => string } }).ZavorthLocale;
         if (typeof windowI18n?.t === 'function') {
@@ -1314,7 +1260,7 @@ export function ZavorthControlCanvasPanel({
       }
       return fallback;
     },
-    [customT, locale],
+    [customT],
   );
 
   // Tabs State
@@ -2022,15 +1968,15 @@ export function ZavorthControlCanvasPanel({
               type="button"
               className="zv-selection-trigger-pin glass-pill px-4 py-1.5 text-white hover:text-white transition-all cursor-pointer rounded-full bg-white/[0.12] hover:bg-white/[0.22] hover:border-white/35 border border-white/20 inline-flex items-center gap-2 text-xs font-medium active:scale-95 shadow-xl hover:scale-[1.02]"
               data-testid="zv-selection-trigger-pin"
-              title={t('studio.microInput.editElement', 'Editar elemento')}
-              aria-label={t('studio.microInput.editElement', 'Editar elemento')}
+              title={t('studio.microInput.editElement', 'Edit element')}
+              aria-label={t('studio.microInput.editElement', 'Edit element')}
               onClick={(e) => {
                 e.stopPropagation();
                 setIsMicroInputOpen(true);
               }}
             >
               <span className="text-[13px] leading-none select-none font-bold text-white">⟡</span>
-              <span className="tracking-wide">{t('studio.microInput.editElement', 'Editar elemento')}</span>
+              <span className="tracking-wide">{t('studio.microInput.editElement', 'Edit element')}</span>
             </button>
           </div>
 
@@ -3915,12 +3861,21 @@ export function ZavorthControlCanvasPanel({
                 {/* Zavorth Assembly Stage Indicator (rendered only during active generation) */}
                 {effectiveAssemblyStatus !== 'ready' && (
                   <div className="zv-studio-assembly-container" data-testid="zv-studio-assembly-container">
-                    <StudioAssemblyPill status={effectiveAssemblyStatus} locale={locale} t={t} />
+                    <StudioAssemblyPill status={effectiveAssemblyStatus} t={t} />
                   </div>
                 )}
 
                 {/* Living GhostCursor Presence */}
-                <ZavorthGhostCursor state={ghostCursor} isDimmed={isMicroInputOpen} />
+                <ZavorthGhostCursor
+                  state={ghostCursor}
+                  isDimmed={isMicroInputOpen}
+                  actionLabels={{
+                    'resolving-node': t('studio.ghost.resolvingAst', 'Resolving AST node'),
+                    'calculating-mutation': t('studio.ghost.calculatingMutation', 'Calculating mutation'),
+                    'synchronizing-tree': t('studio.ghost.syncingCrdt', 'Syncing CRDT tree'),
+                    rollback: t('studio.ghost.rollback', 'Revert change'),
+                  }}
+                />
 
                 {/* Concurrent Remote Human Operators Cursors */}
                 <RemoteOperatorCursors cursors={remoteCursors} />

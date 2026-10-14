@@ -7,7 +7,7 @@ import {
   clearApprovalReceiptSinks,
   getUnifiedApprovalHarness,
   resetUnifiedApprovalHarness,
-} from '../../../../src/services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   getSystemLifecycleBus,
   resetSystemLifecycleBus,

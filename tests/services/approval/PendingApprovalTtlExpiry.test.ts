@@ -3,8 +3,8 @@ import {
   PENDING_APPROVAL_TTL_MINUTES,
   type HarnessPendingApprovalRecord,
   type HarnessSnapshotMap,
-} from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
-import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
+} from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { GrantVaultSqliteStore } from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
 import type { ApprovalSnapshotStore } from '../../../src/contracts/approval/ApprovalPersistenceContract.js';
 import { PermissionService } from '../../../src/domain/security/application/services/PermissionService.js';

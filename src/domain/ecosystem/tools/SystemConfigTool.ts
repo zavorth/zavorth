@@ -4,7 +4,7 @@ import type {
   SelfConfigSensitivity,
   SelfConfigSubsystem,
 } from '../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
-import type { SubsystemRegistry } from '../../../services/selfconfig/SubsystemRegistry.js';
+import type { SubsystemRegistry } from '../../../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import type { OrderedApprovalQueueService } from '../../../application/governance/OrderedApprovalQueueService.js';
 import type { ApprovalPostureRiskLevel } from '../../governance/posture/ApprovalPostureContract.js';
 import { ConfigSensitivityGate } from '../../../config/configSensitivity.js';

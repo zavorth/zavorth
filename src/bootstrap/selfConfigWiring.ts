@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { SystemConfigTool } from '../tools/SystemConfigTool.js';
 import { SystemIntrospectTool } from '../domain/ecosystem/tools/SystemIntrospectTool.js';
-import { createDefaultSubsystemRegistry } from '../services/selfconfig/createDefaultSubsystemRegistry.js';
+import { createDefaultSubsystemRegistry } from '../domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
 import {
   getUnifiedApprovalHarness,
   registerApprovalReceiptSink,

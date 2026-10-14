@@ -31,9 +31,9 @@ import { ChannelSynthesisService } from './reach/ChannelSynthesisService.js';
 import {
   UniversalPowerFabricService,
 } from './UniversalPowerSubsystemService.js';
-import { TrustedOperatorModeService } from './power/TrustedOperatorModeService.js';
-import { LearningPromoteService } from './power/LearningPromoteService.js';
-import { ContextDisciplineService } from './power/ContextDisciplineService.js';
+import { TrustedOperatorModeService } from '../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
+import { LearningPromoteService } from '../domain/governance/infrastructure/telemetry/LearningPromoteService.js';
+import { ContextDisciplineService } from '../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
 
 export type ProductFabricBuildInput = {
   projectRoot?: string;

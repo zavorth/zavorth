@@ -2,12 +2,12 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 import {
   UnifiedApprovalHarnessService,
   resetUnifiedApprovalHarness,
-} from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { ApprovalLeaseService } from '../../../src/approval-leases/ApprovalLeaseService.js';
 
 describe('DaemonSoakCertification — Resilient Daemon & Concurrency Soak Gate', () => {

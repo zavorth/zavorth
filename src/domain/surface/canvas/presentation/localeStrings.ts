@@ -31,4 +31,13 @@ export interface CanvasLocaleStrings {
   consoleTitle: string;
   consoleEmptyState: string;
   dismissErrorAction: string;
+  /** Entities/Document mode toggle pills (workspace client). */
+  modeEntitiesLabel: string;
+  modeDocumentLabel: string;
+  /** Local fallback canvas shown while the generation gateway is offline. */
+  gatewayOfflineCanvasTitle: string;
+  gatewayOfflineCanvasCardTitle: string;
+  gatewayOfflineCanvasBody: string;
+  /** Error panel fallback when no error message is available. */
+  unknownErrorState: string;
 }

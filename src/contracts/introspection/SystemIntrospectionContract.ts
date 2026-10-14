@@ -13,6 +13,7 @@ export type IntrospectableCategory =
   | 'skill'
   | 'tool'
   | 'mod'
+  | 'mod_plugin'
   | 'subsystem'
   | 'surface'
   | 'ui_extension'

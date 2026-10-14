@@ -1,5 +1,5 @@
 import { ToolExecutor } from '../../src/execution/ToolExecutor';
-import { GrantVaultSqliteStore } from '../../src/services/approval/GrantVaultSqliteStore';
+import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore';
 import { SessionApprovalLeaseCoordinator } from '../../src/application/governance/SessionApprovalLeaseCoordinator';
 import type { AgentToolSecurityDefinition } from '../../src/security/AgentSecurityPolicyEngine';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../src/security/AgentToolSecurityCatalog';

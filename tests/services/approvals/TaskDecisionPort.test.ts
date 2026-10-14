@@ -1,5 +1,5 @@
-import { TaskDecisionPort } from '../../../src/services/approvals/ports/TaskDecisionPort.js';
-import { createCaptureReplyIO } from '../../../src/services/approvals/SurfaceDecisionPort.js';
+import { TaskDecisionPort } from '../../../src/domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js';
+import { createCaptureReplyIO } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
 
 type EngineCall = { ctx: unknown; args: string };
 

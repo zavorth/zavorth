@@ -7,7 +7,7 @@ import { SmartOutputService } from '../../../../../../../src/domain/channels/inf
 import {
   buildSelfmodApprovalCardSpec,
   selfmodNoRegistryNote,
-} from '../../../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
+} from '../../../../../../domain/governance/infrastructure/self-modification/SelfmodApprovalCardSpec.js';
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import {

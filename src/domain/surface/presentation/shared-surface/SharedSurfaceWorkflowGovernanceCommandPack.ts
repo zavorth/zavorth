@@ -14,7 +14,7 @@ import {
 import { parseApprovalScopeWord } from '../../../../domain/governance/infrastructure/approvals/PermissionScopePolicy.js';
 import {
   buildSelfmodApprovalCardSpec,
-} from '../../../../services/selfmod-command/SelfmodApprovalCardSpec.js';
+} from '../../../../domain/governance/infrastructure/self-modification/SelfmodApprovalCardSpec.js';
 import { ApprovalCardEngine } from '../../application/approval-card/index.js';
 import {
   formatPermissionDecisionReply,

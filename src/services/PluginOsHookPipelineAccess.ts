@@ -12,24 +12,39 @@ export function getPluginOsHookPipeline(): HookPipelineHandle | null {
   return sharedHookPipeline;
 }
 
+export interface PluginOsHookRunResult {
+  ok: boolean;
+  vetoReason?: string;
+  fatalAbort?: boolean;
+  context: Record<string, unknown>;
+}
+
 export async function runPluginOsHook(input: {
   event: string;
   workspace?: string | null;
   context?: Record<string, unknown>;
   dryRun?: boolean;
-}): Promise<void> {
+}): Promise<PluginOsHookRunResult> {
+  const initialContext = input.context || {};
   const pipeline = sharedHookPipeline;
   if (!pipeline) {
-    return;
+    return { ok: true, context: initialContext };
   }
   try {
-    await pipeline.run({
+    const result = await pipeline.run({
       event: input.event,
       workspace: input.workspace ?? null,
-      context: input.context || {},
+      context: initialContext,
       dryRun: input.dryRun === true,
     });
+    return {
+      ok: result.ok,
+      vetoReason: result.vetoReason,
+      fatalAbort: result.fatalAbort,
+      context: result.context || initialContext,
+    };
   } catch {
-    /* plugin hooks must never break core runtime paths */
+    /* plugin hooks must never break core runtime paths unless intentional veto */
+    return { ok: true, context: initialContext };
   }
 }

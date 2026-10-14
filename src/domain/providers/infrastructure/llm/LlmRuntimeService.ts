@@ -402,13 +402,13 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     // Default fallback is on unless the caller or the composition pins it off.
     const fallbackAllowed = options?.allowFallback !== false && this.defaultAllowFallback;
     const stackHops = this.resolveUserStackHops(options, fallbackAllowed);
-    const providerChain = uniqueProvidersFromHops(stackHops);
+    let providerChain = uniqueProvidersFromHops(stackHops);
     const primaryProviderName = providerChain[0] || this.getPreferredProviderName();
-    const requestedProviderName = this.normalizeProviderName(
+    let requestedProviderName = this.normalizeProviderName(
       options?.providerName || this.getPreferredProviderName(),
     );
 
-    await runPluginOsHook({
+    const beforeLlmHook = await runPluginOsHook({
       event: 'llm.before_request',
       workspace: options?.workspace ?? null,
       context: {
@@ -416,9 +416,19 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
         toolCount: Array.isArray(safeTools) ? safeTools.length : 0,
         requestedProviderName,
         primaryProviderName,
-        providerChain,
+        providerChain: [...providerChain],
       },
     });
+    if (!beforeLlmHook.ok) {
+      const vetoMsg = beforeLlmHook.vetoReason || 'LLM request blocked by llm.before_request hook.';
+      throw new Error(`LLM call was vetoed by plugin hook: ${vetoMsg}`);
+    }
+    if (typeof beforeLlmHook.context?.requestedProviderName === 'string' && beforeLlmHook.context.requestedProviderName.trim()) {
+      requestedProviderName = this.normalizeProviderName(beforeLlmHook.context.requestedProviderName);
+    }
+    if (Array.isArray(beforeLlmHook.context?.providerChain) && beforeLlmHook.context.providerChain.length > 0) {
+      providerChain = beforeLlmHook.context.providerChain.map(String);
+    }
     const secondaryModelId = this.resolveSecondaryModelId(options);
     const circuit = ProviderHotPathCircuitBreaker.getInstance();
     const attempts: LlmRuntimeProviderAttempt[] = [];

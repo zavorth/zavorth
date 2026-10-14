@@ -10,8 +10,8 @@ import { OrderedApprovalQueueService } from '../../../../src/application/governa
 import { ConfigSensitivityGate } from '../../../../src/config/configSensitivity';
 import type { SelfConfigSubsystem } from '../../../../src/contracts/selfconfig/SelfConfigSubsystemContract';
 import { SystemLifecycleBus } from '../../../../src/services/lifecycle/SystemLifecycleBus';
-import { UnifiedApprovalHarnessService } from '../../../../src/services/approval/UnifiedApprovalHarnessService';
-import { GrantVaultSqliteStore } from '../../../../src/services/approval/GrantVaultSqliteStore';
+import { UnifiedApprovalHarnessService } from '../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService';
+import { GrantVaultSqliteStore } from '../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore';
 
 const SCOPE = 'user:system-config-test';
 

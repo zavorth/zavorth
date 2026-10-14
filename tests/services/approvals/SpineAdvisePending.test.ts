@@ -1,9 +1,9 @@
-import { SurfaceDecisionSpine } from '../../../src/services/approvals/SurfaceDecisionSpine.js';
+import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type {
   SmartDecisionAdvice,
   SmartDecisionInput,
-} from '../../../src/services/approvals/SmartDecisionAdvisor.js';
-import { SmartDecisionAdvisor } from '../../../src/services/approvals/SmartDecisionAdvisor.js';
+} from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
+import { SmartDecisionAdvisor } from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
 
 function buildSpine(smartAdvisor?: Pick<SmartDecisionAdvisor, 'advise'>): SurfaceDecisionSpine {

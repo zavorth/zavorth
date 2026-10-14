@@ -2,13 +2,13 @@ import {
   ApprovalCoordinator,
   APPROVAL_MENU_TIMEOUT_MS,
   type ApprovalCoordinatorGatewayPort,
-} from '../../../src/services/approvals/ApprovalCoordinator.js';
-import { SurfaceDecisionSpine } from '../../../src/services/approvals/SurfaceDecisionSpine.js';
-import type { SurfaceDecisionPendingFilter } from '../../../src/services/approvals/SurfaceDecisionPort.js';
+} from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
+import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
+import type { SurfaceDecisionPendingFilter } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
 import type {
   SurfaceDecisionReceipt,
-} from '../../../src/services/approvals/SurfaceDecisionContract.js';
-import { TaskDecisionPort } from '../../../src/services/approvals/ports/TaskDecisionPort.js';
+} from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
+import { TaskDecisionPort } from '../../../src/domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js';
 
 function createPassiveGateway(): ApprovalCoordinatorGatewayPort {
   return {

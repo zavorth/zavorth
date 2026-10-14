@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DesktopLifecycleActivityBridgeService } from '../../../src/services/desktop-bridge/DesktopLifecycleActivityBridgeService.js';
-import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 
 describe('DesktopLifecycleActivityBridgeService', () => {
   let tmp: string;

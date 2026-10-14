@@ -17,7 +17,7 @@ import { logger } from '../logger.js';
 import fs from 'fs';
 import path from 'path';
 import { asErrorLike } from '../utils/errorLike.js';
-import { SelfModificationValidationSandbox } from './selfmod-command/SelfModificationValidationSandbox.js';
+import { SelfModificationValidationSandbox } from '../domain/governance/infrastructure/self-modification/SelfModificationValidationSandbox.js';
 
 export interface ModificationResult {
   success: boolean;

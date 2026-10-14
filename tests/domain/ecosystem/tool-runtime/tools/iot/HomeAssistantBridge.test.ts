@@ -231,7 +231,7 @@ describe('HomeAssistantBridge', () => {
       entityId: 'lock.front_door',
       newState: 'unlocked',
       severity: 'critical',
-      feedback: expect.stringMatching(/Atencao/i),
+      feedback: expect.stringMatching(/Attention/i),
     }));
     expect(bridge.getLifecycleSnapshot()).toEqual(expect.objectContaining({
       lastPhysicalSeverity: 'critical',

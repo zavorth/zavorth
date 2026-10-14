@@ -1,6 +1,7 @@
 import { WorkspaceHookService } from './WorkspaceHookService.js';
 import type { WorkspaceProfile } from './WorkspaceProfileService.js';
 import { ZavorthAutomationHookService } from './ZavorthAutomationHookService.js';
+import { SystemLifecycleBus } from './lifecycle/SystemLifecycleBus.js';
 
 import {
   type ZavorthPluginRuntimeHookEvent,
@@ -12,20 +13,50 @@ export class HookVetoError extends Error {
   public readonly code = 'HOOK_VETO';
   public readonly event: string;
   public readonly reason: string;
+  public readonly fatalAbort: boolean;
 
-  constructor(event: string, reason: string) {
+  constructor(event: string, reason: string, options?: { fatalAbort?: boolean }) {
     super(`Execution vetoed by hook "${event}": ${reason}`);
     this.name = 'HookVetoError';
     this.event = event;
     this.reason = reason;
+    this.fatalAbort = options?.fatalAbort === true;
   }
 }
 
-type HookListener = (payload: {
+export type HookListenerPayload<TContext = Record<string, unknown>> = {
   event: string;
   workspace: string | null;
-  context: Record<string, unknown>;
-}) => Promise<void> | void;
+  context: TContext;
+};
+
+export type HookListenerResult<TContext = Record<string, unknown>> =
+  | void
+  | TContext
+  | {
+      context?: TContext;
+      veto?: boolean;
+      abort?: boolean;
+      fatalAbort?: boolean;
+      vetoReason?: string;
+    };
+
+export type HookListener<TContext = Record<string, unknown>> = (
+  payload: HookListenerPayload<TContext>,
+) => Promise<HookListenerResult<TContext>> | HookListenerResult<TContext>;
+
+export interface HookListenerOptions {
+  readonly id?: string;
+  readonly name?: string;
+  readonly priority?: number;
+}
+
+export interface HookListenerRegistration {
+  readonly id: string;
+  readonly name?: string;
+  readonly priority: number;
+  readonly listener: HookListener;
+}
 
 type ToolHookPipelineRuntime = {
   now?: () => Date;
@@ -42,7 +73,7 @@ export type ToolHookPipelineSnapshot = {
   }>;
 };
 
-export type ToolHookPipelineResult = {
+export type ToolHookPipelineResult<TContext = Record<string, unknown>> = {
   event: string;
   workspace: string | null;
   listenerCount: number;
@@ -53,6 +84,8 @@ export type ToolHookPipelineResult = {
   ok: boolean;
   vetoed?: boolean;
   vetoReason?: string;
+  fatalAbort?: boolean;
+  context: TContext;
 };
 
 const BUILTIN_EVENTS: readonly {
@@ -95,7 +128,7 @@ export class ToolHookPipelineService {
   private readonly now: () => Date;
   private readonly workspaceHooks: WorkspaceHookService;
   private readonly automationHooks: Pick<ZavorthAutomationHookService, 'runEvent'>;
-  private readonly listeners = new Map<string, Set<HookListener>>();
+  private readonly listeners = new Map<string, Set<HookListenerRegistration>>();
 
   public static getDefaultPipeline(): ToolHookPipelineService {
     if (!ToolHookPipelineService.defaultInstance) {
@@ -121,42 +154,76 @@ export class ToolHookPipelineService {
     };
   }
 
-  public registerListener(event: string, listener: HookListener): () => void {
+  public registerListener<TContext = Record<string, unknown>>(
+    event: string,
+    listener: HookListener<TContext>,
+    options?: HookListenerOptions,
+  ): () => void {
     const normalizedEvent = this.normalizeEvent(event);
-    const bucket = this.listeners.get(normalizedEvent) || new Set<HookListener>();
-    bucket.add(listener);
+    const bucket = this.listeners.get(normalizedEvent) || new Set<HookListenerRegistration>();
+    const registration: HookListenerRegistration = {
+      id: options?.id || `listener-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name: options?.name,
+      priority: options?.priority ?? 100,
+      listener: listener as HookListener,
+    };
+    bucket.add(registration);
     this.listeners.set(normalizedEvent, bucket);
     return () => {
       const current = this.listeners.get(normalizedEvent);
-      current?.delete(listener);
+      current?.delete(registration);
     };
   }
 
-  public async run(input: {
+  public getActiveListenersCount(event?: string): number {
+    if (event) {
+      return (this.listeners.get(this.normalizeEvent(event)) || new Set()).size;
+    }
+    let total = 0;
+    for (const bucket of this.listeners.values()) {
+      total += bucket.size;
+    }
+    return total;
+  }
+
+  public listActiveEvents(): readonly string[] {
+    const active: string[] = [];
+    for (const [evt, bucket] of this.listeners.entries()) {
+      if (bucket.size > 0) {
+        active.push(evt);
+      }
+    }
+    return active;
+  }
+
+  public async run<TContext extends Record<string, unknown> = Record<string, unknown>>(input: {
     event: string;
     workspace?: string | null;
     workspaceProfile?: WorkspaceProfile | Record<string, unknown> | null;
-    context?: Record<string, unknown>;
+    context?: TContext;
     dryRun?: boolean;
-  }): Promise<ToolHookPipelineResult> {
+  }): Promise<ToolHookPipelineResult<TContext>> {
     const event = this.normalizeEvent(input.event);
     const workspace = String(input.workspace || '').trim() || null;
-    const context = input.context && typeof input.context === 'object' ? input.context : {};
-    const listeners = Array.from(this.listeners.get(event) || []);
+    let currentContext = { ...((input.context && typeof input.context === 'object' ? input.context : {}) as TContext) };
+    const registered = Array.from(this.listeners.get(event) || []);
+    registered.sort((a, b) => b.priority - a.priority);
 
     let ok = true;
     let vetoed = false;
     let vetoReason: string | undefined;
+    let fatalAbort = false;
 
-    for (const listener of listeners) {
+    for (const reg of registered) {
       try {
         let timeoutHandle: NodeJS.Timeout | undefined;
+        let listenerResult: HookListenerResult<Record<string, unknown>> | undefined;
         try {
-          await Promise.race([
-            Promise.resolve(listener({ event, workspace, context })),
+          listenerResult = await Promise.race([
+            Promise.resolve(reg.listener({ event, workspace, context: currentContext })),
             new Promise<never>((_, reject) => {
               timeoutHandle = setTimeout(
-                () => reject(new Error(`Hook listener for "${event}" timed out after 5000ms`)),
+                () => reject(new Error(`Hook listener "${reg.id}" for "${event}" timed out after 5000ms`)),
                 5000,
               );
               timeoutHandle.unref?.();
@@ -167,9 +234,28 @@ export class ToolHookPipelineService {
             clearTimeout(timeoutHandle);
           }
         }
-        if (context.veto === true || context.abort === true) {
+
+        if (listenerResult && typeof listenerResult === 'object') {
+          const resObj = listenerResult as Record<string, unknown>;
+          if ('context' in resObj && resObj.context && typeof resObj.context === 'object') {
+            currentContext = { ...currentContext, ...(resObj.context as TContext) };
+          } else if (!('veto' in resObj || 'abort' in resObj || 'vetoReason' in resObj)) {
+            currentContext = { ...currentContext, ...(resObj as TContext) };
+          }
+          if (resObj.veto === true || resObj.abort === true) {
+            vetoed = true;
+            vetoReason = typeof resObj.vetoReason === 'string' ? resObj.vetoReason : 'Vetoed by hook listener';
+            fatalAbort = resObj.fatalAbort === true;
+            ok = false;
+            break;
+          }
+        }
+
+        const ctxAny = currentContext as Record<string, unknown>;
+        if (ctxAny.veto === true || ctxAny.abort === true) {
           vetoed = true;
-          vetoReason = typeof context.vetoReason === 'string' ? context.vetoReason : 'Vetoed by hook listener';
+          vetoReason = typeof ctxAny.vetoReason === 'string' ? ctxAny.vetoReason : 'Vetoed by hook listener';
+          fatalAbort = ctxAny.fatalAbort === true;
           ok = false;
           break;
         }
@@ -177,12 +263,21 @@ export class ToolHookPipelineService {
         if (err instanceof HookVetoError) {
           vetoed = true;
           vetoReason = err.reason;
+          fatalAbort = err.fatalAbort === true;
           ok = false;
           break;
         }
-        logger.warn(`[ToolHookPipelineService] Hook listener threw error on "${event}"`, {
-          error: asErrorLike(err).message,
+        const errorMsg = asErrorLike(err).message;
+        logger.warn(`[ToolHookPipelineService] Hook listener "${reg.id}" threw error on "${event}"`, {
+          error: errorMsg,
         });
+        try {
+          SystemLifecycleBus.getInstance().emit('mod:failure', {
+            id: reg.id,
+            event,
+            error: errorMsg,
+          });
+        } catch {}
       }
     }
 
@@ -190,11 +285,13 @@ export class ToolHookPipelineService {
       return {
         event,
         workspace,
-        listenerCount: listeners.length,
+        listenerCount: registered.length,
         workspaceHookCount: 0,
         ok: false,
         vetoed: true,
         vetoReason,
+        fatalAbort,
+        context: currentContext,
       };
     }
 
@@ -215,7 +312,7 @@ export class ToolHookPipelineService {
       const automation = await this.automationHooks.runEvent({
         workspace,
         event,
-        context,
+        context: currentContext,
         dryRun: input.dryRun === true,
       });
       automationHookCount = automation.matchedHooks;
@@ -227,12 +324,14 @@ export class ToolHookPipelineService {
     return {
       event,
       workspace,
-      listenerCount: listeners.length,
+      listenerCount: registered.length,
       workspaceHookCount,
       automationHookCount,
       automationActionCount,
       automationBlockedActionCount,
       ok,
+      vetoed: false,
+      context: currentContext,
     };
   }
 

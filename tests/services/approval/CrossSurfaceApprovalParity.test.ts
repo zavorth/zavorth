@@ -2,14 +2,14 @@ import { describe, it, expect, beforeEach } from '@jest/globals';
 import {
   UnifiedApprovalHarnessService,
   resetUnifiedApprovalHarness,
-} from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
-import { SurfaceDecisionSpine } from '../../../src/services/approvals/SurfaceDecisionSpine.js';
-import { ApprovalCoordinator } from '../../../src/services/approvals/ApprovalCoordinator.js';
+} from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
+import { ApprovalCoordinator } from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import {
   surfaceChoiceToUnified,
   unifiedToSurfaceChoice,
   type SurfaceDecisionChoice,
-} from '../../../src/services/approvals/SurfaceDecisionContract.js';
+} from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
 import { CentralChannelRuntimeService } from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
 import { DesktopApprovalBridgeService } from '../../../src/services/desktop-bridge/DesktopApprovalBridgeService.js';
 import { ZavorthAcpServer } from '../../../src/acp/ZavorthAcpServer.js';

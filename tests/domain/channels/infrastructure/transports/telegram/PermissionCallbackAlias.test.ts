@@ -1,9 +1,9 @@
 import type { Context } from 'grammy';
-import type { ParsedPermissionCallback } from '../../../../../../src/services/approvals/PermissionCallbackAlias.js';
+import type { ParsedPermissionCallback } from '../../../../../../src/domain/governance/infrastructure/approvals/PermissionCallbackAlias.js';
 import {
   parsePermissionCallbackData,
   toTaskApprovalChoice,
-} from '../../../../../../src/services/approvals/PermissionCallbackAlias.js';
+} from '../../../../../../src/domain/governance/infrastructure/approvals/PermissionCallbackAlias.js';
 import { TelegramPermissionCallbackService } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionCallbackService.js';
 import type { TelegramPermissionDecisionService } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionDecisionService.js';
 import { TelegramPermissionPolicyService } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionPolicyService.js';

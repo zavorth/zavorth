@@ -32,6 +32,11 @@ module.exports = {
     '^@zavorth/(.*)$': '<rootDir>/src/$1',
     '/presentation/(TerminalSpinner|TerminalPanel|TerminalMarkdown|TerminalDiff|TerminalPrompt|TerminalTimeline)\\.js$':
       '<rootDir>/tests/cli/mocks/$1.mock.ts',
+    // Self-modification & Self-config moved under domain/governance/infrastructure/self-modification/
+    '^.*src/services/selfconfig/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
+    '^.*src/services/selfconfig/(.*)$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
+    '^.*src/services/selfmod-command/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
+    '^.*src/services/selfmod-command/(.*)$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
     // Telegram moved to the canonical domain transport; keep legacy test/src import paths working.
     '^.*src/telegram/(.*)\\.js$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',
     '^.*src/telegram/(.*)$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',

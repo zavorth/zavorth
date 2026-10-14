@@ -4,11 +4,11 @@ import path from 'node:path';
 import {
   UnifiedApprovalHarnessService,
   type HarnessSnapshotMap,
-} from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
+} from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   GrantVaultSqliteStore,
-} from '../../../src/services/approval/GrantVaultSqliteStore.js';
-import { JsonFileApprovalSnapshotStore } from '../../../src/services/approval/JsonFileApprovalSnapshotStore.js';
+} from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { JsonFileApprovalSnapshotStore } from '../../../src/domain/governance/infrastructure/approvals/JsonFileApprovalSnapshotStore.js';
 import {
   OrderedApprovalQueueService,
   type QueueSnapshotMap,

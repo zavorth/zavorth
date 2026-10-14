@@ -2,7 +2,7 @@ import { buildModeEscalationPendingCard } from '../../../src/services/ModeEscala
 import {
   buildPermissionApprovalCardSpec,
   permissionApprovalCardEngine,
-} from '../../../src/services/approvals/PermissionApprovalCardSpec.js';
+} from '../../../src/domain/governance/infrastructure/approvals/PermissionApprovalCardSpec.js';
 import {
   buildSelfmodApprovalCardSpec,
   selfmodNoRegistryNote,

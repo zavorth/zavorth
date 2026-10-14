@@ -1,4 +1,4 @@
-import { SmartDecisionAdvisor } from '../../../src/services/approvals/SmartDecisionAdvisor.js';
+import { SmartDecisionAdvisor } from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import {
   ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION,
   type AgentPermissionAction,

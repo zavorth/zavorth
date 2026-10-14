@@ -70,6 +70,13 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
     [runtimeBridge],
   );
 
+  /**
+   * G9.4: resolved canvas locale strings (pills, fallback canvas, studio
+   * workspace) — a single catalog lookup shared by every canvas surface
+   * rendered below.
+   */
+  const canvasLocale = resolveCanvasLocaleFromCatalog(panelProps.locale || 'pt-BR');
+
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     telemetryBridge.attach(window as unknown as CanvasTelemetryEventTargetLike);
@@ -101,14 +108,14 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
             {
               id: 'local-container',
               type: 'container' as const,
-              title: 'Local canvas (gateway offline)',
+              title: canvasLocale.gatewayOfflineCanvasTitle,
               layout: 'stack' as const,
               children: [
                 {
                   id: 'local-card',
                   type: 'card' as const,
-                  title: 'Aguardando gateway',
-                  body: 'O gateway de geração ainda não está disponível. Este canvas local será substituído quando a rota estiver ativa.',
+                  title: canvasLocale.gatewayOfflineCanvasCardTitle,
+                  body: canvasLocale.gatewayOfflineCanvasBody,
                 },
               ],
             },
@@ -116,7 +123,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
         };
       }
     },
-  }), []);
+  }), [canvasLocale]);
 
   const currentUser = panelProps.currentUser || 'operator';
 
@@ -553,8 +560,8 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
             background: viewMode === 'entities' ? 'rgba(255,255,255,0.12)' : 'transparent',
             color: viewMode === 'entities' ? '#fff' : 'rgba(255,255,255,0.5)',
           }}
-        >
-          Entidades
+          >
+          {canvasLocale.modeEntitiesLabel}
         </button>
         <button
           type="button"
@@ -567,14 +574,14 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
             background: viewMode === 'document' ? 'rgba(255,255,255,0.12)' : 'transparent',
             color: viewMode === 'document' ? '#fff' : 'rgba(255,255,255,0.5)',
           }}
-        >
-          Documento
+          >
+          {canvasLocale.modeDocumentLabel}
         </button>
       </div>
       {viewMode === 'document' ? (
         <CanvasStudioWorkspace
           serviceOptions={{ provider: studioProvider }}
-          locale={resolveCanvasLocaleFromCatalog(panelProps.locale || 'pt-BR')}
+          locale={canvasLocale}
           runtimeBridge={telemetryBridge}
           language={panelProps.locale || 'pt-BR'}
         />

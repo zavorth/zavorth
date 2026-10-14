@@ -161,21 +161,34 @@ ${gitDiff.slice(0, 4000)}
       logger.info(`[MemoryConsolidator] Appending guidelines to ${agentsMdPath}`);
       const sectionHeader = '## Lessons from Past Runs';
 
+      let effectiveGuidelines = guidelines;
       const timestamp = new Date().toISOString().split('T')[0];
-      const lessonBlock = `\n\n### Lesson from ${timestamp}\n${guidelines}\n`;
+      const defaultLessonBlock = `\n\n### Lesson from ${timestamp}\n${effectiveGuidelines}\n`;
 
-      const beforeWrite = await this.hookPipeline.run({
+      const beforeWrite = await this.hookPipeline.run<{
+        target: string;
+        guidelines: string;
+        lessonBlock?: string;
+      }>({
         event: 'memory.before_write',
         workspace: workspacePath,
         context: {
           target: agentsMdPath,
-          guidelines,
+          guidelines: effectiveGuidelines,
+          lessonBlock: defaultLessonBlock,
         },
       });
       if (!beforeWrite.ok) {
         logger.warn('[MemoryConsolidator] memory.before_write hook blocked memory persist.');
         return;
       }
+      if (typeof beforeWrite.context?.guidelines === 'string') {
+        effectiveGuidelines = beforeWrite.context.guidelines;
+      }
+
+      const lessonBlock = typeof beforeWrite.context?.lessonBlock === 'string'
+        ? beforeWrite.context.lessonBlock
+        : `\n\n### Lesson from ${timestamp}\n${effectiveGuidelines}\n`;
 
       const index = agentsContent.indexOf(sectionHeader);
       if (index !== -1) {

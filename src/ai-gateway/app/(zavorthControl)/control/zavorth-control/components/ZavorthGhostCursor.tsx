@@ -40,11 +40,28 @@ export interface ZavorthGhostCursorState {
   readonly isDimmed?: boolean;
 }
 
+/**
+ * Locale-override keys for operational stage labels. The keys mirror the
+ * GhostCursorAction values they override (plus the rollback trigger);
+ * internal defaults are English-first.
+ */
+export type ZavorthGhostCursorActionLabelKey =
+  | 'resolving-node'
+  | 'calculating-mutation'
+  | 'synchronizing-tree'
+  | 'rollback';
+
 export interface ZavorthGhostCursorProps {
   readonly state?: ZavorthGhostCursorState;
   readonly isDimmed?: boolean;
   readonly className?: string;
   readonly onRollback?: () => void;
+  /**
+   * Optional overrides for the operational stage labels, sourced from the
+   * host Locales pipeline (t()). Unmapped keys fall back to the internal
+   * English defaults.
+   */
+  readonly actionLabels?: Partial<Record<ZavorthGhostCursorActionLabelKey, string>>;
 }
 
 const DEFAULT_OPERATOR = 'ZAVORTH';
@@ -67,9 +84,9 @@ const SPRING_TRANSITION = {
  * - Smooth spring physics via framer-motion (stiffness: 350, damping: 32).
  * - Sub-pixel vertical slide-fade text morphing for operational stages via AnimatePresence.
  * - Active node selection frame with subtle breathing glow and attenuated opacity.
- * - Non-intrusive one-click rollback trigger ("Reverter alteração").
+ * - Non-intrusive one-click rollback trigger ("Revert change").
  */
-export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback }: ZavorthGhostCursorProps) {
+export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback, actionLabels }: ZavorthGhostCursorProps) {
   const visible = state?.visible ?? false;
   const effectiveIsDimmed = Boolean(state?.isDimmed || isDimmed);
   const targetX = state?.targetX ?? state?.x ?? 0;
@@ -97,25 +114,25 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
     if (state?.message) return state.message;
     switch (action) {
       case 'resolving-node':
-        return 'Resolvendo nó AST';
+        return actionLabels?.['resolving-node'] ?? 'Resolving AST node';
       case 'calculating-mutation':
-        return 'Calculando mutação';
+        return actionLabels?.['calculating-mutation'] ?? 'Calculating mutation';
       case 'synchronizing-tree':
-        return 'Sincronizando árvore CRDT';
+        return actionLabels?.['synchronizing-tree'] ?? 'Syncing CRDT tree';
       case 'inspecting':
         return state?.targetElementId
-          ? `Inspecionando [${state.targetElementId}]`
-          : 'Inspecionando elemento';
+          ? `Inspecting [${state.targetElementId}]`
+          : 'Inspecting element';
       case 'clicking':
-        return 'Aplicando patch';
+        return 'Applying patch';
       case 'generating':
-        return 'Otimizando contraste WCAG';
+        return 'Optimizing WCAG contrast';
       case 'pointing':
-        return 'Revisando estrutura';
+        return 'Reviewing structure';
       default:
         return null;
     }
-  }, [action, state?.targetElementId, state?.message]);
+  }, [action, state?.targetElementId, state?.message, actionLabels]);
 
   const displayOperator = useMemo(() => {
     const raw = state?.operatorLabel || DEFAULT_OPERATOR;
@@ -246,9 +263,9 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
                 onRollback();
               }}
               className="pointer-events-auto ml-1 rounded px-1.5 py-0.2 text-[9.5px] text-zinc-300 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-colors cursor-pointer"
-              title={`Reverter intervenção ${diffHash}`}
+              title={`Revert intervention ${diffHash}`}
             >
-              Reverter ({diffHash})
+              {actionLabels?.rollback ?? 'Revert change'} ({diffHash})
             </button>
           )}
         </div>

@@ -1,5 +1,5 @@
-import { AgentRunDecisionPort } from '../../../src/services/approvals/ports/AgentRunDecisionPort.js';
-import { createCaptureReplyIO } from '../../../src/services/approvals/SurfaceDecisionPort.js';
+import { AgentRunDecisionPort } from '../../../src/domain/governance/infrastructure/approvals/ports/AgentRunDecisionPort.js';
+import { createCaptureReplyIO } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
 
 type RecordedApproval = {
   ref: string;

@@ -78,7 +78,7 @@ import type { TrustSliderLevel, UniversalIntentUserRole } from '../../../../shar
 import type {
   TrustSliderPolicyDecision,
 } from '../../../../shared/runtime/uni/UniversalIntentContracts.js';
-import type { SelfModificationPreviewResult } from '../../../../services/selfmod-command/SelfModificationCommandTypes.js';
+import type { SelfModificationPreviewResult } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
 import type { WatchModeRunSnapshot } from '../../../../services/ComputerUseWatchModeService.js';
 import type { SelfModificationActionOperation, SelfModificationActionRequest, WatchModeVisualRequest } from './flows/AgentRunSpecializedFlowUtils.js';
 import type { ExecutionEscalationDecision } from './ExecutionEscalationPolicy.js';

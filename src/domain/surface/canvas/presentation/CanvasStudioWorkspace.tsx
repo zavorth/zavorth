@@ -314,7 +314,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
               padding: 16,
             }}
           >
-            {canvas.error?.message ?? 'Unknown error.'}
+            {canvas.error?.message ?? locale.unknownErrorState}
           </div>
         ) : doc ? (
           <CanvasDocumentRenderer document={doc} onRetryNode={handleRetryNode} />

@@ -3,7 +3,7 @@ import {
   APPROVAL_MENU_TIMEOUT_MS,
   type ApprovalCoordinatorGatewayPort,
   type ApprovalCoordinatorRunView,
-} from '../../../../../src/services/approvals/ApprovalCoordinator.js';
+} from '../../../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,

@@ -4,11 +4,11 @@ import {
   buildAutoRepairRunSummary,
   describeAutoRepairIncidentMemoryStatus,
   summarizeLastAutoRepairRun,
-} from './autorepair/AutoRepairSummarySupport.js';
+} from '../domain/governance/infrastructure/self-modification/AutoRepairSummarySupport.js';
 import {
   normalizeAutoRepairError,
   readOptionalAutoRepairText,
-} from './autorepair/AutoRepairTextUtils.js';
+} from '../domain/governance/infrastructure/self-modification/AutoRepairTextUtils.js';
 import { logger } from '../logger.js';
 import { tService } from '../i18n/services.js';
 import fs from 'fs';
@@ -30,13 +30,13 @@ import {
   type SupervisedReloadRequestResult,
 } from './SupervisedRuntimeService.js';
 
-import { AutoRepairValidationService } from './autorepair/AutoRepairValidationService.js';
+import { AutoRepairValidationService } from '../domain/governance/infrastructure/self-modification/AutoRepairValidationService.js';
 import { ExternalServiceSmokeService } from '../domain/governance/infrastructure/health/ExternalServiceSmokeService.js';
-import { AutoRepairCodeAttemptRunner } from './autorepair/AutoRepairCodeAttemptRunner.js';
+import { AutoRepairCodeAttemptRunner } from '../domain/governance/infrastructure/self-modification/AutoRepairCodeAttemptRunner.js';
 import {
   buildAutoRepairPlannerMessages,
   parseAutoRepairPlannerResponse,
-} from './autorepair/AutoRepairPlannerSupport.js';
+} from '../domain/governance/infrastructure/self-modification/AutoRepairPlannerSupport.js';
 
 
 
@@ -48,7 +48,7 @@ AutoRepairAttempt,
   AutoRepairRunInput,
   AutoRepairRunResult,
   AutoRepairStatus,
-} from './autorepair/AutoRepairTypes.js';
+} from '../domain/governance/infrastructure/self-modification/AutoRepairTypes.js';
 
 export type {
   AutoRepairAttempt,
@@ -59,7 +59,7 @@ export type {
   AutoRepairRunResult,
   AutoRepairStatus,
   AutoRepairValidationStep,
-} from './autorepair/AutoRepairTypes.js';
+} from '../domain/governance/infrastructure/self-modification/AutoRepairTypes.js';
 
 const NON_RELOAD_BOOTSTRAP_ACTIONS = new Set([
   'validate-node-mesh-smoke',
@@ -504,7 +504,7 @@ export class AutoRepairService {
   }
 
   private readOptionalText(filePath: string): string {
-    return readOptionalAutoRepairText(filePath, this.existsSync, (target) =>
+    return readOptionalAutoRepairText(filePath, this.existsSync, (target: string) =>
       String(this.readFileSync(target, 'utf8')),
     );
   }

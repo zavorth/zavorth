@@ -8,7 +8,7 @@ import path from 'node:path';
 
 import type { TrustedOperatorModeState } from '../../../../contracts/UniversalPowerFabricContract.js';
 import { capabilityTierFromLane, type CapabilityTier } from '../../../../contracts/runtime/CapabilityTierPresentation.js';
-import { getUnifiedApprovalHarness } from '../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness } from '../approvals/UnifiedApprovalHarnessService.js';
 
 export type TrustedOperatorDecision = {
   autoApprove: boolean;

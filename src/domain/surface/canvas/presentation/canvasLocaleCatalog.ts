@@ -24,6 +24,13 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     consoleTitle: 'Console',
     consoleEmptyState: 'Console output is empty.',
     dismissErrorAction: 'Dismiss',
+    modeEntitiesLabel: 'Entities',
+    modeDocumentLabel: 'Document',
+    gatewayOfflineCanvasTitle: 'Local canvas (gateway offline)',
+    gatewayOfflineCanvasCardTitle: 'Waiting for gateway',
+    gatewayOfflineCanvasBody:
+      'The generation gateway is not available yet. This local canvas will be replaced once the route is live.',
+    unknownErrorState: 'Unknown error.',
   },
   'pt-BR': {
     regenerate: 'Re-gerar',
@@ -48,6 +55,13 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     consoleTitle: 'Console',
     consoleEmptyState: 'A saída do console está vazia.',
     dismissErrorAction: 'Ignorar',
+    modeEntitiesLabel: 'Entidades',
+    modeDocumentLabel: 'Documento',
+    gatewayOfflineCanvasTitle: 'Canvas local (gateway offline)',
+    gatewayOfflineCanvasCardTitle: 'Aguardando gateway',
+    gatewayOfflineCanvasBody:
+      'O gateway de geração ainda não está disponível. Este canvas local será substituído quando a rota estiver ativa.',
+    unknownErrorState: 'Erro desconhecido.',
   },
   fr: {
     regenerate: 'Regenerer',
@@ -72,6 +86,13 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     consoleTitle: 'Console',
     consoleEmptyState: 'La sortie de la console est vide.',
     dismissErrorAction: 'Ignorer',
+    modeEntitiesLabel: 'Entités',
+    modeDocumentLabel: 'Document',
+    gatewayOfflineCanvasTitle: 'Canvas local (passerelle hors ligne)',
+    gatewayOfflineCanvasCardTitle: 'En attente de la passerelle',
+    gatewayOfflineCanvasBody:
+      'La passerelle de génération n’est pas encore disponible. Ce canvas local sera remplacé dès que la route sera active.',
+    unknownErrorState: 'Erreur inconnue.',
   },
   de: {
     regenerate: 'Neu generieren',
@@ -96,6 +117,13 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     consoleTitle: 'Konsole',
     consoleEmptyState: 'Die Konsolenausgabe ist leer.',
     dismissErrorAction: 'Verwerfen',
+    modeEntitiesLabel: 'Entitäten',
+    modeDocumentLabel: 'Dokument',
+    gatewayOfflineCanvasTitle: 'Lokales Canvas (Gateway offline)',
+    gatewayOfflineCanvasCardTitle: 'Warten auf das Gateway',
+    gatewayOfflineCanvasBody:
+      'Das Generierungs-Gateway ist noch nicht verfügbar. Dieses lokale Canvas wird ersetzt, sobald die Route aktiv ist.',
+    unknownErrorState: 'Unbekannter Fehler.',
   },
   es: {
     regenerate: 'Regenerar',
@@ -120,6 +148,13 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     consoleTitle: 'Consola',
     consoleEmptyState: 'La salida de la consola está vacía.',
     dismissErrorAction: 'Descartar',
+    modeEntitiesLabel: 'Entidades',
+    modeDocumentLabel: 'Documento',
+    gatewayOfflineCanvasTitle: 'Canvas local (gateway sin conexión)',
+    gatewayOfflineCanvasCardTitle: 'Esperando la pasarela',
+    gatewayOfflineCanvasBody:
+      'La pasarela de generación aún no está disponible. Este canvas local se reemplazará cuando la ruta esté activa.',
+    unknownErrorState: 'Error desconocido.',
   },
 };
 

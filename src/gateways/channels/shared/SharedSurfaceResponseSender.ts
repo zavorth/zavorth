@@ -63,14 +63,16 @@ export async function replyWithSharedSurfaceResponse(
     throw new Error(`Outbound message to channel "${channel}" was blocked by channel.before_send hook.`);
   }
 
+  const finalText = typeof beforeSend.context?.text === 'string' ? beforeSend.context.text : output.text;
+
   // Messaging APIs often ignore non-native replyOptions; always send text.
   // Telegram/Discord gateways that understand reply_markup/components still get them.
   const transportOptions = filterTransportReplyOptions(channel, output.replyOptions);
 
   if (transportOptions && Object.keys(transportOptions).length > 0) {
-    await ctx.reply(output.text, transportOptions);
+    await ctx.reply(finalText, transportOptions);
   } else {
-    await ctx.reply(output.text);
+    await ctx.reply(finalText);
   }
 
   await pipeline.run({
@@ -79,7 +81,7 @@ export async function replyWithSharedSurfaceResponse(
       channel,
       platform: ctx.platform,
       userId: ctx.userId,
-      textLength: output.text.length,
+      textLength: finalText.length,
     },
   });
 
