@@ -634,7 +634,7 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   if (commandName === '/power' || commandName === 'power') {
-    const { ZavorthSystemPowerService } = await import('../../services/power/ZavorthSystemPowerService.js');
+    const { ZavorthSystemPowerService } = await import('../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js');
     const { ZavorthSurfaceMatrixAdapterService } = await import('../../domain/surface/application/services/surface/ZavorthSurfaceMatrixAdapterService.js');
     const power = new ZavorthSystemPowerService();
     const surface = new ZavorthSurfaceMatrixAdapterService();

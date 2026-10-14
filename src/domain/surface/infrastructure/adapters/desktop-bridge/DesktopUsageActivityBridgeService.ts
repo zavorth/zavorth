@@ -1,4 +1,4 @@
-import { TelemetryLedgerService } from '../../../../../services/telemetry/TelemetryLedgerService.js';
+import { TelemetryLedgerService } from '../../../../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import type {
   TelemetryLedgerRecord,
   UsageActivityDashboardPayload,

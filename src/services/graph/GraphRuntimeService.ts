@@ -13,9 +13,9 @@ import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierSe
 import type { LlmRunOptions, LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { ProviderStrategyService } from '../ProviderStrategyService.js';
 import { SkillRoutingService } from '../SkillRoutingService.js';
-import { CostBudgetService } from '../telemetry/CostBudgetService.js';
-import { TelemetryRuntimeService } from '../telemetry/TelemetryRuntimeService.js';
-import { TokenBudgetService } from '../telemetry/TokenBudgetService.js';
+import { CostBudgetService } from '../../domain/governance/infrastructure/telemetry/CostBudgetService.js';
+import { TelemetryRuntimeService } from '../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
+import { TokenBudgetService } from '../../domain/governance/infrastructure/telemetry/TokenBudgetService.js';
 import {
   buildCriticDirectives,
   buildDecisionTrace,

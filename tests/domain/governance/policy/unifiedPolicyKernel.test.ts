@@ -1,8 +1,8 @@
-import { AutoClassifier } from '../../src/policy/autoClassifier.js';
-import { ExplicitIntentExtractor } from '../../src/policy/explicitIntentExtractor.js';
-import { HandoffAuditor } from '../../src/policy/handoffAuditor.js';
-import { SecuritySessionBreaker } from '../../src/policy/securitySessionBreaker.js';
-import { UnifiedPolicyKernel } from '../../src/policy/unifiedPolicyKernel.js';
+import { AutoClassifier } from '../../../../src/domain/governance/policy/autoClassifier.js';
+import { ExplicitIntentExtractor } from '../../../../src/domain/governance/policy/explicitIntentExtractor.js';
+import { HandoffAuditor } from '../../../../src/domain/governance/policy/handoffAuditor.js';
+import { SecuritySessionBreaker } from '../../../../src/domain/governance/policy/securitySessionBreaker.js';
+import { UnifiedPolicyKernel } from '../../../../src/domain/governance/policy/unifiedPolicyKernel.js';
 
 function makeKernel(): UnifiedPolicyKernel {
   return new UnifiedPolicyKernel({

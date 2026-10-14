@@ -1,4 +1,4 @@
-import { Database } from '../../storage/Database.js';
+import { Database } from '../../../../storage/Database.js';
 import type { Database as SQLiteDatabase } from 'better-sqlite3';
 import {
   ActivityInsights,
@@ -8,9 +8,9 @@ import {
   TelemetryLedgerRecord,
   ToolUsageStat,
   UsageActivityDashboardPayload,
-} from '../../contracts/telemetry/TelemetryLedgerContract.js';
+} from '../../../../contracts/telemetry/TelemetryLedgerContract.js';
 import { resolveCategoryFromCapabilities } from './ToolCategoryResolver.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../security/AgentToolSecurityCatalog.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../../security/AgentToolSecurityCatalog.js';
 
 export interface TelemetryLedgerOptions {
   database?: Database;

@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { SelfModificationCommandService } from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import type { SelfModificationService } from '../../src/services/SelfModificationService.js';
-import type { SafeModificationService } from '../../src/services/SafeModificationService.js';
-import type { SelfmodValidationSandboxLike } from '../../src/services/selfmod-command/SelfModificationPreviewSupport.js';
-import type { SelfmodJournalEntry } from '../../src/services/selfmod-command/SelfModificationJournal.js';
+import { SelfModificationCommandService } from '../../../../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
+import type { SelfModificationService } from '../../../../../src/services/SelfModificationService.js';
+import type { SafeModificationService } from '../../../../../src/services/SafeModificationService.js';
+import type { SelfmodValidationSandboxLike } from '../../../../../src/domain/governance/infrastructure/self-modification/SelfModificationPreviewSupport';
+import type { SelfmodJournalEntry } from '../../../../../src/domain/governance/infrastructure/self-modification/SelfModificationJournal';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

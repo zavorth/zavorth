@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ZavorthSystemPowerService } from '../../../services/power/ZavorthSystemPowerService.js';
+import { ZavorthSystemPowerService } from '../../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthPowerLockTool extends BaseTool {

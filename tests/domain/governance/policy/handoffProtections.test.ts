@@ -1,7 +1,7 @@
-import { reviewHandoffText, reviewHandoffTranscript } from '../../src/policy/handoffReview.js';
-import { UnifiedPolicyKernel } from '../../src/policy/unifiedPolicyKernel.js';
-import { HandoffAuditor } from '../../src/policy/handoffAuditor.js';
-import { SecuritySessionBreaker } from '../../src/policy/securitySessionBreaker.js';
+import { reviewHandoffText, reviewHandoffTranscript } from '../../../../src/domain/governance/policy/handoffReview.js';
+import { UnifiedPolicyKernel } from '../../../../src/domain/governance/policy/unifiedPolicyKernel.js';
+import { HandoffAuditor } from '../../../../src/domain/governance/policy/handoffAuditor.js';
+import { SecuritySessionBreaker } from '../../../../src/domain/governance/policy/securitySessionBreaker.js';
 
 function makeKernel(): UnifiedPolicyKernel {
   return new UnifiedPolicyKernel({

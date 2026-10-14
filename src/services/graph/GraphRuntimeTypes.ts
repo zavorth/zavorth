@@ -8,9 +8,9 @@ import type { ExecutionIntentClassification, ExecutionModeHint } from '../Execut
 import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ProviderStrategyDecision } from '../ProviderStrategyService.js';
 import type { SkillRoutingDecision } from '../SkillRoutingService.js';
-import type { CostBudgetService } from '../telemetry/CostBudgetService.js';
-import type { TelemetryRuntimeService } from '../telemetry/TelemetryRuntimeService.js';
-import type { TokenBudgetService } from '../telemetry/TokenBudgetService.js';
+import type { CostBudgetService } from '../../domain/governance/infrastructure/telemetry/CostBudgetService.js';
+import type { TelemetryRuntimeService } from '../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
+import type { TokenBudgetService } from '../../domain/governance/infrastructure/telemetry/TokenBudgetService.js';
 import type { ToolRuntimeService } from '../tools/ToolRuntimeService.js';
 import type {
   WorkspaceResponseStyle,

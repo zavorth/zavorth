@@ -4,7 +4,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { LiveContextTelemetryService } from '../../../services/telemetry/LiveContextTelemetryService.js';
+import { LiveContextTelemetryService } from '../../../domain/governance/infrastructure/telemetry/LiveContextTelemetryService.js';
 import { getModelForProvider } from '../../../config/index.js';
 import { OPENAI_PROVIDER_ID } from '../../../providers/ids.js';
 

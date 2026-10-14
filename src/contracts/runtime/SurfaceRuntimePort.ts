@@ -11,7 +11,7 @@
 export type { KanbanBoardState } from '../../services/kanban/ZavorthKanbanBoardService.js';
 export type { DiagramRenderResult } from '../../services/diagram/ZavorthDiagramRendererService.js';
 export type { DiffFileSummary } from '../../services/diff/ZavorthDiffPagerService.js';
-export type { SystemPowerStatus, PowerThrottlePolicy } from '../../services/power/ZavorthSystemPowerService.js';
+export type { SystemPowerStatus, PowerThrottlePolicy } from '../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
 export type { KanbanCard, KanbanSQLiteDispatcherService } from '../../services/plugins/KanbanSQLiteDispatcherService.js';
 export type { NaturalSetupMutationPlannerService } from '../../services/NaturalSetupMutationPlannerService.js';
 export type { NormalizedComposerPayload } from '../../domain/surface/application/services/compose/ComposerPayloadService.js';

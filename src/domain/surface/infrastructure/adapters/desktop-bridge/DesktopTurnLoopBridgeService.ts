@@ -8,7 +8,7 @@ import type { AgentRunService } from '../../../../../runtime/agent/AgentRunServi
 import type { SurfaceResponse } from '../../../application/surface-response/SurfaceResponseContract.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
-import { TelemetryLedgerService } from '../../../../../services/telemetry/TelemetryLedgerService.js';
+import { TelemetryLedgerService } from '../../../../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 
 // Desktop compatibility bridge (scheduled for retirement upon full native migration)
 

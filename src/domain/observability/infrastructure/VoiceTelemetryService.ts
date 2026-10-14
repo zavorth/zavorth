@@ -2,7 +2,7 @@ import fs from 'fs';
 import { randomUUID } from 'node:crypto';
 import path from 'path';
 import { config } from '../../../config/index.js';
-import { TelemetryRuntimeService } from '../../../services/telemetry/TelemetryRuntimeService.js';
+import { TelemetryRuntimeService } from '../../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { logger } from '../../../logger.js';
 export type EchoVoiceTelemetryInput = {
   surface: string;

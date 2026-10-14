@@ -12,7 +12,7 @@ import type {
   LearningPromoteCandidate,
   LearningPromoteKind,
   LearningPromoteReceipt,
-} from '../../contracts/UniversalPowerFabricContract.js';
+} from '../../../../contracts/UniversalPowerFabricContract.js';
 
 type Runtime = {
   storeDir?: string;

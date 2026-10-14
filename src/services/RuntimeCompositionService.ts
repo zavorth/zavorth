@@ -6,7 +6,7 @@ import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { MemoryRuntimeService } from './memory/MemoryRuntimeService.js';
 import { SandboxExecutionService } from './SandboxExecutionService.js';
-import { TelemetryRuntimeService } from './telemetry/TelemetryRuntimeService.js';
+import { TelemetryRuntimeService } from '../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { ToolRuntimeService } from './tools/ToolRuntimeService.js';
 
 type RuntimeCompositionOptions = {

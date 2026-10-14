@@ -93,7 +93,7 @@ import {
   SemanticApprovalClassifier,
   type ILlmProvider,
 } from '../../../../domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
-import type { TrustedOperatorModeService } from '../../../../services/power/TrustedOperatorModeService.js';
+import type { TrustedOperatorModeService } from '../../../../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
 export type ZavorthAgentGatewayRuntime = AgentRunServiceRuntime & {
   runStore?: AgentRunStore | null;
   workflowQueueStore?: AgentWorkflowQueueStore | null;

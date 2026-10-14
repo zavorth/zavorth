@@ -5,10 +5,10 @@
  * and dynamic cost estimations in real time.
  */
 
-import { DynamicCostEstimator } from '../pricing/DynamicCostEstimator.js';
-import { DynamicModelCatalogService } from '../providers/catalog/DynamicModelCatalogService.js';
-import { getModelForProvider } from '../../config/index.js';
-import { OPENAI_PROVIDER_ID } from '../../providers/ids.js';
+import { DynamicCostEstimator } from '../../../../services/pricing/DynamicCostEstimator.js';
+import { DynamicModelCatalogService } from '../../../../services/providers/catalog/DynamicModelCatalogService.js';
+import { getModelForProvider } from '../../../../config/index.js';
+import { OPENAI_PROVIDER_ID } from '../../../../services/providers/ids.js';
 
 export interface ContextWindowSnapshot {
   model: string;

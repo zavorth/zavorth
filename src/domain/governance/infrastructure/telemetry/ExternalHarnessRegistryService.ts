@@ -11,7 +11,7 @@ import path from 'node:path';
 import type {
   ExternalHarnessAdapter,
   ExternalHarnessKind,
-} from '../../contracts/UniversalPowerFabricContract.js';
+} from '../../../../contracts/UniversalPowerFabricContract.js';
 
 type Runtime = {
   storeFile?: string;

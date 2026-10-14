@@ -3,7 +3,7 @@
  * so long sessions stay cache-friendly and affordable.
  */
 
-import type { ContextDisciplineSnapshot } from '../../contracts/UniversalPowerFabricContract.js';
+import type { ContextDisciplineSnapshot } from '../../../../contracts/UniversalPowerFabricContract.js';
 
 export type ContextDisciplineInput = {
   visibleToolCount?: number;
