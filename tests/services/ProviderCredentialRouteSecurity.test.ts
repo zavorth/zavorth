@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { handleControlProviderHostRoutes } from '../../src/services/ZavorthControlProviderHostRoutes';
+import { handleControlProviderHostRoutes } from '../../src/domain/governance/infrastructure/control-planes/ZavorthControlProviderHostRoutes';
 import { ProviderConfigService } from '../../src/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
 import { Database } from '../../src/storage/Database';

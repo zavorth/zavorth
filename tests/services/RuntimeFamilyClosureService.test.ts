@@ -1,4 +1,4 @@
-import { DiagnosticsTraceService } from '../../src/services/DiagnosticsTraceService.js';
+import { DiagnosticsTraceService } from '../../src/domain/governance/infrastructure/health/DiagnosticsTraceService';
 import { DocumentExtractService } from '../../src/services/DocumentExtractService.js';
 import { FileTransferService } from '../../src/services/FileTransferService.js';
 import { MigrationImportService } from '../../src/services/MigrationImportService.js';

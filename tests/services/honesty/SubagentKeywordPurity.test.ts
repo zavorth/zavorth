@@ -4,7 +4,7 @@
  * Free-text keyword helpers (e.g. hasExplicitSubagentIntent) were removed;
  * purity is enforced at the runtime/policy boundary.
  */
-import { ZavorthSubagentAutoInvocationPolicyService } from '../../../src/services/ZavorthSubagentAutoInvocationPolicyService.js';
+import { ZavorthSubagentAutoInvocationPolicyService } from '../../../src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService';
 import { ZavorthSubagentRuntimeService } from '@zavorth/agents/ZavorthSubagentRuntimeService.js';
 import fs from 'fs';
 import os from 'os';

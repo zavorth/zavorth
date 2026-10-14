@@ -31,6 +31,9 @@ export interface CanvasLocaleStrings {
   consoleTitle: string;
   consoleEmptyState: string;
   dismissErrorAction: string;
+  /** 300ms CodeSyncGate debounce status labels (editor pane header). */
+  syncStateSaved: string;
+  syncStateSyncing: string;
   /** Entities/Document mode toggle pills (workspace client). */
   modeEntitiesLabel: string;
   modeDocumentLabel: string;

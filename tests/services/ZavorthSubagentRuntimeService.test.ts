@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthSubagentRuntimeService } from '@zavorth/agents/ZavorthSubagentRuntimeService.js';
-import { ZavorthSubagentAutoInvocationPolicyService } from '../../src/services/ZavorthSubagentAutoInvocationPolicyService.js';
+import { ZavorthSubagentAutoInvocationPolicyService } from '../../src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService';
 
 describe('ZavorthSubagentRuntimeService Connector registry', () => {
   it('spawns explicit read-only subagents without mutating the workspace', async () => {

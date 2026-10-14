@@ -1,7 +1,7 @@
 import { SignalLiveClient } from '../../src/adapters/channels/SignalLiveClient.js';
 import { TeamsGraphBotClient } from '../../src/adapters/channels/TeamsGraphBotClient.js';
 import { ChannelLiveActivationService } from '../../src/services/ChannelLiveActivationService.js';
-import { LiveReadinessService } from '../../src/services/LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService';
 
 const response = (payload: Record<string, unknown>, init: { status?: number } = {}) =>
   new Response(JSON.stringify(payload), {

@@ -17,6 +17,7 @@ import { TrustLedgerService } from '../../domain/governance/infrastructure/trust
 import { SelfModificationPathPolicyService } from '../../domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { EcosystemExtensionsSubsystem } from '../../domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { ToolHookPipelineService } from '../ToolHookPipelineService.js';
+import { PluginDiscoveryService } from '../PluginDiscoveryService.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
@@ -26,6 +27,8 @@ export interface SystemIntrospectionServiceOptions {
   readonly channelRegistry?: ChannelGatewayRegistry;
   readonly taskRouteStore?: TaskRouteStoreService;
   readonly pathPolicy?: SelfModificationPathPolicyService;
+  readonly pluginDiscovery?: PluginDiscoveryService;
+  readonly projectRoot?: string;
 }
 
 export class SystemIntrospectionService {
@@ -35,12 +38,18 @@ export class SystemIntrospectionService {
   private readonly channelRegistry: ChannelGatewayRegistry;
   private readonly taskRouteStore: TaskRouteStoreService;
   private readonly pathPolicy: SelfModificationPathPolicyService;
+  private readonly pluginDiscovery: PluginDiscoveryService;
 
   constructor(options: SystemIntrospectionServiceOptions = {}) {
     this.subsystemRegistry = options.subsystemRegistry || new SubsystemRegistry();
     this.channelRegistry = options.channelRegistry || new ChannelGatewayRegistry();
     this.taskRouteStore = options.taskRouteStore || new TaskRouteStoreService();
     this.pathPolicy = options.pathPolicy || new SelfModificationPathPolicyService();
+    this.pluginDiscovery =
+      options.pluginDiscovery ||
+      new PluginDiscoveryService({
+        projectRoot: options.projectRoot || process.cwd(),
+      });
   }
 
   public static getInstance(): SystemIntrospectionService {
@@ -305,33 +314,42 @@ export class SystemIntrospectionService {
               priority: mod.priority ?? 100,
               hooks: mod.hooks,
               rulesCount: mod.rules?.length ?? 0,
+              hasProgrammaticHandler: Boolean(mod.handlerCode),
             },
           });
         }
       }
 
-      // Bundled plugins in plugins/
-      const bundledPlugins: Array<{ id: string; name: string; description: string; hooks: string[] }> = [
-        { id: 'cost-tracker', name: 'Cost Tracker', description: 'Tracks LLM usage, tokens, and model costs', hooks: ['llm.before_request', 'llm.after_request'] },
-        { id: 'secrets-guardian', name: 'Secrets Guardian', description: 'Prevents credential leaks in tool outputs', hooks: ['tool.after_execute'] },
-        { id: 'security-guidance', name: 'Security Guidance', description: 'Injects contextual safety tips post-execution', hooks: ['tool.after_execute'] },
-        { id: 'session-scratch-janitor', name: 'Session Scratch Janitor', description: 'Automatically cleans temporary session scratch files', hooks: ['tool.after_execute', 'agent.after_turn', 'shutdown.before'] },
-        { id: 'middleware-rate-limit', name: 'Middleware Rate Limiter', description: 'Enforces rate limits on high-frequency tool invocations', hooks: ['tool.before_execute'] },
-        { id: 'example-hook', name: 'Example Hook', description: 'Template and demo hook listener for plugin developers', hooks: ['tool.before_execute', 'agent.after_turn'] },
-      ];
+      // Dynamically discovered plugins from disk/workspace via PluginDiscoveryService (Zero hardcoded list)
+      const snapshot = this.pluginDiscovery.discover();
+      for (const p of snapshot.plugins) {
+        if (!p.manifest) continue;
+        const isDisabled = extSubsystem?.isPluginDisabled(p.pluginId) === true;
+        const manifestObj = p.manifest as Record<string, unknown>;
+        const hooks = Array.isArray(manifestObj.hooks) ? (manifestObj.hooks as string[]) : [];
+        const label = String(p.manifest.label || p.pluginId);
+        const desc = String(p.manifest.summary || p.manifest.description || 'Discovered plugin');
 
-      for (const bp of bundledPlugins) {
-        const isDisabled = extSubsystem?.isPluginDisabled(bp.id) === true;
         resources.push({
-          id: `plugin:${bp.id}`,
+          id: `plugin:${p.pluginId}`,
           category: 'mod_plugin',
-          readiness: isDisabled ? 'disabled_by_policy' : 'operational',
-          summary: `Bundled Plugin: ${bp.name} - ${bp.description}`,
+          readiness: isDisabled ? 'disabled_by_policy' : (p.validation.ok ? 'operational' : 'degraded'),
+          summary: `Plugin: ${label} - ${desc}`,
+          configSchema: {
+            type: 'object',
+            properties: {
+              enabled: { type: 'boolean', description: `Toggle plugin ${label}` },
+            },
+          },
           metadata: {
-            pluginId: bp.id,
-            isBundled: true,
+            pluginId: p.pluginId,
+            isBundled: p.sourceKind === 'bundled' || (p.manifest.source?.locator?.startsWith('bundled://') ?? false),
             enabled: !isDisabled,
-            hooks: bp.hooks,
+            version: p.manifest.version,
+            sourceKind: p.sourceKind,
+            sourceRoot: p.sourceRoot,
+            hooks,
+            capabilities: p.manifest.capabilities?.map((c) => c.id) ?? [],
           },
         });
       }

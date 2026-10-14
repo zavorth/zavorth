@@ -1,8 +1,8 @@
-import { StripePaymentConnector } from '../../../src/services/transaction/adapters/StripePaymentConnector.js';
-import { PixPaymentConnector } from '../../../src/services/transaction/adapters/PixPaymentConnector.js';
-import { OpenBankingPaymentConnector } from '../../../src/services/transaction/adapters/OpenBankingPaymentConnector.js';
-import { ZavorthTransactionConnectorRegistryService } from '../../../src/services/ZavorthTransactionConnectorRegistryService.js';
-import { DisposableVirtualCardService } from '../../../src/services/transaction/DisposableVirtualCardService.js';
+import { StripePaymentConnector } from '../../../src/domain/governance/infrastructure/transaction/connectors/StripePaymentConnector';
+import { PixPaymentConnector } from '../../../src/domain/governance/infrastructure/transaction/connectors/PixPaymentConnector';
+import { OpenBankingPaymentConnector } from '../../../src/domain/governance/infrastructure/transaction/connectors/OpenBankingPaymentConnector';
+import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService';
+import { DisposableVirtualCardService } from '../../../src/domain/governance/infrastructure/transaction/DisposableVirtualCardService';
 import { AgentContextTaintTracker, TaintViolationError } from '../../../src/security/sentinel/AgentContextTaintTracker.js';
 
 describe('Agnostic Transaction Substrate & Pluggable Connectors (F16.3)', () => {

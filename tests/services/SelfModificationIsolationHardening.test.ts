@@ -3,15 +3,15 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { logger } from '../../src/logger.js';
-import { SelfModificationValidationSandbox } from '../../src/services/selfmod-command/SelfModificationValidationSandbox.js';
+import { SelfModificationValidationSandbox } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationValidationSandbox';
 import {
   APPLY_BUILD_GATE_TIMEOUT_MS,
   type SelfmodIsolatedCommandRun,
   type SelfmodIsolationPlaneLike,
-} from '../../src/services/selfmod-command/SelfModificationValidationSupport.js';
-import { SelfModificationApplySupport } from '../../src/services/selfmod-command/SelfModificationApplySupport.js';
-import { SelfModificationPathPolicyService } from '../../src/services/selfmod-command/SelfModificationPathPolicyService.js';
-import type { ChangeSetManifest } from '../../src/services/selfmod-command/SelfModificationCommandTypes.js';
+} from '../../src/domain/governance/infrastructure/self-modification/SelfModificationValidationSupport';
+import { SelfModificationApplySupport } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationApplySupport';
+import { SelfModificationPathPolicyService } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService';
+import type { ChangeSetManifest } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationCommandTypes';
 
 const POLICY_FIXTURE = {
   schemaVersion: 'zavorth.selfmod-path-policy.v1',

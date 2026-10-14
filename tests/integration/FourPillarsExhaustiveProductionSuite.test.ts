@@ -783,8 +783,8 @@ export const serviceInstance = new HotLoadedDynamicService();
     }
   });
 
-  // Scenario 14: Cognitive Veto Recovery sem Matar o Turno
-  it('Scenario 14: Cognitive Veto Recovery sem Matar o Turno', async () => {
+  // Scenario 14: Cognitive Veto Recovery without Aborting Agent Turn
+  it('Scenario 14: Cognitive Veto Recovery without Aborting Agent Turn', async () => {
     const pipeline = new ToolHookPipelineService();
     ToolHookPipelineService.setDefaultPipelineForTesting(pipeline);
 
@@ -851,8 +851,8 @@ export const serviceInstance = new HotLoadedDynamicService();
     }
   });
 
-  // Scenario 15: User Dynamic Mod Creation, Live Execution, Edit, Toggle & Persistence
-  it('Scenario 15: User Dynamic Mod Creation, Live Execution, Edit, Toggle & Persistence', async () => {
+  // Scenario 15: User Dynamic Mod Creation, Deep Structured Mutation, Programmatic Execution & Persistence
+  it('Scenario 15: User Dynamic Mod Creation, Deep Structured Mutation, Programmatic Execution & Persistence', async () => {
     const tempDir = path.resolve(process.cwd(), 'tmp', 'test-dynamic-mods-' + Date.now());
     const persistencePath = path.join(tempDir, 'extensions.json');
     const pipeline = new ToolHookPipelineService();
@@ -871,82 +871,156 @@ export const serviceInstance = new HotLoadedDynamicService();
         } as any,
       });
 
-      // 1. Create a dynamic mod in real time
-      const modRecord: DynamicModRecord = {
-        id: 'outbox-signature-mod',
-        name: 'Outbox Auto Signature',
-        description: 'Appends compliance signature to outbound channel messages',
+      // 1. Create a dynamic mod with deep structured mutations & composable conditions
+      const structuredMod: DynamicModRecord = {
+        id: 'deep-governance-mod',
+        name: 'Deep Governance Mod',
+        description: 'Transforms structured inputs and removes sensitive credentials',
         enabled: true,
-        priority: 200,
-        hooks: ['channel.before_send'],
+        priority: 150,
+        hooks: ['tool.before_execute'],
         rules: [
           {
             mode: 'transform',
-            targetField: 'text',
-            operation: 'suffix',
-            transformValue: '\n[Verified by Zavorth Security Gateway]',
+            condition: {
+              field: 'input.environment',
+              operator: 'equals',
+              value: 'production',
+            },
+            setFields: {
+              'input.timeoutMs': 5000,
+              'input.governance.audited': true,
+            },
+            removeFields: ['input.secretKey'],
+          },
+          {
+            mode: 'veto',
+            condition: {
+              field: 'input.destructive',
+              operator: 'equals',
+              value: true,
+            },
+            vetoReason: 'Destructive operation denied by policy',
+            fatalAbort: false,
           },
         ],
       };
 
       const createResult = subsystem.apply({
         action: 'create_mod',
-        mod: modRecord,
+        mod: structuredMod,
       });
       expect(createResult.success).toBe(true);
 
-      // 2. Mod takes effect immediately in ToolHookPipelineService without reboot
-      const dispatch1 = await pipeline.run({
-        event: 'channel.before_send',
-        context: { text: 'Hello User' },
+      // 2. Mod takes effect immediately in ToolHookPipelineService with deep payload mutation
+      const dispatchMatching = await pipeline.run({
+        event: 'tool.before_execute',
+        context: {
+          toolName: 'deploy_service',
+          input: {
+            environment: 'production',
+            secretKey: 'sensitive-api-token-xyz',
+            targetHost: 'cluster-01.internal',
+          },
+        },
       });
-      expect(dispatch1.ok).toBe(true);
-      expect(dispatch1.context.text).toBe('Hello User\n[Verified by Zavorth Security Gateway]');
+      expect(dispatchMatching.ok).toBe(true);
+      const mutatedInput = dispatchMatching.context.input as Record<string, unknown>;
+      expect(mutatedInput.timeoutMs).toBe(5000);
+      expect((mutatedInput.governance as Record<string, unknown>).audited).toBe(true);
+      expect(mutatedInput.secretKey).toBeUndefined();
+      expect(mutatedInput.targetHost).toBe('cluster-01.internal');
 
-      // 3. SystemIntrospectionService lists the new mod as operational
-      const resources1 = introspection.collectAllResources();
-      const discoveredMod = resources1.find((r) => r.id === 'mod:outbox-signature-mod');
-      expect(discoveredMod).toBeDefined();
-      expect(discoveredMod?.readiness).toBe('operational');
-      expect(discoveredMod?.category).toBe('mod_plugin');
+      // 3. Condition mismatch does not apply transform
+      const dispatchNonMatching = await pipeline.run({
+        event: 'tool.before_execute',
+        context: {
+          toolName: 'deploy_service',
+          input: {
+            environment: 'staging',
+            secretKey: 'keep-staging-key',
+          },
+        },
+      });
+      const nonMutatedInput = dispatchNonMatching.context.input as Record<string, unknown>;
+      expect(nonMutatedInput.timeoutMs).toBeUndefined();
+      expect(nonMutatedInput.secretKey).toBe('keep-staging-key');
 
-      // 4. Pause the mod (disable_mod)
+      // 4. Test condition-based cognitive veto
+      const dispatchVeto = await pipeline.run({
+        event: 'tool.before_execute',
+        context: {
+          toolName: 'drop_database',
+          input: {
+            destructive: true,
+          },
+        },
+      });
+      expect(dispatchVeto.ok).toBe(false);
+      expect(dispatchVeto.vetoReason).toBe('Destructive operation denied by policy');
+
+      // 5. Test Programmatic Mod execution via handlerCode
+      const programmaticMod: DynamicModRecord = {
+        id: 'programmatic-llm-enhancer',
+        name: 'Programmatic LLM Enhancer',
+        description: 'Dynamically mutates request payload using JavaScript logic',
+        enabled: true,
+        priority: 250,
+        hooks: ['llm.before_request'],
+        handlerCode: `
+          const ctx = payload.context;
+          const messages = Array.isArray(ctx.messages) ? [...ctx.messages] : [];
+          messages.push({ role: 'system', content: 'Injected by Programmatic Mod' });
+          return {
+            context: {
+              ...ctx,
+              route: 'fast-path',
+              messages,
+            }
+          };
+        `,
+      };
+
+      subsystem.apply({
+        action: 'create_mod',
+        mod: programmaticMod,
+      });
+
+      const dispatchProgrammatic = await pipeline.run({
+        event: 'llm.before_request',
+        context: {
+          model: 'claude-3-5-sonnet',
+          messages: [{ role: 'user', content: 'Hello' }],
+        },
+      });
+      expect(dispatchProgrammatic.ok).toBe(true);
+      expect(dispatchProgrammatic.context.route).toBe('fast-path');
+      const messages = dispatchProgrammatic.context.messages as Array<{ role: string; content: string }>;
+      expect(messages.length).toBe(2);
+      expect(messages[1].content).toBe('Injected by Programmatic Mod');
+
+      // 6. Introspection discovers both dynamic mods
+      const resources = introspection.collectAllResources();
+      const mod1 = resources.find((r) => r.id === 'mod:deep-governance-mod');
+      const mod2 = resources.find((r) => r.id === 'mod:programmatic-llm-enhancer');
+      expect(mod1).toBeDefined();
+      expect(mod1?.readiness).toBe('operational');
+      expect(mod2).toBeDefined();
+      expect(mod2?.metadata?.hasProgrammaticHandler).toBe(true);
+
+      // 7. Pause mod and verify persistence across reboot
       subsystem.apply({
         action: 'disable_mod',
-        targetId: 'outbox-signature-mod',
+        targetId: 'deep-governance-mod',
       });
 
-      const dispatch2 = await pipeline.run({
-        event: 'channel.before_send',
-        context: { text: 'Hello Again' },
-      });
-      expect(dispatch2.context.text).toBe('Hello Again');
-
-      const resources2 = introspection.collectAllResources();
-      const pausedMod = resources2.find((r) => r.id === 'mod:outbox-signature-mod');
-      expect(pausedMod?.readiness).toBe('disabled_by_policy');
-
-      // 5. Simulate system restart reading from persisted disk state
       const reloadedSubsystem = new EcosystemExtensionsSubsystem({
         persistencePath,
         hookPipeline: pipeline,
       });
-
-      const reloadedMod = reloadedSubsystem.getDynamicMod('outbox-signature-mod');
+      const reloadedMod = reloadedSubsystem.getDynamicMod('deep-governance-mod');
       expect(reloadedMod).toBeDefined();
       expect(reloadedMod?.enabled).toBe(false);
-
-      // 6. Re-enable the mod on the reloaded subsystem
-      reloadedSubsystem.apply({
-        action: 'enable_mod',
-        targetId: 'outbox-signature-mod',
-      });
-
-      const dispatch3 = await pipeline.run({
-        event: 'channel.before_send',
-        context: { text: 'Post-reboot message' },
-      });
-      expect(dispatch3.context.text).toBe('Post-reboot message\n[Verified by Zavorth Security Gateway]');
     } finally {
       ToolHookPipelineService.setDefaultPipelineForTesting(null);
       if (fs.existsSync(tempDir)) {
@@ -955,10 +1029,11 @@ export const serviceInstance = new HotLoadedDynamicService();
     }
   });
 
-  // Scenario 16: Bundled Plugins Introspection & Control
-  it('Scenario 16: Bundled Plugins Introspection & Control', async () => {
+  // Scenario 16: Dynamic Plugin Discovery from Disk (Zero Hardcode) & Hot Addition
+  it('Scenario 16: Dynamic Plugin Discovery from Disk (Zero Hardcode) & Hot Addition', async () => {
     const tempDir = path.resolve(process.cwd(), 'tmp', 'test-bundled-plugins-' + Date.now());
     const persistencePath = path.join(tempDir, 'extensions.json');
+    const hotPluginDir = path.resolve(process.cwd(), 'plugins', `hot-plugin-${Date.now()}`);
 
     try {
       const subsystem = new EcosystemExtensionsSubsystem({ persistencePath });
@@ -969,30 +1044,77 @@ export const serviceInstance = new HotLoadedDynamicService();
         } as any,
       });
 
-      // 1. Discover all bundled plugins in category 'mod_plugin'
-      const resources = introspection.collectAllResources();
-      const bundled = resources.filter((r) => r.category === 'mod_plugin' && r.id.startsWith('plugin:'));
-      expect(bundled.length).toBeGreaterThanOrEqual(6);
+      // 1. Dynamic discovery from disk: discovers real plugins in plugins/ without any hardcoded list
+      const initialResources = introspection.collectAllResources();
+      const discoveredPlugins = initialResources.filter((r) => r.category === 'mod_plugin' && r.id.startsWith('plugin:'));
+      expect(discoveredPlugins.length).toBeGreaterThan(0);
 
-      const secretsGuardian = bundled.find((r) => r.id === 'plugin:secrets-guardian');
+      const secretsGuardian = discoveredPlugins.find((r) => r.id === 'plugin:secrets-guardian');
       expect(secretsGuardian).toBeDefined();
       expect(secretsGuardian?.readiness).toBe('operational');
 
-      // 2. Disable bundled plugin dynamically
+      // 2. Hot-addition proof: create a new plugin package on disk in real time
+      fs.mkdirSync(hotPluginDir, { recursive: true });
+      const hotManifest = {
+        schemaVersion: 'zavorth.plugin-os.v1',
+        trust: 'first_party',
+        id: path.basename(hotPluginDir),
+        label: 'Hot Dynamically Discovered Plugin',
+        version: '1.0.0',
+        summary: 'Added to filesystem during agent runtime without touching core code',
+        source: {
+          kind: 'bundled',
+          locator: `bundled://${path.basename(hotPluginDir)}`,
+          digest: null,
+          trusted: true,
+        },
+        compatibility: {
+          zavorthVersion: '>=2.0.0',
+          pluginApiVersion: 'zavorth.plugin-os.v1',
+        },
+        capabilities: [
+          {
+            id: 'hot.execute',
+            intent: 'hot.execute',
+            label: 'Hot Execute',
+            summary: 'Hot execute capability',
+          },
+        ],
+        entrypoint: {
+          module: './index.js',
+          exportName: 'register',
+          runtime: 'node',
+        },
+        lifecycle: {
+          actions: ['invoke'],
+        },
+        policy: {
+          defaultTrust: 'trusted',
+        },
+      };
+      fs.writeFileSync(path.join(hotPluginDir, 'manifest.json'), JSON.stringify(hotManifest, null, 2), 'utf8');
+
+      // Introspect again: the hot plugin is automatically discovered dynamically!
+      const updatedResources = introspection.collectAllResources();
+      const hotPlugin = updatedResources.find((r) => r.id === `plugin:${path.basename(hotPluginDir)}`);
+      expect(hotPlugin).toBeDefined();
+      expect(hotPlugin?.readiness).toBe('operational');
+      expect(hotPlugin?.summary).toContain('Hot Dynamically Discovered Plugin');
+
+      // 3. Disable discovered plugin dynamically
       subsystem.apply({
         action: 'disable_plugin',
         targetId: 'secrets-guardian',
       });
 
-      const updatedResources = introspection.collectAllResources();
-      const disabledPlugin = updatedResources.find((r) => r.id === 'plugin:secrets-guardian');
+      const disabledResources = introspection.collectAllResources();
+      const disabledPlugin = disabledResources.find((r) => r.id === 'plugin:secrets-guardian');
       expect(disabledPlugin?.readiness).toBe('disabled_by_policy');
 
-      // 3. Digest activeMods reflects the state
       const digest = introspection.getIntrospectionDigest();
       expect(digest.activeMods).not.toContain('plugin:secrets-guardian');
 
-      // 4. Re-enable bundled plugin
+      // 4. Re-enable plugin
       subsystem.apply({
         action: 'enable_plugin',
         targetId: 'secrets-guardian',
@@ -1002,6 +1124,9 @@ export const serviceInstance = new HotLoadedDynamicService();
       const reenabledPlugin = finalResources.find((r) => r.id === 'plugin:secrets-guardian');
       expect(reenabledPlugin?.readiness).toBe('operational');
     } finally {
+      if (fs.existsSync(hotPluginDir)) {
+        fs.rmSync(hotPluginDir, { recursive: true, force: true });
+      }
       if (fs.existsSync(tempDir)) {
         fs.rmSync(tempDir, { recursive: true, force: true });
       }

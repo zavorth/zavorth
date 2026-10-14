@@ -3,10 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { UniversalPowerSubsystemService as UniversalPowerFabricService } from '../../src/services/UniversalPowerSubsystemService.js';
-import { TrustedOperatorModeService } from '../../src/services/power/TrustedOperatorModeService.js';
-import { LearningPromoteService } from '../../src/services/power/LearningPromoteService.js';
-import { ExternalHarnessRegistryService } from '../../src/services/power/ExternalHarnessRegistryService.js';
-import { ContextDisciplineService } from '../../src/services/power/ContextDisciplineService.js';
+import { TrustedOperatorModeService } from '../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';
+import { LearningPromoteService } from '../../src/domain/governance/infrastructure/telemetry/LearningPromoteService';
+import { ExternalHarnessRegistryService } from '../../src/domain/governance/infrastructure/telemetry/ExternalHarnessRegistryService';
+import { ContextDisciplineService } from '../../src/domain/governance/infrastructure/telemetry/ContextDisciplineService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

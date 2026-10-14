@@ -16,6 +16,7 @@ import { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 import { useCanvasDocument, type CanvasDocumentStatus } from './hooks/useCanvasDocument.js';
 import type { CanvasLocaleStrings } from './localeStrings.js';
 import { useCanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
+import { CanvasRuntimeUxOverlay } from './components/CanvasRuntimeUxOverlay.js';
 import type { CanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
 import type { CanvasRuntimeTelemetryBridge } from '../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 import type { CanvasRuntimeError } from '../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
@@ -296,6 +297,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
       <div
         data-canvas-viewport="true"
         style={{
+          position: 'relative',
           flex: 1,
           overflow: 'auto',
           padding: 16,
@@ -332,6 +334,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             {props.locale.emptyState}
           </div>
         )}
+        <CanvasRuntimeUxOverlay controller={controller} localeStrings={props.locale} />
       </div>
     </div>
   );

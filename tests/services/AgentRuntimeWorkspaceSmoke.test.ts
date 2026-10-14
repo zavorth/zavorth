@@ -9,8 +9,8 @@
  */
 
 import { AgentWorkspaceConfigService } from '../../src/services/AgentWorkspaceConfigService';
-import { WorkspaceRuntimeReadinessService } from '../../src/services/WorkspaceRuntimeReadinessService';
-import { WorkspacePolicyPreviewService } from '../../src/services/WorkspacePolicyPreviewService';
+import { WorkspaceRuntimeReadinessService } from '../../src/domain/governance/infrastructure/health/WorkspaceRuntimeReadinessService';
+import { WorkspacePolicyPreviewService } from '../../src/domain/governance/infrastructure/policy/WorkspacePolicyPreviewService';
 import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
 import { ModelSelectionService } from '../../src/services/ModelSelectionService';
 

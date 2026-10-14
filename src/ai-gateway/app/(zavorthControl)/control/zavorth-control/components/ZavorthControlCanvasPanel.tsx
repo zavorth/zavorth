@@ -91,6 +91,15 @@ import {
   type CanvasRuntimeTelemetryBridge,
   type ICanvasSandboxRunPort,
 } from '../../../../../../domain/surface/canvas/index.js';
+import {
+  useCanvasRuntimeController,
+} from '../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
+import {
+  resolveCanvasLocaleFromCatalog,
+} from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import {
+  CanvasRuntimeUxOverlay,
+} from '../../../../../../domain/surface/canvas/presentation/components/CanvasRuntimeUxOverlay.js';
 
 export {
   ZavorthGhostCursor,
@@ -486,6 +495,11 @@ const STUDIO_TRANSLATIONS_EN: Record<string, string> = {
   'studio.ghost.calculatingMutation': 'Calculating mutation',
   'studio.ghost.syncingCrdt': 'Syncing CRDT tree',
   'studio.ghost.rollback': 'Revert change',
+  'studio.viewMode.code': 'Code',
+  'studio.viewMode.preview': 'Preview',
+  'studio.viewMode.split': 'Split View',
+  'studio.editor.syncSaved': 'Saved',
+  'studio.editor.syncing': 'Syncing...',
 };
 
 interface StudioAssemblyPillProps {
@@ -1240,6 +1254,7 @@ export function ZavorthControlCanvasPanel({
   codeSyncDelayMs,
   renderPreviewStatus,
   onPreviewStatusChange,
+  locale,
   // Accepted for composition-root wiring only; the controller attachment is
   // owned by the runtime bridge lane.
   runtimeBridge,
@@ -2503,6 +2518,13 @@ export function ZavorthControlCanvasPanel({
   const [debouncedCode, setDebouncedCode] = useState<string>(initialCodeValue);
 
   /**
+   * Debounce sync status label (approved 300ms CodeSyncGate status rule):
+   * 'syncing' while an edit burst is pending, 'saved' once the sink fires.
+   * Rendered as canvas-code-sync-status near the editor pane header.
+   */
+  const [codeSyncState, setCodeSyncState] = useState<'saved' | 'syncing'>('saved');
+
+  /**
    * Latest sink targets for the debounce gate. The gate instance lives for
    * the whole delay configuration, so the sink reads the CURRENT callbacks
    * and active document id through this ref on every flush — no stale
@@ -2528,6 +2550,7 @@ export function ZavorthControlCanvasPanel({
       new CodeSyncGate(
         (next: string) => {
           setDebouncedCode(next);
+          setCodeSyncState('saved');
           const { onCodeChange: propagateCodeChange, onDocumentContentChange: propagateDocContent, activeDocId } =
             codeSyncSinkRef.current;
           propagateCodeChange?.(next);
@@ -2549,6 +2572,26 @@ export function ZavorthControlCanvasPanel({
       codeSyncGate.flush();
     };
   }, [codeSyncGate]);
+
+  /**
+   * Panel-local headless runtime controller (L-series): mirrors the shared
+   * telemetry bridge and powers the CanvasRuntimeUxOverlay on the preview
+   * pane. `provider` is intentionally null here — code-level heal has no
+   * code-aware provider yet; the Fix button surfaces the 'no provider'
+   * outcome through healAttemptMessage. Document mode owns the real heal
+   * path (CanvasStudioWorkspace).
+   */
+  const canvasUxLocaleStrings = useMemo(
+    () => resolveCanvasLocaleFromCatalog(locale || 'pt-BR'),
+    [locale],
+  );
+  const runtimeController = useCanvasRuntimeController({
+    bridge: runtimeBridge ?? null,
+    provider: null,
+    outputLanguage: locale ?? 'en',
+    getSourceCode: () => debouncedCode,
+    localeStrings: canvasUxLocaleStrings,
+  });
 
   // Live dirty state: the debounced buffer vs the active document's
   // persisted baseline (doc.content). The callbacks behind that baseline
@@ -2738,11 +2781,35 @@ export function ZavorthControlCanvasPanel({
     onSplitRatioChange?.(0.5);
   };
 
-  // View Mode Switcher
+  // View Mode Switcher — view changes must resize panes immediately: a
+  // window resize event is dispatched (parity with ratio changes) so
+  // canvases/preview iframes recompute their dimensions on the next frame.
   const handleToggleViewMode = (mode: CanvasViewMode) => {
     setInternalViewMode(mode);
     onViewModeChange?.(mode);
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      try {
+        window.dispatchEvent(new Event('resize'));
+      } catch {
+        /* jsdom / kiosk environments without Event constructors */
+      }
+    }
   };
+
+  // Ratio changes (drag / keyboard / double-click reset) reach canvases via
+  // the same resize parity: re-dispatch after the ratio state settles.
+  const splitRatioRef = useRef(splitRatio);
+  useEffect(() => {
+    if (splitRatioRef.current === splitRatio) return;
+    splitRatioRef.current = splitRatio;
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      try {
+        window.dispatchEvent(new Event('resize'));
+      } catch {
+        /* jsdom / kiosk environments without Event constructors */
+      }
+    }
+  }, [splitRatio]);
 
   // Document selection
   const handleSelectDocument = (docId: string) => {
@@ -2770,6 +2837,9 @@ export function ZavorthControlCanvasPanel({
   const handleCodeChange = (newCode: string) => {
     setLocalCode(newCode);
     codeSyncGate.schedule(newCode);
+    // Mirror the 300ms debounce status: pending burst → 'syncing'; the gate
+    // sink flips it back to 'saved' once the burst flushes.
+    if (codeSyncGate.isPending()) setCodeSyncState('syncing');
   };
 
   // Markdown change
@@ -3220,25 +3290,57 @@ export function ZavorthControlCanvasPanel({
             <span>{t('studio.drawers.studioTools', 'Studio Tools')}</span>
           </button>
 
-          {/* View Mode Switchers */}
-          <div className="zv-canvas-view-toggle zv-canvas-viewmode-picker" role="group" aria-label="Canvas View Modes">
+          {/* View Mode Switcher — approved segmented pill triad
+              [Code | Preview | Split View]: Code -> full editor pane,
+              Preview -> real preview-only pane, Split View -> split panes.
+              Variants 3-Up stays available as a secondary icon control. */}
+          <div
+            className="flex items-center p-0.5 rounded-full bg-[#1E1F23] border border-white/[0.06]"
+            role="group"
+            aria-label="Canvas View Modes"
+            data-testid="zv-canvas-viewmode-pills"
+          >
             <button
               type="button"
-              className={`zv-btn zv-btn--xs zv-btn--icon-only ${currentViewMode === 'split' ? 'zv-btn--active' : ''}`}
-              onClick={() => handleToggleViewMode('split')}
-              title="Split Code/Canvas View"
-              aria-label="Split View"
+              data-testid="zv-canvas-viewmode-code"
+              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all ${
+                currentViewMode === 'full'
+                  ? 'bg-[#121316] text-white shadow-sm'
+                  : 'text-white/60 hover:text-white'
+              }`}
+              onClick={() => handleToggleViewMode('full')}
+              aria-label={t('studio.viewMode.code', 'Code')}
+              title={t('studio.viewMode.code', 'Code')}
             >
-              <SplitIcon />
+              {t('studio.viewMode.code', 'Code')}
             </button>
             <button
               type="button"
-              className={`zv-btn zv-btn--xs zv-btn--icon-only ${currentViewMode === 'full' ? 'zv-btn--active' : ''}`}
-              onClick={() => handleToggleViewMode('full')}
-              title="Full Canvas View"
-              aria-label="Full Screen View"
+              data-testid="zv-canvas-viewmode-preview"
+              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all ${
+                currentViewMode === 'collapsed'
+                  ? 'bg-[#121316] text-white shadow-sm'
+                  : 'text-white/60 hover:text-white'
+              }`}
+              onClick={() => handleToggleViewMode('collapsed')}
+              aria-label={t('studio.viewMode.preview', 'Preview')}
+              title={t('studio.viewMode.preview', 'Preview')}
             >
-              <ExpandIcon />
+              {t('studio.viewMode.preview', 'Preview')}
+            </button>
+            <button
+              type="button"
+              data-testid="zv-canvas-viewmode-split"
+              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all ${
+                currentViewMode === 'split'
+                  ? 'bg-[#121316] text-white shadow-sm'
+                  : 'text-white/60 hover:text-white'
+              }`}
+              onClick={() => handleToggleViewMode('split')}
+              aria-label={t('studio.viewMode.split', 'Split View')}
+              title={t('studio.viewMode.split', 'Split View')}
+            >
+              {t('studio.viewMode.split', 'Split View')}
             </button>
             <button
               type="button"
@@ -3248,15 +3350,6 @@ export function ZavorthControlCanvasPanel({
               aria-label="3-Up Comparative Variants View"
             >
               <Layout3UpIcon />
-            </button>
-            <button
-              type="button"
-              className={`zv-btn zv-btn--xs zv-btn--icon-only ${currentViewMode === 'collapsed' ? 'zv-btn--active' : ''}`}
-              onClick={() => handleToggleViewMode('collapsed')}
-              title="Collapse Canvas"
-              aria-label="Collapse Canvas"
-            >
-              <MinimizeIcon />
             </button>
           </div>
 
@@ -3331,6 +3424,14 @@ export function ZavorthControlCanvasPanel({
                         </span>
                         <span className="zv-canvas-file-info">
                           {activeDoc?.filename || diffFilename || 'active-file.ts'}
+                        </span>
+                        <span
+                          data-testid="canvas-code-sync-status"
+                          className="text-[11px] text-white/40 select-none"
+                        >
+                          {codeSyncState === 'syncing'
+                            ? t('studio.editor.syncing', 'Syncing...')
+                            : t('studio.editor.syncSaved', 'Saved')}
                         </span>
                         {readOnly || activeDoc?.readOnly ? (
                           <span className="zv-badge zv-badge--warning zv-badge--xs">READ-ONLY</span>
@@ -3412,7 +3513,10 @@ export function ZavorthControlCanvasPanel({
                 />
 
                 {/* Right Pane: Code Preview / Terminal Output */}
-                <div className="zv-canvas-split-pane zv-canvas-split-pane--right" style={{ width: rightPaneWidthPct }}>
+                <div
+                  className="zv-canvas-split-pane zv-canvas-split-pane--right"
+                  style={{ width: rightPaneWidthPct, position: 'relative' }}
+                >
                   <div className="zv-canvas-preview-wrapper">
                     <div className="zv-canvas-runner-tray" data-testid="zv-canvas-runner-tray">
                       <header className="zv-canvas-runner-header">
@@ -3465,7 +3569,45 @@ export function ZavorthControlCanvasPanel({
                       />
                     </div>
                   </div>
+                  {/* Approved L-series runtime UX layer: ambient wave, stealth
+                      error toast, and console drawer overlay the preview. */}
+                  <CanvasRuntimeUxOverlay
+                    controller={runtimeController}
+                    localeStrings={canvasUxLocaleStrings}
+                  />
                 </div>
+              </div>
+            ) : currentViewMode === 'collapsed' ? (
+              /* Preview-Only Pane (real): no editor, no terminal tray — the
+                 preview owns the whole editor tab surface. */
+              <div
+                className="zv-canvas-split-pane zv-canvas-split-pane--right zv-canvas-preview-only-pane"
+                style={{ width: '100%', position: 'relative' }}
+                data-testid="zv-canvas-preview-only-pane"
+              >
+                <div className="zv-canvas-preview-wrapper">
+                  <div className="zv-canvas-live-code-block">
+                    <CanvasSafeCodePreview
+                      code={debouncedCode}
+                      language={activeDoc?.language || codeLanguage}
+                      previewUrl={previewUrl}
+                      registry={previewRegistry}
+                      renderStatus={renderPreviewStatus}
+                      onStatusChange={handlePreviewStatusChange}
+                    />
+                    <ZavorthControlCodeBlock
+                      code={debouncedCode}
+                      language={activeDoc?.language || codeLanguage}
+                      filename={activeDoc?.filename || diffFilename}
+                      showLineNumbers={true}
+                      allowExecution={false}
+                    />
+                  </div>
+                </div>
+                <CanvasRuntimeUxOverlay
+                  controller={runtimeController}
+                  localeStrings={canvasUxLocaleStrings}
+                />
               </div>
             ) : (
               /* Full Screen Editor */
@@ -3474,6 +3616,14 @@ export function ZavorthControlCanvasPanel({
                   <div className="zv-canvas-editor-meta">
                     <span className="zv-badge zv-badge--sm">{activeDoc?.language || codeLanguage}</span>
                     <span className="zv-canvas-file-info">{activeDoc?.filename || 'active-file.ts'}</span>
+                    <span
+                      data-testid="canvas-code-sync-status"
+                      className="text-[11px] text-white/40 select-none"
+                    >
+                      {codeSyncState === 'syncing'
+                        ? t('studio.editor.syncing', 'Syncing...')
+                        : t('studio.editor.syncSaved', 'Saved')}
+                    </span>
                   </div>
                   <div className="zv-canvas-editor-actions">
                     <button

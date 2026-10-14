@@ -9,7 +9,7 @@ import { ExecutionEngineRegistryService } from '../../src/services/ExecutionEngi
 import { ExecutionEngineRouterService } from '../../src/services/ExecutionEngineRouterService.js';
 import { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
 import { InteractiveDiffReviewService } from '../../src/services/InteractiveDiffReviewService.js';
-import { TrustedWorkspacePolicyService } from '../../src/services/TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 
 function makeRuntime() {
   const registry = new ExecutionEngineRegistryService();

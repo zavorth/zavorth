@@ -6,7 +6,7 @@ import {
 import {
   buildSelfmodApprovalCardSpec,
   selfmodNoRegistryNote,
-} from '../../../src/services/selfmod-command/SelfmodApprovalCardSpec.js';
+} from '../../../src/domain/governance/infrastructure/self-modification/SelfmodApprovalCardSpec';
 import { ApprovalCardEngine } from '../../../src/domain/surface/application/approval-card/index.js';
 import { SharedSurfaceLearningCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceLearningCommandPack.js';
 import {

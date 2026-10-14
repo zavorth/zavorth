@@ -26,6 +26,13 @@ export { useCanvasRuntimeController } from './hooks/useCanvasRuntimeController.j
 export type { CanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
 export { CanvasErrorBoundary } from './CanvasErrorBoundary.js';
 export type { CanvasErrorBoundaryProps } from './CanvasErrorBoundary.js';
+export {
+  CanvasAmbientWaveShader,
+  CanvasStealthErrorToast,
+  CanvasInteractiveConsoleDrawer,
+  CanvasRuntimeUxOverlay,
+} from './components/CanvasRuntimeUxOverlay.js';
+export type { CanvasRuntimeUxOverlayProps } from './components/CanvasRuntimeUxOverlay.js';
 export { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 export type { CanvasDocumentRendererProps } from './CanvasDocumentRenderer.js';
 export {

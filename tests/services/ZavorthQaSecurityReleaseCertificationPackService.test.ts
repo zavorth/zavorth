@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ZavorthPatchRiskLedgerService } from '../../src/services/ZavorthPatchRiskLedgerService.js';
 import { ZavorthQaScenarioImporterService } from '../../src/services/ZavorthQaScenarioImporterService.js';
 import { ZavorthQaSecurityReleaseCertificationPackService } from '../../src/services/ZavorthQaSecurityReleaseCertificationPackService.js';
-import { ZavorthReleaseAcceptanceCheckService } from '../../src/services/ZavorthReleaseAcceptanceCheckService.js';
+import { ZavorthReleaseAcceptanceCheckService } from '../../src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService';
 import { ZavorthSecurityCertificationCheckService } from '../../src/services/ZavorthSecurityCertificationCheckService.js';
 import { ZavorthWorkflowSemanticCheckService } from '../../src/services/ZavorthWorkflowSemanticCheckService.js';
 

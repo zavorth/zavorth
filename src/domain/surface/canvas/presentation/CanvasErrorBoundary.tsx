@@ -39,21 +39,21 @@ export class CanvasErrorBoundary extends Component<
         <div
           data-canvas-error="true"
           style={{
-            background: CanvasDesignTokens.colors.surface.card,
-            border: `1px solid ${CanvasDesignTokens.colors.border.subtle}`,
-            borderLeft: `2px solid ${CanvasDesignTokens.colors.status.neutral}`,
+            background: 'rgba(24, 25, 28, 0.80)',
+            border: '1px solid rgba(255, 255, 255, 0.07)',
+            borderLeft: '2px solid rgba(255, 255, 255, 0.18)',
             borderRadius: CanvasDesignTokens.radii.md,
             padding: '12px 16px',
             fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 12.5,
-            color: CanvasDesignTokens.colors.text.muted,
+            color: '#ECEEEF',
             minWidth: 0,
           }}
         >
-          <span style={{ fontWeight: 600, display: 'block', marginBottom: 4 }}>
+          <span style={{ fontWeight: 600, display: 'block', marginBottom: 4, color: '#ECEEEF' }}>
             Node "{this.props.nodeId}" failed to render.
           </span>
-          <span style={{ color: CanvasDesignTokens.colors.text.secondary }}>
+          <span style={{ color: 'rgba(236, 238, 239, 0.62)' }}>
             {this.state.error.message}
           </span>
         </div>

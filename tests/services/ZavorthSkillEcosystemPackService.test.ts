@@ -3,7 +3,7 @@ import { ZavorthSkillEcosystemImporterService } from '../../src/services/Zavorth
 import { ZavorthSkillEcosystemPackService } from '../../src/services/ZavorthSkillEcosystemPackService.js';
 import { ZavorthSkillPackReceiptEmitterService } from '../../src/services/ZavorthSkillPackReceiptEmitterService.js';
 import { ZavorthSkillPermissionProfileService } from '../../src/services/ZavorthSkillPermissionProfileService.js';
-import { ZavorthSkillSmokeRunnerService } from '../../src/services/ZavorthSkillSmokeRunnerService.js';
+import { ZavorthSkillSmokeRunnerService } from '../../src/domain/governance/infrastructure/health/ZavorthSkillSmokeRunnerService';
 
 describe('ZavorthSkillEcosystemPackService Dashboard controls', () => {
   const now = () => new Date('2026-05-05T20:00:00.000Z');

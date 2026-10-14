@@ -1,9 +1,9 @@
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { ZavorthPaperPaymentConnector } from '../../../src/services/transaction/ZavorthPaperPaymentConnector.js';
-import { ZavorthTransactionApprovalLedgerService } from '../../../src/services/ZavorthTransactionApprovalLedgerService.js';
-import { ZavorthTransactionConnectorRegistryService } from '../../../src/services/ZavorthTransactionConnectorRegistryService.js';
+import { ZavorthPaperPaymentConnector } from '../../../src/domain/governance/infrastructure/transaction/connectors/ZavorthPaperPaymentConnector';
+import { ZavorthTransactionApprovalLedgerService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService';
+import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService';
 import { NeedsConnectorError } from '../../../src/contracts/transaction/ZavorthPaymentConnectorContract.js';
 import { ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE } from '../../../src/contracts/ZavorthTransactionLiveExecutorGateContract.js';
 

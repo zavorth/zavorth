@@ -1,5 +1,5 @@
 import DatabaseLib from 'better-sqlite3';
-import { TelemetryLedgerService } from '../../../src/services/telemetry/TelemetryLedgerService.js';
+import { TelemetryLedgerService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryLedgerService';
 import { DesktopUsageActivityBridgeService } from '../../../src/services/desktop-bridge/DesktopUsageActivityBridgeService.js';
 import {
   DesktopTurnLoopBridgeService,

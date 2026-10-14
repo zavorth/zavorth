@@ -1,12 +1,12 @@
-import { TemporaryDirectoryTrustService } from '../../src/services/TemporaryDirectoryTrustService';
-import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger';
+import { TemporaryDirectoryTrustService } from '../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService';
+import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
 import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
 import type { LogRepository } from '../../src/storage/LogRepository';
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
 
-jest.mock('../../src/services/SecurityAuditLogger');
+jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 jest.mock('../../src/domain/security/WorkspaceResolver');
 
 describe('TemporaryDirectoryTrustAdversarial', () => {

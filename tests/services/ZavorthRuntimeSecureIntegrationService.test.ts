@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ZavorthRuntimeSecureIntegrationService } from '../../src/services/ZavorthRuntimeSecureIntegrationService.js';
 import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
-import { TrustedWorkspacePolicyService } from '../../src/services/TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 import { McpToolPolicyFileService } from '../../src/services/McpToolPolicyFileService.js';
 
 

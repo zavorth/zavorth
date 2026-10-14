@@ -5,7 +5,7 @@ import {
 } from '../../src/adapters/channels/ChannelLongTailLiveClients.js';
 import { ChannelLongTailActivationService } from '../../src/services/ChannelLongTailActivationService.js';
 
-import { LiveReadinessService } from '../../src/services/LiveReadinessService.js';
+import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

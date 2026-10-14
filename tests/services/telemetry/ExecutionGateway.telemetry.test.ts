@@ -5,7 +5,7 @@ import type { Plan } from '../../../src/contracts/PlanContract';
 import type { Task } from '../../../src/contracts/TaskContract';
 import { OperationalMode } from '../../../src/security/OperationalMode';
 import type { LogRepository } from '../../../src/storage/LogRepository';
-import type { TelemetryRuntimeService } from '../../../src/services/telemetry/TelemetryRuntimeService';
+import type { TelemetryRuntimeService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService';
 
 class TelemetryExecutor implements IExecutor {
   public readonly name = 'stub';

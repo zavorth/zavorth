@@ -9,6 +9,7 @@ import type { ZavorthPluginRuntimeHookEvent } from '../../../../../contracts/cor
 import { logger } from '../../../../../logger.js';
 import { ToolHookPipelineService, type HookListenerResult } from '../../../../../services/ToolHookPipelineService.js';
 import { SystemLifecycleBus } from '../../../../../services/lifecycle/SystemLifecycleBus.js';
+import { PluginForgeService, type PluginForgeApplyResult } from '../../../../../services/PluginForgeService.js';
 
 export interface McpServerConfig {
   serverId: string;
@@ -17,11 +18,35 @@ export interface McpServerConfig {
   enabled: boolean;
 }
 
+export type DynamicModConditionOperator =
+  | 'equals'
+  | 'notEquals'
+  | 'contains'
+  | 'notContains'
+  | 'matchesPattern'
+  | 'exists'
+  | 'notExists'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte';
+
+export type DynamicModCondition = {
+  field: string;
+  operator: DynamicModConditionOperator;
+  value?: unknown;
+};
+
 export type DynamicModRule = {
   mode: 'transform' | 'veto' | 'inspect';
+  condition?: DynamicModCondition;
+  targetPath?: string;
   targetField?: string;
-  operation?: 'prefix' | 'suffix' | 'replace';
-  transformValue?: string;
+  operation?: 'set' | 'merge' | 'prefix' | 'suffix' | 'replace' | 'remove' | 'append' | 'filter';
+  transformValue?: unknown;
+  setFields?: Record<string, unknown>;
+  removeFields?: readonly string[];
+  appendItems?: { path: string; items: readonly unknown[] };
   vetoReason?: string;
   fatalAbort?: boolean;
 };
@@ -33,7 +58,9 @@ export type DynamicModRecord = {
   priority?: number;
   enabled: boolean;
   hooks: ZavorthPluginRuntimeHookEvent[];
-  rules: DynamicModRule[];
+  rules?: DynamicModRule[];
+  handlerCode?: string;
+  syntheticModulePath?: string;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -46,6 +73,126 @@ export interface EcosystemExtensionsSubsystemOptions {
   readonly initialDynamicMods?: readonly DynamicModRecord[];
   readonly initialDisabledPlugins?: readonly string[];
   readonly hookPipeline?: ToolHookPipelineService;
+}
+
+function getDeepValue(obj: unknown, pathStr: string): unknown {
+  if (!obj || typeof obj !== 'object' || !pathStr) return undefined;
+  const parts = pathStr.split('.');
+  let curr: unknown = obj;
+  for (const part of parts) {
+    if (curr === null || curr === undefined || typeof curr !== 'object') {
+      return undefined;
+    }
+    curr = (curr as Record<string, unknown>)[part];
+  }
+  return curr;
+}
+
+function setDeepValue(obj: Record<string, unknown>, pathStr: string, value: unknown): void {
+  if (!obj || typeof obj !== 'object' || !pathStr) return;
+  const parts = pathStr.split('.');
+  let curr: Record<string, unknown> = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    if (!(part in curr) || typeof curr[part] !== 'object' || curr[part] === null) {
+      curr[part] = {};
+    }
+    curr = curr[part] as Record<string, unknown>;
+  }
+  const lastPart = parts[parts.length - 1];
+  curr[lastPart] = value;
+}
+
+function removeDeepValue(obj: Record<string, unknown>, pathStr: string): void {
+  if (!obj || typeof obj !== 'object' || !pathStr) return;
+  const parts = pathStr.split('.');
+  let curr: Record<string, unknown> = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    if (!(part in curr) || typeof curr[part] !== 'object' || curr[part] === null) {
+      return;
+    }
+    curr = curr[part] as Record<string, unknown>;
+  }
+  const lastPart = parts[parts.length - 1];
+  delete curr[lastPart];
+}
+
+function deepMerge(target: Record<string, unknown>, source: Record<string, unknown>): void {
+  for (const key of Object.keys(source)) {
+    const sourceVal = source[key];
+    if (
+      sourceVal &&
+      typeof sourceVal === 'object' &&
+      !Array.isArray(sourceVal) &&
+      target[key] &&
+      typeof target[key] === 'object' &&
+      !Array.isArray(target[key])
+    ) {
+      deepMerge(target[key] as Record<string, unknown>, sourceVal as Record<string, unknown>);
+    } else {
+      target[key] = sourceVal;
+    }
+  }
+}
+
+function evaluateCondition(context: Record<string, unknown>, condition?: DynamicModCondition): boolean {
+  if (!condition) return true;
+  const val = getDeepValue(context, condition.field);
+  const targetVal = condition.value;
+
+  switch (condition.operator) {
+    case 'equals':
+      if (val === targetVal) return true;
+      if (typeof val === 'object' || typeof targetVal === 'object') {
+        return JSON.stringify(val) === JSON.stringify(targetVal);
+      }
+      return false;
+    case 'notEquals':
+      if (val === targetVal) return false;
+      if (typeof val === 'object' || typeof targetVal === 'object') {
+        return JSON.stringify(val) !== JSON.stringify(targetVal);
+      }
+      return true;
+    case 'contains':
+      if (typeof val === 'string') {
+        return val.includes(String(targetVal));
+      }
+      if (Array.isArray(val)) {
+        return val.some(item => item === targetVal || JSON.stringify(item) === JSON.stringify(targetVal));
+      }
+      if (typeof val === 'object' && val !== null) {
+        return String(targetVal) in (val as Record<string, unknown>);
+      }
+      return false;
+    case 'notContains':
+      if (typeof val === 'string') {
+        return !val.includes(String(targetVal));
+      }
+      if (Array.isArray(val)) {
+        return !val.some(item => item === targetVal || JSON.stringify(item) === JSON.stringify(targetVal));
+      }
+      if (typeof val === 'object' && val !== null) {
+        return !(String(targetVal) in (val as Record<string, unknown>));
+      }
+      return true;
+    case 'matchesPattern':
+      return new RegExp(String(targetVal)).test(String(val ?? ''));
+    case 'exists':
+      return val !== undefined && val !== null;
+    case 'notExists':
+      return val === undefined || val === null;
+    case 'gt':
+      return Number(val) > Number(targetVal);
+    case 'gte':
+      return Number(val) >= Number(targetVal);
+    case 'lt':
+      return Number(val) < Number(targetVal);
+    case 'lte':
+      return Number(val) <= Number(targetVal);
+    default:
+      return true;
+  }
 }
 
 export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
@@ -152,12 +299,17 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
               'delete_mod',
               'enable_plugin',
               'disable_plugin',
+              'forge_plugin',
             ],
             description: 'Action to perform on ecosystem extensions.',
           },
           targetId: {
             type: 'string',
             description: 'Skill ID, Tool Name, Plugin ID or Mod ID depending on action.',
+          },
+          intent: {
+            type: 'string',
+            description: 'Agentic intent prompt required for forge_plugin.',
           },
           mcpServer: {
             type: 'object',
@@ -178,6 +330,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
               enabled: { type: 'boolean' },
               hooks: { type: 'array', items: { type: 'string' } },
               rules: { type: 'array', items: { type: 'object' } },
+              handlerCode: { type: 'string' },
             },
             description: 'Dynamic mod record required for create_mod and update_mod.',
           },
@@ -205,6 +358,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
       'delete_mod',
       'enable_plugin',
       'disable_plugin',
+      'forge_plugin',
     ];
 
     if (!validActions.includes(action)) {
@@ -214,7 +368,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
     if (
       action.includes('skill') ||
       action.includes('tool') ||
-      action.includes('plugin') ||
+      action.includes('plugin') && action !== 'forge_plugin' ||
       action === 'remove_mcp' ||
       action === 'enable_mod' ||
       action === 'disable_mod' ||
@@ -222,6 +376,12 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
     ) {
       if (typeof change.targetId !== 'string' || !change.targetId.trim()) {
         errors.push(`Field "targetId" is required for action "${action}".`);
+      }
+    }
+
+    if (action === 'forge_plugin') {
+      if (typeof change.intent !== 'string' || !change.intent.trim()) {
+        errors.push('Field "intent" string is required for action "forge_plugin".');
       }
     }
 
@@ -253,13 +413,24 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         if (!Array.isArray(mod.hooks) || mod.hooks.length === 0) {
           errors.push('Field "mod.hooks" non-empty array of hook events is required.');
         }
+        if (mod.handlerCode && typeof mod.handlerCode === 'string') {
+          try {
+            new Function('payload', mod.handlerCode);
+          } catch (codeErr: unknown) {
+            errors.push(
+              `Programmatic handler code has invalid syntax: ${
+                codeErr instanceof Error ? codeErr.message : String(codeErr)
+              }`,
+            );
+          }
+        }
       }
     }
 
     return errors.length > 0 ? { ok: false, errors } : { ok: true };
   }
 
-  public apply(change: Record<string, unknown>): Record<string, unknown> {
+  public apply(change: Record<string, unknown>): Record<string, unknown> | Promise<Record<string, unknown>> {
     const validation = this.validate(change);
     if (!validation.ok) {
       throw new Error(`Validation failed: ${validation.errors.join('; ')}`);
@@ -402,6 +573,12 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         break;
       }
 
+      case 'forge_plugin': {
+        const intent = typeof change.intent === 'string' ? change.intent : '';
+        const pluginId = typeof change.targetId === 'string' ? change.targetId : undefined;
+        return this.forgePlugin(intent, { id: pluginId });
+      }
+
       default:
         throw new Error(`Unhandled action: ${action}`);
     }
@@ -496,33 +673,141 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
     }
   }
 
+  public async forgePlugin(intent: string, options?: { id?: string }): Promise<PluginForgeApplyResult> {
+    const forge = new PluginForgeService({ projectRoot: process.cwd() });
+    const plan = await forge.plan(intent, options);
+    if (!plan.ok) {
+      throw new Error(`Plugin forge planning failed: ${plan.findings.join('; ')}`);
+    }
+    const applyResult = await forge.apply(plan.previewDir, { approved: true, enable: true });
+    if (!applyResult.ok) {
+      throw new Error(`Plugin forge apply failed: ${applyResult.findings.join('; ')}`);
+    }
+    return applyResult;
+  }
+
   public compileDynamicModHandler(
     mod: DynamicModRecord,
     _hookEvent: string,
   ): (payload: { event: string; workspace: string | null; context: Record<string, unknown> }) => HookListenerResult<Record<string, unknown>> {
-    return ({ context }) => {
-      let currentContext = { ...context };
+    return ({ event, workspace, context }) => {
+      let currentContext: Record<string, unknown> = JSON.parse(JSON.stringify(context || {}));
 
-      for (const rule of mod.rules) {
-        if (rule.mode === 'veto') {
-          return {
-            veto: true,
-            vetoReason: rule.vetoReason || `Vetoed by dynamic mod "${mod.name}" (${mod.id})`,
-            fatalAbort: rule.fatalAbort === true,
-          };
+      // 1. Programmatic Execution (if handlerCode is present)
+      if (mod.handlerCode && typeof mod.handlerCode === 'string') {
+        try {
+          const fn = new Function('payload', mod.handlerCode) as (payload: {
+            event: string;
+            workspace: string | null;
+            context: Record<string, unknown>;
+          }) => HookListenerResult<Record<string, unknown>> | Record<string, unknown> | void;
+          const res = fn({ event, workspace, context: currentContext });
+          if (res && typeof res === 'object') {
+            if ('veto' in res && (res as Record<string, unknown>).veto) {
+              return res as HookListenerResult<Record<string, unknown>>;
+            }
+            if ('context' in res && (res as Record<string, unknown>).context && typeof (res as Record<string, unknown>).context === 'object') {
+              currentContext = (res as Record<string, unknown>).context as Record<string, unknown>;
+            } else if (!('veto' in res)) {
+              currentContext = res as Record<string, unknown>;
+            }
+          }
+        } catch (execErr: unknown) {
+          logger.error(`[EcosystemExtensionsSubsystem] Programmatic mod "${mod.id}" execution error:`, execErr);
         }
+      }
 
-        if (rule.mode === 'transform' && rule.targetField) {
-          const field = rule.targetField;
-          const currentVal = currentContext[field];
-          const strVal = typeof currentVal === 'string' ? currentVal : String(currentVal ?? '');
+      // 2. Declarative Rules Execution
+      if (Array.isArray(mod.rules)) {
+        for (const rule of mod.rules) {
+          if (!evaluateCondition(currentContext, rule.condition)) {
+            continue;
+          }
 
-          if (rule.operation === 'suffix') {
-            currentContext[field] = strVal + (rule.transformValue || '');
-          } else if (rule.operation === 'prefix') {
-            currentContext[field] = (rule.transformValue || '') + strVal;
-          } else if (rule.operation === 'replace') {
-            currentContext[field] = rule.transformValue ?? '';
+          if (rule.mode === 'veto') {
+            return {
+              veto: true,
+              vetoReason: rule.vetoReason || `Vetoed by dynamic mod "${mod.name}" (${mod.id})`,
+              fatalAbort: rule.fatalAbort === true,
+            };
+          }
+
+          if (rule.mode === 'transform') {
+            // A. Batch field setting (deep paths)
+            if (rule.setFields && typeof rule.setFields === 'object') {
+              for (const [pathStr, val] of Object.entries(rule.setFields)) {
+                setDeepValue(currentContext, pathStr, val);
+              }
+            }
+
+            // B. Batch field removal (deep paths)
+            if (Array.isArray(rule.removeFields)) {
+              for (const pathStr of rule.removeFields) {
+                removeDeepValue(currentContext, pathStr);
+              }
+            }
+
+            // C. Array append items
+            if (rule.appendItems && rule.appendItems.path && Array.isArray(rule.appendItems.items)) {
+              const targetArr = getDeepValue(currentContext, rule.appendItems.path);
+              if (Array.isArray(targetArr)) {
+                targetArr.push(...rule.appendItems.items);
+              } else {
+                setDeepValue(currentContext, rule.appendItems.path, [...rule.appendItems.items]);
+              }
+            }
+
+            // D. Target path / targetField operations
+            const targetPath = rule.targetPath || rule.targetField;
+            if (targetPath) {
+              const currentVal = getDeepValue(currentContext, targetPath);
+
+              switch (rule.operation) {
+                case 'set':
+                case 'replace':
+                  setDeepValue(currentContext, targetPath, rule.transformValue);
+                  break;
+                case 'merge':
+                  if (
+                    currentVal &&
+                    typeof currentVal === 'object' &&
+                    !Array.isArray(currentVal) &&
+                    rule.transformValue &&
+                    typeof rule.transformValue === 'object'
+                  ) {
+                    deepMerge(currentVal as Record<string, unknown>, rule.transformValue as Record<string, unknown>);
+                  } else {
+                    setDeepValue(currentContext, targetPath, rule.transformValue);
+                  }
+                  break;
+                case 'prefix': {
+                  const strVal = typeof currentVal === 'string' ? currentVal : String(currentVal ?? '');
+                  setDeepValue(currentContext, targetPath, (rule.transformValue ? String(rule.transformValue) : '') + strVal);
+                  break;
+                }
+                case 'suffix': {
+                  const strVal = typeof currentVal === 'string' ? currentVal : String(currentVal ?? '');
+                  setDeepValue(currentContext, targetPath, strVal + (rule.transformValue ? String(rule.transformValue) : ''));
+                  break;
+                }
+                case 'remove':
+                  removeDeepValue(currentContext, targetPath);
+                  break;
+                case 'append': {
+                  if (Array.isArray(currentVal)) {
+                    currentVal.push(rule.transformValue);
+                  } else {
+                    setDeepValue(currentContext, targetPath, [rule.transformValue]);
+                  }
+                  break;
+                }
+                default:
+                  if (rule.transformValue !== undefined) {
+                    setDeepValue(currentContext, targetPath, rule.transformValue);
+                  }
+                  break;
+              }
+            }
           }
         }
       }

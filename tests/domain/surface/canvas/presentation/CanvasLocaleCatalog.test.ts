@@ -72,6 +72,8 @@ describe('CanvasLocaleCatalog - headless preview UX keys', () => {
     'consoleTitle',
     'consoleEmptyState',
     'dismissErrorAction',
+    'syncStateSaved',
+    'syncStateSyncing',
   ];
 
   it('resolves all headless preview keys as non-empty strings for every locale', () => {
@@ -101,5 +103,46 @@ describe('CanvasLocaleCatalog - headless preview UX keys', () => {
     for (const [lang, strings] of Object.entries(CANVAS_LOCALE_CATALOG)) {
       expect(Object.keys(strings).sort().join(',')).toBe(enKeyShape);
     }
+  });
+});
+
+describe('CanvasLocaleCatalog - workspace surface keys (EN-first sanitize pass)', () => {
+  const workspaceSurfaceKeys: (keyof CanvasLocaleStrings)[] = [
+    'modeEntitiesLabel',
+    'modeDocumentLabel',
+    'gatewayOfflineCanvasTitle',
+    'gatewayOfflineCanvasCardTitle',
+    'gatewayOfflineCanvasBody',
+    'unknownErrorState',
+  ];
+
+  it('resolves all workspace surface keys as non-empty strings for every locale', () => {
+    for (const [lang, strings] of Object.entries(CANVAS_LOCALE_CATALOG)) {
+      for (const key of workspaceSurfaceKeys) {
+        const value = strings[key];
+        expect(typeof value).toBe('string');
+        expect(value.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('resolves the pt-BR workspace surface values exactly as specified', () => {
+    const locale = resolveCanvasLocaleFromCatalog('pt-BR');
+    expect(locale.modeEntitiesLabel).toBe('Entidades');
+    expect(locale.modeDocumentLabel).toBe('Documento');
+    expect(locale.gatewayOfflineCanvasTitle).toBe('Canvas local (gateway offline)');
+    expect(locale.gatewayOfflineCanvasCardTitle).toBe('Aguardando gateway');
+    expect(locale.gatewayOfflineCanvasBody).toContain('gateway de geração');
+    expect(locale.unknownErrorState).toBe('Erro desconhecido.');
+  });
+
+  it('resolves the English baseline values for the workspace surface keys', () => {
+    const locale = resolveCanvasLocaleFromCatalog('en');
+    expect(locale.modeEntitiesLabel).toBe('Entities');
+    expect(locale.modeDocumentLabel).toBe('Document');
+    expect(locale.gatewayOfflineCanvasTitle).toBe('Local canvas (gateway offline)');
+    expect(locale.gatewayOfflineCanvasCardTitle).toBe('Waiting for gateway');
+    expect(locale.gatewayOfflineCanvasBody).toContain('generation gateway');
+    expect(locale.unknownErrorState).toBe('Unknown error.');
   });
 });

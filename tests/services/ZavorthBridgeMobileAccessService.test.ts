@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
 import { ZavorthBridgeMobileAccessService } from '../../src/services/ZavorthBridgeMobileAccessService.js';
-import { ZavorthBridgeAccessLeaseService } from '../../src/services/ZavorthBridgeAccessLeaseService.js';
+import { ZavorthBridgeAccessLeaseService } from '../../src/domain/governance/infrastructure/lease/ZavorthBridgeAccessLeaseService';
 import { ZavorthBridgeTunnelBrokerService } from '../../src/services/ZavorthBridgeTunnelBrokerService.js';
 
 type AnyAsPartial = {
